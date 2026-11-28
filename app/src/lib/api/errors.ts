@@ -204,7 +204,10 @@ const IMF_FIXDATE =
 function retryAfterOf(response: Response): number | undefined {
 	const value = response.headers.get('Retry-After')?.trim();
 	if (!value) return undefined;
-	if (/^\d+$/.test(value)) return Number(value);
+	if (/^\d+$/.test(value)) {
+		const seconds = Number(value);
+		return Number.isSafeInteger(seconds) ? seconds : undefined;
+	}
 	if (!IMF_FIXDATE.test(value)) return undefined;
 	const at = Date.parse(value);
 	if (Number.isNaN(at)) return undefined;

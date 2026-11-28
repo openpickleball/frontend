@@ -66,12 +66,19 @@ export function lockoutMessage(error: AppError): LockoutMessage {
 			detail: `${why} It can last a while, up to an hour. Reset your password to sign in right away.`
 		};
 	}
-	const minutes = Math.ceil(error.retryAfter / 60);
-	const wait = minutes <= 1 ? 'about a minute' : `about ${minutes} minutes`;
 	return {
 		title: 'Sign-in is paused for now.',
-		detail: `${why} Try again in ${wait}, or reset your password to sign in right away.`
+		detail: `${why} Try again in ${waitFor(error.retryAfter)}, or reset your password to sign in right away.`
 	};
+}
+
+/** A wait in words: a minute or less, then minutes under an hour, then whole hours, rounded up. */
+function waitFor(seconds: number): string {
+	const minutes = Math.ceil(seconds / 60);
+	if (minutes <= 1) return 'about a minute';
+	if (minutes < 60) return `about ${minutes} minutes`;
+	const hours = Math.ceil(seconds / 3600);
+	return hours === 1 ? 'about an hour' : `about ${hours} hours`;
 }
 
 /**
