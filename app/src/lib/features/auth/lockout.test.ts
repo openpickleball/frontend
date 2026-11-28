@@ -29,7 +29,7 @@ describe('lockoutMessage', () => {
 		[60, 'about a minute'],
 		[61, 'about 2 minutes'],
 		[300, 'about 5 minutes'],
-		[3600, 'about 60 minutes']
+		[3600, 'about an hour']
 	])('names the wait for %i seconds as %s, and still offers the reset', (seconds, wait) => {
 		expect(lockoutMessage(throttled(seconds)).detail).toBe(
 			`This happens after too many wrong passwords. Try again in ${wait}, or reset your password to sign in right away.`
