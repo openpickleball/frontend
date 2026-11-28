@@ -83,6 +83,24 @@ How the backend behaves (backend `apps/accounts/session_views.py` `ChangePasswor
 
 Live drive: the mock build at phone width, keyboard only: open Profile, Password and security, submit a mismatch, a wrong current password, a breached new password, then a good change, see the status, follow Signed-in devices, sign out and back in with the new password.
 
+Review fix 3 proof, after the type-only cast change to the frozen `password-strip.test.ts`: the edited test was copied alone into a scratch worktree at `4818353~1` (`3d4db5f`, the red commit, before the fix) and run there with `pnpm exec vitest run --project node src/lib/mocks/password-strip.test.ts`. It failed for the same reasons as the original red run:
+
+```
+× signs in with the same padded text a password was changed to, and counts no failure
+× signs in with a space around the password
+× refuses a sign-up password of only spaces as required
+× refuses a password of only spaces at the sign-up password check as required
+× stores a reset password without the spaces around it
+AssertionError: expected 400 to be 200 // Object.is equality
+AssertionError: expected 400 to be 200 // Object.is equality
+AssertionError: expected 401 to be 400 // Object.is equality
+AssertionError: expected 200 to be 400 // Object.is equality
+AssertionError: expected 400 to be 200 // Object.is equality
+Tests  5 failed | 1 passed (6)
+```
+
+The test that passed is the reauthentication check, which pins behavior the fix leaves unchanged.
+
 ## Decisions
 
 - The page lives at `/profile/security`, next to `/profile/two-factor` and `/profile/privacy`, so the existing guard and nav rules for `/profile/*` cover it.
@@ -96,3 +114,4 @@ Live drive: the mock build at phone width, keyboard only: open Profile, Password
 - Review fix 1: a field switched to Show stayed plain text after a good change, so the next password typed there was visible. The form now renders its fields fresh after each change (`{#key changes}`), so Show resets, and `TextField` keeps its API. Test: `change-password-reveal-reset.svelte.test.ts`.
 - Review fix 2: allauth's `ChangePasswordInput` reads both passwords with Django's `CharField`, which strips them. The mock's change handler now strips both before its checks, so a new password of only spaces gets 400 `required` on `new_password` and a current password with a space around it matches. Test: `change-password-strip.test.ts`.
 - Review fix 3: after fix 2, a password changed to padded text was stored stripped, but sign-in kept the spaces, so the same padded text failed and counted a login failure. allauth's headless inputs strip the password with Django's `CharField` at sign-in, sign-up, the sign-up password check and the reset too, so the mock's handlers for those now strip it as well, with the same `stripped()` helper. Reauthentication is left as it was: allauth's `ReauthenticateForm` uses its `PasswordField`, which sets `strip=False`. Test: `password-strip.test.ts`.
+- The frozen `password-strip.test.ts` got one type-only change, approved by the coordinator: its `post()` helper casts the body as `{ email: string; password: string }` instead of `{ password: string }`. `pnpm check` refused the old cast, because the generated sign-in body needs an `email`, `username` or `phone`. No assertion or runtime behavior changed, and the edited test still fails on the red commit (see Proof).

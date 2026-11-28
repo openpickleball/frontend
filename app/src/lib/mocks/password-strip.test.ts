@@ -36,7 +36,7 @@ const login = async (password: string) =>
 async function post(api: Api, path: string, body: Record<string, unknown>) {
 	const response = await api.allauth.POST(path as '/_allauth/{client}/v1/auth/login', {
 		params: allauthParams,
-		body: body as { password: string }
+		body: body as { email: string; password: string }
 	});
 	return response;
 }
