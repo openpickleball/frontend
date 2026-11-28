@@ -9,6 +9,7 @@
 	import { resolve } from '$app/paths';
 	import { isAppError } from '#lib/api/index.js';
 	import { ROUTES, parseMatchCode, type Match, type MatchCode } from '#lib/domain/index.js';
+	import { ReportOrganizer } from '#lib/features/organizer-reports/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Section } from '#lib/ui/section/index.js';
@@ -436,6 +437,12 @@
 			</div>
 		</dl>
 	</Section>
+
+	<!-- An Event's organizer settles its disputes and may be the party at fault, so a player can
+	     report it to OPEN Moderators. A Club-only match has no organizer. -->
+	{#if match.event}
+		<ReportOrganizer event={match.event} matchCode={match.code} />
+	{/if}
 
 	<DisputeDialog
 		bind:open={disputeOpen}

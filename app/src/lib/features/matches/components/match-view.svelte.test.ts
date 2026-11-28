@@ -236,6 +236,34 @@ describe('MatchView', () => {
 			await expect.element(row(details, 'Club')).not.toBeInTheDocument();
 			await expect.element(page.getByRole('link', { name: 'Correct the score' })).toBeVisible();
 		});
+
+		const organizerSection = () => page.getByRole('region', { name: 'Event organizer' });
+		const reportButton = () => page.getByRole('button', { name: 'Report this organizer' });
+
+		it('offers to report the organizer after Details on an Event match', async () => {
+			showing({ event: EVENT });
+			const screen = await render(MatchView, { code: code() });
+			await expect.element(organizerSection()).toBeVisible();
+			await expect
+				.element(organizerSection().getByRole('heading', { level: 2 }))
+				.toHaveTextContent('Event organizer');
+			await expect.element(reportButton()).toBeVisible();
+			const regions = screen.container.querySelectorAll('section[aria-labelledby]');
+			const titles = [...regions].map((r) => r.querySelector('h2')?.textContent?.trim());
+			expect(titles.indexOf('Event organizer')).toBe(titles.indexOf('Details') + 1);
+			expect(screen.container.textContent).not.toContain('O-TEST-0001');
+		});
+
+		it.each([
+			['a Club-only match', { club: CLUB }],
+			['a match with neither', {}]
+		])('offers no report on %s', async (_name, overrides) => {
+			showing(overrides);
+			const screen = await render(MatchView, { code: code() });
+			await expect.element(screen.getByRole('region', { name: 'Details' })).toBeVisible();
+			await expect.element(organizerSection()).not.toBeInTheDocument();
+			await expect.element(reportButton()).not.toBeInTheDocument();
+		});
 	});
 
 	it('says once that the player just recorded the match', async () => {
