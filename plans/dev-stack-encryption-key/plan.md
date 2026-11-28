@@ -47,6 +47,7 @@ Domain skills: django-allauth, not applicable because no backend or allauth code
 
 - Criteria 1 to 6: `src/dev-stack-env.test.ts`.
 - Criterion 7, live drive: copy the backend checkout (no `.env`, no `.venv`) to a scratch dir, run `scripts/dev-stack-env.sh` on it, check the key with Fernet, run the backend from the copy on port 8000 against a fresh database in the already running Postgres (`DATABASE_URL` in the process env wins over `.env`), create a made-up staff account with `createsuperuser`, run the app with `PUBLIC_API_MOCK=off`, and finish TOTP setup through the app's dev proxy on port 5173, with the same allauth browser endpoints the app calls (login, reauthenticate, then the TOTP code). Drop the scratch database afterwards. The backend repo itself is not changed.
+- Last live drive covered commit `5cd45ec` (the noclobber write and resolved backend dir): a fresh `.env` from real uv had a key Fernet accepts, mode 600 and no key in the output, and a new made-up staff account finished TOTP setup, with `GET /api/v1/accounts/me` going from 403 `mfa_required` to 200. The test file also passes with `TMPDIR` set to a symlinked dir.
 - Measured on main: `app/scripts/dev-stack.sh` lines 93 to 96 copy `.env.example` with only `FRONTEND_URL` replaced, and the backend `.env.example` has `FIELD_ENCRYPTION_KEYS=` (empty), so a fresh stack has no key.
 
 ## Steps
