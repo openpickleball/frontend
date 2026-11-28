@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_KEYS, MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn, submitSignIn } from './helpers';
@@ -11,6 +12,15 @@ import { signIn, submitSignIn } from './helpers';
 
 const LINK = `/account/export/${MOCK_KEYS.dataExport}`;
 
+/** Press Tab until `target` has focus. */
+async function tabTo(page: Page, target: Locator) {
+	for (let i = 0; i < 20; i++) {
+		await page.keyboard.press('Tab');
+		if (await target.evaluate((el) => el === document.activeElement)) break;
+	}
+	await expect(target).toBeFocused();
+}
+
 test('asks for a copy with the password, downloads it once, then the link is used', async ({
 	page
 }) => {
@@ -20,11 +30,7 @@ test('asks for a copy with the password, downloads it once, then the link is use
 
 	// Keyboard only: Tab reaches the button, Enter presses it.
 	const ask = page.getByRole('button', { name: 'Email me a download link' });
-	for (let i = 0; i < 20; i++) {
-		await page.keyboard.press('Tab');
-		if (await ask.evaluate((el) => el === document.activeElement)) break;
-	}
-	await expect(ask).toBeFocused();
+	await tabTo(page, ask);
 	await page.keyboard.press('Enter');
 
 	// The backend wants a recent password: the one prompt asks for it, then the request goes again.
@@ -43,19 +49,34 @@ test('asks for a copy with the password, downloads it once, then the link is use
 	await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
 	await expect(page.getByRole('heading', { level: 1, name: 'Download your data' })).toBeVisible();
 	await expect(page).toHaveTitle('Download your data · OPEN Pickleball');
+	// Keyboard only here too: Tab to Download, Enter.
+	await tabTo(page, page.getByRole('button', { name: 'Download your data' }));
 	const downloading = page.waitForEvent('download');
-	await page.getByRole('button', { name: 'Download your data' }).click();
+	await page.keyboard.press('Enter');
 	const download = await downloading;
 	expect(download.suggestedFilename()).toBe('open-data-export.json');
-	const body = JSON.parse(await readFile(await download.path(), 'utf8')) as Record<string, unknown>;
+	const text = await readFile(await download.path(), 'utf8');
+	const body = JSON.parse(text) as Record<string, unknown>;
 	expect(body).toMatchObject({ format_version: '1', account: { email: VERIFIED_EMAIL } });
 
-	await expect(page.getByRole('heading', { level: 1, name: 'Your data is saved' })).toBeVisible();
+	const saved = page.getByRole('heading', { level: 1, name: 'Your data is saved' });
+	await expect(saved).toBeVisible();
+	await expect(saved).toBeFocused();
 	await expect(page.getByRole('button', { name: 'Download your data' })).toHaveCount(0);
-	await expect(page.getByRole('link', { name: 'Copy of your data' })).toHaveAttribute(
-		'href',
-		'/profile/data'
-	);
+
+	// Save again saves the same file once more, with the key already spent.
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('button', { name: 'Save again' })).toBeFocused();
+	const again = page.waitForEvent('download');
+	await page.keyboard.press('Enter');
+	const second = await again;
+	expect(second.suggestedFilename()).toBe('open-data-export.json');
+	expect(await readFile(await second.path(), 'utf8')).toBe(text);
+
+	await page.keyboard.press('Tab');
+	const copy = page.getByRole('link', { name: 'Copy of your data' });
+	await expect(copy).toBeFocused();
+	await expect(copy).toHaveAttribute('href', '/profile/data');
 
 	// The key worked once: opening the same link again says it is used.
 	await page.goto(LINK);

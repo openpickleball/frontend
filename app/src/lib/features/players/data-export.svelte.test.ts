@@ -279,6 +279,31 @@ describe('DataExportDownload (/account/export/[key])', () => {
 	});
 });
 
+describe('DataExportDownload with the keyboard alone', () => {
+	it('reaches and presses Download, then Save again and Copy of your data', async () => {
+		const FILE = '{"format_version":"1"}';
+		const downloadDataExport = vi.fn(async () => FILE);
+		const save = vi.fn();
+		const screen = await render(DataExportDownload, {
+			key: 'k3y',
+			deps: { downloadDataExport, saveDataExport: save }
+		});
+		await userEvent.tab();
+		await expect.element(screen.getByRole('button', { name: 'Download your data' })).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		// The button is gone, so focus moves to the heading that says what happened.
+		const heading = screen.getByRole('heading', { level: 1, name: 'Your data is saved' });
+		await expect.element(heading).toHaveFocus();
+		await userEvent.tab();
+		await expect.element(screen.getByRole('button', { name: 'Save again' })).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+		await vi.waitFor(() => expect(save).toHaveBeenCalledTimes(2));
+		await userEvent.tab();
+		await expect.element(screen.getByRole('link', { name: 'Copy of your data' })).toHaveFocus();
+		expect(downloadDataExport).toHaveBeenCalledTimes(1);
+	});
+});
+
 describe('saveDataExport', () => {
 	it('clicks a temporary download link to a JSON blob, then revokes the URL', async () => {
 		vi.useFakeTimers({ toFake: ['setTimeout'] });
