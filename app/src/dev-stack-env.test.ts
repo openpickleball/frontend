@@ -325,3 +325,82 @@ describe('dev-stack-env.sh keeps the key out of other commands', () => {
 		expect(logged).not.toContain(KEY);
 	});
 });
+
+// Fixes from the second review (frontend#326): a symlinked backend dir, a .env that turns into
+// something else mid-run, a filesystem without hard links, and an unreadable .env.
+
+describe('dev-stack-env.sh resolves the backend dir', () => {
+	it('runs uv in the real dir when the backend path is a symlink', async () => {
+		const link = join(root, 'backend-link');
+		await symlink(backend, link);
+		backend = link;
+		expect(run().status).toBe(0);
+		expect((await readFile(uvLog, 'utf8')).split('\n')[0]).toBe(realpathSync(link));
+	});
+
+	it('stops with a clear message when the backend dir does not exist', async () => {
+		backend = join(root, 'made-up-missing');
+		const { status, output } = run();
+		expect(status).not.toBe(0);
+		expect(output).toContain(`No backend directory at ${backend}`);
+		expect(existsSync(backend)).toBe(false);
+	});
+});
+
+describe('dev-stack-env.sh when .env changes during the run', () => {
+	it('stops and writes no key when .env becomes a directory', async () => {
+		await stubUv(`mkdir .env\nprintf '%s\\n' '${KEY}'`);
+		const { status, output } = run();
+		expect(status).not.toBe(0);
+		expect(output).not.toContain(KEY);
+		expect(await readdir(envPath())).toEqual([]);
+		expect((await readdir(backend)).sort()).toEqual(['.env', '.env.example']);
+	});
+
+	it('stops and writes no key when .env becomes a symlink to a directory', async () => {
+		const elsewhere = join(root, 'made-up-elsewhere');
+		await stubUv(`mkdir '${elsewhere}'\nln -s '${elsewhere}' .env\nprintf '%s\\n' '${KEY}'`);
+		const { status } = run();
+		expect(status).not.toBe(0);
+		expect(await readdir(elsewhere)).toEqual([]);
+		expect(lstatSync(envPath()).isSymbolicLink()).toBe(true);
+		expect((await readdir(backend)).sort()).toEqual(['.env', '.env.example']);
+	});
+
+	it('names the .env that appeared when the run stops', async () => {
+		await stubUv(`printf 'made-up existing\\n' >.env\nprintf '%s\\n' '${KEY}'`);
+		const { output } = run();
+		expect(output).toContain(`${envPath()} appeared while the key was generated`);
+	});
+});
+
+describe('dev-stack-env.sh on a filesystem without hard links', () => {
+	it('still creates .env when ln always fails', async () => {
+		await writeFile(
+			join(bin, 'ln'),
+			'#!/usr/bin/env bash\necho "made-up: no hard links" >&2\nexit 1\n'
+		);
+		await chmod(join(bin, 'ln'), 0o755);
+		const { status, output } = run();
+		expect(status).toBe(0);
+		expect(output).not.toContain('appeared');
+		expect(await readEnv()).toContain(`FIELD_ENCRYPTION_KEYS=${KEY}`);
+		expect((await stat(envPath())).mode & 0o777).toBe(0o600);
+		expect((await readdir(backend)).sort()).toEqual(['.env', '.env.example']);
+	});
+});
+
+describe('dev-stack-env.sh with an unreadable .env', () => {
+	// Root can read a mode 000 file, so the case cannot happen there.
+	it.skipIf(process.getuid?.() === 0)('prints a note and carries on', async () => {
+		await writeFile(envPath(), 'FIELD_ENCRYPTION_KEYS=\n');
+		await chmod(envPath(), 0o000);
+		const { status, output } = run();
+		expect(status).toBe(0);
+		expect(output).toContain(
+			'Note: cannot read the backend .env, so FRONTEND_URL and FIELD_ENCRYPTION_KEYS were not checked.'
+		);
+		expect((await stat(envPath())).mode & 0o777).toBe(0);
+		expect(existsSync(uvLog)).toBe(false);
+	});
+});
