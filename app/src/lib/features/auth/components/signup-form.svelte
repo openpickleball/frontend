@@ -86,8 +86,8 @@
 		return form.submit(event, {
 			parse: () => signupAccountSchema.safeParse(values),
 			run: async (data) => {
-				// The backend's password rules (too common, all numbers, like the email) run here,
-				// so the player hears about them before filling in screen 2.
+				// The backend's password rules (too common, all numbers, like the email, found in a
+				// data breach) run here, so the player hears about them before filling in screen 2.
 				await checkSignupPassword(data);
 				await goTo('details');
 			},

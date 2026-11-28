@@ -30,7 +30,7 @@ export type AppErrorFields = {
 	 */
 	fields: Record<string, string[]>;
 	/**
-	 * Field path to the backend's codes, in the same order as `fields`, such as
+	 * Field path to the backend's codes, keyed by the same field path as `fields`, such as
 	 * `password: ['password_breached']`. Set only when a field has a code.
 	 */
 	fieldCodes?: Record<string, string[]>;
@@ -101,8 +101,9 @@ const TIMEOUT_MESSAGE =
 	'The server is taking too long to answer. Check your connection and try again.';
 
 /**
- * allauth answers too many failed sign-ins with a 400 and this code. It is a lockout, so it is a
- * `throttled` error, with allauth's own text, which says it was the sign-ins.
+ * The older form of allauth's sign-in lockout: a 400 with this code. The backend's lockout is now
+ * a bare 429 (backend ADR 0047), but this code is still handled. It is a `throttled` error, with
+ * allauth's own text, which says it was the sign-ins.
  */
 const LOGIN_LOCKOUT = 'too_many_login_attempts';
 

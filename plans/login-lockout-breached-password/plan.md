@@ -33,6 +33,7 @@ Today the app shows every 429 on sign-in as "Too many attempts. Wait a moment an
 
 - `app/src/lib/api/errors.ts`: `retryAfter`, `fieldCodes` on `AppErrorFields`/`AppError`; parse `Retry-After` in `toAppError`; fill `fieldCodes` in `fromAllauth` and `fromNinja`. Tests in `app/src/lib/api/errors.test.ts`.
 - `app/src/lib/features/auth/password-rules.ts` (new): `PASSWORD_BREACHED`, `BREACHED_PASSWORD_MESSAGE`, `passwordRuleMessage()`. Test `password-rules.test.ts`. Export from `app/src/lib/features/auth/index.ts` if other features need it (#275 lives in auth, so only if the index already re-exports similar helpers).
+- `app/src/lib/features/auth/form.svelte.ts`: an optional `link` on `FormProblem`, so the lockout alert can offer the reset.
 - `app/src/lib/features/auth/forms.ts`: `lockoutMessage(error)` (title and detail for the sign-in lockout, using `retryAfter`). Tests alongside existing form tests or in a new `lockout.test.ts`.
 - `app/src/lib/features/auth/components/login-form.svelte`: lockout alert with a "Reset your password" link.
 - `app/src/lib/features/auth/components/signup-form.svelte`, `reset-form.svelte`: password field message through `passwordRuleMessage`.

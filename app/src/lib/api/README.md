@@ -11,9 +11,9 @@ Transport only: generated types, the two openapi-fetch clients, CSRF handling an
   - Only a `fetch` that got no answer is kind `network`. The clients mark it as it happens. A 200 that is not JSON, an aborted call or any other thrown error is kind `server`, with the thrown value in `cause`.
   - `AppError` is a class that extends `Error`, so it has a stack and a cause. `isAppError` also accepts a plain object with the same fields, as tests build them.
   - A request with no answer after 20 seconds (`REQUEST_TIMEOUT_MS`, or `timeoutMs` on `createApi`) is aborted and becomes kind `network` with code `timeout`. An abort the caller asked for stays kind `server` with code `aborted`.
-  - A 429, and allauth's login lockout (a 400 with code `too_many_login_attempts`), are kind `throttled`.
-  - `retryAfter` is the wait from a `Retry-After` header, in whole seconds, on any response that has one: delta seconds, or an HTTP date turned into seconds from now. It is unset without the header. allauth's 429, including the login lockout, sends none; the OPEN API's 429s do.
-  - `fieldCodes` keeps the backend's code for each field message, by the same field path as `fields`, such as `password: ['password_breached']`. It is unset when no field has a code.
+  - A 429 is kind `throttled`. The backend's sign-in lockout is a bare 429 now (backend ADR 0047). The older lockout form, a 400 with code `too_many_login_attempts`, is still handled and is `throttled` too.
+  - `retryAfter` is the wait from a `Retry-After` header, in whole seconds, on any response that has one: delta seconds, or an IMF-fixdate in GMT turned into seconds from now. It is unset without the header, and for any other date or a number too big to be a safe integer. allauth's 429, including the login lockout, sends none; the OPEN API's 429s do.
+  - `fieldCodes` keeps the backend's codes for each field, keyed by the same field path as `fields`, such as `password: ['password_breached']`. It is unset when no field has a code.
   - `message` is safe to show and says what to do next. It is the backend's text only for `validation` and `duplicate`, where it names the field or the match. A `validation` error with no field says so instead of pointing at highlighted fields.
 
 ## Refreshing the snapshots

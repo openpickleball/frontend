@@ -43,8 +43,9 @@ export function focusFirstError(errors: Record<string, string>, order: string[],
 }
 
 /**
- * Too many attempts. `toAppError` gives both kinds of limit the `throttled` kind: a 429 (allauth
- * answers a bare `{"status":429}`) and a login lockout (a 400 with code `too_many_login_attempts`).
+ * Too many attempts. `toAppError` gives every limit the `throttled` kind: a 429, which is also how
+ * the backend's sign-in lockout answers now (allauth's bare `{"status":429}`, backend ADR 0047),
+ * and the older lockout form, a 400 with code `too_many_login_attempts`, which is still handled.
  */
 export function isThrottled(error: AppError): boolean {
 	return error.kind === 'throttled';

@@ -343,7 +343,10 @@ export type FieldIssue = {
 
 export type PasswordError = { code: string; message: string };
 
-/** Django's password validators, as configured by the backend (`AUTH_PASSWORD_VALIDATORS`). */
+/**
+ * Django's password validators, as configured by the backend (`AUTH_PASSWORD_VALIDATORS`), then
+ * the backend's breached password check last.
+ */
 export function passwordErrors(password: string, email: string): PasswordError[] {
 	const errors: PasswordError[] = [];
 	const local = email.split('@')[0]?.toLowerCase() ?? '';
