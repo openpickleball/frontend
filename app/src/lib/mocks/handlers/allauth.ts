@@ -57,6 +57,20 @@ const SIGNUP_REFUSED: AllauthIssue = {
 	message: "We can't create an account with these details."
 };
 
+/** OPEN's fixed text for a session list request it refuses: never the id that was sent. */
+const UNKNOWN_SESSION: AllauthIssue = {
+	code: 'invalid',
+	message: 'Select sessions from your session list.'
+};
+
+/**
+ * The user agent the backend would have stored for this session. A browser does not hand the
+ * header to the service worker, so the page's own user agent stands in for it there.
+ */
+function userAgentOf(request: Request): string {
+	return request.headers.get('User-Agent') || globalThis.navigator?.userAgent || '';
+}
+
 const WHOLE_NUMBER = 'Enter a whole number.';
 const MONTH_RANGE = 'Enter a month from 1 to 12.';
 
@@ -489,6 +503,26 @@ export function createAllauthHandlers(store: MockStore) {
 				);
 			}
 		),
+
+		// OPEN's `SessionsView` (backend `apps/accounts/session_views.py`, ADR 0047): no
+		// reauthentication, ids are opaque strings, and ending this session answers signed out.
+		http.get('/_allauth/{client}/v1/auth/sessions', ({ request, response }) => {
+			const account = store.currentAccount();
+			if (!account) return response.untyped(unauthenticated(store));
+			const data = store.sessionsOf(account, userAgentOf(request));
+			return response.untyped(allauthJson(store, 200, { status: 200, data }));
+		}),
+
+		http.delete('/_allauth/{client}/v1/auth/sessions', async ({ request, cookies, response }) => {
+			if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
+			const account = store.currentAccount();
+			if (!account) return response.untyped(unauthenticated(store));
+			const result = store.endSessions(account, readObject(await readJson(request)).sessions);
+			if (result === 'invalid') return response.untyped(allauthErrors(store, [UNKNOWN_SESSION]));
+			if (result === 'signed_out') return response.untyped(unauthenticated(store));
+			const data = store.sessionsOf(account, userAgentOf(request));
+			return response.untyped(allauthJson(store, 200, { status: 200, data }));
+		}),
 
 		http.get('/_allauth/{client}/v1/auth/email/verify', ({ request, response }) => {
 			const key = request.headers.get('X-Email-Verification-Key') ?? '';

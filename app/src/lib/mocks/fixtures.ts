@@ -352,6 +352,45 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
 	}
 ];
 
+/**
+ * A signed-in session on another device, for the signed-in devices page. Made up: the user
+ * agents are generic, and the IP addresses are from the documentation ranges (RFC 5737).
+ * `ageSeconds` is how long before the mock started it signed in.
+ */
+export type FixtureSession = {
+	email: string;
+	id: string;
+	userAgent: string;
+	ip: string;
+	ageSeconds: number;
+};
+
+export const OTHER_SESSIONS: readonly FixtureSession[] = [
+	{
+		email: VERIFIED_EMAIL,
+		id: 'mock-session-7f3a9c2e5b1d4f60',
+		userAgent:
+			'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+		ip: '198.51.100.24',
+		ageSeconds: 2 * 24 * 3600
+	},
+	{
+		email: VERIFIED_EMAIL,
+		id: 'mock-session-0c8e4b7a1f9d2e35',
+		userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0',
+		ip: '203.0.113.71',
+		ageSeconds: 5 * 3600
+	},
+	{
+		email: TWO_FACTOR_EMAIL,
+		id: 'mock-session-5d2b8f1e7a3c9046',
+		userAgent:
+			'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+		ip: '192.0.2.15',
+		ageSeconds: 3 * 24 * 3600
+	}
+];
+
 export type FixtureDecision = { player: PlayerKey; decision: 'confirm' | 'dispute' | 'withdraw' };
 
 export type FixtureMatch = {
