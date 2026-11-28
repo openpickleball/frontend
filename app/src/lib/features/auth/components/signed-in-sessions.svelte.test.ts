@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const navigation = vi.hoisted(() => ({ invalidateAll: vi.fn(async () => {}) }));
-vi.mock('$app/navigation', async (original) => ({
-	...(await original<object>()),
-	invalidateAll: navigation.invalidateAll
-}));
+const navigation = { invalidateAll: vi.fn(async () => {}) };
 import { render } from 'vitest-browser-svelte';
 import { userEvent, type Locator } from 'vitest/browser';
 import { toAppError } from '#lib/api/index.js';
@@ -327,7 +323,9 @@ describe('SignedInSessions', () => {
 		]
 	] as const) {
 		it(`sends the player to sign in when this session has ended and ${when}`, async () => {
-			const screen = await render(SignedInSessions, { deps });
+			const screen = await render(SignedInSessions, {
+				deps: { ...deps, invalidateAll: navigation.invalidateAll }
+			});
 			if (when === 'a sign out is sent') await screen.getByRole('button', signOutIphone).click();
 			await vi.waitFor(() => expect(session.status).toBe('signed_out'));
 			expect(session.expired).toBe(true);

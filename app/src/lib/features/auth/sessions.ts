@@ -50,7 +50,7 @@ const fromSeconds = (seconds: number) => new Date(seconds * 1000);
 
 function toSession(row: SessionOut): SignedInSession {
 	return {
-		id: String(row.id),
+		id: row.id,
 		current: row.is_current,
 		device: describeUserAgent(row.user_agent ?? ''),
 		userAgent: row.user_agent ?? '',
@@ -70,13 +70,34 @@ function ordered(rows: SessionOut[]): SignedInSession[] {
 		);
 }
 
+const isTime = (value: unknown): value is number =>
+	typeof value === 'number' && Number.isFinite(value);
+
+/** A row the page can show: a string id and real times. */
+function usable(row: unknown): row is SessionOut {
+	if (typeof row !== 'object' || row === null) return false;
+	const { id, created_at, last_seen_at, ip, user_agent, is_current } = row as Partial<
+		Record<keyof SessionOut, unknown>
+	>;
+	return (
+		typeof id === 'string' &&
+		isTime(created_at) &&
+		(last_seen_at == null || isTime(last_seen_at)) &&
+		typeof ip === 'string' &&
+		(user_agent == null || typeof user_agent === 'string') &&
+		typeof is_current === 'boolean'
+	);
+}
+
 function answer(result: Settled): SignedInSession[] {
 	if (!result.response.ok) throw toAppError(result.error, result.response);
-	// Another shape is a server error, as in the two-factor answers.
-	if (!Array.isArray(result.data?.data)) {
+	// Another shape is a server error, as in the two-factor answers. A bad time would break the
+	// page's dates, so every row is checked.
+	const rows: unknown = result.data?.data;
+	if (!Array.isArray(rows) || !rows.every(usable)) {
 		throw toAppError(new SyntaxError('The session list has an unexpected shape.'));
 	}
-	return ordered(result.data.data);
+	return ordered(rows);
 }
 
 /** The account's sessions. */
@@ -112,9 +133,10 @@ const UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
 
 /**
  * When `at` was, roughly, such as "3 days ago" or "yesterday". Under a minute, and any time
- * ahead of `now` (a clock a little off), is "just now".
+ * ahead of `now` (a clock a little off), is "just now". In English by default, so it reads with
+ * the page's own words ("Signed in", "just now").
  */
-export function approximateTime(at: Date, now: Date = new Date(), locale?: string): string {
+export function approximateTime(at: Date, now: Date = new Date(), locale = 'en'): string {
 	const seconds = Math.floor((now.getTime() - at.getTime()) / 1000);
 	const format = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
 	for (const [unit, size] of UNITS) {

@@ -34,14 +34,16 @@ How the backend behaves (backend `apps/accounts/session_views.py`, allauth `head
 
 - `app/src/lib/domain/routes.ts`: add `sessions: '/account/sessions'`.
 - `app/src/lib/features/auth/guard.ts`: `ROUTES.sessions` is a guarded base; `isAccountPath` leaves it out (it is a settings page with the nav), so `safeNext` allows it and the layout does not render it bare. Tests in `guard.test.ts`.
-- `app/src/lib/features/auth/sessions.ts` (new): `listSessions()`, `endSessions(ids)`, the `SignedInSession` type and `describeUserAgent(ua)`. Tests `sessions.test.ts` (node, mock-backed) and `user-agent.test.ts`.
+- `app/src/lib/features/auth/sessions.ts` (new): `listSessions()`, `endSessions(ids)`, `approximateTime()` and the `SignedInSession` type. Test `sessions.test.ts` (node, mock-backed).
+- `app/src/lib/features/auth/user-agent.ts` (new): `describeUserAgent(ua)`. Test `user-agent.test.ts`.
+- `app/src/lib/ui/app-shell/nav.ts`: Profile is the current nav item on `/account/sessions`. Test in `app-shell.test.ts`.
 - `app/src/lib/features/auth/components/signed-in-sessions.svelte` (new) and its `*.svelte.test.ts`.
 - `app/src/lib/features/auth/index.ts`: export `SignedInSessions`, and document it.
 - `app/src/routes/account/sessions/+page@.svelte` (new): resets to the root layout (no account column), renders `SettingsPage` with `SignedInSessions`.
 - `app/src/routes/routes.test.ts`: the page glob includes `+page@.svelte`; the expected title; `ROUTES.sessions` maps to it.
 - `app/src/lib/mocks/store.ts`, `fixtures.ts`, `handlers/allauth.ts`: other sessions per account, the current session's id, the two handlers. Tests `src/lib/mocks/sessions.test.ts`.
 - `app/e2e/sessions.spec.ts` (new); `app/e2e/a11y.test.ts`: add the page.
-- `app/README.md` or `app/AGENTS.md` only where text becomes wrong (Phase 8).
+- `app/README.md`: the mock's made-up sessions.
 
 ## Order of work
 
@@ -80,3 +82,11 @@ Live drive: the mock build at phone width, keyboard only, signs in through the e
 - No Profile row yet: #275 adds "Signed-in devices" to Settings once this lands.
 - No confirm dialog for a sign out: it ends a session, not data, and the device can sign in again.
 - No other files in #129's scope are touched, so #129 does not apply.
+- The mock also ends an account's other sessions on a password reset and on account deletion, as the backend does.
+- Fixes after review (each has a test, committed red first):
+  - A plain 401 (this session ended, here or from another device) marks this device signed out and re-runs the guard, which sends the player to sign in and back. allauth's answers don't reach `watchSessionExpiry`, which watches the OPEN API only. The re-run is a `deps.invalidateAll` in tests; the red commit mocked `$app/navigation`, which hung in browser mode, so the test injects the spy instead with the same assertions.
+  - After a refused sign out (400) reloads the list, focus moves to the message, since the pressed button is gone.
+  - A row without a string id, a numeric `created_at`, a string IP or a boolean `is_current` is a server error, so a bad time can't break the page's dates.
+  - `approximateTime` words times in English by default, to match the page's own words.
+  - Profile is marked as the current nav item on the page, and the e2e checks the back link inside `main`.
+  - The mock ends a deleted account's other sessions.

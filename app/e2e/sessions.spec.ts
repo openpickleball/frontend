@@ -30,7 +30,15 @@ test('the link from the new sign-in email signs in, then ends one session and th
 	await expect(
 		page.getByRole('navigation', { name: 'Main' }).filter({ visible: true })
 	).toBeVisible();
-	await expect(page.getByRole('link', { name: 'Profile' }).first()).toBeVisible();
+	const back = page.getByRole('main').getByRole('link', { name: 'Profile' });
+	await expect(back).toHaveAttribute('href', '/profile');
+	// The nav marks Profile as the current page, as on the other settings pages.
+	await expect(
+		page
+			.getByRole('navigation', { name: 'Main' })
+			.filter({ visible: true })
+			.getByRole('link', { name: 'Profile' })
+	).toHaveAttribute('aria-current', 'page');
 
 	const rows = page.getByTestId('session-row');
 	await expect(rows).toHaveCount(3);

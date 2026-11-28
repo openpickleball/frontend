@@ -1,8 +1,9 @@
 <script lang="ts">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import { invalidateAll } from '$app/navigation';
 	import { onMount, tick } from 'svelte';
-	import { toAppError } from '#lib/api/index.js';
+	import { reauthFlowsOf, toAppError } from '#lib/api/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -18,6 +19,7 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { ReauthCancelled, withReauth } from '../reauth.svelte.js';
+	import { session } from '../session.svelte.js';
 	import { approximateTime, endSessions, listSessions, type SignedInSession } from '../sessions.js';
 
 	/**
@@ -32,6 +34,8 @@
 		deps?: Partial<{
 			listSessions: () => Promise<SignedInSession[]>;
 			endSessions: (ids: readonly string[]) => Promise<SignedInSession[]>;
+			/** Re-run the guard once this session has ended. */
+			invalidateAll: () => Promise<void>;
 		}>;
 	} = $props();
 
@@ -47,6 +51,7 @@
 	let notices = $state(0);
 	let problems = $state(0);
 	let noticeElement = $state<HTMLElement | null>(null);
+	let problemElement = $state<HTMLElement | null>(null);
 
 	const LIST_CHANGED = 'The list changed. Check it and try again.';
 	const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' });
@@ -57,11 +62,25 @@
 		return session.device ?? (session.userAgent.trim() || 'Unknown browser');
 	}
 
+	/**
+	 * A 401 that is not a request to reauthenticate: this session has ended, here or from another
+	 * device. allauth's answers don't reach `watchSessionExpiry`, which watches the OPEN API, so
+	 * mark this device signed out and re-run the guard, which sends the player to sign in and back.
+	 */
+	function endedHere(cause: unknown): boolean {
+		const error = toAppError(cause);
+		if (error.status !== 401 || reauthFlowsOf(error)) return false;
+		if (session.isSignedIn) session.expire();
+		void (deps.invalidateAll ?? invalidateAll)();
+		return true;
+	}
+
 	async function load() {
 		view = { status: 'loading' };
 		try {
 			view = { status: 'ready', sessions: await (deps.listSessions ?? listSessions)() };
-		} catch {
+		} catch (cause) {
+			if (endedHere(cause)) return;
 			view = { status: 'error' };
 		}
 	}
@@ -82,14 +101,17 @@
 			noticeElement?.focus();
 		} catch (cause) {
 			// Cancelling the prompt changed nothing, so the page stays as it was.
-			if (cause instanceof ReauthCancelled) return;
+			if (cause instanceof ReauthCancelled || endedHere(cause)) return;
 			const error = toAppError(cause);
 			notice = null;
 			problems += 1;
 			if (error.kind === 'validation') {
-				// A session in the list had already ended, so the whole request was refused.
+				// A session in the list had already ended, so the whole request was refused. The
+				// reload removes the pressed button, so focus goes to the message instead.
 				problem = LIST_CHANGED;
 				await load();
+				await tick();
+				problemElement?.focus();
 			} else {
 				problem = error.message;
 			}
@@ -138,10 +160,12 @@
 
 	{#key problems}
 		{#if problem}
-			<Alert variant="destructive" class="mt-8 max-w-md">
-				<CircleAlertIcon aria-hidden="true" />
-				<AlertTitle>{problem}</AlertTitle>
-			</Alert>
+			<div bind:this={problemElement} tabindex="-1" class="mt-8 max-w-md outline-none">
+				<Alert variant="destructive">
+					<CircleAlertIcon aria-hidden="true" />
+					<AlertTitle>{problem}</AlertTitle>
+				</Alert>
+			</div>
 		{/if}
 	{/key}
 

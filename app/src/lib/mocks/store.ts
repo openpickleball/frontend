@@ -906,6 +906,7 @@ export function createMockStore() {
 			state.tokens = state.tokens.filter((t) => t.email !== email);
 			state.outbox = state.outbox.filter((m) => m.to !== email);
 			state.dataExports = (state.dataExports ?? []).filter((e) => e.email !== email);
+			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== email);
 			if (state.session?.email === email) state.session = null;
 			if (state.pendingEmail === email) state.pendingEmail = null;
 			if (state.signupHold?.email === email) state.signupHold = null;
