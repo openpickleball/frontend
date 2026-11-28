@@ -27,8 +27,8 @@ For an account that must have two-factor and has none, every OPEN API call answe
 
 ## Files that change
 
-- `app/src/routes/+layout.svelte`: in the `watchMfaRequired` callback, skip the set-up toast when `page.url.pathname` is the two-factor page. Remember which kind of `mfa-required` toast was shown last, and add an `$effect` that dismisses the `mfa-required` toast when the pathname becomes the two-factor page and the last one shown was the set-up kind. Update the comment above the callback.
-- `app/src/routes/root-layout-two-factor-page.svelte.test.ts` (new): the root layout with a reactive `$app/state` page mock, covering criteria 1 to 4. A new file because the existing `root-layout.svelte.test.ts` mocks a fixed `page` at `/`.
+- `app/src/routes/+layout.svelte`: in the `watchMfaRequired` callback, skip the set-up toast when `page.url.pathname` is the two-factor page. Remember whether the last refusal asked for set-up (even when no toast showed for it), and add an `$effect` that dismisses the `mfa-required` toast when the pathname becomes the two-factor page and the last refusal asked for set-up. Update the comment above the callback.
+- `app/src/routes/root-layout-two-factor-page.svelte.test.ts` (new): the root layout with a reactive `$app/state` page mock, covering criteria 1 to 4 and the stale confirm toast. A new file because the existing `root-layout.svelte.test.ts` mocks a fixed `page` at `/`.
 - `app/e2e/two-factor.spec.ts`: a new test next to "mfa_required shows the setup link".
 - `plans/two-factor-page-toast/plan.md`: this plan.
 
@@ -54,9 +54,14 @@ For an account that must have two-factor and has none, every OPEN API call answe
 Measured on `origin/main` (106bd0a) with a throwaway Playwright spec on the Pixel 7 project (viewport 412 x 839), signed in as the mock account that must have two-factor and has none (`MFA_REQUIRED_EMAIL`):
 
 - After pressing "Set up two-factor" in the toast on `/`, the toast is gone on `/profile/two-factor` (count 0): svelte-sonner closes a toast when its action is pressed.
-- After `page.goto('/profile/two-factor')` and 1.5 seconds, the set-up toast is in the page (count 1). This is the bug.
+- After `page.goto('/profile/two-factor')` and 1.5 seconds, the set-up toast is in the page (count 1). This is the bug. A later single check saw count 0 (see Risks), so the committed test checks continuously.
+
+The committed tests, run before their fix:
+
+- At 3cf7ab0, on the unchanged layout: the e2e test failed with `Expected: 0, Received: 1`, and the criterion 1 and 2 unit tests failed with the set-up toast still showing.
+- At 0613fd0, on the first fix (c9c0e4a): the stale confirm test failed with the confirm toast still showing.
 
 Tests:
 
-- Criteria 1 to 4: `app/src/routes/root-layout-two-factor-page.svelte.test.ts`.
+- Criteria 1 to 4, and the stale confirm toast: `app/src/routes/root-layout-two-factor-page.svelte.test.ts`.
 - Criteria 1 and 3 at phone width: the new test in `app/e2e/two-factor.spec.ts`, Pixel 7 project.
