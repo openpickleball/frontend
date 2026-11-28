@@ -1,0 +1,172 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, realpathSync } from 'node:fs';
+import { chmod, mkdir, mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { beforeEach, describe, expect, it } from 'vitest';
+
+// The backend .env step of `pnpm dev:stack` (scripts/dev-stack-env.sh, frontend#326).
+// A stub `uv` stands in for the backend's `uv run python -c ...`, so no real uv is needed.
+
+const script = resolve(import.meta.dirname, '../scripts/dev-stack-env.sh');
+
+// A made-up Fernet key: urlsafe base64 of 32 bytes.
+const KEY = 'bWFkZS11cC1rZXktZm9yLWRldi1zdGFjay10ZXN0cyE=';
+const GENERATE = 'from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())';
+
+const EXAMPLE = [
+	'# Made-up settings for tests',
+	'SECRET_KEY=change-me',
+	'FIELD_ENCRYPTION_KEYS=',
+	'FRONTEND_URL=http://localhost:8081',
+	''
+].join('\n');
+
+let root: string;
+let backend: string;
+let bin: string;
+let uvLog: string;
+
+beforeEach(async () => {
+	root = await mkdtemp(join(tmpdir(), 'dev-stack-env-'));
+	backend = join(root, 'backend');
+	bin = join(root, 'bin');
+	uvLog = join(root, 'uv.log');
+	await mkdir(backend);
+	await mkdir(bin);
+	await writeFile(join(backend, '.env.example'), EXAMPLE);
+	await stubUv(`printf '%s\\n' '${KEY}'`);
+});
+
+/** Puts a `uv` first on PATH that logs its cwd and arguments, then runs `body`. */
+async function stubUv(body: string) {
+	const uv = join(bin, 'uv');
+	await writeFile(uv, `#!/usr/bin/env bash\n{ pwd; printf '%s\\n' "$@"; } >>'${uvLog}'\n${body}\n`);
+	await chmod(uv, 0o755);
+}
+
+function run() {
+	const result = spawnSync('bash', [script, backend], {
+		encoding: 'utf8',
+		env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }
+	});
+	return { status: result.status, output: `${result.stdout}${result.stderr}` };
+}
+
+const envPath = () => join(backend, '.env');
+const readEnv = () => readFile(envPath(), 'utf8');
+
+describe('dev-stack-env.sh with no backend .env', () => {
+	it('creates .env from .env.example with FRONTEND_URL and a generated key', async () => {
+		const { status } = run();
+		expect(status).toBe(0);
+		expect(await readEnv()).toBe(
+			[
+				'# Made-up settings for tests',
+				'SECRET_KEY=change-me',
+				`FIELD_ENCRYPTION_KEYS=${KEY}`,
+				'FRONTEND_URL=http://localhost:5173',
+				''
+			].join('\n')
+		);
+	});
+
+	it('generates the key with uv run in the backend checkout', async () => {
+		run();
+		const log = (await readFile(uvLog, 'utf8')).split('\n');
+		expect(log[0]).toBe(realpathSync(backend));
+		expect(log).toContain('run');
+		expect(log).toContain('python');
+		expect(log).toContain('-c');
+		expect(log).toContain(GENERATE);
+	});
+
+	it('adds the key line when .env.example has none', async () => {
+		await writeFile(
+			join(backend, '.env.example'),
+			'SECRET_KEY=change-me\nFRONTEND_URL=http://localhost:8081\n'
+		);
+		expect(run().status).toBe(0);
+		const lines = (await readEnv()).split('\n');
+		expect(lines).toContain(`FIELD_ENCRYPTION_KEYS=${KEY}`);
+		expect(lines).toContain('FRONTEND_URL=http://localhost:5173');
+		expect(lines.filter((line) => line.startsWith('FIELD_ENCRYPTION_KEYS='))).toHaveLength(1);
+	});
+
+	it('never prints the key and leaves .env.example unchanged', async () => {
+		const { output } = run();
+		expect(output).not.toContain(KEY);
+		expect(await readFile(join(backend, '.env.example'), 'utf8')).toBe(EXAMPLE);
+	});
+
+	it('makes .env readable by its owner only', async () => {
+		run();
+		expect((await stat(envPath())).mode & 0o777).toBe(0o600);
+	});
+
+	it.each([
+		['uv fails', 'echo "made-up uv error" >&2; exit 1'],
+		['uv prints junk', "printf '%s\\n' 'not-a-key'"],
+		['uv prints a key that is too short', "printf '%s\\n' 'bWFkZS11cC1rZXk='"],
+		['uv prints nothing', 'true']
+	])('stops and leaves no .env behind when %s', async (_name, body) => {
+		await stubUv(body);
+		const { status, output } = run();
+		expect(status).not.toBe(0);
+		expect(output).toMatch(/FIELD_ENCRYPTION_KEYS/);
+		expect(existsSync(envPath())).toBe(false);
+		expect(await readdir(backend)).toEqual(['.env.example']);
+		expect(await readFile(join(backend, '.env.example'), 'utf8')).toBe(EXAMPLE);
+	});
+
+	it('does not echo what a broken uv printed', async () => {
+		await stubUv("printf '%s\\n' 'made-up-junk-output'");
+		expect(run().output).not.toContain('made-up-junk-output');
+	});
+});
+
+describe('dev-stack-env.sh with an existing backend .env', () => {
+	const existing = (key: string, url = 'http://localhost:5173') =>
+		`SECRET_KEY=change-me\n${key}\nFRONTEND_URL=${url}\n`;
+
+	it.each([
+		['missing', ''],
+		['empty', 'FIELD_ENCRYPTION_KEYS='],
+		['double quotes', 'FIELD_ENCRYPTION_KEYS=""'],
+		['single quotes', "FIELD_ENCRYPTION_KEYS=''"]
+	])('prints the generate command and changes nothing when the key is %s', async (_name, line) => {
+		const before = existing(line);
+		await writeFile(envPath(), before);
+		const { status, output } = run();
+		expect(status).toBe(0);
+		expect(output).toContain('FIELD_ENCRYPTION_KEYS');
+		expect(output).toContain(GENERATE);
+		expect(await readEnv()).toBe(before);
+		expect(existsSync(uvLog)).toBe(false);
+	});
+
+	it('changes nothing and prints no key note when a key is set', async () => {
+		const before = existing(`FIELD_ENCRYPTION_KEYS=${KEY}`);
+		await writeFile(envPath(), before);
+		const { status, output } = run();
+		expect(status).toBe(0);
+		expect(output).not.toContain('FIELD_ENCRYPTION_KEYS');
+		expect(output).not.toContain(KEY);
+		expect(await readEnv()).toBe(before);
+		expect(existsSync(uvLog)).toBe(false);
+	});
+
+	it('notes a FRONTEND_URL that is not the app', async () => {
+		const before = existing(`FIELD_ENCRYPTION_KEYS=${KEY}`, 'http://localhost:8081');
+		await writeFile(envPath(), before);
+		const { status, output } = run();
+		expect(status).toBe(0);
+		expect(output).toContain('FRONTEND_URL in the backend .env is not http://localhost:5173');
+		expect(await readEnv()).toBe(before);
+	});
+
+	it('prints no FRONTEND_URL note when it points at the app', async () => {
+		await writeFile(envPath(), existing(`FIELD_ENCRYPTION_KEYS=${KEY}`));
+		expect(run().output).not.toContain('FRONTEND_URL');
+	});
+});
