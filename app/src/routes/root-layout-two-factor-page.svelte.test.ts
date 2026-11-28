@@ -99,3 +99,15 @@ describe('root layout mfa_required notice on the two-factor page', () => {
 		await expect.element(screen.getByText(CONFIRM)).toBeVisible();
 	});
 });
+
+describe('root layout mfa_required notice when two-factor was turned off', () => {
+	it('closes a confirm toast on the two-factor page once the account has no two-factor', async () => {
+		await goTo('/profile/two-factor');
+		const screen = await render(RootLayout, props);
+		mfaRequired?.(true);
+		await expect.element(screen.getByText(CONFIRM)).toBeVisible();
+		// A fresh check says two-factor is off, for example turned off on another device.
+		mfaRequired?.(false);
+		await vi.waitFor(() => expect(shown()).toEqual([]));
+	});
+});
