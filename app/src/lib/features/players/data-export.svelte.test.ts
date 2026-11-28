@@ -111,14 +111,9 @@ describe('YourData (Profile > Copy of your data)', () => {
 	});
 
 	it.each([
-		['a 429', openError(429, 'throttled'), THROTTLED],
+		// 429 and 404 have their own text here: data-export-copy.svelte.test.ts.
 		['an unexpected failure', toAppError(new TypeError('boom')), SERVER],
-		['a 500', openError(500, 'error'), SERVER],
-		[
-			'a 404',
-			openError(404, 'not_found'),
-			"We can't find that. Check the link, or go back to your matches."
-		]
+		['a 500', openError(500, 'error'), SERVER]
 	])('shows the message for %s, and the button works again', async (_, error, message) => {
 		const requestDataExport = vi
 			.fn<() => Promise<string>>()
@@ -238,7 +233,7 @@ describe('DataExportDownload (/account/export/[key])', () => {
 		await expect
 			.element(
 				screen.getByText(
-					'It may have expired or been used already. You can ask for a new one on Copy of your data.'
+					"It may have expired or been used already. Make sure you're signed in with the account that asked for it. You can ask for a new one on Copy of your data."
 				)
 			)
 			.toBeVisible();
