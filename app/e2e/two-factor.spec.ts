@@ -171,6 +171,48 @@ test('mfa_required shows the setup link', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Turn on' })).toBeVisible();
 });
 
+test('mfa_required shows no setup toast on the two-factor page, and does on others', async ({
+	page
+}) => {
+	await signIn(page, MFA_REQUIRED_EMAIL, MOCK_PASSWORD);
+	const toast = page.locator('[data-sonner-toast]').filter({
+		hasText: 'This needs two-factor authentication.'
+	});
+	// The two-factor page already says what to do, so the set-up toast must not cover its form.
+	// A fresh load reads the account again, and the backend refuses the organizer read with
+	// mfa_required. The layout's watcher reads the authenticators after that refusal, then decides
+	// on the toast, so wait for both before checking that no toast shows.
+	const answers: string[] = [];
+	page.on('response', (response) => {
+		const url = response.url();
+		if (url.endsWith('/api/v1/organizer/organizers') && response.status() === 403) {
+			answers.push('refused');
+		} else if (url.endsWith('/_allauth/browser/v1/account/authenticators')) {
+			answers.push('authenticators');
+		}
+	});
+	const decided = () =>
+		answers.includes('refused') &&
+		answers.lastIndexOf('authenticators') > answers.indexOf('refused');
+	await page.goto('/profile/two-factor');
+	// Check often, from the load until a second after the watcher decided: the toast would close
+	// on its own after 4 seconds, so a single late check could miss it.
+	let quietUntil = Number.POSITIVE_INFINITY;
+	const giveUp = Date.now() + 10_000;
+	while (Date.now() < quietUntil) {
+		expect(await toast.count()).toBe(0);
+		if (quietUntil === Number.POSITIVE_INFINITY && decided()) quietUntil = Date.now() + 1000;
+		expect(Date.now(), 'the refusal and the authenticators read arrive').toBeLessThan(giveUp);
+		await page.waitForTimeout(100);
+	}
+	await expect(page.getByRole('button', { name: 'Turn on' })).toBeVisible();
+
+	// A fresh load of any other page still gets the toast, with its button.
+	await page.goto('/');
+	await expect(toast).toHaveCount(1);
+	await expect(toast.getByRole('button', { name: 'Set up two-factor' })).toBeVisible();
+});
+
 test('says nothing about organizers to a player who is not a member', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	for (const path of ['/profile', '/profile/two-factor']) {

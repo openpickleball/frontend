@@ -41,7 +41,7 @@ For an account that must have two-factor and has none, every OPEN API call answe
 
 ## Risks
 
-- The e2e test asserts that a toast is absent. It must wait until the refusal has been handled, or it passes on main by being early. It waits for the 403 on `GET /api/v1/organizer/organizers` and for the authenticators read that `watchMfaRequired` makes before it notifies (`checkMfaEnrolled`), then checks that no toast is in the page for a short settle. The Proof below shows that on main the toast is there under the same waits.
+- The e2e test asserts that a toast is absent. It must wait until the refusal has been handled, or it passes on main by being early. It waits for the 403 on `GET /api/v1/organizer/organizers` and for the authenticators read that `watchMfaRequired` makes before it notifies (`checkMfaEnrolled`), and checks every 100 ms, from the load until a second after both arrived, that no toast is in the page. A single check after a 1.5 second settle passed on main: by then the toast had closed on its own (it lasts 4 seconds). The continuous check fails on main.
 - The pathname is read when the refusal is handled, not when the request started. A request sent from another page that is refused after the player reached the two-factor page shows no set-up toast, which is what we want.
 - A trailing slash: SvelteKit's default `trailingSlash` is `never`, so the pathname is `/profile/two-factor`.
 - Not done: nothing changes in `watchMfaRequired`, the API client, the two-factor page, or which calls the page makes. The organizer read on that page still gets 403 and still counts as no memberships, as today.
