@@ -90,13 +90,9 @@ for port in 8000 5173; do
 	port_busy "$port" && fail "Port $port is already in use. Stop whatever is running there first."
 done
 
-# Backend settings: create .env on first run, pointed at this app.
-if [[ ! -f "$backend_dir/.env" ]]; then
-	say "Creating $backend_dir/.env from .env.example"
-	sed 's|^FRONTEND_URL=.*|FRONTEND_URL=http://localhost:5173|' "$backend_dir/.env.example" >"$backend_dir/.env"
-elif ! grep -qx 'FRONTEND_URL=http://localhost:5173' "$backend_dir/.env"; then
-	say "Note: FRONTEND_URL in the backend .env is not http://localhost:5173, so email links open elsewhere."
-fi
+# Backend settings: create .env on first run, pointed at this app and with
+# a generated FIELD_ENCRYPTION_KEYS. An existing .env only gets notes.
+bash "$app_dir/scripts/dev-stack-env.sh" "$backend_dir"
 
 compose() { docker compose --project-directory "$backend_dir" "$@"; }
 
