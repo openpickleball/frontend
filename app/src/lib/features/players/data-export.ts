@@ -5,7 +5,7 @@
  * 24 hours. That page calls `downloadDataExport` with the key and saves the file with
  * `saveDataExport`.
  */
-import { api as appApi, unwrap, type ApiOption } from '#lib/api/index.js';
+import { api as appApi, toAppError, unwrap, type ApiOption } from '#lib/api/index.js';
 
 /** The name the backend gives the file. */
 export const DATA_EXPORT_FILENAME = 'open-data-export.json';
@@ -22,13 +22,21 @@ export async function requestDataExport({ api = appApi }: ApiOption = {}): Promi
 /**
  * Download the copy with the key from the email. Resolves with the file as the backend sent
  * it, not parsed, so the saved file is the backend's file. The key works once: a used,
- * expired, unknown or other account's key is a 404 `AppError`.
+ * expired, unknown or other account's key is a 404 `AppError`. An empty 200 is a `server` one.
  */
 export async function downloadDataExport(
 	key: string,
 	{ api = appApi }: ApiOption = {}
 ): Promise<string> {
-	return unwrap(api.open.POST('/api/v1/me/export/download', { body: { key }, parseAs: 'text' }));
+	const text: unknown = await unwrap(
+		api.open.POST('/api/v1/me/export/download', { body: { key }, parseAs: 'text' })
+	);
+	// openapi-fetch gives undefined for a 200 with `Content-Length: 0`, and '' for an empty body.
+	// Neither is a file, so it is a bad answer from the server, not something to save.
+	if (typeof text !== 'string' || text === '') {
+		throw toAppError(new SyntaxError('The data export download was empty.'));
+	}
+	return text;
 }
 
 /**
