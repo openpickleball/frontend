@@ -30,7 +30,8 @@
 	async function ask() {
 		if (busy) return;
 		busy = true;
-		sent = false;
+		// A request sent earlier stays shown: its email is still on its way.
+		const earlierProblem = problem;
 		problem = null;
 		const call = deps.requestDataExport ?? requestDataExport;
 		const email = session.email;
@@ -40,9 +41,7 @@
 			sent = true;
 		} catch (cause) {
 			// Cancelling the prompt changed nothing, so the page is as it was before the press.
-			if (!(cause instanceof ReauthCancelled)) {
-				problem = toAppError(cause).message;
-			}
+			problem = cause instanceof ReauthCancelled ? earlierProblem : toAppError(cause).message;
 		} finally {
 			busy = false;
 		}
