@@ -118,8 +118,14 @@
 
 	// Any 403 `mfa_required` gets one explanation, not each screen's own error. An account with
 	// two-factor only has to confirm with a code in this session; any other needs to set it up.
+	// The two-factor page already says how to set it up, so it gets no set-up toast.
+	const twoFactorPath = resolve(ROUTES.twoFactor);
+	// Whether the last notice was the set-up kind. A plain variable: only the page change reruns
+	// the effect below.
+	let setUpShown = false;
 	onDestroy(
 		watchMfaRequired((enrolled) => {
+			setUpShown = !enrolled;
 			if (enrolled) {
 				toast('Confirm with a code from your authenticator app.', {
 					id: 'mfa-required',
@@ -128,6 +134,7 @@
 				});
 				return;
 			}
+			if (page.url.pathname === twoFactorPath) return;
 			toast('This needs two-factor authentication.', {
 				id: 'mfa-required',
 				description: 'Set up two-factor authentication in your profile, then try again.',
@@ -135,6 +142,13 @@
 			});
 		})
 	);
+	// A set-up toast raised on another page would cover the setup form: close it on arrival. The
+	// confirm toast stays, because its code prompt is a step the page does not offer.
+	$effect(() => {
+		if (page.url.pathname === twoFactorPath && setUpShown) {
+			toast.dismiss('mfa-required');
+		}
+	});
 </script>
 
 <svelte:head>
