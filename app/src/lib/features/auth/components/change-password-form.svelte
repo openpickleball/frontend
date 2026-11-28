@@ -103,37 +103,40 @@
 <form method="post" onsubmit={submit} novalidate aria-busy={form.busy}>
 	<FieldSet class={cn(sectionClass, 'max-w-md gap-4')}>
 		<FieldLegend>Change password</FieldLegend>
-		<TextField
-			id="chpw-current_password"
-			name="current_password"
-			label="Current password"
-			type="password"
-			reveal
-			autocomplete="current-password"
-			bind:value={currentPassword}
-			error={form.errors.current_password}
-		/>
-		<TextField
-			id="chpw-new_password"
-			name="new_password"
-			label="New password"
-			type="password"
-			reveal
-			autocomplete="new-password"
-			hint="At least {PASSWORD_MIN_LENGTH} characters. Avoid one you use somewhere else."
-			bind:value={newPassword}
-			error={form.errors.new_password}
-		/>
-		<TextField
-			id="chpw-new_password_confirm"
-			name="new_password_confirm"
-			label="Confirm new password"
-			type="password"
-			reveal
-			autocomplete="new-password"
-			bind:value={confirmPassword}
-			error={form.errors.new_password_confirm}
-		/>
+		<!-- A new set after each change, so a field switched to Show is hidden again. -->
+		{#key changes}
+			<TextField
+				id="chpw-current_password"
+				name="current_password"
+				label="Current password"
+				type="password"
+				reveal
+				autocomplete="current-password"
+				bind:value={currentPassword}
+				error={form.errors.current_password}
+			/>
+			<TextField
+				id="chpw-new_password"
+				name="new_password"
+				label="New password"
+				type="password"
+				reveal
+				autocomplete="new-password"
+				hint="At least {PASSWORD_MIN_LENGTH} characters. Avoid one you use somewhere else."
+				bind:value={newPassword}
+				error={form.errors.new_password}
+			/>
+			<TextField
+				id="chpw-new_password_confirm"
+				name="new_password_confirm"
+				label="Confirm new password"
+				type="password"
+				reveal
+				autocomplete="new-password"
+				bind:value={confirmPassword}
+				error={form.errors.new_password_confirm}
+			/>
+		{/key}
 	</FieldSet>
 
 	<div class="mt-8 grid max-w-md gap-4">
