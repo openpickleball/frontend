@@ -25,9 +25,12 @@
 	let sent = $state(false);
 	let problem = $state<string | null>(null);
 	/**
-	 * Counts error results. The alert is keyed on it, so a retry that fails with the same message
-	 * still shows a new alert, which is announced again. A cancel is not a result.
+	 * Count the results of each kind. The notice and the alert are keyed on them, so a repeat 202
+	 * or a retry that fails with the same message still shows a new one, which is announced again.
+	 * They are counted apart, so an error does not announce the earlier notice again. A cancel is
+	 * not a result.
 	 */
+	let sends = $state(0);
 	let errors = $state(0);
 	/** The address the email goes to: the one signed in when the request was sent. */
 	let sentTo = $state<string | null>(null);
@@ -56,6 +59,7 @@
 			await withReauth(() => call());
 			sentTo = email;
 			sent = true;
+			sends += 1;
 			problem = null;
 		} catch (cause) {
 			// Cancelling the prompt changed nothing, so the page stays as it was before the press.
@@ -79,16 +83,18 @@
 		with. The link works once and lasts 24 hours.
 	</p>
 
-	{#if sent}
-		<Alert variant="success" class="mt-8 max-w-md">
-			<CircleCheckIcon aria-hidden="true" />
-			<AlertTitle>Request sent</AlertTitle>
-			<AlertDescription>
-				Check your email at {sentTo ?? 'the address you sign in with'} for the download link. A new request
-				replaces the earlier one.
-			</AlertDescription>
-		</Alert>
-	{/if}
+	{#key sends}
+		{#if sent}
+			<Alert variant="success" class="mt-8 max-w-md">
+				<CircleCheckIcon aria-hidden="true" />
+				<AlertTitle>Request sent</AlertTitle>
+				<AlertDescription>
+					Check your email at {sentTo ?? 'the address you sign in with'} for the download link. A new
+					request replaces the earlier one.
+				</AlertDescription>
+			</Alert>
+		{/if}
+	{/key}
 
 	{#key errors}
 		{#if problem}
