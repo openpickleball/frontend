@@ -1,6 +1,4 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-
-const navigation = { invalidateAll: vi.fn(async () => {}) };
 import { render } from 'vitest-browser-svelte';
 import { userEvent, type Locator } from 'vitest/browser';
 import { toAppError } from '#lib/api/index.js';
@@ -8,6 +6,9 @@ import { reauthPrompt } from '../reauth.svelte.js';
 import { session } from '../session.svelte.js';
 import type { SignedInSession } from '../sessions.js';
 import SignedInSessions from './signed-in-sessions.svelte';
+
+/** Stands in for SvelteKit's `invalidateAll`, which re-runs the guard. */
+const navigation = { invalidateAll: vi.fn(async () => {}) };
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3600 * 1000);
 
@@ -86,7 +87,14 @@ describe('SignedInSessions', () => {
 
 		const time = rows.nth(1).getByText('2 days ago');
 		await expect.element(time).toHaveAttribute('datetime', iphone.signedInAt.toISOString());
-		await expect.element(time).toHaveAttribute('title');
+		await expect
+			.element(time)
+			.toHaveAttribute(
+				'title',
+				new Intl.DateTimeFormat(undefined, { dateStyle: 'long', timeStyle: 'short' }).format(
+					iphone.signedInAt
+				)
+			);
 	});
 
 	it('says how long a session lasts and which changes end them', async () => {
@@ -332,4 +340,29 @@ describe('SignedInSessions', () => {
 			expect(navigation.invalidateAll).toHaveBeenCalled();
 		});
 	}
+
+	it('keeps the player signed in when a reauthentication is refused again', async () => {
+		const reauth = () =>
+			allauthError(401, {
+				status: 401,
+				data: { flows: [{ id: 'reauthenticate' }] },
+				meta: { is_authenticated: true }
+			});
+		const endSessions = vi.fn<End>(async () => {
+			throw reauth();
+		});
+		const screen = await render(SignedInSessions, {
+			deps: {
+				listSessions: async () => [current, iphone],
+				endSessions,
+				invalidateAll: navigation.invalidateAll
+			}
+		});
+		await screen.getByRole('button', signOutIphone).click();
+		await vi.waitFor(() => expect(reauthPrompt.request).not.toBeNull());
+		reauthPrompt.settle(true);
+		await expect.poll(() => textOf(screen.getByRole('alert'))).toMatch(/couldn't confirm/);
+		expect(session.status).toBe('signed_in');
+		expect(navigation.invalidateAll).not.toHaveBeenCalled();
+	});
 });

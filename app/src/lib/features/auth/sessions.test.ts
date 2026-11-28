@@ -46,6 +46,24 @@ describe('listSessions', () => {
 		expect(firefox?.signedInAt).toBeInstanceOf(Date);
 	});
 
+	it('puts this session first whatever order the backend sends', async () => {
+		const row = { user_agent: '', ip: '192.0.2.1', last_seen_at: null };
+		server.use(
+			http.get(SESSIONS_URL, () =>
+				HttpResponse.json({
+					status: 200,
+					data: [
+						{ ...row, id: 'old', created_at: 1_700_000_000, is_current: false },
+						{ ...row, id: 'here', created_at: 1_600_000_000, is_current: true },
+						{ ...row, id: 'new', created_at: 1_700_100_000, is_current: false }
+					]
+				})
+			)
+		);
+		const list = await listSessions({ api: cookieJarApi() });
+		expect(list.map((s) => s.id)).toEqual(['here', 'new', 'old']);
+	});
+
 	it('keeps ids as strings and reads last_seen_at when it is sent', async () => {
 		server.use(
 			http.get(SESSIONS_URL, () =>
