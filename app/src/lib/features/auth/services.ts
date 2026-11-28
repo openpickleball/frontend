@@ -682,6 +682,28 @@ export async function resetPassword(
 }
 
 /**
+ * Change the signed-in player's password (`POST account/password/change`). Resolves when it is
+ * changed: this session stays signed in, and the backend ends the account's other sessions
+ * (ADR 0047). A wrong current password is an `AppError` with `fields.current_password`; a new
+ * password the rules refuse has `fields.new_password` (and `fieldCodes`, for a breached one).
+ * A 401 is this session ended, or a request to reauthenticate (run it through `withReauth`).
+ */
+export async function changePassword(
+	currentPassword: string,
+	newPassword: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<void> {
+	const result = await settle(
+		api.allauth.POST('/_allauth/{client}/v1/account/password/change', {
+			params: allauthParams,
+			body: { current_password: currentPassword, new_password: newPassword }
+		})
+	);
+	// The schema lists only 400 and 401. The backend answers 200 on success.
+	if (result.response.status !== 200) fail(result);
+}
+
+/**
  * Notice when the session ends while the app is open (it expired, or the player signed out on
  * another tab or device): the first 401 from the API marks this device signed out, then calls
  * `onExpired` once so the caller can send the player to sign in. A 401 while already signed
