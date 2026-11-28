@@ -15,6 +15,7 @@ import {
 	loginSchema,
 	matchInputSchema,
 	normalizeEmail,
+	passwordChangeSchema,
 	passwordResetRequestSchema,
 	passwordResetSchema,
 	signupAccountSchema,
@@ -293,6 +294,60 @@ describe('signupAccountSchema', () => {
 	it('treats a missing confirmation as a mismatch', () => {
 		const result = signupAccountSchema.safeParse({ ...input, password_confirm: undefined });
 		expect(messages(result)).toEqual({ password_confirm: ["The passwords don't match."] });
+	});
+});
+
+describe('passwordChangeSchema', () => {
+	const input = {
+		current_password: 'the-old-one',
+		new_password: 'a-new-one-9',
+		new_password_confirm: 'a-new-one-9'
+	};
+
+	it('gives exactly the request body', () => {
+		expect(passwordChangeSchema.parse(input)).toStrictEqual({
+			current_password: 'the-old-one',
+			new_password: 'a-new-one-9'
+		});
+	});
+
+	it('does not trim either password', () => {
+		const result = passwordChangeSchema.safeParse({
+			current_password: ' old ',
+			new_password: '  spaces  ',
+			new_password_confirm: '  spaces  '
+		});
+		expect(result.success && result.data).toStrictEqual({
+			current_password: ' old ',
+			new_password: '  spaces  '
+		});
+	});
+
+	it('needs the current password', () => {
+		const result = passwordChangeSchema.safeParse({ ...input, current_password: '' });
+		expect(messages(result)).toEqual({ current_password: ['Enter your current password.'] });
+	});
+
+	it('uses the shared minimum for the new password', () => {
+		const short = 'a'.repeat(PASSWORD_MIN_LENGTH - 1);
+		const result = passwordChangeSchema.safeParse({
+			...input,
+			new_password: short,
+			new_password_confirm: short
+		});
+		expect(messages(result)).toEqual({ new_password: ['Use at least 8 characters.'] });
+	});
+
+	it('says when the new passwords do not match, even when another field fails', () => {
+		const result = passwordChangeSchema.safeParse({
+			current_password: '',
+			new_password: 'a-new-one-9',
+			new_password_confirm: 'a-new-one-8'
+		});
+		expect(messages(result)).toEqual({
+			current_password: ['Enter your current password.'],
+			new_password_confirm: ["The new passwords don't match."]
+		});
 	});
 });
 

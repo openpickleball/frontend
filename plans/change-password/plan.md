@@ -34,7 +34,7 @@ How the backend behaves (backend `apps/accounts/session_views.py` `ChangePasswor
 ## Files that change
 
 - `app/src/lib/domain/routes.ts`: add `security: '/profile/security'`.
-- `app/src/lib/domain/schemas.ts`: `passwordChangeSchema` (`currentPassword` required, `newPassword` the shared password rule, `confirmPassword` must equal it) and its input type. Tests in `schemas.test.ts`.
+- `app/src/lib/domain/schemas.ts`: `passwordChangeSchema` (`current_password` required, `new_password` the shared password rule, `new_password_confirm` must equal it) and its input type. Tests in `schemas.test.ts`.
 - `app/src/lib/features/auth/services.ts`: `changePassword(current, next)`, calling the endpoint with the browser client, as the other allauth calls do. Test `change-password.test.ts` (node, mock-backed).
 - `app/src/lib/features/auth/components/change-password-form.svelte` (new) and `change-password-form.svelte.test.ts`. It uses `createAuthForm('chpw', ['current', 'new', 'confirm'])` or matching field ids, `TextField`, `FieldSet` with `sectionClass` and a `FieldLegend` (the form section pattern in `app/AGENTS.md`). `run` catches `ReauthCancelled` itself, because `createAuthForm` would turn it into a generic error. The plain 401 handling follows `signed-in-sessions.svelte`, with an injectable `invalidateAll` for tests.
 - `app/src/lib/features/auth/index.ts`: export `ChangePasswordForm` and `changePassword`, and document them.
@@ -84,3 +84,4 @@ Live drive: the mock build at phone width, keyboard only: open Profile, Password
 - The two-factor row moves from Profile onto this page, following #270's layout (Account > Password and security: change password, two-factor sign-in, signed-in devices). The two-factor and signed-in devices pages keep their back link to Profile, as the #275 thread says for the sessions page.
 - No "set a password" path: every OPEN account has a usable password today, so the current password is always required.
 - #129: `routes/profile/+page.svelte` is in its scope (Card for the profile sections). The page already gives every section the same structure through `Section` and lays out its rows with `Item`, which is what #129 asks for. A Card would box the sections, which the section pattern in `app/AGENTS.md` rules out, so no Card is added there. The new page follows the same pattern.
+- The schema's keys are the backend's (`current_password`, `new_password`), plus `new_password_confirm`, in place of the camelCase names first planned. Then a field error from the backend and one from the schema land on the same field with no mapping, as the sign-up form's `password_confirm` does.
