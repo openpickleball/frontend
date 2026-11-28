@@ -448,3 +448,18 @@ describe('dev-stack-env.sh with an unreadable .env.example', () => {
 		}
 	);
 });
+
+describe('dev-stack-env.sh when writing .env fails partway', () => {
+	it('removes the .env it created and says nothing was left behind', async () => {
+		// awk's output goes to .env, so this stub writes part of the file, then fails.
+		await writeFile(
+			join(bin, 'awk'),
+			"#!/usr/bin/env bash\nprintf '%s\\n' 'SECRET_KEY=made-up-partial'\nexit 1\n"
+		);
+		await chmod(join(bin, 'awk'), 0o755);
+		const { status, output } = run();
+		expect(status).toBe(1);
+		expect(output).toContain(`Could not write ${envPath()}. Nothing was left behind.`);
+		expect(await readdir(backend)).toEqual(['.env.example']);
+	});
+});

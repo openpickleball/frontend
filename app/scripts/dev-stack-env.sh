@@ -67,13 +67,17 @@ key="$(cd "$backend_dir" && uv run --quiet python -c "$generate")" ||
 [[ "$key" =~ ^[A-Za-z0-9_-]{43}=$ ]] ||
 	fail "The generate step did not print a FIELD_ENCRYPTION_KEYS key. Try: $generate_cmd"
 
-# Write .env with noclobber, readable by its owner only. Noclobber only
-# refuses an existing regular file: opening a directory then fails, but a
-# device or a symlink to one would be opened. So the result counts only
-# if .env is a regular file and not a symlink afterwards, and a failed run
-# removes .env only when it is such a file, which this run created (the
-# open would have failed on one that was already there). Anything else at
-# .env is left as it is.
+# Write .env with noclobber, readable by its owner only. Noclobber refuses
+# an existing regular file, and its exclusive create also refuses a
+# dangling symlink. Opening a directory fails too. But a device or a
+# symlink to one would be opened. So the result counts only if .env is a
+# regular file and not a symlink afterwards, and a failed run removes .env
+# only when it is such a file, which this run created (the open would have
+# failed on one that was already there). Anything else at .env is left as
+# it is. Limits: a symlink to a device (such as /dev/stdout or a tty) that
+# appears at .env during the uv run receives the file, key included,
+# before the run stops. A FIFO that appears then blocks the open until
+# something reads it.
 umask 077
 set -C
 opened=0
