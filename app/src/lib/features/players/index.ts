@@ -56,8 +56,14 @@
  *   Name row follow it.
  *   Current ratings (`rating_visibility`) are shown as fixed when they are shown to signed-in
  *   players, which can't be undone. When they are private (a player who joined at 13 to 17),
- *   a switch offers to show them, and the backend's refusal before 18 is shown. `YourData`
- *   (Profile > Copy of your data) says how to ask for a copy, until the app has a download.
+ *   a switch offers to show them, and the backend's refusal before 18 is shown.
+ * - Data export (`data-export.ts`, backend ADR 0051). `YourData` (Profile > Copy of your data)
+ *   asks for a copy with `requestDataExport` (`POST me/export`) through `withReauth`, so the
+ *   "Confirm it's you" prompt opens when the backend wants a recent reauthentication. The
+ *   backend then emails the login address a link to `/account/export/{key}` that works once and
+ *   lasts 24 hours. `DataExportDownload` is that page: it sends nothing on load, and its button
+ *   calls `downloadDataExport` (`POST me/export/download`) and saves the file as the backend
+ *   sent it with `saveDataExport`. A 404 is a used, expired or unknown link.
  *
  * `services.ts` calls `me/player` (GET, POST and PATCH), the ratings and the rating history with
  * the generated types.
@@ -72,5 +78,6 @@ export { default as VisibilitySettings } from './visibility-settings.svelte';
 export { default as RatingsCard } from './ratings-card.svelte';
 export { default as RatingsPage } from './ratings-page.svelte';
 export { default as YourData } from './your-data.svelte';
+export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export type { MySettings, Visibility } from './types.js';

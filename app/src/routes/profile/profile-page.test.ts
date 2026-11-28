@@ -150,9 +150,11 @@ describe('the settings pages under Profile', () => {
 		expect(textOf(body.match(/<h1[^>]*>(.*?)<\/h1>/s)![1])).toBe(title);
 	});
 
-	it('Copy of your data says how to ask for a copy', () => {
+	it('Copy of your data offers the emailed download link, not an email to us', () => {
 		const body = render(DataPage).body;
-		expect(body).toContain('href="mailto:info@openpb.org"');
+		expect(body).not.toContain('mailto:info@openpb.org');
+		expect(textOf(body)).not.toContain('not ready yet');
 		expect(textOf(body)).toContain('You can always get a copy of your data.');
+		expect(textOf(body)).toContain('Email me a download link');
 	});
 });

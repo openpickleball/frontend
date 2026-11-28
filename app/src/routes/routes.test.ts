@@ -26,7 +26,8 @@ const expected: Record<string, string> = {
 	'./account/signup/+page.svelte': 'Create account',
 	'./account/verify-email/[key]/+page.svelte': 'Verify your email',
 	'./account/password/reset/+page.svelte': 'Reset your password',
-	'./account/password/reset/key/[key]/+page.svelte': 'Choose a new password'
+	'./account/password/reset/key/[key]/+page.svelte': 'Choose a new password',
+	'./account/export/[key]/+page.svelte': 'Download your data'
 };
 
 // Real props for each page, as SvelteKit passes them. The match pages need their load data.
