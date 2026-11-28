@@ -191,7 +191,7 @@ describe('DataExportDownload (/account/export/[key])', () => {
 		await expect
 			.element(
 				screen.getByText(
-					`It's saved as ${DATA_EXPORT_FILENAME}. This link doesn't work anymore. To get a new copy, ask again on Copy of your data.`
+					`It's saved as ${DATA_EXPORT_FILENAME}. If the file didn't appear, press Save again. This link doesn't work anymore. To get a new copy, ask again on Copy of your data.`
 				)
 			)
 			.toBeVisible();
