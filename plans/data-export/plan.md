@@ -54,6 +54,9 @@ How the backend works (from `open.d.ts` and backend `apps/exports/api.py`):
 - Second review round (frozen tests, each committed red first):
   - A 404 on a request means the account was deleted while it ran, and the backend deletes the export with it, so a 404 hides an earlier "Request sent" notice: no email is coming. Frozen: `your-data-deleted-account.svelte.test.ts`.
   - Copy of your data leaves the earlier notice and error in place while a call runs, and changes them only on a result: a success clears the error, an error replaces it, and a cancel changes nothing. Clearing an alert and putting it back made screen readers announce it again. Frozen: `your-data-alert-stays.svelte.test.ts`.
+- Third review round (frozen tests, each committed red first):
+  - Each result shows as new. The error alert is keyed on a count of error results (`errors`), so a retry that fails with the same message renders a new alert, which is announced again. The Request sent notice is keyed on a count of successful requests (`sends`), so a second 202, which replaces the first export and stops the first email's link, renders a new notice. The two are counted apart so an error does not announce the earlier notice again. A cancel is not a result and changes neither. Frozen: `your-data-retry-error.svelte.test.ts` and `your-data-repeat-sent.svelte.test.ts`.
+  - The catch reads `toAppError(cause)` once.
 - `ROUTES.dataExport` has no page of its own (the link always has a key), so `routes.test.ts` skips it in the "a page for every path in ROUTES" check, as it skips `ROUTES.account`.
 
 ## Files that change
@@ -74,7 +77,7 @@ How the backend works (from `open.d.ts` and backend `apps/exports/api.py`):
 - `app/src/lib/mocks/data-export.test.ts` (new): the mock's answers.
 - `app/e2e/data-export.spec.ts` (new): Pixel 7, keyboard-reachable button, request with password reauth, sent message, download event with filename `open-data-export.json` and JSON body with `format_version: "1"`, second press of the same link shows the used-link answer, and signed-out visit returns to the link after sign-in. Also axe on both pages in both themes.
 - `app/src/routes/profile/profile-page.test.ts` and `app/e2e/profile.spec.ts`: their "email info@openpb.org" checks for Copy of your data now check the button and that the email-us text is gone (criterion 1).
-- Review fixes: the frozen tests `app/src/lib/features/players/data-export-save-retry.svelte.test.ts`, `data-export-save-again.svelte.test.ts`, `data-export-empty.test.ts`, `your-data-keeps-sent.svelte.test.ts`, `data-export-copy.svelte.test.ts`, `your-data-deleted-account.svelte.test.ts` and `your-data-alert-stays.svelte.test.ts` (all new); `app/e2e/auth.spec.ts` (a test renamed); comments in `app/src/lib/features/auth/index.ts`, `app/src/routes/+layout.ts` and `app/src/routes/+layout.svelte`. The fixes themselves change `data-export.ts`, `data-export-download.svelte`, `your-data.svelte`, `data-export.svelte.test.ts` and `e2e/data-export.spec.ts`, listed above.
+- Review fixes: the frozen tests `app/src/lib/features/players/data-export-save-retry.svelte.test.ts`, `data-export-save-again.svelte.test.ts`, `data-export-empty.test.ts`, `your-data-keeps-sent.svelte.test.ts`, `data-export-copy.svelte.test.ts`, `your-data-deleted-account.svelte.test.ts`, `your-data-alert-stays.svelte.test.ts`, `your-data-retry-error.svelte.test.ts` and `your-data-repeat-sent.svelte.test.ts` (all new); `app/e2e/auth.spec.ts` (a test renamed); comments in `app/src/lib/features/auth/index.ts`, `app/src/routes/+layout.ts` and `app/src/routes/+layout.svelte`. The fixes themselves change `data-export.ts`, `data-export-download.svelte`, `your-data.svelte`, `data-export.svelte.test.ts` and `e2e/data-export.spec.ts`, listed above.
 - `plans/data-export/plan.md`: this plan. `plans/frontend-v1-2/plan.md`: tick the export row if it tracks status.
 
 ## Order of work
@@ -104,8 +107,8 @@ Criteria to tests:
 | 2 | `data-export.svelte.test.ts` "explains the emailed link and offers one button" |
 | 3 | `data-export.svelte.test.ts` "opens the confirm prompt on reauthentication_required, then sends again", "goes back to the start with no error when the prompt is cancelled"; `your-data-keeps-sent.svelte.test.ts` (a cancel after a sent request keeps it); `data-export.test.ts` "turns a 403 reauthentication_required into the error withReauth reads"; e2e "asks for a copy with the password..." |
 | 4 | `data-export.svelte.test.ts` "shows a spinner and aria-busy while in flight, and a second press sends nothing" (both components) |
-| 5 | `data-export.svelte.test.ts` "sends the request and says to check the signed-in address" (and presses again) |
-| 6 | `your-data-deleted-account.svelte.test.ts` (a 404 after a 202 hides Request sent); `your-data-alert-stays.svelte.test.ts` (an earlier alert stays through a cancelled prompt); `data-export.svelte.test.ts` "shows the message for an unexpected failure / a 500, and the button works again", "shows the network message for no answer"; `data-export-copy.svelte.test.ts` (this page's 429 and 404 text); `your-data-keeps-sent.svelte.test.ts` (an error keeps the earlier notice); `data-export.test.ts` 429, 404, network cases |
+| 5 | `data-export.svelte.test.ts` "sends the request and says to check the signed-in address" (and presses again); `your-data-repeat-sent.svelte.test.ts` (a second 202 renders a new notice) |
+| 6 | `your-data-deleted-account.svelte.test.ts` (a 404 after a 202 hides Request sent); `your-data-alert-stays.svelte.test.ts` (an earlier alert stays through a cancelled prompt); `your-data-retry-error.svelte.test.ts` (the same error twice renders a new alert); `data-export.svelte.test.ts` "shows the message for an unexpected failure / a 500, and the button works again", "shows the network message for no answer"; `data-export-copy.svelte.test.ts` (this page's 429 and 404 text); `your-data-keeps-sent.svelte.test.ts` (an error keeps the earlier notice); `data-export.test.ts` 429, 404, network cases |
 | 7 | `guard.test.ts` "sends a signed-out player from a data export link to sign in, then back to it", "keeps a data export download link", "refuses account pages" (verify, reset, `/account`, `/account/exports/...`), "refuses a path that only leaves the export page through dot segments"; e2e "a signed-out visit to the link signs in, then comes back to the same link" |
 | 8 | `data-export.svelte.test.ts` "calls nothing on load", "downloads with the key, saves the file...", `saveDataExport` "clicks a temporary download link to a JSON blob, then revokes the URL"; `data-export.test.ts` "posts the key ... returns the body as the backend sent it"; `data-export-empty.test.ts` (an empty 200 is a server error); `data-export-save-retry.svelte.test.ts` (a refused save retries from the kept text); e2e download event |
 | 9 | `data-export.svelte.test.ts` "downloads with the key, saves the file, and says the link no longer works" (button gone, link to `/profile/data`, focus on the heading); `data-export-save-again.svelte.test.ts` (Save again, no second download); e2e Save again gives the same file |
@@ -122,6 +125,7 @@ Red runs, before the code:
 - Step 4: `data-export.svelte.test.ts` failed to import the components (no files).
 - Review fixes, each red before its fix: `data-export-save-retry.svelte.test.ts` failed with "Something went wrong on our side..." where "We couldn't save the file. Try again." was expected. `data-export-save-again.svelte.test.ts` failed 2 of 2: no Save again button, and `REVOKE_AFTER_MS` was 1000, not 40000. `data-export-empty.test.ts` failed 2 of 2: the download resolved instead of failing. `your-data-keeps-sent.svelte.test.ts` failed 2 of 2: the notice was gone after the second press. `data-export-copy.svelte.test.ts` failed 3 of 3 (the app-wide 429 and 404 text, and no wrong-account line).
 - Second review round: `your-data-deleted-account.svelte.test.ts` failed at `not.toBeInTheDocument` for "Request sent" after the 404. `your-data-alert-stays.svelte.test.ts` failed with `isConnected` false while the prompt was open.
+- Third review round: `your-data-retry-error.svelte.test.ts` and `your-data-repeat-sent.svelte.test.ts` each failed because the second result left the same element in the page.
 - Step 5: the e2e spec was written after the components, so it passed on its first run. To show it can fail, `safeNext`'s export allowance was removed by hand and the signed-out test failed (`Received string: "http://localhost:4185/account/login"`), then the change was restored.
 
 Gate in `app/`, first run: `pnpm format:check`, `pnpm lint`, `pnpm check` (0 errors, 0 warnings), `pnpm test:coverage` (200 files, 2442 tests passed), `pnpm build`, `PUBLIC_API_MOCK=off pnpm build && pnpm check:build` (no mock code, one CSP), `E2E_PORT=4185 pnpm e2e` (224 passed on Pixel 7).
@@ -129,6 +133,8 @@ Gate in `app/`, first run: `pnpm format:check`, `pnpm lint`, `pnpm check` (0 err
 Gate after the review fixes: the same commands pass. `pnpm check` 0 errors and 0 warnings over 1940 files, `pnpm test:coverage` 205 files and 2451 tests passed, `pnpm check:build` no mock code and one CSP, `pnpm e2e` 224 passed on Pixel 7 (port 4183).
 
 Gate after the second review round: the same commands pass. `pnpm check` 0 errors and 0 warnings over 1942 files, `pnpm test:coverage` 207 files and 2453 tests passed, `pnpm check:build` no mock code and one CSP, `pnpm e2e` 224 passed on Pixel 7 (port 4183).
+
+Gate after the third review round: the same commands pass. `pnpm check` 0 errors and 0 warnings over 1944 files, `pnpm test:coverage` 209 files and 2455 tests passed, `pnpm check:build` no mock code and one CSP, `pnpm e2e` 224 passed on Pixel 7 (port 4183).
 
 Live drive (`PUBLIC_API_MOCK=all pnpm dev --port 5181`, Playwright at 412px):
 
@@ -151,3 +157,8 @@ Live drive after the second review round (same setup, `/profile/data`):
 
 - Offline, a press showed "We can't reach the server. Check your connection and try again." Back online, a second press opened "Confirm it's you" (no recent reauthentication), and the same alert element stayed in the page while it was open. After Cancel it was still the same element with the same text. A MutationObserver saw the alert added once and never removed.
 - The mock can't answer a request with 404: a deleted account loses its session, so the mock answers 401. The 404 after a 202 is covered by the unit test only.
+
+Live drive after the third review round (same setup, `/profile/data`):
+
+- Offline twice: both presses showed "We can't reach the server. Check your connection and try again.", and the second was a new alert element (the first was gone from the page).
+- Two 202s: the first went through the password prompt and cleared the error alert. The second answered 202 with no prompt and rendered a new Request sent notice (the first was gone from the page).
