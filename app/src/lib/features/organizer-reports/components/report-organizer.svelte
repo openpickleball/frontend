@@ -70,11 +70,15 @@
 	let problem = $state<ReportProblem | null>(null);
 	// Set when a final answer closes the open dialog: its button is gone, so focus goes to the text.
 	let settled = false;
-	// Counts sends and match changes. An answer whose send is no longer the latest one on this page
-	// (the player went to another match, even if they came back, or the page is gone) is kept for
-	// the match it was sent from, and touches nothing else.
+	// Counts sends and match changes. Only the latest send on this page may show the toast, clear
+	// the busy state or show an alert. An older one (the player went to another match, even if they
+	// came back) still keeps its final answer for the match it was sent from.
 	let run = 0;
-	onDestroy(() => run++);
+	let destroyed = false;
+	onDestroy(() => {
+		run++;
+		destroyed = true;
+	});
 
 	const group = $derived(fieldA11y({ id: GROUP_ID, error: missing ? REASON_MISSING : '' }));
 	const signInHref = $derived(
@@ -139,14 +143,14 @@
 			if (current()) busy = false;
 		}
 		if (!outcome) return;
-		if (email) rememberReportState(email, sentFrom, outcome);
-		if (!current()) return;
-		if (outcome === 'sent') toast(SENT_TOAST);
-		// Only a dialog that is open closes and hands focus on.
-		if (open) {
+		// A final answer for the match on screen replaces the button, and with it any open dialog,
+		// whichever send it came from. So the dialog closes and focus moves to the section text.
+		if (!destroyed && matchCode === sentFrom && open) {
 			settled = true;
 			open = false;
 		}
+		if (email) rememberReportState(email, sentFrom, outcome);
+		if (current() && outcome === 'sent') toast(SENT_TOAST);
 	}
 
 	/** No way out while a send is in flight: its answer belongs to this dialog. */

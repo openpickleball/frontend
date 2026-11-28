@@ -15,8 +15,14 @@ export function reportStateOf(email: string | null, matchCode: string): ReportSt
 	return email ? states.get(key(email, matchCode)) : undefined;
 }
 
+/**
+ * Keep a final answer. A sent report stays sent: a later answer for the same match (a 409 from a
+ * second send, since the first one made the report) never replaces it.
+ */
 export function rememberReportState(email: string, matchCode: string, state: ReportState): void {
-	states.set(key(email, matchCode), state);
+	const at = key(email, matchCode);
+	if (states.get(at) === 'sent') return;
+	states.set(at, state);
 }
 
 /** Drop every answer. */
