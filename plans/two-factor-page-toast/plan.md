@@ -23,6 +23,7 @@ For an account that must have two-factor and has none, every OPEN API call answe
 - Keep the "Confirm with a code" toast on the two-factor page (criterion 4). It does not send the player anywhere: its button opens the code prompt in place, and passing the code is what lets the account's organizer memberships load on that page. The page's own controls do not offer that step.
 - Suppress the set-up toast at the moment it would show, and also dismiss one that is already showing on arrival. The first alone would leave a toast that was raised on another page covering the form for up to 4 seconds.
 - The path check compares `page.url.pathname` with `resolve(ROUTES.twoFactor)`, the same route constant the toast's button uses.
+- When the set-up toast is skipped on the two-factor page, dismiss the `mfa-required` toast. A confirm toast shown earlier (two-factor since turned off, for example on another device) would otherwise stay and ask an account without two-factor for a code. Before this change the set-up toast replaced it through the shared id.
 
 ## Files that change
 
@@ -31,13 +32,15 @@ For an account that must have two-factor and has none, every OPEN API call answe
 - `app/e2e/two-factor.spec.ts`: a new test next to "mfa_required shows the setup link".
 - `plans/two-factor-page-toast/plan.md`: this plan.
 
-## Order of work
+## Steps
 
-1. Red: write the new unit test file. The criterion 1 and 2 tests fail on main (the toast shows on the two-factor page and stays after arriving). Commit it alone, red.
-2. Red: add the e2e test. It fails on main (see Proof).
-3. Green: change `+layout.svelte`.
-4. Gate, in `app/`: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build`, then `pnpm e2e`.
-5. Set this plan's status to done.
+- [x] Red: write the new unit test file. The criterion 1 and 2 tests fail on main (the toast shows on the two-factor page and stays after arriving).
+- [x] Red: add the e2e test. It fails on main (see Proof). The unit and e2e red tests were committed together in 3cf7ab0.
+- [x] Green: change `+layout.svelte`.
+- [x] Red: a unit test that a confirm toast on the two-factor page closes when the next refusal says the account has no two-factor. Committed alone in 0613fd0.
+- [x] Green: dismiss the `mfa-required` toast when the set-up toast is skipped on the two-factor page.
+- [x] Gate, in `app/`: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build`, then `pnpm e2e`.
+- [x] Set this plan's status to done.
 
 ## Risks
 
