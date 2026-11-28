@@ -1,6 +1,6 @@
 # Don't show the two-factor setup toast on the two-factor page (issue #327)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. It changes which page shows an app-wide notice about two-factor. It does not change any auth, two-factor or session check: the backend still refuses with 403 `mfa_required`, and `watchMfaRequired` still hears every refusal. It alters existing behavior in a stateful UI (a toast and the current route), which a unit test alone cannot fully exercise, so an e2e test at phone width proves it.
 
