@@ -50,6 +50,30 @@ export function isThrottled(error: AppError): boolean {
 	return error.kind === 'throttled';
 }
 
+/** What the sign-in form says when sign-in is paused. */
+export type LockoutMessage = { title: string; detail: string };
+
+/**
+ * The sign-in lockout, in plain words (backend ADR 0047). It names no number of tries, so it
+ * stays true if the limits change. Without a `retryAfter` (allauth's 429 sends none), it gives the
+ * longest wait, an hour. Either way it offers the reset, which clears the lockout for the address.
+ */
+export function lockoutMessage(error: AppError): LockoutMessage {
+	const why = 'This happens after too many wrong passwords.';
+	if (error.retryAfter === undefined) {
+		return {
+			title: 'Sign-in is paused for now.',
+			detail: `${why} It can last a while, up to an hour. Reset your password to sign in right away.`
+		};
+	}
+	const minutes = Math.ceil(error.retryAfter / 60);
+	const wait = minutes <= 1 ? 'about a minute' : `about ${minutes} minutes`;
+	return {
+		title: 'Sign-in is paused for now.',
+		detail: `${why} Try again in ${wait}, or reset your password to sign in right away.`
+	};
+}
+
 /**
  * The longest code from the app the field takes: 6 digits, plus the one space apps show in the
  * middle (`123 456`), which `parseMfaCode` drops.

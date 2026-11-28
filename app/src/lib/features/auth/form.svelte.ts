@@ -2,7 +2,12 @@ import type { AppError } from '#lib/api/index.js';
 import { asAppError, focusFirstError, issueMessages, serverMessages } from './forms.js';
 
 /** A problem with a form as a whole, shown in a notice below its submit button. */
-export type FormProblem = { title: string; detail?: string };
+export type FormProblem = {
+	title: string;
+	detail?: string;
+	/** A way forward, shown as a link under the text. `href` is already resolved. */
+	link?: { label: string; href: string };
+};
 
 type Parsed<T> =
 	| { success: true; data: T }

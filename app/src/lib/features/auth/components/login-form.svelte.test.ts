@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { AppError, type AppErrorFields } from '#lib/api/index.js';
 import { session } from '../session.svelte.js';
@@ -135,7 +136,7 @@ describe('LoginForm', () => {
 		expect(after).toBeGreaterThan(before);
 	});
 
-	it('shows the throttled message from the backend', async () => {
+	it('says sign-in is paused for a 429, how long it can last, and offers the reset', async () => {
 		mockedLogin.mockRejectedValue(
 			appError({
 				kind: 'throttled',
@@ -146,12 +147,103 @@ describe('LoginForm', () => {
 		);
 		const screen = await render(LoginForm, { onsuccess: vi.fn() });
 		await fill(screen, 'player@example.com', 'a-password');
-		await screen.getByRole('button', { name: 'Sign in' }).click();
+		const button = screen.getByRole('button', { name: 'Sign in' });
+		(button.element() as HTMLButtonElement).focus();
+		await button.click();
 
-		await expect.element(screen.getByRole('alert')).toBeVisible();
+		const alert = screen.getByRole('alert');
+		await expect.element(alert.getByText('Sign-in is paused for now.')).toBeVisible();
+		await expect
+			.element(
+				alert.getByText(
+					'This happens after too many wrong passwords. It can last a while, up to an hour. Reset your password to sign in right away.'
+				)
+			)
+			.toBeVisible();
 		await expect
 			.element(screen.getByText('Too many attempts. Wait a moment and try again.'))
+			.not.toBeInTheDocument();
+		const reset = alert.getByRole('link', { name: 'Reset your password' });
+		await expect.element(reset).toHaveAttribute('href', '/account/password/reset');
+		// Focus stays on the button, as for other sign-in errors.
+		expect(document.activeElement).toBe(button.element());
+	});
+
+	it('names the wait when the backend sends one, and still offers the reset', async () => {
+		mockedLogin.mockRejectedValue(
+			appError({
+				kind: 'throttled',
+				status: 429,
+				code: 'throttled',
+				message: 'Too many attempts. Wait a moment and try again.',
+				retryAfter: 240
+			})
+		);
+		const screen = await render(LoginForm, { onsuccess: vi.fn() });
+		await fill(screen, 'player@example.com', 'a-password');
+		await screen.getByRole('button', { name: 'Sign in' }).click();
+
+		const alert = screen.getByRole('alert');
+		await expect
+			.element(
+				alert.getByText(
+					'This happens after too many wrong passwords. Try again in about 4 minutes, or reset your password to sign in right away.'
+				)
+			)
 			.toBeVisible();
+		await expect.element(alert.getByText(/up to an hour/)).not.toBeInTheDocument();
+		await expect.element(alert.getByRole('link', { name: 'Reset your password' })).toBeVisible();
+	});
+
+	it('says sign-in is paused for the older 400 lockout too', async () => {
+		mockedLogin.mockRejectedValue(
+			appError({
+				kind: 'throttled',
+				status: 400,
+				code: 'too_many_login_attempts',
+				message: 'Too many failed login attempts. Try again later.'
+			})
+		);
+		const screen = await render(LoginForm, { onsuccess: vi.fn() });
+		await fill(screen, 'player@example.com', 'a-password');
+		await screen.getByRole('button', { name: 'Sign in' }).click();
+
+		await expect
+			.element(screen.getByRole('alert').getByText('Sign-in is paused for now.'))
+			.toBeVisible();
+		await expect.element(screen.getByRole('link', { name: 'Reset your password' })).toBeVisible();
+	});
+
+	it('reaches the reset link by keyboard from the Sign in button', async () => {
+		mockedLogin.mockRejectedValue(
+			appError({ kind: 'throttled', status: 429, code: 'throttled', message: 'm' })
+		);
+		const screen = await render(LoginForm, { onsuccess: vi.fn() });
+		await fill(screen, 'player@example.com', 'a-password');
+		const button = screen.getByRole('button', { name: 'Sign in' });
+		(button.element() as HTMLButtonElement).focus();
+		await button.click();
+		await expect.element(screen.getByRole('alert')).toBeVisible();
+
+		await userEvent.keyboard('{Tab}');
+		await expect.element(screen.getByRole('link', { name: 'Reset your password' })).toHaveFocus();
+	});
+
+	it('clears the paused alert on the next try', async () => {
+		mockedLogin.mockRejectedValueOnce(
+			appError({ kind: 'throttled', status: 429, code: 'throttled', message: 'm' })
+		);
+		mockedLogin.mockRejectedValueOnce(appError({ code: 'email_password_mismatch' }));
+		const screen = await render(LoginForm, { onsuccess: vi.fn() });
+		await fill(screen, 'player@example.com', 'a-password');
+		await screen.getByRole('button', { name: 'Sign in' }).click();
+		await expect.element(screen.getByText('Sign-in is paused for now.')).toBeVisible();
+		await screen.getByRole('button', { name: 'Sign in' }).click();
+
+		await expect.element(screen.getByText("That email and password don't match.")).toBeVisible();
+		await expect
+			.element(screen.getByRole('link', { name: 'Reset your password' }))
+			.not.toBeInTheDocument();
 	});
 
 	it('shows a server problem with a field next to that field', async () => {

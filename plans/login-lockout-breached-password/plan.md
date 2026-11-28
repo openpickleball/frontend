@@ -50,7 +50,7 @@ Today the app shows every 429 on sign-in as "Too many attempts. Wait a moment an
 - [x] 2. `password-rules.ts`, test first.
 - [x] 3. Mock: breached rule, then lockout, tests first.
 - [x] 4. Sign-up and reset forms use `passwordRuleMessage`; component tests first.
-- [ ] 5. Login lockout alert; component tests first.
+- [x] 5. Login lockout alert; component tests first.
 - [ ] 6. E2E: lockout, breached, session-ends-with-queue.
 - [ ] 7. README, plan ticks.
 
