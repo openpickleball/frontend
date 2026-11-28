@@ -55,7 +55,12 @@
 			sent = true;
 		} catch (cause) {
 			// Cancelling the prompt changed nothing, so the page is as it was before the press.
-			problem = cause instanceof ReauthCancelled ? earlierProblem : messageFor(cause);
+			if (cause instanceof ReauthCancelled) problem = earlierProblem;
+			else {
+				problem = messageFor(cause);
+				// The account is gone, and its export with it: no email is coming.
+				if (toAppError(cause).status === 404) sent = false;
+			}
 		} finally {
 			busy = false;
 		}
