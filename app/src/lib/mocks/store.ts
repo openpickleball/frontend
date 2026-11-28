@@ -616,6 +616,14 @@ function isSignupHold(value: unknown): boolean {
 	);
 }
 
+/** A record of failed login times (numbers) by address, as `MockState.loginFailures` holds. */
+function isLoginFailures(value: unknown): value is Record<string, number[]> {
+	if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+	return Object.values(value).every(
+		(times) => Array.isArray(times) && times.every((t) => typeof t === 'number')
+	);
+}
+
 export type MockStore = ReturnType<typeof createMockStore>;
 
 export function createMockStore() {
@@ -688,6 +696,10 @@ export function createMockStore() {
 				// A snapshot from older fixtures would show stale data: drop it.
 				if (parsed.matches.length < fresh.matches.length) return false;
 				if (!Array.isArray(parsed.events) || typeof parsed.eventCounter !== 'number') return false;
+				// Failed logins of another shape would make every login throw: drop them only.
+				if (parsed.loginFailures !== undefined && !isLoginFailures(parsed.loginFailures)) {
+					delete parsed.loginFailures;
+				}
 				state = parsed;
 				return true;
 			} catch {
