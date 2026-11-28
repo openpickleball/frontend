@@ -263,6 +263,9 @@ export function createAllauthHandlers(store: MockStore) {
 				return response.untyped(allauthErrors(store, issues));
 			}
 			const result = store.login(email, password);
+			// Over the failed login limit, the backend answers allauth's bare 429, with no
+			// Retry-After (`apps/accounts/lockout.py`).
+			if (result === 'locked') return response.untyped(allauthStatus(store, 429));
 			if (result === 'mismatch') return response.untyped(allauthErrors(store, [MISMATCH]));
 			// Unverified, or waiting for the two-factor code: the 401 lists the pending flow.
 			if (result === 'unverified' || result === 'mfa') {
