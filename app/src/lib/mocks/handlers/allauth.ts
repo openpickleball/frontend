@@ -187,6 +187,9 @@ function signupDetails(body: Record<string, unknown>): SignupDetails {
 	};
 }
 
+/** Django's `CharField(strip=True)`: the spaces around a text value go. */
+const stripped = (value: unknown): unknown => (typeof value === 'string' ? value.trim() : value);
+
 const text = (value: unknown): string | undefined =>
 	typeof value === 'string' && value !== '' ? value : undefined;
 
@@ -535,8 +538,10 @@ export function createAllauthHandlers(store: MockStore) {
 		}),
 
 		// OPEN's `ChangePasswordView` (backend `apps/accounts/session_views.py`, ADR 0047): no
-		// reauthentication, the current password is checked first, then the new one against the
-		// same rules as sign-up. Success ends the account's other sessions and keeps this one.
+		// reauthentication. allauth's `ChangePasswordInput` strips both passwords (Django's
+		// `CharField`), then checks the current one and the new one against the same rules as
+		// sign-up, and answers every field's errors together. Success ends the account's other
+		// sessions and keeps this one.
 		http.post(
 			'/_allauth/{client}/v1/account/password/change',
 			async ({ request, cookies, response }) => {
@@ -544,8 +549,8 @@ export function createAllauthHandlers(store: MockStore) {
 				const account = store.currentAccount();
 				if (!account) return response.untyped(unauthenticated(store));
 				const body = readObject(await readJson(request));
-				const current = text(body.current_password);
-				const next = text(body.new_password);
+				const current = text(stripped(body.current_password));
+				const next = text(stripped(body.new_password));
 				const issues: AllauthIssue[] = [];
 				if (!current) issues.push(required('current_password'));
 				else if (current !== account.password) issues.push(WRONG_CURRENT_PASSWORD);
