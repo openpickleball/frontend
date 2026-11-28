@@ -261,8 +261,11 @@ test('a reset clears the pause, so the new password signs in at once', async ({ 
 	await expect(page.getByRole('alert')).toContainText(PAUSED);
 
 	await page.getByRole('link', { name: 'Reset your password' }).click();
+	// Wait for the reset page: sign-in has an Email field too.
+	await expect(page).toHaveURL(/\/account\/password\/reset$/);
 	await page.getByLabel('Email').fill(VERIFIED_EMAIL);
 	await page.getByRole('button', { name: 'Send reset link' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible();
 	const key = await keyFor(page, 'reset_password', VERIFIED_EMAIL);
 	await page.goto(`/account/password/reset/key/${key}`);
 	await page.getByLabel('New password', { exact: true }).fill('a-brand-new-pass-77');
