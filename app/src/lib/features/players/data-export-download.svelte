@@ -33,19 +33,26 @@
 		}>;
 	} = $props();
 
+	/** The browser refused to save the file. The download is kept, so trying again only saves. */
+	const SAVE_FAILED = "We couldn't save the file. Try again.";
+
 	let phase = $state<'ready' | 'saved' | 'used'>('ready');
 	let busy = $state(false);
 	let problem = $state<string | null>(null);
 	let heading = $state<HTMLElement | null>(null);
+	/**
+	 * The file once the backend sent it. The key is spent from then on, so every later save uses
+	 * this text and never calls the backend again.
+	 */
+	let file = $state<string | null>(null);
 
 	async function download() {
 		if (busy) return;
 		busy = true;
 		problem = null;
 		try {
-			const text = await (deps.downloadDataExport ?? downloadDataExport)(key);
-			(deps.saveDataExport ?? saveDataExport)(text);
-			phase = 'saved';
+			file ??= await (deps.downloadDataExport ?? downloadDataExport)(key);
+			save(file);
 		} catch (cause) {
 			const error = toAppError(cause);
 			// Used, expired, unknown or another account's key: the backend says 404 to all of them.
@@ -56,6 +63,16 @@
 		}
 		// The button is gone after a result: move focus to the heading that says what happened.
 		if (phase !== 'ready') queueMicrotask(() => heading?.focus());
+	}
+
+	/** Save the kept file on the device. A refusal is shown, and the file stays kept. */
+	function save(text: string) {
+		try {
+			(deps.saveDataExport ?? saveDataExport)(text);
+			phase = 'saved';
+		} catch {
+			problem = SAVE_FAILED;
+		}
 	}
 
 	// The title follows the heading, so the tab and the history entry name the view.
