@@ -81,8 +81,9 @@ it('closes the reopened dialog and moves focus to the text when an earlier send 
 	const text = page.getByText(SENT);
 	await expect.element(text).toBeVisible();
 	await expect.element(text).toHaveFocus();
-	// The dialog let go of the page: no scroll lock and no blocked pointer.
-	expect(document.body.style.overflow).not.toBe('hidden');
+	// The dialog let go of the page: no scroll lock and no blocked pointer. bits-ui gives the
+	// pointer back at once and lifts the scroll lock on a short timer (24 ms), so wait for that.
+	await expect.poll(() => document.body.style.overflow, { timeout: 1000 }).not.toBe('hidden');
 	expect(document.body.style.pointerEvents).not.toBe('none');
 });
 
