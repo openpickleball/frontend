@@ -16,12 +16,19 @@ import {
 	validationError
 } from '../responses';
 import type { EventResult, MockStore } from '../store';
-import { eventCreateIssues, eventUpdateIssues, matchCreateIssues, pageQuery } from '../validation';
+import {
+	eventCreateIssues,
+	eventUpdateIssues,
+	matchCreateIssues,
+	organizerReportIssues,
+	pageQuery
+} from '../validation';
 
 type PlayerCreateIn = components['schemas']['PlayerCreateIn'];
 type EventCreateIn = components['schemas']['EventCreateIn'];
 type EventUpdateIn = components['schemas']['EventUpdateIn'];
 type PlayerUpdateIn = components['schemas']['PlayerUpdateIn'];
+type OrganizerReportIn = components['schemas']['OrganizerReportIn'];
 
 /** Fixed texts, as `apps/events/api.py` has them. */
 const EVENT_FORBIDDEN = "You may not manage this organizer's events.";
@@ -170,6 +177,37 @@ export function createOpenHandlers(store: MockStore) {
 				const grants = store.clubGrants(email, params.code);
 				if (!grants) return response.untyped(notFound());
 				return response(200).json(grants);
+			}
+		),
+
+		// `report_organizer`, after the `mfa_required` catch-all above and `guard`. The throttle
+		// counts every request of the account and comes first, then the body (422), then an
+		// organizer that is not verified or an account with no player (404), then an open report
+		// by this account on that organizer (409).
+		http.post(
+			'/api/v1/organizers/{code}/reports',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				if (store.organizerReportThrottled(email)) {
+					const refusal = throttled();
+					refusal.headers.set('Retry-After', '86400');
+					return response.untyped(refusal);
+				}
+				const body = await readJson(request);
+				const shape = organizerReportIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const { reason } = body as OrganizerReportIn;
+				const result = store.reportOrganizer(email, params.code, reason);
+				if (!result.ok) {
+					return response.untyped(
+						result.kind === 'conflict'
+							? ninjaError(409, 'conflict', 'You already have an open report on this organizer.')
+							: notFound()
+					);
+				}
+				const { organizer, createdAt } = result.report;
+				return response(201).json({ organizer, reason, created_at: createdAt });
 			}
 		),
 

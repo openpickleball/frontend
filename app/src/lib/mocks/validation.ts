@@ -256,3 +256,30 @@ function eventIssues(body: unknown, mode: 'create' | 'update'): FieldIssue[] {
 
 export const eventCreateIssues = (body: unknown) => eventIssues(body, 'create');
 export const eventUpdateIssues = (body: unknown) => eventIssues(body, 'update');
+
+/** `OrganizerReportReason`, as the schema lists it. `schema-drift.test.ts` pins it. */
+export const ORGANIZER_REPORT_REASONS = [
+	'wrong_results',
+	'fake_matches',
+	'ignores_disputes',
+	'misuses_player_data',
+	'other'
+] as const;
+
+/** Issues in the shape of `OrganizerReportIn`: one listed reason, and no other field. */
+export function organizerReportIssues(body: unknown): FieldIssue[] {
+	if (!isObject(body)) {
+		return [
+			{
+				field: 'body',
+				code: 'model_attributes_type',
+				message: 'Input should be a valid dictionary or object to extract fields from'
+			}
+		];
+	}
+	if (body.reason === undefined) return [missing('body.reason')];
+	if (!ORGANIZER_REPORT_REASONS.includes(body.reason as never)) {
+		return [enumIssue('body.reason', ORGANIZER_REPORT_REASONS)];
+	}
+	return [];
+}

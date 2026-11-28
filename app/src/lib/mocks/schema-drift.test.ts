@@ -14,7 +14,8 @@ import {
 	HISTORY_MAX_PAGE_SIZE,
 	HISTORY_PAGE_SIZE,
 	MAX_GAME_ENTRIES,
-	MAX_TEAM_ENTRIES
+	MAX_TEAM_ENTRIES,
+	ORGANIZER_REPORT_REASONS
 } from './validation';
 import { MEMBER_ROLES } from './fixtures';
 
@@ -36,7 +37,8 @@ describe('schema/open.json against the domain and the mock', () => {
 		['BestOf', BEST_OF_VALUES],
 		['GameTarget', GAME_TARGETS],
 		['MemberRole', MEMBER_ROLES],
-		['EventKind', EVENT_KINDS]
+		['EventKind', EVENT_KINDS],
+		['OrganizerReportReason', ORGANIZER_REPORT_REASONS]
 	] as const)('%s lists the same values', (name, values) => {
 		expect([...(schemas[name].enum ?? [])].sort()).toEqual([...values].sort());
 	});
