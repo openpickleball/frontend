@@ -44,21 +44,21 @@
 	async function ask() {
 		if (busy) return;
 		busy = true;
-		// A request sent earlier stays shown: its email is still on its way.
-		const earlierProblem = problem;
-		problem = null;
+		// The earlier notice and error stay in place until this call settles: removing an alert and
+		// putting it back would announce it again.
 		const call = deps.requestDataExport ?? requestDataExport;
 		const email = session.email;
 		try {
 			await withReauth(() => call());
 			sentTo = email;
 			sent = true;
+			problem = null;
 		} catch (cause) {
-			// Cancelling the prompt changed nothing, so the page is as it was before the press.
-			if (cause instanceof ReauthCancelled) problem = earlierProblem;
-			else {
+			// Cancelling the prompt changed nothing, so the page stays as it was before the press.
+			if (!(cause instanceof ReauthCancelled)) {
 				problem = messageFor(cause);
-				// The account is gone, and its export with it: no email is coming.
+				// The account is gone, and its export with it: no email is coming. Any other error
+				// leaves an earlier request sent, so its notice stays.
 				if (toAppError(cause).status === 404) sent = false;
 			}
 		} finally {
