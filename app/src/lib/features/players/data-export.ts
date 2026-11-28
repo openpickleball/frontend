@@ -32,14 +32,15 @@ export async function downloadDataExport(
 }
 
 /**
- * How long the object URL stays after the click. Some browsers start reading it only after the
- * click returns, so it is revoked a moment later, not at once.
+ * How long the object URL stays after the click: 40 seconds, as FileSaver.js keeps it. Some
+ * browsers ask the player before saving (a share sheet, an "always ask" setting) and read the URL
+ * only once they answer, so an early revoke would drop the download.
  */
-export const REVOKE_AFTER_MS = 1_000;
+export const REVOKE_AFTER_MS = 40_000;
 
 /**
  * Save the file on the device: a temporary object URL, a click on a hidden download link, and
- * the URL revoked a moment after the click.
+ * the URL revoked `REVOKE_AFTER_MS` after the click.
  */
 export function saveDataExport(text: string, doc: Document = document): void {
 	const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));

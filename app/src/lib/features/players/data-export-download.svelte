@@ -67,6 +67,7 @@
 
 	/** Save the kept file on the device. A refusal is shown, and the file stays kept. */
 	function save(text: string) {
+		problem = null;
 		try {
 			(deps.saveDataExport ?? saveDataExport)(text);
 			phase = 'saved';
@@ -100,8 +101,8 @@
 			</CardDescription>
 		{:else if phase === 'saved'}
 			<CardDescription>
-				It's saved as {DATA_EXPORT_FILENAME}. This link doesn't work anymore. To get a new copy, ask
-				again on Copy of your data.
+				It's saved as {DATA_EXPORT_FILENAME}. If the file didn't appear, press Save again. This link
+				doesn't work anymore. To get a new copy, ask again on Copy of your data.
 			</CardDescription>
 		{:else}
 			<CardDescription>
@@ -124,6 +125,12 @@
 				Download your data
 			</Button>
 		{:else}
+			{#if phase === 'saved' && file !== null}
+				<!-- Saves the kept file again: the key is spent, so this never calls the backend. -->
+				<Button variant="outline" class="w-full" onclick={() => file !== null && save(file)}>
+					Save again
+				</Button>
+			{/if}
 			<Button href={resolve(ROUTES.profileData)} class="w-full">Copy of your data</Button>
 		{/if}
 	</CardFooter>
