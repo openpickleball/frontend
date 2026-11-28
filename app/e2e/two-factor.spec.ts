@@ -101,6 +101,9 @@ test('turns two-factor on as an organizer member, then may act for the organizer
 
 	await page.goto('/profile');
 	await expect(page.getByText('Organizer actions need two-factor authentication.')).toBeVisible();
+	// The two-factor row is on Password and security, which shows the callout again.
+	await page.getByRole('link', { name: /^Password and security/ }).click();
+	await expect(page.getByText('Organizer actions need two-factor authentication.')).toBeVisible();
 	await page.getByRole('link', { name: 'Two-factor authentication Off' }).click();
 	await expect(page).toHaveURL(/\/profile\/two-factor$/);
 	await expect(page.getByRole('img', { name: 'QR code for your authenticator app' })).toBeVisible();
@@ -215,11 +218,12 @@ test('mfa_required shows no setup toast on the two-factor page, and does on othe
 
 test('says nothing about organizers to a player who is not a member', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	for (const path of ['/profile', '/profile/two-factor']) {
+	for (const path of ['/profile', '/profile/security', '/profile/two-factor']) {
 		await page.goto(path);
 		await expect(
 			page
-				.getByRole('link', { name: /^Two-factor authentication/ })
+				.getByRole('link', { name: /^Password and security/ })
+				.or(page.getByRole('link', { name: /^Two-factor authentication/ }))
 				.or(page.getByRole('button', { name: 'Turn on' }))
 		).toBeVisible();
 		await expect(page.locator('main')).not.toContainText(/organizer/i);
