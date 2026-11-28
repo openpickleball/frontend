@@ -266,7 +266,7 @@ export const ORGANIZER_REPORT_REASONS = [
 	'other'
 ] as const;
 
-/** Issues in the shape of `OrganizerReportIn`: one listed reason, and no other field. */
+/** Issues in the shape of `OrganizerReportIn`: one listed reason. Other fields are ignored, as ninja does. */
 export function organizerReportIssues(body: unknown): FieldIssue[] {
 	if (!isObject(body)) {
 		return [
