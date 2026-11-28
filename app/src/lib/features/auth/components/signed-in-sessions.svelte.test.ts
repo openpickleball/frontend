@@ -1,4 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const navigation = vi.hoisted(() => ({ invalidateAll: vi.fn(async () => {}) }));
+vi.mock('$app/navigation', async (original) => ({
+	...(await original<object>()),
+	invalidateAll: navigation.invalidateAll
+}));
 import { render } from 'vitest-browser-svelte';
 import { userEvent, type Locator } from 'vitest/browser';
 import { toAppError } from '#lib/api/index.js';
@@ -44,6 +50,12 @@ const allauthError = (status: number, body: object) =>
 const textOf = (locator: Locator) =>
 	(locator.elements()[0]?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
+/** Focus is on `element` or the box around it that takes focus, never left on the page body. */
+const holdsFocus = (element: Element) => {
+	const active = document.activeElement;
+	return active !== null && active !== document.body && active.contains(element);
+};
+
 type End = (ids: readonly string[]) => Promise<SignedInSession[]>;
 
 beforeEach(() => {
@@ -51,6 +63,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	navigation.invalidateAll.mockClear();
 	reauthPrompt.settle(false);
 	session.reset();
 });
@@ -110,7 +123,7 @@ describe('SignedInSessions', () => {
 		expect(endSessions).toHaveBeenCalledWith(['iphone-id']);
 		const notice = screen.getByText('Signed out of Safari on iPhone.');
 		await expect.element(notice).toBeVisible();
-		expect(document.activeElement?.contains(notice.element())).toBe(true);
+		await expect.poll(() => holdsFocus(notice.element())).toBe(true);
 		expect(screen.getByTestId('session-row').elements()).toHaveLength(2);
 		expect(screen.getByRole('button', signOutIphone).elements()).toHaveLength(0);
 	});
@@ -257,4 +270,68 @@ describe('SignedInSessions', () => {
 		await expect.element(screen.getByText('Signed out of Safari on iPhone.')).toBeVisible();
 		expect(endSessions).toHaveBeenCalledWith(['iphone-id']);
 	});
+
+	it('names a session with no user agent Unknown browser', async () => {
+		const blank = { ...unknown, userAgent: '  ' };
+		const screen = await render(SignedInSessions, {
+			deps: { listSessions: async () => [current, blank] }
+		});
+		await expect
+			.poll(() => textOf(screen.getByTestId('session-row').nth(1)))
+			.toMatch(/^Unknown browser/);
+	});
+
+	it('moves focus to the message after a refused sign out reloads the list', async () => {
+		const listSessions = vi
+			.fn<() => Promise<SignedInSession[]>>()
+			.mockResolvedValueOnce([current, iphone, unknown])
+			.mockResolvedValueOnce([current, unknown]);
+		const endSessions = vi.fn<End>(async () => {
+			throw allauthError(400, {
+				status: 400,
+				errors: [{ code: 'invalid', message: 'Select sessions from your session list.' }]
+			});
+		});
+		const screen = await render(SignedInSessions, { deps: { listSessions, endSessions } });
+		await screen.getByRole('button', signOutIphone).click();
+		const alert = screen.getByRole('alert');
+		await expect.poll(() => textOf(alert)).toMatch(/The list changed/);
+		await expect.poll(() => holdsFocus(alert.element())).toBe(true);
+	});
+
+	for (const [when, deps] of [
+		[
+			'the list is read',
+			{
+				listSessions: async () => {
+					throw allauthError(401, {
+						status: 401,
+						data: { flows: [{ id: 'login' }] },
+						meta: { is_authenticated: false }
+					});
+				}
+			}
+		],
+		[
+			'a sign out is sent',
+			{
+				listSessions: async () => [current, iphone],
+				endSessions: async () => {
+					throw allauthError(401, {
+						status: 401,
+						data: { flows: [{ id: 'login' }] },
+						meta: { is_authenticated: false }
+					});
+				}
+			}
+		]
+	] as const) {
+		it(`sends the player to sign in when this session has ended and ${when}`, async () => {
+			const screen = await render(SignedInSessions, { deps });
+			if (when === 'a sign out is sent') await screen.getByRole('button', signOutIphone).click();
+			await vi.waitFor(() => expect(session.status).toBe('signed_out'));
+			expect(session.expired).toBe(true);
+			expect(navigation.invalidateAll).toHaveBeenCalled();
+		});
+	}
 });

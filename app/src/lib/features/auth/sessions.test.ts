@@ -80,6 +80,20 @@ describe('listSessions', () => {
 		const error = await rejection(listSessions({ api: cookieJarApi() }));
 		expect(isAppError(error) && error.kind).toBe('server');
 	});
+
+	it('throws a server AppError for a row with no usable time or id', async () => {
+		const row = { id: 'a', user_agent: '', ip: '192.0.2.1', created_at: 1, is_current: true };
+		for (const bad of [
+			{ ...row, created_at: 'soon' },
+			{ ...row, created_at: undefined },
+			{ ...row, id: undefined },
+			{ ...row, last_seen_at: 'later' }
+		]) {
+			server.use(http.get(SESSIONS_URL, () => HttpResponse.json({ status: 200, data: [bad] })));
+			const error = await rejection(listSessions({ api: cookieJarApi() }));
+			expect(isAppError(error) && error.kind, JSON.stringify(bad)).toBe('server');
+		}
+	});
 });
 
 describe('endSessions', () => {
@@ -142,6 +156,10 @@ describe('approximateTime', () => {
 		expect(approximateTime(ago(3 * 24 * 3600), now, 'en')).toBe('3 days ago');
 		expect(approximateTime(ago(10 * 24 * 3600), now, 'en')).toBe('last week');
 		expect(approximateTime(ago(40 * 24 * 3600), now, 'en')).toBe('last month');
+	});
+
+	it('words the time in English, as the rest of the page is, whatever the browser language', () => {
+		expect(approximateTime(ago(3 * 24 * 3600), now)).toBe('3 days ago');
 	});
 
 	it('says just now for a time a little ahead', () => {

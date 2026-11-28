@@ -35,6 +35,14 @@ describe('isCurrent', () => {
 	it('matches nothing on account pages', () => {
 		for (const item of NAV_ITEMS) expect(isCurrent(item, '/account/login')).toBe(false);
 	});
+
+	it('marks Profile on the signed-in devices page, a settings page under it', () => {
+		expect(isCurrent(profile, '/account/sessions')).toBe(true);
+		for (const item of [home, record, matches, ratings]) {
+			expect(isCurrent(item, '/account/sessions')).toBe(false);
+		}
+		expect(isCurrent(profile, '/account/sessionsx')).toBe(false);
+	});
 });
 
 describe('AppShell', () => {

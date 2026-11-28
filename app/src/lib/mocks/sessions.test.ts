@@ -13,7 +13,7 @@ import {
 	VERIFIED_EMAIL
 } from './fixtures';
 import { cookieJarApi, useMockApi } from './node';
-import { MOCK_CURRENT_IP } from './store';
+import { MOCK_CURRENT_IP, mockStore } from './store';
 
 useMockApi();
 
@@ -119,6 +119,15 @@ describe('DELETE auth/sessions', () => {
 		});
 		expect(response.status).toBe(403);
 		expect(((await list(api)).data?.data ?? []).map((s) => s.id).slice(1)).toEqual(others);
+	});
+});
+
+describe('account deletion', () => {
+	it("ends the account's other sessions, so a new account with the address has none", () => {
+		mockStore.deleteAccount(VERIFIED_EMAIL);
+		expect((mockStore.state.otherSessions ?? []).filter((s) => s.email === VERIFIED_EMAIL)).toEqual(
+			[]
+		);
 	});
 });
 
