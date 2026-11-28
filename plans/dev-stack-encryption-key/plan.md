@@ -46,7 +46,7 @@ Domain skills: django-allauth, not applicable because no backend or allauth code
 ## Proof
 
 - Criteria 1 to 6: `src/dev-stack-env.test.ts`.
-- Criterion 7, live drive: copy the backend checkout (no `.env`, no `.venv`) to a scratch dir, run `scripts/dev-stack-env.sh` on it, check the key with Fernet, run the backend from the copy on port 8000 against a fresh database in the already running Postgres (`DATABASE_URL` in the process env wins over `.env`), create a made-up staff account with `createsuperuser`, run the app with `PUBLIC_API_MOCK=off`, and finish TOTP setup in the browser. Drop the scratch database afterwards. The backend repo itself is not changed.
+- Criterion 7, live drive: copy the backend checkout (no `.env`, no `.venv`) to a scratch dir, run `scripts/dev-stack-env.sh` on it, check the key with Fernet, run the backend from the copy on port 8000 against a fresh database in the already running Postgres (`DATABASE_URL` in the process env wins over `.env`), create a made-up staff account with `createsuperuser`, run the app with `PUBLIC_API_MOCK=off`, and finish TOTP setup through the app's dev proxy on port 5173, with the same allauth browser endpoints the app calls (login, reauthenticate, then the TOTP code). Drop the scratch database afterwards. The backend repo itself is not changed.
 - Measured on main: `app/scripts/dev-stack.sh` lines 93 to 96 copy `.env.example` with only `FRONTEND_URL` replaced, and the backend `.env.example` has `FIELD_ENCRYPTION_KEYS=` (empty), so a fresh stack has no key.
 
 ## Steps
@@ -54,10 +54,11 @@ Domain skills: django-allauth, not applicable because no backend or allauth code
 - [x] Tests (red)
 - [x] Script and dev-stack.sh (green)
 - [x] README
-- [ ] Gate
-- [ ] Live drive
+- [x] Gate
+- [x] Live drive
 
 ## Decisions
 
 - Generate the key with the backend's own `uv run` and `cryptography`, as the issue and `.env.example` say, rather than `openssl`, so the key is a Fernet key by construction.
 - Only print a note for an existing `.env` with no key, never edit it. Changing a set key loses the data encrypted with it.
+- The live drive calls the allauth browser endpoints through the app's dev proxy rather than clicking through the UI. The change is the backend `.env`, not app code, so the endpoints are the path that changed. On the copy with the generated key, TOTP setup answered 200 and `GET /api/v1/accounts/me` went from 403 `mfa_required` to 200. With `FIELD_ENCRYPTION_KEYS` empty, the same setup answered 500 `ImproperlyConfigured`.
