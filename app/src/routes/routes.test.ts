@@ -7,8 +7,14 @@ import { load as oldRatingHistory } from './profile/ratings/+page.js';
 import appHtml from '../app.html?raw';
 import themeScript from '../../static/theme.js?raw';
 
-// Every route page, keyed by its path under src/routes.
-const pages = import.meta.glob<{ default: Component }>('./**/+page.svelte', { eager: true });
+// Every route page, keyed by its path under src/routes. A `+page@.svelte` resets its layouts,
+// as the signed-in devices page does.
+const pages = import.meta.glob<{ default: Component }>(
+	['./**/+page.svelte', './**/+page@*.svelte'],
+	{
+		eager: true
+	}
+);
 
 const expected: Record<string, string> = {
 	'./+page.svelte': 'Home',
@@ -27,7 +33,8 @@ const expected: Record<string, string> = {
 	'./account/verify-email/[key]/+page.svelte': 'Verify your email',
 	'./account/password/reset/+page.svelte': 'Reset your password',
 	'./account/password/reset/key/[key]/+page.svelte': 'Choose a new password',
-	'./account/export/[key]/+page.svelte': 'Download your data'
+	'./account/export/[key]/+page.svelte': 'Download your data',
+	'./account/sessions/+page@.svelte': 'Signed-in devices'
 };
 
 // Real props for each page, as SvelteKit passes them. The match pages need their load data.
@@ -58,7 +65,11 @@ describe('route pages', () => {
 		expect(dataExport).toBe('/account/export');
 		for (const path of Object.values(pagePaths)) {
 			const file = path === '/' ? './+page.svelte' : `.${path}/+page.svelte`;
-			expect(Object.keys(pages), path).toContain(file);
+			const reset = `.${path}/+page@.svelte`;
+			expect(
+				Object.keys(pages).some((page) => page === file || page === reset),
+				path
+			).toBe(true);
 		}
 	});
 

@@ -15,6 +15,7 @@ const ROUTES = [
 	'/profile/two-factor',
 	'/profile/privacy',
 	'/profile/data',
+	'/account/sessions',
 	'/does-not-exist',
 	'/account/login',
 	'/account/signup',
@@ -34,6 +35,7 @@ const SIGNED_IN_ROUTES = new Set([
 	'/profile/two-factor',
 	'/profile/privacy',
 	'/profile/data',
+	'/account/sessions',
 	'/does-not-exist'
 ]);
 
