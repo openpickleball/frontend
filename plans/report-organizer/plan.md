@@ -1,6 +1,6 @@
 # Report an Event's organizer to OPEN Moderators (issue #220)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. It adds a new dialog with a form and five answers to handle (stateful UI a unit test can't fully cover) and a new API call, across about 10 files. It changes no existing behavior and nothing security sensitive: the backend decides who may report and keeps the reporter's name from the organizer.
 
@@ -45,6 +45,7 @@ All paths are under `app/` unless noted.
   - `services.ts`: `reportOrganizer(organizer: string, reason: OrganizerReportReason, { api }?: ApiOption)` calling `api.open.POST('/api/v1/organizers/{code}/reports', …)` through `unwrap`. `OrganizerReportReason` is `components['schemas']['OrganizerReportReason']` from the generated types, re-exported from `#lib/api` if that is the existing pattern, else imported the way other features import generated schema types.
   - `copy.ts`: `REPORT_REASONS` (ordered value and label list, typed so every `OrganizerReportReason` has a label: `Record<OrganizerReportReason, string>` plus the order array), `REPORT_NOTE` (criterion 4), and the state texts in criterion 6, plus `reportProblem(cause)` for the dialog alert.
   - `components/report-organizer.svelte`: the section (criterion 1), its state, and the dialog (criterion 3 to 7). Props: `event: { name: string; organizer: string }` and `matchCode` (for the sign-in `next`). It keeps its per-match state in a module-level `Map<string, 'sent' | 'exists' | 'unavailable'>` keyed by match code (in memory, cleared on sign-out the way `matchCache` clears, or keyed by owner as `ownerKey` does; use whichever already exists).
+  - `state.svelte.ts`: the per-match answers, a module-level `SvelteMap` keyed by the account's email and the match code (in memory only).
   - `index.ts`: exports and a header comment explaining the endpoint, the answers, and that no organizer name is ever shown.
   - tests: `services.test.ts`, `copy.test.ts` (labels cover every enum value, no em dash, no "OPEN rating"), `components/report-organizer.svelte.test.ts`.
 - `src/lib/features/record-match/index.ts`: export `waitText` if it isn't exported yet (features import other features only through `index.ts`).
@@ -52,6 +53,7 @@ All paths are under `app/` unless noted.
 - `src/lib/features/matches/components/match-view.svelte.test.ts`: the section shows on an Event match, not on a match without one.
 - `src/lib/mocks/handlers/open.ts` and `src/lib/mocks/store.ts`: the handler and store in criterion 8, following the existing handler and store patterns (typed `http.post`, cookies for the session, the store's reset).
 - `src/lib/mocks/organizer-reports.test.ts` (new): the mock answers.
+- `src/lib/mocks/validation.ts` and `src/lib/mocks/schema-drift.test.ts`: the mock's copy of `OrganizerReportReason` for the 422, pinned to the schema like the other enums.
 - `src/boundaries.test.ts` / `eslint.config.js`: only if the new feature folder needs registering (the `features/*` pattern should capture it).
 - `e2e/matches.spec.ts`: the e2e test in criterion 9 (imports `test`, `expect` from `./fixtures`).
 - `plans/frontend-v1-2/plan.md`: tick S9.
@@ -87,3 +89,10 @@ Chosen not to do: no list of the player's past reports (no endpoint), no persist
 
 - **Where it shows.** A section "Event organizer" after Details on an Event match, not a button inside the Details list, so the action has its own heading and the Details list stays facts only.
 - **Final answers replace the button.** After a 201, 409 or 404 there is nothing more the player can do here, so the section says where things stand and drops the button. A 429, 401 or connection problem keeps the dialog open so the player can try again.
+- **Section sentence.** Before a report the section reads "If this event's organizer records results or handles disputes unfairly, you can report it to OPEN Moderators." It names the two things the reasons are mostly about, in the words the reasons use.
+- **How the dialog names the Event.** Its description is "Event: <name>", the same term the Details list uses. The reason group's legend is "Reason", to match "Choose a reason."
+- **Reasons as a stack.** The radio group is the app's pill `RadioGroup`, stacked (`orientation="vertical"`) with labels that wrap, because five long labels don't fit in one row at 360px. With nothing chosen, the arrow keys move focus and Space chooses (bits-ui's behavior); once one is chosen the arrows change it.
+- **No way out while sending.** As in the Event dialog, Cancel, Escape and a click outside do nothing while the report is out, so its answer always lands in the dialog that sent it.
+- **Keyed by account and match.** The kept answers are keyed by the signed-in account's email and the match code, so another account on the same device never sees them. A sign-out needs no clearing. An answer that comes back after the page moved to another match is kept for its own match, with no toast and no focus move.
+- **Mock throttle.** Only one fixture organizer is verified, so an account can make only one successful report. The mock's 429 therefore counts every report request of the account (as ninja's throttle counts requests), checked right after sign-in and CSRF, with `Retry-After: 86400`. The sixth request in a mock session gets it.
+- **Every alert is destructive.** The dialog's alerts (429, 401, two-factor, connection, anything else) all use the destructive alert, so each is announced as an alert inside the open dialog.

@@ -96,7 +96,7 @@ Update 2026-11-28 (#109): backend#39 (data export) has shipped. #109 lets player
 - [x] S6 Organizer area: list, create, edit and delete Events (#217), after S1 and B1
 - [ ] S7 Upload a CSV results file and read its report (#218), after S6
 - [ ] S8 Settle disputes on an Event's matches (#219), after S6
-- [ ] S9 Report an organizer (#220), after S1 and the `MatchOut` part of B1
+- [x] S9 Report an organizer (#220), after S1 and the `MatchOut` part of B1
 
 ### Order and overlap
 
