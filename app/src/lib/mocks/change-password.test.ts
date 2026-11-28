@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { allauthParams, type Api } from '../api';
-import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from './fixtures';
+import { MOCK_PASSWORD, TWO_FACTOR_EMAIL, VERIFIED_EMAIL } from './fixtures';
 import { cookieJarApi, useMockApi } from './node';
 import { BREACHED_PASSWORDS, mockStore } from './store';
 
@@ -135,11 +135,13 @@ describe('POST account/password/change', () => {
 
 	it("ends the account's other sessions, keeps this one, and leaves other accounts alone", async () => {
 		expect(othersOf(VERIFIED_EMAIL).length).toBeGreaterThan(0);
-		const organizerOthers = othersOf(ORGANIZER_EMAIL).length;
+		// twofactor@example.com has its own session on another device, which must stay.
+		const twoFactorOthers = othersOf(TWO_FACTOR_EMAIL).length;
+		expect(twoFactorOthers).toBeGreaterThan(0);
 		const api = await signedIn();
 		await change(api, { current_password: MOCK_PASSWORD, new_password: NEW_PASSWORD });
 		expect(othersOf(VERIFIED_EMAIL)).toEqual([]);
-		expect(othersOf(ORGANIZER_EMAIL)).toHaveLength(organizerOthers);
+		expect(othersOf(TWO_FACTOR_EMAIL)).toHaveLength(twoFactorOthers);
 		expect(await isSignedIn(api)).toBe(true);
 		const list = await api.allauth.GET('/_allauth/{client}/v1/auth/sessions', {
 			params: allauthParams

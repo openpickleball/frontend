@@ -41,8 +41,11 @@ describe('changePassword', () => {
 		server.events.on('request:start', async ({ request }) => {
 			if (request.url.endsWith('/account/password/change')) body = await request.clone().json();
 		});
-		await changePassword(MOCK_PASSWORD, NEW_PASSWORD, { api });
-		server.events.removeAllListeners('request:start');
+		try {
+			await changePassword(MOCK_PASSWORD, NEW_PASSWORD, { api });
+		} finally {
+			server.events.removeAllListeners('request:start');
+		}
 		expect(body).toStrictEqual({ current_password: MOCK_PASSWORD, new_password: NEW_PASSWORD });
 	});
 

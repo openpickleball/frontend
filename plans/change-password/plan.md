@@ -43,6 +43,11 @@ How the backend behaves (backend `apps/accounts/session_views.py` `ChangePasswor
 - `app/src/routes/routes.test.ts`: the expected title, and `ROUTES.security` maps to the page.
 - `app/src/lib/mocks/store.ts` and `handlers/allauth.ts`: `changePassword` on the store and the handler. Tests `src/lib/mocks/change-password.test.ts`.
 - `app/e2e/change-password.spec.ts` (new); `app/e2e/a11y.test.ts`: add the page; `app/e2e/profile.spec.ts`: the Account rows.
+- `app/e2e/two-factor.spec.ts`: the two-factor row is reached through Password and security.
+- `app/src/routes/profile/profile-page.test.ts`: the Profile rows, the settings page back link, and the new page's form and rows.
+- `app/src/routes/profile/organizer-wording.test.ts`: the organizer prompt on the new page.
+- `app/src/lib/features/auth/guard.test.ts`: `/profile/security` is a guarded path.
+- `app/src/lib/features/auth/components/change-password-reveal-reset.svelte.test.ts` and `app/src/lib/mocks/change-password-strip.test.ts` (new): the review fixes below.
 - `app/README.md`: only if it lists the mock's endpoints or pages and this makes it wrong.
 
 ## Order of work
@@ -88,3 +93,5 @@ Live drive: the mock build at phone width, keyboard only: open Profile, Password
 - The organizer two-factor prompt stays on Profile above the rows (criterion 2), and also shows on Password and security above the two-factor row. The prompt has only a title, and the section around it must hold the way to set two-factor up (#284). On Profile that is now the Password and security row; on the new page it is the two-factor row itself.
 - The rows below the form sit in one section titled "Two-factor and devices". The "Password and security" row on Profile reads "Password, two-factor and signed-in devices" under its title.
 - The success status sits below the button, where the error notice goes, and its "Signed-in devices" link is an `AlertAction` link button, as the sign-in form's notice link is.
+- Review fix 1: a field switched to Show stayed plain text after a good change, so the next password typed there was visible. The form now renders its fields fresh after each change (`{#key changes}`), so Show resets, and `TextField` keeps its API. Test: `change-password-reveal-reset.svelte.test.ts`.
+- Review fix 2: allauth's `ChangePasswordInput` reads both passwords with Django's `CharField`, which strips them. The mock's change handler now strips both before its checks, so a new password of only spaces gets 400 `required` on `new_password` and a current password with a space around it matches. The login, sign-up and reset handlers are unchanged. Test: `change-password-strip.test.ts`.
