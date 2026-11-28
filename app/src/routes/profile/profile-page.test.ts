@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
@@ -135,7 +136,7 @@ describe('the profile page', () => {
 });
 
 describe('the settings pages under Profile', () => {
-	it.each([
+	it.each<[string, Component]>([
 		['Profile visibility', PrivacyPage],
 		['Copy of your data', DataPage],
 		['Password and security', SecurityPage]
