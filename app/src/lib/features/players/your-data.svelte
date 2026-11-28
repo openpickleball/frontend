@@ -26,9 +26,10 @@
 	let problem = $state<string | null>(null);
 	/**
 	 * Count the results of each kind. The notice and the alert are keyed on them, so a repeat 202
-	 * or a retry that fails with the same message still shows a new one, which is announced again.
-	 * They are counted apart, so an error does not announce the earlier notice again. A cancel is
-	 * not a result.
+	 * renders a new notice, and a retry that fails with the same message renders a new alert, which
+	 * `role="alert"` announces again. The notice is a polite `role="status"` inserted with its text,
+	 * which screen readers may not announce; only the new element is certain. They are counted
+	 * apart, so an error does not render the earlier notice again. A cancel is not a result.
 	 */
 	let sends = $state(0);
 	let errors = $state(0);
