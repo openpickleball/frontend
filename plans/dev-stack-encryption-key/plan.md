@@ -1,6 +1,6 @@
 # Generate FIELD_ENCRYPTION_KEYS in dev-stack (issue #326)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. A dev-only script, but it writes an encryption key, and a fresh stack plus two-factor setup can only be proven by a live drive. Not High: no production config, auth code or backend code changes.
 
@@ -62,3 +62,4 @@ Domain skills: django-allauth, not applicable because no backend or allauth code
 - Generate the key with the backend's own `uv run` and `cryptography`, as the issue and `.env.example` say, rather than `openssl`, so the key is a Fernet key by construction.
 - Only print a note for an existing `.env` with no key, never edit it. Changing a set key loses the data encrypted with it.
 - The live drive calls the allauth browser endpoints through the app's dev proxy rather than clicking through the UI. The change is the backend `.env`, not app code, so the endpoints are the path that changed. On the copy with the generated key, TOTP setup answered 200 and `GET /api/v1/accounts/me` went from 403 `mfa_required` to 200. With `FIELD_ENCRYPTION_KEYS` empty, the same setup answered 500 `ImproperlyConfigured`.
+- Review fixes. The printed generate command quotes the backend dir, so it works when pasted with a space in the path. The check of an existing `.env` reads it as the backend does: an optional `export `, the last line wins, and CR, blanks, quotes and empty comma entries count as no key. The note says "missing or empty". A `.env` that is a directory or a dangling symlink stops the script with nothing written. The new `.env` is hard-linked into place, so a `.env` made during the run is never overwritten. The key reaches `awk` through its environment, not its arguments, so it stays out of the process list.

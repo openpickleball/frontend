@@ -16,16 +16,32 @@ fail() { printf '\033[1;31m[stack]\033[0m %s\n' "$*" >&2; exit 1; }
 backend_dir="$1"
 env_file="$backend_dir/.env"
 generate='from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'
-generate_cmd="(cd $backend_dir && uv run python -c \"$generate\")"
+# Quote the dir, so the printed command still works when pasted.
+printf -v quoted_dir '%q' "$backend_dir"
+generate_cmd="(cd $quoted_dir && uv run python -c \"$generate\")"
+
+if [[ -L "$env_file" || -e "$env_file" ]] && [[ ! -f "$env_file" ]]; then
+	fail "$env_file is not a regular file. Remove it or make it one, then run again."
+fi
 
 if [[ -f "$env_file" ]]; then
 	grep -qx 'FRONTEND_URL=http://localhost:5173' "$env_file" ||
 		say "Note: FRONTEND_URL in the backend .env is not http://localhost:5173, so email links open elsewhere."
-	# The last line wins, as in the backend's settings. Quotes are stripped there too.
-	key="$(grep '^FIELD_ENCRYPTION_KEYS=' "$env_file" | tail -n 1 | cut -d= -f2-)" || true
-	key="${key//[\"\' ]/}"
-	if [[ -z "$key" ]]; then
-		say "Note: FIELD_ENCRYPTION_KEYS in the backend .env is empty, so two-factor setup fails."
+	# Read it the way the backend does: an optional "export ", the last line
+	# wins, quotes and blanks go, and empty comma entries are dropped. Only
+	# whether any key is left is kept, never the key itself.
+	has_key="$(awk -v quote="'" '
+		{ sub(/\r$/, "") }
+		/^(export )?FIELD_ENCRYPTION_KEYS=/ {
+			value = $0
+			sub(/^(export )?FIELD_ENCRYPTION_KEYS=/, "", value)
+			gsub("[ \t\"" quote ",]", "", value)
+			has = value != ""
+		}
+		END { print has ? "yes" : "no" }
+	' "$env_file")"
+	if [[ "$has_key" != yes ]]; then
+		say "Note: FIELD_ENCRYPTION_KEYS in the backend .env is missing or empty, so two-factor setup fails."
 		say "Generate a key with: $generate_cmd"
 		say "Then set it in $env_file."
 	fi
@@ -42,18 +58,22 @@ key="$(cd "$backend_dir" && uv run --quiet python -c "$generate")" ||
 [[ "$key" =~ ^[A-Za-z0-9_-]{43}=$ ]] ||
 	fail "The generate step did not print a FIELD_ENCRYPTION_KEYS key. Try: $generate_cmd"
 
-# Write a private temp file next to .env, then move it into place, so a
+# Write a private temp file next to .env, then link it into place, so a
 # failed run leaves no .env behind and the next run tries again.
 umask 077
 tmp="$(mktemp "$backend_dir/.env.XXXXXX")"
 trap 'rm -f "$tmp"' EXIT
-awk -v key="$key" '
+# The key goes to awk in its environment, not as an argument, so it never
+# shows in the process list.
+KEY="$key" awk '
 	/^FRONTEND_URL=/ { print "FRONTEND_URL=http://localhost:5173"; next }
-	/^FIELD_ENCRYPTION_KEYS=/ { print "FIELD_ENCRYPTION_KEYS=" key; found = 1; next }
+	/^FIELD_ENCRYPTION_KEYS=/ { print "FIELD_ENCRYPTION_KEYS=" ENVIRON["KEY"]; found = 1; next }
 	{ print }
-	END { if (!found) print "FIELD_ENCRYPTION_KEYS=" key }
+	END { if (!found) print "FIELD_ENCRYPTION_KEYS=" ENVIRON["KEY"] }
 ' "$example" >"$tmp"
 chmod 600 "$tmp"
-mv "$tmp" "$env_file"
-trap - EXIT
+# A hard link fails if anything is at .env by now, so a .env made since the
+# check above is never overwritten. The trap then removes the temp file.
+ln "$tmp" "$env_file" 2>/dev/null ||
+	fail "$env_file appeared while the key was generated. It was left as it is."
 say "Set FIELD_ENCRYPTION_KEYS in the backend .env to a new key"
