@@ -35,7 +35,8 @@ describe('toAppError: ninja errors', () => {
 				fields: {
 					'games.1': ['Scores cannot be tied.', 'Win by two.'],
 					'team_a.0': ['Unknown player.']
-				}
+				},
+				fieldCodes: { 'games.1': ['tie', 'not_won_by_two'], 'team_a.0': ['unknown_player'] }
 			})
 		);
 	});
@@ -221,7 +222,8 @@ describe('toAppError: allauth errors', () => {
 				status: 400,
 				code: 'invalid',
 				message: 'Enter a valid email address.',
-				fields: { email: ['Enter a valid email address.'], password: ['Too short.'] }
+				fields: { email: ['Enter a valid email address.'], password: ['Too short.'] },
+				fieldCodes: { email: ['invalid'], password: ['too_short'] }
 			})
 		);
 	});
@@ -513,5 +515,110 @@ describe('reauthFlowsOf', () => {
 			reauthFlowsOf(toAppError({ code: 'mfa_required', message: 'x', errors: [] }, res(403)))
 		).toBeNull();
 		expect(reauthFlowsOf(networkError())).toBeNull();
+	});
+});
+
+describe('toAppError: Retry-After', () => {
+	function withRetry(status: number, value: string): Response {
+		return new Response(null, {
+			status,
+			headers: { 'Content-Type': 'application/json', 'Retry-After': value }
+		});
+	}
+
+	it('reads delta seconds on an allauth 429', () => {
+		expect(toAppError({ status: 429 }, withRetry(429, '120')).retryAfter).toBe(120);
+	});
+
+	it('reads delta seconds on a ninja 429', () => {
+		const error = toAppError(
+			{ code: 'throttled', message: 'Slow down.', errors: [] },
+			withRetry(429, '3600')
+		);
+		expect(error.retryAfter).toBe(3600);
+	});
+
+	it('reads delta seconds on a non-JSON response', () => {
+		expect(toAppError('Too many', withRetry(429, '30')).retryAfter).toBe(30);
+	});
+
+	it('turns an HTTP date into whole seconds from now, rounded up', () => {
+		const at = new Date(Date.now() + 90_500).toUTCString();
+		const seconds = toAppError({ status: 429 }, withRetry(429, at)).retryAfter;
+		// toUTCString drops the milliseconds, so the wait is 89 or 90 seconds.
+		expect(seconds).toBeGreaterThanOrEqual(89);
+		expect(seconds).toBeLessThanOrEqual(91);
+		expect(Number.isInteger(seconds)).toBe(true);
+	});
+
+	it('counts an HTTP date in the past as 0', () => {
+		const at = new Date(Date.now() - 60_000).toUTCString();
+		expect(toAppError({ status: 429 }, withRetry(429, at)).retryAfter).toBe(0);
+	});
+
+	it.each(['', '   ', 'soon', '-5', '1.5'])('leaves it unset for %j', (value) => {
+		expect(toAppError({ status: 429 }, withRetry(429, value)).retryAfter).toBeUndefined();
+	});
+
+	it('leaves it unset with no header', () => {
+		expect(toAppError({ status: 429 }, res(429)).retryAfter).toBeUndefined();
+	});
+
+	it('keeps it when an AppError is rebuilt from a plain object', () => {
+		const plain = {
+			kind: 'throttled',
+			status: 429,
+			code: 'throttled',
+			message: 'm',
+			fields: {},
+			retryAfter: 60
+		} as const;
+		expect(toAppError(plain).retryAfter).toBe(60);
+	});
+});
+
+describe('toAppError: fieldCodes', () => {
+	it('keeps the allauth codes for each param', () => {
+		const error = toAppError(
+			{
+				status: 400,
+				errors: [
+					{ code: 'password_too_common', param: 'password', message: 'Too common.' },
+					{ code: 'password_breached', param: 'password', message: 'Breached.' },
+					{ code: 'invalid', param: 'email', message: 'Bad email.' },
+					{ code: 'email_password_mismatch', message: 'Wrong.' }
+				]
+			},
+			res(400)
+		);
+		expect(error.fieldCodes).toEqual({
+			password: ['password_too_common', 'password_breached'],
+			email: ['invalid']
+		});
+	});
+
+	it('keeps the ninja codes for each field, without the body. prefix', () => {
+		const error = toAppError(
+			{
+				code: 'validation_error',
+				message: 'Not valid.',
+				errors: [
+					{ field: 'body.new_password', code: 'password_breached', message: 'Breached.' },
+					{ field: 'body.games.1', code: 'tie', message: 'Tied.' }
+				]
+			},
+			res(422)
+		);
+		expect(error.fieldCodes).toEqual({ new_password: ['password_breached'], 'games.1': ['tie'] });
+	});
+
+	it('is unset when no field has a code', () => {
+		expect(toAppError({ status: 429 }, res(429)).fieldCodes).toBeUndefined();
+	});
+
+	it('is not needed for isAppError', () => {
+		expect(
+			isAppError({ kind: 'validation', status: 400, code: 'x', message: 'm', fields: {} })
+		).toBe(true);
 	});
 });

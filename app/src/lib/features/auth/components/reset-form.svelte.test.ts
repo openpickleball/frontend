@@ -119,3 +119,57 @@ describe('ResetForm', () => {
 			.not.toHaveAttribute('aria-disabled', 'true');
 	});
 });
+
+describe('ResetForm, breached password', () => {
+	it('shows the breached message on the field, and stays on the form', async () => {
+		mockedCheck.mockResolvedValue(true);
+		mockedReset.mockRejectedValue(
+			appError({
+				fields: {
+					password: [
+						'This password has appeared in a data breach, so it is not safe to use. Choose a different password.'
+					]
+				},
+				fieldCodes: { password: ['password_breached'] }
+			})
+		);
+		const screen = await render(ResetForm, { key: KEY });
+		await screen.getByLabelText('New password', { exact: true }).fill('a-long-enough-pass');
+		await screen.getByRole('button', { name: 'Save new password' }).click();
+
+		await expect
+			.element(
+				screen.getByText(
+					'This password has shown up in a data breach, so others may know it. Choose a different one.'
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(screen.getByLabelText('New password', { exact: true }))
+			.toHaveAttribute('aria-invalid', 'true');
+		await expect
+			.element(screen.getByRole('heading', { name: 'Choose a new password' }))
+			.toBeVisible();
+	});
+
+	it('keeps the generic throttled message for a 429, even with a wait', async () => {
+		mockedCheck.mockResolvedValue(true);
+		mockedReset.mockRejectedValue(
+			appError({
+				kind: 'throttled',
+				status: 429,
+				code: 'throttled',
+				message: 'Too many attempts. Wait a moment and try again.',
+				retryAfter: 120
+			})
+		);
+		const screen = await render(ResetForm, { key: KEY });
+		await screen.getByLabelText('New password', { exact: true }).fill('a-long-enough-pass');
+		await screen.getByRole('button', { name: 'Save new password' }).click();
+
+		await expect
+			.element(screen.getByRole('alert'))
+			.toHaveTextContent('Too many attempts. Wait a moment and try again.');
+		await expect.element(screen.getByText('Sign-in is paused for now.')).not.toBeInTheDocument();
+	});
+});

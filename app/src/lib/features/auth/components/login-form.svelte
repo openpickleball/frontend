@@ -4,7 +4,7 @@
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import MailIcon from '@lucide/svelte/icons/mail';
 	import { ROUTES, loginSchema } from '#lib/domain/index.js';
-	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
 		Card,
@@ -16,7 +16,7 @@
 	} from '#lib/ui/card/index.js';
 	import { TextField } from '#lib/ui/field/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { isThrottled } from '../forms.js';
+	import { isThrottled, lockoutMessage } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
 	import { session } from '../session.svelte.js';
 	import { login } from '../services.js';
@@ -45,8 +45,12 @@
 						detail: 'Check both and try again, or reset your password.'
 					};
 				} else if (isThrottled(error)) {
-					// Too many tries (a 429, or a 400 lockout): show the message the error carries.
-					form.problem = { title: error.message };
+					// Too many tries (a 429, or the older 400 lockout): sign-in is paused for the address.
+					// A reset clears it, so offer one.
+					form.problem = {
+						...lockoutMessage(error),
+						link: { label: 'Reset your password', href: resolve(ROUTES.passwordReset) }
+					};
 				} else if (fields.email || fields.password) {
 					form.showFields(fields);
 				} else {
@@ -162,6 +166,13 @@
 						<AlertTitle>{form.problem.title}</AlertTitle>
 						{#if form.problem.detail}
 							<AlertDescription>{form.problem.detail}</AlertDescription>
+						{/if}
+						{#if form.problem.link}
+							<AlertAction>
+								<Button variant="link" href={form.problem.link.href} class="min-h-10 px-0 text-sm">
+									{form.problem.link.label}
+								</Button>
+							</AlertAction>
 						{/if}
 					</Alert>
 				{/if}

@@ -43,11 +43,43 @@ export function focusFirstError(errors: Record<string, string>, order: string[],
 }
 
 /**
- * Too many attempts. `toAppError` gives both kinds of limit the `throttled` kind: a 429 (allauth
- * answers a bare `{"status":429}`) and a login lockout (a 400 with code `too_many_login_attempts`).
+ * Too many attempts. `toAppError` gives every limit the `throttled` kind: a 429, which is also how
+ * the backend's sign-in lockout answers now (allauth's bare `{"status":429}`, backend ADR 0047),
+ * and the older lockout form, a 400 with code `too_many_login_attempts`, which is still handled.
  */
 export function isThrottled(error: AppError): boolean {
 	return error.kind === 'throttled';
+}
+
+/** What the sign-in form says when sign-in is paused. */
+export type LockoutMessage = { title: string; detail: string };
+
+/**
+ * The sign-in lockout, in plain words (backend ADR 0047). It names no number of tries, so it
+ * stays true if the limits change. Without a `retryAfter` (allauth's 429 sends none), it gives the
+ * longest wait, an hour. Either way it offers the reset, which clears the lockout for the address.
+ */
+export function lockoutMessage(error: AppError): LockoutMessage {
+	const why = 'This happens after too many wrong passwords.';
+	if (error.retryAfter === undefined) {
+		return {
+			title: 'Sign-in is paused for now.',
+			detail: `${why} It can last a while, up to an hour. Reset your password to sign in right away.`
+		};
+	}
+	return {
+		title: 'Sign-in is paused for now.',
+		detail: `${why} Try again in ${waitFor(error.retryAfter)}, or reset your password to sign in right away.`
+	};
+}
+
+/** A wait in words: a minute or less, then minutes under an hour, then whole hours, rounded up. */
+function waitFor(seconds: number): string {
+	const minutes = Math.ceil(seconds / 60);
+	if (minutes <= 1) return 'about a minute';
+	if (minutes < 60) return `about ${minutes} minutes`;
+	const hours = Math.ceil(seconds / 3600);
+	return hours === 1 ? 'about an hour' : `about ${hours} hours`;
 }
 
 /**

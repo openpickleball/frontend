@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_KEYS, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { BREACHED_PASSWORDS } from '../src/lib/mocks/store';
 import {
 	fillSignup,
 	fillSignupAccount,
@@ -208,6 +209,101 @@ test('a wrong password shows an error and stays on sign in', async ({ page }) =>
 	await expect(page).toHaveURL(/\/account\/login$/);
 });
 
+const PAUSED = 'Sign-in is paused for now.';
+const BREACHED =
+	'This password has shown up in a data breach, so others may know it. Choose a different one.';
+const BREACHED_PASSWORD = BREACHED_PASSWORDS[0] as string;
+
+/** Press Sign in and wait for the backend's answer, so tries never overlap. */
+async function tryPassword(page: Page, password: string) {
+	await page.getByLabel('Email').fill(VERIFIED_EMAIL);
+	await page.getByLabel('Password', { exact: true }).fill(password);
+	const answer = page.waitForResponse((r) => r.url().includes('/auth/login'));
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await answer;
+}
+
+/** Five wrong passwords: the most the backend lets one address try in 5 minutes. */
+async function lockOut(page: Page) {
+	await page.goto('/account/login');
+	for (let i = 0; i < 5; i += 1) {
+		await tryPassword(page, 'not-the-password');
+		await expect(page.getByRole('alert')).toContainText("That email and password don't match.");
+	}
+}
+
+test('after five wrong passwords, sign-in is paused and a reset is offered', async ({ page }) => {
+	await lockOut(page);
+	await tryPassword(page, 'not-the-password');
+	const alert = page.getByRole('alert');
+	await expect(alert).toContainText(PAUSED);
+	await expect(alert).toContainText('up to an hour');
+	await expect(alert).toContainText('Reset your password to sign in right away.');
+	await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeFocused();
+
+	// The right password is refused too while paused: the backend checks the limit first.
+	await tryPassword(page, MOCK_PASSWORD);
+	await expect(alert).toContainText(PAUSED);
+	await expect(page).toHaveURL(/\/account\/login$/);
+
+	// The link is the next stop for the keyboard, and opens the reset page.
+	await page.getByRole('button', { name: 'Sign in', exact: true }).focus();
+	await page.keyboard.press('Tab');
+	const reset = alert.getByRole('link', { name: 'Reset your password' });
+	await expect(reset).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/\/account\/password\/reset$/);
+});
+
+test('a reset clears the pause, so the new password signs in at once', async ({ page }) => {
+	await lockOut(page);
+	await tryPassword(page, MOCK_PASSWORD);
+	await expect(page.getByRole('alert')).toContainText(PAUSED);
+
+	await page.getByRole('link', { name: 'Reset your password' }).click();
+	// Wait for the reset page: sign-in has an Email field too.
+	await expect(page).toHaveURL(/\/account\/password\/reset$/);
+	await page.getByLabel('Email').fill(VERIFIED_EMAIL);
+	await page.getByRole('button', { name: 'Send reset link' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Check your email' })).toBeVisible();
+	const key = await keyFor(page, 'reset_password', VERIFIED_EMAIL);
+	await page.goto(`/account/password/reset/key/${key}`);
+	await page.getByLabel('New password', { exact: true }).fill('a-brand-new-pass-77');
+	await page.getByRole('button', { name: 'Save new password' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Password changed' })).toBeVisible();
+	await page.getByRole('link', { name: 'Sign in' }).click();
+	await submitSignIn(page, VERIFIED_EMAIL, 'a-brand-new-pass-77');
+	await expect(page).toHaveURL(/\/$/);
+});
+
+test('a breached password stays on screen 1 of sign-up, with its message', async ({ page }) => {
+	await page.goto('/account/signup');
+	await page.getByLabel('Email').fill('new.player@example.com');
+	await page.getByLabel('Password', { exact: true }).fill(BREACHED_PASSWORD);
+	await page.getByLabel('Confirm password').fill(BREACHED_PASSWORD);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page.getByText(BREACHED)).toBeVisible();
+	await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute(
+		'aria-invalid',
+		'true'
+	);
+	await expect(page.getByRole('heading', { level: 1, name: 'Create account' })).toBeVisible();
+});
+
+test('a breached password on the reset form shows its message on the field', async ({ page }) => {
+	await page.goto(`/account/password/reset/key/${MOCK_KEYS.resetPassword}`);
+	await page.getByLabel('New password', { exact: true }).fill(BREACHED_PASSWORD);
+	await page.getByRole('button', { name: 'Save new password' }).click();
+	await expect(page.getByText(BREACHED)).toBeVisible();
+	await expect(page.getByLabel('New password', { exact: true })).toHaveAttribute(
+		'aria-invalid',
+		'true'
+	);
+	await expect(
+		page.getByRole('heading', { level: 1, name: 'Choose a new password' })
+	).toBeVisible();
+});
+
 test('keyboard focus stays on the Sign in button after a failed sign-in', async ({ page }) => {
 	await page.goto('/account/login');
 	await page.getByLabel('Email').fill(VERIFIED_EMAIL);
@@ -372,6 +468,14 @@ async function expectNoViolations(page: Page) {
 }
 
 for (const scheme of ['dark', 'light'] as const) {
+	test(`the paused sign-in alert has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await lockOut(page);
+		await tryPassword(page, 'not-the-password');
+		await expect(page.getByRole('alert')).toContainText(PAUSED);
+		await expectNoViolations(page);
+	});
+
 	test(`the auth states have no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
 

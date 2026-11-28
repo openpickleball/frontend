@@ -289,6 +289,11 @@ export type MockState = {
 	dataExportRequests?: Record<string, number>;
 	/** Each account's sessions on other devices. Older snapshots have none. */
 	otherSessions?: MockOtherSession[];
+	/**
+	 * Failed logins in the last hour, as epoch seconds, by lowercased address, as allauth's
+	 * `login_failed` limit counts them. Older snapshots have none.
+	 */
+	loginFailures?: Record<string, number[]>;
 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
@@ -304,6 +309,30 @@ const COMMON_PASSWORDS = new Set([
 	'letmein123'
 ]);
 
+/**
+ * Made-up stand-ins for passwords found in a data breach (the backend asks a breach list). Each
+ * is at least 8 characters, not numeric and not on the common list, so this rule is the only one
+ * that refuses it. The check is exact, as a breach list's is.
+ */
+export const BREACHED_PASSWORDS: readonly string[] = [
+	'sunflower-garden-88',
+	'kitchen-table-2019',
+	'bluebird-morning-7'
+];
+
+/** The backend's breached password error (`apps/accounts/breached.py`). */
+const PASSWORD_BREACHED: PasswordError = {
+	code: 'password_breached',
+	message:
+		'This password has appeared in a data breach, so it is not safe to use. Choose a different password.'
+};
+
+/** allauth's `login_failed` limits for one address (backend `ACCOUNT_RATE_LIMITS`). */
+const LOGIN_FAILED_LIMITS: readonly { count: number; seconds: number }[] = [
+	{ count: 5, seconds: 5 * 60 },
+	{ count: 20, seconds: 60 * 60 }
+];
+
 export type FieldIssue = {
 	field: string;
 	code: string;
@@ -314,7 +343,10 @@ export type FieldIssue = {
 
 export type PasswordError = { code: string; message: string };
 
-/** Django's password validators, as configured by the backend (`AUTH_PASSWORD_VALIDATORS`). */
+/**
+ * Django's password validators, as configured by the backend (`AUTH_PASSWORD_VALIDATORS`), then
+ * the backend's breached password check last.
+ */
 export function passwordErrors(password: string, email: string): PasswordError[] {
 	const errors: PasswordError[] = [];
 	const local = email.split('@')[0]?.toLowerCase() ?? '';
@@ -339,6 +371,8 @@ export function passwordErrors(password: string, email: string): PasswordError[]
 			message: 'This password is entirely numeric.'
 		});
 	}
+	// The backend runs the breach check last, after the four standard rules.
+	if (BREACHED_PASSWORDS.includes(password)) errors.push(PASSWORD_BREACHED);
 	return errors;
 }
 
@@ -454,7 +488,7 @@ export type ChangeResult =
 export type ListResult =
 	{ ok: true; items: MockMatch[]; count: number } | { ok: false; kind: 'not_found' };
 
-export type LoginResult = 'ok' | 'mismatch' | 'unverified' | 'mfa';
+export type LoginResult = 'ok' | 'mismatch' | 'unverified' | 'mfa' | 'locked';
 
 function clubOut(code: string): MatchClubOut {
 	const club = CLUBS.find((c) => c.code === code);
@@ -585,6 +619,14 @@ function isSignupHold(value: unknown): boolean {
 	);
 }
 
+/** A record of failed login times (numbers) by address, as `MockState.loginFailures` holds. */
+function isLoginFailures(value: unknown): value is Record<string, number[]> {
+	if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+	return Object.values(value).every(
+		(times) => Array.isArray(times) && times.every((t) => typeof t === 'number')
+	);
+}
+
 export type MockStore = ReturnType<typeof createMockStore>;
 
 export function createMockStore() {
@@ -657,6 +699,10 @@ export function createMockStore() {
 				// A snapshot from older fixtures would show stale data: drop it.
 				if (parsed.matches.length < fresh.matches.length) return false;
 				if (!Array.isArray(parsed.events) || typeof parsed.eventCounter !== 'number') return false;
+				// Failed logins of another shape would make every login throw: drop them only.
+				if (parsed.loginFailures !== undefined && !isLoginFailures(parsed.loginFailures)) {
+					delete parsed.loginFailures;
+				}
 				state = parsed;
 				return true;
 			} catch {
@@ -807,8 +853,31 @@ export function createMockStore() {
 			return account ? playerOfAccount(account.email) : undefined;
 		},
 
-		/** allauth's login: the address must be canonical, the password must match, and the address verified. */
+		/**
+		 * allauth's login: the address must be canonical, the password must match, and the address
+		 * verified. Before any of that, the address's failed login limit: allauth consumes one try,
+		 * refuses when over the limit (`locked`), and rolls the try back when the login succeeds.
+		 */
 		login(email: string, password: string): LoginResult {
+			// The canonical address, the one the account lookup uses, so spaces or case do not
+			// start a second count.
+			const canonical = canonicalEmailSchema.safeParse(email);
+			const key = canonical.success ? canonical.data : email.trim().toLowerCase();
+			const failures = (state.loginFailures ??= {});
+			const at = now();
+			const recent = (failures[key] ?? []).filter((t) => at - t < 60 * 60);
+			const locked = LOGIN_FAILED_LIMITS.some(
+				(limit) => recent.filter((t) => at - t < limit.seconds).length >= limit.count
+			);
+			failures[key] = recent;
+			if (locked) return 'locked';
+			const result = this.checkLogin(email, password);
+			if (result === 'mismatch') failures[key].push(at);
+			return result;
+		},
+
+		/** The login itself, once the failed login limit let it through. */
+		checkLogin(email: string, password: string): LoginResult {
 			const canonical = canonicalEmailSchema.safeParse(email);
 			const account = canonical.success ? accountByEmail(canonical.data) : undefined;
 			if (!account || !account.active || account.password !== password) return 'mismatch';
@@ -990,6 +1059,8 @@ export function createMockStore() {
 			const account = token ? accountByEmail(token.email) : undefined;
 			if (!token || !account) return false;
 			account.password = password;
+			// allauth clears the address's failed logins on a reset (`_delete_login_attempts_cached_email`).
+			if (state.loginFailures) delete state.loginFailures[account.email.toLowerCase()];
 			// Proving the mailbox is enough to count the address as verified.
 			account.verified = true;
 			state.tokens = state.tokens.filter((t) => t.key !== key);

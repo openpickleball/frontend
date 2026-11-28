@@ -29,6 +29,13 @@ export type AppErrorFields = {
 	 * A key of `body` is a form-level error. `query.` and `path.` prefixes are kept.
 	 */
 	fields: Record<string, string[]>;
+	/**
+	 * Field path to the backend's codes, keyed by the same field path as `fields`, such as
+	 * `password: ['password_breached']`. Set only when a field has a code.
+	 */
+	fieldCodes?: Record<string, string[]>;
+	/** Whole seconds to wait, from a `Retry-After` header. Unset when there is none. */
+	retryAfter?: number;
 	/** Set on an allauth 401: the flows still pending, such as `verify_email`. */
 	flows?: AllauthFlow[];
 	/** Set on a Ninja 409 `duplicate_match` that names the earlier match: its OPEN code. */
@@ -49,6 +56,8 @@ export class AppError extends Error implements AppErrorFields {
 	fields: Record<string, string[]>;
 	declare flows?: AllauthFlow[];
 	declare existingCode?: string;
+	declare fieldCodes?: Record<string, string[]>;
+	declare retryAfter?: number;
 
 	constructor(fields: AppErrorFields) {
 		super(fields.message, fields.cause === undefined ? undefined : { cause: fields.cause });
@@ -59,6 +68,8 @@ export class AppError extends Error implements AppErrorFields {
 		this.fields = fields.fields;
 		if (fields.flows) this.flows = fields.flows;
 		if (fields.existingCode) this.existingCode = fields.existingCode;
+		if (fields.fieldCodes) this.fieldCodes = fields.fieldCodes;
+		if (fields.retryAfter !== undefined) this.retryAfter = fields.retryAfter;
 	}
 }
 
@@ -90,8 +101,9 @@ const TIMEOUT_MESSAGE =
 	'The server is taking too long to answer. Check your connection and try again.';
 
 /**
- * allauth answers too many failed sign-ins with a 400 and this code. It is a lockout, so it is a
- * `throttled` error, with allauth's own text, which says it was the sign-ins.
+ * The older form of allauth's sign-in lockout: a 400 with this code. The backend's lockout is now
+ * a bare 429 (backend ADR 0047), but this code is still handled. It is a `throttled` error, with
+ * allauth's own text, which says it was the sign-ins.
  */
 const LOGIN_LOCKOUT = 'too_many_login_attempts';
 
@@ -177,6 +189,32 @@ function addField(fields: Record<string, string[]>, field: string, message: stri
 	(fields[field] ??= []).push(message);
 }
 
+function codesIfAny(fieldCodes: Record<string, string[]>): Pick<AppErrorFields, 'fieldCodes'> {
+	return Object.keys(fieldCodes).length > 0 ? { fieldCodes } : {};
+}
+
+/** RFC 9110's IMF-fixdate, such as `Sun, 06 Nov 1994 08:49:37 GMT`: always in GMT. */
+const IMF_FIXDATE =
+	/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+
+/**
+ * `Retry-After` as whole seconds: delta seconds, or an IMF-fixdate turned into seconds from now
+ * (never below 0, rounded up). Undefined for anything else, so a loose or zoneless date is never
+ * read in the device's own time zone.
+ */
+function retryAfterOf(response: Response): number | undefined {
+	const value = response.headers.get('Retry-After')?.trim();
+	if (!value) return undefined;
+	if (/^\d+$/.test(value)) {
+		const seconds = Number(value);
+		return Number.isSafeInteger(seconds) ? seconds : undefined;
+	}
+	if (!IMF_FIXDATE.test(value)) return undefined;
+	const at = Date.parse(value);
+	if (Number.isNaN(at)) return undefined;
+	return Math.max(0, Math.ceil((at - Date.now()) / 1000));
+}
+
 function stripBody(field: string): string {
 	return field.replace(/^body\./, '');
 }
@@ -209,13 +247,16 @@ function fromNinja(status: number, body: Json): AppError {
 	const code = str(body.code) ?? 'error';
 	const kind = kindForStatus(status, body, code);
 	const fields: Record<string, string[]> = {};
+	const fieldCodes: Record<string, string[]> = {};
 	let existingCode: string | undefined;
 	const items = Array.isArray(body.errors) ? body.errors : [];
 	for (const item of items) {
 		if (!isObject(item)) continue;
 		const field = str(item.field);
 		const message = str(item.message);
+		const itemCode = str(item.code);
 		if (field && message) addField(fields, stripBody(field), message);
+		if (field && itemCode) addField(fieldCodes, stripBody(field), itemCode);
 		existingCode ??= str(item.existing_code);
 	}
 	const message = messageFor(kind, code, fields, str(body.message));
@@ -225,6 +266,7 @@ function fromNinja(status: number, body: Json): AppError {
 		code,
 		message,
 		fields,
+		...codesIfAny(fieldCodes),
 		...(existingCode ? { existingCode } : {})
 	});
 }
@@ -243,10 +285,13 @@ function fromAllauth(status: number, body: Json): AppError {
 	const code = str(first?.code) ?? codeForStatus(status);
 	const kind = kindForStatus(status, body, code);
 	const fields: Record<string, string[]> = {};
+	const fieldCodes: Record<string, string[]> = {};
 	for (const item of items) {
 		const param = str(item.param);
 		const message = str(item.message);
+		const itemCode = str(item.code);
 		if (param && message) addField(fields, param, message);
+		if (param && itemCode) addField(fieldCodes, param, itemCode);
 	}
 	const flows =
 		isObject(body.data) && Array.isArray(body.data.flows)
@@ -258,6 +303,7 @@ function fromAllauth(status: number, body: Json): AppError {
 		code,
 		message: messageFor(kind, code, fields, str(first?.message)),
 		fields,
+		...codesIfAny(fieldCodes),
 		...(flows ? { flows } : {})
 	});
 }
@@ -329,6 +375,13 @@ export function toAppError(error: unknown, response?: Response): AppError {
 			cause: error
 		});
 	}
+	const appError = fromResponse(error, response);
+	const retryAfter = retryAfterOf(response);
+	if (retryAfter !== undefined) appError.retryAfter = retryAfter;
+	return appError;
+}
+
+function fromResponse(error: unknown, response: Response): AppError {
 	const { status } = response;
 	if (isObject(error)) {
 		if (isNinjaBody(error)) return fromNinja(status, error);
