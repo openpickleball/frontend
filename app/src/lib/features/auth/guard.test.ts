@@ -14,7 +14,9 @@ describe('isGuardedPath', () => {
 			'/profile/two-factor',
 			'/profile/privacy',
 			'/profile/data',
-			'/organizer'
+			'/organizer',
+			'/account/export/abc123',
+			'/account/export'
 		]) {
 			expect(isGuardedPath(path), path).toBe(true);
 		}
@@ -24,6 +26,9 @@ describe('isGuardedPath', () => {
 		for (const path of [
 			'/account/login',
 			'/account/signup',
+			'/account/verify-email/abc',
+			'/account/exports',
+			'/account/exporter/abc',
 			'/recording',
 			'/profiles',
 			'/ratingsx',
@@ -88,6 +93,21 @@ describe('safeNext (no open redirect)', () => {
 	it('refuses account pages, which would only bounce back', () => {
 		expect(safeNext('/account/login')).toBeNull();
 		expect(safeNext('/account/signup?next=/record')).toBeNull();
+		expect(safeNext('/account/verify-email/abc')).toBeNull();
+		expect(safeNext('/account/password/reset/key/abc')).toBeNull();
+		expect(safeNext('/account')).toBeNull();
+		expect(safeNext('/account/exports/abc')).toBeNull();
+	});
+
+	it('keeps a data export download link, which needs a signed-in player', () => {
+		expect(safeNext('/account/export/abc123')).toBe('/account/export/abc123');
+		expect(safeNext('/account/export/abc123?x=1#y')).toBe('/account/export/abc123?x=1#y');
+	});
+
+	it('refuses a path that only leaves the export page through dot segments', () => {
+		expect(safeNext('/account/export/../login')).toBeNull();
+		expect(safeNext('/account/export/%2e%2e/login')).toBeNull();
+		expect(safeNext('/account/export/..//evil.com')).toBeNull();
 	});
 });
 
@@ -113,6 +133,17 @@ describe('redirectFor', () => {
 			'/account/login?next=%2Fmatches%2FM-7QK2-H9WD-3NFA'
 		);
 		expect(redirectFor(at('/'), false)).toBe('/account/login');
+	});
+
+	it('sends a signed-out player from a data export link to sign in, then back to it', () => {
+		expect(redirectFor(at('/account/export/abc123'), false)).toBe(
+			'/account/login?next=%2Faccount%2Fexport%2Fabc123'
+		);
+		expect(safeNext('/account/export/abc123')).toBe('/account/export/abc123');
+	});
+
+	it('lets a signed-in player open a data export link', () => {
+		expect(redirectFor(at('/account/export/abc123'), true)).toBeNull();
 	});
 
 	it('lets a signed-out player see the account pages', () => {
