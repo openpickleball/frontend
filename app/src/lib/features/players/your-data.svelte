@@ -27,6 +27,20 @@
 	/** The address the email goes to: the one signed in when the request was sent. */
 	let sentTo = $state<string | null>(null);
 
+	/**
+	 * Text for a failed request. A 429 is the daily export limit or the account's general one, so
+	 * "a moment" would not be true. A 404 means the account went while the request ran.
+	 */
+	const MESSAGES: Partial<Record<number, string>> = {
+		429: "You've asked for a copy too many times. Try again later.",
+		404: "We couldn't find your account. Sign in again and try again."
+	};
+
+	function messageFor(cause: unknown): string {
+		const error = toAppError(cause);
+		return (error.status !== null && MESSAGES[error.status]) || error.message;
+	}
+
 	async function ask() {
 		if (busy) return;
 		busy = true;
@@ -41,7 +55,7 @@
 			sent = true;
 		} catch (cause) {
 			// Cancelling the prompt changed nothing, so the page is as it was before the press.
-			problem = cause instanceof ReauthCancelled ? earlierProblem : toAppError(cause).message;
+			problem = cause instanceof ReauthCancelled ? earlierProblem : messageFor(cause);
 		} finally {
 			busy = false;
 		}

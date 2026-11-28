@@ -106,7 +106,8 @@
 			</CardDescription>
 		{:else}
 			<CardDescription>
-				It may have expired or been used already. You can ask for a new one on Copy of your data.
+				It may have expired or been used already. Make sure you're signed in with the account that
+				asked for it. You can ask for a new one on Copy of your data.
 			</CardDescription>
 		{/if}
 	</CardHeader>
