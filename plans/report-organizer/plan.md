@@ -47,7 +47,7 @@ All paths are under `app/` unless noted.
   - `components/report-organizer.svelte`: the section (criterion 1), its state, and the dialog (criterion 3 to 7). Props: `event: { name: string; organizer: string }` and `matchCode` (for the sign-in `next`). It reads and writes its final answers through `state.svelte.ts`. It tracks each send with a counter, so an answer to a send the page has left (another match, even after coming back) is kept for its match and does nothing else.
   - `state.svelte.ts`: the per-match answers, a module-level `SvelteMap` keyed by the account's email and the match code (in memory only).
   - `index.ts`: exports and a header comment explaining the endpoint, the answers, and that no organizer name is ever shown.
-  - tests: `services.test.ts`, `copy.test.ts` (labels cover every enum value, no em dash, no "OPEN rating"), `components/report-organizer.svelte.test.ts`.
+  - tests: `services.test.ts`, `copy.test.ts` (labels cover every enum value, no em dash, no "OPEN rating"), `components/report-organizer.svelte.test.ts`, and two frozen regression tests from review: `components/report-organizer-stale-answer.svelte.test.ts` (an answer after A to B to A is stale) and `components/report-organizer-late-answer.svelte.test.ts` (a late answer closes a reopened dialog, and "sent" is never replaced).
 - `src/lib/features/record-match/index.ts`: export `waitText` if it isn't exported yet (features import other features only through `index.ts`).
 - `src/lib/features/matches/components/match-view.svelte`: render `<ReportOrganizer>` after the Details section when `match.event` is set.
 - `src/lib/features/matches/components/match-view.svelte.test.ts`: the section shows on an Event match, not on a match without one.
@@ -73,7 +73,7 @@ All paths are under `app/` unless noted.
 - Copy that promises more than is true. Criterion 4 is the agreed wording: the backend's own docstring says the organizer never learns who reported it, and the issue says a report changes no match or rating by itself.
 - Focus after the dialog closes when the button it would return to is gone (same problem `action-dialog.svelte` solves with `onCloseAutoFocus` and `preventDefault`). Reuse that approach.
 - The CSP: no new origin, so `src/csp.ts` doesn't change.
-- Riskiest step: the component's async state (a slow answer arriving after the player navigated to another match). The state is keyed by match code, and an answer for a match the page left still records that match's state but must not move focus.
+- Riskiest step: the component's async state (a slow answer arriving after the player navigated to another match). The state is keyed by the account's email and the match code. Each send takes a token, so an answer to a send the page has left still records its match's state but shows no toast and no alert. If that match is on screen with the dialog open again, the answer closes it and moves focus to the section text. A stored "sent" is never replaced.
 
 Chosen not to do: no list of the player's past reports (no endpoint), no persistence across reloads (the 409 covers it), no report action on Club-only matches or anywhere else.
 
@@ -81,6 +81,17 @@ Chosen not to do: no list of the player's past reports (no endpoint), no persist
 
 - Criteria 1, 2: `report-organizer.svelte.test.ts`, `match-view.svelte.test.ts`.
 - Criteria 3 to 7: `report-organizer.svelte.test.ts`; 5 and 6 also `services.test.ts`; 7 also the e2e test.
+- Stale and late answers (review rounds 1 and 2): `report-organizer-stale-answer.svelte.test.ts` and `report-organizer-late-answer.svelte.test.ts`. Each was committed red before its fix. The late-answer test, after its overflow check was rewritten, still fails without the fix. With the fix stashed, `pnpm exec vitest run src/lib/features/organizer-reports/components/report-organizer-late-answer.svelte.test.ts` in `app/` gave:
+
+  ```
+  × closes the reopened dialog and moves focus to the text when an earlier send from this match answers 15028ms
+  × keeps "sent" when a later send from the same match answers 409 14987ms
+  Error: expect(element).toHaveFocus()
+   ❯ src/lib/features/organizer-reports/components/report-organizer-late-answer.svelte.test.ts:83:29
+  Caused by: Error: Matcher did not succeed in time.
+  ```
+
+  Line 83 is the focus check on the section text, so the test fails for the defect, not for the scroll lock.
 - Criterion 8: `src/lib/mocks/organizer-reports.test.ts`.
 - Criterion 9: the tests themselves; criterion 10: the diff.
 - Live drive (Medium, the changed path): `PUBLIC_API_MOCK=all pnpm dev`, sign in as the mock player, open the Event match, report with the keyboard at 360px wide, see the sent state; report again after reload and see the 409 state.
@@ -98,3 +109,5 @@ Chosen not to do: no list of the player's past reports (no endpoint), no persist
 - **Every alert is destructive.** The dialog's alerts (429, 401, two-factor, connection, anything else) all use the destructive alert, so each is announced as an alert inside the open dialog.
 - **401 goes through session expiry.** Every 401 from `api.open` runs the app's `watchSessionExpiry` listener, which expires the session; the route guard then sends the player to sign in and back to the match. The dialog's 401 alert and Sign in link stay as a fallback for when the dialog is still showing, not as the main path.
 - **Stale answers (review round 1).** The match page reuses the section across matches, so comparing match codes was not enough: after A to B to A a late answer looked current. Each send takes a token from a counter that every send and match change bumps; only the latest send may show the toast, clear the busy state or move focus, and only when its dialog is still open.
+- **Late answers (review round 2).** A final answer for the match on screen closes an open dialog and moves focus to the section text, whichever send it came from. The toast still shows only for the latest send, so the round 1 stale-answer test holds. A stored "sent" is never replaced by a later answer, such as a second send's 409.
+- **Frozen test rewritten.** The late-answer test first read the body's `overflow` in the same tick that focus moved. bits-ui lifts its body scroll lock on a 24 ms timer (`body-scroll-lock.svelte.js`), measured at about 26 to 27 ms on both the normal and the late-answer close. So that check failed on correct code. With the orchestrator's approval, only that check was rewritten to wait (`expect.poll`, up to 1 second). The pointer-events check and every other assertion are unchanged, and the rewritten test still fails without the fix (see Proof).
