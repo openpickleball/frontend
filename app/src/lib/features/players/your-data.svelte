@@ -1,7 +1,7 @@
 <script lang="ts">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import { toAppError } from '#lib/api/index.js';
+	import { toAppError, type AppError } from '#lib/api/index.js';
 	import { ReauthCancelled, session, withReauth } from '#lib/features/auth/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -24,6 +24,11 @@
 	let busy = $state(false);
 	let sent = $state(false);
 	let problem = $state<string | null>(null);
+	/**
+	 * Counts error results. The alert is keyed on it, so a retry that fails with the same message
+	 * still shows a new alert, which is announced again. A cancel is not a result.
+	 */
+	let errors = $state(0);
 	/** The address the email goes to: the one signed in when the request was sent. */
 	let sentTo = $state<string | null>(null);
 
@@ -36,8 +41,7 @@
 		404: "We couldn't find your account. Sign in again and try again."
 	};
 
-	function messageFor(cause: unknown): string {
-		const error = toAppError(cause);
+	function messageFor(error: AppError): string {
 		return (error.status !== null && MESSAGES[error.status]) || error.message;
 	}
 
@@ -56,10 +60,12 @@
 		} catch (cause) {
 			// Cancelling the prompt changed nothing, so the page stays as it was before the press.
 			if (!(cause instanceof ReauthCancelled)) {
-				problem = messageFor(cause);
+				const error = toAppError(cause);
+				problem = messageFor(error);
+				errors += 1;
 				// The account is gone, and its export with it: no email is coming. Any other error
 				// leaves an earlier request sent, so its notice stays.
-				if (toAppError(cause).status === 404) sent = false;
+				if (error.status === 404) sent = false;
 			}
 		} finally {
 			busy = false;
@@ -84,12 +90,14 @@
 		</Alert>
 	{/if}
 
-	{#if problem}
-		<Alert variant="destructive" class="mt-8 max-w-md">
-			<CircleAlertIcon aria-hidden="true" />
-			<AlertTitle>{problem}</AlertTitle>
-		</Alert>
-	{/if}
+	{#key errors}
+		{#if problem}
+			<Alert variant="destructive" class="mt-8 max-w-md">
+				<CircleAlertIcon aria-hidden="true" />
+				<AlertTitle>{problem}</AlertTitle>
+			</Alert>
+		{/if}
+	{/key}
 
 	<Button class="mt-8" aria-disabled={busy} aria-busy={busy} onclick={ask}>
 		{#if busy}<Spinner />{/if}
