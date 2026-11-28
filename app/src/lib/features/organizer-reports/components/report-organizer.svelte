@@ -68,11 +68,13 @@
 	let missing = $state(false);
 	let busy = $state(false);
 	let problem = $state<ReportProblem | null>(null);
-	// Set when a final answer closes the dialog: its button is gone, so focus goes to the text.
+	// Set when a final answer closes the open dialog: its button is gone, so focus goes to the text.
 	let settled = false;
-	// The answer of a send belongs to the match it was sent from, and to a page still showing it.
-	let gone = false;
-	onDestroy(() => (gone = true));
+	// Counts sends and match changes. An answer whose send is no longer the latest one on this page
+	// (the player went to another match, even if they came back, or the page is gone) is kept for
+	// the match it was sent from, and touches nothing else.
+	let run = 0;
+	onDestroy(() => run++);
 
 	const group = $derived(fieldA11y({ id: GROUP_ID, error: missing ? REASON_MISSING : '' }));
 	const signInHref = $derived(
@@ -90,8 +92,10 @@
 	// Another match: this one's dialog and its answer are not that match's.
 	$effect.pre(() => {
 		void matchCode;
+		run++;
 		open = false;
 		busy = false;
+		settled = false;
 	});
 
 	/** The checked radio, or the first. */
@@ -119,7 +123,8 @@
 		}
 		const email = session.email;
 		const sentFrom = matchCode;
-		const current = () => !gone && matchCode === sentFrom;
+		const token = ++run;
+		const current = () => token === run;
 		missing = false;
 		problem = null;
 		busy = true;
@@ -137,8 +142,11 @@
 		if (email) rememberReportState(email, sentFrom, outcome);
 		if (!current()) return;
 		if (outcome === 'sent') toast(SENT_TOAST);
-		settled = true;
-		open = false;
+		// Only a dialog that is open closes and hands focus on.
+		if (open) {
+			settled = true;
+			open = false;
+		}
 	}
 
 	/** No way out while a send is in flight: its answer belongs to this dialog. */
