@@ -5,6 +5,7 @@
 	import { Card } from '#lib/ui/card/index.js';
 	import { asAppError, issueMessages, serverMessages } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
+	import { passwordRuleMessage } from '../password-rules.js';
 	import { session } from '../session.svelte.js';
 	import { checkSignupAge, checkSignupPassword, signup } from '../services.js';
 	import CheckEmail from './check-email.svelte';
@@ -90,7 +91,8 @@
 				await checkSignupPassword(data);
 				await goTo('details');
 			},
-			onError: (_error, fields) => {
+			onError: (error, fields) => {
+				if (fields.password) fields.password = passwordRuleMessage(error) ?? fields.password;
 				if (ACCOUNT_FIELDS.some((name) => fields[name])) {
 					form.showFields(fields);
 					return;
@@ -164,6 +166,7 @@
 			onError: (error, fields) => {
 				// The backend can name the region alone. It belongs to the City field.
 				if (fields.region && !fields.city) fields.city = fields.region;
+				if (fields.password) fields.password = passwordRuleMessage(error) ?? fields.password;
 				if ([...ACCOUNT_FIELDS, ...DETAILS_FIELDS].some((name) => fields[name])) {
 					void showFields(fields);
 				} else {

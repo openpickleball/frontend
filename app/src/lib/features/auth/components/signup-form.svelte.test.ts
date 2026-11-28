@@ -876,3 +876,43 @@ describe('SignupForm, check your email', () => {
 		await expect.element(heading(screen, 'Create account')).toBeVisible();
 	});
 });
+
+describe('SignupForm, breached password', () => {
+	const BREACHED =
+		'This password has shown up in a data breach, so others may know it. Choose a different one.';
+	const breached = () =>
+		appError({
+			fields: {
+				password: [
+					'This password is too common.',
+					'This password has appeared in a data breach, so it is not safe to use. Choose a different password.'
+				]
+			},
+			fieldCodes: { password: ['password_too_common', 'password_breached'] }
+		});
+
+	it('shows the breached message on the password field at Continue, and stays', async () => {
+		mockedCheckPassword.mockRejectedValue(breached());
+		const screen = await open();
+		await account(screen);
+
+		await expect.element(screen.getByText(BREACHED)).toBeVisible();
+		await expect.element(screen.getByText('This password is too common.')).not.toBeInTheDocument();
+		const password = screen.getByLabelText('Password', { exact: true });
+		await expect.element(password).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(password).toHaveFocus();
+		await expect.element(heading(screen, 'Create account')).toBeVisible();
+	});
+
+	it('sends the player back to screen 1 with the breached message at Create account', async () => {
+		mockedSignup.mockRejectedValue(breached());
+		const screen = await open();
+		await ready(screen);
+		await create(screen);
+
+		await expect.element(screen.getByText(BREACHED)).toBeVisible();
+		const password = screen.getByLabelText('Password', { exact: true });
+		await expect.element(password).toHaveAttribute('aria-invalid', 'true');
+		await expect.element(heading(screen, 'Create account')).toBeVisible();
+	});
+});

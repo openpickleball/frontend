@@ -18,6 +18,7 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { isThrottled } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
+	import { passwordRuleMessage } from '../password-rules.js';
 	import { checkResetKey, resetPassword } from '../services.js';
 
 	/** The key from the link in the email. */
@@ -60,7 +61,7 @@
 				if (!isThrottled(error) && fields.key && !fields.password) {
 					show('invalid');
 				} else if (!isThrottled(error) && fields.password) {
-					form.showFields(fields);
+					form.showFields({ ...fields, password: passwordRuleMessage(error) ?? fields.password });
 				} else {
 					form.problem = { title: error.message };
 				}
