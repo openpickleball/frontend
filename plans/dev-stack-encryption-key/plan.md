@@ -52,8 +52,8 @@ Domain skills: django-allauth, not applicable because no backend or allauth code
 ## Steps
 
 - [x] Tests (red)
-- [ ] Script and dev-stack.sh (green)
-- [ ] README
+- [x] Script and dev-stack.sh (green)
+- [x] README
 - [ ] Gate
 - [ ] Live drive
 
