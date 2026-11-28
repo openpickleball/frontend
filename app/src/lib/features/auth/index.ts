@@ -53,6 +53,8 @@
  *   backend refused an organizer action.
  * - `OrganizerMfaPrompt`: tells an organizer member without two-factor that organizer actions
  *   need it. Display only.
+ * - `SignedInSessions`: the signed-in devices page (`/account/sessions`, which the new sign-in
+ *   email links to): the account's sessions, this one marked, and a sign out for the others.
  *
  * The routes use the rest: the forms and the layout guard.
  */
@@ -94,6 +96,7 @@ export { default as SessionCheck } from './components/session-check.svelte';
 export { default as ReauthPrompt } from './components/reauth-prompt.svelte';
 export { default as TwoFactorSettings } from './components/two-factor-settings.svelte';
 export { default as OrganizerMfaPrompt } from './components/organizer-mfa-prompt.svelte';
+export { default as SignedInSessions } from './components/signed-in-sessions.svelte';
 export { ReauthCancelled, reauthPrompt, requestReauth, withReauth } from './reauth.svelte.js';
 
 /**

@@ -36,6 +36,7 @@ import {
 	MOCK_TOTP_CODE,
 	MOCK_TOTP_SECRET,
 	ORGANIZERS,
+	OTHER_SESSIONS,
 	PLAYERS,
 	RATINGS,
 	RATING_HISTORY,
@@ -124,7 +125,33 @@ export type MockSession = {
 	reauthAt: number | null;
 	/** `DELETE accounts/me` attempts this session made. Older snapshots have none. */
 	deleteAttempts?: number;
+	/** The session's opaque id in the session list. Older snapshots have none. */
+	id?: string;
 };
+
+/** A signed-in session on another device. `createdAt` is in seconds since the epoch. */
+export type MockOtherSession = {
+	email: string;
+	id: string;
+	userAgent: string;
+	ip: string;
+	createdAt: number;
+};
+
+/** One row of `GET auth/sessions`, as the backend's `SessionsResponse` builds it. */
+export type MockSessionOut = {
+	id: string;
+	user_agent: string;
+	ip: string;
+	created_at: number;
+	is_current: boolean;
+};
+
+/** The id a session saved before session ids existed gets. */
+const LEGACY_SESSION_ID = 'mock-session-current';
+
+/** The current session's IP address in the list: a documentation address (RFC 5737). */
+export const MOCK_CURRENT_IP = '192.0.2.10';
 
 /** allauth's `ACCOUNT_REAUTHENTICATION_TIMEOUT`: a reauthentication counts for 300 seconds. */
 export const REAUTHENTICATION_SECONDS = 300;
@@ -260,6 +287,8 @@ export type MockState = {
 	dataExports?: { email: string; key: string }[];
 	/** Data export requests each account made, by email. Older snapshots have none. */
 	dataExportRequests?: Record<string, number>;
+	/** Each account's sessions on other devices. Older snapshots have none. */
+	otherSessions?: MockOtherSession[];
 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
@@ -388,7 +417,11 @@ function seed(): MockState {
 		counter: 0,
 		// Fixtures list newest first, so the oldest gets the lowest `seq`.
 		events: EVENTS.map((e, index) => ({ ...e, seq: EVENTS.length - index })),
-		eventCounter: 0
+		eventCounter: 0,
+		otherSessions: OTHER_SESSIONS.map(({ ageSeconds, ...rest }) => ({
+			...rest,
+			createdAt: Math.floor(now() - ageSeconds)
+		}))
 	};
 }
 
@@ -787,8 +820,66 @@ export function createMockStore() {
 			state.pendingEmail = null;
 			// An account with TOTP stops at the code step: nobody is signed in yet.
 			const stage = account.totp ? 'mfa' : null;
-			state.session = { email: account.email, at: now(), stage, mfaAt: null, reauthAt: null };
+			state.session = {
+				email: account.email,
+				at: now(),
+				stage,
+				mfaAt: null,
+				reauthAt: null,
+				id: `mock-session-${nextCounter().toString(16).padStart(16, '0')}`
+			};
 			return stage ? 'mfa' : 'ok';
+		},
+
+		/**
+		 * `GET auth/sessions`: the account's sessions, this one first, as the backend lists them.
+		 * `userAgent` is this request's, which the backend stored at login.
+		 */
+		sessionsOf(account: MockAccount, userAgent: string): MockSessionOut[] {
+			const session = state.session;
+			const current: MockSessionOut[] = session
+				? [
+						{
+							id: session.id ?? LEGACY_SESSION_ID,
+							user_agent: userAgent,
+							ip: MOCK_CURRENT_IP,
+							created_at: Math.floor(session.at),
+							is_current: true
+						}
+					]
+				: [];
+			const others = (state.otherSessions ?? [])
+				.filter((other) => other.email === account.email)
+				.map((other) => ({
+					id: other.id,
+					user_agent: other.userAgent,
+					ip: other.ip,
+					created_at: other.createdAt,
+					is_current: false
+				}));
+			return [...current, ...others];
+		},
+
+		/**
+		 * `DELETE auth/sessions`: end the sessions named by `ids`. An empty list, a value that is
+		 * not a string, or an id that is not one of the account's sessions refuses the whole
+		 * request and ends nothing (`invalid`). Ending this session signs it out (`signed_out`).
+		 */
+		endSessions(account: MockAccount, ids: unknown): 'invalid' | 'signed_out' | 'ok' {
+			if (!Array.isArray(ids) || ids.length === 0) return 'invalid';
+			if (!ids.every((id): id is string => typeof id === 'string')) return 'invalid';
+			const known = new Set(this.sessionsOf(account, '').map((row) => row.id));
+			if (!ids.every((id) => known.has(id))) return 'invalid';
+			const ending = new Set(ids);
+			state.otherSessions = (state.otherSessions ?? []).filter(
+				(other) => other.email !== account.email || !ending.has(other.id)
+			);
+			const currentId = state.session?.id ?? LEGACY_SESSION_ID;
+			if (ending.has(currentId)) {
+				this.logout();
+				return 'signed_out';
+			}
+			return 'ok';
 		},
 
 		/**
@@ -815,6 +906,7 @@ export function createMockStore() {
 			state.tokens = state.tokens.filter((t) => t.email !== email);
 			state.outbox = state.outbox.filter((m) => m.to !== email);
 			state.dataExports = (state.dataExports ?? []).filter((e) => e.email !== email);
+			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== email);
 			if (state.session?.email === email) state.session = null;
 			if (state.pendingEmail === email) state.pendingEmail = null;
 			if (state.signupHold?.email === email) state.signupHold = null;
@@ -901,6 +993,9 @@ export function createMockStore() {
 			// Proving the mailbox is enough to count the address as verified.
 			account.verified = true;
 			state.tokens = state.tokens.filter((t) => t.key !== key);
+			// A reset ends every session of the account (backend ADR 0047).
+			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== account.email);
+			if (state.session?.email === account.email) this.logout();
 			return true;
 		},
 

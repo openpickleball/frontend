@@ -16,7 +16,8 @@ describe('isGuardedPath', () => {
 			'/profile/data',
 			'/organizer',
 			'/account/export/abc123',
-			'/account/export'
+			'/account/export',
+			'/account/sessions'
 		]) {
 			expect(isGuardedPath(path), path).toBe(true);
 		}
@@ -29,6 +30,8 @@ describe('isGuardedPath', () => {
 			'/account/verify-email/abc',
 			'/account/exports',
 			'/account/exporter/abc',
+			'/account/session',
+			'/account/sessionsx',
 			'/recording',
 			'/profiles',
 			'/ratingsx',
@@ -46,6 +49,12 @@ describe('isAccountPath', () => {
 		expect(isAccountPath('/account/password/reset/key/abc')).toBe(true);
 		expect(isAccountPath('/accounts')).toBe(false);
 		expect(isAccountPath('/')).toBe(false);
+	});
+
+	it('leaves out the signed-in devices page, a settings page with the nav', () => {
+		expect(isAccountPath('/account/sessions')).toBe(false);
+		expect(isAccountPath('/account/sessions/')).toBe(false);
+		expect(isAccountPath('/account/sessionsx')).toBe(true);
 	});
 });
 
@@ -104,6 +113,18 @@ describe('safeNext (no open redirect)', () => {
 		expect(safeNext('/account/export/abc123?x=1#y')).toBe('/account/export/abc123?x=1#y');
 	});
 
+	it('keeps the signed-in devices page, which the new sign-in email links to', () => {
+		expect(safeNext('/account/sessions')).toBe('/account/sessions');
+		expect(safeNext('/account/sessions?x=1#y')).toBe('/account/sessions?x=1#y');
+	});
+
+	it('refuses a path that only leaves the signed-in devices page through dot segments', () => {
+		expect(safeNext('/account/sessions/../login')).toBeNull();
+		expect(safeNext('/account/sessions/%2e%2e/signup')).toBeNull();
+		expect(safeNext('/account/sessions/..//evil.com')).toBeNull();
+		expect(safeNext('/account/sessionsx')).toBeNull();
+	});
+
 	it('refuses a path that only leaves the export page through dot segments', () => {
 		expect(safeNext('/account/export/../login')).toBeNull();
 		expect(safeNext('/account/export/%2e%2e/login')).toBeNull();
@@ -140,6 +161,14 @@ describe('redirectFor', () => {
 			'/account/login?next=%2Faccount%2Fexport%2Fabc123'
 		);
 		expect(safeNext('/account/export/abc123')).toBe('/account/export/abc123');
+	});
+
+	it('sends a signed-out player from the signed-in devices page to sign in, then back to it', () => {
+		expect(redirectFor(at('/account/sessions'), false)).toBe(
+			'/account/login?next=%2Faccount%2Fsessions'
+		);
+		expect(safeNext('/account/sessions')).toBe('/account/sessions');
+		expect(redirectFor(at('/account/sessions'), true)).toBeNull();
 	});
 
 	it('lets a signed-in player open a data export link', () => {

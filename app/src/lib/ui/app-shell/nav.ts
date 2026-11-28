@@ -32,10 +32,23 @@ export function navItems(organizer: boolean): readonly NavItem[] {
 	return [...NAV_ITEMS.slice(0, profile), ORGANIZER_ITEM, ...NAV_ITEMS.slice(profile)];
 }
 
-/** True when `pathname` is the item's page or a page under it. Home matches only `/`. */
+/**
+ * Settings pages under Profile whose path is elsewhere: the signed-in devices page is at
+ * /account/sessions because the new sign-in email links there.
+ */
+const PROFILE_PAGES: readonly string[] = ['/account/sessions'];
+
+const under = (pathname: string, base: string) =>
+	pathname === base || pathname.startsWith(`${base}/`);
+
+/**
+ * True when `pathname` is the item's page or a page under it. Home matches only `/`, and
+ * Profile also matches its settings pages that live elsewhere.
+ */
 export function isCurrent(item: NavItem, pathname: string): boolean {
 	if (item.href === '/') return pathname === '/';
-	return pathname === item.href || pathname.startsWith(`${item.href}/`);
+	if (item.href === '/profile' && PROFILE_PAGES.some((page) => under(pathname, page))) return true;
+	return under(pathname, item.href);
 }
 
 /**

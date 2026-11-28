@@ -119,7 +119,7 @@ export async function withReauth<T>(call: () => Promise<T>): Promise<T> {
 			throw new AppError({
 				kind: 'forbidden',
 				status: error.status,
-				code: 'reauthentication_failed',
+				code: REAUTH_FAILED_CODE,
 				message: REAUTH_FAILED,
 				fields: {},
 				cause: error
@@ -128,6 +128,9 @@ export async function withReauth<T>(call: () => Promise<T>): Promise<T> {
 		throw error;
 	}
 }
+
+/** The code of the error `withReauth` throws for a refusal right after a reauthentication. */
+export const REAUTH_FAILED_CODE = 'reauthentication_failed';
 
 /** A refusal right after a reauthentication. */
 const REAUTH_FAILED = "We couldn't confirm it's you. Try again.";

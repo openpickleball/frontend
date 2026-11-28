@@ -15,7 +15,9 @@ const GUARDED_BASES: readonly string[] = [
 	ROUTES.organizer,
 	// The data export link from the email. It is under /account/ because that is the path the
 	// backend sends, but only a signed-in player can download with it.
-	ROUTES.dataExport
+	ROUTES.dataExport,
+	// The signed-in devices page. It is under /account/ because the new sign-in email links there.
+	ROUTES.sessions
 ];
 
 function under(pathname: string, base: string): boolean {
@@ -25,9 +27,11 @@ function under(pathname: string, base: string): boolean {
 /**
  * The account pages (sign in, sign up, verify, reset, and the data export link). They have no
  * nav. Most are for signed-out players; the data export link is the one that needs a session.
+ * The signed-in devices page is under /account/ too, but it is a settings page with the nav, so
+ * it is not one of them.
  */
 export function isAccountPath(pathname: string): boolean {
-	return under(pathname, ROUTES.account);
+	return under(pathname, ROUTES.account) && !under(pathname, ROUTES.sessions);
 }
 
 /**
@@ -41,8 +45,8 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 }
 
 /**
- * Does this page need a signed-in player? Home, record, matches, ratings, profile, organizer and
- * the data export link do.
+ * Does this page need a signed-in player? Home, record, matches, ratings, profile, organizer, the
+ * data export link and the signed-in devices page do.
  */
 export function isGuardedPath(pathname: string): boolean {
 	return pathname === ROUTES.home || GUARDED_BASES.some((base) => under(pathname, base));
@@ -51,8 +55,8 @@ export function isGuardedPath(pathname: string): boolean {
 /**
  * `next` from a query string, only if it is safe to send the player there: a path on this
  * site. Anything else (another site, `//host`, `/\host`, a scheme, control characters, an
- * account page that would just bounce back) returns null. The data export link is the one
- * account page allowed, because it needs a signed-in player and does not bounce back.
+ * account page that would just bounce back) returns null. The data export link and the signed-in
+ * devices page are allowed: they need a signed-in player and do not bounce back.
  */
 export function safeNext(raw: string | null | undefined): string | null {
 	if (!raw || raw.length > 2048) return null;
