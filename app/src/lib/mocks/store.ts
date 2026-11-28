@@ -844,7 +844,10 @@ export function createMockStore() {
 		 * refuses when over the limit (`locked`), and rolls the try back when the login succeeds.
 		 */
 		login(email: string, password: string): LoginResult {
-			const key = email.toLowerCase();
+			// The canonical address, the one the account lookup uses, so spaces or case do not
+			// start a second count.
+			const canonical = canonicalEmailSchema.safeParse(email);
+			const key = canonical.success ? canonical.data : email.trim().toLowerCase();
 			const failures = (state.loginFailures ??= {});
 			const at = now();
 			const recent = (failures[key] ?? []).filter((t) => at - t < 60 * 60);
