@@ -13,8 +13,11 @@ say() { printf '\033[1m[stack]\033[0m %s\n' "$*"; }
 fail() { printf '\033[1;31m[stack]\033[0m %s\n' "$*" >&2; exit 1; }
 
 [[ $# -eq 1 ]] || fail "Usage: dev-stack-env.sh BACKEND_DIR"
-backend_dir="$1"
-env_file="$backend_dir/.env"
+[[ -d "$1" ]] || fail "No backend directory at $1."
+# Resolve symlinks, as dev-stack.sh does, so uv runs in the real checkout.
+# Messages name the path as it was given.
+backend_dir="$(cd "$1" && pwd -P)"
+env_file="${1%/}/.env"
 generate='from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())'
 # Quote the dir, so the printed command still works when pasted.
 printf -v quoted_dir '%q' "$backend_dir"
@@ -25,6 +28,10 @@ if [[ -L "$env_file" || -e "$env_file" ]] && [[ ! -f "$env_file" ]]; then
 fi
 
 if [[ -f "$env_file" ]]; then
+	if [[ ! -r "$env_file" ]]; then
+		say "Note: cannot read the backend .env, so FRONTEND_URL and FIELD_ENCRYPTION_KEYS were not checked."
+		exit 0
+	fi
 	grep -qx 'FRONTEND_URL=http://localhost:5173' "$env_file" ||
 		say "Note: FRONTEND_URL in the backend .env is not http://localhost:5173, so email links open elsewhere."
 	# Read it the way the backend does: an optional "export ", the last line
@@ -58,22 +65,32 @@ key="$(cd "$backend_dir" && uv run --quiet python -c "$generate")" ||
 [[ "$key" =~ ^[A-Za-z0-9_-]{43}=$ ]] ||
 	fail "The generate step did not print a FIELD_ENCRYPTION_KEYS key. Try: $generate_cmd"
 
-# Write a private temp file next to .env, then link it into place, so a
-# failed run leaves no .env behind and the next run tries again.
+# Write .env with noclobber, readable by its owner only. Opening it then
+# fails if anything is at .env by now (a file, a directory or a symlink),
+# so a .env made since the check above is never overwritten. A failed run
+# removes only a .env it created, so the next run tries again.
 umask 077
-tmp="$(mktemp "$backend_dir/.env.XXXXXX")"
-trap 'rm -f "$tmp"' EXIT
+set -C
+created=0
+written=0
 # The key goes to awk in its environment, not as an argument, so it never
-# shows in the process list.
-KEY="$key" awk '
+# shows in the process list. The flags are set inside the group, so a
+# .env that could not be opened (created stays 0) is told apart from one
+# that was opened but not fully written. Bash loses a failed redirect's
+# status under "if ! { ...; } 3>file", hence the flags.
+{ created=1; KEY="$key" awk '
 	/^FRONTEND_URL=/ { print "FRONTEND_URL=http://localhost:5173"; next }
 	/^FIELD_ENCRYPTION_KEYS=/ { print "FIELD_ENCRYPTION_KEYS=" ENVIRON["KEY"]; found = 1; next }
 	{ print }
 	END { if (!found) print "FIELD_ENCRYPTION_KEYS=" ENVIRON["KEY"] }
-' "$example" >"$tmp"
-chmod 600 "$tmp"
-# A hard link fails if anything is at .env by now, so a .env made since the
-# check above is never overwritten. The trap then removes the temp file.
-ln "$tmp" "$env_file" 2>/dev/null ||
-	fail "$env_file appeared while the key was generated. It was left as it is."
+' "$example" >&3 && written=1; } 2>/dev/null 3>"$backend_dir/.env" || true
+if [[ $written -ne 1 ]]; then
+	if [[ $created -eq 1 ]]; then
+		rm -f "$backend_dir/.env"
+		fail "Could not write $env_file. Nothing was left behind."
+	fi
+	[[ -e "$env_file" || -L "$env_file" ]] &&
+		fail "$env_file appeared while the key was generated. It was left as it is."
+	fail "Could not create $env_file."
+fi
 say "Set FIELD_ENCRYPTION_KEYS in the backend .env to a new key"
