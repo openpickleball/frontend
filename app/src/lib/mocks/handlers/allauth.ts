@@ -187,7 +187,11 @@ function signupDetails(body: Record<string, unknown>): SignupDetails {
 	};
 }
 
-/** Django's `CharField(strip=True)`: the spaces around a text value go. */
+/**
+ * Django's `CharField(strip=True)`: the spaces around a text value go. allauth's headless inputs
+ * read the password this way at sign-in, sign-up, the sign-up password check, the reset and the
+ * change. Reauthentication uses its `PasswordField` (`strip=False`), so it keeps them.
+ */
 const stripped = (value: unknown): unknown => (typeof value === 'string' ? value.trim() : value);
 
 const text = (value: unknown): string | undefined =>
@@ -264,7 +268,7 @@ export function createAllauthHandlers(store: MockStore) {
 			if (store.currentAccount()) return response.untyped(allauthStatus(store, 409));
 			const body = readObject(await readJson(request));
 			const email = text(body.email);
-			const password = text(body.password);
+			const password = text(stripped(body.password));
 			const issues: AllauthIssue[] = [];
 			if (!email) issues.push(required('email'));
 			else if (!canonicalEmailSchema.safeParse(email).success) issues.push(invalidEmail());
@@ -319,7 +323,7 @@ export function createAllauthHandlers(store: MockStore) {
 				// The same password rules as sign-up, with the email for the similarity rule. Nothing is
 				// stored, and no Account is looked up by the email.
 				const body = readObject(await readJson(request));
-				const password = text(body.password);
+				const password = text(stripped(body.password));
 				if (!password) return response.untyped(allauthErrors(store, [required('password')]));
 				const issues = passwordErrors(password, text(body.email) ?? '').map((issue) => ({
 					...issue,
@@ -347,7 +351,7 @@ export function createAllauthHandlers(store: MockStore) {
 				return response.untyped(allauthErrors(store, [SIGNUP_REFUSED]));
 			}
 			const email = text(body.email);
-			const password = text(body.password);
+			const password = text(stripped(body.password));
 			const issues: AllauthIssue[] = [];
 			if (!email) issues.push(required('email'));
 			else {
@@ -628,7 +632,7 @@ export function createAllauthHandlers(store: MockStore) {
 				if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
 				const body = readObject(await readJson(request));
 				const key = text(body.key);
-				const password = text(body.password);
+				const password = text(stripped(body.password));
 				const issues: AllauthIssue[] = [];
 				if (!key) issues.push(required('key'));
 				if (!password) issues.push(required('password'));

@@ -47,7 +47,7 @@ How the backend behaves (backend `apps/accounts/session_views.py` `ChangePasswor
 - `app/src/routes/profile/profile-page.test.ts`: the Profile rows, the settings page back link, and the new page's form and rows.
 - `app/src/routes/profile/organizer-wording.test.ts`: the organizer prompt on the new page.
 - `app/src/lib/features/auth/guard.test.ts`: `/profile/security` is a guarded path.
-- `app/src/lib/features/auth/components/change-password-reveal-reset.svelte.test.ts` and `app/src/lib/mocks/change-password-strip.test.ts` (new): the review fixes below.
+- `app/src/lib/features/auth/components/change-password-reveal-reset.svelte.test.ts`, `app/src/lib/mocks/change-password-strip.test.ts` and `app/src/lib/mocks/password-strip.test.ts` (new): the review fixes below.
 - `app/README.md`: only if it lists the mock's endpoints or pages and this makes it wrong.
 
 ## Order of work
@@ -94,4 +94,5 @@ Live drive: the mock build at phone width, keyboard only: open Profile, Password
 - The rows below the form sit in one section titled "Two-factor and devices". The "Password and security" row on Profile reads "Password, two-factor and signed-in devices" under its title.
 - The success status sits below the button, where the error notice goes, and its "Signed-in devices" link is an `AlertAction` link button, as the sign-in form's notice link is.
 - Review fix 1: a field switched to Show stayed plain text after a good change, so the next password typed there was visible. The form now renders its fields fresh after each change (`{#key changes}`), so Show resets, and `TextField` keeps its API. Test: `change-password-reveal-reset.svelte.test.ts`.
-- Review fix 2: allauth's `ChangePasswordInput` reads both passwords with Django's `CharField`, which strips them. The mock's change handler now strips both before its checks, so a new password of only spaces gets 400 `required` on `new_password` and a current password with a space around it matches. The login, sign-up and reset handlers are unchanged. Test: `change-password-strip.test.ts`.
+- Review fix 2: allauth's `ChangePasswordInput` reads both passwords with Django's `CharField`, which strips them. The mock's change handler now strips both before its checks, so a new password of only spaces gets 400 `required` on `new_password` and a current password with a space around it matches. Test: `change-password-strip.test.ts`.
+- Review fix 3: after fix 2, a password changed to padded text was stored stripped, but sign-in kept the spaces, so the same padded text failed and counted a login failure. allauth's headless inputs strip the password with Django's `CharField` at sign-in, sign-up, the sign-up password check and the reset too, so the mock's handlers for those now strip it as well, with the same `stripped()` helper. Reauthentication is left as it was: allauth's `ReauthenticateForm` uses its `PasswordField`, which sets `strip=False`. Test: `password-strip.test.ts`.
