@@ -159,7 +159,8 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<!-- The sign-in and account pages have no nav: the player isn't signed in yet. -->
+<!-- The account pages have no nav: most are for a player who isn't signed in yet, and the data
+	export link keeps the same bare page. -->
 <AppShell
 	pathname={page.url.pathname}
 	bare={isAccountPath(page.url.pathname)}

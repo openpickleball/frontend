@@ -309,7 +309,10 @@ test('another account never sees the last account code on the profile', async ({
 	await expect(page.getByText(tamsin.code)).toHaveCount(0);
 });
 
-test('a signed-in player on an account page is sent home', async ({ page, baseURL }) => {
+test('a signed-in player on the sign-in or sign-up page is sent home', async ({
+	page,
+	baseURL
+}) => {
 	await page.goto('/account/login');
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(page).toHaveURL(`${baseURL}/`);

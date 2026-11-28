@@ -98,8 +98,9 @@ export { ReauthCancelled, reauthPrompt, requestReauth, withReauth } from './reau
 
 /**
  * Read the session once (and set up CSRF), then redirect if this visit isn't allowed:
- * a signed-out player on a signed-in page goes to sign in, and a signed-in player on
- * an account page goes home. Called by the root layout's `load`.
+ * a signed-out player on a signed-in page (including the data export link) goes to sign in,
+ * and a signed-in player on the sign-in, sign-up or reset-request page goes home. Called by
+ * the root layout's `load`.
  */
 export async function enforceGuard(url: Pick<URL, 'pathname' | 'search'>): Promise<void> {
 	await bootstrap();
