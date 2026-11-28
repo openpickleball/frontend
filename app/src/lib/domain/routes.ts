@@ -8,6 +8,7 @@ export const ROUTES = {
 	record: '/record',
 	matches: '/matches',
 	profile: '/profile',
+	security: '/profile/security',
 	twoFactor: '/profile/two-factor',
 	profilePrivacy: '/profile/privacy',
 	profileData: '/profile/data',

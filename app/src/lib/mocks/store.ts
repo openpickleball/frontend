@@ -1070,6 +1070,16 @@ export function createMockStore() {
 			return true;
 		},
 
+		/**
+		 * `account/password/change` for the signed-in account, once the handler has checked the
+		 * passwords: the new one is stored, and every other session of the account ends, as the
+		 * backend's `ChangePasswordView` does (ADR 0047). This session stays signed in.
+		 */
+		changePassword(account: MockAccount, password: string): void {
+			account.password = password;
+			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== account.email);
+		},
+
 		// Data export (backend ADR 0051)
 
 		/**

@@ -3,6 +3,7 @@ import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { session } from '#lib/features/auth/index.js';
 import ProfilePage from './+page.svelte';
+import SecurityPage from './security/+page.svelte';
 import TwoFactorPage from './two-factor/+page.svelte';
 
 const MEMBERSHIP = {
@@ -15,12 +16,13 @@ const MEMBERSHIP = {
 
 const pages: [string, Component][] = [
 	['the profile page', ProfilePage],
+	['the Password and security page', SecurityPage],
 	['the two-factor page', TwoFactorPage]
 ];
 
 afterEach(() => session.reset());
 
-describe('organizer wording on the profile and two-factor pages', () => {
+describe('organizer wording on the profile, security and two-factor pages', () => {
 	it.each(pages)('says nothing about organizers on %s to a non-member', (_, page) => {
 		session.apply({ status: 'signed_in', email: 'player@example.com' });
 		session.organizers = [];

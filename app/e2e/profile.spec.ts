@@ -69,7 +69,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		]);
 		const main = page.getByRole('main');
 		for (const [name, href] of [
-			['Two-factor authentication', '/profile/two-factor'],
+			['Password and security', '/profile/security'],
 			['Profile visibility', '/profile/privacy'],
 			['Copy of your data', '/profile/data']
 		]) {

@@ -11,6 +11,7 @@ describe('isGuardedPath', () => {
 			'/ratings',
 			'/profile',
 			'/profile/ratings',
+			'/profile/security',
 			'/profile/two-factor',
 			'/profile/privacy',
 			'/profile/data',

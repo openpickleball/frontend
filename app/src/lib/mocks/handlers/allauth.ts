@@ -57,6 +57,13 @@ const SIGNUP_REFUSED: AllauthIssue = {
 	message: "We can't create an account with these details."
 };
 
+/** allauth's `ChangePasswordInput` error for a wrong current password. */
+const WRONG_CURRENT_PASSWORD: AllauthIssue = {
+	code: 'enter_current_password',
+	message: 'Please type your current password.',
+	param: 'current_password'
+};
+
 /** OPEN's fixed text for a session list request it refuses: never the id that was sent. */
 const UNKNOWN_SESSION: AllauthIssue = {
 	code: 'invalid',
@@ -180,6 +187,13 @@ function signupDetails(body: Record<string, unknown>): SignupDetails {
 	};
 }
 
+/**
+ * Django's `CharField(strip=True)`: the spaces around a text value go. allauth's headless inputs
+ * read the password this way at sign-in, sign-up, the sign-up password check, the reset and the
+ * change. Reauthentication uses its `PasswordField` (`strip=False`), so it keeps them.
+ */
+const stripped = (value: unknown): unknown => (typeof value === 'string' ? value.trim() : value);
+
 const text = (value: unknown): string | undefined =>
 	typeof value === 'string' && value !== '' ? value : undefined;
 
@@ -254,7 +268,7 @@ export function createAllauthHandlers(store: MockStore) {
 			if (store.currentAccount()) return response.untyped(allauthStatus(store, 409));
 			const body = readObject(await readJson(request));
 			const email = text(body.email);
-			const password = text(body.password);
+			const password = text(stripped(body.password));
 			const issues: AllauthIssue[] = [];
 			if (!email) issues.push(required('email'));
 			else if (!canonicalEmailSchema.safeParse(email).success) issues.push(invalidEmail());
@@ -309,7 +323,7 @@ export function createAllauthHandlers(store: MockStore) {
 				// The same password rules as sign-up, with the email for the similarity rule. Nothing is
 				// stored, and no Account is looked up by the email.
 				const body = readObject(await readJson(request));
-				const password = text(body.password);
+				const password = text(stripped(body.password));
 				if (!password) return response.untyped(allauthErrors(store, [required('password')]));
 				const issues = passwordErrors(password, text(body.email) ?? '').map((issue) => ({
 					...issue,
@@ -337,7 +351,7 @@ export function createAllauthHandlers(store: MockStore) {
 				return response.untyped(allauthErrors(store, [SIGNUP_REFUSED]));
 			}
 			const email = text(body.email);
-			const password = text(body.password);
+			const password = text(stripped(body.password));
 			const issues: AllauthIssue[] = [];
 			if (!email) issues.push(required('email'));
 			else {
@@ -527,6 +541,35 @@ export function createAllauthHandlers(store: MockStore) {
 			return response.untyped(allauthJson(store, 200, { status: 200, data }));
 		}),
 
+		// OPEN's `ChangePasswordView` (backend `apps/accounts/session_views.py`, ADR 0047): no
+		// reauthentication. allauth's `ChangePasswordInput` strips both passwords (Django's
+		// `CharField`), then checks the current one and the new one against the same rules as
+		// sign-up, and answers every field's errors together. Success ends the account's other
+		// sessions and keeps this one.
+		http.post(
+			'/_allauth/{client}/v1/account/password/change',
+			async ({ request, cookies, response }) => {
+				if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
+				const account = store.currentAccount();
+				if (!account) return response.untyped(unauthenticated(store));
+				const body = readObject(await readJson(request));
+				const current = text(stripped(body.current_password));
+				const next = text(stripped(body.new_password));
+				const issues: AllauthIssue[] = [];
+				if (!current) issues.push(required('current_password'));
+				else if (current !== account.password) issues.push(WRONG_CURRENT_PASSWORD);
+				if (!next) issues.push(required('new_password'));
+				else {
+					for (const issue of passwordErrors(next, account.email)) {
+						issues.push({ ...issue, param: 'new_password' });
+					}
+				}
+				if (issues.length > 0 || !next) return response.untyped(allauthErrors(store, issues));
+				store.changePassword(account, next);
+				return response.untyped(authenticated(store, account.email, store.state.session?.at ?? 0));
+			}
+		),
+
 		http.get('/_allauth/{client}/v1/auth/email/verify', ({ request, response }) => {
 			const key = request.headers.get('X-Email-Verification-Key') ?? '';
 			const token = store.tokenFor(key, 'verify_email');
@@ -589,7 +632,7 @@ export function createAllauthHandlers(store: MockStore) {
 				if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
 				const body = readObject(await readJson(request));
 				const key = text(body.key);
-				const password = text(body.password);
+				const password = text(stripped(body.password));
 				const issues: AllauthIssue[] = [];
 				if (!key) issues.push(required('key'));
 				if (!password) issues.push(required('password'));

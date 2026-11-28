@@ -52,9 +52,9 @@ For a copy of your data, the mock email always has the key `mock-export-key` (`M
 
 Sign-in pauses after 5 wrong passwords for one address within 5 minutes, or 20 within an hour, as in the backend. The pause lasts across reloads in the tab, and a password reset or `window.__openMock.reset()` clears it.
 
-The mock refuses a few made-up passwords as found in a data breach (`BREACHED_PASSWORDS` in `src/lib/mocks/store.ts`), so sign-up and a password reset can show that message.
+The mock refuses a few made-up passwords as found in a data breach (`BREACHED_PASSWORDS` in `src/lib/mocks/store.ts`), so sign-up, a password reset and a password change can show that message.
 
-For Signed-in devices (`/account/sessions`, the page the new sign-in email links to), `player@example.com` has two made-up sessions on other devices and `twofactor@example.com` has one (`OTHER_SESSIONS` in `src/lib/mocks/fixtures.ts`). Signing them out lasts until `window.__openMock.reset()`. A password reset ends them all, as in the backend.
+For Signed-in devices (`/account/sessions`, the page the new sign-in email links to), `player@example.com` has two made-up sessions on other devices and `twofactor@example.com` has one (`OTHER_SESSIONS` in `src/lib/mocks/fixtures.ts`). Signing them out lasts until `window.__openMock.reset()`. A password reset ends them all, as in the backend. Changing the password on Password and security (`/profile/security`) ends them too and keeps this one.
 
 The mocks also cover the organizer Events page (`/organizer`). `organizer@example.com` is an admin of a made-up verified organizer that has made-up Events. `manager@example.com` has two-factor on. It is a match manager of the same organizer and a member of a made-up unverified one. `player@example.com` is not a member, so the page is not found for them. With `all`, two helpers in the browser console change an account: `window.__openMock.turnOnTwoFactor(email)` turns two-factor on, and `window.__openMock.removeMembership(email, organizerCode)` removes a membership, as if an admin had removed it.
 

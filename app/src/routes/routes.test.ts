@@ -25,6 +25,7 @@ const expected: Record<string, string> = {
 	'./profile/+page.svelte': 'Profile',
 	'./profile/two-factor/+page.svelte': 'Two-factor authentication',
 	'./profile/privacy/+page.svelte': 'Profile visibility',
+	'./profile/security/+page.svelte': 'Password and security',
 	'./profile/data/+page.svelte': 'Copy of your data',
 	'./ratings/+page.svelte': 'Ratings',
 	'./organizer/+page.svelte': 'Events',
