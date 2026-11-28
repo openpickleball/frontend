@@ -404,3 +404,47 @@ describe('dev-stack-env.sh with an unreadable .env', () => {
 		expect(existsSync(uvLog)).toBe(false);
 	});
 });
+
+// Fixes from the third review (frontend#326): noclobber still opens a device or a symlink to
+// one, and an unreadable .env.example was blamed on .env.
+
+describe('dev-stack-env.sh when .env becomes a symlink to a device during the run', () => {
+	it('stops and leaves a symlink to /dev/null in place', async () => {
+		await stubUv(`ln -s /dev/null .env\nprintf '%s\\n' '${KEY}'`);
+		const { status, output } = run();
+		expect(status).toBe(1);
+		expect(output).toContain(`${envPath()} is not a regular file`);
+		expect(output).not.toContain('Set FIELD_ENCRYPTION_KEYS');
+		expect(lstatSync(envPath()).isSymbolicLink()).toBe(true);
+		expect((await readdir(backend)).sort()).toEqual(['.env', '.env.example']);
+	});
+
+	// /dev/full (every write fails) is Linux only.
+	it.skipIf(!existsSync('/dev/full'))(
+		'stops and does not remove a symlink to /dev/full',
+		async () => {
+			await stubUv(`ln -s /dev/full .env\nprintf '%s\\n' '${KEY}'`);
+			const { status, output } = run();
+			expect(status).toBe(1);
+			expect(output).not.toContain('Nothing was left behind');
+			expect(lstatSync(envPath()).isSymbolicLink()).toBe(true);
+			expect((await readdir(backend)).sort()).toEqual(['.env', '.env.example']);
+		}
+	);
+});
+
+describe('dev-stack-env.sh with an unreadable .env.example', () => {
+	// Root can read a mode 000 file, so the case cannot happen there.
+	it.skipIf(process.getuid?.() === 0)(
+		'stops before generating a key and names the file',
+		async () => {
+			const example = join(backend, '.env.example');
+			await chmod(example, 0o000);
+			const { status, output } = run();
+			expect(status).toBe(1);
+			expect(output).toContain(`Cannot read ${example}`);
+			expect(existsSync(uvLog)).toBe(false);
+			expect(existsSync(envPath())).toBe(false);
+		}
+	);
+});
