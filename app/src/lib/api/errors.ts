@@ -192,16 +192,20 @@ function codesIfAny(fieldCodes: Record<string, string[]>): Pick<AppErrorFields, 
 	return Object.keys(fieldCodes).length > 0 ? { fieldCodes } : {};
 }
 
+/** RFC 9110's IMF-fixdate, such as `Sun, 06 Nov 1994 08:49:37 GMT`: always in GMT. */
+const IMF_FIXDATE =
+	/^(Mon|Tue|Wed|Thu|Fri|Sat|Sun), \d{2} (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{4} \d{2}:\d{2}:\d{2} GMT$/;
+
 /**
- * `Retry-After` as whole seconds: delta seconds, or an HTTP date turned into seconds from now
- * (never below 0, rounded up). Undefined when the header is missing, empty or unreadable.
+ * `Retry-After` as whole seconds: delta seconds, or an IMF-fixdate turned into seconds from now
+ * (never below 0, rounded up). Undefined for anything else, so a loose or zoneless date is never
+ * read in the device's own time zone.
  */
 function retryAfterOf(response: Response): number | undefined {
 	const value = response.headers.get('Retry-After')?.trim();
 	if (!value) return undefined;
 	if (/^\d+$/.test(value)) return Number(value);
-	// A date always names a weekday and a month, so a bare number like `-5` or `1.5` is not one.
-	if (!/[a-z]/i.test(value)) return undefined;
+	if (!IMF_FIXDATE.test(value)) return undefined;
 	const at = Date.parse(value);
 	if (Number.isNaN(at)) return undefined;
 	return Math.max(0, Math.ceil((at - Date.now()) / 1000));
