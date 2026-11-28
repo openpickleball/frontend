@@ -57,7 +57,7 @@ How the backend behaves (backend `apps/accounts/session_views.py` `ChangePasswor
 ## Risks
 
 - The password fields must never be logged, stored, or put in a URL. The form posts with `preventDefault` and `novalidate`, and the fields clear on success.
-- Moving the two-factor row off Profile adds one tap for it. The organizer prompt on Profile still links straight to two-factor, so organizers are not slowed.
+- Moving the two-factor row off Profile adds one tap for it. The organizer prompt on Profile has no link of its own (#284), so it also shows on Password and security, above the two-factor row (see Decisions).
 - A reauthentication cancel must not show "Something went wrong": `createAuthForm` turns any throw into an error, so `run` swallows `ReauthCancelled`.
 - After a change, this session must stay signed in: the mock must not end the current session, and the page must not sign out on 200.
 
@@ -85,3 +85,6 @@ Live drive: the mock build at phone width, keyboard only: open Profile, Password
 - No "set a password" path: every OPEN account has a usable password today, so the current password is always required.
 - #129: `routes/profile/+page.svelte` is in its scope (Card for the profile sections). The page already gives every section the same structure through `Section` and lays out its rows with `Item`, which is what #129 asks for. A Card would box the sections, which the section pattern in `app/AGENTS.md` rules out, so no Card is added there. The new page follows the same pattern.
 - The schema's keys are the backend's (`current_password`, `new_password`), plus `new_password_confirm`, in place of the camelCase names first planned. Then a field error from the backend and one from the schema land on the same field with no mapping, as the sign-up form's `password_confirm` does.
+- The organizer two-factor prompt stays on Profile above the rows (criterion 2), and also shows on Password and security above the two-factor row. The prompt has only a title, and the section around it must hold the way to set two-factor up (#284). On Profile that is now the Password and security row; on the new page it is the two-factor row itself.
+- The rows below the form sit in one section titled "Two-factor and devices". The "Password and security" row on Profile reads "Password, two-factor and signed-in devices" under its title.
+- The success status sits below the button, where the error notice goes, and its "Signed-in devices" link is an `AlertAction` link button, as the sign-in form's notice link is.

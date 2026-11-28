@@ -8,6 +8,7 @@ import { PRIVACY_URL, TERMS_URL } from '#lib/ui/legal.js';
 import ProfilePage from './+page.svelte';
 import DataPage from './data/+page.svelte';
 import PrivacyPage from './privacy/+page.svelte';
+import SecurityPage from './security/+page.svelte';
 
 /** The visible text of some rendered HTML: the text between its tags, joined by spaces. */
 const textOf = (html: string) =>
@@ -45,7 +46,7 @@ describe('the profile page', () => {
 	it('links each settings row to its page', () => {
 		const body = renderSignedIn();
 		for (const [href, title] of [
-			['/profile/two-factor', 'Two-factor authentication'],
+			['/profile/security', 'Password and security'],
 			['/profile/privacy', 'Profile visibility'],
 			['/profile/data', 'Copy of your data']
 		]) {
@@ -64,7 +65,7 @@ describe('the profile page', () => {
 		expect(textOf(row![1])).toBe("Name Tamsin V. From your sign-up. It can't be changed.");
 		expect(row![1]).not.toMatch(/<a\b|<input\b|<button\b/);
 		expect(body.indexOf('data-testid="profile-name"')).toBeLessThan(
-			body.indexOf('href="/profile/two-factor"')
+			body.indexOf('href="/profile/security"')
 		);
 		expect(textOf(body)).not.toContain('Display name');
 	});
@@ -114,19 +115,15 @@ describe('the profile page', () => {
 		expect(textOf(version![1])).toBe(versionLabel(APP_VERSION, APP_COMMIT));
 	});
 
-	it('says whether two-factor is on, and nothing while it is unknown', () => {
-		const row = (body: string) =>
-			textOf(body.match(/<a href="\/profile\/two-factor"[^>]*>(.*?)<\/a>/s)![1]);
-		expect(row(renderSignedIn())).toBe('Two-factor authentication');
-		session.mfaEnrolled = true;
-		expect(row(render(ProfilePage).body)).toBe('Two-factor authentication On');
-		session.mfaEnrolled = false;
-		expect(row(render(ProfilePage).body)).toBe('Two-factor authentication Off');
+	it('has the two-factor row on Password and security, not here', () => {
+		const body = renderSignedIn();
+		expect(body).not.toContain('href="/profile/two-factor"');
+		expect(textOf(body)).not.toContain('Two-factor authentication');
 	});
 
 	it('shows no rows for settings that do not exist yet, and no numbers', () => {
 		const text = textOf(renderSignedIn());
-		expect(text).not.toMatch(/coming soon|password|leaderboard|connected apps/i);
+		expect(text).not.toMatch(/coming soon|leaderboard|connected apps/i);
 		expect(text).not.toMatch(/rating|stats|matches/i);
 	});
 
@@ -140,7 +137,8 @@ describe('the profile page', () => {
 describe('the settings pages under Profile', () => {
 	it.each([
 		['Profile visibility', PrivacyPage],
-		['Copy of your data', DataPage]
+		['Copy of your data', DataPage],
+		['Password and security', SecurityPage]
 	])('%s has a back link to Profile above its title', (title, page) => {
 		session.apply({ status: 'signed_in', email: 'player@example.com' });
 		const body = render(page).body;
@@ -156,5 +154,48 @@ describe('the settings pages under Profile', () => {
 		expect(textOf(body)).not.toContain('not ready yet');
 		expect(textOf(body)).toContain('You can always get a copy of your data.');
 		expect(textOf(body)).toContain('Email me a download link');
+	});
+});
+
+describe('the Password and security page', () => {
+	function renderSecurity() {
+		session.apply({ status: 'signed_in', email: 'player@example.com' });
+		return render(SecurityPage).body;
+	}
+
+	const rowOf = (body: string, href: string) => {
+		const link = body.match(new RegExp(`<a href="${href}"[^>]*>(.*?)</a>`, 's'));
+		return link ? textOf(link[1]) : null;
+	};
+
+	it('has the change password form, then the two-factor and signed-in devices rows', () => {
+		const body = renderSecurity();
+		expect(textOf(body.match(/<legend[^>]*>(.*?)<\/legend>/s)![1])).toBe('Change password');
+		const titles = [...body.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => textOf(m[1]));
+		expect(titles).toEqual(['Two-factor and devices']);
+		expect(body.indexOf('<legend')).toBeLessThan(body.indexOf('<h2'));
+		expect(rowOf(body, '/profile/two-factor')).toBe('Two-factor authentication');
+		expect(rowOf(body, '/account/sessions')).toBe('Signed-in devices');
+		expect(body.indexOf('href="/profile/two-factor"')).toBeLessThan(
+			body.indexOf('href="/account/sessions"')
+		);
+	});
+
+	it('says whether two-factor is on, and nothing while it is unknown', () => {
+		expect(rowOf(renderSecurity(), '/profile/two-factor')).toBe('Two-factor authentication');
+		session.mfaEnrolled = true;
+		expect(rowOf(render(SecurityPage).body, '/profile/two-factor')).toBe(
+			'Two-factor authentication On'
+		);
+		session.mfaEnrolled = false;
+		expect(rowOf(render(SecurityPage).body, '/profile/two-factor')).toBe(
+			'Two-factor authentication Off'
+		);
+	});
+
+	it('shows nothing but the title to a signed-out visitor', () => {
+		const body = render(SecurityPage).body;
+		expect(body).not.toContain('<form');
+		expect(body).not.toContain('<h2');
 	});
 });

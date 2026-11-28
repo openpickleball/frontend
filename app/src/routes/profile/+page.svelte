@@ -24,15 +24,10 @@
 	import { Section, sectionClass } from '#lib/ui/section/index.js';
 
 	/** The settings pages under Profile. */
-	type SettingsPath = (typeof ROUTES)['twoFactor' | 'profilePrivacy' | 'profileData'];
+	type SettingsPath = (typeof ROUTES)['security' | 'profilePrivacy' | 'profileData'];
 
 	// The name other players see, as the backend sent it. Nothing until it is known.
 	const name = $derived(myCode.status === 'ready' ? myCode.displayName : null);
-
-	// What the two-factor row says, from the account state the layout reads. Nothing while unknown.
-	const twoFactor = $derived(
-		session.mfaEnrolled === true ? 'On' : session.mfaEnrolled === false ? 'Off' : null
-	);
 </script>
 
 <svelte:head>
@@ -77,7 +72,7 @@
 <ProfileView>
 	{#if session.isSignedIn}
 		<Section title="Account">
-			<!-- The organizer callout sits above the rows, next to the two-factor row it is about. -->
+			<!-- The organizer callout sits above the rows. Password and security has the two-factor row. -->
 			<OrganizerMfaPrompt class="mb-8" />
 			<ItemGroup>
 				<!-- The name comes from sign-up and can't be changed, so it is text, not a link. -->
@@ -92,7 +87,11 @@
 						</Item>
 					</li>
 				{/if}
-				{@render pageRow(ROUTES.twoFactor, 'Two-factor authentication', twoFactor)}
+				{@render pageRow(
+					ROUTES.security,
+					'Password and security',
+					'Password, two-factor and signed-in devices'
+				)}
 			</ItemGroup>
 		</Section>
 
