@@ -81,6 +81,8 @@ Update 2026-11-27 (#264): backend#302 has shipped. `MatchOut` sends the match's 
 
 Update 2026-11-27 (#265): backend#116 (account deletion) has shipped. #265 adds "Delete your account" to the profile's "Your data" section.
 
+Update 2026-11-28 (#109): backend#39 (data export) has shipped. #109 lets players ask for a copy on Profile > Copy of your data and download it from the emailed link at `/account/export/{key}` (plan `data-export`).
+
 ## Steps
 
 - [x] S0 Read the CSRF token from `__Host-csrftoken` when it is set, else `csrftoken`, with tests (#222). Independent of the rest. It must land before the app is hosted (frontend#22).

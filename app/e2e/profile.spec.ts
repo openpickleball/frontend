@@ -222,10 +222,8 @@ test.describe('an account that has a player (me/player exists)', () => {
 	test('says how to get a copy of your data', async ({ page }) => {
 		await page.getByRole('link', { name: /^Copy of your data/ }).click();
 		await expect(page).toHaveURL(/\/profile\/data$/);
-		await expect(page.getByRole('link', { name: 'info@openpb.org' })).toHaveAttribute(
-			'href',
-			'mailto:info@openpb.org'
-		);
+		await expect(page.getByRole('button', { name: 'Email me a download link' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'info@openpb.org' })).toHaveCount(0);
 	});
 
 	for (const scheme of ['dark', 'light'] as const) {

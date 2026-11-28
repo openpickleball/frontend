@@ -12,14 +12,20 @@ const GUARDED_BASES: readonly string[] = [
 	ROUTES.matches,
 	ROUTES.ratings,
 	ROUTES.profile,
-	ROUTES.organizer
+	ROUTES.organizer,
+	// The data export link from the email. It is under /account/ because that is the path the
+	// backend sends, but only a signed-in player can download with it.
+	ROUTES.dataExport
 ];
 
 function under(pathname: string, base: string): boolean {
 	return pathname === base || pathname.startsWith(`${base}/`);
 }
 
-/** The account pages (sign in, sign up, verify, reset). They are for signed-out players. */
+/**
+ * The account pages (sign in, sign up, verify, reset, and the data export link). They have no
+ * nav. Most are for signed-out players; the data export link is the one that needs a session.
+ */
 export function isAccountPath(pathname: string): boolean {
 	return under(pathname, ROUTES.account);
 }
@@ -35,8 +41,8 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 }
 
 /**
- * Does this page need a signed-in player? Home, record, matches, ratings, profile and organizer
- * do.
+ * Does this page need a signed-in player? Home, record, matches, ratings, profile, organizer and
+ * the data export link do.
  */
 export function isGuardedPath(pathname: string): boolean {
 	return pathname === ROUTES.home || GUARDED_BASES.some((base) => under(pathname, base));
@@ -45,7 +51,8 @@ export function isGuardedPath(pathname: string): boolean {
 /**
  * `next` from a query string, only if it is safe to send the player there: a path on this
  * site. Anything else (another site, `//host`, `/\host`, a scheme, control characters, an
- * account page that would just bounce back) returns null.
+ * account page that would just bounce back) returns null. The data export link is the one
+ * account page allowed, because it needs a signed-in player and does not bounce back.
  */
 export function safeNext(raw: string | null | undefined): string | null {
 	if (!raw || raw.length > 2048) return null;
@@ -65,7 +72,8 @@ export function safeNext(raw: string | null | undefined): string | null {
 	// URL parsing resolves dot segments, so `/..//host` becomes `//host`, which a browser reads
 	// as another site. Check the path after parsing, not only the raw string.
 	if (/^\/[/\\]/.test(parsed.pathname)) return null;
-	if (isAccountPath(parsed.pathname)) return null;
+	// Checked on the parsed path, so `/account/export/../login` is the sign-in page and refused.
+	if (isAccountPath(parsed.pathname) && !under(parsed.pathname, ROUTES.dataExport)) return null;
 	return parsed.pathname + parsed.search + parsed.hash;
 }
 

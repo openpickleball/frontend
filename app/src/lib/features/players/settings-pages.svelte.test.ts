@@ -4,7 +4,6 @@ import { AppError } from '#lib/api/index.js';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import { myCode } from './my-code.svelte.js';
 import VisibilitySettings from './visibility-settings.svelte';
-import YourData from './your-data.svelte';
 import type { MySettings, MySettingsChange } from './types.js';
 
 const SAVED: MySettings = {
@@ -286,14 +285,6 @@ describe('VisibilitySettings', () => {
 		const screen = await render(VisibilitySettings, { deps: { fetchMySettings } });
 		await screen.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(screen.getByRole('switch', { name: 'Stats' })).toBeVisible();
-	});
-
-	it('always says how to get a copy of your data', async () => {
-		const screen = await render(YourData);
-		await expect.element(screen.getByText(/You can always get a copy of your data/)).toBeVisible();
-		await expect
-			.element(screen.getByRole('link', { name: 'info@openpb.org' }))
-			.toHaveAttribute('href', 'mailto:info@openpb.org');
 	});
 
 	it('loads the settings once, when the code is ready, not while it is found', async () => {

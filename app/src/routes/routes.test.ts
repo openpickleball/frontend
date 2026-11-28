@@ -26,7 +26,8 @@ const expected: Record<string, string> = {
 	'./account/signup/+page.svelte': 'Create account',
 	'./account/verify-email/[key]/+page.svelte': 'Verify your email',
 	'./account/password/reset/+page.svelte': 'Reset your password',
-	'./account/password/reset/key/[key]/+page.svelte': 'Choose a new password'
+	'./account/password/reset/key/[key]/+page.svelte': 'Choose a new password',
+	'./account/export/[key]/+page.svelte': 'Download your data'
 };
 
 // Real props for each page, as SvelteKit passes them. The match pages need their load data.
@@ -50,9 +51,11 @@ describe('route pages', () => {
 	});
 
 	it('has a page for every path in ROUTES', () => {
-		// `account` is a layout, not a page, so it has no +page.svelte of its own.
-		const { account, ...pagePaths } = ROUTES;
+		// `account` is a layout, not a page, so it has no +page.svelte of its own. `dataExport` is
+		// the guarded base of the emailed link `/account/export/[key]`, which has a key.
+		const { account, dataExport, ...pagePaths } = ROUTES;
 		expect(account).toBe('/account');
+		expect(dataExport).toBe('/account/export');
 		for (const path of Object.values(pagePaths)) {
 			const file = path === '/' ? './+page.svelte' : `.${path}/+page.svelte`;
 			expect(Object.keys(pages), path).toContain(file);

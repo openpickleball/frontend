@@ -16,5 +16,6 @@ export const ROUTES = {
 	account: '/account',
 	login: '/account/login',
 	signup: '/account/signup',
-	passwordReset: '/account/password/reset'
+	passwordReset: '/account/password/reset',
+	dataExport: '/account/export'
 } as const;
