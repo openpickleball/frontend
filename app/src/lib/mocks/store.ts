@@ -69,6 +69,7 @@ type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
 type MatchCreateIn = Schemas['MatchCreateIn'];
 type MyPlayerOut = Schemas['MyPlayerOut'];
+type DataExportOut = Schemas['DataExportOut'];
 type PlayerProfileOut = Schemas['PlayerProfileOut'];
 type PrivacyOut = Schemas['PrivacyOut'];
 type PlayerRatingsOut = Schemas['PlayerRatingsOut'];
@@ -130,6 +131,9 @@ export const REAUTHENTICATION_SECONDS = 300;
 
 /** `DELETE accounts/me` attempts a session may make before it is throttled (a 429). */
 export const DELETE_ACCOUNT_ATTEMPTS = 5;
+
+/** Data export requests an account may make before it is throttled (a 429), a few a day. */
+export const DATA_EXPORT_REQUESTS = 3;
 
 /** The authenticator types this backend supports (`MFA_SUPPORTED_TYPES`). */
 export const MFA_TYPES = ['totp', 'recovery_codes'] as const;
@@ -204,7 +208,7 @@ export type MockToken = { key: string; kind: 'verify_email' | 'reset_password'; 
 
 /** A message the backend would have emailed. Read it with `store.state.outbox`. */
 export type MockMail = {
-	kind: 'verify_email' | 'reset_password' | 'account_exists';
+	kind: 'verify_email' | 'reset_password' | 'account_exists' | 'data_export';
 	to: string;
 	/** The key in the link, when the mail has one. */
 	key: string | null;
@@ -249,6 +253,13 @@ export type MockState = {
 	events: MockEvent[];
 	/** Counts the Events created, for their made-up codes (`E-MOCK-0001` and on). */
 	eventCounter: number;
+	/**
+	 * Data exports waiting to be downloaded: the account's email and its key. One per account,
+	 * since a new request replaces the earlier one. Older snapshots have none.
+	 */
+	dataExports?: { email: string; key: string }[];
+	/** Data export requests each account made, by email. Older snapshots have none. */
+	dataExportRequests?: Record<string, number>;
 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
@@ -562,7 +573,7 @@ export function createMockStore() {
 		return state.counter;
 	}
 
-	function sendMail(kind: MockMail['kind'], to: string): string | null {
+	function sendMail(kind: Exclude<MockMail['kind'], 'data_export'>, to: string): string | null {
 		let key: string | null = null;
 		if (kind !== 'account_exists') {
 			key = `mock-${kind === 'verify_email' ? 'verify' : 'reset'}-${nextCounter()}`;
@@ -803,6 +814,7 @@ export function createMockStore() {
 			}
 			state.tokens = state.tokens.filter((t) => t.email !== email);
 			state.outbox = state.outbox.filter((m) => m.to !== email);
+			state.dataExports = (state.dataExports ?? []).filter((e) => e.email !== email);
 			if (state.session?.email === email) state.session = null;
 			if (state.pendingEmail === email) state.pendingEmail = null;
 			if (state.signupHold?.email === email) state.signupHold = null;
@@ -890,6 +902,76 @@ export function createMockStore() {
 			account.verified = true;
 			state.tokens = state.tokens.filter((t) => t.key !== key);
 			return true;
+		},
+
+		// Data export (backend ADR 0051)
+
+		/**
+		 * Count a reauthenticated data export request of the account and say whether it is over
+		 * the limit. Requests refused for want of a reauthentication do not count here, as in the
+		 * backend.
+		 */
+		dataExportThrottled(email: string): boolean {
+			const counts = (state.dataExportRequests ??= {});
+			counts[email] = (counts[email] ?? 0) + 1;
+			return counts[email] > DATA_EXPORT_REQUESTS;
+		},
+
+		/**
+		 * `request_data_export`: replace any earlier export of the account with one at the mock
+		 * key, built at once, and email the link. Returns when it was stored.
+		 */
+		requestDataExport(email: string): string {
+			const exports = (state.dataExports ?? []).filter((e) => e.email !== email);
+			exports.push({ email, key: MOCK_KEYS.dataExport });
+			state.dataExports = exports;
+			state.outbox.push({ kind: 'data_export', to: email, key: MOCK_KEYS.dataExport });
+			return new Date().toISOString();
+		},
+
+		/**
+		 * `download_data_export`: the account's export when `key` is its key, then gone, so the
+		 * key works once. Any other key, or another account's, is null (the same 404).
+		 */
+		takeDataExport(email: string, key: string): DataExportOut | null {
+			const exports = state.dataExports ?? [];
+			const index = exports.findIndex((e) => e.email === email && e.key === key);
+			const account = accountByEmail(email);
+			if (index === -1 || !account) return null;
+			exports.splice(index, 1);
+			const player = playerOfAccount(email);
+			return {
+				format_version: '1',
+				generated_at: new Date().toISOString(),
+				account: {
+					email: account.email,
+					date_joined: '2025-01-15T12:00:00Z',
+					last_login: new Date().toISOString(),
+					is_active: account.active,
+					is_staff: account.staff ?? false,
+					is_superuser: false,
+					groups: [],
+					permissions: []
+				},
+				profile: player ? this.myPlayerOut(player) : null,
+				email_addresses: [],
+				agreements: [],
+				audit_events: [],
+				club_roles: [],
+				confirmations: [],
+				matches: [],
+				mfa_methods: [],
+				oauth: [],
+				organizer_memberships: structuredClone(account.organizers ?? []),
+				organizer_reports: [],
+				partner_applications: [],
+				rating_history: [],
+				ratings: {},
+				sessions: [],
+				submission_batches: [],
+				submitted_matches: [],
+				vouches: []
+			};
 		},
 
 		// Players: `me/player` and the public profile (backend#124)

@@ -39,7 +39,12 @@ export const MOCK_KEYS = {
 	/** Verifies `unverified@example.com`. */
 	verifyEmail: 'mock-verify-key',
 	/** Resets the password of `player@example.com`. */
-	resetPassword: 'mock-reset-key'
+	resetPassword: 'mock-reset-key',
+	/**
+	 * Downloads the data export of the account that asked for it, once. Every request gets this
+	 * key, so the e2e test and the dev mock can open `/account/export/mock-export-key`.
+	 */
+	dataExport: 'mock-export-key'
 } as const;
 
 export const VERIFIED_EMAIL = 'player@example.com';
