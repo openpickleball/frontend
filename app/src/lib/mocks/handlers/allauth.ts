@@ -57,6 +57,13 @@ const SIGNUP_REFUSED: AllauthIssue = {
 	message: "We can't create an account with these details."
 };
 
+/** allauth's `ChangePasswordInput` error for a wrong current password. */
+const WRONG_CURRENT_PASSWORD: AllauthIssue = {
+	code: 'enter_current_password',
+	message: 'Please type your current password.',
+	param: 'current_password'
+};
+
 /** OPEN's fixed text for a session list request it refuses: never the id that was sent. */
 const UNKNOWN_SESSION: AllauthIssue = {
 	code: 'invalid',
@@ -526,6 +533,33 @@ export function createAllauthHandlers(store: MockStore) {
 			const data = store.sessionsOf(account, userAgentOf(request));
 			return response.untyped(allauthJson(store, 200, { status: 200, data }));
 		}),
+
+		// OPEN's `ChangePasswordView` (backend `apps/accounts/session_views.py`, ADR 0047): no
+		// reauthentication, the current password is checked first, then the new one against the
+		// same rules as sign-up. Success ends the account's other sessions and keeps this one.
+		http.post(
+			'/_allauth/{client}/v1/account/password/change',
+			async ({ request, cookies, response }) => {
+				if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
+				const account = store.currentAccount();
+				if (!account) return response.untyped(unauthenticated(store));
+				const body = readObject(await readJson(request));
+				const current = text(body.current_password);
+				const next = text(body.new_password);
+				const issues: AllauthIssue[] = [];
+				if (!current) issues.push(required('current_password'));
+				else if (current !== account.password) issues.push(WRONG_CURRENT_PASSWORD);
+				if (!next) issues.push(required('new_password'));
+				else {
+					for (const issue of passwordErrors(next, account.email)) {
+						issues.push({ ...issue, param: 'new_password' });
+					}
+				}
+				if (issues.length > 0 || !next) return response.untyped(allauthErrors(store, issues));
+				store.changePassword(account, next);
+				return response.untyped(authenticated(store, account.email, store.state.session?.at ?? 0));
+			}
+		),
 
 		http.get('/_allauth/{client}/v1/auth/email/verify', ({ request, response }) => {
 			const key = request.headers.get('X-Email-Verification-Key') ?? '';
