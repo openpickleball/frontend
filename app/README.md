@@ -50,7 +50,7 @@ For account deletion, `staff@example.com` is a staff account with two-factor on.
 
 For a copy of your data, the mock email always has the key `mock-export-key` (`MOCK_KEYS.dataExport`), and `window.__openMock.mail()` lists the email. After a request on Copy of your data (`/profile/data`), open `/account/export/mock-export-key` while signed in as the same account. The key works once. A new request makes it work again. Any other key is refused. Each account can make 3 requests with a recent confirm, then the mock answers 429 until `window.__openMock.reset()`.
 
-Sign-in pauses after 5 wrong passwords for one address within 5 minutes, as in the backend. The pause lasts across reloads in the tab, and a password reset or `window.__openMock.reset()` clears it.
+Sign-in pauses after 5 wrong passwords for one address within 5 minutes, or 20 within an hour, as in the backend. The pause lasts across reloads in the tab, and a password reset or `window.__openMock.reset()` clears it.
 
 The mock refuses a few made-up passwords as found in a data breach (`BREACHED_PASSWORDS` in `src/lib/mocks/store.ts`), so sign-up and a password reset can show that message.
 

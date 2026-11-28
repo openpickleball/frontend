@@ -61,7 +61,7 @@ Today the app shows every 429 on sign-in as "Too many attempts. Wait a moment an
 
 - `fieldCodes` is a new optional field on a type many tests build by hand: keep it optional so existing literals still type-check, and `isAppError` must not require it.
 - `Retry-After` from a 429 is read only on the response; openapi-fetch hands the `Response`, and CORS already exposes the header (backend `CORS_EXPOSE_HEADERS`).
-- A 429 can also be the per-IP login limit (30 a minute) or the per-IP failed limit (10 a minute), which a reset does not clear. The copy says "lets you sign in right away" about the reset; that holds for the per-address lockout, the one a real player meets. See Decisions.
+- A 429 can also be the per-IP login limit (30 a minute) or the per-IP failed limit (10 a minute), which a reset does not clear. The copy says "Reset your password to sign in right away"; that holds for the per-address lockout, the one a real player meets. See Decisions.
 - The mock lockout must not break the e2e tests that use wrong passwords (the axe test and the focus test each try one wrong password, well under 5).
 - Changing what the reset form shows for a password error must keep the "link doesn't work" path for a bad key.
 
@@ -76,6 +76,7 @@ Today the app shows every 429 on sign-in as "Too many attempts. Wait a moment an
 ## Decisions
 
 - The lockout copy names no number of tries, so it stays true if the backend limits change, and says "up to an hour", which ADR 0047's 20-an-hour limit makes the longest wait.
+- Every throttled sign-in gets the lockout copy. A 429 does not say which limit it hit, and one player on one address meets the per-address limit first, so the reset advice is right for nearly every player who sees it.
 - The breached message is our own copy rather than the backend's text, so it reads the same on every form and names nothing the player can't act on.
 - `passwordRuleMessage` is a plain function, not a component: each form already renders its own `TextField` with an `error`.
 - Criterion 9 runs from home, because recording a match ends there. Coming back online, the queue's send is what meets the ended session, so the app goes to sign in without a click, and `loginUrl` drops `next=%2F`. The match stays queued through it and sends after sign-in, so no behavior changed.
