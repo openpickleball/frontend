@@ -1,9 +1,19 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, realpathSync } from 'node:fs';
-import { chmod, mkdir, mkdtemp, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { existsSync, lstatSync, realpathSync } from 'node:fs';
+import {
+	chmod,
+	mkdir,
+	mkdtemp,
+	readdir,
+	readFile,
+	rm,
+	stat,
+	symlink,
+	writeFile
+} from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // The backend .env step of `pnpm dev:stack` (scripts/dev-stack-env.sh, frontend#326).
 // A stub `uv` stands in for the backend's `uv run python -c ...`, so no real uv is needed.
@@ -36,6 +46,10 @@ beforeEach(async () => {
 	await mkdir(bin);
 	await writeFile(join(backend, '.env.example'), EXAMPLE);
 	await stubUv(`printf '%s\\n' '${KEY}'`);
+});
+
+afterEach(async () => {
+	await rm(root, { recursive: true, force: true });
 });
 
 /** Puts a `uv` first on PATH that logs its cwd and arguments, then runs `body`. */
@@ -168,5 +182,146 @@ describe('dev-stack-env.sh with an existing backend .env', () => {
 	it('prints no FRONTEND_URL note when it points at the app', async () => {
 		await writeFile(envPath(), existing(`FIELD_ENCRYPTION_KEYS=${KEY}`));
 		expect(run().output).not.toContain('FRONTEND_URL');
+	});
+});
+
+// Fixes from review (frontend#326). A missing key or a path with a space must still give a
+// command that works when pasted, and the check must read .env the way the backend does.
+
+/** The command after `marker` on its output line, without the colour codes. */
+function commandAfter(output: string, marker: string) {
+	// eslint-disable-next-line no-control-regex
+	const plain = output.replace(/\x1b\[[0-9;]*m/g, '');
+	const line = plain.split('\n').find((l) => l.includes(marker));
+	expect(line, `no line with ${marker}`).toBeDefined();
+	return line!.slice(line!.indexOf(marker) + marker.length).trim();
+}
+
+function runPasted(command: string) {
+	return spawnSync('bash', ['-c', command], {
+		encoding: 'utf8',
+		cwd: root,
+		env: { ...process.env, PATH: `${bin}:${process.env.PATH}` }
+	});
+}
+
+describe('dev-stack-env.sh with a backend path that has a space', () => {
+	beforeEach(async () => {
+		backend = join(root, 'back end');
+		await mkdir(backend);
+		await writeFile(join(backend, '.env.example'), EXAMPLE);
+	});
+
+	it('prints a generate command that runs when pasted, for an existing .env', async () => {
+		await writeFile(envPath(), 'FIELD_ENCRYPTION_KEYS=\n');
+		const pasted = runPasted(commandAfter(run().output, 'Generate a key with:'));
+		expect(pasted.status).toBe(0);
+		expect(pasted.stdout.trim()).toBe(KEY);
+		expect((await readFile(uvLog, 'utf8')).split('\n')[0]).toBe(realpathSync(backend));
+	});
+
+	it.each([
+		['uv fails', 'exit 1'],
+		['uv prints junk', "printf '%s\\n' 'not-a-key'"]
+	])('prints a retry command that runs when pasted, when %s', async (_name, body) => {
+		await stubUv(body);
+		const { status, output } = run();
+		expect(status).not.toBe(0);
+		await stubUv(`printf '%s\\n' '${KEY}'`);
+		const pasted = runPasted(commandAfter(output, 'Try:'));
+		expect(pasted.status).toBe(0);
+		expect(pasted.stdout.trim()).toBe(KEY);
+	});
+});
+
+describe('dev-stack-env.sh reads an existing .env like the backend', () => {
+	it.each([
+		['an export line', `export FIELD_ENCRYPTION_KEYS=${KEY}\n`],
+		['a CRLF line', `FIELD_ENCRYPTION_KEYS=${KEY}\r\n`],
+		[
+			'a set line after an empty export line',
+			`export FIELD_ENCRYPTION_KEYS=\nFIELD_ENCRYPTION_KEYS=${KEY}\n`
+		],
+		['two keys', `FIELD_ENCRYPTION_KEYS=${KEY},${KEY}\n`]
+	])('prints no key note for %s', async (_name, text) => {
+		await writeFile(envPath(), `${text}FRONTEND_URL=http://localhost:5173\n`);
+		const { status, output } = run();
+		expect(status).toBe(0);
+		expect(output).not.toContain('FIELD_ENCRYPTION_KEYS');
+		expect(await readEnv()).toBe(`${text}FRONTEND_URL=http://localhost:5173\n`);
+	});
+
+	it.each([
+		['only a carriage return', 'FIELD_ENCRYPTION_KEYS=\r\n'],
+		['only a tab', 'FIELD_ENCRYPTION_KEYS=\t\n'],
+		['only a comma', 'FIELD_ENCRYPTION_KEYS=,\n'],
+		['only commas and spaces in quotes', 'FIELD_ENCRYPTION_KEYS=" , "\n'],
+		['an empty export line', 'export FIELD_ENCRYPTION_KEYS=\n'],
+		[
+			'an empty export line after a set one',
+			`FIELD_ENCRYPTION_KEYS=${KEY}\nexport FIELD_ENCRYPTION_KEYS=\n`
+		]
+	])('prints the key note and changes nothing for %s', async (_name, text) => {
+		const before = `${text}FRONTEND_URL=http://localhost:5173\n`;
+		await writeFile(envPath(), before);
+		const { status, output } = run();
+		expect(status).toBe(0);
+		expect(output).toContain('FIELD_ENCRYPTION_KEYS in the backend .env is missing or empty');
+		expect(output).toContain(GENERATE);
+		expect(await readEnv()).toBe(before);
+	});
+
+	it('says "missing or empty" when there is no key line', async () => {
+		await writeFile(envPath(), 'FRONTEND_URL=http://localhost:5173\n');
+		expect(run().output).toContain('FIELD_ENCRYPTION_KEYS in the backend .env is missing or empty');
+	});
+});
+
+describe('dev-stack-env.sh with a .env that is not a regular file', () => {
+	it('stops and writes nothing when .env is a directory', async () => {
+		await mkdir(envPath());
+		const { status, output } = run();
+		expect(status).not.toBe(0);
+		expect(output).toContain(envPath());
+		expect(await readdir(envPath())).toEqual([]);
+		expect((await readdir(backend)).sort()).toEqual(['.env', '.env.example']);
+		expect(existsSync(uvLog)).toBe(false);
+	});
+
+	it('stops and writes nothing when .env is a dangling symlink', async () => {
+		const target = join(root, 'made-up-target');
+		await symlink(target, envPath());
+		const { status, output } = run();
+		expect(status).not.toBe(0);
+		expect(output).toContain(envPath());
+		expect(lstatSync(envPath()).isSymbolicLink()).toBe(true);
+		expect(existsSync(target)).toBe(false);
+		expect((await readdir(backend)).sort()).toEqual(['.env', '.env.example']);
+		expect(existsSync(uvLog)).toBe(false);
+	});
+
+	it('never overwrites a .env that appears while the key is generated', async () => {
+		await stubUv(`printf 'made-up existing\\n' >.env\nprintf '%s\\n' '${KEY}'`);
+		const { status, output } = run();
+		expect(status).not.toBe(0);
+		expect(output).not.toContain(KEY);
+		expect(await readEnv()).toBe('made-up existing\n');
+		expect((await readdir(backend)).sort()).toEqual(['.env', '.env.example']);
+	});
+});
+
+describe('dev-stack-env.sh keeps the key out of other commands', () => {
+	it('does not pass the key as an argument to awk', async () => {
+		const awkLog = join(root, 'awk.log');
+		const realAwk = spawnSync('bash', ['-c', 'command -v awk'], { encoding: 'utf8' }).stdout.trim();
+		await writeFile(
+			join(bin, 'awk'),
+			`#!/usr/bin/env bash\nprintf '%s\\n' "$@" >>'${awkLog}'\nexec '${realAwk}' "$@"\n`
+		);
+		await chmod(join(bin, 'awk'), 0o755);
+		expect(run().status).toBe(0);
+		expect(await readEnv()).toContain(`FIELD_ENCRYPTION_KEYS=${KEY}`);
+		const logged = existsSync(awkLog) ? await readFile(awkLog, 'utf8') : '';
+		expect(logged).not.toContain(KEY);
 	});
 });
