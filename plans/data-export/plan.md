@@ -20,10 +20,10 @@ How the backend works (from `open.d.ts` and backend `apps/exports/api.py`):
 
 1. Profile > Copy of your data (`/profile/data`) no longer says the download is not ready or asks the player to email info@openpb.org.
 2. It explains that OPEN emails a download link to the player's login address, that the link works once and lasts 24 hours, and offers one button to ask for it.
-3. Pressing the button sends `POST /api/v1/me/export` through `withReauth`. When the backend asks for a reauthentication, the existing "Confirm it's you" prompt opens; after the player confirms, the request is sent again. Cancel returns the page to its starting state with no error.
+3. Pressing the button sends `POST /api/v1/me/export` through `withReauth`. When the backend asks for a reauthentication, the existing "Confirm it's you" prompt opens; after the player confirms, the request is sent again. Cancel returns the page to how it was before the press, with no new error.
 4. While the request is in flight the button shows a spinner, is `aria-busy`, and a second press sends nothing.
 5. On 202 the page says the request was sent and to check the email at the signed-in address, and that a new request replaces the earlier one. The button stays available to ask again.
-6. On an error (network, 429, 5xx, 404) the page shows the `AppError` message in an alert, and the button can be pressed again. A 429 shows the app's existing throttled message.
+6. On an error (network, 429, 5xx, 404) the page shows a message in an alert, and the button can be pressed again. A 429 shows this page's own message ("You've asked for a copy too many times. Try again later."), a 404 shows "We couldn't find your account. Sign in again and try again.", and any other error shows the `AppError` message.
 7. A new page at `/account/export/[key]` is for signed-in players only. Signed out, the guard sends the player to sign in and, after sign-in, back to the same `/account/export/<key>` URL.
 8. The download page does not call the backend on load. It shows a "Download your data" button. Pressing it sends `POST /api/v1/me/export/download` with the key from the URL, and saves the response body as `open-data-export.json` (type `application/json`) through a temporary object URL that is revoked afterwards.
 9. After a download the page says it is saved, that the link no longer works, and links to Copy of your data to ask for a new one. The button is gone.
@@ -51,6 +51,9 @@ How the backend works (from `open.d.ts` and backend `apps/exports/api.py`):
   - Copy that is true today. On Copy of your data, a 429 says "You've asked for a copy too many times. Try again later." (true for the daily export limit and the account's general limit), and a 404 says "We couldn't find your account. Sign in again and try again." The app-wide messages in `errors.ts` are unchanged. The download page's 404 text adds "Make sure you're signed in with the account that asked for it.", which covers another account's key without changing the uniform 404. Frozen: `data-export-copy.svelte.test.ts`.
   - Keyboard proof for the download page: a component test and the e2e spec Tab to Download, Save again and Copy of your data and press them with Enter.
   - Comments the export link made untrue (`enforceGuard`, `+layout.ts`, `+layout.svelte`) now say which account pages send a signed-in player home, and the auth e2e test is named for the sign-in and sign-up pages it checks.
+- Second review round (frozen tests, each committed red first):
+  - A 404 on a request means the account was deleted while it ran, and the backend deletes the export with it, so a 404 hides an earlier "Request sent" notice: no email is coming. Frozen: `your-data-deleted-account.svelte.test.ts`.
+  - Copy of your data leaves the earlier notice and error in place while a call runs, and changes them only on a result: a success clears the error, an error replaces it, and a cancel changes nothing. Clearing an alert and putting it back made screen readers announce it again. Frozen: `your-data-alert-stays.svelte.test.ts`.
 - `ROUTES.dataExport` has no page of its own (the link always has a key), so `routes.test.ts` skips it in the "a page for every path in ROUTES" check, as it skips `ROUTES.account`.
 
 ## Files that change
@@ -71,6 +74,7 @@ How the backend works (from `open.d.ts` and backend `apps/exports/api.py`):
 - `app/src/lib/mocks/data-export.test.ts` (new): the mock's answers.
 - `app/e2e/data-export.spec.ts` (new): Pixel 7, keyboard-reachable button, request with password reauth, sent message, download event with filename `open-data-export.json` and JSON body with `format_version: "1"`, second press of the same link shows the used-link answer, and signed-out visit returns to the link after sign-in. Also axe on both pages in both themes.
 - `app/src/routes/profile/profile-page.test.ts` and `app/e2e/profile.spec.ts`: their "email info@openpb.org" checks for Copy of your data now check the button and that the email-us text is gone (criterion 1).
+- Review fixes: the frozen tests `app/src/lib/features/players/data-export-save-retry.svelte.test.ts`, `data-export-save-again.svelte.test.ts`, `data-export-empty.test.ts`, `your-data-keeps-sent.svelte.test.ts`, `data-export-copy.svelte.test.ts`, `your-data-deleted-account.svelte.test.ts` and `your-data-alert-stays.svelte.test.ts` (all new); `app/e2e/auth.spec.ts` (a test renamed); comments in `app/src/lib/features/auth/index.ts`, `app/src/routes/+layout.ts` and `app/src/routes/+layout.svelte`. The fixes themselves change `data-export.ts`, `data-export-download.svelte`, `your-data.svelte`, `data-export.svelte.test.ts` and `e2e/data-export.spec.ts`, listed above.
 - `plans/data-export/plan.md`: this plan. `plans/frontend-v1-2/plan.md`: tick the export row if it tracks status.
 
 ## Order of work
@@ -80,7 +84,7 @@ How the backend works (from `open.d.ts` and backend `apps/exports/api.py`):
 3. Red: mock tests. Green: fixtures, store, handlers.
 4. Red: component tests. Green: `your-data.svelte`, `data-export-download.svelte`, index, route, routes test.
 5. Red: e2e spec against the mock build. Green: whatever it shows is missing.
-6. Gate in `app/`, first run: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build`, then `PUBLIC_API_MOCK=off pnpm build && pnpm check:build`, then `pnpm e2e`.
+6. Gate in `app/`: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build`, then `PUBLIC_API_MOCK=off pnpm build && pnpm check:build`, then `pnpm e2e`.
 
 ## Risks
 
@@ -101,11 +105,11 @@ Criteria to tests:
 | 3 | `data-export.svelte.test.ts` "opens the confirm prompt on reauthentication_required, then sends again", "goes back to the start with no error when the prompt is cancelled"; `your-data-keeps-sent.svelte.test.ts` (a cancel after a sent request keeps it); `data-export.test.ts` "turns a 403 reauthentication_required into the error withReauth reads"; e2e "asks for a copy with the password..." |
 | 4 | `data-export.svelte.test.ts` "shows a spinner and aria-busy while in flight, and a second press sends nothing" (both components) |
 | 5 | `data-export.svelte.test.ts` "sends the request and says to check the signed-in address" (and presses again) |
-| 6 | `data-export.svelte.test.ts` "shows the message for an unexpected failure / a 500, and the button works again", "shows the network message for no answer"; `data-export-copy.svelte.test.ts` (this page's 429 and 404 text); `your-data-keeps-sent.svelte.test.ts` (an error keeps the earlier notice); `data-export.test.ts` 429, 404, network cases |
+| 6 | `your-data-deleted-account.svelte.test.ts` (a 404 after a 202 hides Request sent); `your-data-alert-stays.svelte.test.ts` (an earlier alert stays through a cancelled prompt); `data-export.svelte.test.ts` "shows the message for an unexpected failure / a 500, and the button works again", "shows the network message for no answer"; `data-export-copy.svelte.test.ts` (this page's 429 and 404 text); `your-data-keeps-sent.svelte.test.ts` (an error keeps the earlier notice); `data-export.test.ts` 429, 404, network cases |
 | 7 | `guard.test.ts` "sends a signed-out player from a data export link to sign in, then back to it", "keeps a data export download link", "refuses account pages" (verify, reset, `/account`, `/account/exports/...`), "refuses a path that only leaves the export page through dot segments"; e2e "a signed-out visit to the link signs in, then comes back to the same link" |
 | 8 | `data-export.svelte.test.ts` "calls nothing on load", "downloads with the key, saves the file...", `saveDataExport` "clicks a temporary download link to a JSON blob, then revokes the URL"; `data-export.test.ts` "posts the key ... returns the body as the backend sent it"; `data-export-empty.test.ts` (an empty 200 is a server error); `data-export-save-retry.svelte.test.ts` (a refused save retries from the kept text); e2e download event |
 | 9 | `data-export.svelte.test.ts` "downloads with the key, saves the file, and says the link no longer works" (button gone, link to `/profile/data`, focus on the heading); `data-export-save-again.svelte.test.ts` (Save again, no second download); e2e Save again gives the same file |
-| 10 | `data-export.svelte.test.ts` "says the link expired or was used on a 404"; `data-export-copy.svelte.test.ts` (wrong-account line); "shows the message on another error and lets the player try again", "shows the throttled message on a 429" |
+| 10 | `data-export.svelte.test.ts` "says the link expired or was used on a 404", "shows the message on another error and lets the player try again", "shows the throttled message on a 429"; `data-export-copy.svelte.test.ts` "also says to sign in with the account that asked" |
 | 11 | e2e checks `meta[name="referrer"]` is `no-referrer` on the download page |
 | 12 | `mocks/data-export.test.ts` (11 tests: 401, 403 `reauthentication_required`, 403 `mfa_required`, 202 with mail, 429 after 3, download 401, 404 before a request, once only with no reauthentication, unknown key, another account's key, 422 without a key) |
 | 13 | e2e on Pixel 7 (Tab and Enter on both pages: the request button, Download, Save again and Copy of your data; axe on both pages in both themes); `data-export.svelte.test.ts` "is reachable and pressed with the keyboard alone" and "reaches and presses Download, then Save again and Copy of your data" |
@@ -117,11 +121,14 @@ Red runs, before the code:
 - Step 3: `mocks/data-export.test.ts` ran 11 tests: 10 failed (no handler, so each request fell through to a refused connection), and the `mfa_required` test passed, because the existing catch-all for every `/api/v1/` path already answers it.
 - Step 4: `data-export.svelte.test.ts` failed to import the components (no files).
 - Review fixes, each red before its fix: `data-export-save-retry.svelte.test.ts` failed with "Something went wrong on our side..." where "We couldn't save the file. Try again." was expected. `data-export-save-again.svelte.test.ts` failed 2 of 2: no Save again button, and `REVOKE_AFTER_MS` was 1000, not 40000. `data-export-empty.test.ts` failed 2 of 2: the download resolved instead of failing. `your-data-keeps-sent.svelte.test.ts` failed 2 of 2: the notice was gone after the second press. `data-export-copy.svelte.test.ts` failed 3 of 3 (the app-wide 429 and 404 text, and no wrong-account line).
+- Second review round: `your-data-deleted-account.svelte.test.ts` failed at `not.toBeInTheDocument` for "Request sent" after the 404. `your-data-alert-stays.svelte.test.ts` failed with `isConnected` false while the prompt was open.
 - Step 5: the e2e spec was written after the components, so it passed on its first run. To show it can fail, `safeNext`'s export allowance was removed by hand and the signed-out test failed (`Received string: "http://localhost:4185/account/login"`), then the change was restored.
 
 Gate in `app/`, first run: `pnpm format:check`, `pnpm lint`, `pnpm check` (0 errors, 0 warnings), `pnpm test:coverage` (200 files, 2442 tests passed), `pnpm build`, `PUBLIC_API_MOCK=off pnpm build && pnpm check:build` (no mock code, one CSP), `E2E_PORT=4185 pnpm e2e` (224 passed on Pixel 7).
 
 Gate after the review fixes: the same commands pass. `pnpm check` 0 errors and 0 warnings over 1940 files, `pnpm test:coverage` 205 files and 2451 tests passed, `pnpm check:build` no mock code and one CSP, `pnpm e2e` 224 passed on Pixel 7 (port 4183).
+
+Gate after the second review round: the same commands pass. `pnpm check` 0 errors and 0 warnings over 1942 files, `pnpm test:coverage` 207 files and 2453 tests passed, `pnpm check:build` no mock code and one CSP, `pnpm e2e` 224 passed on Pixel 7 (port 4183).
 
 Live drive (`PUBLIC_API_MOCK=all pnpm dev --port 5181`, Playwright at 412px):
 
@@ -139,3 +146,8 @@ Live drive after the review fixes (same setup):
 - The used link now says "It may have expired or been used already. Make sure you're signed in with the account that asked for it. You can ask for a new one on Copy of your data."
 - Requests 2 and 3 answered 202. Request 4 answered 429, and the page showed "You've asked for a copy too many times. Try again later." with the earlier "Request sent" notice still above it.
 - A refused save and its retry are covered by the unit test only, since a browser can't be made to refuse a download here.
+
+Live drive after the second review round (same setup, `/profile/data`):
+
+- Offline, a press showed "We can't reach the server. Check your connection and try again." Back online, a second press opened "Confirm it's you" (no recent reauthentication), and the same alert element stayed in the page while it was open. After Cancel it was still the same element with the same text. A MutationObserver saw the alert added once and never removed.
+- The mock can't answer a request with 404: a deleted account loses its session, so the mock answers 401. The 404 after a 202 is covered by the unit test only.
