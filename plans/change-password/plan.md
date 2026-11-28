@@ -1,6 +1,6 @@
 # Change password in Settings (issue #275)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. It changes the signed-in player's password (auth), and the change signs out the player's other devices (sessions). It adds a stateful form with reauthentication, throttling and field errors that a unit test alone can't fully exercise. No auth, two-factor or session check is weakened: the backend checks the current password and the password rules, and the frontend only asks.
 

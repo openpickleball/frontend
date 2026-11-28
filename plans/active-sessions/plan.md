@@ -79,7 +79,7 @@ Live drive: the mock build at phone width, keyboard only, signs in through the e
 ## Decisions
 
 - The page is at `/account/sessions` because that is the path the email sends, but it is a settings page with the nav, unlike the bare account pages: a signed-in player reviewing sessions should be able to move around the app. The route file is `+page@.svelte` so the account column layout does not apply.
-- No Profile row yet: #275 adds "Signed-in devices" to Settings once this lands.
+- No Profile row: #275 adds a "Signed-in devices" row to Password and security (`/profile/security`), which Profile links to.
 - No confirm dialog for a sign out: it ends a session, not data, and the device can sign in again.
 - No other files in #129's scope are touched, so #129 does not apply.
 - The mock also ends an account's other sessions on a password reset and on account deletion, as the backend does.
