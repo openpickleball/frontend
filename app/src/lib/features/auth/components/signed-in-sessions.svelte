@@ -18,7 +18,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { ReauthCancelled, withReauth } from '../reauth.svelte.js';
+	import { REAUTH_FAILED_CODE, ReauthCancelled, withReauth } from '../reauth.svelte.js';
 	import { session } from '../session.svelte.js';
 	import { approximateTime, endSessions, listSessions, type SignedInSession } from '../sessions.js';
 
@@ -69,7 +69,11 @@
 	 */
 	function endedHere(cause: unknown): boolean {
 		const error = toAppError(cause);
-		if (error.status !== 401 || reauthFlowsOf(error)) return false;
+		// A refusal right after the prompt (`reauthentication_failed`) keeps the 401 status but no
+		// flows: the session is still live, so it is an error to show, not an ended session.
+		if (error.status !== 401 || error.code === REAUTH_FAILED_CODE || reauthFlowsOf(error)) {
+			return false;
+		}
 		if (session.isSignedIn) session.expire();
 		void (deps.invalidateAll ?? invalidateAll)();
 		return true;

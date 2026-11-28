@@ -90,3 +90,4 @@ Live drive: the mock build at phone width, keyboard only, signs in through the e
   - `approximateTime` words times in English by default, to match the page's own words.
   - Profile is marked as the current nav item on the page, and the e2e checks the back link inside `main`.
   - The mock ends a deleted account's other sessions.
+- Second review round: a refusal right after the reauthentication prompt (`REAUTH_FAILED_CODE`, now exported from `reauth.svelte.ts`) is a 401 with no flows, but the session is still live, so the page shows the error and does not sign the player out. Frozen test in `signed-in-sessions.svelte.test.ts`. The date title and the current-first order tests now check real values.
