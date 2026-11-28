@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { signIn, submitSignIn } from './helpers';
 
 // The offline match queue (frontend#33), against PUBLIC_API_MOCK=all. The mocks fail every API
 // call while the browser is offline, as a lost connection does (src/lib/mocks/browser.ts).
@@ -84,6 +84,34 @@ test('sign out warns before it deletes unsent matches', async ({ page }) => {
 	await dialog.getByRole('button', { name: 'Stay signed in' }).click();
 	await expect(dialog).toHaveCount(0);
 	await expect(waiting(page)).toContainText('1 match waiting to send');
+});
+
+test('a session that ends with a match queued keeps the match, and sends it after sign-in', async ({
+	page
+}) => {
+	await openRecord(page);
+	await recordWhileOffline(page);
+	await expect(waiting(page)).toContainText('1 match waiting to send');
+
+	// The session ends while offline (7 days unused or 30 days since sign-in): the backend
+	// forgets it.
+	await page.evaluate(() =>
+		(window as unknown as { __openMock: { reset: () => void } }).__openMock.reset()
+	);
+	// Back online, the queue tries to send, gets a 401, and the app sends the player to sign in
+	// on its own. They were home, which is where sign-in goes anyway, so there is no `next`.
+	await page.context().setOffline(false);
+	await expect(page).toHaveURL(/\/account\/login$/);
+	await expect(page.getByText('You were signed out.')).toBeVisible();
+
+	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await expect(page).toHaveURL(/\/$/);
+
+	// The match was kept on the device and goes out now that the player is back.
+	await expect(page.getByText('Your match was sent')).toBeVisible();
+	await expect(waiting(page)).toHaveCount(0);
+	await page.getByRole('button', { name: 'View' }).click();
+	await expect(page).toHaveURL(MATCH_URL);
 });
 
 // A well-formed code that no player has: the backend answers 422 once it is sent.

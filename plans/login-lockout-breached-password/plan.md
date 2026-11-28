@@ -26,7 +26,7 @@ Today the app shows every 429 on sign-in as "Too many attempts. Wait a moment an
 6. The breached copy reads: "This password has shown up in a data breach, so others may know it. Choose a different one." (no named service, no claim about the player's own account).
 7. The mock's `passwordErrors` adds `password_breached`, last, with the backend's code, for a short made-up stand-in list of breached passwords that are at least 8 characters, not numeric and not on the common list (so the rule is reachable alone). The password check, signup and reset handlers return it like the other rules.
 8. The mock login counts failed logins per lowercased address, as allauth's adapter does (`pre_authenticate` consumes one attempt, a success rolls it back): once 5 failures fall within the last 5 minutes, or 20 within the last hour, `POST auth/login` answers `{"status": 429}` with no `Retry-After` (as the backend does) before checking the password, so the 6th try is refused even with the right password. A successful login neither counts nor clears. A successful reset from a key clears that address's counter (allauth's `_delete_login_attempts_cached_email`). `__openMock.reset()` clears it. Mock tests cover the limit, the right password while locked, the reset clearing it, and case-insensitivity.
-9. Session lifetime: an e2e test records a match offline, the session ends (the mock forgets it), and the next navigation sends the player to `/account/login?next=...`; after signing in they land back where they were and the queued match is still waiting, then sends once online. If a check like this already exists, no new test.
+9. Session lifetime: an e2e test records a match offline, the session ends (the mock forgets it), and the next navigation sends the player to `/account/login?next=...`; after signing in they land back where they were and the queued match is still waiting, then sends once online. If a check like this already exists, no new test. (As built: going back online is what notices the ended session. The queue's send gets a 401 and the app goes to sign in by itself, from home, so the URL has no `next`: `loginUrl` leaves it out for `/`, where sign-in lands anyway. See Decisions.)
 10. Component tests (Vitest browser mode) for: the lockout alert with and without `retryAfter` and its reset link; a 429 on another form still showing the generic message; the breached message on signup screen 1 and on the reset form. E2E: five wrong passwords then the sixth shows the lockout alert and its link goes to the reset page; a breached password on signup screen 1 and on the reset form. All at Pixel 7 width, axe clean in both themes for the lockout alert.
 
 ## Files that change
@@ -51,7 +51,7 @@ Today the app shows every 429 on sign-in as "Too many attempts. Wait a moment an
 - [x] 3. Mock: breached rule, then lockout, tests first.
 - [x] 4. Sign-up and reset forms use `passwordRuleMessage`; component tests first.
 - [x] 5. Login lockout alert; component tests first.
-- [ ] 6. E2E: lockout, breached, session-ends-with-queue.
+- [x] 6. E2E: lockout, breached, session-ends-with-queue.
 - [ ] 7. README, plan ticks.
 
 ## Risks
@@ -75,3 +75,4 @@ Today the app shows every 429 on sign-in as "Too many attempts. Wait a moment an
 - The lockout copy names no number of tries, so it stays true if the backend limits change, and says "up to an hour", which ADR 0047's 20-an-hour limit makes the longest wait.
 - The breached message is our own copy rather than the backend's text, so it reads the same on every form and names nothing the player can't act on.
 - `passwordRuleMessage` is a plain function, not a component: each form already renders its own `TextField` with an `error`.
+- Criterion 9 runs from home, because recording a match ends there. Coming back online, the queue's send is what meets the ended session, so the app goes to sign in without a click, and `loginUrl` drops `next=%2F`. The match stays queued through it and sends after sign-in, so no behavior changed.
