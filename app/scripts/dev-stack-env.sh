@@ -56,7 +56,9 @@ if [[ -f "$env_file" ]]; then
 fi
 
 example="$backend_dir/.env.example"
-[[ -f "$example" ]] || fail "No $example to create the backend .env from."
+shown_example="${1%/}/.env.example"
+[[ -f "$example" ]] || fail "No $shown_example to create the backend .env from."
+[[ -r "$example" ]] || fail "Cannot read $shown_example, so the backend .env was not created."
 
 say "Creating $env_file from .env.example"
 key="$(cd "$backend_dir" && uv run --quiet python -c "$generate")" ||
@@ -65,27 +67,34 @@ key="$(cd "$backend_dir" && uv run --quiet python -c "$generate")" ||
 [[ "$key" =~ ^[A-Za-z0-9_-]{43}=$ ]] ||
 	fail "The generate step did not print a FIELD_ENCRYPTION_KEYS key. Try: $generate_cmd"
 
-# Write .env with noclobber, readable by its owner only. Opening it then
-# fails if anything is at .env by now (a file, a directory or a symlink),
-# so a .env made since the check above is never overwritten. A failed run
-# removes only a .env it created, so the next run tries again.
+# Write .env with noclobber, readable by its owner only. Noclobber only
+# refuses an existing regular file: opening a directory then fails, but a
+# device or a symlink to one would be opened. So the result counts only
+# if .env is a regular file and not a symlink afterwards, and a failed run
+# removes .env only when it is such a file, which this run created (the
+# open would have failed on one that was already there). Anything else at
+# .env is left as it is.
 umask 077
 set -C
-created=0
+opened=0
 written=0
 # The key goes to awk in its environment, not as an argument, so it never
 # shows in the process list. The flags are set inside the group, so a
-# .env that could not be opened (created stays 0) is told apart from one
-# that was opened but not fully written. Bash loses a failed redirect's
-# status under "if ! { ...; } 3>file", hence the flags.
-{ created=1; KEY="$key" awk '
+# .env that could not be opened is told apart from one that was opened
+# but not fully written. Bash loses a failed redirect's status under
+# "if ! { ...; } 3>file", hence the flags.
+{ opened=1; KEY="$key" awk '
 	/^FRONTEND_URL=/ { print "FRONTEND_URL=http://localhost:5173"; next }
 	/^FIELD_ENCRYPTION_KEYS=/ { print "FIELD_ENCRYPTION_KEYS=" ENVIRON["KEY"]; found = 1; next }
 	{ print }
 	END { if (!found) print "FIELD_ENCRYPTION_KEYS=" ENVIRON["KEY"] }
 ' "$example" >&3 && written=1; } 2>/dev/null 3>"$backend_dir/.env" || true
+regular_file() { [[ -f "$1" && ! -L "$1" ]]; }
+if [[ $opened -eq 1 ]] && ! regular_file "$backend_dir/.env"; then
+	fail "$env_file is not a regular file. It appeared while the key was generated and was left as it is."
+fi
 if [[ $written -ne 1 ]]; then
-	if [[ $created -eq 1 ]]; then
+	if [[ $opened -eq 1 ]]; then
 		rm -f "$backend_dir/.env"
 		fail "Could not write $env_file. Nothing was left behind."
 	fi
