@@ -1,5 +1,6 @@
 /**
- * Players: the signed-in player's own OPEN code, their profile and settings, and their ratings.
+ * Players: the signed-in player's own OPEN code, their profile and settings, their ratings, and
+ * other players' profiles.
  *
  * How to use it
  *
@@ -34,7 +35,19 @@
  *   reliability and a Demonstration label, each format in a tile of the same size. It computes
  *   nothing about a rating, and never calls a number an OPEN rating. Home shows it with a
  *   Details link to the Ratings page. `MyRatings` loads the ratings for one code at a time, and
- *   drops late answers for an earlier code.
+ *   drops late answers for an earlier code. `RatingsCard` takes an optional `name` (another
+ *   player's display name): its loading, failure and empty lines then speak about that player,
+ *   not "your" ratings. Without it, Home and the Ratings tab read as before.
+ * - Another player's profile at `ROUTES.player` (`/players/[code]`, guarded).
+ *   `fetchPlayerProfile(code)` reads `GET players/{code}` (`get_player`) with the code as typed,
+ *   and returns the name, code, city and region the backend sent, or `null` on its 404 (an
+ *   unknown or malformed code, or an inactive account). A null city or region means hidden or
+ *   empty, and the page shows nothing for it. `PlayerProfileView` loads the profile and the
+ *   ratings at once, drops late answers for an earlier code, and keeps the ratings' own state.
+ *   `PlayerProfile` is the page body: the initials in an `Avatar` until there is a picture
+ *   (#273), the name as the title, the code, "City, Region", then `RatingsCard` with `name`.
+ *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a
+ *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
  * - Rating history: `fetchRatingHistory(code, offset)` reads one page of 5 from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code, an inactive account, or history kept private by
@@ -72,8 +85,8 @@
  *   calls `downloadDataExport` (`POST me/export/download`) and saves the file as the backend
  *   sent it with `saveDataExport`. A 404 is a used, expired or unknown link.
  *
- * `services.ts` calls `me/player` (GET, POST and PATCH), the ratings and the rating history with
- * the generated types.
+ * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings and
+ * the rating history with the generated types.
  */
 export { myCode } from './my-code.svelte.js';
 export { MyRatings } from './my-ratings.svelte.js';

@@ -1,10 +1,11 @@
 # Plan: Add a page for viewing another player's profile (issue #346)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. A new page with stateful loading, error and not-found states (behavior a unit test cannot fully exercise), a change to the shared `RatingsCard`, and more than a few files. It adds behavior and calls only endpoints that exist (`get_player`, `get_player_ratings`), with no auth, permission or schema change.
 
 Domain skills:
+
 - superpowers:test-driven-development: invoke.
 - chrome-devtools-mcp:a11y-debugging: invoke for the live drive (keyboard and 320px checks).
 - frontend-design, impeccable: not applicable because the page reuses existing components and tokens, with no new visual direction.
@@ -50,15 +51,15 @@ A signed-in player can open `/players/{code}` and see another player's display n
 
 ## Order of work
 
-1. Service and type, with tests.
-2. `PlayerProfileView`, with tests.
-3. `NotFound` extracted from `+error.svelte` (existing error tests stay green).
-4. Avatar from the CLI, restyled.
-5. `RatingsCard` `name` prop, with tests.
-6. `PlayerProfile` component, with browser tests.
-7. Route, `ROUTES` entry, `routes.test.ts`.
-8. Mock fixture, e2e spec, a11y list.
-9. Docs header.
+1. [x] Service and type, with tests.
+2. [x] `PlayerProfileView`, with tests.
+3. [x] `NotFound` extracted from `+error.svelte` (existing error tests stay green).
+4. [x] Avatar from the CLI, restyled.
+5. [x] `RatingsCard` `name` prop, with tests.
+6. [x] `PlayerProfile` component, with browser tests.
+7. [x] Route, `ROUTES` entry, `routes.test.ts`.
+8. [x] Mock fixture, e2e spec, a11y list.
+9. [x] Docs header.
 
 ## Risks
 
@@ -76,3 +77,11 @@ A signed-in player can open `/players/{code}` and see another player's display n
 - Criteria 1, 12, 13: e2e spec on the mocks.
 - Live drive: `pnpm dev` with mocks, sign in as a made-up player, open another player, a hidden one, an inactive one and your own code; check 320px, keyboard, both themes.
 - "Phrase absent" (no "Hidden"): the page is new, so there is nothing to measure on `main`.
+
+## Decisions
+
+- Avatar: only `Avatar`, `AvatarImage` and `AvatarFallback` are kept from the CLI. The badge and group parts are unused. The CLI also added bits-ui's `@internationalized/date` peer to `package.json`, which the Avatar does not need, so that change was not kept.
+- The hidden fixture player is Idris (`city_region_visibility` and `rating_visibility` `private`). No test read his city or ratings, so no fixture count changed. He stays an adult, although the backend lets only a player who joined at 13 to 17 keep ratings private.
+- The code is labelled "OPEN code", as the code strip on Home and Profile labels it.
+- The not-found page keeps the title "We couldn't find this page | OPEN Pickleball" from `+error.svelte`, so both uses read the same.
+- The place line and RatingsCard's empty line with a name use `wrap-anywhere`, not `break-words`, because a long word inside a grid otherwise widens the column past 320px.
