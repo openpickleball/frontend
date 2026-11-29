@@ -10,8 +10,10 @@ import { parsePlayerCode } from '#lib/domain/index.js';
 import { HISTORY_PAGE_SIZE, toPlayerRatings, toRatingHistoryPage } from './ratings.js';
 import type {
 	MyPlayer,
+	MyProfile,
 	MySettings,
 	MySettingsChange,
+	PlaceChange,
 	PlayerRatings,
 	PrivacyKey,
 	RatingHistoryPage
@@ -177,6 +179,43 @@ export async function updateMySettings(
 ): Promise<MySettings> {
 	const dto = await unwrap(api.open.PATCH('/api/v1/me/player', { body: toUpdateIn(change) }));
 	return toMySettings(dto);
+}
+
+function toMyProfile(dto: MyPlayerOut): MyProfile {
+	return {
+		displayName: dto.display_name,
+		legalName: dto.legal_name,
+		birthMonth: dto.birth_month,
+		birthYear: dto.birth_year,
+		genderDivision: dto.gender_division,
+		city: dto.city,
+		region: dto.region
+	};
+}
+
+/**
+ * Every profile detail the backend holds about the signed-in player, or `null` when `me/player`
+ * answers a 404 or 405. Throws an `AppError` for anything else.
+ */
+export async function fetchMyProfile({ api = appApi }: ApiOption = {}): Promise<MyProfile | null> {
+	try {
+		return toMyProfile(await unwrap(api.open.GET('/api/v1/me/player')));
+	} catch (error) {
+		if (isMissing(error)) return null;
+		throw error;
+	}
+}
+
+/**
+ * Save where the player plays with `PATCH me/player`, sending only `city` and `region` (`null`
+ * clears one), and return the profile the backend now holds. Throws an `AppError` on failure.
+ */
+export async function updateMyPlace(
+	change: PlaceChange,
+	{ api = appApi }: ApiOption = {}
+): Promise<MyProfile> {
+	const body: PlayerUpdateIn = { city: change.city, region: change.region };
+	return toMyProfile(await unwrap(api.open.PATCH('/api/v1/me/player', { body })));
 }
 
 /**

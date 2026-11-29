@@ -9,9 +9,11 @@ import {
 	AGE_REFUSAL_MESSAGE,
 	createMyPlayer,
 	fetchMyPlayer,
+	fetchMyProfile,
 	fetchMySettings,
 	fetchRatingHistory,
 	fetchRatings,
+	updateMyPlace,
 	updateMySettings
 } from './services.js';
 
@@ -228,6 +230,82 @@ describe('updateMySettings', () => {
 			fields: { 'privacy.name_format': ['Your full last name can be shown only from age 18.'] }
 		});
 		expect(mockStore.playerByCode(tamsin.code)?.displayName).toBe('Tamsin V.');
+	});
+});
+
+describe('fetchMyProfile', () => {
+	beforeEach(() => signIn(VERIFIED_EMAIL));
+
+	it('maps me/player to the profile details', async () => {
+		expect(await fetchMyProfile({ api })).toEqual({
+			displayName: tamsin.displayName,
+			legalName: tamsin.legalName,
+			birthMonth: tamsin.birthMonth,
+			birthYear: tamsin.birthYear,
+			genderDivision: tamsin.genderDivision,
+			city: tamsin.city,
+			region: tamsin.region
+		});
+		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
+	});
+
+	it.each([404, 405])('is null when me/player answers %i', async (status) => {
+		server.use(
+			http.get('*/api/v1/me/player', () => new HttpResponse(null, { status }), { once: true })
+		);
+		expect(await fetchMyProfile({ api })).toBeNull();
+	});
+
+	it('throws other failures', async () => {
+		server.use(
+			http.get(
+				'*/api/v1/me/player',
+				() =>
+					HttpResponse.json(
+						{ code: 'server_error', message: 'Server error.', errors: [] },
+						{ status: 500 }
+					),
+				{ once: true }
+			)
+		);
+		await expect(fetchMyProfile({ api })).rejects.toBeInstanceOf(AppError);
+	});
+});
+
+describe('updateMyPlace', () => {
+	beforeEach(() => signIn(VERIFIED_EMAIL));
+
+	it('sends only the city and region, and returns the profile the backend holds', async () => {
+		const saved = await updateMyPlace({ city: 'Brindlewick', region: 'Ostmere' }, { api });
+		expect(calls).toEqual([
+			{ call: 'PATCH /api/v1/me/player', body: { city: 'Brindlewick', region: 'Ostmere' } }
+		]);
+		expect(saved).toMatchObject({
+			displayName: tamsin.displayName,
+			city: 'Brindlewick',
+			region: 'Ostmere'
+		});
+		expect(mockStore.playerByCode(tamsin.code)).toMatchObject({
+			city: 'Brindlewick',
+			region: 'Ostmere'
+		});
+	});
+
+	it('clears both with null', async () => {
+		const saved = await updateMyPlace({ city: null, region: null }, { api });
+		expect(calls[0]).toEqual({
+			call: 'PATCH /api/v1/me/player',
+			body: { city: null, region: null }
+		});
+		expect(saved).toMatchObject({ city: '', region: '' });
+	});
+
+	it("keeps the backend's refusal for the city", async () => {
+		const refused = updateMyPlace({ city: 'x'.repeat(500), region: null }, { api });
+		await expect(refused).rejects.toMatchObject({
+			status: 422,
+			fields: { city: [expect.stringMatching(/at most/)] }
+		});
 	});
 });
 
