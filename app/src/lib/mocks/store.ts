@@ -17,6 +17,7 @@
  *   create reads the hold when there is one, and its body otherwise.
  *
  * - `apps/events/api.py` and `apps/clubs/api.py` for the organizer's Events and club grants.
+ * - `report_organizer` (backend#271) for reports of an organizer to OPEN Moderators.
  *
  * State is plain data (no Maps, no classes), so `snapshot` and `restore` can keep it in
  * `sessionStorage` across a page reload in the browser.
@@ -162,6 +163,24 @@ export const DELETE_ACCOUNT_ATTEMPTS = 5;
 /** Data export requests an account may make before it is throttled (a 429), a few a day. */
 export const DATA_EXPORT_REQUESTS = 3;
 
+/** Organizer reports an account may send before it is throttled (a 429), a few a day. */
+export const ORGANIZER_REPORTS_A_DAY = 5;
+
+/**
+ * A report of an organizer: the organizer, the reason and when. `email` is the account key the
+ * store keys everything by. Nothing else about the reporter is kept.
+ */
+export type MockOrganizerReport = {
+	email: string;
+	organizer: string;
+	reason: Schemas['OrganizerReportReason'];
+	createdAt: string;
+};
+
+/** `report_organizer`: the report, or why there is none. */
+export type OrganizerReportResult =
+	{ ok: true; report: MockOrganizerReport } | { ok: false; kind: 'not_found' | 'conflict' };
+
 /** The authenticator types this backend supports (`MFA_SUPPORTED_TYPES`). */
 export const MFA_TYPES = ['totp', 'recovery_codes'] as const;
 
@@ -289,6 +308,10 @@ export type MockState = {
 	dataExportRequests?: Record<string, number>;
 	/** Each account's sessions on other devices. Older snapshots have none. */
 	otherSessions?: MockOtherSession[];
+	/** Reports of organizers to OPEN Moderators, all open. Older snapshots have none. */
+	organizerReports?: MockOrganizerReport[];
+	/** Organizer report requests each account made, by email. Older snapshots have none. */
+	organizerReportRequests?: Record<string, number>;
 	/**
 	 * Failed logins in the last hour, as epoch seconds, by lowercased address, as allauth's
 	 * `login_failed` limit counts them. Older snapshots have none.
@@ -1817,6 +1840,44 @@ export function createMockStore() {
 
 		/** Whether a code is a well-formed player code (a malformed one is a 404 in the API). */
 		parsePlayerCode,
+
+		// Organizer reports (`report_organizer`, backend#271)
+
+		/**
+		 * Count a report request of the account and say whether it is over the day's limit. Every
+		 * request counts, refused or not, as ninja's throttle counts them.
+		 */
+		organizerReportThrottled(email: string): boolean {
+			const counts = (state.organizerReportRequests ??= {});
+			counts[email] = (counts[email] ?? 0) + 1;
+			return counts[email] > ORGANIZER_REPORTS_A_DAY;
+		},
+
+		/**
+		 * A report of a verified organizer, by an account with a player. An unknown or unverified
+		 * organizer and an account with no player are the same 404. A second report while the
+		 * account's first on that organizer is open is a 409. Mock reports never close.
+		 */
+		reportOrganizer(
+			email: string,
+			code: string,
+			reason: Schemas['OrganizerReportReason']
+		): OrganizerReportResult {
+			const organizer = ORGANIZERS.find((o) => looseCode(o.code) === looseCode(code));
+			if (!organizer?.verified || !playerOfAccount(email)) return { ok: false, kind: 'not_found' };
+			const reports = (state.organizerReports ??= []);
+			if (reports.some((r) => r.email === email && r.organizer === organizer.code)) {
+				return { ok: false, kind: 'conflict' };
+			}
+			const report = {
+				email,
+				organizer: organizer.code,
+				reason,
+				createdAt: new Date().toISOString()
+			};
+			reports.push(report);
+			return { ok: true, report };
+		},
 
 		// Organizer Events (`apps/events/api.py`)
 

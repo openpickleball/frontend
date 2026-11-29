@@ -1079,6 +1079,66 @@ test.describe('match page status panel', () => {
 	});
 });
 
+test.describe('event organizer report', () => {
+	// Keyboard only, at 360px wide. The mock keeps the report across the reload, as the backend
+	// does, so the second report gets its 409.
+	test("reports an event's organizer with the keyboard, then gets the open-report answer after a reload", async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 360, height: 740 });
+		await page.goto(`/matches/${EVENT_DISPUTE}`);
+		const section = page.getByRole('region', { name: 'Event organizer' });
+		const open = section.getByRole('button', { name: 'Report this organizer' });
+		await expect(open).toBeVisible();
+		await open.focus();
+		await page.keyboard.press('Enter');
+		const dialog = page.getByRole('dialog', { name: "Report this event's organizer" });
+		await expect(dialog.getByText('Larkspur Winter League')).toBeVisible();
+		// The organizer is never named, and its code is never shown.
+		await expect(dialog.getByText('Larkspur Paddle League')).toHaveCount(0);
+		await expect(dialog.getByRole('radio', { name: 'It records wrong results' })).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Space');
+		await expect(dialog.getByRole('radio', { name: 'It ignores disputes' })).toBeChecked();
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Tab');
+		await expect(dialog.getByRole('button', { name: 'Send report' })).toBeFocused();
+		await page.keyboard.press('Enter');
+
+		await expect(dialog).toHaveCount(0);
+		const sent = section.getByText(
+			"You reported this event's organizer. OPEN Moderators will review it."
+		);
+		await expect(sent).toBeFocused();
+		await expect(open).toHaveCount(0);
+		await expect(page.getByText('Report sent to OPEN Moderators.')).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+			360
+		);
+
+		await page.reload();
+		await section.getByRole('button', { name: 'Report this organizer' }).click();
+		await dialog.getByRole('radio', { name: 'Something else' }).click();
+		await dialog.getByRole('button', { name: 'Send report' }).click();
+		await expect(dialog).toHaveCount(0);
+		await expect(
+			section.getByText(
+				'You already have an open report on this organizer. OPEN Moderators will review it.'
+			)
+		).toBeFocused();
+	});
+
+	test('offers no organizer report on a match without an Event', async ({ page }) => {
+		for (const code of [CLUB_DISPUTE, WAITING_ON_ME]) {
+			await page.goto(`/matches/${code}`);
+			await expect(page.getByRole('region', { name: 'Details' })).toBeVisible();
+			await expect(page.getByRole('region', { name: 'Event organizer' })).toHaveCount(0);
+			await expect(page.getByRole('button', { name: 'Report this organizer' })).toHaveCount(0);
+		}
+	});
+});
+
 test.describe('match page header', () => {
 	test('is the format and date with the tags, and names the tab the same way', async ({ page }) => {
 		await page.goto(`/matches/${WAITING_ON_ME}`);
