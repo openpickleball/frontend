@@ -26,8 +26,9 @@ export type MyMatchState = OpenComponents['schemas']['MyMatchState'];
 export const PAGE_SIZE = 20;
 
 /**
- * One page of the player's matches, newest first. The owner sees every status. Every match on
- * the page goes into the cache. `offset` is how many matches to skip.
+ * One page of the player's matches, newest first. The owner sees every status. Every match on the
+ * page goes into the cache, unless another account signed in while it was on its way. `offset` is
+ * how many matches to skip.
  */
 export async function listMatches(
 	player: PlayerCode,
@@ -38,13 +39,15 @@ export async function listMatches(
 		api = appApi
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<MatchPage> {
+	// A page that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
 	const dto = await unwrap(
 		api.open.GET('/api/v1/players/{code}/matches', {
 			params: { path: { code: player }, query: { limit, offset } }
 		})
 	);
 	const page = toMatchPage(dto);
-	cache.rememberAll(page.items);
+	if (session.email === sentBy) cache.rememberAll(page.items);
 	return page;
 }
 
@@ -90,9 +93,10 @@ export async function countMatches(
 }
 
 /**
- * One page of the matches that wait for the signed-in player: pending, they played in them, and
- * no one on their team has confirmed. Newest first, like the history. Every match on the page
- * goes into the cache. `offset` is how many matches to skip.
+ * One page of the matches that wait for the signed-in player: pending, they played in them, and no
+ * one on their team has confirmed. Newest first, like the history. Every match on the page goes
+ * into the cache, unless another account signed in while it was on its way. `offset` is how many
+ * matches to skip.
  */
 export async function listAwaitingConfirmation(
 	offset = 0,
@@ -102,21 +106,23 @@ export async function listAwaitingConfirmation(
 		api = appApi
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<MatchPage> {
+	// A page that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches/awaiting-confirmation', {
 			params: { query: { limit, offset } }
 		})
 	);
 	const page = toMatchPage(dto);
-	cache.rememberAll(page.items);
+	if (session.email === sentBy) cache.rememberAll(page.items);
 	return page;
 }
 
 /**
- * One page of the matches the signed-in player played in that are in any of `states`, newest
- * first (`GET me/matches`, backend#407). `show` is sent once per state, and the backend lists a
- * match in several of them once. Every match on the page goes into the cache. `offset` is how
- * many matches to skip. Throws an `AppError` when the list fails.
+ * One page of the matches the signed-in player played in that are in any of `states`, newest first
+ * (`GET me/matches`, backend#407). `show` is sent once per state, and the backend lists a match in
+ * several of them once. Every match on the page goes into the cache, unless another account signed
+ * in meanwhile. `offset` is how many matches to skip. Throws an `AppError` when the list fails.
  */
 export async function listMyMatches(
 	states: readonly MyMatchState[],
@@ -127,20 +133,23 @@ export async function listMyMatches(
 		api = appApi
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<MatchPage> {
+	// A page that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches', {
 			params: { query: { show: [...states], limit, offset } }
 		})
 	);
 	const page = toMatchPage(dto);
-	cache.rememberAll(page.items);
+	if (session.email === sentBy) cache.rememberAll(page.items);
 	return page;
 }
 
 /**
- * One page of the disputed matches the signed-in player played in, newest first, whoever
- * disputed them. A match leaves the list once its dispute is withdrawn, settled or ends. Every
- * match on the page goes into the cache. `offset` is how many matches to skip.
+ * One page of the disputed matches the signed-in player played in, newest first, whoever disputed
+ * them. A match leaves the list once its dispute is withdrawn, settled or ends. Every match on the
+ * page goes into the cache, unless another account signed in while it was on its way. `offset` is
+ * how many matches to skip.
  */
 export async function listMyDisputes(
 	offset = 0,
@@ -150,19 +159,22 @@ export async function listMyDisputes(
 		api = appApi
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<MatchPage> {
+	// A page that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches/disputes', { params: { query: { limit, offset } } })
 	);
 	const page = toMatchPage(dto);
-	cache.rememberAll(page.items);
+	if (session.email === sentBy) cache.rememberAll(page.items);
 	return page;
 }
 
 /**
- * One page of the held matches the signed-in account may vouch for, newest first: matches with
- * no event they played in, and matches of an event run by an organizer they are a member of. A
- * match leaves the list once its hold ends. Every match and hold on the page goes into the cache.
- * The first page, when it holds the whole list, also tells the cache which holds ended.
+ * One page of the held matches the signed-in account may vouch for, newest first: matches with no
+ * event they played in, and matches of an event run by an organizer they are a member of. A match
+ * leaves the list once its hold ends. Every match and hold on the page goes into the cache, unless
+ * another account signed in meanwhile. The first page, when it holds the whole list, also tells the
+ * cache which holds ended.
  */
 export async function listMyHolds(
 	offset = 0,
@@ -172,13 +184,17 @@ export async function listMyHolds(
 		api = appApi
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<HoldPage> {
+	// A page that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches/holds', { params: { query: { limit, offset } } })
 	);
 	const page = toHoldPage(dto);
-	cache.rememberHolds(page.items, {
-		complete: offset === 0 && page.items.length >= page.count
-	});
+	if (session.email === sentBy) {
+		cache.rememberHolds(page.items, {
+			complete: offset === 0 && page.items.length >= page.count
+		});
+	}
 	return page;
 }
 

@@ -34,7 +34,7 @@ Matches has a pill for every state the backend's `show` filter on `GET /api/v1/m
 
 ## Files that change
 
-- `app/src/lib/features/matches/services.ts`, `services.test.ts`: `listMyMatches`.
+- `app/src/lib/features/matches/services.ts`, `services.test.ts`: `listMyMatches`. Also fixed in this file: `listMatches`, `listMyMatches`, `listAwaitingConfirmation`, `listMyDisputes` and `listMyHolds` skip the cache when the account changed while the page was on its way, as `listOrganizerDisputes` does (`list-mine-account-changed.test.ts`).
 - `app/src/lib/features/matches/filter.ts`, `filter.test.ts`: the new filters, their fetchers, empty-state copy.
 - `app/src/lib/features/matches/components/history-view.svelte`, `history-view.svelte.test.ts`: the empty state per filter, the pills wrap.
 - `app/src/lib/mocks/store.ts`, `app/src/lib/mocks/handlers/open.ts`, a mock test (`integration.test.ts` or a new `my-matches.test.ts`), `schema-drift.test.ts` (pin `MyMatchState`).
@@ -69,6 +69,7 @@ Maintainer answers, 2026-11-29, approving this High-risk plan:
 2. Labels and order: All, Needs you, Waiting, Disputed, On hold, Confirmed, Voided. "Waiting" is the pill label.
 3. Old `?show=disputed` and `?show=on-hold` links land on their own pills.
 4. PR #377 merged (`226db39`), so `main` already has `list_my_matches` in the schema and this PR does not regenerate it. Step 1 of the order of work is skipped and the schema files do not change.
+5. Review finding, fixed here: a page of the player's own matches that lands after A signed out and B signed in was cached under B, and a match page shows the cached copy first. Every own-match list now compares `session.email` before and after the request, as `listOrganizerDisputes` already did.
 
 ## Proof
 
