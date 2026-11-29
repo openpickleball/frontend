@@ -365,6 +365,26 @@ describe('fixtures', () => {
 			}
 		}
 	});
+
+	it('names the match and its change on every live update, and on nothing else', () => {
+		const ownMatches = new Set(
+			MATCHES.filter((m) => m.teamA.includes('tamsin') || m.teamB.includes('tamsin')).map((m) =>
+				buildCode('match', m.random)
+			)
+		);
+		for (const [key, changes] of Object.entries(RATING_HISTORY)) {
+			for (const item of changes ?? []) {
+				if (item.kind === 'live_update') {
+					expect(item.match && parseMatchCode(item.match).ok, key).toBe(true);
+					expect(typeof item.delta, key).toBe('number');
+					if (key === 'tamsin') expect(ownMatches.has(item.match as string)).toBe(true);
+				} else {
+					expect(item.match, key).toBeNull();
+					expect(item.delta, key).toBeNull();
+				}
+			}
+		}
+	});
 });
 
 describe('the mock store snapshot', () => {

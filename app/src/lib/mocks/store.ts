@@ -1501,8 +1501,11 @@ export function createMockStore() {
 		/**
 		 * `list_player_rating_history`: one page of a player's rating history, newest first, or
 		 * undefined (a 404) for an unknown code, and for another viewer when the player's account
-		 * is inactive or `rating_history_visibility` is private. The player always sees their own.
-		 * The history is fixed fixture data: recording a match here adds no change.
+		 * is inactive or `rating_history_visibility` is private. The player always sees their own,
+		 * with every match. Anyone else sees the match of a singles change only. The backend also
+		 * asks that the match is confirmed now and that the opponent shows their ratings; the mock
+		 * keeps the format rule only. The history is fixed fixture data: recording a match here
+		 * adds no change.
 		 */
 		ratingHistoryFor(
 			code: string,
@@ -1521,7 +1524,12 @@ export function createMockStore() {
 			}
 			const key = PLAYERS.find((p) => p.code === code)?.key;
 			const all = (key && RATING_HISTORY[key]) || [];
-			return { items: structuredClone(all.slice(offset, offset + limit)), count: all.length };
+			// Anyone else sees the match only for a singles change: a doubles match's code is never
+			// shown to anyone but the player (backend#359).
+			const items = structuredClone(all.slice(offset, offset + limit)).map((item) =>
+				own || item.rating_format === 'singles' ? item : { ...item, match: null }
+			);
+			return { items, count: all.length };
 		},
 
 		// Matches

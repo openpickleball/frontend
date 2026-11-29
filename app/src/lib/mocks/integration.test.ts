@@ -1398,6 +1398,28 @@ describe('list_player_rating_history', () => {
 		}
 	});
 
+	it('names every match to the player, and only singles matches to anyone else', async () => {
+		const own = await unwrap(historyOf(await signedIn(), tamsin));
+		const live = own.items.filter((item) => item.kind === 'live_update');
+		expect(live.length).toBeGreaterThan(1);
+		for (const item of live) expect(item.match).not.toBeNull();
+		mockStore.logout();
+		const other = await unwrap(historyOf(await signedIn('oren@example.com'), tamsin));
+		const singles = other.items.filter(
+			(item) => item.kind === 'live_update' && item.rating_format === 'singles'
+		);
+		expect(singles.length).toBeGreaterThan(0);
+		for (const item of other.items) {
+			if (item.rating_format === 'singles') {
+				expect(item.match).toBe(own.items[other.items.indexOf(item)].match);
+			} else {
+				expect(item.match).toBeNull();
+			}
+			// The change is the same for everyone.
+			expect(item.delta).toBe(own.items[other.items.indexOf(item)].delta);
+		}
+	});
+
 	it('hides private rating history from everyone but the player', async () => {
 		const bea = mockStore.playerByCode(code('bea'));
 		if (bea) bea.privacy.rating_history_visibility = 'private';

@@ -64,7 +64,7 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 
 ## Order of work
 
-1. [ ] Regenerate the schema and types; fix what breaks; mocks send `match` and `delta`.
+1. [x] Regenerate the schema and types; fix what breaks; mocks send `match` and `delta`.
 2. [ ] `RatingChange` mapping, with tests.
 3. [ ] Helper module, with tests.
 4. [ ] `RatingHistorySeries`, with tests.
