@@ -141,6 +141,9 @@ export const LOCATION_HINT = 'A court or park. It applies to every match in the 
 export const AGE_CONFIRM_LABEL = 'Every player in this file is 13 or older.';
 
 export const CHOOSE_FILE = 'Choose a CSV file.';
+export const FILE_UNREADABLE = "We couldn't read this file. Choose it again.";
+export const UPLOAD_ACCEPTED_UNREADABLE =
+	"We received your file, but we couldn't open its report here. There's no need to send it again.";
 export const FILE_TOO_LARGE = 'This file is larger than 1 MiB. Split it into smaller files.';
 export const TOO_MANY_ROWS =
 	'This file has more than 1000 match rows. Split it into smaller files.';

@@ -167,6 +167,32 @@ export async function findOrganizerEvent(
 	});
 }
 
+/**
+ * The backend took the upload (202), but its answer could not be read. The file is being
+ * checked, so it must not be sent again. `code` is the file's code when the answer had one.
+ */
+export class UploadAccepted extends Error {
+	readonly code: string | null;
+	constructor(code: string | null) {
+		super('The upload was accepted, but its answer could not be read.');
+		this.name = 'UploadAccepted';
+		this.code = code;
+	}
+}
+
+/** The file from a 202, or `UploadAccepted` when the answer is not what the API promises. */
+function acceptedFile(dto: unknown): ResultsFile {
+	try {
+		return toResultsFile(dto as Parameters<typeof toResultsFile>[0]);
+	} catch {
+		const code =
+			typeof dto === 'object' && dto !== null && 'code' in dto && typeof dto.code === 'string'
+				? dto.code
+				: null;
+		throw new UploadAccepted(code);
+	}
+}
+
 /** What the upload form sends. `location` empty means none. */
 export type ResultsUpload = {
 	file: File;
@@ -220,7 +246,7 @@ export async function createResultsFile(
 	};
 	return forThisAccount(async (changed) => {
 		try {
-			return toResultsFile(await withReauth(send, { only }));
+			return acceptedFile(await withReauth(send, { only }));
 		} catch (error) {
 			// The memberships of an account that is gone are not worth reading.
 			if (changed()) throw error;

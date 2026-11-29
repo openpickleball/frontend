@@ -75,8 +75,14 @@
 	async function submit(submitEvent: SubmitEvent) {
 		submitEvent.preventDefault();
 		const outcome = await form.submit();
-		if (outcome.kind !== 'uploaded' || destroyed) return;
-		await goto(resolve('/organizer/results-files/[code]', { code: outcome.file.code }));
+		if (destroyed) return;
+		const code =
+			outcome.kind === 'uploaded'
+				? outcome.file.code
+				: outcome.kind === 'accepted'
+					? outcome.code
+					: null;
+		if (code) await goto(resolve('/organizer/results-files/[code]', { code }));
 	}
 </script>
 

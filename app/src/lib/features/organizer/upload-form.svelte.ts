@@ -18,19 +18,23 @@ import {
 	CHOOSE_FILE,
 	CONFIRM_AGE,
 	FILE_TOO_LARGE,
+	FILE_UNREADABLE,
 	NETWORK_PROBLEM,
 	TOO_MANY_ROWS,
+	UPLOAD_ACCEPTED_UNREADABLE,
 	UPLOAD_FIELDS,
 	UPLOAD_GONE,
 	UPLOAD_NEEDS_TWO_FACTOR,
 	type UploadField
 } from './copy.js';
-import { AccountChanged, createResultsFile } from './services.js';
+import { AccountChanged, UploadAccepted, createResultsFile } from './services.js';
 
 export type UploadFormError = { message: string; twoFactorLink: boolean };
 
 export type UploadOutcome =
 	| { kind: 'uploaded'; file: ResultsFile }
+	/** The backend took the file, but its answer could not be read: go to the report by code. */
+	| { kind: 'accepted'; code: string }
 	/** A client check failed: nothing was sent. */
 	| { kind: 'invalid' }
 	/** A send is already on its way: nothing more was sent. */
@@ -72,7 +76,12 @@ export class UploadForm {
 		const file = this.file;
 		if (!file) errors.file = CHOOSE_FILE;
 		else if (file.size > RESULTS_FILE_MAX_BYTES) errors.file = FILE_TOO_LARGE;
-		else if (countMatchRows(await file.text()) > RESULTS_FILE_MAX_ROWS) errors.file = TOO_MANY_ROWS;
+		else {
+			const rows = await file.text().then(countMatchRows, () => null);
+			// The browser can't read a file that changed or moved after it was chosen.
+			if (rows === null) errors.file = FILE_UNREADABLE;
+			else if (rows > RESULTS_FILE_MAX_ROWS) errors.file = TOO_MANY_ROWS;
+		}
 		if (!this.players13OrOlder) errors.players_13_or_older = CONFIRM_AGE;
 		return errors;
 	}
@@ -143,6 +152,13 @@ export class UploadForm {
 		} catch (error) {
 			if (error instanceof ReauthCancelled) return { kind: 'cancelled' };
 			if (error instanceof AccountChanged) return { kind: 'dropped' };
+			// Taken, so never an invitation to send it again.
+			if (error instanceof UploadAccepted) {
+				if (error.code) return { kind: 'accepted', code: error.code };
+				this.formError = { message: UPLOAD_ACCEPTED_UNREADABLE, twoFactorLink: false };
+				this.focusFirstError();
+				return { kind: 'failed' };
+			}
 			this.refused(error);
 			this.focusFirstError();
 			return { kind: 'failed' };
