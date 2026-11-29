@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). Made-up players:
 // Oren shows where he plays and his ratings, Idris keeps both to himself, and Saul's account is
@@ -16,9 +16,7 @@ const saul = byKey('saul');
 test('a signed-out visit goes to sign in, then back to the profile', async ({ page }) => {
 	await page.goto(`/players/${oren.code}`);
 	await expect(page).toHaveURL(/\/account\/login\?next=/);
-	await page.getByLabel('Email').fill(VERIFIED_EMAIL);
-	await page.getByLabel('Password', { exact: true }).fill(MOCK_PASSWORD);
-	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
 });
 
