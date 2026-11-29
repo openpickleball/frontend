@@ -34,7 +34,7 @@ Matches has a pill for every state the backend's `show` filter on `GET /api/v1/m
 
 ## Files that change
 
-- `app/src/lib/features/matches/services.ts`, `services.test.ts`: `listMyMatches`. Also fixed in this file: `listMatches`, `listMyMatches`, `listAwaitingConfirmation`, `listMyDisputes` and `listMyHolds` skip the cache when the account changed while the page was on its way, as `listOrganizerDisputes` does (`list-mine-account-changed.test.ts`).
+- `app/src/lib/features/matches/services.ts`, `services.test.ts`: `listMyMatches`. Also fixed in this file: `listMatches`, `listMyMatches`, `listAwaitingConfirmation`, `listMyDisputes` and `listMyHolds` skip the cache when the account changed while the page was on its way, as `listOrganizerDisputes` does (`list-mine-account-changed.test.ts`), and `findHold` ends a cached hold only for the same account (`find-hold-account-changed.test.ts`).
 - `app/src/lib/features/matches/filter.ts`, `filter.test.ts`: the new filters, their fetchers, empty-state copy.
 - `app/src/lib/features/matches/components/history-view.svelte`, `history-view.svelte.test.ts`: the empty state per filter, the pills wrap. The test file imports `routes/layout.css`, because the 320px wrap test needs the real styles.
 - `app/src/lib/features/matches/index.ts`: the feature notes name the seven filters and say why Needs you keeps its own list.
