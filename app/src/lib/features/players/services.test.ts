@@ -11,6 +11,7 @@ import {
 	fetchMyPlayer,
 	fetchMyProfile,
 	fetchMySettings,
+	fetchPlayerProfile,
 	fetchRatingHistory,
 	fetchRatings,
 	updateMyPlace,
@@ -575,6 +576,68 @@ describe('fetchRatings', () => {
 			)
 		);
 		await expect(fetchRatings(tamsin.code, { api })).rejects.toBeInstanceOf(AppError);
+	});
+});
+
+describe('fetchPlayerProfile', () => {
+	beforeEach(() => signIn(VERIFIED_EMAIL));
+
+	it("maps another player's profile, with the code the backend sent", async () => {
+		const oren = PLAYERS.find((p) => p.key === 'oren') as (typeof PLAYERS)[number];
+		const found = await fetchPlayerProfile(oren.code.toLowerCase(), { api });
+		// The code goes as typed: the backend decides what it accepts.
+		expect(calls.map((c) => c.call)).toEqual([`GET /api/v1/players/${oren.code.toLowerCase()}`]);
+		expect(found).toEqual({
+			code: oren.code,
+			displayName: 'Oren Quill',
+			city: 'Zorvale',
+			region: 'Quenmarch'
+		});
+	});
+
+	it('keeps a null city and region as null', async () => {
+		server.use(
+			http.get(
+				'*/api/v1/players/:code',
+				() =>
+					HttpResponse.json({
+						code: tamsin.code,
+						display_name: 'Tamsin V.',
+						city: null,
+						region: null
+					}),
+				{ once: true }
+			)
+		);
+		expect(await fetchPlayerProfile(tamsin.code, { api })).toEqual({
+			code: tamsin.code,
+			displayName: 'Tamsin V.',
+			city: null,
+			region: null
+		});
+	});
+
+	it.each([
+		['an inactive account', () => playerCode('saul')],
+		['an unknown code', () => 'P-AAAA-AAAA'],
+		['a malformed code', () => 'not-a-code']
+	])('is null for %s (404)', async (_, code) => {
+		expect(await fetchPlayerProfile(code(), { api })).toBeNull();
+	});
+
+	it('throws other failures', async () => {
+		server.use(
+			http.get(
+				'*/api/v1/players/:code',
+				() =>
+					HttpResponse.json(
+						{ code: 'server_error', message: 'Server error.', errors: [] },
+						{ status: 500 }
+					),
+				{ once: true }
+			)
+		);
+		await expect(fetchPlayerProfile(tamsin.code, { api })).rejects.toBeInstanceOf(AppError);
 	});
 });
 
