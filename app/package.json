@@ -52,6 +52,7 @@
 		"eslint-import-resolver-typescript": "^4.4.5",
 		"eslint-plugin-boundaries": "^7.4.4",
 		"eslint-plugin-svelte": "^3.24.1",
+		"fast-check": "4.11.0",
 		"globals": "^17.14.0",
 		"msw": "3.0.7",
 		"openapi-msw": "2.1.1",
