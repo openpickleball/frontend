@@ -179,13 +179,13 @@ describe('AppShell', () => {
 		}
 	});
 
-	it('keeps a space before "(opens in a new tab)" in the Terms and Privacy link names', () => {
+	it('keeps a space before "(opens in a new tab)" in every footer link name', () => {
 		for (const body of [
 			shell('/'),
 			render(AppShell, { props: { pathname: '/account/login', children, bare: true } }).body
 		]) {
 			const footer = body.match(/<footer[\s\S]*?<\/footer>/)![0];
-			for (const name of ['Terms', 'Privacy']) {
+			for (const name of ['View the source code', 'Terms', 'Privacy']) {
 				expect(footer).toMatch(
 					new RegExp(`>\\s*${name}<span class="sr-only"> \\(opens in a new tab\\)</span>`)
 				);
