@@ -42,7 +42,7 @@ The OpenSSF Scorecard Fuzzing check finds property-based tests in this repositor
 1. [x] `pnpm add -D --save-exact fast-check@4.11.0` in `app/`.
 2. [x] The report test (criterion 3).
 3. [x] CSV properties. They found a defect, fixed in `csv-rows.ts` (see Decisions).
-4. [ ] Results file properties.
+4. [x] Results file properties.
 5. [ ] Code properties.
 6. [ ] `CONTRIBUTING.md`.
 7. [ ] The gate: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build`, then `PUBLIC_API_MOCK=off pnpm build && pnpm check:build` in `app/`.
