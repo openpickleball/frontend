@@ -8,7 +8,7 @@ This page shows how to run the app on your machine, with or without the real bac
 
 For the app alone:
 
-- Node 26 (see [`.nvmrc`](../.nvmrc)).
+- Node 26 (see [`.nvmrc`](../.nvmrc)). `engines.node` in `package.json` asks for it too, and with `engineStrict` on, `pnpm install` stops on any other version.
 - [pnpm](https://pnpm.io/).
 
 To also run the backend, which lives in the [backend repository](https://github.com/openpickleball/backend):
@@ -269,7 +269,7 @@ CSRF needs no extra trusted origin. The app and Django share the origin, so the 
 
 These could not be checked here:
 
-- The Node and pnpm versions the buildpack picks. The app needs Node 26 and the pnpm in `packageManager`. The `.nvmrc` sits at the repository root, outside `source_dir`, and `package.json` has no `engines`, so the buildpack may not see the Node version.
+- The Node and pnpm versions the buildpack picks. The app needs Node 26 and the pnpm in `packageManager`. The `.nvmrc` sits at the repository root, outside `source_dir`, so the buildpack cannot see it. It reads `engines.node` in `package.json` instead, so check that the build log shows Node 26.
 - Cache headers on `service-worker.js`, `index.html` and `/theme.js`. All three keep the same name across builds, so they must be revalidated on every load, or players keep an old shell, an old policy or an old theme script until the cache expires. Files under `/_app/immutable/` can be cached for a long time.
 - `catchall_document` answers every missing path with `index.html` and status 200, including an old `/_app/immutable/` chunk that a new build removed. A page from the old build then gets HTML where it expected a script.
 - That `/api/`, `/_allauth/` and `/oauth/` reach Django with their prefix, and that the session cookie and CSRF work on `app.openpb.org`.
