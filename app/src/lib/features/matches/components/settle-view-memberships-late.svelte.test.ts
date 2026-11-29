@@ -13,9 +13,9 @@ import SettleView from './settle-view.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
-	listOrganizerDisputes: vi.fn()
+	findOrganizerDispute: vi.fn()
 }));
-const list = vi.mocked(services.listOrganizerDisputes);
+const list = vi.mocked(services.findOrganizerDispute);
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate: vi.fn() }));
 
@@ -31,7 +31,7 @@ beforeEach(() => {
 afterEach(() => session.reset());
 
 it('waits for the memberships, then reads the disputes list', async () => {
-	list.mockResolvedValue({ items: [MATCH], count: 1 });
+	list.mockImplementation(async () => (services.mayListOrganizerDisputes() ? MATCH : null));
 	await render(SettleView, { code: MATCH.code });
 	session.organizers = [
 		{

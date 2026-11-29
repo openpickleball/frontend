@@ -18,7 +18,7 @@ vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	findHold: vi.fn(),
 	getMatch: vi.fn(),
-	listOrganizerDisputes: vi.fn()
+	findOrganizerDispute: vi.fn()
 }));
 const mocked = vi.mocked(services);
 vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn(async () => {}) }));
@@ -41,7 +41,7 @@ beforeEach(() => {
 		new AppError({ kind: 'not_found', status: 404, code: 'not_found', message: 'x', fields: {} })
 	);
 	mocked.findHold.mockResolvedValue(null);
-	mocked.listOrganizerDisputes.mockResolvedValue({ items: [MATCH], count: 1 });
+	mocked.findOrganizerDispute.mockResolvedValue(MATCH);
 });
 afterEach(() => session.reset());
 
