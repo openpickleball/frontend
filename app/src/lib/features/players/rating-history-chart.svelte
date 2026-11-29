@@ -303,9 +303,7 @@
 												href={resolve('/matches/[code]', { code })}
 												class="text-secondary underline underline-offset-4"
 											>
-												Open<span class="sr-only">
-													the match of {formatRecordedAt(row.recordedAt)}
-												</span>
+												Open<span class="sr-only"> the match of {pointName(row)}</span>
 											</a>
 										{/if}
 									</TableCell>

@@ -479,7 +479,7 @@ test.describe('the Ratings tab', () => {
 		await expect(table.getByRole('row').nth(1)).toContainText('17 Nov 2026');
 		await expect(table.getByRole('row').nth(2)).toContainText('Recounted');
 		const match = buildCode('match', 'ZZZ0000000G');
-		await table.getByRole('link', { name: 'Open the match of 14 Nov 2026' }).click();
+		await table.getByRole('link', { name: 'Open the match of 14 Nov 2026: 3.40, +0.05' }).click();
 		await expect(page).toHaveURL(`/matches/${match}`);
 	});
 

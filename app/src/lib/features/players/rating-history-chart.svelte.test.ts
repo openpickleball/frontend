@@ -222,7 +222,7 @@ describe('RatingHistoryChart', () => {
 			`/matches/${MATCH_B}`
 		]);
 		await expect
-			.element(page.getByRole('link', { name: 'Open the match of 17 Nov 2026' }))
+			.element(page.getByRole('link', { name: 'Open the match of 17 Nov 2026: 3.42, +0.04' }))
 			.toBeVisible();
 	});
 
