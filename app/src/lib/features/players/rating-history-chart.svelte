@@ -177,21 +177,21 @@
 	const pointedMatch = $derived(pointed ? linkedMatch(pointed.row) : null);
 
 	// A pointer down on the plot sets its point, so a first tap lands on the pointer's link. A mouse
-	// press also blurs whatever had focus, as a mouse press on a plain area does natively: the
+	// or pen press also blurs whatever had focus, as such a press on a plain area does natively: the
 	// pointer link takes no focus on its mouse down, which would otherwise keep focus where it was.
 	// A touch moves no focus natively (it may be the start of a scroll), so it blurs nothing.
 	function press(event: PointerEvent) {
 		track(event);
-		if (event.pointerType !== 'mouse') return;
+		if (event.pointerType === 'touch') return;
 		const current = document.activeElement;
 		if (current instanceof HTMLElement || current instanceof SVGElement) current.blur();
 	}
 
-	// A mouse that leaves the plot clears its point. A finger lifts before the tap's click, which
+	// A mouse or pen that leaves the plot clears its point. A finger lifts before the tap's click, which
 	// also fires pointerleave, so a touch point stays until the next press outside the chart. A
 	// touch the browser takes for a scroll is cancelled, and that clears it too.
 	function leave(event: PointerEvent) {
-		if (event.pointerType === 'mouse') hovered = null;
+		if (event.pointerType !== 'touch') hovered = null;
 	}
 
 	let figure = $state<HTMLElement | null>(null);
