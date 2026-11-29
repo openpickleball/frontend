@@ -291,9 +291,10 @@ export type CityInput = { text: string; chosen: { city: string; region: string }
 
 /**
  * The optional city. A picked suggestion gives `city` and `region`. Empty text gives neither.
- * Text without a picked suggestion is an issue: only a place from the list is sent.
+ * Text without a picked suggestion is an issue: only a place from the list is sent. Sign-up and
+ * Profile details use it.
  */
-const citySchema = z
+export const citySchema = z
 	.object({
 		text: z.string().optional(),
 		chosen: z.object({ city: z.string(), region: z.string() }).nullable().optional()

@@ -41,6 +41,7 @@ A player can see every profile detail OPEN holds about them in one place (Profil
 - `app/src/lib/features/players/profile-copy.ts` (or inline constants in the store file): the plain lines and labels, and the gender division and birth month words (reuse `MONTHS` from `#lib/domain`).
 - `app/src/lib/features/players/index.ts`: export `ProfileDetails`, `ProfileStore`; doc comment entry.
 - `app/src/lib/features/auth/index.ts`: export `LocationField` so players can reuse it (doc comment line).
+- `app/src/lib/domain/schemas.ts`: export `citySchema`, so the details form refuses unpicked text with sign-up's own rule and message.
 - Tests:
   - `app/src/lib/features/players/services.test.ts`: `fetchMyProfile` mapping, 404 to null, `updateMyPlace` body.
   - `app/src/lib/features/players/profile-store.test.ts`: load, save success, null clears, 422 field and form errors, 429 text, generic failure, account guard for load and save (sign-out and another account), stale load dropped.
@@ -80,6 +81,10 @@ A player can see every profile detail OPEN holds about them in one place (Profil
 - Measured on `main` (2881349, 2026-11-28): `pnpm test` in `app/`: 292 files, 3033 tests passed.
 
 ## Decisions
+
+- **Reuse sign-up's city rule.** `citySchema` in `#lib/domain` is exported and the details form parses the field with it, so the "choose from the list" message and the empty region rule are the sign-up ones, not a copy.
+- **The busy Save button uses `aria-disabled`.** As the change password form does: it keeps focus while saving and a second press sends nothing. The spinner and "Saving…" show meanwhile.
+- **The 429 text uses `waitText`** from `#lib/features/record-match`, as Matches and organizer reports do, through that feature's index.
 
 - **Display name is text only.** The issue predates #337 and the scope change comment (2026-11-27): the name comes from sign-up and can't be edited (ADR 0062). There is no `DisplayNameForm` to move. The Profile page's Name row moves onto this page as text, with a pointer to the last initial switch in Profile visibility.
 - **Legal name and email stay read-only.** The legal name can't be sent any more: `PlayerUpdateIn` has no `legal_name` and the backend refuses it with `set_once` (ADR 0062), so no backend issue is needed for it. The email stays read-only as the settings draft asks. The backend still allows an email change through allauth (`ACCOUNT_CHANGE_EMAIL = True`), so the API does not match yet; that is reported, not changed here.
