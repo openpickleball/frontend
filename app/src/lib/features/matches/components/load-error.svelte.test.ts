@@ -1,0 +1,51 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page } from 'vitest/browser';
+import LoadError from './load-error.svelte';
+
+describe('LoadError', () => {
+	it('tells an offline player to check the connection, as a polite status', async () => {
+		await render(LoadError, { kind: 'network', onretry: vi.fn() });
+		const status = page.getByRole('status');
+		await expect.element(status.getByText("You're offline.")).toBeVisible();
+		await expect.element(status.getByText(/Check it, then try again/)).toBeVisible();
+		await expect.element(status.getByRole('button', { name: 'Try again' })).toBeVisible();
+		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('asks a throttled player to wait, as an alert', async () => {
+		await render(LoadError, { kind: 'throttled', onretry: vi.fn() });
+		const alert = page.getByRole('alert');
+		await expect.element(alert.getByText("Your matches didn't load.")).toBeVisible();
+		await expect.element(alert.getByText(/Too many requests/)).toBeVisible();
+		await expect.element(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
+	});
+
+	it('links a signed-out player to sign in, with no "Try again"', async () => {
+		await render(LoadError, { kind: 'unauthenticated', onretry: vi.fn() });
+		const alert = page.getByRole('alert');
+		await expect.element(alert.getByText("You're not signed in.")).toBeVisible();
+		await expect
+			.element(alert.getByRole('link', { name: 'Sign in' }))
+			.toHaveAttribute('href', '/account/login');
+		await expect.element(page.getByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+	});
+
+	it.each(['server', null] as const)(
+		'says something went wrong on our side for kind %s, as an alert',
+		async (kind) => {
+			await render(LoadError, { kind, onretry: vi.fn() });
+			const alert = page.getByRole('alert');
+			await expect.element(alert.getByText("Your matches didn't load.")).toBeVisible();
+			await expect.element(alert.getByText(/Something went wrong on our side/)).toBeVisible();
+			await expect.element(alert.getByRole('button', { name: 'Try again' })).toBeVisible();
+		}
+	);
+
+	it('"Try again" retries once', async () => {
+		const onretry = vi.fn();
+		await render(LoadError, { kind: 'network', onretry });
+		await page.getByRole('button', { name: 'Try again' }).click();
+		expect(onretry).toHaveBeenCalledOnce();
+	});
+});
