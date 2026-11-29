@@ -81,11 +81,12 @@
  *   `resolveDispute` skip it when another account signed in while their answer was on its way.
  *   `matchCache.get(code)` is reactive. It empties by itself when the signed-in player changes.
  * - `listMatches(player, offset)`, `countMatches(player)`, `listAwaitingConfirmation(offset)`,
- *   `listMyMatches(states, offset)`, `listMyDisputes(offset)`, `listMyHolds(offset)`, `findHold(code)`, `getMatch(code)`,
- *   `confirmMatch(code)`, `disputeMatch(code)`, `withdrawDispute(code)`, `vouchForMatch(code)`,
- *   `listOrganizerDisputes(offset)`, `findOrganizerDispute(code)` and
- *   `resolveDispute(code, outcome, reason)` are the services, with `mayListOrganizerDisputes()`
- *   to say whether to ask for the disputes list at all. They throw an `AppError` when a call fails.
+ *   `listMyMatches(states, offset)`, `listMyDisputes(offset)`, `listMyHolds(offset)`,
+ *   `findHold(code)`, `getMatch(code)`, `confirmMatch(code)`, `disputeMatch(code)`,
+ *   `withdrawDispute(code)`, `vouchForMatch(code)`, `listOrganizerDisputes(offset)`,
+ *   `findOrganizerDispute(code)` and `resolveDispute(code, outcome, reason)` are the services, with
+ *   `mayListOrganizerDisputes()` to say whether to ask for the disputes list at all. They throw an
+ *   `AppError` when a call fails.
  * - `needsYou`: the matches that need the player (to confirm, or held and not vouched for by
  *   their side), oldest first. Home, the nav badge (`needsYou.count`) and the Needs you filter
  *   read it. The backend's `show=needs-you` exists, but the app keeps its own merged list so the
