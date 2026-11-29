@@ -187,7 +187,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 
 		const name = page.getByTestId('profile-name');
 		await expect(name).toContainText(tamsin.displayName);
-		await expect(name).toContainText('To show your last name as an initial');
+		await expect(name).toContainText('You choose how your last name shows in Profile visibility.');
 		const main = page.getByRole('main');
 		await expect(main.getByText(VERIFIED_EMAIL)).toBeVisible();
 		await expect(main.getByText("Women's")).toBeVisible();
@@ -520,12 +520,11 @@ test.describe('an account with no player and no signup details held', () => {
 		await page.getByRole('link', { name: /^Profile details/ }).click();
 		const nameRow = page.getByTestId('profile-name');
 		await expect(nameRow).toContainText('Wren M.');
-		// The initial is locked, so the line says so and points to no switch.
-		await expect(nameRow).toContainText('Your last name shows as an initial until you turn 18.');
-		await expect(nameRow.getByRole('link')).toHaveCount(0);
-
-		await page.getByRole('main').getByRole('link', { name: 'Profile' }).click();
-		await page.getByRole('link', { name: /^Profile visibility/ }).click();
+		// The initial is locked until 18, so the line says so, and when it can change.
+		await expect(nameRow).toContainText(
+			'Your last name stays as an initial until you turn 18. Then you can change it in Profile visibility.'
+		);
+		await nameRow.getByRole('link', { name: 'Profile visibility' }).click();
 		const name = page.getByRole('switch', { name: 'Show my last name as an initial' });
 		await expect(name).toBeChecked();
 		await expect(name).toBeDisabled();

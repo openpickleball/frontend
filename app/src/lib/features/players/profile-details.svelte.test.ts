@@ -95,7 +95,7 @@ describe('ProfileDetails: your details', () => {
 		await expect
 			.element(row('Name'))
 			.toHaveTextContent(
-				'Name Fern Mock From your sign-up. To show your last name as an initial, go to Profile visibility.'
+				'Name Fern Mock From your sign-up. You choose how your last name shows in Profile visibility.'
 			);
 		await expect
 			.element(row('Legal name'))
