@@ -1,6 +1,6 @@
 # Plan: Describe the remaining personal data in the Privacy Policy (issue #314)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Static HTML only, no code, but the page makes legal promises to players, changes live text, and merging deploys to openpb.org. The owner reviews the wording before merging.
 
@@ -8,7 +8,7 @@ Domain skills: humanizer: invoke, for every new or rewritten sentence. chrome-de
 
 ## Goal
 
-The Privacy Policy describes the items #266 left out, checked against the backend's `docs/privacy/personal-data-inventory.md` and ADRs 0009, 0026, 0034, 0036, 0037, 0041, 0047, 0049, 0051, 0054, 0055, 0057, 0059 and 0062 at backend origin/main `f8669b7`, and the app as built (frontend #344 data export, #351 organizer reports).
+The Privacy Policy describes the items #266 left out, checked against the backend's `docs/privacy/personal-data-inventory.md` and ADRs 0009, 0026, 0034, 0036, 0037, 0041, 0047, 0049, 0051, 0052, 0054, 0055, 0057, 0059, 0062 and 0064 at backend origin/main `f8669b7`, and the app as built (frontend #344 data export, #351 organizer reports).
 
 ## Decisions
 
@@ -20,6 +20,7 @@ The Privacy Policy describes the items #266 left out, checked against the backen
 - Possible duplicate holds: who vouches depends on the match and on an organizer's trial (ADR 0034, ADR 0064), so the policy says "the people who can vouch for each match", not a list.
 - Version: "Version 4 · Effective November 28, 2026". If the PR merges later, the reviewer updates the date. Backend `PRIVACY_POLICY_VERSION` is 3 (`config/settings.py:1358`); a comment on backend#237 says it must move to 4 when this merges.
 - Humanizer pass on every new sentence: no change kept. It found no AI patterns beyond a few passives ("is deleted", "are blanked"). Making them active would name who does the deleting, which the sources don't always say, so the text is as written above.
+- Review round 1, 2026-11-28: fixed export reauth (password or code only in the app), the seven privacy settings (name format), the agreement re-acceptance sentence (#237 not built), the email list (all admin notices, the policy-change email), report audit record, invite deletion wording, engine copy contents, flags wording, invite address at Resend, and two now-false lines on the same page (home club, 'the copy of your data we send you').
 - Also fixed (same page, now false since ADR 0062): "You can change your display name later." The player can't type a display name. From 18 they can switch between "First Last" and "First L.".
 
 ## Acceptance criteria
@@ -39,7 +40,7 @@ The Privacy Policy describes the items #266 left out, checked against the backen
 
 ## Files that change
 
-- `site/public/privacy/index.html`: version line; "What you give us" (your name); "What OPEN records" (two new items); "If you run events or act for a club" (three new items); new h3 "Reporting an organizer" and "Emails OPEN sends" under "Player accounts"; "Who can see what" (two new items); "Ages" (one new item); "How long we keep it" (one new item, two deletion items changed); "Getting a copy of your data" (rewritten).
+- `site/public/privacy/index.html`: version line; "What you give us" (your name, new home club item); "What OPEN records" (privacy settings item, agreements item, two new items); "If you run events or act for a club" (three new items); new h3 "Reporting an organizer" and "Emails OPEN sends" under "Player accounts"; "Who can see what" (two new items, audit record item); "Ages" (one new item); "How long we keep it" (one new item, two deletion items changed); "Getting a copy of your data" (rewritten); "Your choices" (privacy settings item, new name format item, stats item).
 - `plans/privacy-policy-v4/plan.md`: this plan.
 
 ## Order of work
