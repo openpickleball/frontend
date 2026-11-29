@@ -176,15 +176,27 @@
 	const pointed = $derived(hovered === null ? null : (points[hovered] ?? null));
 	const pointedMatch = $derived(pointed ? linkedMatch(pointed.row) : null);
 
-	// A pointer down on the plot sets its point, so a first tap lands on the pointer's link, and
-	// takes focus off a point the keyboard left there, as a click elsewhere would. The tooltip and
-	// the link then both follow the pointer.
+	// A pointer down on the plot sets its point, so a first tap lands on the pointer's link. It also
+	// blurs whatever had focus, as a press on a plain area does natively: the pointer link's mouse
+	// down takes no focus, which would otherwise keep focus where it was. The tooltip and the link
+	// then both follow the pointer.
 	function press(event: PointerEvent) {
 		track(event);
-		const svg = event.currentTarget as SVGSVGElement;
 		const current = document.activeElement;
-		if (current instanceof HTMLElement || current instanceof SVGElement) {
-			if (svg.contains(current)) current.blur();
+		if (current instanceof HTMLElement || current instanceof SVGElement) current.blur();
+	}
+
+	// A mouse that leaves the plot clears its point. A finger lifts before the tap's click, which
+	// also fires pointerleave, so a touch point stays until the next press outside the chart.
+	function leave(event: PointerEvent) {
+		if (event.pointerType === 'mouse') hovered = null;
+	}
+
+	let figure = $state<HTMLElement | null>(null);
+
+	function pressOutside(event: PointerEvent) {
+		if (hovered !== null && !(event.target instanceof Node && figure?.contains(event.target))) {
+			hovered = null;
 		}
 	}
 
@@ -202,6 +214,8 @@
 	const own = $derived(variant === 'tab');
 	const subject = $derived(own ? 'The chart' : 'This rating history');
 </script>
+
+<svelte:document onpointerdown={pressOutside} />
 
 <div bind:this={root} class="contents">
 	{#if series.status === 'error'}
@@ -309,6 +323,7 @@
 				</Table>
 			{:else}
 				<figure
+					bind:this={figure}
 					class="relative"
 					bind:clientWidth={width}
 					data-testid="rating-chart"
@@ -327,7 +342,7 @@
 							role={linked.length > 0 ? 'group' : undefined}
 							aria-label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
 							onpointermove={track}
-							onpointerleave={() => (hovered = null)}
+							onpointerleave={leave}
 							onpointerdown={press}
 						>
 							<g aria-hidden="true">
