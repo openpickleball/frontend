@@ -91,7 +91,15 @@ export class UploadForm {
 		const field = UPLOAD_FIELDS.find((name) => this.errors[name]);
 		if (typeof document === 'undefined') return;
 		const target = field ? UploadForm.fieldId(field) : this.formError ? 'upload-problem' : null;
-		if (target) queueMicrotask(() => document.getElementById(target)?.focus());
+		if (!target) return;
+		queueMicrotask(() => {
+			const element = document.getElementById(target);
+			// A radio group takes focus on its chosen radio, as the arrow keys expect.
+			const radio =
+				element?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]') ??
+				element?.querySelector<HTMLElement>('[role="radio"]');
+			(radio ?? element)?.focus();
+		});
 	}
 
 	/** The copy for a refusal: field messages, and a form message. */

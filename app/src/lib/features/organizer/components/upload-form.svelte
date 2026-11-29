@@ -55,6 +55,9 @@
 	const fileA11y = $derived(
 		fieldA11y({ id: id('file'), error: form.errors.file, hint: FILE_HINT })
 	);
+	const targetA11y = $derived(
+		fieldA11y({ id: id('game_target'), error: form.errors.game_target, hint: GAME_TARGET_HINT })
+	);
 	const ageA11y = $derived(
 		fieldA11y({ id: id('players_13_or_older'), error: form.errors.players_13_or_older })
 	);
@@ -150,15 +153,17 @@
 
 		<div class="grid gap-2">
 			<Segmented
+				id={id('game_target')}
 				name="game_target"
 				label={GAME_TARGET_LABEL}
 				options={targets}
 				bind:value={target}
+				{...targetA11y.attrs}
 			/>
 			{#if form.errors.game_target}
-				<FieldError id="{id('game_target')}-error">{form.errors.game_target}</FieldError>
+				<FieldError id={targetA11y.errorId}>{form.errors.game_target}</FieldError>
 			{:else}
-				<FieldDescription>{GAME_TARGET_HINT}</FieldDescription>
+				<FieldDescription id={targetA11y.hintId}>{GAME_TARGET_HINT}</FieldDescription>
 			{/if}
 		</div>
 
