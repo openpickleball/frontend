@@ -104,14 +104,15 @@
 		});
 	});
 
+	// Who sent the last correction, so `corrected` can tell the answer is still this account's.
+	let correctionBy: string | null = null;
+
 	/**
 	 * Send the correction, and keep what its answer says even when it lands after the member left
 	 * the page: the disputed match is voided (or, on a 409, no longer disputed), so its cached copy
-	 * goes, and the correction is kept and announced.
+	 * goes, and the correction is kept and announced. Not when another account is signed in by
+	 * then: the answer is not that account's to cache or announce, so it is only returned.
 	 */
-	// Who sent the correction. An answer for an account that has since signed out is not the
-	// current account's to cache or announce.
-	let correctionBy: string | null = null;
 	const sendCorrection: typeof correctDisputedMatch = async (target, input, reason, options) => {
 		const sentBy = session.email;
 		correctionBy = sentBy;

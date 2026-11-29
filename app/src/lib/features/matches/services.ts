@@ -183,13 +183,15 @@ export async function listOrganizerDisputes(
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<MatchPage> {
 	if (!mayListOrganizerDisputes()) return { items: [], count: 0 };
+	// A page that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches/organizer-disputes', {
 			params: { query: { limit, offset } }
 		})
 	);
 	const page = toMatchPage(dto);
-	cache.rememberAll(page.items);
+	if (session.email === sentBy) cache.rememberAll(page.items);
 	return page;
 }
 
