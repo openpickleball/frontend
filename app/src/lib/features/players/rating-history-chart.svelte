@@ -242,7 +242,7 @@
 						bind:value={() => format ?? '', choose}
 					/>
 				{:else}
-					<p class="grid gap-1">
+					<p class="grid max-w-md gap-1">
 						<span class="label">Format</span>
 						<span class="font-medium text-secondary" data-testid="chart-format">
 							{FORMAT_LABELS[format]}
@@ -461,7 +461,7 @@
 			{/if}
 
 			{#if series.truncated}
-				<p class="text-sm text-muted">Showing the latest 500 changes.</p>
+				<p class="max-w-md text-sm text-muted">Showing the latest 500 changes.</p>
 			{/if}
 
 			<div>
