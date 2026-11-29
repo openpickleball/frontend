@@ -45,7 +45,7 @@ The OpenSSF Scorecard Fuzzing check finds property-based tests in this repositor
 4. [x] Results file properties.
 5. [x] Code properties.
 6. [x] `CONTRIBUTING.md`.
-7. [ ] The gate: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build`, then `PUBLIC_API_MOCK=off pnpm build && pnpm check:build` in `app/`.
+7. [x] The gate: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build`, then `PUBLIC_API_MOCK=off pnpm build && pnpm check:build` in `app/`.
 
 ## Risks
 
