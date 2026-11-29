@@ -4,7 +4,8 @@
  *
  * How to use it
  *
- * - `myCode` is the app-wide store. Call `myCode.load()` when a signed-in screen opens. It asks
+ * - `myCode` is the app-wide store. Call `myCode.load()` when a signed-in screen opens, except a
+ *   player's profile, which only reads (`viewerCode`) so viewing one never creates a player. It asks
  *   `GET me/player`, and when the account has no player yet it creates one with
  *   `POST me/player` from the details the backend holds from sign-up (backend#124). Read
  *   `myCode.status` and `myCode.code`. `status === 'ready'` means `code` is set.

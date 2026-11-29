@@ -15,8 +15,9 @@ export const SERIES_PAGE_SIZE = 100;
 export const SERIES_MAX_PAGES = 5;
 
 /**
- * `loading` until every page is in. `hidden` is a 404 on the first page: an unknown code, an
- * inactive account or history the player keeps private, which the backend answers alike.
+ * `loading` until every page is in. `hidden` is a 404 on any page: an unknown code, an inactive
+ * account or history the player keeps private, which the backend answers alike. A 404 on a later
+ * page (the history was hidden while it was read) hides it too, and nothing read is kept.
  * `error` is any other failure, on any page.
  */
 export type SeriesStatus = 'idle' | 'loading' | 'ready' | 'hidden' | 'error';
