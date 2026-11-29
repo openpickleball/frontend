@@ -83,11 +83,19 @@ export class ResultsPoller {
 		this.start();
 	}
 
-	/** Stop following: no timer, and any read on its way is dropped. */
+	/**
+	 * Stop following: no timer, and any read on its way is dropped. The report stays, and so does
+	 * the watch for the account leaving, which still clears it. `destroy()` ends that too.
+	 */
 	stop(): void {
 		this.#run += 1;
 		this.#inFlight = false;
 		this.#clearTimer();
+	}
+
+	/** For the page going away: stop, and stop watching the account. */
+	destroy(): void {
+		this.stop();
 		this.#unsubscribe?.();
 		this.#unsubscribe = null;
 	}

@@ -42,7 +42,7 @@
 			poller = current;
 			current.start();
 		});
-		return () => current.stop();
+		return () => current.destroy();
 	});
 
 	const status = $derived(poller?.status ?? 'loading');
