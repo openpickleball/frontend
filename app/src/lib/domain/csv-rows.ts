@@ -49,8 +49,9 @@ export function csvRecords(text: string): string[][] {
 			atCellStart = false;
 		}
 	}
-	// A file without a trailing newline still ends its last record.
-	if (cell !== '' || record.length > 0 || quoted) endRecord();
+	// A file without a trailing newline still ends its last record, even one quoted empty cell
+	// (`""`), which the backend's `csv.reader` reads as a record.
+	if (!atCellStart || record.length > 0) endRecord();
 	return records;
 }
 

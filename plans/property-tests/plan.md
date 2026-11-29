@@ -35,13 +35,13 @@ The OpenSSF Scorecard Fuzzing check finds property-based tests in this repositor
 - `app/src/lib/domain/codes.property.test.ts`: new.
 - `app/src/lib/domain/property-report.property.test.ts`: new.
 - `CONTRIBUTING.md`: a paragraph in Tests.
-- Production code in `src/lib/domain/` only if a property finds a defect, with the property frozen red first.
+- `app/src/lib/domain/csv-rows.ts`: a property found a defect (see Decisions), fixed after the property was frozen red.
 
 ## Order of work
 
 1. [x] `pnpm add -D --save-exact fast-check@4.11.0` in `app/`.
 2. [x] The report test (criterion 3).
-3. [ ] CSV properties.
+3. [x] CSV properties. They found a defect, fixed in `csv-rows.ts` (see Decisions).
 4. [ ] Results file properties.
 5. [ ] Code properties.
 6. [ ] `CONTRIBUTING.md`.
@@ -59,6 +59,8 @@ The OpenSSF Scorecard Fuzzing check finds property-based tests in this repositor
 - Separate `*.property.test.ts` files, next to the module's existing tests, so the property tests are easy to find and the existing files (none in PR #377) stay as they are.
 - A logged seed, not a fixed one: each run explores new inputs, and a failure prints the seed and path to replay it. Pinning a seed would make the same 100 inputs run forever.
 - No global setup file: fast-check's defaults already bound the runs and print the seed.
+- `countMatchRows` counts the records that are not blank after the first one that is not blank (the header), as the backend's `parse_results_csv` skips blank records before the header too.
+- Defect found by the CSV round-trip property: `csvRecords('""')` returned no records, while `csvRecords('""\n')` returned one record with one empty cell. The backend (`apps/matches/csv_format.py`, `_records`) reads both with `csv.reader(..., strict=True)` as `[['']]`, so the frontend was wrong. `csvRecords` now ends a last record that holds only a quoted empty cell. The counterexample stays in the property as an `examples` entry so every run checks it. The row count did not change, because that record is blank.
 
 ## Proof
 
