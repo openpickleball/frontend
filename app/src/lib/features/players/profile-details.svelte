@@ -89,8 +89,8 @@
 </script>
 
 <!-- A fixed detail: its title, its value, and why it can't be changed here. -->
-{#snippet detail(title: string, value: string, line: Snippet)}
-	<li>
+{#snippet detail(title: string, value: string, line: Snippet, testid?: string)}
+	<li data-testid={testid}>
 		<Item>
 			<ItemContent>
 				<ItemTitle>{title}</ItemTitle>
@@ -135,7 +135,7 @@
 			{@const profile = store.profile}
 			<Section title="Your details">
 				<ItemGroup>
-					{@render detail('Name', profile.displayName, nameLine)}
+					{@render detail('Name', profile.displayName, nameLine, 'profile-name')}
 					{@render detail('Legal name', profile.legalName || NOT_SET, legalLine)}
 					{@render detail('Email', session.email ?? '', emailLine)}
 					{@render detail(

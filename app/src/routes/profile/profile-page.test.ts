@@ -8,6 +8,7 @@ import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
 import { PRIVACY_URL, TERMS_URL } from '#lib/ui/legal.js';
 import ProfilePage from './+page.svelte';
 import DataPage from './data/+page.svelte';
+import DetailsPage from './details/+page.svelte';
 import PrivacyPage from './privacy/+page.svelte';
 import SecurityPage from './security/+page.svelte';
 
@@ -47,6 +48,7 @@ describe('the profile page', () => {
 	it('links each settings row to its page', () => {
 		const body = renderSignedIn();
 		for (const [href, title] of [
+			['/profile/details', 'Profile details'],
 			['/profile/security', 'Password and security'],
 			['/profile/privacy', 'Profile visibility'],
 			['/profile/data', 'Copy of your data']
@@ -58,21 +60,18 @@ describe('the profile page', () => {
 		}
 	});
 
-	it('shows the name other players see as text, with no link or field, first in Account', () => {
+	it('starts Account with Profile details, then Password and security, and no Name row', () => {
 		readyCode('Tamsin V.');
 		const body = renderSignedIn();
-		const row = body.match(/<li[^>]*data-testid="profile-name"[^>]*>(.*?)<\/li>/s);
-		expect(row).not.toBeNull();
-		expect(textOf(row![1])).toBe("Name Tamsin V. From your sign-up. It can't be changed.");
-		expect(row![1]).not.toMatch(/<a\b|<input\b|<button\b/);
-		expect(body.indexOf('data-testid="profile-name"')).toBeLessThan(
-			body.indexOf('href="/profile/security"')
-		);
-		expect(textOf(body)).not.toContain('Display name');
-	});
-
-	it('shows no Name row while the name is not known', () => {
-		expect(renderSignedIn()).not.toContain('data-testid="profile-name"');
+		const section = body.match(/<section[^>]*>(?:(?!<\/section>).)*Account.*?<\/section>/s);
+		expect(section).not.toBeNull();
+		const rows = [...section![0].matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map((m) => textOf(m[1]));
+		expect(rows).toEqual([
+			'Profile details Name, email, city and region',
+			'Password and security Password, two-factor and signed-in devices'
+		]);
+		expect(body).not.toContain('data-testid="profile-name"');
+		expect(textOf(body)).not.toContain('Tamsin V.');
 	});
 
 	it('opens the terms and the privacy policy in a new tab, as the footer does', () => {
@@ -137,6 +136,7 @@ describe('the profile page', () => {
 
 describe('the settings pages under Profile', () => {
 	it.each<[string, Component]>([
+		['Profile details', DetailsPage],
 		['Profile visibility', PrivacyPage],
 		['Copy of your data', DataPage],
 		['Password and security', SecurityPage]

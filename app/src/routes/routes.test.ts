@@ -25,6 +25,7 @@ const expected: Record<string, string> = {
 	'./matches/[code]/settle/+page.svelte': 'Correct the score',
 	'./profile/+page.svelte': 'Profile',
 	'./profile/two-factor/+page.svelte': 'Two-factor authentication',
+	'./profile/details/+page.svelte': 'Profile details',
 	'./profile/privacy/+page.svelte': 'Profile visibility',
 	'./profile/security/+page.svelte': 'Password and security',
 	'./profile/data/+page.svelte': 'Copy of your data',
@@ -104,6 +105,11 @@ describe('route pages', () => {
 		// The match isn't loaded yet. Once it is, the title is its format and date.
 		expect(detail.head).toContain('<title>Match · OPEN Pickleball</title>');
 		expect(detail.head).not.toContain(MATCH_CODE);
+	});
+
+	it('titles the Profile details page', () => {
+		const details = render(pages['./profile/details/+page.svelte'].default);
+		expect(details.head).toContain('<title>Profile details · OPEN Pickleball</title>');
 	});
 
 	it('titles the organizer upload pages before their Event or file is read', () => {

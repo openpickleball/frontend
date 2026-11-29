@@ -52,8 +52,8 @@
  *   The name comes from sign-up and can't be changed (backend#354). The first switch shows the
  *   last name as an initial (`name_format`), with the name the backend built. It is on and
  *   locked while `name_format_locked` (13 to 17), and the backend refuses the full name then.
- *   A saved change shows the returned name through `myCode.showName`, so Home and the Profile
- *   Name row follow it.
+ *   A saved change shows the returned name through `myCode.showName`, so Home follows it.
+ *   Profile details reads the name again each time it opens.
  *   Current ratings (`rating_visibility`) are shown as fixed when they are shown to signed-in
  *   players, which can't be undone. When they are private (a player who joined at 13 to 17),
  *   a switch offers to show them, and the backend's refusal before 18 is shown.

@@ -69,6 +69,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		]);
 		const main = page.getByRole('main');
 		for (const [name, href] of [
+			['Profile details', '/profile/details'],
 			['Password and security', '/profile/security'],
 			['Profile visibility', '/profile/privacy'],
 			['Copy of your data', '/profile/data']
@@ -90,12 +91,8 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(main.getByTestId('app-version')).toHaveText(/^\d+\.\d+\.\d+( \([0-9a-f]{7}\))?$/);
 		await expect(main.getByRole('button', { name: 'Sign out' })).toBeVisible();
 
-		// The name comes from sign-up: plain text with a line saying so, never a link or a field.
-		const name = main.getByTestId('profile-name');
-		await expect(name).toContainText('Name');
-		await expect(name).toContainText(tamsin.displayName);
-		await expect(name).toContainText("From your sign-up. It can't be changed.");
-		await expect(name.getByRole('link')).toHaveCount(0);
+		// The name and the other profile details are on Profile details, not here.
+		await expect(main.getByTestId('profile-name')).toHaveCount(0);
 		await expect(main.getByRole('link', { name: /Display name/ })).toHaveCount(0);
 		// The settings themselves are on their own pages.
 		await expect(page.getByRole('switch')).toHaveCount(0);
@@ -164,6 +161,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(name).toBeChecked();
 		await expect(name).toHaveAccessibleDescription(`Shown as ${initial}`);
 		await page.getByRole('main').getByRole('link', { name: 'Profile' }).click();
+		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText(initial);
 
 		// Kept after a reload, since the backend holds it.
@@ -175,6 +173,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(name).not.toBeChecked();
 		await expect(name).toHaveAccessibleDescription(`Shown as ${tamsin.displayName}`);
 		await page.getByRole('main').getByRole('link', { name: 'Profile' }).click();
+		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText(tamsin.displayName);
 	});
 
@@ -395,6 +394,7 @@ test.describe('an account with no player and no signup details held', () => {
 		await page.reload();
 		await expect(page.getByTestId('my-code')).toHaveText(/^P-/);
 		// The backend built the name from the first and last name.
+		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText('Wren Mock');
 	});
 
@@ -416,6 +416,7 @@ test.describe('an account with no player and no signup details held', () => {
 		await page.getByLabel('Last name').fill('Mock');
 		await page.getByRole('button', { name: 'Save and show my code' }).click();
 		await expect(page.getByTestId('my-code')).toHaveText(/^P-/);
+		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText('Wren M.');
 
 		await page.getByRole('link', { name: /^Profile visibility/ }).click();
@@ -459,7 +460,7 @@ test('signed out, the profile sends the player to sign in and back', async ({ pa
 	await expect(page.getByTestId('my-code')).toHaveCount(0);
 });
 
-for (const path of ['/profile/privacy', '/profile/data']) {
+for (const path of ['/profile/details', '/profile/privacy', '/profile/data']) {
 	test(`signed out, ${path} sends the player to sign in and back`, async ({ page }) => {
 		await page.goto(path);
 		await expect(page).toHaveURL(`/account/login?next=${encodeURIComponent(path)}`);

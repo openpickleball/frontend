@@ -6,7 +6,7 @@ import { session } from '#lib/features/auth/index.js';
 import { HomeView } from '#lib/features/matches/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import './layout.css';
-import Profile from './profile/+page.svelte';
+import ProfileDetails from './profile/details/+page.svelte';
 
 // A name with no spaces must break inside the column, so the page never scrolls sideways
 // (frontend#87). The data calls fail here: only the name line is under test.
@@ -18,12 +18,24 @@ const PHONE = 320;
 const NAME = 'W'.repeat(300);
 const CODE = buildCode('player', '4RWN8TQ') as PlayerCode;
 
-/** `GET me/player` answers with the long name, as the Profile gate asks for it again. */
+/** `GET me/player` answers with the long name, as the Profile details page reads it. */
 function answerMyPlayer() {
 	fetchMock.mockImplementation(async (input: RequestInfo | URL) => {
 		const url = input instanceof Request ? input.url : String(input);
 		if (!url.endsWith('/api/v1/me/player')) return new Response('{}', { status: 500 });
-		return Response.json({ code: CODE, display_name: NAME });
+		// Made-up details, with the long name.
+		return Response.json({
+			code: CODE,
+			display_name: NAME,
+			first_name: NAME,
+			last_name: 'Mock',
+			legal_name: '',
+			birth_month: 3,
+			birth_year: 1990,
+			gender_division: 'womens',
+			city: '',
+			region: ''
+		});
 	});
 }
 
@@ -60,17 +72,14 @@ describe('long names', () => {
 		expectInsideColumn(column, heading);
 	});
 
-	it('break inside the column in the Profile Name row, with no name line under the title', async () => {
+	it('break inside the column in the Profile details Name row', async () => {
 		myCode.displayName = NAME;
 		answerMyPlayer();
-		const { container } = await render(Profile);
+		const { container } = await render(ProfileDetails);
 		const column = container as HTMLElement;
 		column.style.width = `${PHONE}px`;
-		await expect.element(page.getByRole('heading', { name: 'Profile' })).toBeVisible();
-		expect(column.querySelector('h1 + p')).toBeNull();
-		await expect.element(page.getByTestId('profile-name')).toBeVisible();
-		const row = column.querySelector('[data-testid="profile-name"]') as HTMLElement;
-		expect(row.textContent).toContain(NAME);
-		expectInsideColumn(column, row);
+		const row = page.getByRole('listitem').filter({ hasText: NAME });
+		await expect.element(row).toBeVisible();
+		expectInsideColumn(column, row.element() as HTMLElement);
 	});
 });
