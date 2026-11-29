@@ -1,5 +1,5 @@
 /**
- * Defect F11: a 403 `mfa_required` on the report read said "Uploading results needs two-factor
+ * A 403 `mfa_required` on the report read said "Uploading results needs two-factor
  * sign-in." on a page that only reads. It must say reading the report needs it.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

@@ -1,5 +1,5 @@
 /**
- * Defect F2: when the account changes on this device, the Event page kept the old account's
+ * When the account changes on this device, the Event page kept the old account's
  * Event and its upload form (the chosen file and the ticked 13 or older box), so the next
  * account could upload them. A lookup that answered for the old account left the page loading
  * for good. The page must clear the Event and the form, and look the Event up again for the

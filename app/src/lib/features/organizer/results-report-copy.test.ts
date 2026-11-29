@@ -1,5 +1,5 @@
 /**
- * Defect F10: the plan keeps every string of the organizer screens in `copy.ts`, but the report
+ * The plan keeps every string of the organizer screens in `copy.ts`, but the report
  * wrote some of its own, and `copy.ts` kept a string nothing used. Reads the sources.
  */
 import { describe, expect, it } from 'vitest';

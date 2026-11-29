@@ -1,5 +1,5 @@
 /**
- * Defect F7: after the account left, the report page showed only its title, since no state
+ * After the account left, the report page showed only its title, since no state
  * matched. Signed out, it shows that it is loading while the guard moves on. For another member
  * signed in, it reads the report again for that account, which the backend refuses to anyone but
  * the uploader.

@@ -1,5 +1,5 @@
 /**
- * Defect F9: the mock fell short of the backend in two ways. A recorded row did not lock the
+ * The mock fell short of the backend in two ways. A recorded row did not lock the
  * Event's name and dates (the backend answers 409 once a match names the Event), and the 202
  * already held processed rows, where the backend answers 202 pending with none.
  */

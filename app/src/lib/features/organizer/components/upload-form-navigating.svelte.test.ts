@@ -1,5 +1,5 @@
 /**
- * Defect F4: the form stopped being busy as soon as the upload answered, before the page went
+ * The form stopped being busy as soon as the upload answered, before the page went
  * to the report. A second submit in between made a second results file. The form must stay
  * busy until the navigation is done.
  */

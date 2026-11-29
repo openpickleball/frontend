@@ -1,5 +1,5 @@
 /**
- * Defect F8: a game target error moved focus nowhere (no element had the field's id), and the
+ * A game target error moved focus nowhere (no element had the field's id), and the
  * radio group was not tied to its message. Focus must land on the chosen target, and the group
  * must be marked invalid and described by the message.
  */

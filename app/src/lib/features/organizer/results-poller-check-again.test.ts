@@ -1,5 +1,5 @@
 /**
- * Defect F12: Check again, or Try again, with a pending file held left "stalled" or "error" on
+ * Check again, or Try again, with a pending file held left "stalled" or "error" on
  * screen until the answer came. The poller must show that it is checking as soon as it starts.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

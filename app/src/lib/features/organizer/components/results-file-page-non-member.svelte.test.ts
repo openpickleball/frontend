@@ -1,5 +1,5 @@
 /**
- * Defect G1 (report page): after another account signed in on this device, the page read the
+ * Report page: After another account signed in on this device, the page read the
  * report again as soon as that account's memberships were known, even when they were empty. A
  * non-member then sent `GET organizer/results-files` and read organizer wording before the route
  * answered not found. A non-member must send no organizer request and see no such wording.

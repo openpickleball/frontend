@@ -1,5 +1,5 @@
 /**
- * Defect G1 (Event page): after another account signed in on this device, the page looked the
+ * Event page: After another account signed in on this device, the page looked the
  * Event up as soon as that account's memberships were known, even when they were empty. A
  * non-member then sent `GET organizer/events` and read organizer wording before the route
  * answered not found. A non-member must send no organizer request and see no such wording.

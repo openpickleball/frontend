@@ -1,5 +1,5 @@
 /**
- * Defect F6: a poller that reached done or failed stopped listening for the account leaving, so
+ * A poller that reached done or failed stopped listening for the account leaving, so
  * a finished report stayed on screen after a sign-out or another account signing in. Leaving
  * must clear the report whatever state the poller is in.
  */

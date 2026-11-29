@@ -1,5 +1,5 @@
 /**
- * Defect F5: the upload shared every call's 20 s answer timeout, so a large file on a slow
+ * The upload shared every call's 20 s answer timeout, so a large file on a slow
  * connection was cut off every time. The upload must wait longer than other calls, and every
  * other call keeps its own timeout.
  */

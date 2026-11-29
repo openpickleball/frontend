@@ -1,5 +1,5 @@
 /**
- * Defect G2 (form): after "We received your file … There's no need to send it again." the form
+ * Form: After "We received your file … There's no need to send it again." the form
  * still offered Upload results. It must not invite a resubmit: no submit, and a way back.
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';

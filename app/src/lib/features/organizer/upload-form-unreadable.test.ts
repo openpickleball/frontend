@@ -1,5 +1,5 @@
 /**
- * Defect F3: any failure that was not an API error read "Check your connection, then try
+ * Any failure that was not an API error read "Check your connection, then try
  * again." A file the browser can no longer read must say so on the file field, and a 202 whose
  * body the app can't read means the upload was taken: it must not invite another upload, and
  * goes to the report by the answer's code when there is one.

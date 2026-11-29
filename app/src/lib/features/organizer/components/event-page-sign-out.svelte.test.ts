@@ -1,5 +1,5 @@
 /**
- * Defect F1: the Event page's effect read `session.email` through the lookup, so a sign-out ran
+ * The Event page's effect read `session.email` through the lookup, so a sign-out ran
  * the lookup again: a new `GET organizer/events` went out for an account that is gone. With the
  * real service, a sign-out must send no further request.
  */

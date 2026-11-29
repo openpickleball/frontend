@@ -1,5 +1,5 @@
 /**
- * Defect G2 (service): a 202 whose body is not JSON (a proxy's page, a cut-off body) failed
+ * Service: A 202 whose body is not JSON (a proxy's page, a cut-off body) failed
  * inside the client before the app could see it was a 202, so the form said to try again though
  * the backend took the file. Any 202 is an accepted upload.
  */
