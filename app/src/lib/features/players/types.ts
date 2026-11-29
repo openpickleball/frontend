@@ -143,6 +143,13 @@ export type RatingChange = {
 	demonstration: boolean;
 	/** ISO 8601 timestamp: when the change was recorded. */
 	recordedAt: string;
+	/**
+	 * The OPEN Code of the match behind a live update, as sent. Null for a recount or a removal,
+	 * and for a match the viewer may not see.
+	 */
+	match: string | null;
+	/** The change a live update made, as sent. Null for a recount or a removal. */
+	delta: number | null;
 };
 
 /** One page of a player's rating history, newest first. */

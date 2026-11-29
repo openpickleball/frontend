@@ -22,7 +22,9 @@ const CHANGE: RatingChange = {
 	established: true,
 	provisional: false,
 	demonstration: true,
-	recordedAt: '2026-11-15T09:00:00Z'
+	recordedAt: '2026-11-15T09:00:00Z',
+	match: null,
+	delta: null
 };
 
 const page = (count: number, items: RatingChange[] = [CHANGE]): RatingHistoryPage => ({
@@ -149,9 +151,34 @@ describe('rating history helpers', () => {
 				established: false,
 				provisional: false,
 				demonstration: true,
-				recordedAt: '2026-11-16T09:00:00Z'
+				recordedAt: '2026-11-16T09:00:00Z',
+				match: null,
+				delta: null
 			}
 		]);
+	});
+
+	it('keeps the match code and the change as sent', () => {
+		const result = toRatingHistoryPage({
+			count: 1,
+			items: [
+				{
+					rating_format: 'doubles',
+					kind: 'live_update',
+					rating: 3.4,
+					reliability: 58,
+					imported_reliability: null,
+					provisional: true,
+					established: true,
+					spec_version: '1.0.0rc1',
+					demonstration: true,
+					recorded_at: '2026-11-14T09:00:00Z',
+					match: 'M-H2ZA-6TQN-4CJ8',
+					delta: -0.05
+				}
+			]
+		});
+		expect(result.items[0]).toMatchObject({ match: 'M-H2ZA-6TQN-4CJ8', delta: -0.05, value: 3.4 });
 	});
 
 	it('says what every kind of change means, without jargon', () => {

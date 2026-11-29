@@ -19,6 +19,8 @@ function change(more: Partial<RatingChange>): RatingChange {
 		provisional: false,
 		demonstration: true,
 		recordedAt: '2026-11-15T12:00:00Z',
+		match: null,
+		delta: null,
 		...more
 	};
 }

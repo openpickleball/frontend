@@ -94,7 +94,9 @@ function toRatingChange(dto: RatingHistoryItemOut): RatingChange {
 		established: dto.established,
 		provisional: dto.provisional,
 		demonstration: dto.demonstration,
-		recordedAt: dto.recorded_at
+		recordedAt: dto.recorded_at,
+		match: dto.match,
+		delta: dto.delta
 	};
 }
 

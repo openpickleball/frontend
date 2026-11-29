@@ -65,7 +65,7 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 ## Order of work
 
 1. [x] Regenerate the schema and types; fix what breaks; mocks send `match` and `delta`.
-2. [ ] `RatingChange` mapping, with tests.
+2. [x] `RatingChange` mapping, with tests.
 3. [ ] Helper module, with tests.
 4. [ ] `RatingHistorySeries`, with tests.
 5. [ ] Chart code pick (shadcn Chart first), then `RatingHistoryChart`, with browser tests.
