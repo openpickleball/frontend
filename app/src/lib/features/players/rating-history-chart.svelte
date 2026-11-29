@@ -176,6 +176,18 @@
 	const pointed = $derived(hovered === null ? null : (points[hovered] ?? null));
 	const pointedMatch = $derived(pointed ? linkedMatch(pointed.row) : null);
 
+	// A pointer down on the plot sets its point, so a first tap lands on the pointer's link, and
+	// takes focus off a point the keyboard left there, as a click elsewhere would. The tooltip and
+	// the link then both follow the pointer.
+	function press(event: PointerEvent) {
+		track(event);
+		const svg = event.currentTarget as SVGSVGElement;
+		const current = document.activeElement;
+		if (current instanceof HTMLElement || current instanceof SVGElement) {
+			if (svg.contains(current)) current.blur();
+		}
+	}
+
 	let root = $state<HTMLElement | null>(null);
 
 	// Try again is gone while it loads again, so put focus on the section around the chart once it
@@ -316,7 +328,7 @@
 							aria-label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
 							onpointermove={track}
 							onpointerleave={() => (hovered = null)}
-							onpointerdown={track}
+							onpointerdown={press}
 						>
 							<g aria-hidden="true">
 								{#each axis.ticks as value (value)}
@@ -423,12 +435,15 @@
 							{#if pointedMatch}
 								<!-- The pointer's link: one real link over the plot to the match of the point the
 								     pointer is nearest. An SVG link, so it lies over the points inside the same SVG.
-								     Keyboard and screen reader players use the points' own links instead. -->
+								     Keyboard and screen reader players use the points' own links instead. A mouse
+								     down takes no focus, so focus never sits on a link hidden from screen readers;
+								     the click still opens the link. -->
 								<a
 									href={resolve('/matches/[code]', { code: pointedMatch })}
 									tabindex="-1"
 									aria-hidden="true"
 									data-testid="chart-pointer-link"
+									onmousedown={(event) => event.preventDefault()}
 								>
 									<rect x="0" y="0" {width} height={HEIGHT} class="fill-transparent" />
 								</a>
