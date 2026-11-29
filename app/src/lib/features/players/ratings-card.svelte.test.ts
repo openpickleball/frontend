@@ -178,6 +178,43 @@ describe('RatingsCard', () => {
 		await expect.element(failed.getByText(/We can't load your ratings right now/)).toBeVisible();
 	});
 
+	describe("with a player's name, for their profile", () => {
+		it('says the player has no rating yet, by name', async () => {
+			const screen = await render(RatingsCard, {
+				name: 'Oren Quill',
+				ratings: { demonstration: true, ratings: [] }
+			});
+			await expect
+				.element(
+					screen.getByText(
+						"Oren Quill doesn't have a rating yet. Ratings come from confirmed matches."
+					)
+				)
+				.toBeVisible();
+			expect(screen.container.textContent).not.toMatch(/\byou(r)?\b/i);
+		});
+
+		it('loads and fails without speaking about your ratings', async () => {
+			const loading = await render(RatingsCard, { name: 'Oren Quill', loading: true });
+			await expect.element(loading.getByText('Loading ratings…')).toBeVisible();
+			expect(loading.container.textContent).not.toMatch(/\byour\b/i);
+			loading.unmount();
+			const failed = await render(RatingsCard, { name: 'Oren Quill', failed: true });
+			await expect
+				.element(
+					failed.getByText(
+						"We can't load these ratings right now. Check your connection and try again."
+					)
+				)
+				.toBeVisible();
+		});
+
+		it('shows the tiles as without a name', async () => {
+			const screen = await render(RatingsCard, { name: 'Oren Quill', ratings: RATINGS });
+			expect(screen.getByTestId('ratings').getByRole('listitem').elements()).toHaveLength(2);
+		});
+	});
+
 	it.each([
 		['ratings', RATINGS],
 		['none', null]

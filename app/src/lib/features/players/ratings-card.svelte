@@ -19,7 +19,8 @@
 		title = 'Ratings',
 		details = false,
 		compact = false,
-		prominent = false
+		prominent = false,
+		name
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
 		ratings?: PlayerRatings | null;
@@ -40,6 +41,11 @@
 		 * Ratings page does, because a tab of its own makes the numbers look more official.
 		 */
 		prominent?: boolean;
+		/**
+		 * Another player's display name, on their profile. The loading, failure and empty lines
+		 * then speak about that player, not about "your" ratings.
+		 */
+		name?: string;
 	} = $props();
 
 	// Each format is its own rating, so every one gets the same tile. The numbers are the
@@ -88,16 +94,20 @@
 			{/if}
 		{/if}
 		{#if loading}
-			<LoadingState label="Loading your ratings…" />
+			<LoadingState label={name ? 'Loading ratings…' : 'Loading your ratings…'} />
 		{:else if failed}
 			<p class="max-w-md text-muted">
-				We can't load your ratings right now. Check your connection and try again.
+				We can't load {name ? 'these' : 'your'} ratings right now. Check your connection and try again.
 			</p>
 		{:else if !ratings}
 			<p class="max-w-md text-muted">There are no ratings to show.</p>
 		{:else if list.length === 0}
-			<p class="max-w-md text-muted">
-				You don't have a rating yet. Ratings come from your confirmed matches.
+			<p class="max-w-md break-words text-muted">
+				{#if name}
+					{name} doesn't have a rating yet. Ratings come from confirmed matches.
+				{:else}
+					You don't have a rating yet. Ratings come from your confirmed matches.
+				{/if}
 			</p>
 		{:else}
 			<!-- One column below 320px of room (a 320px phone), where a Demonstration badge is wider
