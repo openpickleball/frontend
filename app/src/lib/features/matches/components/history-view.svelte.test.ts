@@ -250,6 +250,11 @@ describe('HistoryView filter', () => {
 });
 
 describe('HistoryView state pills', () => {
+	// The 320px test narrows the page. Widen it again even when that test fails.
+	afterEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
 	const disputed = (index: number) =>
 		viewerMatch(
 			{ a: true, decision: 'dispute' },
@@ -331,6 +336,5 @@ describe('HistoryView state pills', () => {
 		for (const pill of page.getByRole('radio').elements()) {
 			expect(pill.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
 		}
-		await page.viewport(1280, 800);
 	});
 });
