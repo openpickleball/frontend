@@ -39,6 +39,7 @@ Matches has a pill for every state the backend's `show` filter on `GET /api/v1/m
 - `app/src/lib/features/matches/components/history-view.svelte`, `history-view.svelte.test.ts`: the empty state per filter, the pills wrap.
 - `app/src/lib/mocks/store.ts`, `app/src/lib/mocks/handlers/open.ts`, a mock test (`integration.test.ts` or a new `my-matches.test.ts`), `schema-drift.test.ts` (pin `MyMatchState`).
 - `app/e2e/matches.spec.ts`: the `pill()` helper takes the new names, and the new tests.
+- `app/src/lib/features/matches/back-link.test.ts`: a back link from a state pill keeps its filter now, as it does for Needs you (it went to All while those links landed on All).
 - This plan.
 
 `match-row.svelte`, `status-panel.svelte` and `scoreboard.svelte` (#129's scope) are not touched.
