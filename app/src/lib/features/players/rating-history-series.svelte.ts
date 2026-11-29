@@ -78,8 +78,9 @@ export class RatingHistorySeries {
 				items.push(...page.items);
 				count = page.count;
 				offset += SERIES_PAGE_SIZE;
-				// An empty page means the history got shorter since the first one: stop there.
-				if (offset >= count || page.items.length === 0) {
+				// A page the backend sent empty means the history got shorter since the first one:
+				// stop there. A page of rows the app does not know is not empty, so read on.
+				if (offset >= count || (page.sent ?? page.items.length) === 0) {
 					offset = count;
 					break;
 				}

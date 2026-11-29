@@ -105,12 +105,13 @@ function toRatingChange(dto: RatingHistoryItemOut): RatingChange {
  * a kind the app doesn't know is left out, and `count` stays the backend's total.
  */
 export function toRatingHistoryPage(dto: PagedRatingHistoryItemOut): RatingHistoryPage {
-	return {
-		items: dto.items
-			.filter((item) => isKnownFormat(item.rating_format) && Object.hasOwn(CHANGE_KINDS, item.kind))
-			.map(toRatingChange),
-		count: dto.count
-	};
+	const items = dto.items
+		.filter((item) => isKnownFormat(item.rating_format) && Object.hasOwn(CHANGE_KINDS, item.kind))
+		.map(toRatingChange);
+	// `sent` says how many rows came, so a page of rows the app left out is not taken for empty.
+	return items.length === dto.items.length
+		? { items, count: dto.count }
+		: { items, count: dto.count, sent: dto.items.length };
 }
 
 /**

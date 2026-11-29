@@ -157,4 +157,10 @@ export type RatingHistoryPage = {
 	items: RatingChange[];
 	/** How many changes there are in all. */
 	count: number;
+	/**
+	 * How many rows the backend sent on this page, before the ones the app does not know were left
+	 * out. Set only when some were left out, so a page of unknown rows is not taken for an empty
+	 * one. `items.length` when not set.
+	 */
+	sent?: number;
 };
