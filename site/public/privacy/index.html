@@ -65,7 +65,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 3 · Effective November 27, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 4 · Effective November 28, 2026</p>
 
       <div role="note" class="mt-8 max-w-2xl rounded-lg border border-line bg-surface p-5 leading-relaxed text-muted">
         <p>
@@ -138,15 +138,20 @@
             men's or women's doubles, and mixed doubles.
           </li>
           <li>
-            <strong>Your name.</strong> Signup asks for your first and last name. We store them together as your legal name.
-            Your starting display name is your first and last name if you are 18 or older, or your first name and last
-            initial if you are 13 to 17. Other signed-in players see your display name, so it shows your name, or part of it,
-            until you change it. You can change your display name later. We use your legal name only for identity checks and
-            to verify organizers.
+            <strong>Your name.</strong> Signup asks for your first and last name. We store them, and also together as your
+            legal name. Your display name is made from them: your first and last name, or your first name and last initial.
+            It starts as your first and last name if you are 18 or older, or your first name and last initial if you are 13
+            to 17. Other signed-in players see your display name, so it shows your name, or part of it. You can't type a
+            different display name. From 18, you can switch between the two. We use your legal name only for identity checks
+            and to verify organizers.
           </li>
           <li>
             <strong>City and region</strong>, if you add them. They help players tell apart people with the same name, and
             find players near them.
+          </li>
+          <li>
+            <strong>Home club</strong>, if you name one: the club you say you play at. Other signed-in players see it while
+            your privacy setting allows it.
           </li>
         </ul>
 
@@ -181,8 +186,12 @@
           </li>
           <li>Whether you confirmed or disputed a match, and when.</li>
           <li>
-            Your privacy settings. There are six: match history, stats, rating history, current ratings, home club, and city
-            and region.
+            Your privacy settings. Six choose who sees your match history, stats, rating history, current ratings, home club,
+            and city and region. One more chooses whether your display name shows your last name in full or as an initial.
+          </li>
+          <li>
+            Which version of the Terms of Service and of this policy you accepted, and when. There is one record for each
+            agreement.
           </li>
           <li>
             Your sign-in session. It holds the email address a login was started with, how and when you signed in, and when
@@ -213,6 +222,22 @@
           <li>
             Test ratings. Once accounts open, OPEN calculates ratings from matches. It keeps your current ratings and a
             history of each change, marked as test ratings. No OPEN rating is published yet.
+          </li>
+          <li>
+            <strong>Flags on matches.</strong> If a match looks like a repeat of an earlier one, OPEN keeps both from counting
+            toward ratings until the people who can vouch for each match say it is not a repeat, or one of the matches is
+            voided. A vouch records who vouched and when, with no text. If the earlier match is confirmed and the hold is not
+            settled within 14 days, the newer match is voided. OPEN also flags some matches that organizers record, such as
+            many matches sent in at once. Unlike a hold, these flags change no match or rating. Moderators see only how many
+            there are, when they review an organizer.
+          </li>
+          <li>
+            <strong>The rating engine's working copy.</strong> To calculate test ratings, OPEN keeps a copy of the rating
+            engine's state. It names players only by OPEN Code. For each player it holds their ratings, how many matches they
+            played and when they last played, and the OPEN Code of every partner and opponent, with the last date they played
+            together. It also lists the matches it has processed and the self-reported match history, by OPEN Code. It holds
+            no name, email address or birth date. Only staff whose role needs it can see it. Past partners and opponents are
+            never removed from it.
           </li>
         </ul>
 
@@ -272,7 +297,87 @@
           <li>The events an organizer ran, and when.</li>
           <li>Whether an organizer is verified, when, and which staff or moderator account verified it.</li>
           <li>For a partner app, the account that registered it.</li>
+          <li>
+            <strong>Invites.</strong> An admin of an organizer or a club can invite someone by email address. OPEN stores that
+            address and sends it one email, with the organizer's or club's OPEN Code and a link to accept. After that, nobody
+            can see the address through OPEN, not even the admin who sent it, and it never goes in a log or the audit record.
+            An invite expires after 7 days and is deleted within a day after that. It can be deleted sooner, for example when
+            it is accepted, when the organizer or club is deleted, or when the person invited, or the admin who sent it,
+            deletes their account.
+          </li>
+          <li>
+            <strong>A request to verify an organizer.</strong> An organizer's admin can ask OPEN Moderators to verify it, on a
+            form. The form holds a website and links to its public event listings, past or upcoming (public links, which may
+            name a person), the platform the organizer uses, how many events and matches it expects, how it will send in
+            results, the clubs it names, three promises the admin makes, and a note of up to 1000 characters. Older
+            requests hold a written statement instead. OPEN Moderators see the request, except any moderator who acts for
+            that organizer. The organizer's other people see only that a request is open, and its admins also see the
+            results of OPEN's automatic checks. The admin who sent it gets it in their copy of their data, without an
+            older written statement. It is kept with the organizer.
+          </li>
+          <li>
+            <strong>CSV results files.</strong> If you upload a results file for an event, it holds the names and IDs of the
+            players in it. Nobody can open the raw file through OPEN, and OPEN's logs never hold what is in it. OPEN empties
+            the raw file when processing ends, or after about three days if it never finishes. The report on each row holds
+            row numbers, results, match codes and fixed messages, never a player's name or ID. Only you see it in the app.
+          </li>
         </ul>
+
+        <h3>Reporting an organizer</h3>
+        <ul>
+          <li>
+            You can report a verified organizer to OPEN Moderators. You pick one of five fixed reasons, and you can't write
+            anything else. OPEN records who reported, the reason, when you reported it, and when the report was closed. The
+            app keeps your answer only until you reload or close it, and saves nothing on your device.
+          </li>
+          <li>
+            The organizer never learns who reported it. A report doesn't change any match or rating by itself. OPEN
+            Moderators review it and decide whether the organizer stays verified.
+          </li>
+          <li>
+            Moderators see who reported only by OPEN Code, which they can look up to see a display name and city and region.
+            A moderator who acts for that organizer doesn't see the report at all. Staff who can read the audit record see
+            the email address of the account that reported.
+          </li>
+          <li>
+            You get your own reports, without the reason they were closed, in your copy of your data. A report is kept while
+            your account exists, and deleted when you delete your account. The audit record that a report was made stays,
+            like the rest of the audit record.
+          </li>
+        </ul>
+
+        <h3>Emails OPEN sends</h3>
+        <p>OPEN sends these emails:</p>
+        <ul>
+          <li>
+            Confirming your email address, resetting your password, and telling you when someone tries to sign up with an
+            address that already has an account.
+          </li>
+          <li>A sign-in alert when you sign in from a new browser or app.</li>
+          <li>A request to confirm a match you played in.</li>
+          <li>
+            A notice when an organizer or a partner app records a match you played in, so you can dispute it if it is wrong.
+          </li>
+          <li>
+            A notice when a match you played in, or one from an event you act for, is disputed or held as a possible repeat.
+          </li>
+          <li>
+            If you are an admin of an organizer or a club, a notice when someone is added or removed or a role changes, when a
+            club allows an organizer to name it or stops, when a partner app is allowed to act for an organizer or stops,
+            when its verification changes, or when someone who acts for it removes their last two-factor method. If someone
+            else removes you, or makes you no longer an admin, you get a notice too.
+          </li>
+          <li>The link to your copy of your data, when you ask for one.</li>
+          <li>An invite, sent once to the address an admin entered.</li>
+          <li>
+            Before a change to this policy that matters to you takes effect (see "Changes to this policy" below).
+          </li>
+        </ul>
+        <p>
+          These emails are part of how accounts and matches work, so there is no setting to turn them off. When they mention
+          a match, an organizer or a club, they use its OPEN Code. They never name another player or quote what another
+          person wrote.
+        </p>
 
         <h2>Who can see what</h2>
         <p>
@@ -302,6 +407,10 @@
           <li>
             <strong>City and region:</strong> whoever your privacy setting allows, either other signed-in players or only
             you. Staff and moderators whose role needs it see your city and region whatever your setting says.
+          </li>
+          <li>
+            <strong>Home club:</strong> whoever your privacy setting allows, either other signed-in players or only you. A
+            match still shows the club it was played at, whatever your setting.
           </li>
           <li>
             <strong>Birth month and year:</strong> you, and staff with access to personal data. Each time staff look, OPEN
@@ -334,14 +443,22 @@
             setup, and your recovery codes once each time they are made.
           </li>
           <li>
-            <strong>The audit record of changes:</strong> staff whose role needs it. You will get the records about you in the
-            copy of your data we send you.
+            <strong>The audit record of changes:</strong> staff whose role needs it. You get the records about you in your copy
+            of your data.
           </li>
           <li>
             <strong>An organizer's name:</strong> the people who act for it, and staff. Its OPEN Code: the same people,
             everyone who can see a match from one of its events, and the admins of each club that has allowed it to name the
             club. Its admins see the other people who act for it by display name, OPEN Code and role, never by email
             address.
+          </li>
+          <li>
+            <strong>Which agreements you accepted:</strong> you, in your copy of your data, and staff whose role needs it.
+          </li>
+          <li>
+            <strong>An email address in an invite:</strong> through OPEN, only the person invited, in the invite email.
+            Resend, which sends OPEN's email, keeps a copy for up to 30 days, and staff with access to OPEN's Resend account
+            can see it.
           </li>
           <li>
             <strong>Ratings:</strong> no OPEN rating is published yet. OPEN's test ratings follow these rules. Your current
@@ -417,6 +534,11 @@
             Current ratings of players aged 13 to 17 start hidden. They stay hidden until the player chooses to show them, at
             18 or later.
           </li>
+          <li>
+            If we learn that a player with a player profile is under 13, an OPEN Moderator removes their personal data. It
+            works the same way as deleting an account (see "Deleting your account" below): the matches stay, the player shows
+            as "Deleted player" in OPEN's records, and the account can't sign in again.
+          </li>
         </ul>
 
         <h2>What we never ask for</h2>
@@ -435,6 +557,10 @@
           <li>
             An entry in your session list is deleted within 15 minutes after its session ends. The sign-in limits keep
             their entries for an hour at most.
+          </li>
+          <li>
+            OPEN's server logs and error reports are kept for 30 days. We keep personal data, such as your name or email
+            address, out of them.
           </li>
         </ul>
 
@@ -455,13 +581,16 @@
           <li>
             <strong>Your player profile:</strong> if nothing depends on it (no match, confirmation or rating), it is deleted
             with its settings. Otherwise it stays with its OPEN Code. It shows as "Deleted player" in OPEN's records and as
-            "Private player" to other players. Your legal name, gender division, city and region, and birth month and year
-            are emptied, and every privacy setting is set to "only you". No new match can name it.
+            "Private player" to other players. Your legal name, first and last name, gender division, city and region, home
+            club, and birth month and year are emptied, and every privacy setting is set to "only you". No new match can name
+            it.
           </li>
           <li>
             <strong>What stays:</strong> the Ledger, OPEN's permanent record of matches, as it is. That means matches, who
             played, scores, confirmations and disputes, and ratings with their history. The link to matches you submitted
-            and the audit record of changes stay too. The audit record never holds your name, email address or age.
+            and the audit record of changes stay too. The audit record never holds your name, email address or age. The
+            rating engine's working copy keeps your entries under your OPEN Code, so ratings come out the same when OPEN
+            calculates them again.
           </li>
           <li>
             <strong>Your account itself:</strong> deleted outright if nothing depends on it. For most players something
@@ -470,8 +599,8 @@
           </li>
           <li>
             <strong>Organizers:</strong> if you are the only person who acts for an organizer, it is renamed
-            "Removed organizer" and its verification statements are blanked. Its events stay as they are. An organizer
-            that other people act for keeps its name.
+            "Removed organizer" and the text and links in its verification requests are blanked. Its events stay as they
+            are. An organizer that other people act for keeps its name.
           </li>
           <li>
             <strong>Signing up again:</strong> you can sign up again with the same email address, as a new player. Your old
@@ -490,9 +619,33 @@
 
         <h2>Getting a copy of your data</h2>
         <p>
-          This applies once player accounts open. You can always have a copy of your data. A button to download it is not
-          built yet. Until it is, email <a href="mailto:info@openpb.org">info@openpb.org</a> and we will help.
+          This applies once player accounts open. You can always get a copy of your data. In the app, go to Profile, then
+          Copy of your data, and ask for a copy. The app may first ask you to confirm it's you, with your password or a
+          two-factor code. OPEN then emails a link to the address you sign in with. The link opens a page in the app where
+          you save the copy as one file. You must be signed in to the same account to use it.
         </p>
+        <ul>
+          <li>
+            The link lasts 24 hours and works once. Downloading the copy deletes it from OPEN. A new request replaces an
+            earlier copy, and the earlier link stops working.
+          </li>
+          <li>You can ask for a copy up to three times a day.</li>
+          <li>Until you download it, the copy is stored encrypted.</li>
+          <li>
+            <strong>What it holds:</strong> your account (email addresses, when you joined and when you last signed in), your
+            sessions with their IP address and browser or app, which two-factor methods and passkeys you have and their
+            dates, your player profile with your legal name, birth month and year and gender division, your privacy
+            settings, your matches, confirmations and disputes, your test ratings and their history, your organizer
+            memberships and club roles, the organizer reports, verification requests, vouches, matches and results files you
+            sent in, partner apps you own, which agreements you accepted, and the audit records about you.
+          </li>
+          <li>
+            <strong>What it leaves out:</strong> your password hash, your two-factor secrets and recovery codes, session keys,
+            what was in the results files you uploaded, invites you sent, and other players' private details. Other players
+            appear only as a match shows them to you. In the audit records, whoever made a change shows only as you, staff,
+            another account or app, or the system, and no reason is shown.
+          </li>
+        </ul>
 
         <h2>Keeping your data safe</h2>
         <ul>
@@ -528,18 +681,22 @@
         <p>This applies once player accounts open.</p>
         <ul>
           <li>
-            You have six privacy settings. Five choose who sees your match history, stats, rating history, home club, and
-            city and region: other signed-in players, or only you. They start at "signed-in players", or at "only you" for
-            players aged 13 to 17. The sixth covers your current ratings. Adults can't set it to "only you". For players aged
-            13 to 17 it starts at "only you", and they can't widen it before they turn 18.
+            Six of your privacy settings choose who sees your details. Five cover your match history, stats, rating history,
+            home club, and city and region: other signed-in players, or only you. They start at "signed-in players", or at
+            "only you" for players aged 13 to 17. The sixth covers your current ratings. Adults can't set it to "only you".
+            For players aged 13 to 17 it starts at "only you", and they can't widen it before they turn 18.
+          </li>
+          <li>
+            From 18, you can choose whether your display name shows your last name in full or as an initial. Players aged 13
+            to 17 show it as an initial, and can't switch to showing it in full before they turn 18.
           </li>
           <li>
             Your privacy settings don't hide you in other players' match histories. A match you played names you there, on
             their settings.
           </li>
           <li>
-            OPEN doesn't keep stats or a home club for you yet. Those two settings are saved, but they don't change anything
-            today. Anyone who can see your match history can work out your wins and losses from it.
+            OPEN doesn't keep stats for you yet. That setting is saved, but it doesn't change anything today. Anyone who can
+            see your match history can work out your wins and losses from it.
           </li>
           <li>Change your details in your profile.</li>
           <li>
