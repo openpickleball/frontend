@@ -328,9 +328,9 @@
 							{width}
 							height={HEIGHT}
 							class={['block overflow-visible', tip && linkedMatch(tip.row) && 'cursor-pointer']}
-							aria-hidden={linkMatches ? undefined : 'true'}
-							role={linkMatches ? 'group' : undefined}
-							aria-label={linkMatches ? `${FORMAT_LABELS[format]} rating points` : undefined}
+							aria-hidden={linked.length > 0 ? undefined : 'true'}
+							role={linked.length > 0 ? 'group' : undefined}
+							aria-label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
 							onpointermove={track}
 							onpointerleave={() => (hovered = null)}
 							onclick={open}
