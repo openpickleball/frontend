@@ -109,11 +109,9 @@ describe('RatingHistoryChart', () => {
 			.toHaveAttribute('data-format', 'singles');
 		// The removed singles rating is not plotted.
 		expect(page.getByTestId('chart-point').elements()).toHaveLength(1);
-		expect(await textOf(page.getByTestId('chart-reliability'))).toContain(
-			'Reliability: 12 out of 100'
-		);
-		expect(await textOf(page.getByTestId('chart-reliability'))).toContain(
-			'Reliability from an external rating: 30 out of 100'
+		// The newest singles change is a removal, so there is no current reliability.
+		expect(await textOf(page.getByTestId('chart-reliability'))).toBe(
+			'All matches were counted again and this rating no longer applies.'
 		);
 	});
 

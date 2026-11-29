@@ -26,7 +26,13 @@
 		valueAxis
 	} from './rating-history-chart.js';
 	import type { RatingHistorySeries } from './rating-history-series.svelte.js';
-	import { FORMAT_LABELS, formatRating, formatRecordedAt, formatReliability } from './ratings.js';
+	import {
+		CHANGE_KINDS,
+		FORMAT_LABELS,
+		formatRating,
+		formatRecordedAt,
+		formatReliability
+	} from './ratings.js';
 	import type { RatingChange, RatingFormat } from './types.js';
 
 	/**
@@ -189,8 +195,13 @@
 				{/if}
 			</div>
 
-			{#if newest}
-				<p class="grid gap-1 text-sm text-muted" data-testid="chart-reliability">
+			{#if newest?.kind === 'removed'}
+				<!-- A recount took this rating away, so there is no current reliability to show. -->
+				<p class="max-w-md text-sm text-muted" data-testid="chart-reliability">
+					{CHANGE_KINDS.removed.text.split('. ')[0]}.
+				</p>
+			{:else if newest}
+				<p class="grid max-w-md gap-1 text-sm text-muted" data-testid="chart-reliability">
 					<span>Reliability: {formatReliability(newest.reliability)}</span>
 					{#if newest.importedReliability !== null}
 						<span>
