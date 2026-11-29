@@ -1,6 +1,6 @@
 # Plan: Let organizers upload a CSV results file and read its report (issue #218)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. The pages are gated on organizer membership and two-factor (permissions are a forced High), the upload needs a recent two-factor step (`reauthentication_required`), and the report page polls in the background, which must stop when the account changes. About 20 files.
 
@@ -141,3 +141,4 @@ Measured on `origin/main` (`b66a9bb`), for the "no request" and "no names" tests
 - 2026-11-28, while implementing: `findOrganizerEvent` and both results calls throw `AccountChanged` (from `features/organizer/services.ts`) when another account signed in, or the account signed out, before the answer or refusal came back. A 404 for an account that is gone does not read the memberships again.
 - 2026-11-28, while implementing: the poller takes only an injectable `read`. It uses the global timers and `Date.now`, which Vitest's fake timers replace, so a separate clock option added types and no test needed it.
 - 2026-11-28, while implementing: the table's scroll box takes an optional `region` label. With it the box is a named region with `tabindex="0"`, so the keyboard can scroll a report wider than a phone. The report labels it "Rows table".
+- 2026-11-28, live drive: mocks only (`PUBLIC_API_MOCK=all pnpm dev --port 5183`, a Playwright script at 360 px, and 1024 px for the side nav's Sign out). Every path above behaved as specified: the player got not found at both addresses with no organizer Event or results file request; the three client checks sent nothing and moved focus to the field; the good file showed "Checking your file…" with "1 row checked so far." then 2 recorded, 0 duplicates, 1 failed, with the date issue and the name warning and no name or ID on the page; the keyboard filter left 1 row; the re-upload gave 2 duplicates naming the earlier match; the bad header showed its callout; the unknown ID failed on `playerB1Id`; an aged step opened the prompt with the code field only, Cancel kept the form and its location, and a code uploaded it; signing out while pending sent no further read. The real backend was not driven: another process already serves port 8000, and the drive needs a seeded verified organizer and an admin with TOTP, so the backend's template upload is left for review.
