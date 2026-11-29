@@ -113,3 +113,16 @@ export function initials(displayName: string): string {
 		.map((word) => Array.from(word)[0].toUpperCase())
 		.join('');
 }
+
+/**
+ * One `ProfileSection` from several, such as the match feed and the rating history: `load` starts
+ * them all with the code and settles once every one has, and `cancel` cancels them all.
+ */
+export function combineSections(...sections: ProfileSection[]): ProfileSection {
+	return {
+		load: (code) => Promise.all(sections.map((section) => section.load(code))),
+		cancel: () => {
+			for (const section of sections) section.cancel();
+		}
+	};
+}

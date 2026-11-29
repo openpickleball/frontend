@@ -69,7 +69,7 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 3. [x] Helper module, with tests.
 4. [x] `RatingHistorySeries`, with tests.
 5. [x] Chart code pick (shadcn Chart first), then `RatingHistoryChart`, with browser tests.
-6. [ ] Ratings tab, profile route, with tests.
+6. [x] Ratings tab, profile route, with tests.
 7. [ ] e2e, docs headers.
 
 ## Risks
@@ -101,4 +101,6 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 - The switcher lists only formats with a point to plot. A format whose only changes were removed has no line, so it is not offered (its rows still show in the Ratings tab list).
 - On the Ratings tab, the list below the chart already says "There is no rating history to show." and "Nothing has changed your ratings yet...", so the chart shows nothing for those states instead of saying it twice. Its own loading and failure name the chart ("Loading the chart…", "The chart didn't load."), so the two alerts on one page say which part failed. On a profile the failure says "This rating history".
 - A retry that succeeds moves focus to the section around the chart (named by its title, as the match feed does), because the `Section` title is not focusable.
+- The profile route asks for `myCode` when nothing has asked yet, as every signed-in screen does, because a direct visit to your own profile would otherwise not know your code and link nothing. Until the code is known, no point links. `PlayerRatingHistory` takes the code as `mine`, so its tests set it. `combineSections` makes the one `section` from the series and the feed.
+- The Ratings tab has no component test of its own (it reads the app-wide `myCode`), so "the Ratings tab shows the chart" is checked by the e2e tests on the mocks.
 

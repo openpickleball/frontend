@@ -100,9 +100,16 @@
  */
 export { myCode } from './my-code.svelte.js';
 export { MyRatings } from './my-ratings.svelte.js';
-export { PlayerProfileView, type PlayerProfileDeps } from './player-profile.svelte.js';
+export {
+	PlayerProfileView,
+	combineSections,
+	type PlayerProfileDeps
+} from './player-profile.svelte.js';
+export { RatingHistorySeries } from './rating-history-series.svelte.js';
 export { fetchPlayerProfile } from './services.js';
 export { default as PlayerProfile } from './player-profile.svelte';
+export { default as PlayerRatingHistory } from './player-rating-history.svelte';
+export { default as RatingHistoryChart } from './rating-history-chart.svelte';
 export { default as CodeStrip } from './code-strip.svelte';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
 export { default as ProfileView } from './profile-view.svelte';
