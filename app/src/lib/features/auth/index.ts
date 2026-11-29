@@ -30,7 +30,8 @@
  *   device (the unsent matches stay), and sign-in says the player was signed out.
  * - `DeleteAccountDialog`: the "Delete your account" confirm dialog. It asks for the word
  *   `delete`, runs `deleteAccount()` through `withReauth`, then goes to sign in. Profile renders
- *   its row as the `trigger`.
+ *   its row as the `trigger`, and Profile details renders the "delete your account" words in its
+ *   lines as inline link triggers.
  * - `goAfterSignIn(searchParams)`: go to `next`, or home, once signed in. The sign-in and
  *   sign-up pages call it.
  * - `watchSessionExpiry(onExpired)`: the root layout calls it once. The first 401 from the API
