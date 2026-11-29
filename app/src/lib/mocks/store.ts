@@ -18,6 +18,8 @@
  *
  * - `apps/events/api.py` and `apps/clubs/api.py` for the organizer's Events and club grants.
  * - `report_organizer` (backend#271) for reports of an organizer to OPEN Moderators.
+ * - `apps/matches/api.py` (`create_results_file`, `get_results_file`) for CSV results files,
+ *   processed by `results-csv.ts`.
  *
  * State is plain data (no Maps, no classes), so `snapshot` and `restore` can keep it in
  * `sessionStorage` across a page reload in the browser.
@@ -27,6 +29,7 @@ import { ALPHABET, buildCode, normalizeCode, parsePlayerCode } from '../domain/c
 import { canonicalEmailSchema, emailError, normalizeEmail } from '../domain/schemas';
 import { validateMatch, type Issue } from '../domain/scores';
 import { PRIVATE_PLAYER_NAME } from '../domain/mappers';
+import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
 import {
 	ACCOUNTS,
 	CLUBS,
@@ -66,6 +69,7 @@ import {
 	type PlayerUpdateIn,
 	type ProfileValues
 } from './player-rules';
+import { processResultsCsv } from './results-csv';
 
 type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
@@ -77,6 +81,8 @@ type PrivacyOut = Schemas['PrivacyOut'];
 type PlayerRatingsOut = Schemas['PlayerRatingsOut'];
 type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
 type EventOut = Schemas['EventOut'];
+type ResultsFileOut = Schemas['ResultsFileOut'];
+type ResultsRowOut = Schemas['ResultsRowOut'];
 type EventCreateIn = Schemas['EventCreateIn'];
 type EventUpdateIn = Schemas['EventUpdateIn'];
 type OrganizerClubGrantOut = Schemas['OrganizerClubGrantOut'];
@@ -129,6 +135,31 @@ export type MockSession = {
 	/** The session's opaque id in the session list. Older snapshots have none. */
 	id?: string;
 };
+
+/**
+ * A CSV results file and its report, worked out at upload (`results-csv.ts`). `reads` counts the
+ * uploader's reads: the first shows it pending, part way through, and later ones show it done.
+ * `recorded` keys each recorded row's match, so a later upload of the same match is a duplicate.
+ */
+export type MockResultsFile = {
+	code: string;
+	event: string;
+	uploader: string;
+	gameTarget: number;
+	location: string;
+	createdAt: string;
+	processedAt: string;
+	reads: number;
+	status: 'done' | 'failed';
+	error: string | null;
+	rows: ResultsRowOut[];
+	recorded: { key: string; match: string }[];
+};
+
+/** A results upload's refusal after the form checks: the step-up (403), 404 and 413. */
+export type ResultsUploadResult =
+	| { ok: true; file: MockResultsFile }
+	| { ok: false; kind: 'reauthenticate' | 'not_found' | 'too_large' };
 
 /** A signed-in session on another device. `createdAt` is in seconds since the epoch. */
 export type MockOtherSession = {
@@ -317,6 +348,10 @@ export type MockState = {
 	 * `login_failed` limit counts them. Older snapshots have none.
 	 */
 	loginFailures?: Record<string, number[]>;
+	/** Uploaded CSV results files. Older snapshots have none. */
+	resultsFiles?: MockResultsFile[];
+	/** Counts the results files and the matches they recorded, for their made-up codes. */
+	resultsCounter?: number;
 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
@@ -2112,7 +2147,106 @@ export function createMockStore() {
 				.sort((a, b) => a.club.localeCompare(b.club));
 		},
 
+		// CSV results files (`create_results_file`, `get_results_file` in `apps/matches/api.py`)
+
+		/**
+		 * `require_step_up`: an account with two-factor needs a two-factor step (a login code or a
+		 * code reauthentication) in the last 300 seconds, one without any sign-in step.
+		 */
+		steppedUp(): boolean {
+			const account = this.currentAccount();
+			const session = state.session;
+			if (!account || !session) return false;
+			const last = account.totp
+				? session.mfaAt
+				: Math.max(session.at, session.reauthAt ?? session.at);
+			return last != null && now() - last <= REAUTHENTICATION_SECONDS;
+		},
+
+		/**
+		 * After the form checks: the step-up, then the Event (404 for anyone who may not manage it),
+		 * then the size. The report is worked out now and shown from the second read on.
+		 */
+		createResultsFile(
+			email: string,
+			eventCode: string,
+			input: { bytes: Uint8Array; gameTarget: number; location: string }
+		): ResultsUploadResult {
+			if (!this.steppedUp()) return { ok: false, kind: 'reauthenticate' };
+			const event = this.managedEvent(email, eventCode);
+			if (!event) return { ok: false, kind: 'not_found' };
+			if (input.bytes.length > RESULTS_FILE_MAX_BYTES) return { ok: false, kind: 'too_large' };
+			const files = (state.resultsFiles ??= []);
+			const next = () => (state.resultsCounter = (state.resultsCounter ?? 0) + 1);
+			const outcome = processResultsCsv(input.bytes, {
+				playerName: (code) => {
+					const player = playerByCode(code);
+					const account = player?.accountEmail ? accountByEmail(player.accountEmail) : undefined;
+					return player && account?.active !== false ? player.displayName : undefined;
+				},
+				recordedMatch: (key) => files.flatMap((f) => f.recorded).find((r) => r.key === key)?.match,
+				nextMatchCode: () => buildCode('match', counterCode(next(), 11, 'RF'))
+			});
+			const at = new Date().toISOString();
+			const file: MockResultsFile = {
+				code: `F-MOCK-${String(next()).padStart(4, '0')}`,
+				event: event.code,
+				uploader: email,
+				gameTarget: input.gameTarget,
+				location: input.location,
+				createdAt: at,
+				processedAt: at,
+				reads: 0,
+				status: outcome.ok ? 'done' : 'failed',
+				error: outcome.ok ? null : outcome.error,
+				rows: outcome.ok ? outcome.rows : [],
+				recorded: outcome.ok ? outcome.recorded : []
+			};
+			files.push(file);
+			event.hasUploads = true;
+			return { ok: true, file };
+		},
+
+		/** The file as the API sends it. `processed` rows of it, all of them once it is done. */
+		resultsFileOut(file: MockResultsFile, pending: boolean): ResultsFileOut {
+			const rows = pending ? file.rows.slice(0, Math.floor(file.rows.length / 2)) : file.rows;
+			const count = (result: ResultsRowOut['result']) =>
+				rows.filter((row) => row.result === result).length;
+			return {
+				code: file.code,
+				event: file.event,
+				status: pending ? 'pending' : file.status,
+				error: pending ? null : file.error,
+				recorded: count('recorded'),
+				duplicates: count('duplicate'),
+				failed: count('failed'),
+				game_target: file.gameTarget,
+				location: file.location,
+				created_at: file.createdAt,
+				processed_at: pending ? null : file.processedAt,
+				rows: structuredClone(rows)
+			};
+		},
+
+		/** The uploader's read of a file: pending the first time. Null for anyone else (404). */
+		readResultsFile(email: string, code: string): ResultsFileOut | null {
+			const file = state.resultsFiles?.find((f) => looseCode(f.code) === looseCode(code));
+			if (!file || file.uploader !== email) return null;
+			file.reads += 1;
+			return this.resultsFileOut(file, file.reads === 1);
+		},
+
 		// Helpers for manual testing and e2e (`window.__openMock`)
+
+		/** Makes this session's last sign-in and two-factor steps older than the step-up window. */
+		ageSteps(): void {
+			const session = state.session;
+			if (!session) return;
+			const old = now() - REAUTHENTICATION_SECONDS - 1;
+			session.at = old;
+			if (session.mfaAt != null) session.mfaAt = old;
+			session.reauthAt = null;
+		},
 
 		/** Turns two-factor on for an account, as if it had enrolled earlier. */
 		turnOnTwoFactor(email: string): void {
