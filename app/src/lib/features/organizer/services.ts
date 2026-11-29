@@ -180,8 +180,17 @@ export class UploadAccepted extends Error {
 	}
 }
 
-/** The file from a 202, or `UploadAccepted` when the answer is not what the API promises. */
-function acceptedFile(dto: unknown): ResultsFile {
+/**
+ * The file from a 202's text, or `UploadAccepted` when the answer is not what the API promises:
+ * not JSON at all (a proxy's page, a cut-off body), or JSON of another shape.
+ */
+function acceptedFile(text: string): ResultsFile {
+	let dto: unknown;
+	try {
+		dto = JSON.parse(text);
+	} catch {
+		throw new UploadAccepted(null);
+	}
 	try {
 		return toResultsFile(dto as Parameters<typeof toResultsFile>[0]);
 	} catch {
@@ -236,12 +245,14 @@ export async function createResultsFile(
 			game_target: upload.gameTarget,
 			location: upload.location
 		};
+		// The upload client: a large file on a slow uplink takes longer than the usual timeout. The
+		// answer is read as text, so a 202 the app can't parse is still seen as taken.
 		return unwrap(
-			// The upload client: a large file on a slow uplink takes longer than the usual timeout.
 			api.upload.POST('/api/v1/organizer/events/{code}/results-files', {
 				params: { path: { code: event } },
 				body: fields,
-				bodySerializer: (body) => toFormData(body, upload.file)
+				bodySerializer: (body) => toFormData(body, upload.file),
+				parseAs: 'text'
 			})
 		);
 	};

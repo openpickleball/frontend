@@ -60,6 +60,8 @@ export class UploadForm {
 	errors = $state<Partial<Record<UploadField, string>>>({});
 	formError = $state<UploadFormError | null>(null);
 	submitting = $state(false);
+	/** The backend took the file, but its answer could not be read: nothing more to send. */
+	received = $state(false);
 
 	constructor(event: string) {
 		this.event = event;
@@ -135,7 +137,7 @@ export class UploadForm {
 	}
 
 	async submit(options: ApiOption = {}): Promise<UploadOutcome> {
-		if (this.submitting) return { kind: 'busy' };
+		if (this.submitting || this.received) return { kind: 'busy' };
 		this.submitting = true;
 		this.errors = {};
 		this.formError = null;
@@ -163,6 +165,7 @@ export class UploadForm {
 			// Taken, so never an invitation to send it again.
 			if (error instanceof UploadAccepted) {
 				if (error.code) return { kind: 'accepted', code: error.code };
+				this.received = true;
 				this.formError = { message: UPLOAD_ACCEPTED_UNREADABLE, twoFactorLink: false };
 				this.focusFirstError();
 				return { kind: 'failed' };

@@ -26,6 +26,7 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
 		AGE_CONFIRM_LABEL,
+		BACK_TO_EVENTS,
 		CSV_FORMAT_LINK,
 		CSV_FORMAT_URL,
 		CSV_TEMPLATE_LINK,
@@ -212,9 +213,14 @@
 	{/if}
 
 	<div>
-		<Button type="submit" aria-disabled={busy} aria-busy={busy}>
-			{#if busy}<Spinner />{/if}
-			{UPLOAD_RESULTS}
-		</Button>
+		{#if form.received}
+			<!-- The file was taken: offer the way back, not another upload of it. -->
+			<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_EVENTS}</Button>
+		{:else}
+			<Button type="submit" aria-disabled={busy} aria-busy={busy}>
+				{#if busy}<Spinner />{/if}
+				{UPLOAD_RESULTS}
+			</Button>
+		{/if}
 	</div>
 </form>
