@@ -23,7 +23,7 @@
 </script>
 
 <svelte:head>
-	<title>{title} | OPEN Pickleball</title>
+	<title>{title} · OPEN Pickleball</title>
 </svelte:head>
 
 <Empty class="mt-4">

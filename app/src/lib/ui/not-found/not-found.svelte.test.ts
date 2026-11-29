@@ -12,7 +12,7 @@ describe('NotFound', () => {
 		await expect
 			.element(screen.getByRole('link', { name: 'Back to home' }))
 			.toHaveAttribute('href', '/');
-		expect(document.title).toBe("We couldn't find this page | OPEN Pickleball");
+		expect(document.title).toBe("We couldn't find this page · OPEN Pickleball");
 	});
 
 	it('lets the title take focus when given a heading id', async () => {

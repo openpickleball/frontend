@@ -17,7 +17,7 @@
 
 <svelte:head>
 	{#if !notFound}
-		<title>Something went wrong | OPEN Pickleball</title>
+		<title>Something went wrong · OPEN Pickleball</title>
 	{/if}
 </svelte:head>
 

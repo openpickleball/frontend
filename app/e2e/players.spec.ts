@@ -62,7 +62,7 @@ test.describe('signed in', () => {
 		await expect(
 			page.getByRole('heading', { level: 1, name: "We couldn't find this page" })
 		).toBeVisible();
-		await expect(page).toHaveTitle("We couldn't find this page | OPEN Pickleball");
+		await expect(page).toHaveTitle("We couldn't find this page · OPEN Pickleball");
 		await expect(page.getByText('Saul Pemberly')).toHaveCount(0);
 		await expect(page.getByRole('link', { name: 'Back to home' })).toBeVisible();
 	});
