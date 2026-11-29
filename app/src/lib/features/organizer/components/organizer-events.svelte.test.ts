@@ -83,6 +83,14 @@ describe('OrganizerEvents list', () => {
 		expect(mocked.listOrganizerEvents).toHaveBeenCalledWith(0);
 	});
 
+	it("links each Event's results upload, named for the Event", async () => {
+		mocked.listOrganizerEvents.mockResolvedValue({ items: [event()], count: 1 });
+		await render(OrganizerEvents, { page: 1 });
+		const link = list().getByRole('link', { name: 'Upload results for Larkspur Winter League' });
+		await expect.element(link).toHaveAttribute('href', '/organizer/events/E-SEED-0001');
+		await expect.element(link).toHaveTextContent('Upload results');
+	});
+
 	it('reads the page it is given, 20 at a time, with Newer and Older', async () => {
 		mocked.listOrganizerEvents.mockResolvedValue({ items: [event()], count: 41 });
 		await render(OrganizerEvents, { page: 2 });

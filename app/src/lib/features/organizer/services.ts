@@ -1,6 +1,7 @@
 /**
- * The organizer's Event operations (`/api/v1/organizer/events`) and the club grants an admin
- * reads for the club picker. Each throws an `AppError` when it fails.
+ * The organizer's Event operations (`/api/v1/organizer/events`), the club grants an admin
+ * reads for the club picker, and the CSV results files (`create_results_file`,
+ * `get_results_file`). Each throws an `AppError` when it fails.
  *
  * Display only: the backend decides who may manage an Event. A 403 on create, or a 404 on a
  * change or delete, may mean the account lost its membership or authority, so those read the
@@ -11,16 +12,21 @@ import {
 	isAppError,
 	unwrap,
 	type ApiOption,
-	type OpenComponents
+	type OpenComponents,
+	type OpenPaths,
+	type ReauthMethod
 } from '#lib/api/index.js';
 import {
 	toOrganizerEvent,
 	toOrganizerEventPage,
+	toResultsFile,
 	type EventCreateBody,
+	type GameTarget,
 	type OrganizerEvent,
-	type OrganizerEventPage
+	type OrganizerEventPage,
+	type ResultsFile
 } from '#lib/domain/index.js';
-import { loadAccountState } from '#lib/features/auth/index.js';
+import { loadAccountState, session, withReauth } from '#lib/features/auth/index.js';
 
 /** How many Events one page shows, the API's default. */
 export const EVENTS_PAGE_SIZE = 20;
@@ -101,4 +107,190 @@ export async function listClubGrants(
 		})
 	);
 	return grants.map(({ club, name, city, region }) => ({ club, name, city, region }));
+}
+
+/**
+ * The account that sent a call is no longer the one signed in here (another account signed in,
+ * or this one signed out) by the time its answer, or its refusal, came back. The answer is not
+ * the new account's: callers drop it, with no state change and no navigation.
+ */
+export class AccountChanged extends Error {
+	constructor() {
+		super('Another account signed in before the answer came back.');
+		this.name = 'AccountChanged';
+	}
+}
+
+/**
+ * Runs `call` for the account signed in now, and drops its outcome if that changed meanwhile.
+ * `call` gets the same check, to skip work for an account that is gone.
+ */
+async function forThisAccount<T>(call: (changed: () => boolean) => Promise<T>): Promise<T> {
+	const sentBy = session.email;
+	const changed = () => session.status !== 'signed_in' || session.email !== sentBy;
+	try {
+		const result = await call(changed);
+		if (changed()) throw new AccountChanged();
+		return result;
+	} catch (error) {
+		if (changed() && !(error instanceof AccountChanged)) throw new AccountChanged();
+		throw error;
+	}
+}
+
+/** The Event lookup reads pages this size, at most this many, as `findOrganizerDispute` does. */
+const LOOKUP_PAGE = 100;
+const LOOKUP_MAX_PAGES = 10;
+
+/** An OPEN code compared as the backend compares it: any case, with or without hyphens. */
+const looseCode = (code: string): string => code.toUpperCase().replaceAll('-', '');
+
+/**
+ * One of the account's Events, by its code, or null when the list doesn't have it. There is no
+ * single-Event read, so this pages the list: at most 10 pages of 100. Throws `AccountChanged`
+ * when another account signed in before it finished.
+ */
+export async function findOrganizerEvent(
+	code: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<OrganizerEvent | null> {
+	const wanted = looseCode(code);
+	return forThisAccount(async () => {
+		for (let pages = 0; pages < LOOKUP_MAX_PAGES; pages++) {
+			const offset = pages * LOOKUP_PAGE;
+			const page = await listOrganizerEvents(offset, { limit: LOOKUP_PAGE, api });
+			const found = page.items.find((event) => looseCode(event.code) === wanted);
+			if (found) return found;
+			if (page.items.length === 0 || offset + page.items.length >= page.count) return null;
+		}
+		return null;
+	});
+}
+
+/**
+ * The backend took the upload (202), but its answer could not be read. The file is being
+ * checked, so it must not be sent again. `code` is the file's code when the answer had one.
+ */
+export class UploadAccepted extends Error {
+	readonly code: string | null;
+	constructor(code: string | null) {
+		super('The upload was accepted, but its answer could not be read.');
+		this.name = 'UploadAccepted';
+		this.code = code;
+	}
+}
+
+/**
+ * The file from a 202's text, or `UploadAccepted` when the answer is not what the API promises:
+ * not JSON at all (a proxy's page, a cut-off body), or JSON of another shape.
+ */
+function acceptedFile(text: string): ResultsFile {
+	let dto: unknown;
+	try {
+		dto = JSON.parse(text);
+	} catch {
+		throw new UploadAccepted(null);
+	}
+	try {
+		return toResultsFile(dto as Parameters<typeof toResultsFile>[0]);
+	} catch {
+		const code =
+			typeof dto === 'object' && dto !== null && 'code' in dto && typeof dto.code === 'string'
+				? dto.code
+				: null;
+		throw new UploadAccepted(code);
+	}
+}
+
+/** What the upload form sends. `location` empty means none. */
+export type ResultsUpload = {
+	file: File;
+	gameTarget: GameTarget;
+	location: string;
+	players13OrOlder: boolean;
+};
+
+type UploadPath = OpenPaths['/api/v1/organizer/events/{code}/results-files']['post'];
+type UploadFields = UploadPath['requestBody']['content']['multipart/form-data'];
+
+/** The multipart body. The file goes as a file: the generated type writes binary as a string. */
+function toFormData(fields: UploadFields, file: File): FormData {
+	const form = new FormData();
+	form.set('file', file, file.name);
+	form.set('players_13_or_older', String(fields.players_13_or_older));
+	if (fields.game_target !== undefined) form.set('game_target', String(fields.game_target));
+	if (fields.location) form.set('location', fields.location);
+	return form;
+}
+
+/**
+ * Upload a CSV results file for an Event. The backend checks it in the background: this resolves
+ * to the file, pending. The upload needs a recent two-factor step, so it runs through
+ * `withReauth`, which asks for a code (the password, for an account known to have no two-factor)
+ * and sends once more. Throws `ReauthCancelled` on Cancel, an `AppError` otherwise (a 404 reads
+ * the memberships again first), and `AccountChanged` when another account signed in meanwhile.
+ */
+export async function createResultsFile(
+	event: string,
+	upload: ResultsUpload,
+	options: ApiOption = {}
+): Promise<ResultsFile> {
+	const { api = appApi } = options;
+	const only: ReauthMethod[] = session.mfaEnrolled === false ? ['password'] : ['code'];
+	const send = async () => {
+		const fields: UploadFields = {
+			// Replaced by the file itself in `toFormData`.
+			file: upload.file.name,
+			players_13_or_older: upload.players13OrOlder,
+			game_target: upload.gameTarget,
+			location: upload.location
+		};
+		// The upload client: a large file on a slow uplink takes longer than the usual timeout. The
+		// answer is read as text, so a 202 the app can't parse is still seen as taken. The status is
+		// noted before the body is read: a 2xx whose body then fails to arrive is taken too.
+		// Every answer of this call, the CSRF middleware's resend included, goes through this fetch.
+		let taken = false;
+		const noteStatus = async (request: Request): Promise<Response> => {
+			const response = await api.uploadFetch(request);
+			if (response.ok) taken = true;
+			return response;
+		};
+		try {
+			return await unwrap(
+				api.upload.POST('/api/v1/organizer/events/{code}/results-files', {
+					params: { path: { code: event } },
+					body: fields,
+					bodySerializer: (body) => toFormData(body, upload.file),
+					parseAs: 'text',
+					fetch: noteStatus
+				})
+			);
+		} catch (error) {
+			if (taken) throw new UploadAccepted(null);
+			throw error;
+		}
+	};
+	return forThisAccount(async (changed) => {
+		try {
+			return acceptedFile(await withReauth(send, { only }));
+		} catch (error) {
+			// The memberships of an account that is gone are not worth reading.
+			if (changed()) throw error;
+			return refreshOn(404, error, options);
+		}
+	});
+}
+
+/** A results file the account uploaded, with its report so far. Anyone else gets a 404. */
+export async function getResultsFile(
+	code: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<ResultsFile> {
+	return forThisAccount(async () =>
+		toResultsFile(
+			await unwrap(
+				api.open.GET('/api/v1/organizer/results-files/{code}', { params: { path: { code } } })
+			)
+		)
+	);
 }

@@ -94,7 +94,7 @@ Update 2026-11-28 (#109): backend#39 (data export) has shipped. #109 lets player
 - [x] S5 Let players correct a pending or disputed match with no Event (#215), after S3
 - [x] B1 Open backend issues for organizer memberships (backend#301) and for the Event on `MatchOut` (backend#302)
 - [x] S6 Organizer area: list, create, edit and delete Events (#217), after S1 and B1
-- [ ] S7 Upload a CSV results file and read its report (#218), after S6
+- [x] S7 Upload a CSV results file and read its report (#218), after S6
 - [x] S8 Settle disputes on an Event's matches (#219), after S6
 - [x] S9 Report an organizer (#220), after S1 and the `MatchOut` part of B1
 
@@ -135,6 +135,7 @@ Update 2026-11-28 (#109): backend#39 (data export) has shipped. #109 lets player
 - **A correction alone doesn't move the panel (S5).** The status panel goes before the score only for actions the match waits on. "Correct the score" is an outline link after the other buttons.
 - **The organizer area is a nav entry (S6).** "Events" at `/organizer`, in the side nav and the tab bar, only for organizer members (`session.isOrganizer`). Anyone else gets the app's not found page there. See `plans/organizer-events/plan.md`.
 - **Organizers settle disputes from `/organizer` (S8).** A "Disputes to settle" section after the Events lists what `GET me/matches/organizer-disputes` gives, and tells a member without two-factor why it is empty. The match page reads a match to settle from that list (on a 404, after the holds list, or for a disputed Event match of an organizer the viewer is a member of), and shows "Settle this dispute" in place of the report section only when the list has it. "Confirm or void" is a dialog. "Correct the score" is `/matches/{code}/settle`, the record-match form's `settling` mode. Both need a reason, kept in the match's record for good. After settling, the app goes to `/organizer`, since the member can't read the match any more. See `plans/organizer-disputes/plan.md`.
+- **Organizers upload results files from an Event page (S7).** Each Event on `/organizer` links to `/organizer/events/{code}`, which finds the Event in the list and has the upload form. The upload goes through the two-factor prompt when the last step is old. The report at `/organizer/results-files/{code}` reads the file again while the backend checks it, and shows its rows as a table. Only the uploader can read a report, and there is no list of past uploads. See `plans/organizer-results-files/plan.md`.
 
 ## Open questions
 

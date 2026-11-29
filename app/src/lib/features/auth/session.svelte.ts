@@ -66,7 +66,7 @@ class Session {
 	 * True when the last read of the memberships failed. `organizers` is then `[]`, so the account
 	 * counts as a non-member, but a page that needs the memberships reads them again.
 	 */
-	organizersFailed = false;
+	organizersFailed = $state(false);
 	#mfaEnrolled = $state<boolean | null>(null);
 	/** Counts the writes to `mfaEnrolled`, so a slow read can tell it was set after it started. */
 	mfaRevision = 0;

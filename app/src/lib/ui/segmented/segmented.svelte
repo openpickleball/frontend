@@ -7,12 +7,18 @@
 	 * named by its legend, so arrow keys move between the pills and pick one.
 	 */
 	let {
+		id,
 		name,
 		label,
 		options,
 		value = $bindable(),
-		class: className
+		class: className,
+		...a11y
 	}: {
+		/** The radio group's id, for focus after an error. */
+		id?: string;
+		'aria-invalid'?: 'true' | undefined;
+		'aria-describedby'?: string | undefined;
 		/** Names the radio group. */
 		name: string;
 		label: string;
@@ -26,7 +32,7 @@
 
 <FieldSet>
 	<FieldLegend variant="label">{label}</FieldLegend>
-	<RadioGroup bind:value {name} orientation="horizontal" class={className}>
+	<RadioGroup bind:value {id} {name} orientation="horizontal" class={className} {...a11y}>
 		{#each options as option (option.value)}
 			<!-- With a count, the pill's name says it with a comma, "Needs you, 3", rather than run the
 			     two together. -->

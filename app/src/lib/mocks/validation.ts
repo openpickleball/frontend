@@ -13,6 +13,7 @@ import {
 	MATCH_FORMATS,
 	SCORING_TYPES
 } from '../domain/models';
+import { RESULTS_LOCATION_MAX } from '../domain/results-file';
 import type { FieldIssue } from './store';
 
 /** The longest team and game lists the schema takes (`MAX_TEAM_ENTRIES`, `MAX_GAME_ENTRIES`). */
@@ -330,4 +331,61 @@ export function disputeCorrectionIssues(body: unknown): FieldIssue[] {
 	const issues = matchCreateIssues(body);
 	if (!isObject(body)) return issues;
 	return [...issues, ...reasonIssues(body.reason)];
+}
+
+/** The upload's form, once its schema passed. `players13OrOlder` is checked by the view. */
+export type ResultsUploadForm = {
+	file: File;
+	players13OrOlder: boolean;
+	gameTarget: number;
+	location: string;
+};
+
+/** Pydantic's lax booleans for form text. */
+const TRUE_TEXT = new Set(['true', '1', 'on', 'yes', 't', 'y']);
+const FALSE_TEXT = new Set(['false', '0', 'off', 'no', 'f', 'n']);
+
+/**
+ * `create_results_file`'s parameters: `file` (required), `players_13_or_older` (a required
+ * bool), `game_target` (11, 15 or 21, default 11) and `location` (at most 200 characters).
+ */
+export function resultsUploadIssues(
+	form: FormData
+): { ok: true; value: ResultsUploadForm } | { ok: false; issues: FieldIssue[] } {
+	const issues: FieldIssue[] = [];
+	const required = (field: string) =>
+		issues.push({ field: `form.${field}`, code: 'missing', message: 'Field required' });
+	const file = form.get('file');
+	if (!(file instanceof File)) required('file');
+	const rawConfirm = form.get('players_13_or_older');
+	let players13OrOlder = false;
+	if (typeof rawConfirm !== 'string') required('players_13_or_older');
+	else if (TRUE_TEXT.has(rawConfirm.trim().toLowerCase())) players13OrOlder = true;
+	else if (!FALSE_TEXT.has(rawConfirm.trim().toLowerCase())) {
+		issues.push({
+			field: 'form.players_13_or_older',
+			code: 'bool_parsing',
+			message: 'Input should be a valid boolean, unable to interpret input'
+		});
+	}
+	const rawTarget = form.get('game_target');
+	const gameTarget = typeof rawTarget === 'string' ? Number(rawTarget) : 11;
+	if (!(GAME_TARGETS as readonly number[]).includes(gameTarget)) {
+		issues.push({
+			field: 'form.game_target',
+			code: 'enum',
+			message: 'Input should be 11, 15 or 21'
+		});
+	}
+	const rawLocation = form.get('location');
+	const location = typeof rawLocation === 'string' ? rawLocation : '';
+	if (location.length > RESULTS_LOCATION_MAX) {
+		issues.push({
+			field: 'form.location',
+			code: 'string_too_long',
+			message: `String should have at most ${RESULTS_LOCATION_MAX} characters`
+		});
+	}
+	if (issues.length > 0) return { ok: false, issues };
+	return { ok: true, value: { file: file as File, players13OrOlder, gameTarget, location } };
 }

@@ -23,7 +23,8 @@ import {
 	disputeResolutionIssues,
 	matchCreateIssues,
 	organizerReportIssues,
-	pageQuery
+	pageQuery,
+	resultsUploadIssues
 } from '../validation';
 
 type PlayerCreateIn = components['schemas']['PlayerCreateIn'];
@@ -38,6 +39,12 @@ type DisputeCorrectionIn = components['schemas']['DisputeCorrectionIn'];
 const EVENT_FORBIDDEN = "You may not manage this organizer's events.";
 const EVENT_LOCKED = 'This event has matches, so its name and dates cannot change.';
 const EVENT_PROTECTED = 'This event has matches or uploads, so it cannot be deleted.';
+
+/** Fixed texts, as `apps/matches/results_files.py` and `config/auth.py` have them. */
+const AGE_CONFIRMATION_REQUIRED = 'Confirm that every player in the file is 13 or older.';
+const FILE_TOO_LARGE = 'The file is too large.';
+const STEP_UP = 'Confirm your two-factor method again, then retry.';
+const STEP_UP_NO_MFA = 'Confirm your password or a two-factor code again, then retry.';
 
 /**
  * The OPEN API. Every operation uses `account_auth`: no session is a 401 (before
@@ -183,6 +190,61 @@ export function createOpenHandlers(store: MockStore) {
 				return response(200).json(grants);
 			}
 		),
+
+		// `create_results_file`: the form's schema (422), then the age confirmation (422), then a
+		// recent two-factor step (403, before the Event lookup), then who may manage the Event (404),
+		// then the size (413). 202 with the file pending.
+		http.post(
+			'/api/v1/organizer/events/{code}/results-files',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const form = await request.formData().catch(() => new FormData());
+				const shape = resultsUploadIssues(form);
+				if (!shape.ok) return response.untyped(validationError(shape.issues));
+				if (!shape.value.players13OrOlder) {
+					return response.untyped(
+						validationError([
+							{
+								field: 'form.players_13_or_older',
+								code: 'confirmation_required',
+								message: AGE_CONFIRMATION_REQUIRED
+							}
+						])
+					);
+				}
+				const { file, gameTarget, location } = shape.value;
+				const result = store.createResultsFile(email, params.code, {
+					bytes: new Uint8Array(await file.arrayBuffer()),
+					gameTarget,
+					location
+				});
+				if (!result.ok) {
+					switch (result.kind) {
+						case 'reauthenticate': {
+							const enrolled = Boolean(store.accountByEmail(email)?.totp);
+							return response.untyped(
+								ninjaError(403, 'reauthentication_required', enrolled ? STEP_UP : STEP_UP_NO_MFA)
+							);
+						}
+						case 'not_found':
+							return response.untyped(notFound());
+						case 'too_large':
+							return response.untyped(ninjaError(413, 'too_large', FILE_TOO_LARGE));
+					}
+				}
+				return response(202).json(store.resultsFileOut(result.file, 'accepted'));
+			}
+		),
+
+		// `get_results_file`: the uploader only. Anyone else gets the same 404 as an unknown code.
+		http.get('/api/v1/organizer/results-files/{code}', ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const file = store.readResultsFile(email, params.code);
+			if (!file) return response.untyped(notFound());
+			return response(200).json(file);
+		}),
 
 		// `report_organizer`, after the `mfa_required` catch-all above and `guard`. The throttle
 		// counts every request of the account and comes first, then the body (422), then an

@@ -8,9 +8,14 @@
  * - `PAGE_TITLE`: the page's title, "Events", for the Events and the "Disputes to settle"
  *   section below them.
  * - `pageFromSearch`: `?page=` from the address, as on the Matches page.
+ * - `EventPage`: the `/organizer/events/{code}` page body, the Event and its results upload form.
+ * - `ResultsFilePage`: the `/organizer/results-files/{code}` page body, the upload's report. It
+ *   reads the file again while the backend checks it, and stops when the account leaves.
  *
  * Display only: the backend decides who may manage an Event, and answers 403 or 404 otherwise.
  */
 export { default as OrganizerEvents } from './components/organizer-events.svelte';
+export { default as EventPage } from './components/event-page.svelte';
+export { default as ResultsFilePage } from './components/results-file-page.svelte';
 export { PAGE_TITLE } from './copy.js';
 export { pageFromSearch } from '#lib/features/matches/index.js';

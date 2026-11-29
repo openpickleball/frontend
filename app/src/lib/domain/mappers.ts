@@ -26,6 +26,14 @@ import {
 	type Player,
 	type Team
 } from './models';
+import {
+	RESULT_ROWS,
+	RESULTS_FILE_STATUSES,
+	type ResultRowKind,
+	type ResultsFile,
+	type ResultsFileStatus,
+	type ResultsIssue
+} from './results-file';
 
 type Schemas = components['schemas'];
 
@@ -37,6 +45,7 @@ export type HoldDto = Schemas['HoldOut'];
 export type PagedHoldDto = Schemas['PagedHoldOut'];
 export type EventDto = Schemas['EventOut'];
 export type PagedEventDto = Schemas['PagedEventOut'];
+export type ResultsFileDto = Schemas['ResultsFileOut'];
 
 /** What a player is called when the API hides them. Matches the backend's `PRIVATE_PLAYER_NAME`. */
 export const PRIVATE_PLAYER_NAME = 'Private player';
@@ -141,4 +150,48 @@ export function toOrganizerEvent(dto: EventDto): OrganizerEvent {
 
 export function toOrganizerEventPage(dto: PagedEventDto): OrganizerEventPage {
 	return { items: dto.items.map(toOrganizerEvent), count: dto.count };
+}
+
+const isResultsFileStatus = (status: string): status is ResultsFileStatus =>
+	(RESULTS_FILE_STATUSES as readonly string[]).includes(status);
+
+const isResultRow = (result: string): result is ResultRowKind =>
+	(RESULT_ROWS as readonly string[]).includes(result);
+
+const toIssue = ({ columns, code, message }: Schemas['ResultsIssueOut']): ResultsIssue => ({
+	columns: [...columns],
+	code,
+	message
+});
+
+export function toResultsFile(dto: ResultsFileDto): ResultsFile {
+	if (!isResultsFileStatus(dto.status)) {
+		throw new MappingError('The API sent a results file with an unknown status.');
+	}
+	return {
+		code: dto.code,
+		event: dto.event,
+		status: dto.status,
+		error: dto.error ?? null,
+		recorded: dto.recorded,
+		duplicates: dto.duplicates,
+		failed: dto.failed,
+		gameTarget: dto.game_target,
+		location: dto.location,
+		createdAt: dto.created_at,
+		processedAt: dto.processed_at ?? null,
+		rows: dto.rows.map((row) => {
+			if (!isResultRow(row.result)) {
+				throw new MappingError('The API sent a results row with an unknown result.');
+			}
+			return {
+				row: row.row,
+				sequence: row.sequence,
+				result: row.result,
+				match: row.match ?? null,
+				issues: row.issues.map(toIssue),
+				warnings: row.warnings.map(toIssue)
+			};
+		})
+	};
 }

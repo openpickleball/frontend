@@ -1,0 +1,168 @@
+/**
+ * A minimal stand-in for the backend's results file processing (`apps/matches/csv_format.py`
+ * and `results_files.py`), for the mocks only. It checks the header, counts the rows, and per
+ * row checks the date form, looks up each player ID among the mock players, compares each name
+ * with the player's display name, and finds exact repeats of a recorded match. It does not check
+ * scores. Like the backend, the report holds column names, codes and fixed messages, never a cell.
+ */
+import type { components } from '../api/generated/open';
+import { normalizeCode } from '../domain/codes';
+import { csvRecords } from '../domain/csv-rows';
+import { RESULTS_FILE_MAX_ROWS } from '../domain/results-file';
+
+type ResultsRowOut = components['schemas']['ResultsRowOut'];
+type ResultsIssueOut = components['schemas']['ResultsIssueOut'];
+
+/** The 22 columns, as `docs/csv-format.md` lists them. */
+const COLUMNS = [
+	'matchType',
+	'scoreType',
+	'event',
+	'date',
+	'playerA1',
+	'playerA1Id',
+	'playerA2',
+	'playerA2Id',
+	'playerB1',
+	'playerB1Id',
+	'playerB2',
+	'playerB2Id',
+	'teamAGame1',
+	'teamBGame1',
+	'teamAGame2',
+	'teamBGame2',
+	'teamAGame3',
+	'teamBGame3',
+	'teamAGame4',
+	'teamBGame4',
+	'teamAGame5',
+	'teamBGame5'
+] as const;
+
+/** Each player slot: its name column and its ID column, by index. */
+const SLOTS = [
+	{ team: 'a', name: 4, id: 5 },
+	{ team: 'a', name: 6, id: 7 },
+	{ team: 'b', name: 8, id: 9 },
+	{ team: 'b', name: 10, id: 11 }
+] as const;
+
+/** An ID column header may have letters, digits or underscores between the slot and `Id`. */
+const ID_HEADER = /^player[ab][12]\w*id$/i;
+
+const UNKNOWN_PLAYER = 'No player has this OPEN player ID.';
+const NAME_MISMATCH = "This name does not match the player's display name.";
+const INVALID_DATE = 'Enter the date as YYYY-MM-DD.';
+
+export type CsvOutcome =
+	| { ok: false; error: 'not_utf8' | 'bad_header' | 'no_rows' | 'too_many_rows' }
+	| { ok: true; rows: ResultsRowOut[]; recorded: { key: string; match: string }[] };
+
+export type CsvLookup = {
+	/** The display name of the active player with this stored code, or undefined. */
+	playerName(code: string): string | undefined;
+	/** The match an earlier upload recorded with this key, or undefined. */
+	recordedMatch(key: string): string | undefined;
+	/** A new made-up match code. */
+	nextMatchCode(): string;
+};
+
+function headerOk(record: readonly string[]): boolean {
+	const cells = record.map((cell) => cell.trim());
+	while (cells.length > 0 && !cells[cells.length - 1]) cells.pop();
+	if (cells.length !== COLUMNS.length) return false;
+	return cells.every((cell, index) => {
+		if (!/^[\x20-\x7e]*$/.test(cell)) return false;
+		if (COLUMNS[index].endsWith('Id')) return ID_HEADER.test(cell);
+		return cell.toLowerCase() === COLUMNS[index].toLowerCase();
+	});
+}
+
+/** The same match whatever the player and team order, as the backend's fingerprint. */
+function matchKey(teamA: string[], teamB: string[], date: string, games: string[]): string {
+	const first = [...teamA].sort().join(',');
+	const second = [...teamB].sort().join(',');
+	const swapped = first > second;
+	const pairs: string[] = [];
+	for (let i = 0; i + 1 < games.length; i += 2) {
+		if (!games[i] && !games[i + 1]) continue;
+		pairs.push(swapped ? `${games[i + 1]}-${games[i]}` : `${games[i]}-${games[i + 1]}`);
+	}
+	return [swapped ? second : first, swapped ? first : second, date, pairs.join(' ')].join('|');
+}
+
+export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutcome {
+	let text: string;
+	try {
+		text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+	} catch {
+		return { ok: false, error: 'not_utf8' };
+	}
+	const records = csvRecords(text);
+	const filled = records
+		.map((record, index) => ({ record, row: index + 1 }))
+		.filter(({ record }) => record.some((cell) => cell.trim()));
+	const [header, ...matchRows] = filled;
+	if (!header || !headerOk(header.record)) return { ok: false, error: 'bad_header' };
+	if (matchRows.length === 0) return { ok: false, error: 'no_rows' };
+	if (matchRows.length > RESULTS_FILE_MAX_ROWS) return { ok: false, error: 'too_many_rows' };
+
+	const rows: ResultsRowOut[] = [];
+	const recorded: { key: string; match: string }[] = [];
+	matchRows.forEach(({ record, row }, index) => {
+		const cell = (at: number) => (record[at] ?? '').trim();
+		const issues: ResultsIssueOut[] = [];
+		const warnings: ResultsIssueOut[] = [];
+		const date = cell(3);
+		if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+			issues.push({ columns: ['date'], code: 'invalid_date', message: INVALID_DATE });
+		}
+		const teams: Record<'a' | 'b', string[]> = { a: [], b: [] };
+		for (const slot of SLOTS) {
+			const raw = cell(slot.id);
+			if (!raw) continue;
+			const code = normalizeCode(raw, 'player');
+			const name = code.ok ? lookup.playerName(code.value) : undefined;
+			if (!code.ok || name === undefined) {
+				issues.push({
+					columns: [COLUMNS[slot.id]],
+					code: 'unknown_player',
+					message: UNKNOWN_PLAYER
+				});
+				continue;
+			}
+			teams[slot.team].push(code.value);
+			const given = cell(slot.name);
+			if (given && given !== name) {
+				warnings.push({
+					columns: [COLUMNS[slot.name]],
+					code: 'name_mismatch',
+					message: NAME_MISMATCH
+				});
+			}
+		}
+		const base = { row, sequence: index + 1 };
+		if (issues.length > 0) {
+			rows.push({ ...base, result: 'failed', match: null, issues, warnings: [] });
+			return;
+		}
+		const games = Array.from({ length: 10 }, (_, i) => cell(12 + i));
+		const key = matchKey(teams.a, teams.b, date, games);
+		const earlier = lookup.recordedMatch(key) ?? recorded.find((r) => r.key === key)?.match;
+		if (earlier) {
+			const message = `This match was already submitted as ${earlier}.`;
+			rows.push({
+				...base,
+				result: 'duplicate',
+				match: earlier,
+				issues: [{ columns: [], code: 'duplicate_match', message }],
+				warnings
+			});
+			return;
+		}
+		const match = lookup.nextMatchCode();
+		recorded.push({ key, match });
+		rows.push({ ...base, result: 'recorded', match, issues: [], warnings });
+	});
+	return { ok: true, rows, recorded };
+}

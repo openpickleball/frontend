@@ -5,7 +5,9 @@
  * `window.__openMock` helps with manual testing and e2e: `mail()` lists the messages the
  * backend would have emailed (with their keys), and `reset()` returns to the seed data.
  * `turnOnTwoFactor(email)` and `removeMembership(email, organizer)` change an account as if it
- * had enrolled earlier, or an admin had taken it out of an organizer.
+ * had enrolled earlier, or an admin had taken it out of an organizer. `ageSteps()` makes the
+ * session's last sign-in and two-factor steps too old for a results upload, which then asks for
+ * a code first.
  */
 import { HttpResponse, http } from 'msw';
 import { setupWorker } from 'msw/browser';
@@ -14,7 +16,7 @@ import type { MockMode } from './mode';
 import { mockStore } from './store';
 
 /** Bump the suffix when the shape of the mock state changes. */
-const STORAGE_KEY = 'open-mock-state-v3';
+const STORAGE_KEY = 'open-mock-state-v4';
 
 declare global {
 	interface Window {
@@ -23,6 +25,7 @@ declare global {
 			reset: () => void;
 			turnOnTwoFactor: (email: string) => void;
 			removeMembership: (email: string, organizer: string) => void;
+			ageSteps: () => void;
 		};
 	}
 }
@@ -76,6 +79,10 @@ export async function startMocks(
 		},
 		removeMembership: (email, organizer) => {
 			mockStore.removeMembership(email, organizer);
+			save();
+		},
+		ageSteps: () => {
+			mockStore.ageSteps();
 			save();
 		}
 	};
