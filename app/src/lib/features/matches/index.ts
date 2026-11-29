@@ -40,8 +40,9 @@
  *   Match rows don't. The organizer is never named. On a match with an Event the page adds an
  *   "Event organizer" section from `features/organizer-reports`, which reports the organizer to
  *   OPEN Moderators with the Event's organizer code, except for a member whose disputes list has
- *   the match: it gets "Settle this dispute" instead (see the settle bullet), and while that is
- *   not known yet a member gets neither section. Who settles a dispute depends on the Event
+ *   the match: it gets "Settle this dispute" instead (see the settle bullet). While the
+ *   memberships are unknown, no viewer gets the report section, and while a member's disputes
+ *   read is out, that member gets neither section. Who settles a dispute depends on the Event
  *   (backend ADR 0034), so the Disputed popover picks `DISPUTE_ENDS` or `DISPUTE_ENDS_EVENT`. A
  *   dispute on a Club-only match is settled by its players. The vouch text needs no such pick:
  *   the holds list only gives a hold to a viewer who may vouch, and nobody vouches for a held

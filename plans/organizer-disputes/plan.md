@@ -2,7 +2,7 @@
 
 **Status:** done
 
-Risk tier: High. It adds organizer-only controls over other players' matches (permissions, even though the backend enforces them), three new API calls, a new route, a new mode of the record-match form, and stateful dialogs and pages, across about 20 files. Rule 6 applies: every control only hides what the backend would refuse.
+Risk tier: High. It adds organizer-only controls over other players' matches (permissions, even though the backend enforces them), three new API calls, a new route, a new mode of the record-match form, and stateful dialogs and pages, across 22 source files, plus tests. Rule 6 applies: every control only hides what the backend would refuse.
 
 Domain skills: superpowers:test-driven-development, invoke. frontend-design and impeccable, not applicable because the change reuses the existing Section, Dialog, RadioGroup, Alert, Button, Empty, MatchList and record-match form with no new visual design. No Svelte, SvelteKit or Tailwind skill is installed; the repo's own rules (`app/AGENTS.md`: Reuse before you build, spacing, headings, sections, content security policy) apply instead. chrome-devtools-mcp:a11y-debugging, invoke for the live drive's keyboard and phone-width checks if the browser tools are available.
 
@@ -50,10 +50,10 @@ From `app/src/lib/api/schema/open.json`:
 - `app/src/lib/features/matches/components/settle-view.svelte` (+ browser test): the `/matches/{code}/settle` page body (criterion 10).
 - `app/src/lib/features/matches/index.ts`: export `OrganizerDisputes` and `SettleView`; update the doc comment.
 - `app/src/routes/matches/[code]/settle/+page.svelte`, `+page.ts`: the route, members only.
-- `app/src/routes/organizer/+page.svelte`: render `OrganizerDisputes` above `OrganizerEvents`.
+- `app/src/routes/organizer/+page.svelte`: render `OrganizerDisputes` after `OrganizerEvents`.
 - `app/src/lib/features/record-match/service.ts` (+ `service.test.ts`): `correctDisputedMatch(code, input, reason, options)`; `checkedBody` takes the player check as optional.
 - `app/src/lib/features/record-match/form.svelte.ts` (+ `form.svelte.test.ts`): a `settling` option: `reason` state and its required check (key `reason`, after the games in the summary order), and 404 and 409 failures with the settle copy.
-- `app/src/lib/features/record-match/components/record-form.svelte` (+ `record-form.svelte.test.ts`): `settling={{ code, draft }}` prop; the labels in criterion 11, the reason field, the submit note, the failure text for 404 and 409 with "Back to disputes". `player-slot.svelte` only if the fixed first slot needs a name.
+- `app/src/lib/features/record-match/components/record-form.svelte` (+ `record-form.svelte.test.ts`): `settling={{ code, draft, name }}` prop (`name` is the first team's first player's); the labels in criterion 11, the reason field, the submit note, the failure text for 404 and 409 with "Back to disputes". `player-slot.svelte` only if the fixed first slot needs a name.
 - `app/src/lib/features/record-match/index.ts`: export `correctDisputedMatch`; doc comment.
 - `app/src/lib/mocks/store.ts`, `app/src/lib/mocks/handlers/open.ts` (+ a new `app/src/lib/mocks/organizer-disputes.test.ts`): criterion 12. `fixtures.ts` only if a fixture is needed (made-up data).
 - `app/e2e/organizer-disputes.spec.ts`: criterion 13.

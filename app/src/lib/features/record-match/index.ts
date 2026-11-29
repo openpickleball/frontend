@@ -23,9 +23,10 @@
  *   asks for a reason, and there is no player check. Its 404 and 409 read as a settle's
  *   (`SETTLE_NOT_FOUND_MESSAGE`, `SETTLE_CONFLICT_MESSAGE`), with "Back to disputes", and go to
  *   `onrefused`. `onrecorded` gets the correction, confirmed.
- * - `correctDisputedMatch(code, draft, reason)`: the organizer's correction. The backend voids
- *   the disputed match and resolves to the correction, confirmed. A 404 reads the memberships
- *   again first.
+ * - `correctDisputedMatch(code, draft, reason, options?)`: the organizer's correction. The
+ *   backend voids the disputed match. Resolves to `{ match }` (`SubmitResult`), the correction,
+ *   confirmed. `options` takes the API client, as for the other services. A 404 reads the
+ *   memberships again first.
  * - `submitMatch(draft, myCode)`: create the match. The backend records the submitter's team
  *   confirmation with it (Q4). Resolves to `{ match }`, the domain `Match` as the create call
  *   returned it, ready to put in a match cache. Rejects with an `AppError`.
