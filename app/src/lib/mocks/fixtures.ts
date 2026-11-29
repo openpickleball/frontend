@@ -301,13 +301,14 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		{ born: [1990, 1], division: 'mens', place: ['Plinthaven', 'Ostrevain'] },
 		{ ...signedIn, city_region_visibility: 'private' }
 	),
-	// Keeps the match history to themselves: other players get a 404 for it.
+	// Keeps the match history and the rating history to themselves: other players get a 404 for
+	// each.
 	player(
 		'nell',
 		'G3QY6JZ',
 		'Nell Brightwater',
 		{ born: [1983, 5], division: 'womens', place: ['Brindlequay', ''] },
-		{ ...signedIn, match_history_visibility: 'private' }
+		{ ...signedIn, match_history_visibility: 'private', rating_history_visibility: 'private' }
 	),
 	// The one private player: an inactive account, so everyone else sees "Private player".
 	player('saul', 'W8KN4FT', 'Saul Pemberly', { born: [1972, 12], division: 'mens' })

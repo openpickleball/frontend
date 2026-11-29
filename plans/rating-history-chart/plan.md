@@ -70,7 +70,7 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 4. [x] `RatingHistorySeries`, with tests.
 5. [x] Chart code pick (shadcn Chart first), then `RatingHistoryChart`, with browser tests.
 6. [x] Ratings tab, profile route, with tests.
-7. [ ] e2e, docs headers.
+7. [x] e2e, docs headers.
 
 ## Risks
 

@@ -64,9 +64,26 @@
  *   `rating_history_visibility`; the player always sees their own). `RatingHistoryView` holds the
  *   page and drops late answers, and `RatingHistory` lists it with Newer and Older.
  *   `RatingsPage` is the Ratings tab at `ROUTES.ratings`: the tiles with the demonstration
- *   notice in a box, then the history. `/profile/ratings` redirects there.
- *   Each change shows its format, the value, its reliability, the day and what caused it (`CHANGE_KINDS`: after a match, a recount, or removed by a recount). The API gives no
- *   change amount, and the app works none out.
+ *   notice in a box, then the history: the chart, then the list. `/profile/ratings` redirects there.
+ *   Each change shows its format, the value, its reliability, the day and what caused it
+ *   (`CHANGE_KINDS`: after a match, a recount, or removed by a recount). A live update also
+ *   carries its match's code (`match`) and its change (`delta`), as the backend sent them. The
+ *   app works no change out.
+ * - Rating history chart. `RatingHistorySeries` reads the whole history for a code: pages of 100
+ *   (the backend's largest) until it has `count`, at most 5 pages, with `truncated` when there
+ *   were more. It fits `ProfileSection`, drops late answers, and its `status` is `idle`,
+ *   `loading`, `ready`, `hidden` (a 404) or `error` with `errorKind`. `rating-history-chart.ts`
+ *   holds the pure helpers: the formats with a point to plot, one format's changes oldest first,
+ *   the runs a `removed` change breaks the line into, the y axis (a drawing scale) and the signed
+ *   change text. `RatingHistoryChart` is our own SVG line chart: one format at a time with the
+ *   `Segmented` switcher, the Demonstration label, the newest reliability, a tooltip on hover and
+ *   focus, and "Show as table" (the shadcn `Table`, newest first, removed rows included). A point
+ *   links to `/matches/{code}` only with `linkMatches` and a code, because the backend shows a
+ *   match page only to its players; unlinked points are not tab stops. `variant="tab"` leaves
+ *   the empty and hidden words to the list below it on the Ratings tab, and `"profile"` says
+ *   "No rating changes yet.". `PlayerRatingHistory` is the profile's "Rating history" section,
+ *   left out on a 404, linking points when `player` is your own code (`mine`). The profile route
+ *   joins the series and the match feed with `combineSections`, so the page waits for both.
  *
  * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
+import { buildCode } from '../src/lib/domain/codes';
 import { expect, test } from './fixtures';
 import {
 	MOCK_KEYS,
@@ -437,6 +438,46 @@ test.describe('the Ratings tab', () => {
 		await expect(history.getByTestId('rating-history-range')).toHaveText('1–5 of 8');
 		// A tab has no back link.
 		await expect(page.getByRole('main').getByRole('link', { name: 'Profile' })).toHaveCount(0);
+	});
+
+	test('charts the history above the list, by keyboard, with a table and match links', async ({
+		page
+	}) => {
+		await page.goto('/ratings');
+		const history = page.getByRole('region', { name: 'Rating history' });
+		const chart = history.getByTestId('rating-chart');
+		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
+		await expect(history.getByTestId('rating-history')).toBeVisible();
+		await expect(history.getByTestId('chart-reliability')).toContainText(
+			'Reliability: 65 out of 100'
+		);
+		// The switcher is a radio group: arrow keys move between the formats.
+		await history.getByRole('radio', { name: 'Mixed doubles' }).focus();
+		await page.keyboard.press('ArrowRight');
+		await expect(chart).toHaveAttribute('data-format', 'doubles_women');
+		await expect(history.getByTestId('chart-reliability')).toContainText(
+			'Reliability from an external rating: 30 out of 100'
+		);
+		await page.keyboard.press('ArrowLeft');
+		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
+		// Tab reaches the linked points, and each shows its numbers.
+		const point = chart.getByRole('link', { name: '14 Nov 2026: 3.40, +0.05' });
+		await point.focus();
+		await expect(history.getByTestId('chart-tooltip')).toContainText('Reliability: 58 out of 100');
+		await page.keyboard.press('Tab');
+		await expect(chart.getByRole('link', { name: '17 Nov 2026: 3.42, +0.04' })).toBeFocused();
+
+		const toggle = history.getByRole('button', { name: 'Show as table' });
+		await toggle.click();
+		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+		const table = history.getByRole('table');
+		// Newest first: three live updates and a recount.
+		await expect(table.getByRole('row')).toHaveCount(5);
+		await expect(table.getByRole('row').nth(1)).toContainText('17 Nov 2026');
+		await expect(table.getByRole('row').nth(2)).toContainText('Recounted');
+		const match = buildCode('match', 'H2ZA6TQN4CJ');
+		await table.getByRole('link', { name: 'Open the match of 14 Nov 2026' }).click();
+		await expect(page).toHaveURL(`/matches/${match}`);
 	});
 
 	test('the old rating history address redirects to it', async ({ page }) => {
