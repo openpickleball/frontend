@@ -4,8 +4,10 @@ import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixture
 import { signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). Made-up players:
-// Oren shows where he plays and his ratings, Idris keeps both to himself, and Saul's account is
-// inactive.
+// Oren shows where he plays and his ratings, Idris keeps where he plays to himself and has no
+// rating yet, and Saul's account is inactive. Every fixture player is an adult, so none keeps the
+// ratings private. The mock service worker answers API calls before page.route could, so a
+// ratings 404 with a found profile is covered by the browser tests of PlayerProfile instead.
 
 const byKey = (key: string) => PLAYERS.find((p) => p.key === key)!;
 const tamsin = byKey('tamsin');
@@ -39,14 +41,20 @@ test.describe('signed in', () => {
 		await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
 	});
 
-	test('shows only the name and code of a player who keeps the rest private', async ({ page }) => {
+	test('shows no place for a player who keeps it private, with no hint it is hidden', async ({
+		page
+	}) => {
 		await page.goto(`/players/${idris.code}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Idris Coldwell' })).toBeVisible();
 		await expect(page.getByText(idris.code, { exact: true })).toBeVisible();
 		await expect(page.getByText('Plinthaven')).toHaveCount(0);
 		await expect(page.getByTestId('player-place')).toHaveCount(0);
-		await expect(page.getByRole('heading', { level: 2 })).toHaveCount(0);
-		await expect(page.locator('main')).not.toContainText(/hidden|private|rating/i);
+		await expect(
+			page.getByText(
+				"Idris Coldwell doesn't have a rating yet. Ratings come from confirmed matches."
+			)
+		).toBeVisible();
+		await expect(page.locator('main')).not.toContainText(/hidden|private/i);
 	});
 
 	test("shows the not-found page for an inactive player's code", async ({ page }) => {

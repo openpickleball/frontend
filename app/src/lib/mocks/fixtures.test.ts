@@ -24,12 +24,12 @@ describe('fixtures', () => {
 		expect(ACCOUNTS.filter((a) => !a.active)).toHaveLength(1);
 	});
 
-	it('has a player who keeps where they play and their ratings to themselves', () => {
+	it('has a player who keeps where they play to themselves, with ratings shown', () => {
 		const store = createMockStore();
 		const idris = PLAYERS.find((p) => p.key === 'idris')!;
 		expect(idris.privacy).toMatchObject({
 			city_region_visibility: 'private',
-			rating_visibility: 'private'
+			rating_visibility: 'signed_in'
 		});
 		// Others see the name and code only, with no hint that anything is hidden.
 		expect(store.publicProfile(idris.code, VERIFIED_EMAIL)).toEqual({
@@ -38,13 +38,18 @@ describe('fixtures', () => {
 			city: null,
 			region: null
 		});
-		expect(store.ratingsFor(idris.code, VERIFIED_EMAIL)).toBeUndefined();
-		// The player always sees their own.
+		// An adult's ratings are always shown to signed-in players. Idris has none yet.
+		expect(store.ratingsFor(idris.code, VERIFIED_EMAIL)?.ratings).toEqual({});
+		// The player always sees their own place.
 		expect(store.publicProfile(idris.code, idris.accountEmail!)).toMatchObject({
 			city: 'Plinthaven',
 			region: 'Ostrevain'
 		});
-		expect(store.ratingsFor(idris.code, idris.accountEmail!)).toBeDefined();
+	});
+
+	it("shows every fixture player's ratings, as the backend requires for adults", () => {
+		for (const player of PLAYERS)
+			expect(player.privacy.rating_visibility, player.key).toBe('signed_in');
 	});
 
 	it('builds each display name from the first and last name, as adults in full', () => {
