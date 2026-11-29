@@ -66,6 +66,8 @@
 	);
 	const shown = $derived(format ? chartSeries(series.items, format) : { rows: [], segments: [] });
 	const newest = $derived(shown.rows.at(-1) ?? null);
+	// The table's Match column, only when some row in the format links to its match.
+	const matchColumn = $derived(shown.rows.some((row) => linkedMatch(row) !== null));
 	const demonstration = $derived(series.items.some((change) => change.demonstration));
 	const options = $derived(formats.map((value) => ({ value, label: FORMAT_LABELS[value] })));
 
@@ -279,7 +281,7 @@
 							<TableHead scope="col">Rating</TableHead>
 							<TableHead scope="col">Change</TableHead>
 							<TableHead scope="col">Reliability</TableHead>
-							{#if linkMatches}
+							{#if matchColumn}
 								<TableHead scope="col">Match</TableHead>
 							{/if}
 						</TableRow>
@@ -294,7 +296,7 @@
 								<TableCell class="tabular-nums">{formatRating(row.value)}</TableCell>
 								<TableCell class="tabular-nums">{changeText(row)}</TableCell>
 								<TableCell class="tabular-nums">{formatReliability(row.reliability)}</TableCell>
-								{#if linkMatches}
+								{#if matchColumn}
 									<TableCell>
 										{#if code}
 											<a
