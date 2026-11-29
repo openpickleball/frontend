@@ -7,6 +7,7 @@
  * change or delete, may mean the account lost its membership or authority, so those read the
  * memberships again (`loadAccountState`) before they throw. A removed member then loses the area.
  */
+import type { Middleware } from 'openapi-fetch';
 import {
 	api as appApi,
 	isAppError,
@@ -246,15 +247,28 @@ export async function createResultsFile(
 			location: upload.location
 		};
 		// The upload client: a large file on a slow uplink takes longer than the usual timeout. The
-		// answer is read as text, so a 202 the app can't parse is still seen as taken.
-		return unwrap(
-			api.upload.POST('/api/v1/organizer/events/{code}/results-files', {
-				params: { path: { code: event } },
-				body: fields,
-				bodySerializer: (body) => toFormData(body, upload.file),
-				parseAs: 'text'
-			})
-		);
+		// answer is read as text, so a 202 the app can't parse is still seen as taken. The status is
+		// noted before the body is read: a 2xx whose body then fails to arrive is taken too.
+		let taken = false;
+		const noteStatus: Middleware = {
+			onResponse({ response }) {
+				taken = response.ok;
+			}
+		};
+		try {
+			return await unwrap(
+				api.upload.POST('/api/v1/organizer/events/{code}/results-files', {
+					params: { path: { code: event } },
+					body: fields,
+					bodySerializer: (body) => toFormData(body, upload.file),
+					parseAs: 'text',
+					middleware: [noteStatus]
+				})
+			);
+		} catch (error) {
+			if (taken) throw new UploadAccepted(null);
+			throw error;
+		}
 	};
 	return forThisAccount(async (changed) => {
 		try {
