@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '#lib/api/index.js';
-import { PlayerProfileView } from './player-profile.svelte.js';
+import { PlayerProfileView, initials } from './player-profile.svelte.js';
 import type { PlayerProfile, PlayerRatings } from './types.js';
 
 const CODE_A = 'P-4RWN-8TQ';
@@ -154,5 +154,18 @@ describe('PlayerProfileView', () => {
 		profile.resolve(OREN);
 		await done;
 		expect(view.profile).toBeNull();
+	});
+});
+
+describe('initials', () => {
+	it.each([
+		['Oren Quill', 'OQ'],
+		['Tamsin V.', 'TV'],
+		['Bea', 'B'],
+		['  kit   ashdown jones ', 'KA'],
+		['élodie örn', 'ÉÖ'],
+		['', '']
+	])('takes the first letter of the first two words of %j', (name, expected) => {
+		expect(initials(name)).toBe(expected);
 	});
 });

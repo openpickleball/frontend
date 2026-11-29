@@ -1,0 +1,92 @@
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Avatar, AvatarFallback } from '#lib/ui/avatar/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { NotFound } from '#lib/ui/not-found/index.js';
+	import { PlayerProfileView, initials, type PlayerProfileDeps } from './player-profile.svelte.js';
+	import RatingsCard from './ratings-card.svelte';
+
+	let {
+		code,
+		deps
+	}: {
+		/** The code in the address, as typed. The backend decides what it accepts. */
+		code: string;
+		/** The calls to make. The real services by default. */
+		deps?: PlayerProfileDeps;
+	} = $props();
+
+	const view = untrack(() => new PlayerProfileView(deps));
+
+	$effect(() => {
+		const current = code;
+		untrack(() => void view.load(current));
+		return () => view.cancel();
+	});
+
+	// Only what the backend sent: a null city or region leaves no gap and no placeholder.
+	const place = $derived(
+		[view.profile?.city, view.profile?.region].filter((part) => !!part).join(', ')
+	);
+	// A 404 hides the ratings section. Loading, a failure and an empty list are shown.
+	const showRatings = $derived(view.ratingsLoading || view.ratingsFailed || view.ratings !== null);
+</script>
+
+<svelte:head>
+	{#if view.status !== 'not-found'}
+		<title>{view.profile ? view.profile.displayName : 'Player'} · OPEN Pickleball</title>
+	{/if}
+</svelte:head>
+
+{#if view.status === 'not-found'}
+	<NotFound />
+{:else if view.status === 'ready' && view.profile}
+	{@const profile = view.profile}
+	<div class="flex items-center gap-4 pt-4">
+		<!-- The name is right next to it, so the initials say nothing more to a screen reader. -->
+		<Avatar class="size-16" aria-hidden="true">
+			<AvatarFallback class="text-xl">{initials(profile.displayName)}</AvatarFallback>
+		</Avatar>
+		<div class="grid min-w-0 gap-1">
+			<h1 class="page-title">{profile.displayName}</h1>
+			{#if place}
+				<p class="text-muted wrap-anywhere" data-testid="player-place">{place}</p>
+			{/if}
+		</div>
+	</div>
+	<p class="mt-8 grid gap-1 border-t border-line pt-4">
+		<span class="label">OPEN code</span>
+		<span class="open-code text-xl break-all text-secondary">{profile.code}</span>
+	</p>
+	{#if showRatings}
+		<RatingsCard
+			title="Current ratings"
+			prominent
+			name={profile.displayName}
+			ratings={view.ratings}
+			loading={view.ratingsLoading}
+			failed={view.ratingsFailed}
+		/>
+	{/if}
+{:else}
+	<div class="pt-4">
+		<h1 class="page-title">Player</h1>
+	</div>
+	<div class="mt-8">
+		{#if view.status === 'error'}
+			<Alert variant="destructive">
+				<CircleAlertIcon aria-hidden="true" />
+				<AlertTitle>This player didn't load.</AlertTitle>
+				<AlertDescription>Wait a moment, then try again.</AlertDescription>
+				<AlertAction>
+					<Button variant="outline" size="sm" onclick={() => view.retry()}>Try again</Button>
+				</AlertAction>
+			</Alert>
+		{:else}
+			<LoadingState label="Loading this player…" variant="detail" />
+		{/if}
+	</div>
+{/if}

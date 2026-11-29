@@ -75,3 +75,17 @@ export class PlayerProfileView {
 		this.#run++;
 	}
 }
+
+/**
+ * The initials for a player's picture until there is one (#273): the first letter of the first
+ * two words of the name the backend built, in upper case. "Oren Quill" is "OQ", "Tamsin V." is
+ * "TV" and a one-word name is one letter.
+ */
+export function initials(displayName: string): string {
+	return displayName
+		.split(/\s+/)
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((word) => Array.from(word)[0].toUpperCase())
+		.join('');
+}

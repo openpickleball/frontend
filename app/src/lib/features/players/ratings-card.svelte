@@ -102,7 +102,7 @@
 		{:else if !ratings}
 			<p class="max-w-md text-muted">There are no ratings to show.</p>
 		{:else if list.length === 0}
-			<p class="max-w-md break-words text-muted">
+			<p class="max-w-md text-muted wrap-anywhere">
 				{#if name}
 					{name} doesn't have a rating yet. Ratings come from confirmed matches.
 				{:else}

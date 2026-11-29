@@ -1,0 +1,239 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { page, userEvent } from 'vitest/browser';
+import { AppError } from '#lib/api/index.js';
+import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
+import PlayerProfile from './player-profile.svelte';
+import type { PlayerProfileDeps } from './player-profile.svelte.js';
+import type { PlayerProfile as Profile, PlayerRatings, Rating } from './types.js';
+
+const CODE = 'P-9HJD-3XK';
+
+// Made-up players and numbers.
+function profile(more: Partial<Profile> = {}): Profile {
+	return { code: CODE, displayName: 'Oren Quill', city: 'Zorvale', region: 'Quenmarch', ...more };
+}
+
+function rating(more: Partial<Rating> = {}): Rating {
+	return {
+		format: 'doubles_men',
+		value: 3.84,
+		reliability: 91,
+		importedReliability: null,
+		established: true,
+		provisional: false,
+		demonstration: true,
+		updatedAt: '2026-11-17T09:00:00Z',
+		...more
+	};
+}
+
+const RATINGS: PlayerRatings = { demonstration: true, ratings: [rating()] };
+const failure = () =>
+	new AppError({
+		kind: 'server',
+		status: 500,
+		code: 'server_error',
+		message: 'Server error.',
+		fields: {}
+	});
+
+function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
+	return {
+		fetchProfile: async () => profile(),
+		fetchRatings: async () => RATINGS,
+		...more
+	};
+}
+
+const never = <T>() => new Promise<T>(() => {});
+
+describe('PlayerProfile', () => {
+	it('shows the name as the title, the initials, the code and where they play', async () => {
+		const screen = await render(PlayerProfile, { code: CODE.toLowerCase(), deps: deps() });
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Oren Quill' }))
+			.toBeVisible();
+		await expect.element(screen.getByText(CODE)).toBeVisible();
+		await expect.element(screen.getByText('Zorvale, Quenmarch')).toBeVisible();
+		const avatar = screen.container.querySelector('[data-slot="avatar"]') as HTMLElement;
+		expect(avatar.textContent?.trim()).toBe('OQ');
+		expect(avatar.getAttribute('aria-hidden')).toBe('true');
+		expect(document.title).toBe('Oren Quill · OPEN Pickleball');
+	});
+
+	it('shows the code the backend sent, not the one in the address', async () => {
+		const screen = await render(PlayerProfile, { code: 'p9hjd3xk', deps: deps() });
+		await expect.element(screen.getByText(CODE)).toBeVisible();
+		expect(screen.container.textContent).not.toContain('p9hjd3xk');
+	});
+
+	it.each([
+		['Tamsin V.', 'TV'],
+		['Bea', 'B'],
+		['kit  ashdown  jones', 'KA']
+	])('takes the initials of %s as %s', async (displayName, initials) => {
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchProfile: async () => profile({ displayName }) })
+		});
+		await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible();
+		const avatar = screen.container.querySelector('[data-slot="avatar"]') as HTMLElement;
+		expect(avatar.textContent?.trim()).toBe(initials);
+	});
+
+	it.each([
+		['both', 'Zorvale', 'Quenmarch', 'Zorvale, Quenmarch'],
+		['only the city', 'Zorvale', null, 'Zorvale'],
+		['only the region', null, 'Quenmarch', 'Quenmarch']
+	])('shows %s of where they play', async (_, city, region, line) => {
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchProfile: async () => profile({ city, region }) })
+		});
+		await expect.element(screen.getByTestId('player-place')).toHaveTextContent(line);
+		expect(screen.container.textContent).not.toMatch(/hidden|private|null/i);
+	});
+
+	it('shows no place line at all when the city and region are both null', async () => {
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchProfile: async () => profile({ city: null, region: null }) })
+		});
+		await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect.element(screen.getByTestId('player-place')).not.toBeInTheDocument();
+		expect(screen.container.textContent).not.toMatch(/hidden|private|null/i);
+	});
+
+	it('shows the current ratings with reliability and the Demonstration badge', async () => {
+		const screen = await render(PlayerProfile, { code: CODE, deps: deps() });
+		await expect
+			.element(screen.getByRole('heading', { level: 2, name: 'Current ratings' }))
+			.toBeVisible();
+		const tile = screen.getByTestId('ratings').getByRole('listitem');
+		await expect.element(tile).toBeVisible();
+		expect(tile.element().textContent).toContain('3.84');
+		expect(tile.element().textContent).toContain('Reliability: 91 out of 100');
+		await expect.element(tile.getByText('Demonstration')).toBeVisible();
+		await expect.element(screen.getByTestId('demonstration-notice')).toBeVisible();
+		expect(screen.container.textContent).not.toMatch(/OPEN rating/i);
+	});
+
+	it('shows no ratings section when the ratings are a 404', async () => {
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchRatings: async () => null })
+		});
+		await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect.element(screen.getByRole('heading', { level: 2 })).not.toBeInTheDocument();
+		expect(screen.container.textContent).not.toMatch(/ratings to show|rating yet/i);
+	});
+
+	it('says the player has no rating yet when the list is empty', async () => {
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchRatings: async () => ({ demonstration: true, ratings: [] }) })
+		});
+		await expect
+			.element(
+				screen.getByText(
+					"Oren Quill doesn't have a rating yet. Ratings come from confirmed matches."
+				)
+			)
+			.toBeVisible();
+	});
+
+	it('keeps the profile when only the ratings fail', async () => {
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchRatings: async () => Promise.reject(failure()) })
+		});
+		await expect.element(screen.getByText(/We can't load these ratings right now/)).toBeVisible();
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Oren Quill' }))
+			.toBeVisible();
+	});
+
+	it('shows a loading line under a plain title while the profile loads', async () => {
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchProfile: () => never(), fetchRatings: () => never() })
+		});
+		await expect.element(screen.getByText('Loading this player…')).toBeVisible();
+		await expect.element(screen.getByRole('heading', { level: 1, name: 'Player' })).toBeVisible();
+		expect(document.title).toBe('Player · OPEN Pickleball');
+	});
+
+	it('shows an error with Try again that works from the keyboard', async () => {
+		const fetchProfile = vi
+			.fn<PlayerProfileDeps['fetchProfile']>()
+			.mockRejectedValueOnce(failure())
+			.mockResolvedValue(profile());
+		const fetchRatings = vi.fn<PlayerProfileDeps['fetchRatings']>(async () => RATINGS);
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: { fetchProfile, fetchRatings }
+		});
+
+		await expect.element(screen.getByText("This player didn't load.")).toBeVisible();
+		const retry = screen.getByRole('button', { name: 'Try again' });
+		await expect.element(retry).toBeVisible();
+		(document.activeElement as HTMLElement | null)?.blur();
+		await userEvent.tab();
+		expect(document.activeElement).toBe(retry.element());
+		await userEvent.keyboard('{Enter}');
+
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Oren Quill' }))
+			.toBeVisible();
+		expect(fetchProfile).toHaveBeenCalledTimes(2);
+		expect(fetchRatings).toHaveBeenCalledTimes(2);
+	});
+
+	it('shows the not-found page when the profile is a 404', async () => {
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchProfile: async () => null, fetchRatings: async () => null })
+		});
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: "We couldn't find this page" }))
+			.toBeVisible();
+		await expect.element(screen.getByRole('link', { name: 'Back to home' })).toBeVisible();
+		expect(document.title).toBe("We couldn't find this page | OPEN Pickleball");
+	});
+
+	it('fits a long name in a 320px column without scrolling sideways', async () => {
+		await page.viewport(320, 800);
+		const name = `${'W'.repeat(120)} Quill`;
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({
+				fetchProfile: async () =>
+					profile({ displayName: name, city: 'X'.repeat(120), region: 'Quenmarch' })
+			})
+		});
+		await expect.element(screen.getByRole('heading', { level: 1 })).toHaveTextContent(name);
+		await expect.element(screen.getByTestId('ratings')).toBeVisible();
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+			document.documentElement.clientWidth
+		);
+		expect((screen.container as HTMLElement).scrollWidth).toBeLessThanOrEqual(320);
+	});
+
+	it('fits a long name with no rating yet in a 320px column', async () => {
+		await page.viewport(320, 800);
+		const name = 'W'.repeat(120);
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({
+				fetchProfile: async () => profile({ displayName: name }),
+				fetchRatings: async () => ({ demonstration: true, ratings: [] })
+			})
+		});
+		await expect.element(screen.getByText(/doesn't have a rating yet/)).toBeVisible();
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+			document.documentElement.clientWidth
+		);
+		expect((screen.container as HTMLElement).scrollWidth).toBeLessThanOrEqual(320);
+	});
+});
