@@ -34,16 +34,18 @@ afterEach(() => {
 const nameRow = () => page.getByTestId('profile-name');
 
 describe('ProfileDetails: the Name line', () => {
-	it('says the initial stays until 18 for a locked name, with no switch to go to', async () => {
+	it('says the initial stays until 18 for a locked name, then can change in Profile visibility', async () => {
 		await render(ProfileDetails, {
 			deps: { fetchMyProfile: async () => ({ ...SAVED, nameLocked: true }) }
 		});
 		await expect
 			.element(nameRow())
 			.toHaveTextContent(
-				'Name Fern M. From your sign-up. Your last name shows as an initial until you turn 18.'
+				'Name Fern M. From your sign-up. Your last name stays as an initial until you turn 18. Then you can change it in Profile visibility.'
 			);
-		expect(nameRow().getByRole('link').elements()).toHaveLength(0);
+		await expect
+			.element(nameRow().getByRole('link', { name: 'Profile visibility' }))
+			.toHaveAttribute('href', '/profile/privacy');
 	});
 
 	it('points an unlocked player to Profile visibility', async () => {
@@ -51,7 +53,7 @@ describe('ProfileDetails: the Name line', () => {
 		await expect
 			.element(nameRow())
 			.toHaveTextContent(
-				'Name Fern M. From your sign-up. To show your last name as an initial, go to Profile visibility.'
+				'Name Fern M. From your sign-up. You choose how your last name shows in Profile visibility.'
 			);
 		await expect
 			.element(nameRow().getByRole('link', { name: 'Profile visibility' }))
