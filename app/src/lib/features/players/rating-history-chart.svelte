@@ -118,7 +118,8 @@
 	);
 	let rover = $state<number | null>(null);
 	const stop = $derived(rover !== null && linked.includes(rover) ? rover : (linked.at(-1) ?? null));
-	const anchors: (SVGAElement | null)[] = [];
+	// Svelte types an `<a>` as HTML even inside an SVG, where it is an SVG link. Both can focus.
+	const anchors: (HTMLAnchorElement | null)[] = [];
 
 	function rove(event: KeyboardEvent, index: number) {
 		const at = linked.indexOf(index);
@@ -156,7 +157,7 @@
 	}
 
 	// The pointer only has to be nearest a point in x, never on it.
-	function track(event: PointerEvent) {
+	function track(event: MouseEvent) {
 		if (points.length === 0) return;
 		const box = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
 		const x = event.clientX - box.left;
@@ -165,6 +166,29 @@
 			if (Math.abs(points[i].x - x) < Math.abs(points[best].x - x)) best = i;
 		}
 		hovered = best;
+	}
+
+	// A click anywhere on the plot opens the match of the point the tooltip shows, so overlapping
+	// points can never show one match and open another. The points' own links take no pointer
+	// events; the click is passed to the shown point's link, which navigates as any link does.
+	function open(event: MouseEvent) {
+		if (!event.isTrusted) return;
+		track(event);
+		const index = active;
+		const anchor = index === null ? null : anchors[index];
+		if (!anchor) return;
+		event.preventDefault();
+		anchor.dispatchEvent(
+			new MouseEvent('click', {
+				bubbles: true,
+				cancelable: true,
+				button: event.button,
+				ctrlKey: event.ctrlKey,
+				metaKey: event.metaKey,
+				shiftKey: event.shiftKey,
+				altKey: event.altKey
+			})
+		);
 	}
 
 	let root = $state<HTMLElement | null>(null);
@@ -303,12 +327,13 @@
 						<svg
 							{width}
 							height={HEIGHT}
-							class="block overflow-visible"
+							class={['block overflow-visible', tip && linkedMatch(tip.row) && 'cursor-pointer']}
 							aria-hidden={linkMatches ? undefined : 'true'}
 							role={linkMatches ? 'group' : undefined}
 							aria-label={linkMatches ? `${FORMAT_LABELS[format]} rating points` : undefined}
 							onpointermove={track}
 							onpointerleave={() => (hovered = null)}
+							onclick={open}
 						>
 							<g aria-hidden="true">
 								{#each axis.ticks as value (value)}
@@ -391,7 +416,7 @@
 										href={resolve('/matches/[code]', { code })}
 										aria-label={pointName(point.row)}
 										tabindex={index === stop ? 0 : -1}
-										class="outline-none"
+										class="pointer-events-none outline-none"
 										data-testid="chart-point"
 										onfocus={() => {
 											focused = index;

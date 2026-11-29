@@ -158,7 +158,9 @@ test.describe('signed in', () => {
 		await expect(chart.getByRole('link')).toHaveCount(2);
 		// Her mixed doubles match with Oren on 15 Oct, confirmed later.
 		const match = buildCode('match', 'ZZZ00000004');
-		await chart.getByRole('link', { name: '17 Nov 2026: 3.42, +0.04' }).click();
+		// The point takes the pointer through the plot, so press Enter on it, as a keyboard player does.
+		await chart.getByRole('link', { name: '17 Nov 2026: 3.42, +0.04' }).focus();
+		await page.keyboard.press('Enter');
 		await expect(page).toHaveURL(`/matches/${match}`);
 	});
 
