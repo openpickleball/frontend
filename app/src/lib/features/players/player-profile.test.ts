@@ -183,6 +183,62 @@ describe('PlayerProfileView', () => {
 		await done;
 		expect(view.profile).toBeNull();
 	});
+
+	describe('with a section', () => {
+		function section() {
+			const done = deferred<void>();
+			return { done, load: vi.fn(() => done.promise), cancel: vi.fn() };
+		}
+
+		it('loads the section with the code and waits for it before the page is ready', async () => {
+			const extra = section();
+			const view = new PlayerProfileView(
+				{ fetchProfile: async () => OREN, fetchRatings: async () => RATINGS },
+				extra
+			);
+			const done = view.load(CODE_B);
+			expect(extra.load).toHaveBeenCalledWith(CODE_B);
+			await vi.waitFor(() => expect(view.ratingsLoading).toBe(false));
+			expect(view.status).toBe('loading');
+			extra.done.resolve();
+			expect(await done).toBe(true);
+			expect(view.status).toBe('ready');
+		});
+
+		it('does not wait for the section on a profile 404', async () => {
+			const extra = section();
+			const view = new PlayerProfileView(
+				{ fetchProfile: async () => null, fetchRatings: async () => null },
+				extra
+			);
+			expect(await view.load(CODE_B)).toBe(true);
+			expect(view.status).toBe('not-found');
+		});
+
+		it('loads the section again on Try again, and cancels it with the page', async () => {
+			const extra = section();
+			extra.done.resolve();
+			let fail = true;
+			const view = new PlayerProfileView(
+				{
+					fetchProfile: async () => {
+						if (fail) throw failure();
+						return OREN;
+					},
+					fetchRatings: async () => RATINGS
+				},
+				extra
+			);
+			await view.load(CODE_B);
+			expect(view.status).toBe('error');
+			fail = false;
+			expect(await view.retry()).toBe(true);
+			expect(view.status).toBe('ready');
+			expect(extra.load).toHaveBeenCalledTimes(2);
+			view.cancel();
+			expect(extra.cancel).toHaveBeenCalledOnce();
+		});
+	});
 });
 
 describe('initials', () => {

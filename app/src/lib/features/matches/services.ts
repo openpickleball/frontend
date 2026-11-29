@@ -40,6 +40,31 @@ export async function listMatches(
 }
 
 /**
+ * One page of any player's matches, newest first, for their profile, with the code as typed:
+ * the backend decides what it accepts. The player sees every status, anyone else confirmed
+ * matches only. `null` on a 404, which the backend sends alike for an unknown code, an inactive
+ * account and a match history kept private, so a 404 never says which. Throws an `AppError` for
+ * anything else. The matches stay out of the cache: it holds the signed-in player's own matches.
+ */
+export async function listPlayerMatches(
+	code: string,
+	offset = 0,
+	{ limit = PAGE_SIZE, api = appApi }: { limit?: number } & ApiOption = {}
+): Promise<MatchPage | null> {
+	try {
+		const dto = await unwrap(
+			api.open.GET('/api/v1/players/{code}/matches', {
+				params: { path: { code }, query: { limit, offset } }
+			})
+		);
+		return toMatchPage(dto);
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
+}
+
+/**
  * How many matches the player is in, whatever their status: the list's `count`, read from a
  * one-match page. That match is not mapped or cached.
  */

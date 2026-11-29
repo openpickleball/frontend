@@ -21,6 +21,16 @@ export type PlayerProfile = {
 	region: string | null;
 };
 
+/**
+ * A section of another player's profile that another feature fills, such as the match feed. The
+ * page waits for `load` with the ratings before it shows the profile, so the section never shows
+ * and then vanishes. `load` never rejects: the section keeps its own failure and shows it.
+ */
+export type ProfileSection = {
+	load: (code: string) => Promise<unknown>;
+	cancel: () => void;
+};
+
 /** A rating pool, such as singles or mixed doubles. The backend's `RatingFormat`. */
 export type RatingFormat = OpenComponents['schemas']['RatingFormat'];
 

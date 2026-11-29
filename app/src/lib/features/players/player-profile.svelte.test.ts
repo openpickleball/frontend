@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
@@ -250,5 +251,31 @@ describe('PlayerProfile', () => {
 			document.documentElement.clientWidth
 		);
 		expect((screen.container as HTMLElement).scrollWidth).toBeLessThanOrEqual(320);
+	});
+
+	it('waits for a section, then shows what it renders below the ratings', async () => {
+		let release!: () => void;
+		const section = {
+			load: vi.fn(() => new Promise<void>((resolve) => (release = resolve))),
+			cancel: vi.fn()
+		};
+		const children = createRawSnippet((profile: () => Profile) => ({
+			render: () => `<p data-testid="below">Below ${profile().displayName}</p>`
+		}));
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps(),
+			section,
+			children
+		});
+		await expect.element(screen.getByText('Loading this player…')).toBeVisible();
+		expect(section.load).toHaveBeenCalledWith(CODE);
+		release();
+		await expect.element(screen.getByTestId('below')).toHaveTextContent('Below Oren Quill');
+		const ratings = screen.getByTestId('ratings').element();
+		const below = screen.getByTestId('below').element();
+		expect(ratings.compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		await screen.unmount();
+		expect(section.cancel).toHaveBeenCalled();
 	});
 });

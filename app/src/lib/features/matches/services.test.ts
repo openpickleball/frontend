@@ -31,6 +31,7 @@ import {
 	listMyDisputes,
 	listMyHolds,
 	listOrganizerDisputes,
+	listPlayerMatches,
 	mayListOrganizerDisputes,
 	rememberCorrection,
 	resolveDispute,
@@ -142,6 +143,41 @@ describe('listMatches', () => {
 	it('fails with an AppError for a player who does not exist', async () => {
 		const missing = buildCode('player', '0000000') as PlayerCode;
 		expect((await failure(listMatches(missing, 0, { cache, api }))).kind).toBe('not_found');
+	});
+});
+
+describe('listPlayerMatches', () => {
+	const byKey = (key: string) => PLAYERS.find((p) => p.key === key)!;
+
+	it("returns another player's confirmed matches only, with the code as typed", async () => {
+		const oren = byKey('oren').code;
+		const page = await listPlayerMatches(oren.toLowerCase(), 0, { api });
+		expect(page).not.toBeNull();
+		expect(page!.count).toBeGreaterThan(0);
+		expect(page!.items.every((m) => m.status === 'confirmed')).toBe(true);
+		expect(calls).toEqual([`GET /api/v1/players/${oren.toLowerCase()}/matches?limit=20&offset=0`]);
+	});
+
+	it('pages with the limit and offset, and leaves the cache alone', async () => {
+		const page = await listPlayerMatches(TAMSIN, 20, { api, limit: 5 });
+		expect(page!.items).toHaveLength(5);
+		expect(page!.count).toBe(28);
+		expect(cache.get(page!.items[0].code)).toBeUndefined();
+	});
+
+	it('is null on a 404: a private history, an inactive account, an unknown code', async () => {
+		for (const code of [byKey('nell').code, byKey('saul').code, 'P-AAAA-AAAA', 'nope']) {
+			expect(await listPlayerMatches(code, 0, { api })).toBeNull();
+		}
+	});
+
+	it('throws an AppError for anything else', async () => {
+		server.use(
+			http.get(`${BASE}/api/v1/players/:code/matches`, () =>
+				HttpResponse.json({ code: 'server_error', message: 'Boom.' }, { status: 500 })
+			)
+		);
+		expect((await failure(listPlayerMatches(TAMSIN, 0, { api }))).kind).toBe('server');
 	});
 });
 

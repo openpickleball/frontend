@@ -117,6 +117,16 @@ export function otherSide(side: Side): Side {
 	return side === 'a' ? 'b' : 'a';
 }
 
+/**
+ * The side a player is on, found by their code in either team, or null when they did not play.
+ * Read a match from any player's side with it, not only the signed-in player's (`viewerSide`).
+ */
+export function sideOf(match: Pick<Match, 'teamA' | 'teamB'>, code: PlayerCode): Side | null {
+	if (match.teamA.players.some((player) => player.code === code)) return 'a';
+	if (match.teamB.players.some((player) => player.code === code)) return 'b';
+	return null;
+}
+
 /** The side that won a game, or null for a tie (which the backend refuses). */
 export function gameWinner(game: Pick<Game, 'teamA' | 'teamB'>): Side | null {
 	if (game.teamA === game.teamB) return null;

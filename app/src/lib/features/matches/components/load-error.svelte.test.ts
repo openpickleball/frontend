@@ -42,6 +42,20 @@ describe('LoadError', () => {
 		}
 	);
 
+	it("speaks of these matches, not yours, for another player's", async () => {
+		await render(LoadError, { kind: 'server', onretry: vi.fn(), own: false });
+		await expect.element(page.getByText("These matches didn't load.")).toBeVisible();
+		expect(document.body.textContent).not.toMatch(/your matches/i);
+	});
+
+	it.each([
+		['network', 'These matches need a connection. Check it, then try again.'],
+		['unauthenticated', 'Sign in to see these matches.']
+	] as const)('says %s about these matches', async (kind, text) => {
+		await render(LoadError, { kind, onretry: vi.fn(), own: false });
+		await expect.element(page.getByText(text)).toBeVisible();
+	});
+
 	it('"Try again" retries once', async () => {
 		const onretry = vi.fn();
 		await render(LoadError, { kind: 'network', onretry });

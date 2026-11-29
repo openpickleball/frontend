@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Avatar, AvatarFallback } from '#lib/ui/avatar/index.js';
@@ -8,18 +8,28 @@
 	import { NotFound } from '#lib/ui/not-found/index.js';
 	import { PlayerProfileView, initials, type PlayerProfileDeps } from './player-profile.svelte.js';
 	import RatingsCard from './ratings-card.svelte';
+	import type { PlayerProfile, ProfileSection } from './types.js';
 
 	let {
 		code,
-		deps
+		deps,
+		section,
+		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
 		code: string;
 		/** The calls to make. The real services by default. */
 		deps?: PlayerProfileDeps;
+		/**
+		 * A section another feature fills below the ratings, such as the match feed. The page loads
+		 * it with the ratings and waits for it, and Try again loads it again.
+		 */
+		section?: ProfileSection;
+		/** What shows below the ratings once the player is found, given the profile. */
+		children?: Snippet<[PlayerProfile]>;
 	} = $props();
 
-	const view = untrack(() => new PlayerProfileView(deps));
+	const view = untrack(() => new PlayerProfileView(deps, section));
 
 	$effect(() => {
 		const current = code;
@@ -85,6 +95,7 @@
 			failed={view.ratingsFailed}
 		/>
 	{/if}
+	{@render children?.(profile)}
 {:else}
 	<div class="pt-4">
 		<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">Player</h1>

@@ -97,6 +97,20 @@
  *   until the backend serves that list.
  * - `format.ts` helpers (`scoreLine`, `teamNames`, `formatDate`, ...) are exported for other
  *   screens that show a match.
+ * - Another player's matches, on their profile (`/players/{code}`). `listPlayerMatches(code,
+ *   offset)` reads `GET players/{code}/matches` with the code as typed and returns `null` on its
+ *   404, which the backend sends alike for an unknown code, an inactive account and a private
+ *   match history, so the page never says the history is private. Other players are sent
+ *   confirmed matches only, the player every status. It skips the cache. `PlayerMatchFeed` holds
+ *   the list: `load(code)` reads the first page and never rejects, `more()` adds the next page
+ *   below (dropping a match already shown) and keeps its own failure, and late answers are
+ *   dropped. It is the profile's `section`, so the profile waits for the first page.
+ *   `PlayerMatches` is the "Matches" section: the rows in `MatchList` with its `row` snippet,
+ *   "No matches yet.", `LoadError` with `own={false}`, and Show more, which moves focus to the
+ *   first new row. `PlayerMatchRow` reads each match from the profile player's side (`sideOf`),
+ *   never `viewerSide`: Won or Lost, the score, the points +/- (`pointsDifference`), partner and
+ *   opponents linked to their profiles, and the club or else the event. It is not a link: only
+ *   a match's players can open its page.
  */
 export {
 	MatchCache,
@@ -117,6 +131,7 @@ export {
 	listMyDisputes,
 	listMyHolds,
 	listOrganizerDisputes,
+	listPlayerMatches,
 	findOrganizerDispute,
 	mayListOrganizerDisputes,
 	rememberCorrection,
@@ -156,6 +171,7 @@ export {
 	type MatchFilter
 } from './filter.js';
 export { MatchListView, type ListStatus, type PageFetcher } from './list-view.svelte.js';
+export { PlayerMatchFeed, type FeedStatus, type PlayerPageFetcher } from './player-feed.svelte.js';
 export {
 	NeedsYouView,
 	needsYou,
@@ -195,6 +211,8 @@ export { default as SettleView } from './components/settle-view.svelte';
 export { default as OrganizerDisputes } from './components/organizer-disputes.svelte';
 export { default as MatchRow } from './components/match-row.svelte';
 export { default as MatchList } from './components/match-list.svelte';
+export { default as PlayerMatches } from './components/player-matches.svelte';
+export { default as PlayerMatchRow } from './components/player-match-row.svelte';
 export { default as MatchTags } from './components/match-tags.svelte';
 export { default as StatusPanel } from './components/status-panel.svelte';
 export { default as DisputeDialog } from './components/dispute-dialog.svelte';
