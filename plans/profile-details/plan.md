@@ -50,7 +50,7 @@ A player can see every profile detail OPEN holds about them in one place (Profil
   - `app/src/routes/long-names.svelte.test.ts`: the long name check moves to the details page Name row.
   - `app/src/routes/routes.test.ts`, `app/src/lib/features/auth/guard.test.ts`: the new route and title.
   - `app/e2e/profile.spec.ts`: open Profile details from Profile, see the fixed fields, pick a city, save, reload and see it kept, clear and save. `app/e2e/a11y.test.ts`: add `/profile/details` to both lists.
-- `app/README.md` or docs only where existing text becomes wrong (Phase 8).
+- `app/README.md`: the City suggestions line names Profile details too.
 - `plans/profile-details/plan.md`: this file.
 
 ## Order of work
@@ -84,6 +84,7 @@ A player can see every profile detail OPEN holds about them in one place (Profil
 
 - **Reuse sign-up's city rule.** `citySchema` in `#lib/domain` is exported and the details form parses the field with it, so the "choose from the list" message and the empty region rule are the sign-up ones, not a copy.
 - **The busy Save button uses `aria-disabled`.** As the change password form does: it keeps focus while saving and a second press sends nothing. The spinner and "Saving…" show meanwhile.
+- **The Name row keeps its test id.** The details page's Name row is `data-testid="profile-name"`, so the existing e2e name checks (last initial switch, a created player's name, a 13 to 17 player) follow the name to Profile details instead of being rewritten.
 - **The 429 text uses `waitText`** from `#lib/features/record-match`, as Matches and organizer reports do, through that feature's index.
 
 - **Display name is text only.** The issue predates #337 and the scope change comment (2026-11-27): the name comes from sign-up and can't be edited (ADR 0062). There is no `DisplayNameForm` to move. The Profile page's Name row moves onto this page as text, with a pointer to the last initial switch in Profile visibility.
