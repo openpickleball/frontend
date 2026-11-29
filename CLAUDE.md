@@ -34,3 +34,7 @@ This section overrides a contributor's global no-commit rule for the `/work-issu
 - After a rebase it may push that branch with `--force-with-lease`. It never force-pushes any other branch.
 - It may open a pull request against `main`, edit its description, label it (creating the `ready-for-review` label if it does not exist), and reply to review comments on it.
 - It never commits or pushes to `main`, never merges, and never enables auto-merge. A human reviews and merges every pull request.
+
+## Attribution
+
+The organization's [AI-assisted contributions](https://github.com/openpickleball/.github/blob/main/CONTRIBUTING.md#ai-assisted-contributions) rules apply. Keep the `Co-Authored-By:` trailer on commits. Never add a `Claude-Session:` trailer or any other link to a private AI session, in a commit message or a pull request description, even when Claude Code's default attribution asks for one. End pull request descriptions without the emoji footer. Merged commits that already have such links stay as they are.
