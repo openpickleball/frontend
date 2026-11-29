@@ -5,6 +5,7 @@ import {
 	MANAGER_EMAIL,
 	MOCK_PASSWORD,
 	MOCK_TOTP_CODE,
+	PLAYERS,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { signIn, submitSignIn } from './helpers';
@@ -54,7 +55,48 @@ function signInAsPlayer(page: Page) {
 // match. It needs no player, so the details form never stands in the way.
 const SETTLE_ROUTE = '/matches/M-W6RT-3MXC-8KHV/settle';
 
+// The organizer's results upload page, and the report of a made-up file with a recorded row, a
+// failed row and a warning, uploaded through it.
+const UPLOAD_ROUTE = '/organizer/events/E-SEED-0002';
+const [first, second] = PLAYERS;
+const RESULTS_CSV = [
+	'matchType,scoreType,event,date,playerA1,playerA1Id,playerA2,playerA2Id,playerB1,playerB1Id,playerB2,playerB2Id,teamAGame1,teamBGame1,teamAGame2,teamBGame2,teamAGame3,teamBGame3,teamAGame4,teamBGame4,teamAGame5,teamBGame5',
+	`S,RALLY,,2026-10-10,Pat Example,${first.code},,,${second.displayName},${second.code},,,11,7,,,,,,,,`,
+	`S,RALLY,,10/10/2026,${first.displayName},${first.code},,,${second.displayName},${second.code},,,11,7,,,,,,,,`
+].join('\n');
+
+async function signInAsManager(page: Page) {
+	await page.goto('/account/login');
+	await submitSignIn(page, MANAGER_EMAIL, MOCK_PASSWORD);
+	await page.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page).toHaveURL(/\/$/);
+}
+
 for (const scheme of ['dark', 'light'] as const) {
+	test(`${UPLOAD_ROUTE} and its report have no WCAG 2.1 AA violations (${scheme})`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await signInAsManager(page);
+		await page.goto(UPLOAD_ROUTE);
+		const upload = page.getByRole('button', { name: 'Upload results' });
+		await expect(upload).toBeVisible();
+		const axe = () =>
+			new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+		expect((await axe()).violations).toEqual([]);
+
+		await page.getByLabel('CSV file').setInputFiles({
+			name: 'results.csv',
+			mimeType: 'text/csv',
+			buffer: Buffer.from(RESULTS_CSV)
+		});
+		await page.getByRole('checkbox', { name: 'Every player in this file is 13 or older.' }).check();
+		await upload.click();
+		await expect(page.getByRole('table')).toBeVisible();
+		expect((await axe()).violations).toEqual([]);
+	});
+
 	test(`${SETTLE_ROUTE} has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 		await page.emulateMedia({ colorScheme: scheme });
 		await page.goto('/account/login');
