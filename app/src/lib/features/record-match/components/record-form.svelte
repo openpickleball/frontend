@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import {
 		ROUTES,
@@ -29,9 +29,21 @@
 		type Draft,
 		type DraftStore
 	} from '../draft.js';
-	import { RecordForm, type QueueFn } from '../form.svelte.js';
+	import {
+		RecordForm,
+		SETTLE_REASON_MAX_LENGTH,
+		SETTLE_REASON_NOTE,
+		SETTLE_SUBMIT_NOTE,
+		type QueueFn
+	} from '../form.svelte.js';
 	import { searchPlayers, type SearchFn } from '../search.js';
-	import { correctMatch, queueMatch, submitMatch, type SubmitResult } from '../service.js';
+	import {
+		correctDisputedMatch,
+		correctMatch,
+		queueMatch,
+		submitMatch,
+		type SubmitResult
+	} from '../service.js';
 	import PlayerSlot from './player-slot.svelte';
 
 	let {
@@ -40,12 +52,18 @@
 		onqueued,
 		fixing,
 		correcting,
+		settling,
+		onrefused,
 		submit,
+		settle,
 		queue,
 		search = searchPlayers,
 		drafts: keptDrafts
 	}: {
-		/** The signed-in player's own OPEN code. */
+		/**
+		 * The signed-in player's own OPEN code. In `settling` mode it is the first team's first
+		 * player instead, since the organizer plays in neither team.
+		 */
 		own: PlayerCode;
 		/**
 		 * Called once the match is saved. The backend records the submitter's team confirmation with
@@ -69,8 +87,19 @@
 		 * visits.
 		 */
 		correcting?: { code: MatchCode; draft: Draft };
+		/**
+		 * Settle a dispute as the Event's organizer by correcting this match. `own` is then the first
+		 * team's first player, not the signed-in account, and `name` is theirs. `draft` is where the
+		 * form starts (`correctionDraft(match, own)`). It works like `correcting`, and asks for a
+		 * reason too. `onrecorded` gets the correction, confirmed.
+		 */
+		settling?: { code: MatchCode; draft: Draft; name: string };
+		/** A settle got 409 (`conflict`) or 404 (`organizer`), so the page can react. */
+		onrefused?: (kind: 'conflict' | 'organizer') => void;
 		/** The service that sends the match. Tests pass a stand-in. */
 		submit?: typeof submitMatch;
+		/** The service that sends an organizer's correction. Tests pass a stand-in. */
+		settle?: typeof correctDisputedMatch;
 		/** What keeps a match on the device when there is no connection. Tests pass a stand-in. */
 		queue?: QueueFn;
 		/** The name search. Tests pass a stand-in. */
@@ -81,17 +110,24 @@
 
 	// The form belongs to one player and one match. The page remounts this if either changes.
 	// svelte-ignore state_referenced_locally
-	const target = correcting;
+	const settles = settling;
+	// svelte-ignore state_referenced_locally
+	const target = settles ?? correcting;
 	// svelte-ignore state_referenced_locally
 	const drafts = target ? noDrafts : (keptDrafts ?? createDraftStore());
 	const send: typeof submitMatch = (input, player, options) =>
-		submit
-			? submit(input, player, options)
-			: target
-				? correctMatch(target.code, input, player, options)
-				: submitMatch(input, player, options);
+		settles
+			? (settle ?? correctDisputedMatch)(settles.code, input, form.reason.trim(), options)
+			: submit
+				? submit(input, player, options)
+				: target
+					? correctMatch(target.code, input, player, options)
+					: submitMatch(input, player, options);
 	// svelte-ignore state_referenced_locally
-	const form = new RecordForm(own, { correcting: target !== undefined });
+	const form = new RecordForm(own, {
+		correcting: target !== undefined,
+		settling: settles !== undefined
+	});
 	if (target) form.restore(target.draft);
 
 	// Put back what this player had entered before a reload or a stray tap, and keep it current.
@@ -128,6 +164,9 @@
 		if (form.sending) return;
 		maxDate = todayLocal();
 		const result = await form.send(send, keep);
+		// An organizer's correction that answers after the member left sends them nowhere. The page's
+		// `settle` keeps what the answer says (the cache, the toast) before this point.
+		if (settles && destroyed) return;
 		if (result === 'queued') {
 			// The queue has the match now, so the draft is done.
 			drafts.clear(own);
@@ -143,7 +182,39 @@
 		await tick();
 		// Field errors take focus first. Otherwise it is the offline or duplicate notice.
 		(summaryBox ?? failureBox)?.focus();
+		const refused = form.failure?.kind;
+		if (settles && (refused === 'conflict' || refused === 'organizer')) onrefused?.(refused);
 	}
+
+	let destroyed = false;
+	onDestroy(() => (destroyed = true));
+
+	// What the form calls each team. An organizer is in neither team.
+	const words = settles
+		? {
+				teamA: 'First team',
+				teamB: 'Second team',
+				pointsA: "first team's points",
+				pointsB: "second team's points",
+				columnA: 'First',
+				columnB: 'Second'
+			}
+		: {
+				teamA: 'Your team',
+				teamB: 'Opponents',
+				pointsA: "your team's points",
+				pointsB: "opponents' points",
+				columnA: 'You',
+				columnB: 'Opponents'
+			};
+	const reasonA11y = $derived(
+		fieldA11y({
+			id: 'settle-reason',
+			error: errors.reason?.[0] ?? '',
+			hint: SETTLE_REASON_NOTE,
+			keepHint: true
+		})
+	);
 
 	function focusField(event: MouseEvent, id: string) {
 		event.preventDefault();
@@ -223,7 +294,27 @@
 							: "We couldn't record this match"}
 				</AlertTitle>
 				<AlertDescription class="grid gap-1.5">
-					{#if form.failure.kind === 'organizer' && target}
+					{#if (form.failure.kind === 'organizer' || form.failure.kind === 'conflict') && settles}
+						<p>
+							<Button variant="link" size="inline" href={resolve(ROUTES.organizer)}>
+								Back to disputes
+							</Button>
+						</p>
+					{:else if form.failure.kind === 'duplicate' && settles}
+						<p>Check the correction, then try again.</p>
+						<p>
+							<Button
+								variant="link"
+								size="inline"
+								href={resolve('/matches/[code]', { code: settles.code })}
+							>
+								Back to the match
+							</Button>
+						</p>
+					{:else if form.failure.kind === 'offline' && settles}
+						<p>Check your connection, then try again.</p>
+						<p>Everything you entered is still here.</p>
+					{:else if form.failure.kind === 'organizer' && target}
 						<p>
 							Players can only correct a match that players recorded themselves. A match an
 							organizer recorded, such as one played at an event, can only be changed by that
@@ -331,22 +422,38 @@
 
 	<FieldSet class={cn(sectionClass, 'gap-4')}>
 		<FieldLegend>Players</FieldLegend>
-		{#if target}
+		{#if settles}
+			<p class="max-w-md text-base text-muted">
+				A correction keeps the same players. If the players are wrong, void the match instead.
+			</p>
+		{:else if target}
 			<p class="max-w-md text-base text-muted">
 				A correction keeps the same players. If the players are wrong, dispute the match instead.
 			</p>
 		{/if}
 
 		<div class="grid gap-3" role="group" aria-labelledby="team-a-title">
-			<h2 id="team-a-title" class="text-base font-semibold text-secondary">Your team</h2>
-			<PlayerSlot
-				id="you"
-				label="Your OPEN code"
-				code={own}
-				locked
-				oncommit={() => {}}
-				onremove={() => {}}
-			/>
+			<h2 id="team-a-title" class="text-base font-semibold text-secondary">{words.teamA}</h2>
+			{#if settles}
+				<PlayerSlot
+					id="first-player"
+					label="First team, first player"
+					code={own}
+					name={settles.name}
+					fixed
+					oncommit={() => {}}
+					onremove={() => {}}
+				/>
+			{:else}
+				<PlayerSlot
+					id="you"
+					label="Your OPEN code"
+					code={own}
+					locked
+					oncommit={() => {}}
+					onremove={() => {}}
+				/>
+			{/if}
 			{#if form.doubles}
 				<PlayerSlot
 					id="partner"
@@ -367,7 +474,7 @@
 		</div>
 
 		<div class="grid gap-3" role="group" aria-labelledby="team-b-title">
-			<h2 id="team-b-title" class="text-base font-semibold text-secondary">Opponents</h2>
+			<h2 id="team-b-title" class="text-base font-semibold text-secondary">{words.teamB}</h2>
 			{#each form.visibleOpponents as slot, index (index)}
 				<PlayerSlot
 					id="opponent-{index}"
@@ -420,8 +527,9 @@
 		<FieldLegend>Games</FieldLegend>
 		<div class="grid max-w-sm">
 			<div class="flex items-center gap-x-2 pb-2 text-xs text-faint" aria-hidden="true">
-				<span class="w-20"></span><span class="w-16 text-center">You</span><span class="w-4"
-				></span><span class="w-16 text-center">Opponents</span>
+				<span class="w-20"></span><span class="w-16 text-center">{words.columnA}</span><span
+					class="w-4"
+				></span><span class="w-16 text-center">{words.columnB}</span>
 			</div>
 			{#each form.games as game, index (index)}
 				{@const gameError = errors[`games.${index}`]?.[0] ?? ''}
@@ -442,7 +550,7 @@
 							inputmode="numeric"
 							autocomplete="off"
 							maxlength={SCORE_INPUT_MAX_LENGTH}
-							aria-label="Game {index + 1}, your team's points"
+							aria-label="Game {index + 1}, {words.pointsA}"
 							{...a11y.attrs}
 						/>
 						<span class="w-4 text-center text-muted" aria-hidden="true">–</span>
@@ -453,7 +561,7 @@
 							inputmode="numeric"
 							autocomplete="off"
 							maxlength={SCORE_INPUT_MAX_LENGTH}
-							aria-label="Game {index + 1}, opponents' points"
+							aria-label="Game {index + 1}, {words.pointsB}"
 							{...a11y.attrs}
 						/>
 						{#if form.canRemoveGame}
@@ -494,6 +602,29 @@
 		</div>
 	</FieldSet>
 
+	{#if settles}
+		<FieldSet class={cn(sectionClass, 'gap-4')}>
+			<FieldLegend>Reason</FieldLegend>
+			<div class="grid gap-2">
+				<!-- The legend above says it: the label is for the field's own name. -->
+				<Label for="settle-reason" class="sr-only">Reason</Label>
+				<textarea
+					id="settle-reason"
+					name="reason"
+					bind:value={form.reason}
+					maxlength={SETTLE_REASON_MAX_LENGTH}
+					rows="4"
+					{...reasonA11y.attrs}
+					class="min-h-32 w-full max-w-md rounded-3xl border border-field bg-surface px-5 py-3 text-base text-secondary transition-colors placeholder:text-faint hover:border-muted aria-invalid:border-danger aria-invalid:ring-1 aria-invalid:ring-danger aria-invalid:ring-inset"
+				></textarea>
+				<p id={reasonA11y.hintId} class="max-w-md text-base text-muted">{SETTLE_REASON_NOTE}</p>
+				{#if errors.reason}
+					<FieldError id={reasonA11y.errorId}>{first('reason')}</FieldError>
+				{/if}
+			</div>
+		</FieldSet>
+	{/if}
+
 	<div class={cn(sectionClass, 'grid gap-3')}>
 		<div>
 			<Button
@@ -510,7 +641,9 @@
 			</Button>
 		</div>
 		<!-- The button says what a new match does. A correction does more, so it gets a warning. -->
-		{#if target}
+		{#if settles}
+			<p id="submit-note" class="max-w-md text-base text-muted">{SETTLE_SUBMIT_NOTE}</p>
+		{:else if target}
 			<p id="submit-note" class="max-w-md text-base text-muted">
 				This voids the match and records the corrected one with a new match code. It confirms the
 				score for your team.

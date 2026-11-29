@@ -42,6 +42,7 @@ type FormView = {
 	own: string;
 	partner: string;
 	opponents: string[];
+	reason: string;
 	input: string;
 };
 
@@ -73,6 +74,29 @@ export const CORRECT_FORBIDDEN_MESSAGE =
 export const ORGANIZER_ONLY_MESSAGE = 'This match can only be changed by its organizer';
 export const CORRECT_CONFLICT_MESSAGE = "This match can't be corrected now";
 export const DUPLICATE_MESSAGE = 'This match was already recorded';
+/** An organizer's correction that repeats a match already recorded (409 `duplicate_match`). */
+export const SETTLE_DUPLICATE_MESSAGE = 'A match with these teams, date and score already exists.';
+/** An organizer's correction that got no answer. It is never queued. */
+export const SETTLE_OFFLINE_MESSAGE = 'We lost the connection.';
+/** Said next to every settle reason field: the reason is kept for good. */
+export const SETTLE_REASON_NOTE =
+	"The reason is kept in the match's record, which can't be erased. Don't name a player in it.";
+/** Said under the save button of an organizer's correction. */
+export const SETTLE_SUBMIT_NOTE =
+	'This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed and counts.';
+/** The longest settle reason the backend takes. */
+export const SETTLE_REASON_MAX_LENGTH = 1000;
+/** An organizer's correction with no reason, or one of only spaces. */
+export const REASON_MISSING_MESSAGE = 'Enter a reason.';
+/** An organizer's correction the backend answered with 409: the dispute was settled or ended. */
+export const SETTLE_CONFLICT_MESSAGE =
+	'This match is no longer disputed, so there is nothing to settle.';
+/**
+ * An organizer's correction the backend answered with 404: the account may not settle the match
+ * any more, or a Club the match names hasn't consented to the organizer.
+ */
+export const SETTLE_NOT_FOUND_MESSAGE =
+	"You can't settle this dispute. You may no longer be a member of its organizer, or it may need a club's consent.";
 
 const emptySlot = (): Slot => ({ code: null, name: '', text: '', error: '' });
 
@@ -103,11 +127,15 @@ function order(key: string): number {
 	if (key === 'games') return 5;
 	const game = /^games\.(\d+)$/.exec(key);
 	if (game) return 6 + Number(game[1]) / 10;
+	if (key === 'reason') return 8;
 	return 9;
 }
 
 export class RecordForm {
-	/** The signed-in player's own code. Always on team A, and cannot be removed. */
+	/**
+	 * The signed-in player's own code. Always on team A, and cannot be removed. In `settling` mode
+	 * it is the first team's first player, since the organizer plays in neither team.
+	 */
 	readonly own: PlayerCode;
 
 	format = $state<MatchFormat>('doubles');
@@ -117,6 +145,8 @@ export class RecordForm {
 	partner = $state<Slot>(emptySlot());
 	opponents = $state<[Slot, Slot]>([emptySlot(), emptySlot()]);
 	games = $state<GameRow[]>([{ a: '', b: '' }]);
+	/** Why the organizer corrects the match. Only a `settling` form asks for it. */
+	reason = $state('');
 
 	/** Set once the player has tried to submit: every error shows from then on. */
 	submitted = $state(false);
@@ -135,9 +165,20 @@ export class RecordForm {
 	 */
 	readonly correcting: boolean;
 
-	constructor(own: PlayerCode, { correcting = false }: { correcting?: boolean } = {}) {
+	/**
+	 * True when an organizer settles a dispute by correcting the match. It is a correction, so
+	 * `correcting` is true too, and `own` is the first team's first player, not the organizer. It
+	 * needs a reason, and a 404 or 409 reads as a settle's.
+	 */
+	readonly settling: boolean;
+
+	constructor(
+		own: PlayerCode,
+		{ correcting = false, settling = false }: { correcting?: boolean; settling?: boolean } = {}
+	) {
 		this.own = own;
-		this.correcting = correcting;
+		this.correcting = correcting || settling;
+		this.settling = settling;
 	}
 
 	/** What the player has entered, in a shape that can be kept and put back with `restore`. */
@@ -227,6 +268,9 @@ export class RecordForm {
 	get #typed(): FieldErrors {
 		const typed: FieldErrors = {};
 		if (this.doubles && this.partner.error) typed['team_a.1'] = [this.partner.error];
+		if (this.settling && this.submitted && this.reason.trim() === '') {
+			typed.reason = [REASON_MISSING_MESSAGE];
+		}
 		this.visibleOpponents.forEach((slot, index) => {
 			if (slot.error) typed[`team_b.${index}`] = [slot.error];
 		});
@@ -276,6 +320,7 @@ export class RecordForm {
 			own: this.own,
 			partner: this.partner.code ?? '',
 			opponents: [this.opponents[0].code ?? '', this.opponents[1].code ?? ''],
+			reason: this.reason,
 			input: JSON.stringify(this.input)
 		};
 	}
@@ -286,6 +331,7 @@ export class RecordForm {
 		if (key === 'format') return v.format;
 		if (key === 'game_target') return String(v.gameTarget);
 		if (key === 'scoring_type') return v.scoringType;
+		if (key === 'reason') return v.reason;
 		if (key === 'games') return JSON.stringify(v.games);
 		const game = /^games\.(\d+)(?:\.|$)/.exec(key);
 		if (game) return JSON.stringify(v.games[Number(game[1])] ?? null);
@@ -343,6 +389,7 @@ export class RecordForm {
 		const opponent = /^team_b(?:\.(\d+))?$/.exec(key);
 		if (opponent) return `opponent-${Math.min(Number(opponent[1] ?? 0), this.doubles ? 1 : 0)}`;
 		if (key === 'games') return 'game-0-a';
+		if (key === 'reason') return 'settle-reason';
 		const game = /^games\.(\d+)$/.exec(key);
 		if (game) return `game-${game[1]}-a`;
 		return null;
@@ -490,9 +537,17 @@ export class RecordForm {
 		const error: AppError = cause;
 		switch (error.kind) {
 			case 'network':
-				this.failure = { kind: 'offline', message: OFFLINE_MESSAGE };
+				this.failure = {
+					kind: 'offline',
+					message: this.settling ? SETTLE_OFFLINE_MESSAGE : OFFLINE_MESSAGE
+				};
 				return;
 			case 'duplicate':
+				// The member is not a player, and can't open the other match.
+				if (this.settling) {
+					this.failure = { kind: 'duplicate', message: SETTLE_DUPLICATE_MESSAGE, matchCode: null };
+					return;
+				}
 				this.failure = {
 					kind: 'duplicate',
 					message: DUPLICATE_MESSAGE,
@@ -519,6 +574,10 @@ export class RecordForm {
 					return;
 				}
 				// The CSRF case has its own kind. This is a refusal of the submitter.
+				if (this.settling) {
+					this.failure = { kind: 'other', message: error.message };
+					return;
+				}
 				if (this.correcting) {
 					this.failure = { kind: 'forbidden', message: CORRECT_FORBIDDEN_MESSAGE };
 					return;
@@ -529,6 +588,10 @@ export class RecordForm {
 						: { kind: 'other', message: error.message };
 				return;
 			case 'not_found':
+				if (this.settling) {
+					this.failure = { kind: 'organizer', message: SETTLE_NOT_FOUND_MESSAGE };
+					return;
+				}
 				if (this.correcting) {
 					this.failure = { kind: 'organizer', message: ORGANIZER_ONLY_MESSAGE };
 					return;
@@ -536,6 +599,10 @@ export class RecordForm {
 				this.failure = { kind: 'other', message: error.message };
 				return;
 			case 'conflict':
+				if (this.settling) {
+					this.failure = { kind: 'conflict', message: SETTLE_CONFLICT_MESSAGE };
+					return;
+				}
 				if (this.correcting) {
 					this.failure = { kind: 'conflict', message: CORRECT_CONFLICT_MESSAGE };
 					return;

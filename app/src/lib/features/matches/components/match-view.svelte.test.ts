@@ -19,7 +19,9 @@ vi.mock('../services.js', async (importOriginal) => ({
 	confirmMatch: vi.fn(),
 	disputeMatch: vi.fn(),
 	findHold: vi.fn(),
+	findOrganizerDispute: vi.fn(),
 	getMatch: vi.fn(),
+	resolveDispute: vi.fn(),
 	vouchForMatch: vi.fn(),
 	withdrawDispute: vi.fn()
 }));
@@ -68,6 +70,7 @@ const freshRead = () => {
 		return found;
 	});
 	mocked.findHold.mockResolvedValue(null);
+	mocked.findOrganizerDispute.mockResolvedValue(null);
 };
 
 // State is reset before each test, not after: the rendered view is still mounted when afterEach
@@ -80,6 +83,8 @@ beforeEach(() => {
 	myCode.reset();
 	matchCache.setOwnerSource(() => myCode.code);
 	session.apply({ status: 'signed_in', email: 'player@example.com' });
+	// The layout reads the memberships after sign-in. This player is in no organizer.
+	session.organizers = [];
 	myCode.code = TAMSIN;
 	myCode.status = 'ready';
 	matchCache.remember(viewerMatch());
@@ -1078,5 +1083,176 @@ describe('MatchView vouch', () => {
 				.element(page.getByRole('link', { name: 'See the corrected match' }))
 				.toHaveAttribute('href', `/matches/${NEW}`);
 		});
+	});
+});
+
+describe('MatchView settle', () => {
+	// Made up. The organizer's code only ever reaches the page in `match.event`.
+	const ORGANIZER = 'O-TEST-0001';
+	const EVENT = { code: 'E-TEST-0001', name: 'Test Winter League', organizer: ORGANIZER };
+	// What the disputes list and the match read give a member who did not play.
+	const disputed = () => sampleMatch({ status: 'disputed', event: EVENT });
+
+	const settleSection = () => page.getByRole('region', { name: 'Settle this dispute' });
+	const reportSection = () => page.getByRole('region', { name: 'Event organizer' });
+
+	function member({ mfa = true as boolean | null } = {}) {
+		session.organizers = [
+			{
+				organizer: ORGANIZER,
+				name: 'Test Paddle League',
+				role: 'match_manager',
+				verified: true,
+				verification_requested: false
+			}
+		];
+		session.mfaEnrolled = mfa;
+	}
+
+	/** The match read refuses (the viewer did not play), and the holds list has nothing. */
+	function readRefused() {
+		matchCache.reset();
+		matchCache.setOwnerSource(() => myCode.code);
+		mocked.getMatch.mockRejectedValue(notFound);
+	}
+
+	it('shows a match from the disputes list to a member whom the match read refuses', async () => {
+		member();
+		readRefused();
+		mocked.findOrganizerDispute.mockResolvedValue(disputed());
+		const screen = await render(MatchView, { code: code() });
+		await expect.element(settleSection()).toBeVisible();
+		await expect
+			.element(settleSection().getByRole('button', { name: 'Confirm or void' }))
+			.toBeVisible();
+		await expect
+			.element(settleSection().getByRole('link', { name: 'Correct the score' }))
+			.toHaveAttribute('href', `/matches/${code()}/settle`);
+		// It takes the place of the report section, and never names the organizer.
+		await expect.element(reportSection()).not.toBeInTheDocument();
+		expect(screen.container.textContent).not.toContain('Test Paddle League');
+		expect(screen.container.textContent).not.toContain(ORGANIZER);
+		expect(mocked.findOrganizerDispute).toHaveBeenCalledWith(code());
+	});
+
+	it('reads the disputes list for a disputed Event match of an organizer the viewer is a member of', async () => {
+		member();
+		matchCache.remember(disputed());
+		mocked.getMatch.mockResolvedValue(disputed());
+		mocked.findOrganizerDispute.mockResolvedValue(disputed());
+		await render(MatchView, { code: code() });
+		await expect.element(settleSection()).toBeVisible();
+	});
+
+	it('shows the report section and no settle controls to a member whose list lacks the match', async () => {
+		member();
+		mocked.getMatch.mockResolvedValue(disputed());
+		matchCache.remember(disputed());
+		await render(MatchView, { code: code() });
+		await expect.element(reportSection()).toBeVisible();
+		await vi.waitFor(() => expect(mocked.findOrganizerDispute).toHaveBeenCalled());
+		await expect.element(settleSection()).not.toBeInTheDocument();
+	});
+
+	it.each([
+		['once the memberships read gives none', false],
+		['once the memberships read fails', true]
+	])('shows a plain player the report section %s', async (_name, failed) => {
+		session.organizers = null;
+		mocked.getMatch.mockResolvedValue(disputed());
+		matchCache.remember(disputed());
+		await render(MatchView, { code: code() });
+		await vi.waitFor(() => expect(mocked.getMatch).toHaveBeenCalled());
+		await expect.element(page.getByRole('region', { name: 'Details' })).toBeVisible();
+		await expect.element(reportSection()).not.toBeInTheDocument();
+		// A failed read leaves an empty list too, and says it failed.
+		session.organizersFailed = failed;
+		session.organizers = [];
+		await expect.element(reportSection()).toBeVisible();
+		await expect.element(settleSection()).not.toBeInTheDocument();
+		expect(mocked.findOrganizerDispute).not.toHaveBeenCalled();
+	});
+
+	it('never reads the disputes list for a player who is no member', async () => {
+		mocked.getMatch.mockResolvedValue(disputed());
+		matchCache.remember(disputed());
+		await render(MatchView, { code: code() });
+		await expect.element(reportSection()).toBeVisible();
+		await expect.element(settleSection()).not.toBeInTheDocument();
+		expect(mocked.findOrganizerDispute).not.toHaveBeenCalled();
+	});
+
+	it('never reads the disputes list for a match that is not disputed, or has no Event', async () => {
+		member();
+		const confirmed = sampleMatch({ status: 'confirmed', event: EVENT });
+		matchCache.remember(confirmed);
+		mocked.getMatch.mockResolvedValue(confirmed);
+		const first = await render(MatchView, { code: code() });
+		await expect.element(reportSection()).toBeVisible();
+		first.unmount();
+		const plain = sampleMatch({ status: 'disputed' });
+		matchCache.remember(plain);
+		mocked.getMatch.mockResolvedValue(plain);
+		await render(MatchView, { code: code() });
+		await expect.element(page.getByRole('region', { name: 'Details' })).toBeVisible();
+		expect(mocked.findOrganizerDispute).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['a member without two-factor', () => member({ mfa: false })],
+		['an account that is no member', () => {}]
+	])(
+		'says not found, with no disputes read, to %s whom the match read refuses',
+		async (_, setUp) => {
+			setUp();
+			readRefused();
+			await render(MatchView, { code: code() });
+			await expect
+				.element(page.getByRole('heading', { name: "We couldn't find this match" }))
+				.toBeVisible();
+			expect(mocked.findOrganizerDispute).not.toHaveBeenCalled();
+		}
+	);
+
+	it('ignores a disputes answer that comes after the page moved to another match', async () => {
+		member();
+		readRefused();
+		let answer: (value: ReturnType<typeof disputed>) => void = () => {};
+		mocked.findOrganizerDispute.mockReturnValueOnce(new Promise((done) => (answer = done)));
+		const screen = await render(MatchView, { code: code() });
+		const other = buildCode('match', 'H2ZA6TQN4CJ') as MatchCode;
+		mocked.findOrganizerDispute.mockResolvedValue(null);
+		await screen.rerender({ code: other });
+		await expect
+			.element(page.getByRole('heading', { name: "We couldn't find this match" }))
+			.toBeVisible();
+		answer(disputed());
+		await new Promise((done) => setTimeout(done, 50));
+		await expect.element(settleSection()).not.toBeInTheDocument();
+	});
+
+	it('on a 409 reads the match again and, when it is gone, says there is nothing to settle', async () => {
+		member();
+		readRefused();
+		mocked.findOrganizerDispute.mockResolvedValueOnce(disputed()).mockResolvedValue(null);
+		mocked.resolveDispute.mockRejectedValue(conflict);
+		await render(MatchView, { code: code() });
+		await settleSection().getByRole('button', { name: 'Confirm or void' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Settle this dispute' });
+		await dialog.getByRole('radio', { name: /Confirm the score/ }).click();
+		await dialog.getByRole('textbox', { name: 'Reason' }).fill('Checked.');
+		await dialog.getByRole('button', { name: 'Settle the dispute' }).click();
+		const gone = page.getByRole('heading', {
+			name: 'This match is no longer disputed, so there is nothing to settle.'
+		});
+		await expect.element(gone).toBeVisible();
+		await expect.element(gone).toHaveFocus();
+		await expect
+			.element(page.getByRole('link', { name: 'Back to disputes' }))
+			.toHaveAttribute('href', '/organizer');
+		await expect
+			.element(page.getByRole('heading', { name: "We couldn't find this match" }))
+			.not.toBeInTheDocument();
+		expect(mocked.findOrganizerDispute).toHaveBeenCalledTimes(2);
 	});
 });

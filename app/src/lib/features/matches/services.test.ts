@@ -5,12 +5,17 @@ import { buildCode, type MatchCode, type PlayerCode } from '#lib/domain/index.js
 import {
 	CLUB_MATCH,
 	EVENT_MATCH,
+	LARKSPUR,
+	MANAGER_EMAIL,
 	MATCHES,
 	MOCK_PASSWORD,
+	MOCK_TOTP_CODE,
+	ORGANIZER_EMAIL,
 	PLAYERS,
 	VERIFIED_EMAIL
 } from '#lib/mocks/fixtures.js';
 import { mockStore } from '#lib/mocks/store.js';
+import { session } from '#lib/features/auth/index.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
 import { MatchCache } from './cache.svelte.js';
 import {
@@ -19,12 +24,16 @@ import {
 	countMatches,
 	disputeMatch,
 	findHold,
+	findOrganizerDispute,
 	getMatch,
 	listAwaitingConfirmation,
 	listMatches,
 	listMyDisputes,
 	listMyHolds,
+	listOrganizerDisputes,
+	mayListOrganizerDisputes,
 	rememberCorrection,
+	resolveDispute,
 	rememberMatch,
 	vouchForMatch,
 	withdrawDispute
@@ -85,6 +94,7 @@ let calls: string[];
 let cache: MatchCache;
 
 beforeEach(async () => {
+	session.reset();
 	const browser = browserApi();
 	api = browser.api;
 	calls = browser.calls;
@@ -509,5 +519,183 @@ describe('rememberCorrection', () => {
 		expect(cache.takeRecorded(NEW)).toBe(false);
 		expect(cache.takeCorrected(NEW)).toBe(true);
 		expect(cache.takeCorrected(NEW)).toBe(false);
+	});
+});
+
+/**
+ * Signs the client in as `email` (through the code step for two-factor) and tells the session
+ * what the app would know by then: the memberships and whether two-factor is on.
+ */
+async function signInAs(email: string) {
+	await api.allauth.DELETE('/_allauth/{client}/v1/auth/session', { params: allauthParams });
+	const login = await api.allauth.POST('/_allauth/{client}/v1/auth/login', {
+		params: allauthParams,
+		body: { email, password: MOCK_PASSWORD }
+	});
+	if (login.response.status === 401) {
+		await api.allauth.POST('/_allauth/{client}/v1/auth/2fa/authenticate', {
+			params: allauthParams,
+			body: { code: MOCK_TOTP_CODE }
+		});
+	}
+	session.apply({ status: 'signed_in', email });
+	session.organizers = structuredClone(mockStore.accountByEmail(email)?.organizers ?? []);
+	session.mfaEnrolled = Boolean(mockStore.accountByEmail(email)?.totp);
+	calls.length = 0;
+}
+
+const DISPUTES = '/api/v1/me/matches/organizer-disputes';
+
+describe('mayListOrganizerDisputes', () => {
+	it('is true for a member while two-factor is on or not known yet', async () => {
+		await signInAs(MANAGER_EMAIL);
+		expect(mayListOrganizerDisputes()).toBe(true);
+		session.mfaEnrolled = null;
+		expect(mayListOrganizerDisputes()).toBe(true);
+	});
+
+	it('is false for a member without two-factor, and for an account that is no member', async () => {
+		await signInAs(ORGANIZER_EMAIL);
+		expect(mayListOrganizerDisputes()).toBe(false);
+		await signInAs(VERIFIED_EMAIL);
+		expect(mayListOrganizerDisputes()).toBe(false);
+	});
+});
+
+describe('listOrganizerDisputes', () => {
+	it('reads a page of the disputes the member may settle, and caches them', async () => {
+		await signInAs(MANAGER_EMAIL);
+		const page = await listOrganizerDisputes(0, { cache, api });
+		expect(calls).toEqual([`GET ${DISPUTES}?limit=20&offset=0`]);
+		expect(page.count).toBe(1);
+		expect(page.items[0]).toMatchObject({ code: EVENT_DISPUTE, status: 'disputed' });
+		expect(page.items[0].event?.organizer).toBe(LARKSPUR);
+		expect(cache.get(EVENT_DISPUTE)?.status).toBe('disputed');
+	});
+
+	it('pages with limit and offset', async () => {
+		await signInAs(MANAGER_EMAIL);
+		await listOrganizerDisputes(20, { limit: 5, cache, api });
+		expect(calls).toEqual([`GET ${DISPUTES}?limit=5&offset=20`]);
+	});
+
+	it.each([
+		['a member without two-factor', ORGANIZER_EMAIL],
+		['an account that is no member', VERIFIED_EMAIL]
+	])('asks nothing for %s and gives an empty page', async (_, email) => {
+		await signInAs(email);
+		expect(await listOrganizerDisputes(0, { cache, api })).toEqual({ items: [], count: 0 });
+		expect(calls).toEqual([]);
+	});
+});
+
+describe('findOrganizerDispute', () => {
+	it('finds a match in the disputes list', async () => {
+		await signInAs(MANAGER_EMAIL);
+		expect((await findOrganizerDispute(EVENT_DISPUTE, { cache, api }))?.code).toBe(EVENT_DISPUTE);
+		expect(calls).toEqual([`GET ${DISPUTES}?limit=100&offset=0`]);
+	});
+
+	it('says null for a match the list has not got', async () => {
+		await signInAs(MANAGER_EMAIL);
+		expect(await findOrganizerDispute(CLUB_DISPUTE, { cache, api })).toBeNull();
+	});
+
+	it('reads the next page when the first one has not got the match', async () => {
+		await signInAs(MANAGER_EMAIL);
+		const out = (match: MatchCode) => mockStore.matchOut(mockStore.matchByCode(match)!, null);
+		let page = 0;
+		server.use(
+			http.get(`*${DISPUTES}`, () => {
+				page += 1;
+				return HttpResponse.json({
+					items: [out(page === 1 ? CLUB_DISPUTE : EVENT_DISPUTE)],
+					count: 101
+				});
+			})
+		);
+		expect((await findOrganizerDispute(EVENT_DISPUTE, { cache, api }))?.code).toBe(EVENT_DISPUTE);
+		expect(page).toBe(2);
+	});
+
+	it('stops after 10 pages when the count is wrong', async () => {
+		await signInAs(MANAGER_EMAIL);
+		let pages = 0;
+		server.use(
+			http.get(`*${DISPUTES}`, () => {
+				pages += 1;
+				const match = mockStore.matchOut(mockStore.matchByCode(CLUB_DISPUTE)!, null);
+				return HttpResponse.json({ items: [match], count: 1_000_000 });
+			})
+		);
+		expect(await findOrganizerDispute(EVENT_DISPUTE, { cache, api })).toBeNull();
+		expect(pages).toBe(10);
+	});
+
+	it.each([
+		['a member without two-factor', ORGANIZER_EMAIL],
+		['an account that is no member', VERIFIED_EMAIL]
+	])('asks nothing for %s', async (_, email) => {
+		await signInAs(email);
+		expect(await findOrganizerDispute(EVENT_DISPUTE, { cache, api })).toBeNull();
+		expect(calls).toEqual([]);
+	});
+
+	it('throws an AppError when the list fails', async () => {
+		await signInAs(MANAGER_EMAIL);
+		server.use(http.get(`*${DISPUTES}`, () => HttpResponse.error()));
+		expect((await failure(findOrganizerDispute(EVENT_DISPUTE, { cache, api }))).kind).toBe(
+			'network'
+		);
+	});
+});
+
+describe('resolveDispute', () => {
+	it('sends the outcome and the reason, and caches the settled match', async () => {
+		await signInAs(MANAGER_EMAIL);
+		const bodies: unknown[] = [];
+		server.events.on('request:start', async ({ request }) => {
+			if (request.url.endsWith('/resolve-dispute')) bodies.push(await request.clone().json());
+		});
+		const match = await resolveDispute(EVENT_DISPUTE, 'confirmed', 'Checked the sheet.', {
+			cache,
+			api
+		});
+		server.events.removeAllListeners();
+		expect(match.status).toBe('confirmed');
+		expect(cache.get(EVENT_DISPUTE)?.status).toBe('confirmed');
+		expect(calls).toEqual([`POST /api/v1/matches/${EVENT_DISPUTE}/resolve-dispute`]);
+		expect(bodies).toEqual([{ outcome: 'confirmed', reason: 'Checked the sheet.' }]);
+	});
+
+	it('voids the match', async () => {
+		await signInAs(MANAGER_EMAIL);
+		const match = await resolveDispute(EVENT_DISPUTE, 'voided', 'Not played.', { cache, api });
+		expect(match.status).toBe('voided');
+	});
+
+	it('fails with a conflict for a match that is no longer disputed', async () => {
+		await signInAs(MANAGER_EMAIL);
+		await resolveDispute(EVENT_DISPUTE, 'confirmed', 'Checked.', { cache, api });
+		const error = await failure(resolveDispute(EVENT_DISPUTE, 'voided', 'Again.', { cache, api }));
+		expect(error.kind).toBe('conflict');
+	});
+
+	it('fails with a validation error on the reason for a blank one', async () => {
+		await signInAs(MANAGER_EMAIL);
+		const error = await failure(resolveDispute(EVENT_DISPUTE, 'confirmed', '', { cache, api }));
+		expect(error.kind).toBe('validation');
+		expect(Object.keys(error.fields)).toEqual(['reason']);
+	});
+
+	it('fails with not found and reads the memberships again for a member who may not settle', async () => {
+		await signInAs(MANAGER_EMAIL);
+		mockStore.removeMembership(MANAGER_EMAIL, LARKSPUR);
+		const error = await failure(
+			resolveDispute(EVENT_DISPUTE, 'confirmed', 'Checked.', { cache, api })
+		);
+		expect(error.kind).toBe('not_found');
+		expect(calls).toContain('GET /api/v1/organizer/organizers');
+		expect(session.isMemberOf(LARKSPUR)).toBe(false);
 	});
 });

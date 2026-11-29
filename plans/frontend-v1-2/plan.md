@@ -25,25 +25,25 @@ Both local checkouts were behind `origin/main` when this was written: the backen
 
 ### New operations: 17, none used by the app yet
 
-| Area | Operation | Endpoint | Frontend issue |
-| --- | --- | --- | --- |
-| Ratings | `get_player_ratings` | `GET /players/{code}/ratings` | #35 |
-| Ratings | `list_player_rating_history` | `GET /players/{code}/rating-history` | #35 |
-| Disputes | `list_my_disputes` | `GET /me/matches/disputes` | #214 |
-| Disputes | `withdraw_match_dispute` | `POST /matches/{code}/withdraw-dispute` | #214 |
-| Holds | `list_my_holds` | `GET /me/matches/holds` | #216 |
-| Holds | `vouch_for_match` | `POST /matches/{code}/vouch` | #216 |
-| Corrections | `correct_match` | `POST /matches/{code}/correction` | #215 |
-| Organizer Events | `list_organizer_events` | `GET /organizer/events` | #217 |
-| Organizer Events | `create_organizer_event` | `POST /organizer/events` | #217 |
-| Organizer Events | `update_organizer_event` | `PATCH /organizer/events/{code}` | #217 |
-| Organizer Events | `delete_organizer_event` | `DELETE /organizer/events/{code}` | #217 |
-| Results files | `create_results_file` | `POST /organizer/events/{code}/results-files` | #218 |
-| Results files | `get_results_file` | `GET /organizer/results-files/{code}` | #218 |
-| Organizer disputes | `list_organizer_disputes` | `GET /me/matches/organizer-disputes` | #219 |
-| Organizer disputes | `resolve_match_dispute` | `POST /matches/{code}/resolve-dispute` | #219 |
-| Organizer disputes | `correct_disputed_match` | `POST /matches/{code}/dispute-correction` | #219 |
-| Reports | `report_organizer` | `POST /organizers/{code}/reports` | #220 |
+| Area               | Operation                    | Endpoint                                      | Frontend issue |
+| ------------------ | ---------------------------- | --------------------------------------------- | -------------- |
+| Ratings            | `get_player_ratings`         | `GET /players/{code}/ratings`                 | #35            |
+| Ratings            | `list_player_rating_history` | `GET /players/{code}/rating-history`          | #35            |
+| Disputes           | `list_my_disputes`           | `GET /me/matches/disputes`                    | #214           |
+| Disputes           | `withdraw_match_dispute`     | `POST /matches/{code}/withdraw-dispute`       | #214           |
+| Holds              | `list_my_holds`              | `GET /me/matches/holds`                       | #216           |
+| Holds              | `vouch_for_match`            | `POST /matches/{code}/vouch`                  | #216           |
+| Corrections        | `correct_match`              | `POST /matches/{code}/correction`             | #215           |
+| Organizer Events   | `list_organizer_events`      | `GET /organizer/events`                       | #217           |
+| Organizer Events   | `create_organizer_event`     | `POST /organizer/events`                      | #217           |
+| Organizer Events   | `update_organizer_event`     | `PATCH /organizer/events/{code}`              | #217           |
+| Organizer Events   | `delete_organizer_event`     | `DELETE /organizer/events/{code}`             | #217           |
+| Results files      | `create_results_file`        | `POST /organizer/events/{code}/results-files` | #218           |
+| Results files      | `get_results_file`           | `GET /organizer/results-files/{code}`         | #218           |
+| Organizer disputes | `list_organizer_disputes`    | `GET /me/matches/organizer-disputes`          | #219           |
+| Organizer disputes | `resolve_match_dispute`      | `POST /matches/{code}/resolve-dispute`        | #219           |
+| Organizer disputes | `correct_disputed_match`     | `POST /matches/{code}/dispute-correction`     | #219           |
+| Reports            | `report_organizer`           | `POST /organizers/{code}/reports`             | #220           |
 
 All paths start with `/api/v1`. Every one needs sign-in.
 
@@ -64,14 +64,14 @@ All paths start with `/api/v1`. Every one needs sign-in.
 
 These block app work. The app can't do them yet.
 
-| Need | Blocks | Backend issue |
-| --- | --- | --- |
-| A way to tell whether an account belongs to an organizer, and the organizer's code | #217, and #218 and #219 after it | backend#301 |
-| The Event and its organizer (code, name) on `MatchOut` | #220. Also lets #215 hide "Correct the score" on Event matches. | backend#302 |
-| Player data export | The export part of #109 (charter) | backend#39 |
-| Account deletion | An account deletion control | backend#116 |
-| Passkeys and MFA | Account security pages | backend#99, backend#117 |
-| Re-accepting new legal agreement versions | A re-accept screen | backend#237 |
+| Need                                                                               | Blocks                                                          | Backend issue           |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------- |
+| A way to tell whether an account belongs to an organizer, and the organizer's code | #217, and #218 and #219 after it                                | backend#301             |
+| The Event and its organizer (code, name) on `MatchOut`                             | #220. Also lets #215 hide "Correct the score" on Event matches. | backend#302             |
+| Player data export                                                                 | The export part of #109 (charter)                               | backend#39              |
+| Account deletion                                                                   | An account deletion control                                     | backend#116             |
+| Passkeys and MFA                                                                   | Account security pages                                          | backend#99, backend#117 |
+| Re-accepting new legal agreement versions                                          | A re-accept screen                                              | backend#237             |
 
 `GET /api/v1/accounts/me` and the health endpoints exist, and the app doesn't need them yet.
 
@@ -95,7 +95,7 @@ Update 2026-11-28 (#109): backend#39 (data export) has shipped. #109 lets player
 - [x] B1 Open backend issues for organizer memberships (backend#301) and for the Event on `MatchOut` (backend#302)
 - [x] S6 Organizer area: list, create, edit and delete Events (#217), after S1 and B1
 - [ ] S7 Upload a CSV results file and read its report (#218), after S6
-- [ ] S8 Settle disputes on an Event's matches (#219), after S6
+- [x] S8 Settle disputes on an Event's matches (#219), after S6
 - [x] S9 Report an organizer (#220), after S1 and the `MatchOut` part of B1
 
 ### Order and overlap
@@ -134,6 +134,7 @@ Update 2026-11-28 (#109): backend#39 (data export) has shipped. #109 lets player
 - **No correction with a private player (S5).** The API gives no code for a private player, and a correction must name the same players, so the app offers no correction on such a match. The player can still dispute it.
 - **A correction alone doesn't move the panel (S5).** The status panel goes before the score only for actions the match waits on. "Correct the score" is an outline link after the other buttons.
 - **The organizer area is a nav entry (S6).** "Events" at `/organizer`, in the side nav and the tab bar, only for organizer members (`session.isOrganizer`). Anyone else gets the app's not found page there. See `plans/organizer-events/plan.md`.
+- **Organizers settle disputes from `/organizer` (S8).** A "Disputes to settle" section after the Events lists what `GET me/matches/organizer-disputes` gives, and tells a member without two-factor why it is empty. The match page reads a match to settle from that list (on a 404, after the holds list, or for a disputed Event match of an organizer the viewer is a member of), and shows "Settle this dispute" in place of the report section only when the list has it. "Confirm or void" is a dialog. "Correct the score" is `/matches/{code}/settle`, the record-match form's `settling` mode. Both need a reason, kept in the match's record for good. After settling, the app goes to `/organizer`, since the member can't read the match any more. See `plans/organizer-disputes/plan.md`.
 
 ## Open questions
 

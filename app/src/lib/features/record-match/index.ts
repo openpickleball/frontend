@@ -16,6 +16,17 @@
  *   players and format stay fixed, nothing is kept in `sessionStorage`, and the backend's 404 and
  *   409 read as a correction's: a 404 is, in practice, a match played at an event, which only its
  *   organizer can change. `onrecorded` gets the correction, a new match with a new code.
+ * - Pass `settling={{ code, draft, name }}` to settle a dispute as the Event's organizer by
+ *   correcting the match (`correctDisputedMatch`). `own` is then the first team's first player
+ *   and `name` theirs, since the organizer plays in neither team. It is a correction (players and
+ *   format fixed, nothing kept, never queued), the teams read "First team" and "Second team", it
+ *   asks for a reason, and there is no player check. Its 404 and 409 read as a settle's
+ *   (`SETTLE_NOT_FOUND_MESSAGE`, `SETTLE_CONFLICT_MESSAGE`), with "Back to disputes", and go to
+ *   `onrefused`. `onrecorded` gets the correction, confirmed.
+ * - `correctDisputedMatch(code, draft, reason, options?)`: the organizer's correction. The
+ *   backend voids the disputed match. Resolves to `{ match }` (`SubmitResult`), the correction,
+ *   confirmed. `options` takes the API client, as for the other services. A 404 reads the
+ *   memberships again first.
  * - `submitMatch(draft, myCode)`: create the match. The backend records the submitter's team
  *   confirmation with it (Q4). Resolves to `{ match }`, the domain `Match` as the create call
  *   returned it, ready to put in a match cache. Rejects with an `AppError`.
@@ -26,8 +37,22 @@
  *   for other features that say how long to wait.
  */
 export { default as RecordMatchForm } from './components/record-form.svelte';
-export { correctMatch, queueMatch, submitMatch, duplicateMatchCode } from './service.js';
+export {
+	correctDisputedMatch,
+	correctMatch,
+	queueMatch,
+	submitMatch,
+	duplicateMatchCode
+} from './service.js';
 export type { SubmitResult, SubmitOptions } from './service.js';
-export { RecordForm } from './form.svelte.js';
+export {
+	REASON_MISSING_MESSAGE,
+	RecordForm,
+	SETTLE_CONFLICT_MESSAGE,
+	SETTLE_NOT_FOUND_MESSAGE,
+	SETTLE_REASON_MAX_LENGTH,
+	SETTLE_REASON_NOTE,
+	SETTLE_SUBMIT_NOTE
+} from './form.svelte.js';
 export { correctionDraft, type Draft } from './draft.js';
 export { waitText } from './search.js';

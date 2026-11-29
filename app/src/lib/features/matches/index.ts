@@ -1,6 +1,6 @@
 /**
  * Matches: the player's match history, one match's detail, confirm, dispute and withdraw a
- * dispute, and vouch for a held match.
+ * dispute, vouch for a held match, and settle a dispute as the Event's organizer.
  *
  * What the screens can and cannot know
  *
@@ -39,29 +39,53 @@
  *   name), each null when there is none (backend#302). The match page names them in Details.
  *   Match rows don't. The organizer is never named. On a match with an Event the page adds an
  *   "Event organizer" section from `features/organizer-reports`, which reports the organizer to
- *   OPEN Moderators with the Event's organizer code. Who settles a dispute depends on the Event
+ *   OPEN Moderators with the Event's organizer code, except for a member whose disputes list has
+ *   the match: it gets "Settle this dispute" instead (see the settle bullet). While the
+ *   memberships are unknown, no viewer gets the report section, and while a member's disputes
+ *   read is out, that member gets neither section. Who settles a dispute depends on the Event
  *   (backend ADR 0034), so the Disputed popover picks `DISPUTE_ENDS` or `DISPUTE_ENDS_EVENT`. A
  *   dispute on a Club-only match is settled by its players. The vouch text needs no such pick:
  *   the holds list only gives a hold to a viewer who may vouch, and nobody vouches for a held
  *   Club-only match.
+ * - The organizer of an Event settles its matches' disputes after the players (backend ADR 0034,
+ *   backend#273). `GET me/matches/organizer-disputes` lists the disputed matches a member may
+ *   settle: a member of a verified organizer, with two-factor, who plays in neither the match nor
+ *   another version of it. `mayListOrganizerDisputes()` says whether to ask at all (a member,
+ *   and two-factor not known to be off), so a non-member never asks. `OrganizerDisputes` is the
+ *   organizer area's "Disputes to settle" section, and points a member without two-factor to
+ *   setting it up. The match page falls back to the list on a 404, after the holds list
+ *   (`findOrganizerDispute`, at most 10 pages of 100), and reads it for a disputed Event match of
+ *   an organizer the viewer is a member of. Only a match the list has gets the "Settle this
+ *   dispute" section, in place of the "Event organizer" report section: "Confirm or void"
+ *   (`resolveDispute(code, outcome, reason)`) and "Correct the score", `/matches/{code}/settle`
+ *   (`SettleView`, the record-match form's `settling` mode). Each needs a reason, kept in the
+ *   match's record for good. A settled match leaves the list, so the page goes to `/organizer`.
+ *   A 409 reads the match again, and a 404 reads the memberships again and hides the controls.
+ *   `settle.ts` has the copy and `settleProblem`.
  * - `status.ts` (`matchStatusCopy`) says how each status and decision reads and which buttons
  *   the status panel offers. Add a new status or action there.
  *
  * How to use it
  *
  * - Pages: `HomeView`, `HistoryView` (pass `page`, from 1, and `show`, the filter) and `MatchView` (pass the `code` from
- *   the address). Each waits for `myCode` and asks for it when needed.
+ *   the address). Each waits for `myCode` and asks for it when needed. `SettleView` (pass the
+ *   `code`) is the organizer's correction page, `/matches/{code}/settle`: it needs no `myCode`,
+ *   only the memberships, and waits for them. `OrganizerDisputes` is the organizer area's
+ *   "Disputes to settle" section, which waits for `myCode` for its rows.
  * - `rememberMatch(match)`: call it after `POST matches/` succeeds, before going to
  *   `/matches/{code}`. It puts the new match in the cache, so the detail page shows it at
  *   once while it reads the current state. Pass the match as `POST matches/` returned it. The
  *   backend records the submitter's team confirmation with the match (Decision Q4).
  * - `matchCache`: matches by code, filled by every list page and every confirm or dispute
- *   response. `matchCache.get(code)` is reactive. It empties by itself when the signed-in player
+ *   response. The organizer disputes list and `resolveDispute` skip it when another account
+ *   signed in while their answer was on its way. `matchCache.get(code)` is reactive. It empties by itself when the signed-in player
  *   changes.
  * - `listMatches(player, offset)`, `countMatches(player)`, `listAwaitingConfirmation(offset)`,
  *   `listMyDisputes(offset)`, `listMyHolds(offset)`, `findHold(code)`, `getMatch(code)`,
- *   `confirmMatch(code)`, `disputeMatch(code)`, `withdrawDispute(code)` and `vouchForMatch(code)`
- *   are the services. They throw an `AppError` when a call fails.
+ *   `confirmMatch(code)`, `disputeMatch(code)`, `withdrawDispute(code)`, `vouchForMatch(code)`,
+ *   `listOrganizerDisputes(offset)`, `findOrganizerDispute(code)` and
+ *   `resolveDispute(code, outcome, reason)` are the services, with `mayListOrganizerDisputes()`
+ *   to say whether to ask for the disputes list at all. They throw an `AppError` when a call fails.
  * - `needsYou`: the matches that need the player (to confirm, or held and not vouched for by
  *   their side), oldest first. Home, the nav badge (`needsYou.count`) and the Needs you filter
  *   read it. The backend has no such list, so `needsYou.load()` reads the awaiting-confirmation
@@ -92,10 +116,15 @@ export {
 	listMatches,
 	listMyDisputes,
 	listMyHolds,
+	listOrganizerDisputes,
+	findOrganizerDispute,
+	mayListOrganizerDisputes,
 	rememberCorrection,
 	rememberMatch,
+	resolveDispute,
 	vouchForMatch,
-	withdrawDispute
+	withdrawDispute,
+	type DisputeOutcome
 } from './services.js';
 export {
 	CORRECT_CLUB_DISPUTE,
@@ -162,6 +191,8 @@ export { default as HomeView } from './components/home-view.svelte';
 export { default as HistoryView } from './components/history-view.svelte';
 export { default as MatchView } from './components/match-view.svelte';
 export { default as CorrectView } from './components/correct-view.svelte';
+export { default as SettleView } from './components/settle-view.svelte';
+export { default as OrganizerDisputes } from './components/organizer-disputes.svelte';
 export { default as MatchRow } from './components/match-row.svelte';
 export { default as MatchList } from './components/match-list.svelte';
 export { default as MatchTags } from './components/match-tags.svelte';

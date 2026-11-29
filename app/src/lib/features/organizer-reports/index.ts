@@ -2,7 +2,9 @@
  * Organizer reports: a player reports an Event's organizer to OPEN Moderators, who decide
  * whether it stays verified (backend#271). The only file other code imports from this feature.
  *
- * - `ReportOrganizer`: the match page's "Event organizer" section, for a match with an Event. Pass
+ * - `ReportOrganizer`: the match page's "Event organizer" section, for a match with an Event. A
+ *   member of the Event's organizer who may settle the match sees the match page's "Settle this
+ *   dispute" section instead, from `features/matches`. Pass
  *   the match's `event` (its name and its organizer's code) and the match code. The dialog asks
  *   for one reason (`OrganizerReportReason`, no free text) and sends
  *   `POST /api/v1/organizers/{code}/reports` through `reportOrganizer`.

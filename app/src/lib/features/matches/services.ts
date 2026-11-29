@@ -1,4 +1,4 @@
-import { api as appApi, unwrap, type ApiOption } from '#lib/api/index.js';
+import { api as appApi, isAppError, unwrap, type ApiOption } from '#lib/api/index.js';
 import {
 	toHoldPage,
 	toMatch,
@@ -10,6 +10,7 @@ import {
 	type MatchPage,
 	type PlayerCode
 } from '#lib/domain/index.js';
+import { loadAccountState, session } from '#lib/features/auth/index.js';
 import { matchCache, type MatchCache } from './cache.svelte.js';
 
 /** Matches per page. The API's own maximum is larger, and 20 matches the mockups. */
@@ -154,6 +155,102 @@ export async function findHold(
 	}
 	// Past the cap. The match may still be held further on, so the cache keeps what it knew.
 	return null;
+}
+
+/**
+ * Whether the app may read the organizer disputes list: the account is an organizer member, and
+ * two-factor is not known to be off. Without two-factor the backend leaves the organizer's
+ * matches out and refuses to settle, so the app asks nothing then (backend ADR 0043). Display
+ * only: the backend decides what the list holds.
+ */
+export function mayListOrganizerDisputes(): boolean {
+	return session.isOrganizer && session.mfaEnrolled !== false;
+}
+
+/**
+ * One page of the disputed matches of the account's organizers' Events that it may settle,
+ * newest first (`GET me/matches/organizer-disputes`). The backend leaves out the matches the
+ * account's player plays in. A match leaves the list once its dispute is settled or ends. Every
+ * match on the page goes into the cache, unless another account signed in while the page was on
+ * its way. Gives an empty page, and asks nothing, when
+ * `mayListOrganizerDisputes` says no.
+ */
+export async function listOrganizerDisputes(
+	offset = 0,
+	{
+		limit = PAGE_SIZE,
+		cache = matchCache,
+		api = appApi
+	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
+): Promise<MatchPage> {
+	if (!mayListOrganizerDisputes()) return { items: [], count: 0 };
+	// A page that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
+	const dto = await unwrap(
+		api.open.GET('/api/v1/me/matches/organizer-disputes', {
+			params: { query: { limit, offset } }
+		})
+	);
+	const page = toMatchPage(dto);
+	if (session.email === sentBy) cache.rememberAll(page.items);
+	return page;
+}
+
+/**
+ * A match from the organizer disputes list, or null when the list doesn't have it (the account
+ * may not settle it, or it is not disputed). `GET matches/{code}` gives players only, and a
+ * member who plays in a match can't settle it, so this is how the app reads a match to settle.
+ * Reads at most 10 pages of 100, like `findHold`. Throws an `AppError` when a page fails.
+ */
+export async function findOrganizerDispute(
+	code: MatchCode,
+	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
+): Promise<Match | null> {
+	if (!mayListOrganizerDisputes()) return null;
+	for (let pages = 0; pages < HOLDS_MAX_PAGES; pages++) {
+		const offset = pages * HOLDS_PAGE;
+		const page = await listOrganizerDisputes(offset, { limit: HOLDS_PAGE, cache, api });
+		const found = page.items.find((match) => match.code === code);
+		if (found) return found;
+		if (page.items.length === 0 || offset + page.items.length >= page.count) return null;
+	}
+	return null;
+}
+
+/** How an organizer settles a dispute without changing the score. */
+export type DisputeOutcome = 'confirmed' | 'voided';
+
+/**
+ * Settle a dispute on an Event match as its organizer: confirm it (it counts again) or void it
+ * (`POST matches/{code}/resolve-dispute`). `reason` is kept in the match's record, which can't be
+ * erased. Resolves to the match as the API now has it, and remembers it. Throws an `AppError`: a
+ * 409 `conflict` when the match is no longer disputed, a 404 `not_found` for anyone the backend
+ * doesn't let settle it (it reads the memberships again first, as a removed member then loses the
+ * area), a 403 `mfa_required` without two-factor, and a 422 for a blank reason.
+ */
+export async function resolveDispute(
+	code: MatchCode,
+	outcome: DisputeOutcome,
+	reason: string,
+	options: { cache?: MatchCache } & ApiOption = {}
+): Promise<Match> {
+	const { cache = matchCache, api = appApi } = options;
+	// An answer that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
+	try {
+		const dto = await unwrap(
+			api.open.POST('/api/v1/matches/{code}/resolve-dispute', {
+				params: { path: { code } },
+				body: { outcome, reason }
+			})
+		);
+		const match = toMatch(dto);
+		if (session.email === sentBy) cache.remember(match);
+		return match;
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) await loadAccountState({ api });
+		throw error;
+	}
 }
 
 /**

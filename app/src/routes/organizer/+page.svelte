@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { session } from '#lib/features/auth/index.js';
+	import { OrganizerDisputes } from '#lib/features/matches/index.js';
 	import { OrganizerEvents, PAGE_TITLE } from '#lib/features/organizer/index.js';
 	import type { PageProps } from './$types';
 
@@ -28,3 +29,7 @@
 <h1 class="page-title">{PAGE_TITLE}</h1>
 
 <OrganizerEvents page={data.page} />
+
+<!-- After the Events: they have no heading of their own, so before this section they would read
+     as part of it. -->
+<OrganizerDisputes />

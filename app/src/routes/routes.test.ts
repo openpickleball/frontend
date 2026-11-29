@@ -22,6 +22,7 @@ const expected: Record<string, string> = {
 	'./matches/+page.svelte': 'Matches',
 	'./matches/[code]/+page.svelte': 'Match',
 	'./matches/[code]/correct/+page.svelte': 'Correct the score',
+	'./matches/[code]/settle/+page.svelte': 'Correct the score',
 	'./profile/+page.svelte': 'Profile',
 	'./profile/two-factor/+page.svelte': 'Two-factor authentication',
 	'./profile/privacy/+page.svelte': 'Profile visibility',
@@ -46,7 +47,8 @@ const propsFor = (path: string): Record<string, unknown> => {
 	}
 	if (
 		path === './matches/[code]/+page.svelte' ||
-		path === './matches/[code]/correct/+page.svelte'
+		path === './matches/[code]/correct/+page.svelte' ||
+		path === './matches/[code]/settle/+page.svelte'
 	) {
 		return { params: { code: MATCH_CODE } };
 	}
