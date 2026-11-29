@@ -1531,10 +1531,11 @@ export function createMockStore() {
 
 		/**
 		 * Whether another viewer sees the match behind a history row, as the backend decides it
-		 * (backend#359, `_visible_match` in apps/ratings/api.py): only for a live update from a singles
-		 * match that is confirmed now, while the player's match history is shown to the viewer and the
-		 * opponent's current ratings and rating history are both shown too. A hold is not checked. A doubles match's code is never shown to
-		 * anyone but the player, because it would name their partner and opponents.
+		 * (backend#359, `_visible_match` in apps/ratings/api.py): only for a live update from a
+		 * singles match that is confirmed now, while the player's match history is shown to the
+		 * viewer and the opponent's current ratings and rating history are both shown too. A hold
+		 * is not checked. A doubles match's code is never shown to anyone but the player, because
+		 * it would name their partner and opponents.
 		 */
 		showsMatchTo(item: RatingHistoryItemOut, player: MockPlayer, viewerEmail: string): boolean {
 			if (item.kind !== 'live_update' || item.rating_format !== 'singles' || !item.match) {
