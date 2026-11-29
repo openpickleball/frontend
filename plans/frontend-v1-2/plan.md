@@ -25,25 +25,25 @@ Both local checkouts were behind `origin/main` when this was written: the backen
 
 ### New operations: 17, none used by the app yet
 
-| Area | Operation | Endpoint | Frontend issue |
-| --- | --- | --- | --- |
-| Ratings | `get_player_ratings` | `GET /players/{code}/ratings` | #35 |
-| Ratings | `list_player_rating_history` | `GET /players/{code}/rating-history` | #35 |
-| Disputes | `list_my_disputes` | `GET /me/matches/disputes` | #214 |
-| Disputes | `withdraw_match_dispute` | `POST /matches/{code}/withdraw-dispute` | #214 |
-| Holds | `list_my_holds` | `GET /me/matches/holds` | #216 |
-| Holds | `vouch_for_match` | `POST /matches/{code}/vouch` | #216 |
-| Corrections | `correct_match` | `POST /matches/{code}/correction` | #215 |
-| Organizer Events | `list_organizer_events` | `GET /organizer/events` | #217 |
-| Organizer Events | `create_organizer_event` | `POST /organizer/events` | #217 |
-| Organizer Events | `update_organizer_event` | `PATCH /organizer/events/{code}` | #217 |
-| Organizer Events | `delete_organizer_event` | `DELETE /organizer/events/{code}` | #217 |
-| Results files | `create_results_file` | `POST /organizer/events/{code}/results-files` | #218 |
-| Results files | `get_results_file` | `GET /organizer/results-files/{code}` | #218 |
-| Organizer disputes | `list_organizer_disputes` | `GET /me/matches/organizer-disputes` | #219 |
-| Organizer disputes | `resolve_match_dispute` | `POST /matches/{code}/resolve-dispute` | #219 |
-| Organizer disputes | `correct_disputed_match` | `POST /matches/{code}/dispute-correction` | #219 |
-| Reports | `report_organizer` | `POST /organizers/{code}/reports` | #220 |
+| Area               | Operation                    | Endpoint                                      | Frontend issue |
+| ------------------ | ---------------------------- | --------------------------------------------- | -------------- |
+| Ratings            | `get_player_ratings`         | `GET /players/{code}/ratings`                 | #35            |
+| Ratings            | `list_player_rating_history` | `GET /players/{code}/rating-history`          | #35            |
+| Disputes           | `list_my_disputes`           | `GET /me/matches/disputes`                    | #214           |
+| Disputes           | `withdraw_match_dispute`     | `POST /matches/{code}/withdraw-dispute`       | #214           |
+| Holds              | `list_my_holds`              | `GET /me/matches/holds`                       | #216           |
+| Holds              | `vouch_for_match`            | `POST /matches/{code}/vouch`                  | #216           |
+| Corrections        | `correct_match`              | `POST /matches/{code}/correction`             | #215           |
+| Organizer Events   | `list_organizer_events`      | `GET /organizer/events`                       | #217           |
+| Organizer Events   | `create_organizer_event`     | `POST /organizer/events`                      | #217           |
+| Organizer Events   | `update_organizer_event`     | `PATCH /organizer/events/{code}`              | #217           |
+| Organizer Events   | `delete_organizer_event`     | `DELETE /organizer/events/{code}`             | #217           |
+| Results files      | `create_results_file`        | `POST /organizer/events/{code}/results-files` | #218           |
+| Results files      | `get_results_file`           | `GET /organizer/results-files/{code}`         | #218           |
+| Organizer disputes | `list_organizer_disputes`    | `GET /me/matches/organizer-disputes`          | #219           |
+| Organizer disputes | `resolve_match_dispute`      | `POST /matches/{code}/resolve-dispute`        | #219           |
+| Organizer disputes | `correct_disputed_match`     | `POST /matches/{code}/dispute-correction`     | #219           |
+| Reports            | `report_organizer`           | `POST /organizers/{code}/reports`             | #220           |
 
 All paths start with `/api/v1`. Every one needs sign-in.
 
@@ -64,14 +64,14 @@ All paths start with `/api/v1`. Every one needs sign-in.
 
 These block app work. The app can't do them yet.
 
-| Need | Blocks | Backend issue |
-| --- | --- | --- |
-| A way to tell whether an account belongs to an organizer, and the organizer's code | #217, and #218 and #219 after it | backend#301 |
-| The Event and its organizer (code, name) on `MatchOut` | #220. Also lets #215 hide "Correct the score" on Event matches. | backend#302 |
-| Player data export | The export part of #109 (charter) | backend#39 |
-| Account deletion | An account deletion control | backend#116 |
-| Passkeys and MFA | Account security pages | backend#99, backend#117 |
-| Re-accepting new legal agreement versions | A re-accept screen | backend#237 |
+| Need                                                                               | Blocks                                                          | Backend issue           |
+| ---------------------------------------------------------------------------------- | --------------------------------------------------------------- | ----------------------- |
+| A way to tell whether an account belongs to an organizer, and the organizer's code | #217, and #218 and #219 after it                                | backend#301             |
+| The Event and its organizer (code, name) on `MatchOut`                             | #220. Also lets #215 hide "Correct the score" on Event matches. | backend#302             |
+| Player data export                                                                 | The export part of #109 (charter)                               | backend#39              |
+| Account deletion                                                                   | An account deletion control                                     | backend#116             |
+| Passkeys and MFA                                                                   | Account security pages                                          | backend#99, backend#117 |
+| Re-accepting new legal agreement versions                                          | A re-accept screen                                              | backend#237             |
 
 `GET /api/v1/accounts/me` and the health endpoints exist, and the app doesn't need them yet.
 
