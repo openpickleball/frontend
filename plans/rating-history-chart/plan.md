@@ -22,8 +22,8 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 
 1. The OPEN API snapshot and generated types are refreshed from backend `main` with the repo's scripts (`pnpm api:pull` with `BACKEND_DIR` at a checkout of backend `origin/main`, then `pnpm api:gen`). Generated files are never edited by hand. `RatingHistoryItemOut` then has `match: string | null` and `delta: number | null`. Anything else the refresh breaks is fixed in this PR (listed under "Also fixed").
 2. `RatingChange` gains `match: string | null` (the match's OPEN Code as sent) and `delta: number | null` (the change as sent). `toRatingChange` maps both. Nothing computes a rating figure: the chart plots `value`, and the change shown is `delta` as sent.
-3. The mocks send `match` and `delta`: every `live_update` row in `RATING_HISTORY` has a made-up match code and a delta, and `replay` and `removed` rows have both null. The handler follows the backend's rule for other players: the player sees every code; anyone else sees a code only for a singles row (doubles codes are null). The schema-drift and fixture tests still pass. Made-up players only.
-4. A loader class `RatingHistorySeries` (`features/players/rating-history-series.svelte.ts`) reads the whole history for the chart: pages of 100 (the backend's maximum) until `count` is reached, at most 5 pages (500 changes). `status` is `idle`, `loading`, `ready`, `hidden` (a 404 on the first page), or `error` with `errorKind`. A late answer for an earlier code or after `cancel()` is dropped. `retry()` loads again. `truncated` is true when the backend has more than were read.
+3. The mocks send `match` and `delta`: every `live_update` row in `RATING_HISTORY` has a delta and names the match that made it (a confirmed, unheld match of the player's, of the row's format, played no later than the change), and `replay` and `removed` rows have both null. The mock store (`ratingHistoryFor` and `showsMatchTo` in `store.ts`) follows the backend's rule for other players: the player sees every code; anyone else sees a code only for a singles live update whose match is confirmed now and not held, while the player's match history and the opponent's current ratings and rating history are all shown to the viewer, and null otherwise (doubles codes are always null). The schema-drift and fixture tests still pass. Made-up players only.
+4. A loader class `RatingHistorySeries` (`features/players/rating-history-series.svelte.ts`) reads the whole history for the chart: pages of 100 (the backend's maximum) until `count` is reached or the backend sends an empty page, at most 5 pages (500 changes). A page whose rows the app does not know does not end the read, and a change repeated across two pages is kept once. `status` is `idle`, `loading`, `ready`, `hidden` (a 404 on the first page), or `error` with `errorKind`. A late answer for an earlier code or after `cancel()` is dropped. `retry()` loads again. `truncated` is true when the backend has more than were read.
 5. A pure helper module (`features/players/rating-history-chart.ts`) groups the changes by format, oldest first, and lists the formats the player has in `FORMAT_LABELS` order. Plotted points are `live_update` and `replay` rows. A `removed` row is not plotted and breaks the line there (the line restarts at the next plotted row). The default format is the format of the newest change. Unit tested.
 6. One component `RatingHistoryChart` (`features/players/rating-history-chart.svelte`):
    - A format switcher (the existing `Segmented` from `src/lib/ui/segmented/`) when the player has more than one format; a single format shows its name as text. One line at a time, so the chart stays readable at 320px and needs no categorical palette or legend.
@@ -31,8 +31,8 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
    - The Demonstration badge next to the chart, whenever any row carries `demonstration: true`. No copy calls it an OPEN rating.
    - The current reliability for the shown format next to the chart: the newest row's `reliability` in that format, as sent (the API sends no band). The imported reliability too when not null. When the newest row is `removed`, a recount took the rating away, so no reliability shows and the chart says "All matches were counted again and this rating no longer applies." instead.
    - Each point shows, on hover and on keyboard focus, the date, the rating, the change (`delta`, signed, with a real minus sign) or the kind's title when there is no delta ("Recounted"), and the reliability.
-   - A point opens its match (`/matches/{code}` via `ROUTES`) only when the component is told the viewer can open it (`linkMatches`), and the row has a `match`. The backend answers a match page only for its own players, so `linkMatches` is true on the Ratings tab and on the viewer's own profile, and false on anyone else's. Linked points are focusable links with an accessible name (date, rating, change). Unlinked points are not tab stops; keyboard and screen reader players use the table.
-   - A "Show as table" toggle button (`aria-pressed`, label stays "Show as table") swaps the chart for a table of every row in the shown format, newest first, including `removed` rows: date, rating, change or kind, reliability, and the match link when allowed. The table uses the existing shadcn `Table` from `src/lib/ui/table/`, restyled to our tokens if any shadcn color class remains.
+   - A point opens its match (`/matches/{code}`, built with `resolve('/matches/[code]', { code })`) only when the component is told the viewer can open it (`linkMatches`), and the row has a `match`. The backend answers a match page only for its own players, so `linkMatches` is true on the Ratings tab and on the viewer's own profile, and false on anyone else's. Linked points are links with an accessible name (date, rating, change) that share one roving tab stop: Tab enters on one, the arrow keys, Home and End move between them, and Enter opens the match. Unlinked points are not tab stops; keyboard and screen reader players use the table. Focus and hover each keep their own point, and focus wins, so the pointer never moves the focus ring. A click on the plot opens the match of the point the tooltip shows.
+   - A "Show as table" toggle button (`aria-pressed`, label stays "Show as table") swaps the chart for a table of every row in the shown format, newest first, including `removed` rows: date, rating, change or kind, reliability, and a Match column only when some row links to its match. Each match link's name is unique ("Open the match of" the date, rating and change). The table box is a named scroll region, so the keyboard can scroll it when it is wider than the column. The table uses the existing shadcn `Table` from `src/lib/ui/table/`, restyled to our tokens if any shadcn color class remains.
    - Note under the chart when `truncated`: "Showing the latest 500 changes."
    - Reduced motion: no animation at all under `prefers-reduced-motion: reduce` (or none ever).
    - Both themes with tokens only (`stroke-secondary`, `stroke-line`, `fill-...`), no hex values. No inline `style` attribute that the CSP blocks.
@@ -51,7 +51,7 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 
 - `app/src/lib/api/schema/open.json`, `app/src/lib/api/generated/open.d.ts`: regenerated by the scripts.
 - `app/src/lib/features/players/types.ts`, `ratings.ts`, their tests: `match`, `delta`.
-- `app/src/lib/mocks/fixtures.ts`, `handlers/open.ts`, mock tests: `match`, `delta`.
+- `app/src/lib/mocks/fixtures.ts`, `store.ts`, mock tests: `match`, `delta`, the match rule.
 - `app/src/lib/features/players/rating-history-series.svelte.ts`, test: new.
 - `app/src/lib/features/players/rating-history-chart.ts`, test: new.
 - `app/src/lib/features/players/rating-history-chart.svelte`, browser tests: new.
@@ -59,8 +59,18 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 - `app/src/lib/features/players/ratings-page.svelte`: the chart in the Rating history section.
 - `app/src/lib/features/players/index.ts`: exports and header.
 - `app/src/routes/players/[code]/+page.svelte`: composes the series with the feed and renders the section.
-- `app/e2e/players.spec.ts`, `app/e2e/` ratings spec: new e2e tests.
+- `app/src/lib/features/players/player-rating-history.svelte`, `player-profile.svelte.ts` (`combineSections`, `viewerCode`), tests: new.
+- `app/src/lib/features/matches/index.ts`: header names the joined section.
+- `app/e2e/players.spec.ts`, `app/e2e/profile.spec.ts`, `app/e2e/player-profile-no-create.spec.ts`: new e2e tests.
 - Anything the schema refresh breaks.
+
+## Also fixed
+
+What the schema refresh (backend 6faaa1a) forced outside this feature:
+
+- `in_trial` and `trial` on organizer memberships: set to `false` and `null` in the mock fixture (`FixtureMembership` and `membership()`) and in the about 45 test files that build a membership.
+- `home_club` on both player shapes: the mock store sends `null` for the own player (`myPlayerOut`) and the public profile (`publicProfile`). The integration test that asserted the own player had no `home_club` now expects `home_club: null`, as do the public profile tests.
+- `organizer_verification_requests` in the data export: the mock export sends an empty list.
 
 ## Order of work
 
@@ -104,4 +114,3 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 - The profile route never asks `myCode` to load, because that can create the viewer's player (`POST me/player`) just by viewing a profile. It uses `myCode.code` when already known, and otherwise reads `GET me/player` once with `viewerCode` (`fetchMyPlayer`, read only) to tell whether the profile is yours. Until it answers, and when it fails or there is no player, no point links. `PlayerRatingHistory` takes the code as `mine`, so its tests set it. `combineSections` makes the one `section` from the series and the feed.
 - The Ratings tab has no component test of its own (it reads the app-wide `myCode`), so "the Ratings tab shows the chart" is checked by the e2e tests on the mocks.
 - A format whose newest change is `removed` has no current rating, so the chart shows no reliability for it (the removed row's numbers are not current) and says, in the words of `CHANGE_KINDS.removed`, that the rating no longer applies.
-
