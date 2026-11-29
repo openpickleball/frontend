@@ -151,6 +151,7 @@ export const CONFIRM_AGE = 'Confirm that every player in this file is 13 or olde
 export const UPLOAD_GONE =
 	"You can't upload results for this Event. It may have been deleted, or you may no longer manage it.";
 export const UPLOAD_NEEDS_TWO_FACTOR = 'Uploading results needs two-factor sign-in.';
+export const REPORT_NEEDS_TWO_FACTOR = 'Reading this report needs two-factor sign-in.';
 export const NETWORK_PROBLEM = 'Check your connection, then try again.';
 
 export const REPORT_TITLE = 'Results file';

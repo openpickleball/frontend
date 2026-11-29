@@ -16,12 +16,12 @@
 		LOADING_REPORT,
 		NETWORK_PROBLEM,
 		REPORT_ERROR,
+		REPORT_NEEDS_TWO_FACTOR,
 		REPORT_NOT_FOUND,
 		REPORT_TITLE,
 		STILL_CHECKING,
 		TRY_AGAIN,
 		TWO_FACTOR_LINK,
-		UPLOAD_NEEDS_TWO_FACTOR,
 		rowsChecked
 	} from '../copy.js';
 	import { ResultsPoller } from '../results-poller.svelte.js';
@@ -102,7 +102,7 @@
 	<p class="mt-8 max-w-md text-muted">{REPORT_NOT_FOUND}</p>
 {:else if status === 'mfa'}
 	<div class="mt-8 grid justify-items-start gap-4">
-		<p class="max-w-md text-muted">{UPLOAD_NEEDS_TWO_FACTOR}</p>
+		<p class="max-w-md text-muted">{REPORT_NEEDS_TWO_FACTOR}</p>
 		{#if session.mfaEnrolled !== true}
 			<Button variant="outline" size="sm" href={resolve(ROUTES.twoFactor)}>
 				{TWO_FACTOR_LINK}
