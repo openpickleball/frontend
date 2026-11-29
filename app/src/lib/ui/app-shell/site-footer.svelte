@@ -23,7 +23,7 @@
 			rel="noopener"
 			class="text-muted underline underline-offset-2 hover:text-secondary"
 		>
-			View the source code<span class="sr-only"> (opens in a new tab)</span>
+			View the source code<span class="sr-only">{NEW_TAB}</span>
 		</a>
 	</p>
 	<!-- eslint-disable svelte/no-navigation-without-resolve -- off-site openpb.org pages, resolve() is for app routes -->
