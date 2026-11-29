@@ -10,7 +10,7 @@ import { page } from 'vitest/browser';
 import { goto } from '$app/navigation';
 import { AppError } from '#lib/api/index.js';
 import { buildCode, type MatchCode } from '#lib/domain/index.js';
-import type { SubmitResult } from '#lib/features/record-match/index.js';
+import type { SubmitResult, correctDisputedMatch } from '#lib/features/record-match/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import { matchCache } from '../cache.svelte.js';
@@ -55,7 +55,7 @@ beforeEach(() => {
 });
 afterEach(() => session.reset());
 
-async function save(settle: ReturnType<typeof vi.fn>) {
+async function save(settle: typeof correctDisputedMatch) {
 	await render(SettleView, { code: MATCH.code, settle });
 	await page.getByRole('textbox', { name: 'Reason' }).fill('Checked the sheet.');
 	await page.getByRole('button', { name: 'Save the correction' }).click();
