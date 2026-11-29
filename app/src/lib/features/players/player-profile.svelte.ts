@@ -11,7 +11,8 @@ export type PlayerProfileDeps = {
 /**
  * Another player's profile and current ratings, for the page at `/players/[code]`. `load(code)`
  * reads both at once and drops whatever an earlier code was still loading, so a late answer
- * never shows for the wrong player. The ratings are their own state: when they fail or are
+ * never shows for the wrong player. `status` stays `'loading'` until both have settled, unless
+ * the profile is a 404 or fails first. The ratings are their own state: when they fail or are
  * hidden, the profile still shows.
  */
 export class PlayerProfileView {
@@ -47,7 +48,8 @@ export class PlayerProfileView {
 				const found = await this.#deps.fetchProfile(code);
 				if (!current()) return;
 				this.profile = found;
-				this.status = found ? 'ready' : 'not-found';
+				// A 404 ends the loading at once. A found player waits for the ratings below.
+				if (!found) this.status = 'not-found';
 			} catch {
 				if (current()) this.status = 'error';
 			}
@@ -63,6 +65,9 @@ export class PlayerProfileView {
 			}
 		})();
 		await Promise.all([profile, ratings]);
+		// Ready only once the ratings have settled too, so the page never shows a ratings section
+		// that a 404 then takes away.
+		if (current() && this.status === 'loading' && this.profile) this.status = 'ready';
 	}
 
 	/** Load the last code again, both the profile and the ratings. */

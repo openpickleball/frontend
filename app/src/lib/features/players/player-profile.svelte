@@ -31,13 +31,17 @@
 	const place = $derived(
 		[view.profile?.city, view.profile?.region].filter((part) => !!part).join(', ')
 	);
-	// A 404 hides the ratings section. Loading, a failure and an empty list are shown.
-	const showRatings = $derived(view.ratingsLoading || view.ratingsFailed || view.ratings !== null);
+	const title = $derived(
+		view.status === 'ready' && view.profile ? view.profile.displayName : 'Player'
+	);
+	// The page is ready only once the ratings have settled, so a 404 hides the section from the
+	// start. A failure and an empty list are shown.
+	const showRatings = $derived(view.ratingsFailed || view.ratings !== null);
 </script>
 
 <svelte:head>
 	{#if view.status !== 'not-found'}
-		<title>{view.profile ? view.profile.displayName : 'Player'} · OPEN Pickleball</title>
+		<title>{title} · OPEN Pickleball</title>
 	{/if}
 </svelte:head>
 
