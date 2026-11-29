@@ -170,30 +170,11 @@
 		hovered = best;
 	}
 
-	// A click anywhere on the plot opens the match of the point the tooltip shows, so overlapping
-	// points can never show one match and open another. The points' own links take no pointer
-	// events; the click is passed to the shown point's link, which navigates as any link does.
-	function open(event: MouseEvent) {
-		if (!event.isTrusted) return;
-		// A click on a point's own link (Enter, or a screen reader) is that link's: let it run.
-		if (event.target instanceof Element && event.target.closest('a')) return;
-		track(event);
-		const index = active;
-		const anchor = index === null ? null : anchors[index];
-		if (!anchor) return;
-		event.preventDefault();
-		anchor.dispatchEvent(
-			new MouseEvent('click', {
-				bubbles: true,
-				cancelable: true,
-				button: event.button,
-				ctrlKey: event.ctrlKey,
-				metaKey: event.metaKey,
-				shiftKey: event.shiftKey,
-				altKey: event.altKey
-			})
-		);
-	}
+	// The point under the pointer, and its match when the viewer can open it. The plot's pointer
+	// link follows it, so a click, Ctrl-click, middle-click or "Open link in new tab" anywhere on the
+	// plot is the browser's own on a real link to the match the pointer shows.
+	const pointed = $derived(hovered === null ? null : (points[hovered] ?? null));
+	const pointedMatch = $derived(pointed ? linkedMatch(pointed.row) : null);
 
 	let root = $state<HTMLElement | null>(null);
 
@@ -329,13 +310,13 @@
 						<svg
 							{width}
 							height={HEIGHT}
-							class={['block overflow-visible', tip && linkedMatch(tip.row) && 'cursor-pointer']}
+							class="block overflow-visible"
 							aria-hidden={linked.length > 0 ? undefined : 'true'}
 							role={linked.length > 0 ? 'group' : undefined}
 							aria-label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
 							onpointermove={track}
 							onpointerleave={() => (hovered = null)}
-							onclick={open}
+							onpointerdown={track}
 						>
 							<g aria-hidden="true">
 								{#each axis.ticks as value (value)}
@@ -439,6 +420,19 @@
 									</g>
 								{/if}
 							{/each}
+							{#if pointedMatch}
+								<!-- The pointer's link: one real link over the plot to the match of the point the
+								     pointer is nearest. An SVG link, so it lies over the points inside the same SVG.
+								     Keyboard and screen reader players use the points' own links instead. -->
+								<a
+									href={resolve('/matches/[code]', { code: pointedMatch })}
+									tabindex="-1"
+									aria-hidden="true"
+									data-testid="chart-pointer-link"
+								>
+									<rect x="0" y="0" {width} height={HEIGHT} class="fill-transparent" />
+								</a>
+							{/if}
 						</svg>
 					{/if}
 					{#if tip}
