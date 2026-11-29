@@ -1531,9 +1531,9 @@ export function createMockStore() {
 
 		/**
 		 * Whether another viewer sees the match behind a history row, as the backend decides it
-		 * (backend#359): only for a live update from a singles match that is confirmed now and not
-		 * held, while the player's match history is shown to the viewer and the opponent's current
-		 * ratings and rating history are both shown too. A doubles match's code is never shown to
+		 * (backend#359, `_visible_match` in apps/ratings/api.py): only for a live update from a singles
+		 * match that is confirmed now, while the player's match history is shown to the viewer and the
+		 * opponent's current ratings and rating history are both shown too. A hold is not checked. A doubles match's code is never shown to
 		 * anyone but the player, because it would name their partner and opponents.
 		 */
 		showsMatchTo(item: RatingHistoryItemOut, player: MockPlayer, viewerEmail: string): boolean {
@@ -1541,7 +1541,7 @@ export function createMockStore() {
 				return false;
 			}
 			const match = this.matchByCode(item.match);
-			if (!match || match.format !== 'singles' || match.status !== 'confirmed' || match.hold) {
+			if (!match || match.format !== 'singles' || match.status !== 'confirmed') {
 				return false;
 			}
 			if (player.privacy.match_history_visibility !== 'signed_in') return false;

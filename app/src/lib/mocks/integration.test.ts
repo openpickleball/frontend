@@ -1443,6 +1443,12 @@ describe('list_player_rating_history', () => {
 			expect(changeOn(await otherView(), '2026-11-09').match).toBeNull();
 		});
 
+		it('still names the match while a hold is on it, as the backend does', async () => {
+			const match = mockStore.matchByCode(RATING_HISTORY.tamsin![6].match!)!;
+			match.hold = { vouched: [], otherVouched: false };
+			expect(changeOn(await otherView(), '2026-11-09').match).toBe(RATING_HISTORY.tamsin![6].match);
+		});
+
 		it('names the match to the opponent, who played it', async () => {
 			const items = await otherView('nell@example.com');
 			expect(changeOn(items, '2026-11-07').match).toBe(RATING_HISTORY.tamsin![7].match);
