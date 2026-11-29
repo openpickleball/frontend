@@ -10,22 +10,25 @@ describe('the help links', () => {
 		expect(helpHref('Player help')).toBe('mailto:info@openpb.org?subject=Player%20help');
 	});
 
-	it('have one email per audience, each with its own subject', () => {
+	it('have one email per audience, each with its own subject, organizers for members only', () => {
 		expect(HELP_LINKS).toEqual([
 			{
 				title: 'Help for players',
 				subject: 'Player help',
-				href: 'mailto:info@openpb.org?subject=Player%20help'
+				href: 'mailto:info@openpb.org?subject=Player%20help',
+				organizersOnly: false
 			},
 			{
 				title: 'Help for organizers',
 				subject: 'Organizer help',
-				href: 'mailto:info@openpb.org?subject=Organizer%20help'
+				href: 'mailto:info@openpb.org?subject=Organizer%20help',
+				organizersOnly: true
 			},
 			{
 				title: 'Help for partners',
 				subject: 'Partner help',
-				href: 'mailto:info@openpb.org?subject=Partner%20help'
+				href: 'mailto:info@openpb.org?subject=Partner%20help',
+				organizersOnly: false
 			}
 		]);
 	});

@@ -155,7 +155,8 @@
 						{/snippet}
 					</FeedbackButton>
 				</li>
-				{#each HELP_LINKS as link (link.href)}
+				<!-- Organizer help shows to members only. It hides a link, it is not a security check. -->
+				{#each HELP_LINKS.filter((link) => session.isOrganizer || !link.organizersOnly) as link (link.href)}
 					{@render helpRow(link)}
 				{/each}
 				{@render externalRow(TERMS_URL, 'Terms of Service')}
