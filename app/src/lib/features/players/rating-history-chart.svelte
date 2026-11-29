@@ -242,7 +242,9 @@
 	{:else if series.status === 'loading'}
 		<LoadingState label={own ? 'Loading the chart…' : 'Loading rating history…'} />
 	{:else if series.status === 'ready' && format}
-		<div class="grid gap-4" data-testid="rating-history-chart">
+		<!-- min-w-0 here and on the figure: as grid items they would otherwise keep the drawn SVG's
+		     width as their smallest size, so the chart could never narrow after it was drawn wide. -->
+		<div class="grid min-w-0 gap-4" data-testid="rating-history-chart">
 			<div class="flex flex-wrap items-end justify-between gap-4">
 				{#if formats.length > 1}
 					<Segmented
@@ -326,7 +328,7 @@
 			{:else}
 				<figure
 					bind:this={figure}
-					class="relative"
+					class="relative min-w-0"
 					bind:clientWidth={width}
 					data-testid="rating-chart"
 					data-format={format}
