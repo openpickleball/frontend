@@ -116,10 +116,9 @@ export interface paths {
 		 * @description Change the Club's name, city, or region. For a Club admin with MFA.
 		 *
 		 *     A field left out or null is not changed. Anyone else, and an unknown
-		 *     code, gets the same 404. 409 for a new name once any Event or
-		 *     recorded match names the Club: players see the name on those
-		 *     matches, so OPEN staff rename it. The city and region may still
-		 *     change.
+		 *     code, gets the same 404. 409 for a new name once the Club's name is
+		 *     in use on OPEN, with one fixed text whatever the reason: OPEN staff
+		 *     rename it then. The city and region may still change.
 		 */
 		patch: operations['update_club'];
 		trace?: never;
@@ -431,7 +430,9 @@ export interface paths {
 		 * @description Dispute a match you played in.
 		 *
 		 *     A disputed match stops counting. For a match with an Event, the
-		 *     Event's organizer then settles it. You can withdraw your dispute
+		 *     Event's organizer then settles it, except during the organizer's
+		 *     trial and for a match recorded in it: then only a withdrawal or the
+		 *     dispute period ends it. You can withdraw your dispute
 		 *     (``/withdraw-dispute``), and for a match with no Event you can
 		 *     correct it yourself (``/correction``).
 		 *
@@ -461,7 +462,8 @@ export interface paths {
 		 *
 		 *     For a member of the verified organizer that ran the match's Event, with
 		 *     two-factor authentication, who plays neither in the match nor in the
-		 *     correction. The correction also
+		 *     correction, once the organizer's trial has ended and for a match not
+		 *     recorded during it. The correction also
 		 *     needs the consent of every Club the match names to your organizer;
 		 *     without it you get 404 as well. The disputed match is voided and the
 		 *     correction, given as for a new match, is created confirmed and returned.
@@ -493,8 +495,9 @@ export interface paths {
 		 * @description Settle a dispute on your Event's match as confirmed or voided.
 		 *
 		 *     For a member of the verified organizer that ran the match's Event,
-		 *     with two-factor authentication, who did not play in the match. The
-		 *     reason is required and is kept in
+		 *     with two-factor authentication, who did not play in the match, once
+		 *     the organizer's trial has ended and for a match not recorded during
+		 *     it. The reason is required and is kept in
 		 *     the match's audit log, which cannot be erased, so do not name a
 		 *     player in it. A confirmed match counts again. A match that is not
 		 *     disputed gets 409. Anyone else gets 404, as for an unknown code.
@@ -524,8 +527,9 @@ export interface paths {
 		 *     vouched for at its own level. A match with an Event is vouched for by
 		 *     a member, with two-factor authentication, of the verified organizer
 		 *     that ran it whose player is in no match of the match's correction
-		 *     chain. A match with no Event is
-		 *     vouched for by one player of each team. A match with a club and no
+		 *     chain, once its trial has ended. A match with no Event, and a match
+		 *     recorded during its organizer's trial, are vouched for by one player
+		 *     of each team. A match with a club and no
 		 *     Event has no level: nobody vouches for it, and a hold against it ends
 		 *     only when a match is voided or the hold period ends. Once both
 		 *     matches are vouched for, each counts again once it is confirmed and
@@ -627,6 +631,48 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/matches': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List My Matches
+		 * @description The matches you played in, newest first, filtered by state.
+		 *
+		 *     Without show, every match you played in is listed, whatever its
+		 *     status. Each show value picks matches in one state:
+		 *
+		 *     - needs-you: you have something to do. The match is pending and
+		 *       nobody on your team has confirmed it yet, or it is held as a
+		 *       possible duplicate and nobody on your team has vouched for it. Only
+		 *       a match with no Event and no Club, or one recorded during its
+		 *       organizer's trial, is ever held for you to vouch for.
+		 *     - waiting: the match is pending, your team has confirmed it, and the
+		 *       other team has not yet.
+		 *     - disputed: the match is disputed.
+		 *     - on-hold: a possible duplicate hold keeps the match from counting,
+		 *       whoever may vouch for it.
+		 *     - confirmed: the match is confirmed. A confirmed match can also be on
+		 *       hold.
+		 *     - voided: the match is voided.
+		 *
+		 *     Repeat show to combine values: a match in any of them is listed. A
+		 *     match in more than one state is listed once, and count is the number
+		 *     of matches listed. An unknown value gets a 422. Only matches you
+		 *     played in are listed. An Account with no player gets an empty page.
+		 */
+		get: operations['list_my_matches'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/matches/awaiting-confirmation': {
 		parameters: {
 			query?: never;
@@ -689,10 +735,11 @@ export interface paths {
 		 *
 		 *     Lists each match that is not voided and that a possible duplicate
 		 *     hold keeps from counting, when you may vouch for it: a match with no
-		 *     Event you played in, or a match of an Event run by a verified
-		 *     organizer you are a member of, when you have two-factor
-		 *     authentication and your player is in no match of its correction
-		 *     chain. A match with a club and no Event is never listed:
+		 *     Event you played in, a match recorded during its organizer's trial
+		 *     that you played in, or another match of an Event run by a verified
+		 *     organizer you are a member of, once its trial has ended, when you
+		 *     have two-factor authentication and your player is in no match of its
+		 *     correction chain. A match with a club and no Event is never listed:
 		 *     nobody vouches for it. ``vouched`` says
 		 *     whether your side has vouched for it already. The other match of the
 		 *     hold is never named. A match leaves the list once the hold ends.
@@ -721,7 +768,8 @@ export interface paths {
 		 *     Lists every disputed match of an Event run by a verified organizer
 		 *     you are a member of, when you have two-factor authentication, except
 		 *     a match your player plays in, or plays in
-		 *     an earlier or later version of (a corrected match): you cannot settle
+		 *     an earlier or later version of (a corrected match), and every match
+		 *     of an organizer in its trial or recorded during it: you cannot settle
 		 *     those. Anyone else gets an empty page. A match leaves the list once
 		 *     its dispute is settled or ends.
 		 */
@@ -757,7 +805,8 @@ export interface paths {
 		 *     the details held at signup in this session (ADR 0017, ADR 0019, ADR
 		 *     0022); the body is used only when the session holds none, and its
 		 *     first and last name, birth year and month, and gender division are
-		 *     then required, the names with signup's checks. The legal name is
+		 *     then required, the names with signup's checks. ``home_club``, an
+		 *     optional Club OPEN Code, is read from the body either way. The legal name is
 		 *     "First Last", and the display name is built from the names: "First
 		 *     Last" for an adult, "First L." for a player aged 13 to 17 (ADR 0062). The held details are
 		 *     removed once the Player exists (on a 409 too), so a create refused for
@@ -780,7 +829,9 @@ export interface paths {
 		 *     and the legal name, which are built from the first and last name given
 		 *     at signup: ``privacy.name_format`` chooses "First Last" or "First L."
 		 *     and rebuilds the display name, and ``full`` is refused while the
-		 *     player is 13 to 17 (``name_format_locked``, ADR 0062). Both kinds of change
+		 *     player is 13 to 17 (``name_format_locked``, ADR 0062). ``home_club``
+		 *     takes a Club OPEN Code, or null to remove it; an unknown or malformed
+		 *     code gets a 422. Both kinds of change
 		 *     apply together or not at all: a 422 on either changes nothing. Each kind
 		 *     that changes records one Audit Event (profile changes by field name
 		 *     only). 404 when the Account has no Player.
@@ -925,7 +976,8 @@ export interface paths {
 		 *     Account's own role there. Ordered by OPEN Code. Empty for an Account
 		 *     with no memberships. No other member is listed. ``verified`` is the
 		 *     Organizer's state: acting for a verified Organizer also needs MFA on
-		 *     the Account (ADR 0043).
+		 *     the Account (ADR 0043). ``in_trial`` and ``trial`` show the verified
+		 *     Organizer's trial and its progress (#371, ADR 0064).
 		 */
 		get: operations['list_my_organizers'];
 		put?: never;
@@ -1105,16 +1157,34 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		get?: never;
+		/**
+		 * Get Organizer Verification Request
+		 * @description The open verification request's domain token and automated check
+		 *     states. For an admin member with MFA.
+		 *
+		 *     To show OPEN moderators that the Organizer controls its website's
+		 *     domain, publish `expected_value` as a DNS TXT record named
+		 *     `dns_record_name` in front of the website's host, or as a line of the
+		 *     file at `well_known_path` on that host, then ask for the checks again
+		 *     with `check_organizer_verification_request`. A passed domain check
+		 *     lets a moderator accept strong evidence; nothing is verified
+		 *     automatically. 404 when no request is open.
+		 */
+		get: operations['get_organizer_verification_request'];
 		put?: never;
 		/**
 		 * Request Organizer Verification
 		 * @description Ask OPEN moderators to verify the Organizer. For an admin member
 		 *     with MFA.
 		 *
-		 *     ``statement`` says what the Organizer runs, for moderators only. A
-		 *     moderator decides; nothing is verified automatically. 409 when the
-		 *     Organizer is already verified or already has an open request.
+		 *     The structured form (#372) is shown to moderators, and to the
+		 *     submitting admin in their own data export; nothing of it is repeated
+		 *     in the answer. It needs at least one public event listing
+		 *     and all three attestations. A named Club that does not exist gets 422
+		 *     on ``clubs``. A moderator decides; nothing is verified automatically.
+		 *     To be verified, the Organizer needs a grant from at least one Club it
+		 *     names. 409 when the Organizer is already verified or already has an
+		 *     open request.
 		 *
 		 *     A two-factor step older than a few minutes gets 403
 		 *     `reauthentication_required`: confirm your two-factor method again
@@ -1122,6 +1192,34 @@ export interface paths {
 		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
 		 */
 		post: operations['request_organizer_verification'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/organizer/organizers/{code}/verification-request/checks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Check Organizer Verification Request
+		 * @description Run the automated checks on the open verification request again.
+		 *     For an admin member with MFA.
+		 *
+		 *     The checks run in the background: read the results later with
+		 *     `get_organizer_verification_request`. They only inform OPEN
+		 *     moderators and never verify, refuse, or close the request. Limited
+		 *     per Organizer to a few runs an hour, shared by its admins; past that
+		 *     the answer is 429 with a Retry-After header. 404 when no request is
+		 *     open.
+		 */
+		post: operations['check_organizer_verification_request'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1271,6 +1369,15 @@ export interface paths {
 		 *     Anyone else signed in sees it only when the player's rating history
 		 *     setting is signed-in players, and gets 404, as for an unknown code,
 		 *     when it is private or the player's Account is inactive.
+		 *
+		 *     A live update names the match behind it and the change it made. The
+		 *     player always sees the match code. Anyone else sees it only for a
+		 *     live update from a singles match that is confirmed now, while the
+		 *     player's match history is shown to them and the opponent's current
+		 *     ratings and rating history are both shown to them too; otherwise it
+		 *     is null. A doubles match's
+		 *     code is never shown to anyone else, since its rating format names the
+		 *     players' gender divisions. A replay or removed row names neither.
 		 */
 		get: operations['list_player_rating_history'];
 		put?: never;
@@ -1310,6 +1417,69 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/players/{code}/stats': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Player Stats
+		 * @description A player's stats in each rating format, from counted matches only.
+		 *
+		 *     Matches, wins, losses, games, and points, with points per game and the
+		 *     share of points won, plus the mean current rating of the player's
+		 *     partners and opponents in doubles formats, each with the mean
+		 *     reliability of the same players: the OPEN standard requires any app
+		 *     that shows an OPEN rating to show its reliability next to it. Every
+		 *     rating is a demonstration rating while the engine is a demonstration
+		 *     package. A doubles match counts under its own rating format and under
+		 *     overall doubles. Only ratings the viewer may see go into a mean.
+		 *
+		 *     The player always sees their own stats, in every rating format.
+		 *     Anyone else signed in sees them only when the player's stats setting
+		 *     is signed-in players, and gets 404, as for an unknown code, when it is
+		 *     private or the player's Account is inactive. They get singles and
+		 *     overall doubles only, since mixed, men's, and women's doubles name the
+		 *     players' gender divisions, and the means only when the player's match
+		 *     history is shown to them.
+		 */
+		get: operations['get_player_stats'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/status/ratings': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Status Ratings
+		 * @description Whether ratings are keeping up with confirmed matches.
+		 *
+		 *     Public, for the status page. ``delayed`` means the oldest confirmed
+		 *     match or ledger change not yet in ratings has waited longer than the
+		 *     threshold. A quiet period with nothing waiting is ``ok``. Holds times,
+		 *     an age, and versions only: no rating and no player, match, club, or
+		 *     event code.
+		 */
+		get: operations['status_ratings'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1326,6 +1496,12 @@ export interface components {
 		 * @enum {integer}
 		 */
 		BestOf: 1 | 3 | 5;
+		/**
+		 * CheckState
+		 * @description Where an automated check on a Verification Request stands (#373).
+		 * @enum {string}
+		 */
+		CheckState: 'not_run' | 'passed' | 'failed';
 		/**
 		 * ClubAdminOut
 		 * @description One admin of a Club, as its admins see it.
@@ -1520,6 +1696,8 @@ export interface components {
 			organizer_memberships: components['schemas']['OrganizerMembershipOut'][];
 			/** Organizer Reports */
 			organizer_reports: components['schemas']['ExportOrganizerReportOut'][];
+			/** Organizer Verification Requests */
+			organizer_verification_requests: components['schemas']['ExportVerificationRequestOut'][];
 			/** Partner Applications */
 			partner_applications: components['schemas']['ExportPartnerApplicationOut'][];
 			profile: components['schemas']['MyPlayerOut'] | null;
@@ -1989,7 +2167,8 @@ export interface components {
 		/**
 		 * ExportRatingHistoryItemOut
 		 * @description A rating change, with its reliability and ``demonstration: true``,
-		 *     plus the match that caused it, the change, and the stored detail.
+		 *     plus the stored detail. The player's own data, so ``match`` always
+		 *     names the causing match, whatever its format or status.
 		 */
 		ExportRatingHistoryItemOut: {
 			/** Calculated As Of */
@@ -2232,6 +2411,52 @@ export interface components {
 			submitted_at: string;
 		};
 		/**
+		 * ExportVerificationRequestOut
+		 * @description A verification request the Account submitted (#372, ADR 0054 as
+		 *     amended): the form as sent and whether it is open. Never the old
+		 *     statement, the close reason, who closed it, the automated check
+		 *     results, or the evidence level a moderator accepted.
+		 */
+		ExportVerificationRequestOut: {
+			/** Attests Honest Results */
+			attests_honest_results: boolean;
+			/** Attests No Players Under 13 */
+			attests_no_players_under_13: boolean;
+			/** Attests Void And Unverify */
+			attests_void_and_unverify: boolean;
+			/** Closed At */
+			closed_at: string | null;
+			/**
+			 * Clubs
+			 * @description The named Clubs' OPEN Codes.
+			 */
+			clubs: string[];
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/** Event Links */
+			event_links: string[];
+			/** Events Per Month */
+			events_per_month: number | null;
+			/** Matches Per Month */
+			matches_per_month: number | null;
+			/** Note */
+			note: string;
+			/**
+			 * Organizer
+			 * @description The Organizer's OPEN Code.
+			 */
+			organizer: string;
+			/** Platform Name */
+			platform_name: string;
+			status: components['schemas']['VerificationRequestStatus'];
+			submission_method: components['schemas']['SubmissionMethod'] | null;
+			/** Website */
+			website: string;
+		};
+		/**
 		 * ExportVouchOut
 		 * @description One vouch the Account gave for a held match.
 		 */
@@ -2263,6 +2488,90 @@ export interface components {
 			field: string;
 			/** Message */
 			message: string;
+		};
+		/**
+		 * FormatStatsOut
+		 * @description A player's stats in one rating format, from counted matches only.
+		 *
+		 *     Counts, sums, and plain means of the stored game scores, and plain
+		 *     means of other players' stored current ratings, each with the mean
+		 *     reliability of the same players: the OPEN standard requires any app
+		 *     that shows an OPEN rating to show its reliability next to it. Every
+		 *     rating is a demonstration rating while the engine is a demonstration
+		 *     package.
+		 */
+		FormatStatsOut: {
+			/**
+			 * Average Opponent Rating
+			 * @description The plain mean of the current ratings, in this rating format, of the opponents in the player's counted matches, one value per match and player. Only ratings the viewer may see count. Another player gets it only when the player's match history is shown to them. Null when none counts, and always null for singles.
+			 */
+			average_opponent_rating: number | null;
+			/**
+			 * Average Opponent Reliability
+			 * @description The plain mean of the OPEN-earned reliability, 0 to 100, of the same opponents whose ratings make the rating mean. Null exactly when that mean is null. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it.
+			 */
+			average_opponent_reliability: number | null;
+			/**
+			 * Average Partner Rating
+			 * @description The plain mean of the current ratings, in this rating format, of the partners in the player's counted matches, one value per match and player. Only ratings the viewer may see count. Another player gets it only when the player's match history is shown to them. Null when none counts, and always null for singles.
+			 */
+			average_partner_rating: number | null;
+			/**
+			 * Average Partner Reliability
+			 * @description The plain mean of the OPEN-earned reliability, 0 to 100, of the same partners whose ratings make the rating mean. Null exactly when that mean is null. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it.
+			 */
+			average_partner_reliability: number | null;
+			/**
+			 * Average Points Lost Per Game
+			 * @description Points lost divided by games played. Null with no game.
+			 */
+			average_points_lost_per_game: number | null;
+			/**
+			 * Average Points Won Per Game
+			 * @description Points won divided by games played. Null with no game.
+			 */
+			average_points_won_per_game: number | null;
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Games Played
+			 * @description Games played in those matches.
+			 */
+			games_played: number;
+			/**
+			 * Losses
+			 * @description Matches the other team won more games in.
+			 */
+			losses: number;
+			/**
+			 * Matches Played
+			 * @description Counted matches played.
+			 */
+			matches_played: number;
+			/**
+			 * Points Lost
+			 * @description Points the other team scored.
+			 */
+			points_lost: number;
+			/**
+			 * Points Won
+			 * @description Points the player's team scored.
+			 */
+			points_won: number;
+			/**
+			 * Points Won Percentage
+			 * @description 100 times points won divided by all points played. Null with no point.
+			 */
+			points_won_percentage: number | null;
+			/**
+			 * Wins
+			 * @description Matches the player's team won more games in.
+			 */
+			wins: number;
 		};
 		/**
 		 * GameOut
@@ -2308,6 +2617,16 @@ export interface components {
 			match: components['schemas']['MatchOut'];
 			/** Vouched */
 			vouched: boolean;
+		};
+		/**
+		 * HomeClubOut
+		 * @description The Club a player says they play at: its OPEN Code and name.
+		 */
+		HomeClubOut: {
+			/** Code */
+			code: string;
+			/** Name */
+			name: string;
 		};
 		/** Input */
 		Input: {
@@ -2486,6 +2805,57 @@ export interface components {
 		 */
 		MatchStatus: 'pending' | 'confirmed' | 'disputed' | 'voided';
 		/**
+		 * MatchSubmissionIn
+		 * @description A partner's match, in the open submission format, version 1.
+		 *
+		 *     ``external_id`` is the partner's own identifier for the match, unique
+		 *     per application. ``event`` is the Event's OPEN Code: every partner
+		 *     submission names one (ADR 0021). ``club`` is a Club's OPEN Code. A
+		 *     missing scoring type means side-out, a missing game target 11, and a
+		 *     missing best-of is inferred from the games. Each team is a list of
+		 *     player references; each game the points each team won. The field
+		 *     names are ``record_match()``'s argument names, so its issues name the
+		 *     payload fields.
+		 */
+		MatchSubmissionIn: {
+			best_of?: components['schemas']['BestOf'] | null;
+			/**
+			 * Bracket Label
+			 * @default
+			 */
+			bracket_label: string;
+			/** Club */
+			club?: string | null;
+			/** Event */
+			event: string;
+			/**
+			 * Event Label
+			 * @default
+			 */
+			event_label: string;
+			/** External Id */
+			external_id: string;
+			format: components['schemas']['MatchFormat'];
+			game_target?: components['schemas']['GameTarget'] | null;
+			/** Games */
+			games: components['schemas']['GameScoreIn'][];
+			/**
+			 * Location
+			 * @default
+			 */
+			location: string;
+			/**
+			 * Played On
+			 * Format: date
+			 */
+			played_on: string;
+			scoring_type?: components['schemas']['ScoringType'] | null;
+			/** Team A */
+			team_a: components['schemas']['PlayerRefIn'][];
+			/** Team B */
+			team_b: components['schemas']['PlayerRefIn'][];
+		};
+		/**
 		 * MatchType
 		 * @description The match type a Match counts as (ADR 0024, ADR 0035).
 		 *
@@ -2511,6 +2881,25 @@ export interface components {
 		 */
 		MyDecision: 'confirm' | 'dispute' | 'withdraw' | 'none';
 		/**
+		 * MyMatchState
+		 * @description A state of a match you played in, as you see it. A match can be in
+		 *     more than one: a held confirmed match is both on-hold and confirmed.
+		 * @enum {string}
+		 */
+		MyMatchState: 'needs-you' | 'waiting' | 'disputed' | 'on-hold' | 'confirmed' | 'voided';
+		/**
+		 * MyMatchesQuery
+		 * @description The ``show`` filter of ``list_my_matches``: repeat it for several
+		 *     values (``?show=needs-you&show=disputed``).
+		 */
+		MyMatchesQuery: {
+			/**
+			 * Show
+			 * @description Which of your matches to list. Repeat it to list matches in any of several states. Leave it out to list all your matches.
+			 */
+			show?: ('needs-you' | 'waiting' | 'disputed' | 'on-hold' | 'confirmed' | 'voided')[];
+		};
+		/**
 		 * MyPlayerOut
 		 * @description The signed-in Account's own Player, with every profile field.
 		 *
@@ -2518,7 +2907,10 @@ export interface components {
 		 *     ``gender_division`` is ``""`` only for a Player stored before it was
 		 *     required (issue #215). ``first_name`` and ``last_name`` are the names
 		 *     given at signup, ``""`` only for a Player stored before them whose
-		 *     legal name did not split (ADR 0062).
+		 *     legal name did not split (ADR 0062). ``legal_name`` is not stored: it
+		 *     is derived from them, "First Last", and ``""`` when they are not
+		 *     known (ADR 0070). ``home_club`` is null when the player has none
+		 *     (issue #157).
 		 */
 		MyPlayerOut: {
 			/** Birth Month */
@@ -2535,6 +2927,7 @@ export interface components {
 			first_name: string;
 			/** Gender Division */
 			gender_division: string;
+			home_club: components['schemas']['HomeClubOut'] | null;
 			/** Last Name */
 			last_name: string;
 			/** Legal Name */
@@ -2660,14 +3053,20 @@ export interface components {
 		 *     (Organizer authority also needs MFA, ADR 0043).
 		 *     ``verification_requested`` says whether a request that moderators
 		 *     verify it is open (#229). ``role`` is the Account's own role there.
-		 *     It names no other member.
+		 *     ``in_trial`` says whether the verified Organizer is in its trial
+		 *     (#371, ADR 0064): its matches count only once a player on each team
+		 *     confirms them. ``trial`` is the trial's progress while it lasts, else
+		 *     null. It names no other member.
 		 */
 		OrganizerMembershipOut: {
+			/** In Trial */
+			in_trial: boolean;
 			/** Name */
 			name: string;
 			/** Organizer */
 			organizer: string;
 			role: components['schemas']['MemberRole'];
+			trial: components['schemas']['OrganizerTrialOut'] | null;
 			/** Verification Requested */
 			verification_requested: boolean;
 			/** Verified */
@@ -2708,6 +3107,27 @@ export interface components {
 		OrganizerReportReason:
 			'wrong_results' | 'fake_matches' | 'ignores_disputes' | 'misuses_player_data' | 'other';
 		/**
+		 * OrganizerTrialOut
+		 * @description Where an Organizer's trial stands (#371, ADR 0064).
+		 *
+		 *     ``confirmed_matches`` is how many of its trial matches are confirmed
+		 *     (by players on both teams, or released by a moderator), out of
+		 *     ``matches_required``. ``earliest_end`` is the soonest date (UTC) the
+		 *     trial can end on its days alone; it also needs the matches, and no
+		 *     open dispute or possible duplicate hold on the Organizer's matches.
+		 */
+		OrganizerTrialOut: {
+			/** Confirmed Matches */
+			confirmed_matches: number;
+			/**
+			 * Earliest End
+			 * Format: date
+			 */
+			earliest_end: string;
+			/** Matches Required */
+			matches_required: number;
+		};
+		/**
 		 * OrganizerUpdateIn
 		 * @description A new name for an Organizer, with the create's rules.
 		 */
@@ -2716,21 +3136,100 @@ export interface components {
 			name: string;
 		};
 		/**
+		 * OrganizerVerificationChecksOut
+		 * @description The open request's domain token and its automated check states
+		 *     (#373), for the Organizer's admins. To prove it controls its website's
+		 *     domain, the Organizer publishes ``expected_value`` either as a DNS TXT
+		 *     record named ``dns_record_name`` in front of its website's host (for
+		 *     ``https://example.com``, the record ``_open-verification.example.com``)
+		 *     or as a line of the file at ``well_known_path`` on that host. Each
+		 *     check is ``not_run``, ``passed``, or ``failed``, with when it last ran
+		 *     (null until then). No check verifies the Organizer: a moderator
+		 *     decides. Nothing of the form or the per-link results is shown.
+		 */
+		OrganizerVerificationChecksOut: {
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/** Dns Record Name */
+			dns_record_name: string;
+			domain_check: components['schemas']['CheckState'];
+			/** Domain Checked At */
+			domain_checked_at: string | null;
+			/** Domain Token */
+			domain_token: string;
+			/** Expected Value */
+			expected_value: string;
+			listing_check: components['schemas']['CheckState'];
+			/** Listings Checked At */
+			listings_checked_at: string | null;
+			/** Organizer */
+			organizer: string;
+			/** Well Known Path */
+			well_known_path: string;
+		};
+		/**
 		 * OrganizerVerificationRequestIn
-		 * @description A request that moderators verify the Organizer.
+		 * @description A request that moderators verify the Organizer (#372, ADR 0064).
+		 *     Moderators see it, and the submitting admin gets it in their own data
+		 *     export; no one else does. It never asks for a phone number, a street
+		 *     address, an ID document, or payment.
 		 *
-		 *     ``statement`` says what the Organizer runs, for moderators only: 1 to
-		 *     1000 characters after trimming, with no control characters except
-		 *     line breaks and tabs.
+		 *     - ``website``: optional, an ``https`` link to the Organizer's public
+		 *       website or social page (empty means none).
+		 *     - ``event_links``: 1 to 5 ``https`` links to public event listings,
+		 *       past or upcoming. A link has an ASCII host (give an
+		 *       internationalized one in its punycode form, ``xn--``), no user name
+		 *       or password, and no whitespace or control, format, or separator
+		 *       character anywhere.
+		 *     - ``events_per_month``, ``matches_per_month``: expected numbers, 0 to
+		 *       1000 and 0 to 100000.
+		 *     - ``submission_method``: ``csv``, ``platform``, or
+		 *       ``own_integration``; ``platform_name`` (1 to 100 characters) only
+		 *       with ``platform``.
+		 *     - ``clubs``: a list of up to 20 OPEN Codes of the Clubs it runs events for,
+		 *       each named once and existing. A named Club's grant to the
+		 *       Organizer is evidence for verification.
+		 *     - ``note``: optional, at most 1000 characters, line breaks and tabs
+		 *       allowed.
+		 *     - ``attests_honest_results``, ``attests_no_players_under_13``,
+		 *       ``attests_void_and_unverify``: each must be ``true``.
 		 */
 		OrganizerVerificationRequestIn: {
-			/** Statement */
-			statement: string;
+			/** Attests Honest Results */
+			attests_honest_results: boolean;
+			/** Attests No Players Under 13 */
+			attests_no_players_under_13: boolean;
+			/** Attests Void And Unverify */
+			attests_void_and_unverify: boolean;
+			/** Clubs */
+			clubs?: string[];
+			/** Event Links */
+			event_links: string[];
+			/** Events Per Month */
+			events_per_month: number;
+			/** Matches Per Month */
+			matches_per_month: number;
+			/**
+			 * Note
+			 * @default
+			 */
+			note: string;
+			/**
+			 * Platform Name
+			 * @default
+			 */
+			platform_name: string;
+			submission_method: components['schemas']['SubmissionMethod'];
+			/** Website */
+			website?: string | null;
 		};
 		/**
 		 * OrganizerVerificationRequestOut
-		 * @description The request just made: the Organizer's OPEN Code and when. The
-		 *     statement is not repeated.
+		 * @description The request just made: the Organizer's OPEN Code and when. Nothing
+		 *     of the form is repeated.
 		 */
 		OrganizerVerificationRequestOut: {
 			/**
@@ -2797,6 +3296,10 @@ export interface components {
 		 *     ``gender_division`` is ``mens`` or ``womens``. Optional text fields
 		 *     left out or null are empty. Unknown keys are refused, ``display_name``
 		 *     and ``legal_name`` included.
+		 *
+		 *     ``home_club`` is not a signup detail, so it is read from the body
+		 *     whether or not the session holds details (issue #157). Left out or
+		 *     null, the new Player has no home club.
 		 */
 		PlayerCreateIn: {
 			/** Birth Month */
@@ -2809,6 +3312,11 @@ export interface components {
 			first_name?: string | null;
 			/** Gender Division */
 			gender_division?: string | null;
+			/**
+			 * Home Club
+			 * @description The OPEN Code of the Club the player plays at, or null for none. An unknown or malformed code is refused with a 422 on home_club.
+			 */
+			home_club?: string | null;
 			/** Last Name */
 			last_name?: string | null;
 			/** Region */
@@ -2820,7 +3328,9 @@ export interface components {
 		 *
 		 *     ``city`` and ``region`` are null when the player's
 		 *     ``city_region_visibility`` hides them from the viewer, and when they
-		 *     are empty, so the answer never tells the two apart.
+		 *     are empty, so the answer never tells the two apart. ``home_club`` is
+		 *     null when the player's ``home_club_visibility`` hides it from the
+		 *     viewer, and when the player has none, alike (issue #157).
 		 */
 		PlayerProfileOut: {
 			/** City */
@@ -2829,6 +3339,8 @@ export interface components {
 			code: string;
 			/** Display Name */
 			display_name: string;
+			/** @description The Club the player says they play at, while their privacy settings let the viewer see it; null otherwise and when they have none. A match history the player shows still names each match's Club. */
+			home_club: components['schemas']['HomeClubOut'] | null;
 			/** Region */
 			region: string | null;
 		};
@@ -2866,6 +3378,34 @@ export interface components {
 			};
 		};
 		/**
+		 * PlayerRefIn
+		 * @description One player: exactly one of an OPEN player code (``code``) or the
+		 *     platform's own player ID (``platform_player_id``). A platform ID finds
+		 *     a player only through a confirmed mapping (#82); a name never finds or
+		 *     creates a player (decision F5).
+		 */
+		PlayerRefIn: {
+			/** Code */
+			code?: string | null;
+			/** Platform Player Id */
+			platform_player_id?: string | null;
+		};
+		/**
+		 * PlayerRefOut
+		 * @description A player in a submitted match.
+		 *
+		 *     ``code`` is the player's OPEN Code, null when the player is hidden
+		 *     (#32 decides which players, such as players aged 13 to 17 or one whose
+		 *     Account is inactive). ``platform_player_id`` is the application's own
+		 *     ID for the player when it has a confirmed mapping (#82), else null.
+		 */
+		PlayerRefOut: {
+			/** Code */
+			code: string | null;
+			/** Platform Player Id */
+			platform_player_id: string | null;
+		};
+		/**
 		 * PlayerSearchOut
 		 * @description The players found, best match first. No count and no paging.
 		 */
@@ -2900,11 +3440,41 @@ export interface components {
 			display_name: string;
 		};
 		/**
+		 * PlayerStatsOut
+		 * @description A player's stats, one entry per rating format with a counted match.
+		 *
+		 *     A doubles match counts under its own rating format and under overall
+		 *     doubles. Another player gets only ``singles`` and ``doubles``: mixed,
+		 *     men's, and women's doubles name the players' gender divisions. Every
+		 *     rating is a demonstration rating while the engine is a
+		 *     demonstration package.
+		 */
+		PlayerStatsOut: {
+			/**
+			 * Code
+			 * @description The player's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Stats
+			 * @description The player's stats keyed by rating format. Only the formats with a counted match appear; empty when none.
+			 */
+			stats: {
+				[key: string]: components['schemas']['FormatStatsOut'];
+			};
+		};
+		/**
 		 * PlayerUpdateIn
 		 * @description Changes to the signed-in Account's own Player.
 		 *
 		 *     Only the fields sent change. Null clears an optional text field
-		 *     (``city``, ``region``). The birth year and month and the gender
+		 *     (``city``, ``region``) and the home club. The birth year and month and the gender
 		 *     division are set once, when the Player is created, and cannot be sent
 		 *     here (ADR 0023). Neither can the display name or the legal name: both
 		 *     are built from the first and last name given at signup, and the
@@ -2914,6 +3484,11 @@ export interface components {
 		PlayerUpdateIn: {
 			/** City */
 			city?: string | null;
+			/**
+			 * Home Club
+			 * @description The OPEN Code of the Club the player plays at, or null for none. An unknown or malformed code is refused with a 422 on home_club.
+			 */
+			home_club?: string | null;
 			privacy?: components['schemas']['PrivacyIn'] | null;
 			/** Region */
 			region?: string | null;
@@ -2924,6 +3499,7 @@ export interface components {
 		 */
 		PrivacyIn: {
 			city_region_visibility?: components['schemas']['Visibility'] | null;
+			/** @description Who may see the player's home club. It covers the home club only: a match history the player shows still names each match's Club. */
 			home_club_visibility?: components['schemas']['Visibility'] | null;
 			match_history_visibility?: components['schemas']['Visibility'] | null;
 			/** @description How the display name shows the last name: full ("First Last") or first_last_initial ("First L."), built from the first and last name given at signup. An adult starts with full, a player aged 13 to 17 with first_last_initial. Changing it rebuilds the display name. Only the player can change it, and not to full while name_format_locked is true (the player is 13 to 17). Nothing changes it at 18. Sending the stored value is always accepted. */
@@ -2939,6 +3515,7 @@ export interface components {
 		 */
 		PrivacyOut: {
 			city_region_visibility: components['schemas']['Visibility'];
+			/** @description Who may see the player's home club. It covers the home club only: a match history the player shows still names each match's Club. */
 			home_club_visibility: components['schemas']['Visibility'];
 			match_history_visibility: components['schemas']['Visibility'];
 			/** @description How the display name shows the last name: full ("First Last") or first_last_initial ("First L."), built from the first and last name given at signup. An adult starts with full, a player aged 13 to 17 with first_last_initial. Changing it rebuilds the display name. Only the player can change it, and not to full while name_format_locked is true (the player is 13 to 17). Nothing changes it at 18. Sending the stored value is always accepted. */
@@ -2972,12 +3549,19 @@ export interface components {
 		 *
 		 *     ``kind`` says what caused it: a live update from one match, a replay of
 		 *     the ledger, or its removal by a replay that no longer produces it (the
-		 *     values are then the ones removed). The OPEN standard requires any app
+		 *     values are then the ones removed). A live update names its match and
+		 *     the change it made; a replay or removed row names neither. The OPEN
+		 *     standard requires any app
 		 *     that shows an OPEN rating to show its reliability next to it. Every
 		 *     rating is a demonstration rating while the engine is a demonstration
 		 *     package.
 		 */
 		RatingHistoryItemOut: {
+			/**
+			 * Delta
+			 * @description The change the live update made to the rating, as the engine gave it. Null for a replay or removed row.
+			 */
+			delta: number | null;
 			/**
 			 * Demonstration
 			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
@@ -2995,6 +3579,11 @@ export interface components {
 			 */
 			imported_reliability: number | null;
 			kind: components['schemas']['RatingChangeKind'];
+			/**
+			 * Match
+			 * @description The OPEN Code of the match behind a live update. Null for a replay or removed row. The player always sees it. Anyone else sees it only for a live update from a singles match that is confirmed now, while the player's match history is shown to them and the opponent's current ratings and rating history are both shown to them too; otherwise it is null. A doubles match's code is never shown to anyone else.
+			 */
+			match: string | null;
 			/**
 			 * Provisional
 			 * @description True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.
@@ -3074,6 +3663,46 @@ export interface components {
 			 * @description When the rating last changed.
 			 */
 			updated_at: string;
+		};
+		/**
+		 * RatingStatusOut
+		 * @description Whether ratings are keeping up with confirmed matches.
+		 *
+		 *     Times, an age, and versions only: no rating, no player, match, club, or
+		 *     event code. For the public status page.
+		 */
+		RatingStatusOut: {
+			/**
+			 * Last Rating Update At
+			 * @description When ratings were last updated, by a live update or a replay. Null before the first update.
+			 */
+			last_rating_update_at: string | null;
+			/**
+			 * Last Replay As Of
+			 * @description The as-of date of the last full replay of the ledger. Null before the first replay.
+			 */
+			last_replay_as_of: string | null;
+			/**
+			 * Last Replay Config Version
+			 * @description The engine config version of the last full replay. Null before the first replay.
+			 */
+			last_replay_config_version: string | null;
+			/**
+			 * Oldest Pending Age Seconds
+			 * @description How long, in seconds, the oldest confirmed match or ledger change not yet in ratings has waited. Null when nothing is waiting.
+			 */
+			oldest_pending_age_seconds: number | null;
+			/**
+			 * Spec Version
+			 * @description The OPEN rating spec version in use.
+			 */
+			spec_version: string;
+			/**
+			 * Status
+			 * @description delayed when the oldest confirmed match or ledger change not yet in ratings has waited longer than the threshold; ok otherwise, including when nothing is waiting.
+			 * @enum {string}
+			 */
+			status: 'ok' | 'delayed';
 		};
 		/** ReadyChecks */
 		ReadyChecks: {
@@ -3190,6 +3819,79 @@ export interface components {
 		 */
 		ScoringType: 'side_out' | 'rally';
 		/**
+		 * SubmissionFailureOut
+		 * @description One match a bulk request (#72) could not record: the partner's
+		 *     identifier (null when the item had no readable one) and the same error
+		 *     body the single endpoint returns.
+		 */
+		SubmissionFailureOut: {
+			/** Code */
+			code: string;
+			/** Errors */
+			errors: components['schemas']['FieldError'][];
+			/** External Id */
+			external_id: string | null;
+			/** Message */
+			message: string;
+		};
+		/**
+		 * SubmissionMethod
+		 * @description How an Organizer will submit its results (#372).
+		 * @enum {string}
+		 */
+		SubmissionMethod: 'csv' | 'platform' | 'own_integration';
+		/**
+		 * SubmittedMatchOut
+		 * @description A match a partner submitted, as OPEN recorded it.
+		 *
+		 *     ``code`` is the match's OPEN Code. ``held`` is true while an open
+		 *     possible duplicate flag holds it from counting. ``event`` is the
+		 *     Event's OPEN Code, null when the stored match has none: a submission
+		 *     that confirmed an existing pending match returns that match as
+		 *     stored, with its own ``external_id``, Event, and team order. ``scoring_type``,
+		 *     ``best_of``, and ``game_target`` are the values OPEN stored, with the
+		 *     defaults and inference applied.
+		 */
+		SubmittedMatchOut: {
+			best_of: components['schemas']['BestOf'];
+			/** Bracket Label */
+			bracket_label: string;
+			/** Club */
+			club: string | null;
+			/** Code */
+			code: string;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/** Event */
+			event: string | null;
+			/** Event Label */
+			event_label: string;
+			/** External Id */
+			external_id: string;
+			format: components['schemas']['MatchFormat'];
+			game_target: components['schemas']['GameTarget'];
+			/** Games */
+			games: components['schemas']['GameOut'][];
+			/** Held */
+			held: boolean;
+			/** Location */
+			location: string;
+			/**
+			 * Played On
+			 * Format: date
+			 */
+			played_on: string;
+			scoring_type: components['schemas']['ScoringType'];
+			status: components['schemas']['MatchStatus'];
+			/** Team A */
+			team_a: components['schemas']['PlayerRefOut'][];
+			/** Team B */
+			team_b: components['schemas']['PlayerRefOut'][];
+		};
+		/**
 		 * Team
 		 * @description One side of a Match.
 		 * @enum {string}
@@ -3205,6 +3907,12 @@ export interface components {
 			/** B */
 			b: boolean;
 		};
+		/**
+		 * VerificationRequestStatus
+		 * @description Whether a verification request is still open.
+		 * @enum {string}
+		 */
+		VerificationRequestStatus: 'open' | 'closed';
 		/**
 		 * Visibility
 		 * @description Who may see a profile detail. ``PRIVATE`` is the most restrictive.
@@ -4977,6 +5685,69 @@ export interface operations {
 			};
 		};
 	};
+	list_my_matches: {
+		parameters: {
+			query?: {
+				/** @description Which of your matches to list. Repeat it to list matches in any of several states. Leave it out to list all your matches. */
+				show?: ('needs-you' | 'waiting' | 'disputed' | 'on-hold' | 'confirmed' | 'voided')[];
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PagedMatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	list_matches_awaiting_confirmation: {
 		parameters: {
 			query?: {
@@ -6490,6 +7261,76 @@ export interface operations {
 			};
 		};
 	};
+	get_organizer_verification_request: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a organizer. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OrganizerVerificationChecksOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	request_organizer_verification: {
 		parameters: {
 			query?: never;
@@ -6544,6 +7385,76 @@ export interface operations {
 			};
 			/** @description Conflict */
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	check_organizer_verification_request: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a organizer. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description Accepted */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OrganizerVerificationChecksOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -7059,6 +7970,107 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_player_stats: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a player. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PlayerStatsOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	status_ratings: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['RatingStatusOut'];
 				};
 			};
 			/** @description Too many requests. Retry after the seconds in Retry-After. */

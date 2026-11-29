@@ -126,7 +126,9 @@ describe('rating history helpers', () => {
 			established: false,
 			spec_version: '1.0.0rc1',
 			demonstration: true,
-			recorded_at: '2026-11-16T09:00:00Z'
+			recorded_at: '2026-11-16T09:00:00Z',
+			match: null,
+			delta: null
 		} as const;
 		const result = toRatingHistoryPage({
 			count: 3,

@@ -40,7 +40,9 @@ const membership = {
 	name: 'Test Paddle League',
 	role: 'match_manager' as const,
 	verified: true,
-	verification_requested: false
+	verification_requested: false,
+	in_trial: false,
+	trial: null
 };
 
 beforeEach(() => {

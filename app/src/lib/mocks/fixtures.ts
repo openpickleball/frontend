@@ -87,6 +87,8 @@ export type FixtureMembership = {
 	role: (typeof MEMBER_ROLES)[number];
 	verified: boolean;
 	verification_requested: boolean;
+	in_trial: boolean;
+	trial: { confirmed_matches: number; earliest_end: string; matches_required: number } | null;
 };
 
 /** A made-up club, which may allow organizers to name it on their Events. */
@@ -130,7 +132,9 @@ function membership(code: string, role: FixtureMembership['role']): FixtureMembe
 		name: organizer.name,
 		role,
 		verified: organizer.verified,
-		verification_requested: false
+		verification_requested: false,
+		in_trial: false,
+		trial: null
 	};
 }
 
@@ -946,6 +950,8 @@ function change(
 		spec_version: '1.0.0rc1',
 		demonstration: true,
 		recorded_at,
+		match: null,
+		delta: null,
 		...more
 	};
 }

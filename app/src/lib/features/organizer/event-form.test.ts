@@ -34,6 +34,8 @@ function membership(overrides: Partial<OrganizerMembership> = {}): OrganizerMemb
 		role: 'match_manager',
 		verified: true,
 		verification_requested: false,
+		in_trial: false,
+		trial: null,
 		...overrides
 	};
 }

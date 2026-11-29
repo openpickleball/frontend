@@ -1300,6 +1300,7 @@ export function createMockStore() {
 				oauth: [],
 				organizer_memberships: structuredClone(account.organizers ?? []),
 				organizer_reports: [],
+				organizer_verification_requests: [],
 				partner_applications: [],
 				rating_history: [],
 				ratings: {},
@@ -1325,7 +1326,8 @@ export function createMockStore() {
 				city: player.city,
 				region: player.region,
 				privacy: { ...player.privacy },
-				name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth)
+				name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
+				home_club: null
 			};
 		},
 
@@ -1467,7 +1469,8 @@ export function createMockStore() {
 				code: player.code,
 				display_name: player.displayName,
 				city: shown ? player.city || null : null,
-				region: shown ? player.region || null : null
+				region: shown ? player.region || null : null,
+				home_club: null
 			};
 		},
 

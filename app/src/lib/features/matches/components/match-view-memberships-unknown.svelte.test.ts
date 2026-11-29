@@ -61,7 +61,9 @@ it('shows neither section until the memberships are known, then the settle secti
 			name: 'Test Paddle League',
 			role: 'match_manager',
 			verified: true,
-			verification_requested: false
+			verification_requested: false,
+			in_trial: false,
+			trial: null
 		}
 	];
 	session.mfaEnrolled = true;

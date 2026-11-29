@@ -36,7 +36,8 @@ describe('fixtures', () => {
 			code: idris.code,
 			display_name: 'Idris Coldwell',
 			city: null,
-			region: null
+			region: null,
+			home_club: null
 		});
 		// An adult's ratings are always shown to signed-in players. Idris has none yet.
 		expect(store.ratingsFor(idris.code, VERIFIED_EMAIL)?.ratings).toEqual({});

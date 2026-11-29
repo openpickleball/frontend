@@ -804,7 +804,7 @@ describe('player profile endpoints', () => {
 		}
 	});
 
-	it('reads the own player with every MyPlayerOut field and no home club', async () => {
+	it('reads the own player with every MyPlayerOut field, with no home club set', async () => {
 		const api = await signedIn();
 		const own = await unwrap(api.open.GET('/api/v1/me/player'));
 		expect(own).toEqual({
@@ -819,9 +819,9 @@ describe('player profile endpoints', () => {
 			gender_division: tamsinFixture.genderDivision,
 			city: tamsinFixture.city,
 			region: tamsinFixture.region,
-			privacy: tamsinFixture.privacy
+			privacy: tamsinFixture.privacy,
+			home_club: null
 		});
-		expect(own).not.toHaveProperty('home_club');
 	});
 
 	it('is a 404 for an account with no player', async () => {
@@ -1253,7 +1253,8 @@ describe('player profile endpoints', () => {
 				code: tamsin,
 				display_name: tamsinFixture.displayName,
 				city: tamsinFixture.city,
-				region: tamsinFixture.region
+				region: tamsinFixture.region,
+				home_club: null
 			});
 		});
 

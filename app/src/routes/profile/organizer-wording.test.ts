@@ -11,7 +11,9 @@ const MEMBERSHIP = {
 	name: 'Larkspur Paddle League',
 	role: 'admin',
 	verified: true,
-	verification_requested: false
+	verification_requested: false,
+	in_trial: false,
+	trial: null
 } as const;
 
 const pages: [string, Component][] = [

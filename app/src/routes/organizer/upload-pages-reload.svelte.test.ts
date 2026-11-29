@@ -30,7 +30,9 @@ const MEMBER: OrganizerMembership = {
 	name: 'Larkspur Paddle League',
 	role: 'admin',
 	verified: true,
-	verification_requested: false
+	verification_requested: false,
+	in_trial: false,
+	trial: null
 };
 
 beforeEach(() => {
