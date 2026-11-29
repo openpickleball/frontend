@@ -48,5 +48,5 @@ it('opens the focused point natively on Enter, and moves no hover', async () => 
 
 	// The pointer never came near the chart, so once focus leaves there is no tooltip.
 	(page.getByRole('button', { name: 'Show as table' }).element() as HTMLElement).focus();
-	expect(page.getByTestId('chart-tooltip').elements()).toHaveLength(0);
+	await expect.element(page.getByTestId('chart-tooltip')).not.toBeInTheDocument();
 });

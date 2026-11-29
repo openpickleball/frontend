@@ -98,6 +98,7 @@ What the schema refresh (backend 6faaa1a) forced outside this feature:
 - Criteria 6 to 8, 11: browser tests.
 - Criteria 9, 10: route composition and e2e on the mocks with the CSP fixture.
 - Live drive: `pnpm dev` with mocks, signed in as the mock player: the Ratings tab chart (switch formats, focus points, open a match, Show as table), another player's profile (chart, no links), a hidden history (no section), the load error (offline in devtools), at 320, 375 and 1280, keyboard only, both themes, reduced motion.
+- The frozen test `rating-history-chart-enter.svelte.test.ts` was rewritten once, with the coordinator's approval, before it ever passed. Its tooltip check read the DOM on the line after `.focus()`, before Svelte applies the blur, so no code could pass it without `flushSync`. It now waits with `await expect.element(...).not.toBeInTheDocument()`. Rerun with the fix stashed, the rewritten test still fails on the doubled click ("expected [ {…}, {…} ] to deeply equal [ {…} ]"), and it passes with the fix.
 - "Phrase absent" (no "private" on a hidden history): the section is new, so there is nothing to measure on `main`.
 
 ## Decisions
@@ -114,3 +115,5 @@ What the schema refresh (backend 6faaa1a) forced outside this feature:
 - The profile route never asks `myCode` to load, because that can create the viewer's player (`POST me/player`) just by viewing a profile. It uses `myCode.code` when already known, and otherwise reads `GET me/player` once with `viewerCode` (`fetchMyPlayer`, read only) to tell whether the profile is yours. Until it answers, and when it fails or there is no player, no point links. `PlayerRatingHistory` takes the code as `mine`, so its tests set it. `combineSections` makes the one `section` from the series and the feed.
 - The Ratings tab has no component test of its own (it reads the app-wide `myCode`), so "the Ratings tab shows the chart" is checked by the e2e tests on the mocks.
 - A format whose newest change is `removed` has no current rating, so the chart shows no reliability for it (the removed row's numbers are not current) and says, in the words of `CHANGE_KINDS.removed`, that the rating no longer applies.
+- A frozen test that is wrong is rewritten only with approval and only where it is wrong. The Enter test's tooltip check was synchronous and raced Svelte's update after blur. The rewrite keeps what it asserts (no tooltip once focus leaves, with the pointer never on the chart) and waits for it.
+
