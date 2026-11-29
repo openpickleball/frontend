@@ -460,12 +460,15 @@ test.describe('the Ratings tab', () => {
 		);
 		await page.keyboard.press('ArrowLeft');
 		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
-		// Tab reaches the linked points, and each shows its numbers.
-		const point = chart.getByRole('link', { name: '14 Nov 2026: 3.40, +0.05' });
-		await point.focus();
-		await expect(history.getByTestId('chart-tooltip')).toContainText('Reliability: 58 out of 100');
+		// The linked points are one tab stop, on the newest. The arrow keys move between them, and
+		// each shows its numbers.
 		await page.keyboard.press('Tab');
 		await expect(chart.getByRole('link', { name: '17 Nov 2026: 3.42, +0.04' })).toBeFocused();
+		await page.keyboard.press('ArrowLeft');
+		await expect(chart.getByRole('link', { name: '14 Nov 2026: 3.40, +0.05' })).toBeFocused();
+		await expect(history.getByTestId('chart-tooltip')).toContainText('Reliability: 58 out of 100');
+		await page.keyboard.press('Tab');
+		await expect(history.getByRole('button', { name: 'Show as table' })).toBeFocused();
 
 		const toggle = history.getByRole('button', { name: 'Show as table' });
 		await toggle.click();

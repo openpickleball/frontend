@@ -107,9 +107,37 @@
 	);
 	const tip = $derived(active === null ? null : (points[active] ?? null));
 
+	// The linked points share one tab stop (a roving tabindex): Tab enters on one, and the arrow
+	// keys, Home and End move between them, so a long history is not hundreds of tab stops.
+	const linked = $derived(
+		points.flatMap((point, index) => (linkedMatch(point.row) ? [index] : []))
+	);
+	let rover = $state<number | null>(null);
+	const stop = $derived(rover !== null && linked.includes(rover) ? rover : (linked.at(-1) ?? null));
+	const anchors: (SVGAElement | null)[] = [];
+
+	function rove(event: KeyboardEvent, index: number) {
+		const at = linked.indexOf(index);
+		const next =
+			event.key === 'ArrowRight' || event.key === 'ArrowUp'
+				? linked[Math.min(at + 1, linked.length - 1)]
+				: event.key === 'ArrowLeft' || event.key === 'ArrowDown'
+					? linked[Math.max(at - 1, 0)]
+					: event.key === 'Home'
+						? linked[0]
+						: event.key === 'End'
+							? linked.at(-1)
+							: undefined;
+		if (next === undefined) return;
+		event.preventDefault();
+		rover = next;
+		anchors[next]?.focus();
+	}
+
 	function choose(value: string) {
 		chosen = value as RatingFormat;
 		active = null;
+		rover = null;
 	}
 
 	/** The match a row links to: only when the viewer can open it, and the row names one. */
@@ -354,12 +382,18 @@
 								{/snippet}
 								{#if code}
 									<a
+										bind:this={anchors[index]}
 										href={resolve('/matches/[code]', { code })}
 										aria-label={pointName(point.row)}
+										tabindex={index === stop ? 0 : -1}
 										class="outline-none"
 										data-testid="chart-point"
-										onfocus={() => (active = index)}
+										onfocus={() => {
+											active = index;
+											rover = index;
+										}}
 										onblur={() => (active = null)}
+										onkeydown={(event) => rove(event, index)}
 									>
 										{@render mark()}
 									</a>
