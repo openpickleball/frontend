@@ -32,8 +32,12 @@ export class PlayerProfileView {
 		this.#deps = deps;
 	}
 
-	/** Clear what is shown and load the profile and ratings for `code`. */
-	async load(code: string): Promise<void> {
+	/**
+	 * Clear what is shown and load the profile and ratings for `code`. Resolves `true` when this
+	 * load is still the current one once it settles, and `false` when a later load or `cancel()`
+	 * replaced it.
+	 */
+	async load(code: string): Promise<boolean> {
 		const run = ++this.#run;
 		const current = () => run === this.#run;
 		this.#code = code;
@@ -68,11 +72,12 @@ export class PlayerProfileView {
 		// Ready only once the ratings have settled too, so the page never shows a ratings section
 		// that a 404 then takes away.
 		if (current() && this.status === 'loading' && this.profile) this.status = 'ready';
+		return current();
 	}
 
-	/** Load the last code again, both the profile and the ratings. */
-	async retry(): Promise<void> {
-		if (this.#code !== null) await this.load(this.#code);
+	/** Load the last code again, both the profile and the ratings. Resolves as `load` does. */
+	async retry(): Promise<boolean> {
+		return this.#code !== null && (await this.load(this.#code));
 	}
 
 	/** Drop answers still in flight. */

@@ -35,7 +35,8 @@
 	// settles, whichever title shows, instead of letting it fall to the body.
 	const TITLE_ID = 'player-title';
 	async function retry() {
-		await view.retry();
+		// A retry that a later load replaced (the page moved to another player) moves no focus.
+		if (!(await view.retry())) return;
 		await tick();
 		document.getElementById(TITLE_ID)?.focus();
 	}
