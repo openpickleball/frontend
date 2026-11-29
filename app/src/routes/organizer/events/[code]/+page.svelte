@@ -15,10 +15,11 @@
 	// one, so a failed read runs the load again, which reads once more and then decides.
 	let reloaded = false;
 	/**
-	 * The member account the page holds content for. The load lets members only through. Once the
-	 * account leaves, the page holds nothing, even if the same account comes back in place.
+	 * The member account the page holds content for: none at mount unless the memberships are
+	 * known, since the account may have changed in place after the load. Once the account leaves,
+	 * the page holds nothing, even if the same account comes back in place.
 	 */
-	let shownFor = session.email;
+	let shownFor = session.isOrganizer ? session.email : null;
 	onDestroy(session.onLeaveSignedIn(() => (shownFor = null)));
 	$effect(() => {
 		const holdsContent = session.email === shownFor;
