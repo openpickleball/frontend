@@ -214,7 +214,7 @@ describe('PlayerProfile', () => {
 			.element(screen.getByRole('heading', { level: 1, name: "We couldn't find this page" }))
 			.toBeVisible();
 		await expect.element(screen.getByRole('link', { name: 'Back to home' })).toBeVisible();
-		expect(document.title).toBe("We couldn't find this page | OPEN Pickleball");
+		expect(document.title).toBe("We couldn't find this page · OPEN Pickleball");
 	});
 
 	it('fits a long name in a 320px column without scrolling sideways', async () => {
