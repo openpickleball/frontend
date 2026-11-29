@@ -8,6 +8,7 @@ import {
 	MATCH_STATUSES,
 	SCORING_TYPES
 } from '../domain/models';
+import { RESULT_ROWS, RESULTS_FILE_STATUSES, RESULTS_LOCATION_MAX } from '../domain/results-file';
 import {
 	EVENTS_MAX_PAGE_SIZE,
 	EVENTS_PAGE_SIZE,
@@ -41,9 +42,27 @@ describe('schema/open.json against the domain and the mock', () => {
 		['MemberRole', MEMBER_ROLES],
 		['EventKind', EVENT_KINDS],
 		['OrganizerReportReason', ORGANIZER_REPORT_REASONS],
-		['DisputeOutcome', DISPUTE_OUTCOMES]
+		['DisputeOutcome', DISPUTE_OUTCOMES],
+		['ResultsFileStatus', RESULTS_FILE_STATUSES],
+		['ResultRow', RESULT_ROWS]
 	] as const)('%s lists the same values', (name, values) => {
 		expect([...(schemas[name].enum ?? [])].sort()).toEqual([...values].sort());
+	});
+
+	it('pins the upload form fields to the domain', () => {
+		const create = doc.paths['/api/v1/organizer/events/{code}/results-files'] as unknown as {
+			post: {
+				requestBody: {
+					content: Record<
+						string,
+						{ schema: { properties: Record<string, Schema & { allOf?: Schema[] }> } }
+					>;
+				};
+			};
+		};
+		const form = create.post.requestBody.content['multipart/form-data'].schema.properties;
+		expect([...(form.game_target.allOf?.[0].enum ?? [])].sort()).toEqual([...GAME_TARGETS].sort());
+		expect(form.location.maxLength).toBe(RESULTS_LOCATION_MAX);
 	});
 
 	it('limits the team and game lists as the mock does', () => {

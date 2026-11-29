@@ -6,3 +6,5 @@ export * from './scores';
 export * from './schemas';
 export * from './mappers';
 export * from './birth';
+export * from './results-file';
+export * from './csv-rows';
