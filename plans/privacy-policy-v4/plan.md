@@ -19,6 +19,7 @@ The Privacy Policy describes the items #266 left out, checked against the backen
 - Verification requests: since backend #372 (ADR 0064) the request is a form (website, event links, platform, counts, clubs, three promises, a note of at most 1000 characters). The old free-text statement stays only on old closed requests. The policy describes the form, and the deletion item says the request's text and links are blanked, not "statements".
 - Possible duplicate holds: who vouches depends on the match and on an organizer's trial (ADR 0034, ADR 0064), so the policy says "the people who can vouch for each match", not a list.
 - Version: "Version 4 · Effective November 28, 2026". If the PR merges later, the reviewer updates the date. Backend `PRIVACY_POLICY_VERSION` is 3 (`config/settings.py:1358`); a comment on backend#237 says it must move to 4 when this merges.
+- Humanizer pass on every new sentence: no change kept. It found no AI patterns beyond a few passives ("is deleted", "are blanked"). Making them active would name who does the deleting, which the sources don't always say, so the text is as written above.
 - Also fixed (same page, now false since ADR 0062): "You can change your display name later." The player can't type a display name. From 18 they can switch between "First Last" and "First L.".
 
 ## Acceptance criteria
