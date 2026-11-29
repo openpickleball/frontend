@@ -249,6 +249,21 @@
 		if (myCode.status === 'ready' && code) untrack(() => void load());
 	});
 
+	// Opened from an address, the page can read the match before the memberships are known. Once
+	// the account may list organizer disputes, read again when that read could have found more: a
+	// match it could not find, or a disputed Event match it did not list.
+	const mayList = $derived(mayListOrganizerDisputes());
+	$effect(() => {
+		if (!mayList) return;
+		untrack(() => {
+			if (!code || myCode.status !== 'ready' || result.code !== code) return;
+			const shown = result.fetched;
+			const unlisted =
+				result.state === 'done' && !result.listed && shown?.status === 'disputed' && shown.event;
+			if (result.state === 'missing' || unlisted) void load();
+		});
+	});
+
 	// The record page hands the match over, and this page says once that the player just recorded it.
 	// The correction page does the same for a correction.
 	let justRecorded = $state(false);

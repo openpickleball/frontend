@@ -1,9 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { goto } from '$app/navigation';
 import { toast } from 'svelte-sonner';
 import { AppError, type AppErrorFields } from '#lib/api/index.js';
+import { session } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
 import { kit, oren, privatePlayer, sampleMatch, tamsin, team } from '../testing.js';
 import SettleView from './settle-view.svelte';
@@ -36,7 +37,20 @@ const save = () => page.getByRole('button', { name: 'Save the correction' });
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	// The route's load waits for the memberships, so they are known when the page opens.
+	session.apply({ status: 'signed_in', email: 'manager@example.com' });
+	session.organizers = [
+		{
+			organizer: EVENT.organizer,
+			name: 'Test Paddle League',
+			role: 'match_manager',
+			verified: true,
+			verification_requested: false
+		}
+	];
+	session.mfaEnrolled = true;
 });
+afterEach(() => session.reset());
 
 describe('SettleView', () => {
 	it('opens the form from the disputes list, filled from the match, with no "you"', async () => {

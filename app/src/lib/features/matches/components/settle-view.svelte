@@ -6,6 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES, parseMatchCode, type Match, type PlayerCode } from '#lib/domain/index.js';
+	import { session } from '#lib/features/auth/index.js';
 	import {
 		RecordMatchForm,
 		correctionDraft,
@@ -17,7 +18,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { matchCache } from '../cache.svelte.js';
 	import { formatLongDate, formatName } from '../format.js';
-	import { findOrganizerDispute } from '../services.js';
+	import { findOrganizerDispute, mayListOrganizerDisputes } from '../services.js';
 	import {
 		BACK_TO_DISPUTES,
 		CORRECTED_TOAST,
@@ -71,8 +72,17 @@
 		}
 	}
 
+	// The memberships may not be known yet when the page opens from an address. Wait for them, and
+	// read again when they change whether the account may list disputes.
+	const known = $derived(session.organizers !== null);
+	const mayList = $derived(mayListOrganizerDisputes());
 	$effect(() => {
-		void code;
+		void [code, mayList];
+		if (!known) {
+			run++;
+			view = { kind: 'loading' };
+			return;
+		}
 		untrack(() => void load());
 	});
 
