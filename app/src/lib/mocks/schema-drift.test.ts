@@ -15,13 +15,15 @@ import {
 	HISTORY_PAGE_SIZE,
 	MAX_GAME_ENTRIES,
 	MAX_TEAM_ENTRIES,
-	ORGANIZER_REPORT_REASONS
+	ORGANIZER_REPORT_REASONS,
+	DISPUTE_OUTCOMES,
+	SETTLE_REASON_MAX_LENGTH
 } from './validation';
 import { MEMBER_ROLES } from './fixtures';
 
 // The domain and the mock copy the schema's enums and limits by hand, so both could drift from it
 // together and still agree with each other. This pins them to the committed snapshot.
-type Schema = { enum?: unknown[]; maxItems?: number };
+type Schema = { enum?: unknown[]; maxItems?: number; minLength?: number; maxLength?: number };
 type Parameter = { name: string; schema: { default?: number; maximum?: number } };
 const doc = JSON.parse(openJson) as {
 	components: { schemas: Record<string, Schema & { properties?: Record<string, Schema> }> };
@@ -38,7 +40,8 @@ describe('schema/open.json against the domain and the mock', () => {
 		['GameTarget', GAME_TARGETS],
 		['MemberRole', MEMBER_ROLES],
 		['EventKind', EVENT_KINDS],
-		['OrganizerReportReason', ORGANIZER_REPORT_REASONS]
+		['OrganizerReportReason', ORGANIZER_REPORT_REASONS],
+		['DisputeOutcome', DISPUTE_OUTCOMES]
 	] as const)('%s lists the same values', (name, values) => {
 		expect([...(schemas[name].enum ?? [])].sort()).toEqual([...values].sort());
 	});
@@ -49,6 +52,15 @@ describe('schema/open.json against the domain and the mock', () => {
 		expect(properties?.team_b.maxItems).toBe(MAX_TEAM_ENTRIES);
 		expect(properties?.games.maxItems).toBe(MAX_GAME_ENTRIES);
 	});
+
+	it.each(['DisputeResolutionIn', 'DisputeCorrectionIn'])(
+		'limits the reason of %s as the mock does',
+		(name) => {
+			const reason = schemas[name].properties?.reason;
+			expect(reason?.minLength).toBe(1);
+			expect(reason?.maxLength).toBe(SETTLE_REASON_MAX_LENGTH);
+		}
+	);
 
 	it('pages the match history as the mock does', () => {
 		const params = doc.paths['/api/v1/players/{code}/matches'].get?.parameters ?? [];

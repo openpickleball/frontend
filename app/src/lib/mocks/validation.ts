@@ -283,3 +283,51 @@ export function organizerReportIssues(body: unknown): FieldIssue[] {
 	}
 	return [];
 }
+
+/** `DisputeOutcome`, as the schema lists it. `schema-drift.test.ts` pins it. */
+export const DISPUTE_OUTCOMES = ['confirmed', 'voided'] as const;
+
+/** The longest settle reason the schema takes. */
+export const SETTLE_REASON_MAX_LENGTH = 1000;
+
+/** A settle reason: a string of 1 to 1000 characters. Pydantic does not strip it. */
+function reasonIssues(reason: unknown): FieldIssue[] {
+	const field = 'body.reason';
+	if (reason === undefined) return [missing(field)];
+	if (typeof reason !== 'string') {
+		return [{ field, code: 'string_type', message: 'Input should be a valid string' }];
+	}
+	if (reason.length < 1) {
+		return [
+			{ field, code: 'string_too_short', message: 'String should have at least 1 character' }
+		];
+	}
+	if (reason.length > SETTLE_REASON_MAX_LENGTH) {
+		return [
+			{
+				field,
+				code: 'string_too_long',
+				message: `String should have at most ${SETTLE_REASON_MAX_LENGTH} characters`
+			}
+		];
+	}
+	return [];
+}
+
+/** Issues in the shape of `DisputeResolutionIn`: a listed outcome and a reason. */
+export function disputeResolutionIssues(body: unknown): FieldIssue[] {
+	if (!isObject(body)) return matchCreateIssues(body);
+	const issues: FieldIssue[] = [];
+	if (body.outcome === undefined) issues.push(missing('body.outcome'));
+	else if (!DISPUTE_OUTCOMES.includes(body.outcome as never)) {
+		issues.push(enumIssue('body.outcome', DISPUTE_OUTCOMES));
+	}
+	return [...issues, ...reasonIssues(body.reason)];
+}
+
+/** Issues in the shape of `DisputeCorrectionIn`: `MatchCreateIn`'s fields and a reason. */
+export function disputeCorrectionIssues(body: unknown): FieldIssue[] {
+	const issues = matchCreateIssues(body);
+	if (!isObject(body)) return issues;
+	return [...issues, ...reasonIssues(body.reason)];
+}

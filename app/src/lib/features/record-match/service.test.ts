@@ -15,9 +15,19 @@ import {
 	type MatchInput,
 	type PlayerCode
 } from '#lib/domain/index.js';
-import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
+import {
+	EVENT_MATCH,
+	LARKSPUR,
+	MANAGER_EMAIL,
+	MOCK_PASSWORD,
+	MOCK_TOTP_CODE,
+	PLAYERS,
+	VERIFIED_EMAIL
+} from '#lib/mocks/fixtures.js';
+import { mockStore } from '#lib/mocks/store.js';
+import { session } from '#lib/features/auth/index.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
-import { correctMatch, duplicateMatchCode, submitMatch } from './service';
+import { correctDisputedMatch, correctMatch, duplicateMatchCode, submitMatch } from './service';
 
 useMockApi();
 
@@ -302,6 +312,101 @@ describe('correctMatch', () => {
 	it('catches a score the rules refuse before sending anything', async () => {
 		const error = await failure(
 			correctMatch(pending, { ...fixed, games: [{ teamA: 11, teamB: 11 }] }, tamsin, { api })
+		);
+		expect(error.kind).toBe('validation');
+		expect(error.status).toBeNull();
+	});
+});
+
+describe('correctDisputedMatch', () => {
+	// The Event match: Tamsin and Rosa beat Oren and Nell, disputed. The manager plays in neither.
+	const disputed = buildCode('match', EVENT_MATCH) as MatchCode;
+	const fixed: MatchInput = {
+		format: 'doubles',
+		playedOn: '2026-11-04',
+		teamA: [tamsin, codeOf('rosa')],
+		teamB: [codeOf('oren'), codeOf('nell')],
+		games: [
+			{ teamA: 11, teamB: 5 },
+			{ teamA: 11, teamB: 9 }
+		],
+		gameTarget: 11,
+		scoringType: 'side_out'
+	};
+
+	beforeEach(async () => {
+		session.reset();
+		await api.allauth.DELETE('/_allauth/{client}/v1/auth/session', { params: allauthParams });
+		await api.allauth.POST('/_allauth/{client}/v1/auth/login', {
+			params: allauthParams,
+			body: { email: MANAGER_EMAIL, password: MOCK_PASSWORD }
+		});
+		await api.allauth.POST('/_allauth/{client}/v1/auth/2fa/authenticate', {
+			params: allauthParams,
+			body: { code: MOCK_TOTP_CODE }
+		});
+		session.apply({ status: 'signed_in', email: MANAGER_EMAIL });
+	});
+
+	it('sends the correction with the reason, though the organizer is not a player', async () => {
+		const bodies: unknown[] = [];
+		server.events.on('request:start', async ({ request }) => {
+			if (new URL(request.url).pathname.endsWith('/dispute-correction')) {
+				bodies.push(await request.clone().json());
+			}
+		});
+		const { match } = await correctDisputedMatch(disputed, fixed, 'Score sheet says 11-9.', {
+			api
+		});
+		expect(match.code).not.toBe(disputed);
+		expect(match.status).toBe('confirmed');
+		expect(bodies).toEqual([
+			{
+				format: 'doubles',
+				played_on: '2026-11-04',
+				team_a: [tamsin, codeOf('rosa')],
+				team_b: [codeOf('oren'), codeOf('nell')],
+				games: [
+					{ team_a: 11, team_b: 5 },
+					{ team_a: 11, team_b: 9 }
+				],
+				best_of: 3,
+				game_target: 11,
+				scoring_type: 'side_out',
+				reason: 'Score sheet says 11-9.'
+			}
+		]);
+	});
+
+	it('rejects a match that is no longer disputed with a conflict', async () => {
+		await correctDisputedMatch(disputed, fixed, 'Checked.', { api });
+		const error = await failure(correctDisputedMatch(disputed, fixed, 'Again.', { api }));
+		expect(error.kind).toBe('conflict');
+	});
+
+	it('maps a blank reason from the backend onto the reason field', async () => {
+		const error = await failure(correctDisputedMatch(disputed, fixed, '', { api }));
+		expect(error.kind).toBe('validation');
+		expect(Object.keys(error.fields)).toEqual(['reason']);
+	});
+
+	it('rejects with not_found and reads the memberships again for a member who may not settle', async () => {
+		mockStore.removeMembership(MANAGER_EMAIL, LARKSPUR);
+		const paths: string[] = [];
+		server.events.on('request:start', ({ request }) => {
+			paths.push(new URL(request.url).pathname);
+		});
+		const error = await failure(correctDisputedMatch(disputed, fixed, 'Checked.', { api }));
+		expect(error.kind).toBe('not_found');
+		expect(paths).toContain('/api/v1/organizer/organizers');
+		expect(session.isMemberOf(LARKSPUR)).toBe(false);
+	});
+
+	it('catches a score the rules refuse before sending anything', async () => {
+		const error = await failure(
+			correctDisputedMatch(disputed, { ...fixed, games: [{ teamA: 11, teamB: 11 }] }, 'x', {
+				api
+			})
 		);
 		expect(error.kind).toBe('validation');
 		expect(error.status).toBeNull();

@@ -3,7 +3,8 @@
  * confirmation with the match (backend#197), so the match comes back pending on the other
  * team only.
  */
-import { AppError, api, unwrap, type ApiOption } from '#lib/api/index.js';
+import { AppError, api, isAppError, unwrap, type ApiOption } from '#lib/api/index.js';
+import { loadAccountState } from '#lib/features/auth/index.js';
 import { offlineQueue } from '#lib/features/offline/index.js';
 import {
 	groupIssues,
@@ -95,8 +96,45 @@ export async function correctMatch(
 	return { match: toMatch(corrected) };
 }
 
-/** The request body, once the draft passes the score rules and `myCode` is one of the players. */
-function checkedBody(draft: MatchInput, myCode: PlayerCode) {
+/**
+ * Settle a dispute on an Event match as its organizer by correcting it
+ * (`POST matches/{code}/dispute-correction`). Send the whole corrected match, with the same two
+ * teams, and why. The organizer is not a player, so there is no player check. `reason` is kept in
+ * the match's record, which can't be erased. The backend voids the disputed match and returns the
+ * correction, a new match with a new code, confirmed.
+ *
+ * Throws an `AppError` like `correctMatch`: `conflict` (409) when the match is no longer
+ * disputed, `not_found` (404) for anyone the backend doesn't let settle it, or a Club that hasn't
+ * consented (it reads the memberships again first), `validation` for a 422, and `forbidden` with
+ * `mfa_required` without two-factor. Never queued: it needs a connection.
+ */
+export async function correctDisputedMatch(
+	code: MatchCode,
+	draft: MatchInput,
+	reason: string,
+	options: SubmitOptions = {}
+): Promise<SubmitResult> {
+	const client = options.api ?? api;
+	const body = { ...checkedBody(draft, null), reason };
+	try {
+		const corrected = await unwrap(
+			client.open.POST('/api/v1/matches/{code}/dispute-correction', {
+				params: { path: { code } },
+				body
+			})
+		);
+		return { match: toMatch(corrected) };
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) await loadAccountState({ api: client });
+		throw error;
+	}
+}
+
+/**
+ * The request body, once the draft passes the score rules and `myCode` is one of the players.
+ * `myCode` is null for an organizer's correction, which has no player check.
+ */
+function checkedBody(draft: MatchInput, myCode: PlayerCode | null) {
 	const checked = validateMatch(draft);
 	if (!checked.ok) {
 		throw localError(
@@ -107,7 +145,7 @@ function checkedBody(draft: MatchInput, myCode: PlayerCode) {
 		);
 	}
 	const valid = checked.value;
-	if (!valid.teamA.includes(myCode) && !valid.teamB.includes(myCode)) {
+	if (myCode !== null && !valid.teamA.includes(myCode) && !valid.teamB.includes(myCode)) {
 		throw localError(
 			'forbidden',
 			'not_a_player',

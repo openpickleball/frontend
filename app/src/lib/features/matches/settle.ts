@@ -1,0 +1,96 @@
+/**
+ * What the app says when an organizer settles a dispute on its Event's match: the match page's
+ * "Settle this dispute" section and dialog, and the correction page. Display only: the backend
+ * decides who may settle (backend ADR 0034, ADR 0043).
+ */
+import { MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import {
+	REASON_MISSING_MESSAGE,
+	SETTLE_CONFLICT_MESSAGE,
+	SETTLE_NOT_FOUND_MESSAGE,
+	SETTLE_REASON_MAX_LENGTH,
+	SETTLE_REASON_NOTE,
+	SETTLE_SUBMIT_NOTE,
+	waitText
+} from '#lib/features/record-match/index.js';
+import type { DisputeOutcome } from './services.js';
+
+export const SETTLE_TITLE = 'Settle this dispute';
+export const SETTLE_TEXT = "As this event's organizer, you can settle this dispute.";
+export const CONFIRM_OR_VOID = 'Confirm or void';
+export const CORRECT_SCORE = 'Correct the score';
+
+export const OUTCOME_LEGEND = 'How to settle it';
+export const OUTCOME_MISSING = 'Choose how to settle it.';
+export const OUTCOME_ORDER: readonly DisputeOutcome[] = ['confirmed', 'voided'];
+export const OUTCOME_LABELS: Record<DisputeOutcome, string> = {
+	confirmed: 'Confirm the score',
+	voided: 'Void the match'
+};
+/** What each outcome means for the match, said under its label. */
+export const OUTCOME_MEANS: Record<DisputeOutcome, string> = {
+	confirmed: 'The match counts.',
+	voided: "It doesn't count."
+};
+
+export const REASON_LABEL = 'Reason';
+export const REASON_MISSING = REASON_MISSING_MESSAGE;
+/** The longest reason the backend takes. */
+export const REASON_MAX_LENGTH = SETTLE_REASON_MAX_LENGTH;
+/** Said next to every reason field: the reason is kept for good. */
+export const REASON_NOTE = SETTLE_REASON_NOTE;
+
+export const SEND_SETTLE = 'Settle the dispute';
+export const SENDING = 'Sending…';
+
+export const SETTLED_TOAST: Record<DisputeOutcome, string> = {
+	confirmed: 'Dispute settled. The match counts.',
+	voided: 'Dispute settled. The match was voided.'
+};
+export const CORRECTED_TOAST = 'Correction saved. The corrected match counts.';
+
+/** Said under the correction's submit button. */
+export const CORRECT_SUBMIT_NOTE = SETTLE_SUBMIT_NOTE;
+
+export const NO_LONGER_DISPUTED = SETTLE_CONFLICT_MESSAGE;
+export const CANT_SETTLE =
+	"You can't settle this dispute. You may no longer be a member of its organizer.";
+export const CANT_SETTLE_CORRECTION = SETTLE_NOT_FOUND_MESSAGE;
+export const BACK_TO_DISPUTES = 'Back to disputes';
+
+/** The correction page, opened for a match the disputes list doesn't have. */
+export const NOT_OPEN_TO_SETTLE =
+	"This dispute isn't open for you to settle. It may have been settled already.";
+/** The correction page, for a match with a private player. */
+export const PRIVATE_PLAYER_NOTE =
+	"A player in this match has a private account, so the app can't name them in a correction. You can still confirm or void the match.";
+
+// The organizer area's list.
+export const DISPUTES_TITLE = 'Disputes to settle';
+export const DISPUTES_LABEL = 'Disputes to settle';
+export const DISPUTES_EMPTY_TITLE = 'No disputes to settle';
+export const DISPUTES_EMPTY_TEXT = "Disputes on your Events' matches show here.";
+export const DISPUTES_NEED_TWO_FACTOR = 'You need two-factor sign-in to see and settle disputes.';
+export const TWO_FACTOR_LINK = 'Set up two-factor';
+
+/** Why a settle call did not go through. `kind` lets the page react to a 409 or a 404. */
+export type SettleProblem = { kind: 'conflict' | 'not_found' | 'other'; text: string };
+
+const FAILED = "We couldn't settle the dispute. Try again.";
+
+export function settleProblem(cause: unknown, action: 'resolve' | 'correct'): SettleProblem {
+	const other = (text: string): SettleProblem => ({ kind: 'other', text });
+	if (!isAppError(cause)) return other(FAILED);
+	if (cause.kind === 'conflict') return { kind: 'conflict', text: NO_LONGER_DISPUTED };
+	if (cause.kind === 'not_found') {
+		return { kind: 'not_found', text: action === 'correct' ? CANT_SETTLE_CORRECTION : CANT_SETTLE };
+	}
+	// The account needs two-factor, or this session has not passed it: say that, as `actionProblem` does.
+	if (cause.code === MFA_REQUIRED) return other(cause.message);
+	if (cause.kind === 'network') return other('This needs a connection. Check it, then try again.');
+	if (cause.kind === 'throttled') {
+		return other(`Too many requests. Try again ${waitText(cause.retryAfter ?? null)}.`);
+	}
+	if (cause.kind === 'unauthenticated') return other('Your session ended. Sign in again.');
+	return other(FAILED);
+}

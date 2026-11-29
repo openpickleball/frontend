@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '#lib/api/index.js';
 import { parseMatchCode, parsePlayerCode, type Match, type PlayerCode } from '#lib/domain/index.js';
 import { PLAYERS } from '#lib/mocks/fixtures.js';
@@ -6,7 +6,10 @@ import {
 	CORRECT_CONFLICT_MESSAGE,
 	CORRECT_FORBIDDEN_MESSAGE,
 	ORGANIZER_ONLY_MESSAGE,
-	RecordForm
+	REASON_MISSING_MESSAGE,
+	RecordForm,
+	SETTLE_CONFLICT_MESSAGE,
+	SETTLE_NOT_FOUND_MESSAGE
 } from './form.svelte.js';
 import type { SubmitResult } from './service.js';
 
@@ -194,5 +197,78 @@ describe('RecordForm correcting a match', () => {
 		const form = filled();
 		await form.send(() => Promise.reject(refused('not_found', 404)));
 		expect(form.failure).toEqual({ kind: 'other', message: 'Refused.' });
+	});
+});
+
+describe('RecordForm settling a dispute', () => {
+	const refused = (kind: 'not_found' | 'conflict' | 'forbidden', status: number) =>
+		new AppError({ kind, status, code: kind, message: 'Refused.', fields: {} });
+
+	/** The organizer's correction of a match Tamsin plays in, from the first team's first player. */
+	function settling(reason = 'The score sheet says so.'): RecordForm {
+		const form = new RecordForm(code('tamsin'), { settling: true });
+		form.partner.code = code('oren');
+		form.opponents[0].code = code('kit');
+		form.opponents[1].code = code('bea');
+		form.games[0] = { a: '11', b: '7' };
+		form.reason = reason;
+		return form;
+	}
+
+	it('is a correction: the players stay fixed and nothing is queued', () => {
+		const form = settling();
+		expect(form.correcting).toBe(true);
+		expect(form.settling).toBe(true);
+	});
+
+	it.each([
+		['a blank reason', ''],
+		['a reason of only spaces', '   ']
+	])('refuses %s before sending, after the games in the summary', async (_name, reason) => {
+		const form = settling(reason);
+		form.games[0] = { a: '', b: '' };
+		const submit = vi.fn();
+		expect(await form.send(submit)).toBeNull();
+		expect(submit).not.toHaveBeenCalled();
+		expect(form.errors.reason).toEqual([REASON_MISSING_MESSAGE]);
+		expect(form.summary.map((entry) => entry.key)).toEqual(['games.0', 'reason']);
+		expect(form.targetFor('reason')).toBe('settle-reason');
+	});
+
+	it('asks for no reason when recording or correcting a match', () => {
+		expect(filled().errors.reason).toBeUndefined();
+		const form = filled();
+		form.submitted = true;
+		expect(form.errors.reason).toBeUndefined();
+	});
+
+	it("says a 404 means the member can't settle it", async () => {
+		const form = settling();
+		await form.send(() => Promise.reject(refused('not_found', 404)));
+		expect(form.failure).toEqual({ kind: 'organizer', message: SETTLE_NOT_FOUND_MESSAGE });
+	});
+
+	it('says a 409 means the match is no longer disputed', async () => {
+		const form = settling();
+		await form.send(() => Promise.reject(refused('conflict', 409)));
+		expect(form.failure).toEqual({ kind: 'conflict', message: SETTLE_CONFLICT_MESSAGE });
+	});
+
+	it('puts a 422 on the reason, and drops it once the reason changes', async () => {
+		const form = settling();
+		await form.send(() =>
+			Promise.reject(
+				new AppError({
+					kind: 'validation',
+					status: 422,
+					code: 'validation_error',
+					message: 'The request is not valid.',
+					fields: { reason: ['String should have at least 1 character'] }
+				})
+			)
+		);
+		expect(form.errors.reason).toEqual(['String should have at least 1 character']);
+		form.reason = 'Another reason.';
+		expect(form.errors.reason).toBeUndefined();
 	});
 });

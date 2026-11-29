@@ -1,6 +1,6 @@
 # Let organizers settle disputes on their Events' matches (issue #219)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. It adds organizer-only controls over other players' matches (permissions, even though the backend enforces them), three new API calls, a new route, a new mode of the record-match form, and stateful dialogs and pages, across about 20 files. Rule 6 applies: every control only hides what the backend would refuse.
 
@@ -100,3 +100,7 @@ From `app/src/lib/api/schema/open.json`:
 - **After settling, go to `/organizer`.** The member can no longer read the match, so staying would show a page that a reload takes away.
 - **Correct on its own page, reusing the record-match form.** As the player correction does (S5). The form gains a `settling` mode rather than a second form.
 - **A private player blocks the correction only.** The API gives no code for a private player, and a correction must name the same players. Confirm and void still work.
+- **`settling` takes the first player's name too (found while building).** The form's `own` is the first team's first player, so `settling={{ code, draft, name }}` carries their name for the fixed slot, and the stand-in for tests is a `settle` prop, since the service takes a reason. The form tells the page about a 409 or a 404 with `onrefused`. `player-slot.svelte` did not change: a `fixed` slot with a name already shows it.
+- **The settle copy the form needs lives in `record-match` (found while building).** `features/matches` imports `features/record-match`, so the form's 404, 409, reason and submit texts are defined there and `settle.ts` reuses them, with no import back.
+- **The disputes section needs a player code (found while building).** It sits in `CodeGate` for `MatchList`'s `you`, as planned, and so does the match page. A member with no player yet (the mock manager) is asked for the player details once, as on Home. The e2e test fills them in. The correction page needs no player code.
+- **The dialog's tests render it through the section (found while building).** `settle-dialog.svelte.test.ts` opens the dialog from `SettleSection`, so it covers the focus coming back to the "Confirm or void" button.

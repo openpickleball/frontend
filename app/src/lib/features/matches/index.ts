@@ -1,6 +1,6 @@
 /**
  * Matches: the player's match history, one match's detail, confirm, dispute and withdraw a
- * dispute, and vouch for a held match.
+ * dispute, vouch for a held match, and settle a dispute as the Event's organizer.
  *
  * What the screens can and cannot know
  *
@@ -44,6 +44,21 @@
  *   dispute on a Club-only match is settled by its players. The vouch text needs no such pick:
  *   the holds list only gives a hold to a viewer who may vouch, and nobody vouches for a held
  *   Club-only match.
+ * - The organizer of an Event settles its matches' disputes after the players (backend ADR 0034,
+ *   backend#273). `GET me/matches/organizer-disputes` lists the disputed matches a member may
+ *   settle: a member of a verified organizer, with two-factor, who plays in neither the match nor
+ *   another version of it. `mayListOrganizerDisputes()` says whether to ask at all (a member,
+ *   and two-factor not known to be off), so a non-member never asks. `OrganizerDisputes` is the
+ *   organizer area's "Disputes to settle" section, and points a member without two-factor to
+ *   setting it up. The match page falls back to the list on a 404, after the holds list
+ *   (`findOrganizerDispute`, at most 10 pages of 100), and reads it for a disputed Event match of
+ *   an organizer the viewer is a member of. Only a match the list has gets the "Settle this
+ *   dispute" section, in place of the "Event organizer" report section: "Confirm or void"
+ *   (`resolveDispute(code, outcome, reason)`) and "Correct the score", `/matches/{code}/settle`
+ *   (`SettleView`, the record-match form's `settling` mode). Each needs a reason, kept in the
+ *   match's record for good. A settled match leaves the list, so the page goes to `/organizer`.
+ *   A 409 reads the match again, and a 404 reads the memberships again and hides the controls.
+ *   `settle.ts` has the copy and `settleProblem`.
  * - `status.ts` (`matchStatusCopy`) says how each status and decision reads and which buttons
  *   the status panel offers. Add a new status or action there.
  *
@@ -92,10 +107,15 @@ export {
 	listMatches,
 	listMyDisputes,
 	listMyHolds,
+	listOrganizerDisputes,
+	findOrganizerDispute,
+	mayListOrganizerDisputes,
 	rememberCorrection,
 	rememberMatch,
+	resolveDispute,
 	vouchForMatch,
-	withdrawDispute
+	withdrawDispute,
+	type DisputeOutcome
 } from './services.js';
 export {
 	CORRECT_CLUB_DISPUTE,
@@ -162,6 +182,8 @@ export { default as HomeView } from './components/home-view.svelte';
 export { default as HistoryView } from './components/history-view.svelte';
 export { default as MatchView } from './components/match-view.svelte';
 export { default as CorrectView } from './components/correct-view.svelte';
+export { default as SettleView } from './components/settle-view.svelte';
+export { default as OrganizerDisputes } from './components/organizer-disputes.svelte';
 export { default as MatchRow } from './components/match-row.svelte';
 export { default as MatchList } from './components/match-list.svelte';
 export { default as MatchTags } from './components/match-tags.svelte';

@@ -9,6 +9,7 @@
 	import { resolve } from '$app/paths';
 	import { isAppError } from '#lib/api/index.js';
 	import { ROUTES, parseMatchCode, type Match, type MatchCode } from '#lib/domain/index.js';
+	import { session } from '#lib/features/auth/index.js';
 	import { ReportOrganizer } from '#lib/features/organizer-reports/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -37,15 +38,19 @@
 		confirmMatch,
 		disputeMatch,
 		findHold,
+		findOrganizerDispute,
 		getMatch,
+		mayListOrganizerDisputes,
 		vouchForMatch,
 		withdrawDispute
 	} from '../services.js';
+	import { BACK_TO_DISPUTES, NO_LONGER_DISPUTED } from '../settle.js';
 	import { panelIsQuiet } from '../status.js';
 	import CodeGate from './code-gate.svelte';
 	import DisputeDialog from './dispute-dialog.svelte';
 	import MatchTags from './match-tags.svelte';
 	import Scoreboard from './scoreboard.svelte';
+	import SettleSection from './settle-section.svelte';
 	import StatusPanel from './status-panel.svelte';
 	import VouchDialog from './vouch-dialog.svelte';
 	import WithdrawDialog from './withdraw-dialog.svelte';
@@ -69,17 +74,23 @@
 	// `missing` is a 404: the API says the same for a match the player was not in and an unknown
 	// code. `signed-out` is a 401. The result belongs to one code, so a result for the code the
 	// page just left is ignored. `fetched` is the response itself, for when the cache won't keep it.
+	// `listed` says the organizer disputes list has the match, so the viewer may settle it.
 	type Result = {
 		code: MatchCode | null;
 		state: 'loading' | 'done' | 'missing' | 'signed-out' | 'error';
 		fetched: Match | null;
+		listed: boolean;
 	};
-	let result = $state<Result>({ code: null, state: 'loading', fetched: null });
+	let result = $state<Result>({ code: null, state: 'loading', fetched: null, listed: false });
 	// When the read failed: was it the connection, or a problem on our side?
 	let offline = $state(false);
 	let throttled = $state(false);
 	const mine = $derived(result.code === code);
 	const lookup = $derived(mine ? result.state : 'loading');
+	// Settle controls show only for a match the backend listed for this viewer to settle.
+	const listed = $derived(mine && result.listed);
+	// A settle of this match got 409 and the match is gone, so the not-found text says why.
+	let settledElsewhere = $state<MatchCode | null>(null);
 
 	// The cached copy shows at once, when the player came from a list or just recorded the match.
 	// A 404 or a 401 hides it, because the API says it is not theirs or not there, or they are out.
@@ -155,15 +166,44 @@
 	 * players only, so a 404 shows the match from the holds list when it is there. Whether it is
 	 * held stays unknown when only the holds list fails. Throws what the match read threw.
 	 */
-	async function read(code: MatchCode): Promise<Match> {
+	async function read(code: MatchCode): Promise<{ match: Match; listed: boolean }> {
 		const [matchRead, holdRead] = await Promise.allSettled([
 			getMatch(code, { remember: false }),
 			findHold(code)
 		]);
-		if (matchRead.status === 'fulfilled') return matchRead.value;
-		const notFound = isAppError(matchRead.reason) && matchRead.reason.kind === 'not_found';
-		if (notFound && holdRead.status === 'fulfilled' && holdRead.value) return holdRead.value.match;
-		throw matchRead.reason;
+		const notFound =
+			matchRead.status === 'rejected' &&
+			isAppError(matchRead.reason) &&
+			matchRead.reason.kind === 'not_found';
+		const found =
+			matchRead.status === 'fulfilled'
+				? matchRead.value
+				: notFound && holdRead.status === 'fulfilled' && holdRead.value
+					? holdRead.value.match
+					: null;
+		if (found) return { match: found, listed: await listedToSettle(found) };
+		// A member who did not play reads a match to settle from the organizer disputes list only.
+		if (notFound && mayListOrganizerDisputes()) {
+			const fromList = await findOrganizerDispute(code).catch(() => null);
+			if (fromList) return { match: fromList, listed: true };
+		}
+		throw matchRead.status === 'rejected' ? matchRead.reason : new Error('unreachable');
+	}
+
+	/**
+	 * Whether the organizer disputes list has a match the page read some other way. Asked only for
+	 * a disputed Event match of an organizer the viewer is a member of. The viewer's own team is
+	 * never checked: the backend leaves out the matches its player plays in. A failed read hides
+	 * the controls, and the next read asks again.
+	 */
+	async function listedToSettle(found: Match): Promise<boolean> {
+		if (found.status !== 'disputed' || !found.event) return false;
+		if (!session.isMemberOf(found.event.organizer) || !mayListOrganizerDisputes()) return false;
+		try {
+			return (await findOrganizerDispute(found.code)) !== null;
+		} catch {
+			return false;
+		}
 	}
 
 	async function load() {
@@ -171,12 +211,12 @@
 		const token = ++run;
 		const shown = match;
 		const holdShown = hold;
-		result = { code, state: 'loading', fetched: null };
+		result = { code, state: 'loading', fetched: null, listed: false };
 		try {
-			const found = await read(code);
+			const { match: found, listed: settleable } = await read(code);
 			if (token !== run) return;
 			adopt(found);
-			result = { code, state: 'done', fetched: found };
+			result = { code, state: 'done', fetched: found, listed: settleable };
 			// The saved-copy line goes with the retry, so focus has to move on after this.
 			retrying = false;
 			if (shown) {
@@ -192,13 +232,13 @@
 			if (token !== run) return;
 			if (isAppError(cause) && cause.kind === 'not_found') {
 				matchCache.forget(code);
-				result = { code, state: 'missing', fetched: null };
+				result = { code, state: 'missing', fetched: null, listed: false };
 			} else if (isAppError(cause) && cause.kind === 'unauthenticated') {
-				result = { code, state: 'signed-out', fetched: null };
+				result = { code, state: 'signed-out', fetched: null, listed: false };
 			} else {
 				offline = isAppError(cause) && cause.kind === 'network';
 				throttled = isAppError(cause) && cause.kind === 'throttled';
-				result = { code, state: 'error', fetched: result.fetched };
+				result = { code, state: 'error', fetched: result.fetched, listed: result.listed };
 			}
 		}
 	}
@@ -268,15 +308,35 @@
 			// What the page shows now. The fresh read replaces it in the cache.
 			const shown = match?.status;
 			const heldBefore = hold !== undefined;
-			run++;
-			const found = await read(code);
+			const token = ++run;
+			const { match: found, listed: settleable } = await read(code);
 			adopt(found);
+			if (token === run && result.code === code) result.listed = settleable;
 			if (found.status !== shown || heldBefore !== (matchCache.holdOf(code) !== undefined)) {
 				toast('This match changed. Here is where it stands.');
 			}
 			return true;
 		} catch {
 			return false;
+		}
+	}
+
+	/**
+	 * A settle got 409: the match is no longer disputed. Read it again. A member who did not play
+	 * can't read it once it leaves the disputes list, so the not-found text then says why.
+	 */
+	async function settleConflict() {
+		if (!code) return;
+		const current = code;
+		settledElsewhere = current;
+		await load();
+		await tick();
+		if (code !== current) return;
+		if (result.state === 'missing') {
+			document.getElementById('match-gone-title')?.focus();
+		} else {
+			toast(NO_LONGER_DISPUTED);
+			statusTarget()?.focus();
 		}
 	}
 
@@ -439,9 +499,16 @@
 	</Section>
 
 	<!-- An Event's organizer settles its disputes and may be the party at fault, so a player can
-	     report it to OPEN Moderators. A Club-only match has no organizer. -->
+	     report it to OPEN Moderators. A Club-only match has no organizer. A member who may settle
+	     the match is that organizer, so it gets the settle section instead. -->
 	{#if match.event}
-		<ReportOrganizer event={match.event} matchCode={match.code} />
+		{#if listed}
+			{#key match.code}
+				<SettleSection code={match.code} onconflict={settleConflict} />
+			{/key}
+		{:else}
+			<ReportOrganizer event={match.event} matchCode={match.code} />
+		{/if}
 	{/if}
 
 	<DisputeDialog
@@ -495,6 +562,17 @@
 			</AlertAction>
 		</Alert>
 	</div>
+{:else if code && settledElsewhere === code}
+	<Empty class="mt-4">
+		<EmptyHeader>
+			<EmptyTitle level="h1" id="match-gone-title" tabindex={-1} class="outline-none">
+				{NO_LONGER_DISPUTED}
+			</EmptyTitle>
+		</EmptyHeader>
+		<EmptyContent>
+			<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_DISPUTES}</Button>
+		</EmptyContent>
+	</Empty>
 {:else}
 	<Empty class="mt-4">
 		<EmptyHeader>

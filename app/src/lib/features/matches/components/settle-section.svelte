@@ -1,0 +1,74 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import { toast } from 'svelte-sonner';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { ROUTES, type Match, type MatchCode } from '#lib/domain/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { Section } from '#lib/ui/section/index.js';
+	import type { DisputeOutcome } from '../services.js';
+	import {
+		CONFIRM_OR_VOID,
+		CORRECT_SCORE,
+		SETTLED_TOAST,
+		SETTLE_TEXT,
+		SETTLE_TITLE,
+		type SettleProblem
+	} from '../settle.js';
+	import SettleDialog from './settle-dialog.svelte';
+
+	/**
+	 * The match page's "Settle this dispute" section, for a member of the Event's organizer whose
+	 * disputes list has the match. It never names the organizer. A settled match leaves the list,
+	 * and a member who did not play can't read it then, so a settle goes to the organizer area.
+	 * Display only: the backend decides who may settle.
+	 */
+	let {
+		code,
+		onconflict
+	}: {
+		/** The match to settle. */
+		code: MatchCode;
+		/** A settle got 409: the match is no longer disputed, so the page reads it again. */
+		onconflict: () => void;
+	} = $props();
+
+	const STATE_ID = 'settle-state';
+
+	let open = $state(false);
+	/** Why the controls are gone: the backend refused this member (404). */
+	let refused = $state<string | null>(null);
+
+	async function settled(_match: Match, outcome: DisputeOutcome) {
+		toast(SETTLED_TOAST[outcome]);
+		await goto(resolve(ROUTES.organizer));
+	}
+
+	function onrefused(problem: SettleProblem) {
+		if (problem.kind === 'conflict') onconflict();
+		else refused = problem.text;
+	}
+
+	async function focusState() {
+		await tick();
+		document.getElementById(STATE_ID)?.focus();
+	}
+</script>
+
+<Section title={SETTLE_TITLE}>
+	{#if refused}
+		<p id={STATE_ID} tabindex="-1" class="max-w-md text-muted outline-none">{refused}</p>
+	{:else}
+		<div class="grid justify-items-start gap-4">
+			<p class="max-w-md text-muted">{SETTLE_TEXT}</p>
+			<div class="flex flex-wrap gap-3">
+				<Button variant="outline" onclick={() => (open = true)}>{CONFIRM_OR_VOID}</Button>
+				<Button variant="outline" href={resolve('/matches/[code]/settle', { code })}>
+					{CORRECT_SCORE}
+				</Button>
+			</div>
+		</div>
+	{/if}
+	<!-- Outside the branch above, so it can still hand focus over once a refusal took the buttons. -->
+	<SettleDialog bind:open {code} onsettled={settled} {onrefused} onclosed={focusState} />
+</Section>

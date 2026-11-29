@@ -95,7 +95,7 @@ Update 2026-11-28 (#109): backend#39 (data export) has shipped. #109 lets player
 - [x] B1 Open backend issues for organizer memberships (backend#301) and for the Event on `MatchOut` (backend#302)
 - [x] S6 Organizer area: list, create, edit and delete Events (#217), after S1 and B1
 - [ ] S7 Upload a CSV results file and read its report (#218), after S6
-- [ ] S8 Settle disputes on an Event's matches (#219), after S6
+- [x] S8 Settle disputes on an Event's matches (#219), after S6
 - [x] S9 Report an organizer (#220), after S1 and the `MatchOut` part of B1
 
 ### Order and overlap
@@ -134,6 +134,7 @@ Update 2026-11-28 (#109): backend#39 (data export) has shipped. #109 lets player
 - **No correction with a private player (S5).** The API gives no code for a private player, and a correction must name the same players, so the app offers no correction on such a match. The player can still dispute it.
 - **A correction alone doesn't move the panel (S5).** The status panel goes before the score only for actions the match waits on. "Correct the score" is an outline link after the other buttons.
 - **The organizer area is a nav entry (S6).** "Events" at `/organizer`, in the side nav and the tab bar, only for organizer members (`session.isOrganizer`). Anyone else gets the app's not found page there. See `plans/organizer-events/plan.md`.
+- **Organizers settle disputes from `/organizer` (S8).** A "Disputes to settle" section above the Events lists what `GET me/matches/organizer-disputes` gives, and points a member without two-factor to set it up. The match page reads a match to settle from that list (on a 404, after the holds list, or for a disputed Event match of an organizer the viewer is a member of), and shows "Settle this dispute" in place of the report section only when the list has it. "Confirm or void" is a dialog. "Correct the score" is `/matches/{code}/settle`, the record-match form's `settling` mode. Both need a reason, kept in the match's record for good. After settling, the app goes to `/organizer`, since the member can't read the match any more. See `plans/organizer-disputes/plan.md`.
 
 ## Open questions
 

@@ -19,6 +19,8 @@ import type { EventResult, MockStore } from '../store';
 import {
 	eventCreateIssues,
 	eventUpdateIssues,
+	disputeCorrectionIssues,
+	disputeResolutionIssues,
 	matchCreateIssues,
 	organizerReportIssues,
 	pageQuery
@@ -29,6 +31,8 @@ type EventCreateIn = components['schemas']['EventCreateIn'];
 type EventUpdateIn = components['schemas']['EventUpdateIn'];
 type PlayerUpdateIn = components['schemas']['PlayerUpdateIn'];
 type OrganizerReportIn = components['schemas']['OrganizerReportIn'];
+type DisputeResolutionIn = components['schemas']['DisputeResolutionIn'];
+type DisputeCorrectionIn = components['schemas']['DisputeCorrectionIn'];
 
 /** Fixed texts, as `apps/events/api.py` has them. */
 const EVENT_FORBIDDEN = "You may not manage this organizer's events.";
@@ -344,6 +348,50 @@ export function createOpenHandlers(store: MockStore) {
 			}
 		),
 
+		// `resolve_match_dispute`: a member of the Event's verified organizer, with two-factor, who
+		// did not play, settles the dispute. Anyone else gets the unknown-code 404.
+		http.post(
+			'/api/v1/matches/{code}/resolve-dispute',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const body = await readJson(request);
+				const shape = disputeResolutionIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const code = normalizeCode(params.code, 'match');
+				if (!code.ok) return response.untyped(notFound());
+				const { outcome } = body as DisputeResolutionIn;
+				const result = store.resolveDispute(email, code.value, outcome);
+				if (!result.ok) {
+					return response.untyped(result.kind === 'conflict' ? stateConflict() : notFound());
+				}
+				return response(200).json(store.matchOut(result.match, email));
+			}
+		),
+
+		// `correct_disputed_match`: as `resolve_match_dispute`, and every Club the match names must
+		// have consented to the organizer. The disputed match is voided, the correction confirmed.
+		http.post(
+			'/api/v1/matches/{code}/dispute-correction',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const body = await readJson(request);
+				const shape = disputeCorrectionIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const code = normalizeCode(params.code, 'match');
+				if (!code.ok) return response.untyped(notFound());
+				const result = store.correctDisputedMatch(email, code.value, body as DisputeCorrectionIn);
+				if (!result.ok) {
+					if (result.kind === 'not_found') return response.untyped(notFound());
+					if (result.kind === 'conflict') return response.untyped(stateConflict());
+					if (result.kind === 'duplicate') return response.untyped(duplicateMatch(result.existing));
+					return response.untyped(validationError(result.issues));
+				}
+				return response(200).json(store.matchOut(result.match, email));
+			}
+		),
+
 		http.post('/api/v1/matches/{code}/vouch', ({ request, cookies, params, response }) => {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);
@@ -379,6 +427,21 @@ export function createOpenHandlers(store: MockStore) {
 			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
 			if (!page.ok) return response.untyped(validationError(page.issues));
 			const result = store.listMyDisputes(email, page.value.limit, page.value.offset);
+			return response(200).json({
+				items: result.items.map((match) => store.matchOut(match, email)),
+				count: result.count
+			});
+		}),
+
+		// `list_organizer_disputes`: the disputed Event matches the account may settle. Anyone else
+		// gets an empty page.
+		http.get('/api/v1/me/matches/organizer-disputes', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const url = new URL(request.url);
+			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
+			if (!page.ok) return response.untyped(validationError(page.issues));
+			const result = store.listOrganizerDisputes(email, page.value.limit, page.value.offset);
 			return response(200).json({
 				items: result.items.map((match) => store.matchOut(match, email)),
 				count: result.count

@@ -1,0 +1,178 @@
+<script lang="ts">
+	import { tick, untrack } from 'svelte';
+	import { toast } from 'svelte-sonner';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import { ROUTES, parseMatchCode, type Match, type PlayerCode } from '#lib/domain/index.js';
+	import {
+		RecordMatchForm,
+		correctionDraft,
+		type SubmitResult,
+		type correctDisputedMatch
+	} from '#lib/features/record-match/index.js';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { matchCache } from '../cache.svelte.js';
+	import { formatLongDate, formatName } from '../format.js';
+	import { findOrganizerDispute } from '../services.js';
+	import {
+		BACK_TO_DISPUTES,
+		CORRECTED_TOAST,
+		CORRECT_SCORE,
+		NOT_OPEN_TO_SETTLE,
+		NO_LONGER_DISPUTED,
+		PRIVATE_PLAYER_NOTE
+	} from '../settle.js';
+
+	/**
+	 * The organizer's correction page, `/matches/{code}/settle`. The match comes from the
+	 * organizer disputes list only: `GET matches/{code}` gives players only, and a member who plays
+	 * in the match can't settle it. The form is the record-match form in its `settling` mode,
+	 * anchored on the first team's first player. Display only: the backend decides who may settle.
+	 */
+	let {
+		code: raw,
+		settle
+	}: {
+		/** The match code from the address, as typed. */
+		code: string;
+		/** The service that sends the correction. Tests pass a stand-in. */
+		settle?: typeof correctDisputedMatch;
+	} = $props();
+
+	const parsed = $derived(parseMatchCode(raw));
+	const code = $derived(parsed.ok ? parsed.value : null);
+
+	type State =
+		| { kind: 'loading' }
+		| { kind: 'done'; match: Match }
+		| { kind: 'missing' }
+		| { kind: 'gone' }
+		| { kind: 'error' };
+	let view = $state<State>({ kind: 'loading' });
+	let run = 0;
+
+	async function load(): Promise<void> {
+		const current = code;
+		if (!current) {
+			view = { kind: 'missing' };
+			return;
+		}
+		const token = ++run;
+		view = { kind: 'loading' };
+		try {
+			const match = await findOrganizerDispute(current);
+			if (token === run) view = match ? { kind: 'done', match } : { kind: 'missing' };
+		} catch {
+			if (token === run) view = { kind: 'error' };
+		}
+	}
+
+	$effect(() => {
+		void code;
+		untrack(() => void load());
+	});
+
+	async function corrected(result: SubmitResult) {
+		matchCache.remember(result.match);
+		toast(CORRECTED_TOAST);
+		// The member did not play, so neither match is theirs to open once the dispute is settled.
+		await goto(resolve(ROUTES.organizer));
+	}
+
+	/** A 409: read the list again. When the match is gone from it, say why. */
+	async function refused(kind: 'conflict' | 'organizer') {
+		if (kind !== 'conflict' || !code) return;
+		const token = ++run;
+		let match: Match | null;
+		try {
+			match = await findOrganizerDispute(code);
+		} catch {
+			// The form already says the match is no longer disputed.
+			return;
+		}
+		if (token !== run || match) return;
+		view = { kind: 'gone' };
+		await tick();
+		document.getElementById('settle-gone')?.focus();
+	}
+
+	/** The first team's first player anchors the form. Null when a player is private. */
+	function anchorOf(match: Match): { code: PlayerCode; name: string } | null {
+		const first = match.teamA.players[0];
+		return first?.code ? { code: first.code, name: first.displayName } : null;
+	}
+</script>
+
+<svelte:head>
+	<title
+		>{code ? `Settle match ${code} · OPEN Pickleball` : 'Settle a match · OPEN Pickleball'}</title
+	>
+</svelte:head>
+
+{#if code}
+	<Button
+		variant="link"
+		href={resolve('/matches/[code]', { code })}
+		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
+	>
+		<ArrowLeftIcon class="size-4" aria-hidden="true" />Back to the match
+	</Button>
+{/if}
+
+<div class="pt-4">
+	<h1 class="page-title">{CORRECT_SCORE}</h1>
+</div>
+
+{#if view.kind === 'loading'}
+	<LoadingState label="Loading the match…" variant="detail" class="mt-8" />
+{:else if view.kind === 'missing' || view.kind === 'gone'}
+	<section class="mt-8 grid justify-items-start gap-4">
+		<p id="settle-gone" tabindex="-1" class="max-w-md text-muted outline-none">
+			{view.kind === 'gone' ? NO_LONGER_DISPUTED : NOT_OPEN_TO_SETTLE}
+		</p>
+		<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_DISPUTES}</Button>
+	</section>
+{:else if view.kind === 'error'}
+	<div class="mt-8">
+		<Alert variant="destructive">
+			<CircleAlertIcon aria-hidden="true" />
+			<AlertTitle>This match didn't load.</AlertTitle>
+			<AlertDescription>Check your connection, then try again.</AlertDescription>
+			<AlertAction>
+				<Button variant="outline" size="sm" onclick={load}>Try again</Button>
+			</AlertAction>
+		</Alert>
+	</div>
+{:else}
+	{@const match = view.match}
+	{@const anchor = anchorOf(match)}
+	{@const draft = anchor ? correctionDraft(match, anchor.code) : null}
+	<p class="label mt-4">{formatName(match.format)} · {formatLongDate(match.playedOn)}</p>
+	{#if anchor && draft}
+		<p class="mt-4 max-w-md text-muted">
+			Fix the date, the scoring or the games. Once it's saved, the corrected match counts.
+		</p>
+		<div class="max-w-2xl">
+			{#key match.code}
+				<RecordMatchForm
+					own={anchor.code}
+					settling={{ code: match.code, draft, name: anchor.name }}
+					onrecorded={corrected}
+					onrefused={refused}
+					{settle}
+				/>
+			{/key}
+		</div>
+	{:else}
+		<section class="mt-8 grid justify-items-start gap-4" data-testid="cannot-settle">
+			<p class="max-w-md text-muted">{PRIVATE_PLAYER_NOTE}</p>
+			<Button href={resolve('/matches/[code]', { code: match.code })} variant="outline">
+				See the match
+			</Button>
+		</section>
+	{/if}
+{/if}

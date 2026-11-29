@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { session } from '#lib/features/auth/index.js';
+	import { OrganizerDisputes } from '#lib/features/matches/index.js';
 	import { OrganizerEvents, PAGE_TITLE } from '#lib/features/organizer/index.js';
 	import type { PageProps } from './$types';
 
@@ -26,5 +27,7 @@
 </svelte:head>
 
 <h1 class="page-title">{PAGE_TITLE}</h1>
+
+<OrganizerDisputes />
 
 <OrganizerEvents page={data.page} />

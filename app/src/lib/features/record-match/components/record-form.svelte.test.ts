@@ -709,6 +709,145 @@ describe('RecordForm correcting a match', () => {
 	});
 });
 
+describe('RecordForm settling a dispute', () => {
+	const draft: Draft = {
+		format: 'doubles',
+		playedOn: '2024-06-01',
+		gameTarget: 11,
+		scoringType: 'side_out',
+		partner: { code: code('kit'), name: 'Kit Ashdown' },
+		opponents: [
+			{ code: code('bea'), name: 'Bea Marlowe' },
+			{ code: code('oren'), name: 'Oren Quill' }
+		],
+		games: [
+			{ a: '11', b: '9' },
+			{ a: '11', b: '6' }
+		]
+	};
+
+	async function settling(settle = vi.fn().mockResolvedValue(recordedResult)) {
+		const onrecorded = vi.fn();
+		const onrefused = vi.fn();
+		const queue = vi.fn();
+		const drafts = memoryDrafts();
+		const screen = await render(RecordForm, {
+			own: tamsin,
+			onrecorded,
+			onrefused,
+			settle,
+			queue,
+			drafts,
+			settling: { code: matchCode!, draft, name: 'Tamsin Vale' }
+		});
+		return { screen, settle, onrecorded, onrefused, queue, drafts };
+	}
+
+	it('names the teams first and second, shows the first player by name, and has no "you"', async () => {
+		const { screen } = await settling();
+		await expect
+			.element(screen.getByRole('heading', { name: 'First team', level: 2 }))
+			.toBeVisible();
+		await expect
+			.element(screen.getByRole('heading', { name: 'Second team', level: 2 }))
+			.toBeVisible();
+		await expect.element(screen.getByText('Tamsin Vale')).toBeVisible();
+		await expect.element(screen.getByLabelText("Game 2, first team's points")).toHaveValue('11');
+		await expect.element(screen.getByLabelText("Game 2, second team's points")).toHaveValue('6');
+		const text = screen.container.textContent ?? '';
+		expect(text).not.toMatch(/Your team|Opponents|Your OPEN code|\bYou\b/);
+		await expect.element(screen.getByTestId('fixed-format')).toHaveTextContent('Doubles');
+	});
+
+	it('asks for a reason with the note, and says what the save does', async () => {
+		const { screen } = await settling();
+		const reason = screen.getByRole('textbox', { name: 'Reason' });
+		await expect.element(reason).toHaveAttribute('maxlength', '1000');
+		await expect
+			.element(reason)
+			.toHaveAccessibleDescription(
+				"The reason is kept in the match's record, which can't be erased. Don't name a player in it."
+			);
+		await expect
+			.element(screen.getByRole('button', { name: 'Save the correction' }))
+			.toHaveAccessibleDescription(
+				'This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed and counts.'
+			);
+	});
+
+	it.each([
+		['a blank reason', ''],
+		['a reason of only spaces', '   ']
+	])('sends nothing with %s and links the summary to the field', async (_name, text) => {
+		const { screen, settle } = await settling();
+		await screen.getByRole('textbox', { name: 'Reason' }).fill(text);
+		await screen.getByRole('button', { name: 'Save the correction' }).click();
+		await expect.element(screen.getByText('Fix 1 thing to save this correction')).toBeVisible();
+		await screen.getByRole('link', { name: 'Enter a reason.' }).click();
+		await expect.element(screen.getByRole('textbox', { name: 'Reason' })).toHaveFocus();
+		expect(settle).not.toHaveBeenCalled();
+	});
+
+	it('sends the correction with the trimmed reason and keeps no draft', async () => {
+		const { screen, settle, onrecorded, drafts } = await settling();
+		await screen.getByLabelText("Game 2, first team's points").fill('11');
+		await screen.getByLabelText("Game 2, second team's points").fill('8');
+		await screen.getByRole('textbox', { name: 'Reason' }).fill('  The sheet says 11 to 8.  ');
+		await screen.getByRole('button', { name: 'Save the correction' }).click();
+		await vi.waitFor(() => expect(onrecorded).toHaveBeenCalledWith(recordedResult));
+		const [sentCode, input, reason] = settle.mock.calls[0];
+		expect(sentCode).toBe(matchCode);
+		expect(reason).toBe('The sheet says 11 to 8.');
+		expect(input.teamA).toEqual([tamsin, code('kit')]);
+		expect(input.teamB).toEqual([code('bea'), code('oren')]);
+		expect(input.games).toEqual([
+			{ teamA: 11, teamB: 9 },
+			{ teamA: 11, teamB: 8 }
+		]);
+		expect(drafts.read(tamsin)).toBeNull();
+	});
+
+	it.each([
+		[
+			'409',
+			appError({ kind: 'conflict', status: 409, code: 'conflict' }),
+			'This match is no longer disputed, so there is nothing to settle.',
+			'conflict'
+		],
+		[
+			'404',
+			appError({ kind: 'not_found', status: 404, code: 'not_found' }),
+			"You can't settle this dispute. You may no longer be a member of its organizer, or it may need a club's consent.",
+			'organizer'
+		]
+	])(
+		'on a %s says why, links back to the disputes and tells the page',
+		async (_s, cause, words, kind) => {
+			const { screen, onrefused } = await settling(vi.fn().mockRejectedValue(cause));
+			await screen.getByRole('textbox', { name: 'Reason' }).fill('Checked.');
+			await screen.getByRole('button', { name: 'Save the correction' }).click();
+			await expect.element(screen.getByText(words)).toBeVisible();
+			await expect
+				.element(screen.getByRole('link', { name: 'Back to disputes' }))
+				.toHaveAttribute('href', '/organizer');
+			expect(onrefused).toHaveBeenCalledWith(kind);
+		}
+	);
+
+	it('never queues: offline, it says the connection was lost and keeps the reason', async () => {
+		const { screen, queue } = await settling(
+			vi.fn().mockRejectedValue(appError({ kind: 'network', status: null, code: 'network' }))
+		);
+		await screen.getByRole('textbox', { name: 'Reason' }).fill('Checked.');
+		await screen.getByRole('button', { name: 'Save the correction' }).click();
+		await expect
+			.element(screen.getByText('We lost the connection. Your match may not have been saved.'))
+			.toBeVisible();
+		expect(queue).not.toHaveBeenCalled();
+		await expect.element(screen.getByRole('textbox', { name: 'Reason' })).toHaveValue('Checked.');
+	});
+});
+
 describe('RecordForm with no connection (frontend#33)', () => {
 	const offline = () =>
 		vi.fn().mockRejectedValue(appError({ kind: 'network', status: null, code: 'network_error' }));
