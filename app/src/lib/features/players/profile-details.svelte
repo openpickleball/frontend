@@ -165,6 +165,7 @@
 							label="City"
 							bind:value={place}
 							error={fieldError}
+							locked={store.saving}
 							{places}
 							onchange={() => (refusal = '')}
 						/>
