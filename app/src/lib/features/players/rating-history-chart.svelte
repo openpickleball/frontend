@@ -201,7 +201,7 @@
 			{/if}
 
 			{#if asTable}
-				<Table>
+				<Table region="{FORMAT_LABELS[format]} rating history table">
 					<TableCaption class="sr-only">
 						{FORMAT_LABELS[format]} rating history, newest first
 					</TableCaption>
