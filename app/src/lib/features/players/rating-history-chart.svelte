@@ -181,17 +181,33 @@
 	// pointer link takes no focus on its mouse down, which would otherwise keep focus where it was.
 	// A touch moves no focus natively (it may be the start of a scroll), so it blurs nothing.
 	function press(event: PointerEvent) {
+		lifted = null;
 		track(event);
 		if (event.pointerType === 'touch') return;
 		const current = document.activeElement;
 		if (current instanceof HTMLElement || current instanceof SVGElement) current.blur();
 	}
 
-	// A mouse or pen that leaves the plot clears its point. A finger lifts before the tap's click, which
-	// also fires pointerleave, so a touch point stays until the next press outside the chart. A
-	// touch the browser takes for a scroll is cancelled, and that clears it too.
+	// A pointer that moves off the plot clears its point. A tap is different: a finger, or a pen
+	// that cannot hover, leaves the plot as it lifts, before the tap's click. So a leave straight
+	// after a lift by the same pointer keeps the point, whatever the pointer, and so does any touch
+	// leave; the point then stays until the next press outside the chart. A touch the browser takes
+	// for a scroll is cancelled, and that clears it.
+	let lifted: number | null = null;
+
+	function lift(event: PointerEvent) {
+		lifted = event.pointerId;
+	}
+
+	function move(event: PointerEvent) {
+		lifted = null;
+		track(event);
+	}
+
 	function leave(event: PointerEvent) {
-		if (event.pointerType !== 'touch') hovered = null;
+		const tap = lifted === event.pointerId;
+		lifted = null;
+		if (!tap && event.pointerType !== 'touch') hovered = null;
 	}
 
 	let figure = $state<HTMLElement | null>(null);
@@ -345,7 +361,8 @@
 							aria-hidden={linked.length > 0 ? undefined : 'true'}
 							role={linked.length > 0 ? 'group' : undefined}
 							aria-label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
-							onpointermove={track}
+							onpointermove={move}
+							onpointerup={lift}
 							onpointerleave={leave}
 							onpointercancel={() => (hovered = null)}
 							onpointerdown={press}
