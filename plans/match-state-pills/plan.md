@@ -71,7 +71,7 @@ Maintainer answers, 2026-11-29, approving this High-risk plan:
 
 ## Proof
 
-- Criteria 1, 3: `schema-drift.test.ts` pins `MyMatchState` to `MATCH_FILTERS`.
+- Criteria 1, 3: `filter.test.ts` pins `MATCH_FILTERS` to the schema's `MyMatchState`, and `schema-drift.test.ts` pins the mock's `MY_MATCH_STATES` to it. The `MATCH_FILTERS` pin sits in `filter.test.ts` because files under `src/lib/mocks/` may not import from `features/` (`eslint-plugin-boundaries`).
 - Criteria 2, 4: `services.test.ts` (repeated `show`, cache), `filter.test.ts` (each fetcher).
 - Criteria 5, 6: `filter.test.ts`, `history-view.svelte.test.ts`, e2e old-link test.
 - Criteria 7, 8: `history-view.svelte.test.ts`, e2e at 320px with axe and keyboard.

@@ -1,11 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MatchCache, matchCache } from './cache.svelte.js';
+import openJson from '#lib/api/schema/open.json?raw';
 import {
+	emptyTitle,
 	fetcherFor,
 	filterFromSearch,
 	filterLabel,
 	matchesQuery,
-	MATCH_FILTERS
+	MATCH_FILTERS,
+	type MatchFilter
 } from './filter.js';
 import { needsYou } from './needs-you.svelte.js';
 import * as services from './services.js';
@@ -14,6 +17,7 @@ import { TAMSIN, sampleMatch, viewerMatch } from './testing.js';
 vi.mock('./services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./services.js')>()),
 	listMatches: vi.fn(),
+	listMyMatches: vi.fn(),
 	listAwaitingConfirmation: vi.fn(),
 	listMyHolds: vi.fn()
 }));
@@ -27,18 +31,21 @@ describe('filterFromSearch', () => {
 	it('reads each filter', () => {
 		expect(filterFromSearch(search('show=needs-you'))).toBe('needs-you');
 		expect(filterFromSearch(search('show=all'))).toBe('all');
+		for (const state of ['waiting', 'disputed', 'on-hold', 'confirmed', 'voided']) {
+			expect(filterFromSearch(search(`show=${state}`))).toBe(state);
+		}
 	});
 
-	it('sends the old Disputed and On hold links to all', () => {
-		expect(filterFromSearch(search('show=disputed'))).toBe('all');
-		expect(filterFromSearch(search('show=on-hold'))).toBe('all');
-		expect(filterFromSearch(search('show=disputed&page=2'))).toBe('all');
+	it('opens the old Disputed and On hold links on their own pills', () => {
+		expect(filterFromSearch(search('show=disputed'))).toBe('disputed');
+		expect(filterFromSearch(search('show=on-hold'))).toBe('on-hold');
+		expect(filterFromSearch(search('show=disputed&page=2'))).toBe('disputed');
 	});
 
 	it('falls back to all when show is missing or unknown', () => {
 		expect(filterFromSearch(search(''))).toBe('all');
 		expect(filterFromSearch(search('show='))).toBe('all');
-		expect(filterFromSearch(search('show=waiting'))).toBe('all');
+		expect(filterFromSearch(search('show=held'))).toBe('all');
 		expect(filterFromSearch(search('show=Disputed'))).toBe('all');
 		expect(filterFromSearch(search('show=toString'))).toBe('all');
 	});
@@ -64,8 +71,45 @@ describe('matchesQuery', () => {
 });
 
 describe('filterLabel', () => {
-	it('names the two filters, All and Needs you', () => {
-		expect(MATCH_FILTERS.map(({ value }) => filterLabel(value))).toEqual(['All', 'Needs you']);
+	it('names the filters in the order of the pills', () => {
+		expect(MATCH_FILTERS.map(({ value }) => filterLabel(value))).toEqual([
+			'All',
+			'Needs you',
+			'Waiting',
+			'Disputed',
+			'On hold',
+			'Confirmed',
+			'Voided'
+		]);
+	});
+});
+
+describe('MATCH_FILTERS against the schema', () => {
+	// A new state in the backend's show filter fails this until it gets a pill.
+	it('has a pill for every MyMatchState, and only those besides All', () => {
+		const doc = JSON.parse(openJson) as {
+			components: { schemas: Record<string, { enum?: string[] }> };
+		};
+		const states = doc.components.schemas.MyMatchState.enum ?? [];
+		expect(states.length).toBeGreaterThan(0);
+		expect(MATCH_FILTERS.map(({ value }) => value).filter((value) => value !== 'all')).toEqual(
+			states
+		);
+	});
+});
+
+describe('emptyTitle', () => {
+	it('names the pill when it has no matches', () => {
+		expect(
+			MATCH_FILTERS.flatMap(({ value }) => (value === 'all' ? [] : [emptyTitle(value)]))
+		).toEqual([
+			'Nothing to confirm or vouch for',
+			'No matches waiting on the other team',
+			'No disputed matches',
+			'No matches on hold',
+			'No confirmed matches',
+			'No voided matches'
+		]);
 	});
 });
 
@@ -79,6 +123,16 @@ describe('fetcherFor', () => {
 		expect(await fetcherFor('all')(TAMSIN, 20, options)).toEqual({ items: [match], count: 26 });
 		expect(mocked.listMatches).toHaveBeenCalledWith(TAMSIN, 20, options);
 	});
+
+	it.each(['waiting', 'disputed', 'on-hold', 'confirmed', 'voided'] as const)(
+		'reads the backend list of one state for %s',
+		async (state: MatchFilter) => {
+			mocked.listMyMatches.mockResolvedValue({ items: [match], count: 3 });
+			expect(await fetcherFor(state)(TAMSIN, 20, options)).toEqual({ items: [match], count: 3 });
+			expect(mocked.listMyMatches).toHaveBeenCalledWith([state], 20, options);
+			expect(mocked.listMatches).not.toHaveBeenCalled();
+		}
+	);
 
 	it('pages through the app-wide Needs you list for needs-you', async () => {
 		matchCache.reset();
