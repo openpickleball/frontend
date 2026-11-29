@@ -61,7 +61,7 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 - `app/src/routes/players/[code]/+page.svelte`: composes the series with the feed and renders the section.
 - `app/src/lib/features/players/player-rating-history.svelte`, `player-profile.svelte.ts` (`combineSections`, `viewerCode`), tests: new.
 - `app/src/lib/features/matches/index.ts`: header names the joined section.
-- `app/e2e/players.spec.ts`, `app/e2e/profile.spec.ts`, `app/e2e/player-profile-no-create.spec.ts`: new e2e tests.
+- `app/e2e/players.spec.ts`, `app/e2e/profile.spec.ts`, `app/e2e/player-profile-no-create.spec.ts`, `app/e2e/rating-chart-tap.spec.ts`: new e2e tests.
 - Anything the schema refresh breaks.
 
 ## Also fixed
@@ -117,5 +117,5 @@ What the schema refresh (backend 6faaa1a) forced outside this feature:
 - A format whose newest change is `removed` has no current rating, so the chart shows no reliability for it (the removed row's numbers are not current) and says, in the words of `CHANGE_KINDS.removed`, that the rating no longer applies.
 - A frozen test that is wrong is rewritten only with approval and only where it is wrong. The Enter test's tooltip check was synchronous and raced Svelte's update after blur. The rewrite keeps what it asserts (no tooltip once focus leaves, with the pointer never on the chart) and waits for it.
 - The pointer's link over the plot is an SVG `<a>` inside the chart's SVG, not an HTML link over it: it then lies over the points in the same drawing and needs no positioning, and the frozen click test (`rating-history-chart-click.svelte.test.ts`) records only clicks that reach an SVG link. It replaces forwarding a synthetic click to the point's link, which made Ctrl-click untrusted (no background tab) and left middle-click and the context menu with no link. A pointer down also sets the point, and a touch point is kept when the finger lifts (a tap's pointerleave comes before its click) until the next press outside the chart, so a tap on a point opens its match. A mouse that leaves the plot clears its point, and so does a touch the browser cancels to scroll (`pointercancel`).
-- The pointer's link takes no focus on a mouse down (it is hidden from screen readers, and Chrome blocks `aria-hidden` on a focused element), and a pointer down on the plot blurs whatever had focus, as a press on a plain area does natively (the pointer link's mouse down no longer moves focus itself). So the tooltip and the pointer's link always show the same point when the mouse is used.
+- The pointer's link takes no focus on a mouse down (it is hidden from screen readers, and Chrome blocks `aria-hidden` on a focused element), and a mouse press on the plot blurs whatever had focus, as a mouse press on a plain area does natively (the pointer link takes no focus on its mouse down). A touch blurs nothing, since the first touch of a scroll moves no focus natively. So the tooltip and the pointer's link always show the same point when the mouse is used.
 

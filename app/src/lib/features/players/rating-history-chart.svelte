@@ -176,12 +176,13 @@
 	const pointed = $derived(hovered === null ? null : (points[hovered] ?? null));
 	const pointedMatch = $derived(pointed ? linkedMatch(pointed.row) : null);
 
-	// A pointer down on the plot sets its point, so a first tap lands on the pointer's link. It also
-	// blurs whatever had focus, as a press on a plain area does natively: the pointer link's mouse
-	// down takes no focus, which would otherwise keep focus where it was. The tooltip and the link
-	// then both follow the pointer.
+	// A pointer down on the plot sets its point, so a first tap lands on the pointer's link. A mouse
+	// press also blurs whatever had focus, as a mouse press on a plain area does natively: the
+	// pointer link takes no focus on its mouse down, which would otherwise keep focus where it was.
+	// A touch moves no focus natively (it may be the start of a scroll), so it blurs nothing.
 	function press(event: PointerEvent) {
 		track(event);
+		if (event.pointerType !== 'mouse') return;
 		const current = document.activeElement;
 		if (current instanceof HTMLElement || current instanceof SVGElement) current.blur();
 	}
