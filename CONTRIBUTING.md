@@ -1,6 +1,6 @@
 # Contributing to the OPEN frontend
 
-This guide covers the workflow for this repository. It adds to the [organization contributing guide](https://github.com/openpickleball/.github/blob/main/CONTRIBUTING.md), which still applies: read it first. If you use AI tools, follow its [AI-assisted contributions](https://github.com/openpickleball/.github/blob/main/CONTRIBUTING.md#ai-assisted-contributions) section, which also explains `AGENTS.md` and `plans/`. Report security problems privately, as described in the [security policy](https://github.com/openpickleball/.github/blob/main/SECURITY.md), never in a public issue.
+This guide covers the workflow for this repository. It adds to the [organization contributing guide](https://github.com/openpickleball/.github/blob/main/CONTRIBUTING.md), which still applies: read it first. If you use AI tools, follow its [AI-assisted contributions](https://github.com/openpickleball/.github/blob/main/CONTRIBUTING.md#ai-assisted-contributions) section, which also explains `CLAUDE.md`, `AGENTS.md` and `plans/` in general. [Files for AI coding tools](#files-for-ai-coding-tools) says what they hold in this repository. Report security problems privately, as described in the [security policy](https://github.com/openpickleball/.github/blob/main/SECURITY.md), never in a public issue.
 
 To set up the projects, follow the [README](README.md).
 
@@ -20,6 +20,14 @@ To set up the projects, follow the [README](README.md).
 | `design/` | Design prototypes and the tools that export the logo      |
 
 `site/` and `app/` are separate projects, each with its own dependencies and lockfile. Run `pnpm` from inside the one you are changing. Both use Node 26 (`.nvmrc`) and pnpm.
+
+## Files for AI coding tools
+
+`AGENTS.md` and `CLAUDE.md` are written for AI coding tools, but they also record how this repository works, and `plans/` records how larger work was meant to go. You don't need an AI tool to contribute.
+
+- **`AGENTS.md`** is the source of truth for this repository's conventions. The root file has the folder map, general conventions, hard rules, contribution conventions and writing style. `site/AGENTS.md` covers the static site. `app/AGENTS.md` covers the app: its commands, content security policy, reuse order and layout rules. `plans/AGENTS.md` says how plans work. Read the ones for the folders you change and follow them, whether or not you use an AI tool. If your change makes one wrong, update it in the same pull request.
+- **`CLAUDE.md`** loads the `AGENTS.md` files into Claude Code and adds notes that only apply to Claude Code: the entries in `.claude/launch.json`, the checks to run before finishing, the rules for copy on openpb.org, and the git rules for a `/work-issue` workflow, which is not part of this repository. Read it if you use Claude Code. Otherwise you can skip it: this guide and the `AGENTS.md` files cover the same checks and copy rules. Put guidance that applies to everyone in `AGENTS.md`, not in `CLAUDE.md`.
+- **`plans/`** has one folder per piece of work that spans more than one pull request or session, each with a `plan.md` that gives its status, goal, steps and decisions. Read a plan when an issue names it. To start one, copy `plans/_template/plan.md`. When you work on one, tick off steps and record decisions in the same pull request as the work. A change that fits in one pull request doesn't need a plan.
 
 ## Pick up an issue
 
