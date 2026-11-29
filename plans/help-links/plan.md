@@ -44,7 +44,7 @@ A player, organizer or partner can get help from Settings > Help and about. Each
 - [x] 2. Green: add `help.ts` and the rows in `+page.svelte`.
 - [x] 3. Write `e2e/help-links.spec.ts`: at a 320px viewport, sign in, open `/profile`, check `document.documentElement.scrollWidth <= clientWidth`, and each help link is in the viewport when scrolled to (`toBeInViewport` after `scrollIntoViewIfNeeded`) with the right `href` and no `target`. Then focus the Send feedback button and press Tab, checking each help link is focused in order, then Terms of Service. Do it for the non-member (players, partners, and no organizer wording in `main`) and the organizer member (players, organizers, partners). Run axe with the same tags as `feedback.spec.ts` for both.
 - [x] 3a. After the first gate run: show the organizers row to members only (see Decisions), with red tests first for both cases.
-- [ ] 4. Run the gate in `app/`: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm e2e`.
+- [x] 4. Run the gate in `app/`: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm e2e`.
 
 ## Risks
 
