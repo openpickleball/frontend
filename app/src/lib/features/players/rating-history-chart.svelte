@@ -70,7 +70,11 @@
 	const options = $derived(formats.map((value) => ({ value, label: FORMAT_LABELS[value] })));
 
 	let asTable = $state(false);
-	let active = $state<number | null>(null);
+	// Keyboard focus and the pointer each keep their own point. Focus wins, so moving the mouse
+	// never takes the ring or the tooltip off the point a keyboard player is on.
+	let focused = $state<number | null>(null);
+	let hovered = $state<number | null>(null);
+	const active = $derived(focused ?? hovered);
 	let width = $state(0);
 
 	const uid = $props.id();
@@ -136,7 +140,8 @@
 
 	function choose(value: string) {
 		chosen = value as RatingFormat;
-		active = null;
+		focused = null;
+		hovered = null;
 		rover = null;
 	}
 
@@ -159,7 +164,7 @@
 		for (let i = 1; i < points.length; i++) {
 			if (Math.abs(points[i].x - x) < Math.abs(points[best].x - x)) best = i;
 		}
-		active = best;
+		hovered = best;
 	}
 
 	let root = $state<HTMLElement | null>(null);
@@ -303,7 +308,7 @@
 							role={linkMatches ? 'group' : undefined}
 							aria-label={linkMatches ? `${FORMAT_LABELS[format]} rating points` : undefined}
 							onpointermove={track}
-							onpointerleave={() => (active = null)}
+							onpointerleave={() => (hovered = null)}
 						>
 							<g aria-hidden="true">
 								{#each axis.ticks as value (value)}
@@ -389,10 +394,10 @@
 										class="outline-none"
 										data-testid="chart-point"
 										onfocus={() => {
-											active = index;
+											focused = index;
 											rover = index;
 										}}
-										onblur={() => (active = null)}
+										onblur={() => (focused = null)}
 										onkeydown={(event) => rove(event, index)}
 									>
 										{@render mark()}
@@ -401,7 +406,7 @@
 									<g
 										aria-hidden="true"
 										data-testid="chart-point"
-										onpointerenter={() => (active = index)}
+										onpointerenter={() => (hovered = index)}
 									>
 										{@render mark()}
 									</g>
