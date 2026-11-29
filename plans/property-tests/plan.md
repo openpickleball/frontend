@@ -39,8 +39,8 @@ The OpenSSF Scorecard Fuzzing check finds property-based tests in this repositor
 
 ## Order of work
 
-1. [ ] `pnpm add -D --save-exact fast-check@4.11.0` in `app/`.
-2. [ ] The report test (criterion 3).
+1. [x] `pnpm add -D --save-exact fast-check@4.11.0` in `app/`.
+2. [x] The report test (criterion 3).
 3. [ ] CSV properties.
 4. [ ] Results file properties.
 5. [ ] Code properties.
