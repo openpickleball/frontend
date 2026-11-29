@@ -30,6 +30,8 @@ const expected: Record<string, string> = {
 	'./profile/data/+page.svelte': 'Copy of your data',
 	'./ratings/+page.svelte': 'Ratings',
 	'./organizer/+page.svelte': 'Events',
+	'./organizer/events/[code]/+page.svelte': 'Upload results',
+	'./organizer/results-files/[code]/+page.svelte': 'Results file',
 	'./account/login/+page.svelte': 'Sign in',
 	'./account/signup/+page.svelte': 'Create account',
 	'./account/verify-email/[key]/+page.svelte': 'Verify your email',
@@ -51,6 +53,10 @@ const propsFor = (path: string): Record<string, unknown> => {
 		path === './matches/[code]/settle/+page.svelte'
 	) {
 		return { params: { code: MATCH_CODE } };
+	}
+	if (path === './organizer/events/[code]/+page.svelte') return { params: { code: 'E-SEED-0002' } };
+	if (path === './organizer/results-files/[code]/+page.svelte') {
+		return { params: { code: 'F-MOCK-0001' } };
 	}
 	return { params: { key: 'example-key' } };
 };
@@ -98,6 +104,17 @@ describe('route pages', () => {
 		// The match isn't loaded yet. Once it is, the title is its format and date.
 		expect(detail.head).toContain('<title>Match · OPEN Pickleball</title>');
 		expect(detail.head).not.toContain(MATCH_CODE);
+	});
+
+	it('titles the organizer upload pages before their Event or file is read', () => {
+		const event = render(pages['./organizer/events/[code]/+page.svelte'].default, {
+			props: propsFor('./organizer/events/[code]/+page.svelte')
+		});
+		expect(event.head).toContain('<title>Upload results · OPEN Pickleball</title>');
+		const report = render(pages['./organizer/results-files/[code]/+page.svelte'].default, {
+			props: propsFor('./organizer/results-files/[code]/+page.svelte')
+		});
+		expect(report.head).toContain('<title>Results file · OPEN Pickleball</title>');
 	});
 
 	it('sends the old rating history address to the Ratings page', () => {

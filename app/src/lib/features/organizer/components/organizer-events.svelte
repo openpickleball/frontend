@@ -30,6 +30,8 @@
 		NEW_EVENT,
 		PAST_THE_END_TITLE,
 		TWO_FACTOR_LINK,
+		UPLOAD_RESULTS,
+		uploadResultsFor,
 		waitingForVerification
 	} from '../copy.js';
 	import { EVENTS_PAGE_SIZE, listOrganizerEvents } from '../services.js';
@@ -214,6 +216,14 @@
 						{organizerName(event.organizer)} · {dates(event)}
 					</p>
 					<div class="flex flex-wrap gap-3">
+						<Button
+							variant="outline"
+							size="sm"
+							href={resolve('/organizer/events/[code]', { code: event.code })}
+							aria-label={uploadResultsFor(event.name)}
+						>
+							{UPLOAD_RESULTS}
+						</Button>
 						<Button
 							variant="outline"
 							size="sm"
