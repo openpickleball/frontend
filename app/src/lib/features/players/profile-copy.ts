@@ -18,10 +18,11 @@ export function genderText(division: string): string {
 }
 
 /**
- * The city field's value for the stored place: "City, Region", "City" when there is no region,
- * or empty. A stored place counts as picked, so saving it unchanged sends it again.
+ * The city field's value for the stored place: "City, Region", or whichever of the two is set,
+ * or empty. The backend takes them apart, so a region can be stored with no city. A stored place
+ * counts as picked, so saving it unchanged sends it again.
  */
 export function placeInput({ city, region }: Pick<MyProfile, 'city' | 'region'>): CityInput {
-	if (!city) return { text: '', chosen: null };
-	return { text: region ? `${city}, ${region}` : city, chosen: { city, region } };
+	if (!city && !region) return { text: '', chosen: null };
+	return { text: [city, region].filter(Boolean).join(', '), chosen: { city, region } };
 }

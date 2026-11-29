@@ -80,9 +80,10 @@
 			return;
 		}
 		refusal = '';
+		// An empty city or region is sent as null, which the backend stores as empty.
 		const saved = await store.savePlace({
-			city: parsed.data.city ?? null,
-			region: parsed.data.region ?? null
+			city: parsed.data.city || null,
+			region: parsed.data.region || null
 		});
 		if (saved) toast('Saved');
 	}
