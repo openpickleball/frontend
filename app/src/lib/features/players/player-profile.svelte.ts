@@ -1,5 +1,5 @@
 import { fetchPlayerProfile, fetchRatings } from './services.js';
-import type { PlayerProfile, PlayerRatings } from './types.js';
+import type { PlayerProfile, PlayerRatings, ProfileSection } from './types.js';
 
 export type PlayerProfileDeps = {
 	/** `fetchPlayerProfile` by default. `null` on a 404. */
@@ -13,7 +13,8 @@ export type PlayerProfileDeps = {
  * reads both at once and drops whatever an earlier code was still loading, so a late answer
  * never shows for the wrong player. `status` stays `'loading'` until both have settled, unless
  * the profile is a 404 or fails first. The ratings are their own state: when they fail or are
- * hidden, the profile still shows.
+ * hidden, the profile still shows. A `section` from another feature, such as the match feed,
+ * loads with the ratings, and a found player waits for it too.
  */
 export class PlayerProfileView {
 	/** `'not-found'` is a 404 on the profile. `'error'` is any other failure. */
@@ -25,11 +26,16 @@ export class PlayerProfileView {
 	ratingsFailed = $state(false);
 
 	#deps: PlayerProfileDeps;
+	#section: ProfileSection | null;
 	#run = 0;
 	#code: string | null = null;
 
-	constructor(deps: PlayerProfileDeps = { fetchProfile: fetchPlayerProfile, fetchRatings }) {
+	constructor(
+		deps: PlayerProfileDeps = { fetchProfile: fetchPlayerProfile, fetchRatings },
+		section: ProfileSection | null = null
+	) {
 		this.#deps = deps;
+		this.#section = section;
 	}
 
 	/**
@@ -48,7 +54,8 @@ export class PlayerProfileView {
 		this.ratingsFailed = false;
 		this.ratingsLoading = true;
 
-		// Started first, so both reads run at once. It never rejects.
+		// Started first, so every read runs at once. Neither rejects.
+		const section = this.#section?.load(code);
 		const ratings = (async () => {
 			try {
 				const found = await this.#deps.fetchRatings(code);
@@ -74,21 +81,22 @@ export class PlayerProfileView {
 			this.status = 'not-found';
 			return true;
 		}
-		// A found player waits for the ratings, so the page never shows a ratings section that a
+		// A found player waits for the ratings and the section, so the page never shows one that a
 		// 404 then takes away.
-		await ratings;
+		await Promise.all([ratings, section]);
 		if (current() && this.status === 'loading') this.status = 'ready';
 		return current();
 	}
 
-	/** Load the last code again, both the profile and the ratings. Resolves as `load` does. */
+	/** Load the last code again: the profile, the ratings and the section. Resolves as `load` does. */
 	async retry(): Promise<boolean> {
 		return this.#code !== null && (await this.load(this.#code));
 	}
 
-	/** Drop answers still in flight. */
+	/** Drop answers still in flight, the section's too. */
 	cancel(): void {
 		this.#run++;
+		this.#section?.cancel();
 	}
 }
 

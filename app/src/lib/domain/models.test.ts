@@ -6,6 +6,7 @@ import {
 	isPending,
 	needsViewerConfirmation,
 	otherSide,
+	sideOf,
 	waitingOnOtherTeam,
 	winner,
 	type Match,
@@ -148,5 +149,18 @@ describe('needsViewerConfirmation and waitingOnOtherTeam', () => {
 		const outsider = viewer('pending', null, null);
 		expect(needsViewerConfirmation(outsider)).toBe(false);
 		expect(waitingOnOtherTeam(outsider)).toBe(false);
+	});
+});
+
+describe('sideOf', () => {
+	it('finds a player on either team by their code', () => {
+		const match = makeMatch();
+		expect(sideOf(match, sam.code)).toBe('a');
+		expect(sideOf(match, kit.code)).toBe('b');
+	});
+
+	it("is null for a player who did not play, whatever the viewer's side", () => {
+		const other = player('ZZZ1111', 'Other Example');
+		expect(sideOf(makeMatch({ viewerSide: 'a' }), other.code)).toBeNull();
 	});
 });

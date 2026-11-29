@@ -5,15 +5,18 @@ import { signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). Made-up players:
 // Oren shows where he plays and his ratings, Idris keeps where he plays to himself and has no
-// rating yet, and Saul's account is inactive. Every fixture player is an adult, so none keeps the
-// ratings private. The mock service worker answers API calls before page.route could, so a
-// ratings 404 with a found profile is covered by the browser tests of PlayerProfile instead.
+// rating yet, Nell keeps her match history private, and Saul's account is inactive. Every fixture
+// player is an adult, so none keeps the ratings private. The mock service worker answers API
+// calls before page.route could, so a ratings 404 with a found profile is covered by the browser
+// tests of PlayerProfile instead.
 
 const byKey = (key: string) => PLAYERS.find((p) => p.key === key)!;
 const tamsin = byKey('tamsin');
 const oren = byKey('oren');
 const idris = byKey('idris');
 const saul = byKey('saul');
+const nell = byKey('nell');
+const rosa = byKey('rosa');
 
 test('a signed-out visit goes to sign in, then back to the profile', async ({ page }) => {
 	await page.goto(`/players/${oren.code}`);
@@ -54,7 +57,8 @@ test.describe('signed in', () => {
 				"Idris Coldwell doesn't have a rating yet. Ratings come from confirmed matches."
 			)
 		).toBeVisible();
-		await expect(page.locator('main')).not.toContainText(/hidden|private/i);
+		// "Private player" is how the match feed names an inactive account, not a hint about Idris.
+		await expect(page.locator('main')).not.toContainText(/hidden|private(?! player)/i);
 	});
 
 	test("shows the not-found page for an inactive player's code", async ({ page }) => {
@@ -84,11 +88,64 @@ test.describe('signed in', () => {
 		await expect(page.getByTestId('ratings').getByRole('listitem')).toHaveCount(2);
 	});
 
+	test("lists another player's confirmed matches from their side, linking who played", async ({
+		page
+	}) => {
+		await page.goto(`/players/${oren.code}`);
+		const feed = page.getByTestId('player-matches');
+		await expect(feed.getByRole('heading', { level: 2, name: 'Matches' })).toBeVisible();
+		// Other players are sent Oren's confirmed matches only: 7 of his 13.
+		await expect(feed.getByTestId('feed-count')).toHaveText('7 matches');
+		const rows = feed.getByTestId('feed-row');
+		await expect(rows).toHaveCount(7);
+		await expect(feed.locator('[data-status]:not([data-status="confirmed"])')).toHaveCount(0);
+		await expect(feed.getByRole('button', { name: 'Show more' })).toHaveCount(0);
+		// Tamsin and Oren beat Rosa and Idris 11-5, 11-8 (a held match: another version of it, with
+		// other scores, is listed too).
+		const newest = rows.filter({ has: page.getByTestId('feed-score').getByText('11-5, 11-8') });
+		await expect(newest.getByTestId('feed-result')).toHaveText('Won');
+		await expect(newest.getByTestId('feed-score')).toHaveText('11-5, 11-8');
+		await expect(newest.getByTestId('feed-points')).toHaveText('+9 points');
+		await expect(newest.getByTestId('feed-players')).toHaveText(
+			/With\s+Tamsin Vale\s+vs\s+Rosa Fenwick\s+&\s+Idris Coldwell/
+		);
+		await expect(newest.locator('time')).toHaveText('7 Nov 2026');
+		await newest.getByRole('link', { name: 'Rosa Fenwick' }).click();
+		await expect(page).toHaveURL(`/players/${rosa.code}`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Rosa Fenwick' })).toBeVisible();
+		await expect(page.getByTestId('player-matches').getByTestId('feed-row').first()).toBeVisible();
+	});
+
+	test('leaves the matches out for a private match history, and never says why', async ({
+		page
+	}) => {
+		await page.goto(`/players/${nell.code}`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Nell Brightwater' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Current ratings' })).toBeVisible();
+		await expect(page.getByTestId('player-matches')).toHaveCount(0);
+		await expect(page.locator('main')).not.toContainText(/private/i);
+	});
+
+	test('shows more of your own matches by keyboard, every status included', async ({ page }) => {
+		await page.goto(`/players/${tamsin.code}`);
+		const feed = page.getByTestId('player-matches');
+		await expect(feed.getByTestId('feed-count')).toHaveText('28 matches');
+		await expect(feed.getByTestId('feed-row')).toHaveCount(20);
+		await expect(feed.getByTestId('feed-shown')).toHaveText('Showing 20 of 28');
+		await expect(feed.locator('[data-status="pending"]').first()).toBeVisible();
+		await feed.getByRole('button', { name: 'Show more' }).focus();
+		await page.keyboard.press('Enter');
+		await expect(feed.getByTestId('feed-row')).toHaveCount(28);
+		await expect(feed.getByTestId('feed-row').nth(20)).toBeFocused();
+		await expect(feed.getByRole('button', { name: 'Show more' })).toHaveCount(0);
+	});
+
 	for (const scheme of ['light', 'dark'] as const) {
 		test(`a loaded profile has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto(`/players/${oren.code}`);
 			await expect(page.getByTestId('ratings')).toBeVisible();
+			await expect(page.getByTestId('feed-row').first()).toBeVisible();
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 				.analyze();

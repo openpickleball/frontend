@@ -53,6 +53,11 @@
  *   (#273), the name as the title, the code, "City, Region", then `RatingsCard` with `name`.
  *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a
  *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
+ *   `PlayerProfile` takes an optional `section` (`ProfileSection`: `load(code)`, which never
+ *   rejects, and `cancel()`) and a `children` snippet, given the profile, shown below the ratings.
+ *   The page loads the section with the ratings, waits for it, and loads it again on Try again.
+ *   The route passes the match feed from `features/matches` this way, because that feature
+ *   already imports this one.
  * - Rating history: `fetchRatingHistory(code, offset)` reads one page of 5 from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code, an inactive account, or history kept private by
@@ -110,4 +115,4 @@ export { default as YourData } from './your-data.svelte';
 export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
-export type { MySettings, Visibility } from './types.js';
+export type { MySettings, ProfileSection, Visibility } from './types.js';

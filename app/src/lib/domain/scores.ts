@@ -1,5 +1,6 @@
 /**
- * Score rules for a submitted match.
+ * Score rules for a submitted match, and score arithmetic for a recorded one
+ * (`pointsDifference`).
  *
  * A port of backend `apps/matches/services.py` (`validate_match`, `_game_issue`,
  * `infer_best_of`). The backend is the authority and re-checks every submission:
@@ -62,6 +63,17 @@ export function groupIssues(issues: readonly Issue[]): FieldErrors {
 }
 
 export type GameScore = { teamA: number; teamB: number };
+
+/**
+ * Points won minus points lost over every game, from `side`'s point of view: 11-7, 9-11, 11-4
+ * is +9 for team A and -9 for team B. Score arithmetic only, not a rating figure.
+ */
+export function pointsDifference(games: readonly GameScore[], side: Side): number {
+	let difference = 0;
+	for (const game of games) difference += game.teamA - game.teamB;
+	// 0 - difference, not -difference, so an even match is 0 and never -0.
+	return side === 'a' ? difference : 0 - difference;
+}
 
 /**
  * A match as the form holds it. Every value is `unknown` so the rules can face

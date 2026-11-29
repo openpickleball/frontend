@@ -12,7 +12,19 @@
 	 * the player to check it (a request that took too long counts as one). Too many requests asks
 	 * the player to wait. A sign-in problem links to sign in, because trying again won't help.
 	 */
-	let { kind, onretry }: { kind: AppErrorKind | null; onretry: () => void } = $props();
+	let {
+		kind,
+		onretry,
+		own = true
+	}: {
+		kind: AppErrorKind | null;
+		onretry: () => void;
+		/** The signed-in player's own matches. False for another player's, on their profile. */
+		own?: boolean;
+	} = $props();
+
+	const matches = $derived(own ? 'Your matches' : 'These matches');
+	const lower = $derived(own ? 'your matches' : 'these matches');
 </script>
 
 {#snippet retry()}
@@ -25,13 +37,13 @@
 	<Alert>
 		<WifiOffIcon aria-hidden="true" />
 		<AlertTitle>You're offline.</AlertTitle>
-		<AlertDescription>Your matches need a connection. Check it, then try again.</AlertDescription>
+		<AlertDescription>{matches} need a connection. Check it, then try again.</AlertDescription>
 		{@render retry()}
 	</Alert>
 {:else if kind === 'throttled'}
 	<Alert variant="destructive">
 		<CircleAlertIcon aria-hidden="true" />
-		<AlertTitle>Your matches didn't load.</AlertTitle>
+		<AlertTitle>{matches} didn't load.</AlertTitle>
 		<AlertDescription>
 			Too many requests in a short time. Wait a minute, then try again.
 		</AlertDescription>
@@ -42,13 +54,13 @@
 		<CircleAlertIcon aria-hidden="true" />
 		<AlertTitle>You're not signed in.</AlertTitle>
 		<AlertDescription>
-			<Button variant="link" size="inline" href={resolve(ROUTES.login)}>Sign in</Button> to see your matches.
+			<Button variant="link" size="inline" href={resolve(ROUTES.login)}>Sign in</Button> to see {lower}.
 		</AlertDescription>
 	</Alert>
 {:else}
 	<Alert variant="destructive">
 		<CircleAlertIcon aria-hidden="true" />
-		<AlertTitle>Your matches didn't load.</AlertTitle>
+		<AlertTitle>{matches} didn't load.</AlertTitle>
 		<AlertDescription>
 			Something went wrong on our side. Wait a moment, then try again.
 		</AlertDescription>

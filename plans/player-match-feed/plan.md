@@ -1,6 +1,6 @@
 # Plan: Show a player's match feed on their profile (issue #362)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. A new paged section with stateful loading, error, hidden and "Show more" states (interaction a unit test cannot fully exercise), changes to the shared `MatchList`, `LoadError` and `PlayerProfileView`, and more than a few files. It only reads an endpoint that exists (`list_player_matches`), with no auth, permission or schema change.
 
@@ -21,7 +21,7 @@ A signed-in player opening `/players/{code}` sees that player's matches below th
 
 1. A new service `listPlayerMatches(code, offset, { limit, api })` in `features/matches/services.ts` reads `GET /api/v1/players/{code}/matches` with the code as typed, typed by the generated `PagedMatchOut`, and returns a `MatchPage`, or `null` on a 404. Anything else throws an `AppError`. It does not touch the match cache.
 2. A `PlayerMatchFeed` class (`features/matches/player-feed.svelte.ts`) loads the first page (`load(code)`, never rejects), appends the next page (`more()`), keeps `status` (`idle`, `loading`, `ready`, `hidden` for a 404, `error`) and a separate state for "Show more" (`moreStatus`, `moreErrorKind`), drops late answers for an earlier code or after `cancel()`, and drops a match it already has when a later page repeats it.
-3. The profile page waits for the feed's first page, as it waits for the ratings, so the section never shows and then vanishes. `PlayerProfile` takes an optional `section` (`{ load(code): Promise<void>; cancel(): void }`, typed in `features/players`) and a `children` snippet rendered below the ratings with the profile. `PlayerProfileView` awaits `section.load(code)` with the ratings, cancels it, and Try again loads it again. Without `section`, the page is as before. The route composes it, because `features/matches` already imports `features/players`, so the reverse import would be a cycle.
+3. The profile page waits for the feed's first page, as it waits for the ratings, so the section never shows and then vanishes. `PlayerProfile` takes an optional `section` (`{ load(code): Promise<unknown>; cancel(): void }`, typed in `features/players`) and a `children` snippet rendered below the ratings with the profile. `PlayerProfileView` awaits `section.load(code)` with the ratings, cancels it, and Try again loads it again. Without `section`, the page is as before. The route composes it, because `features/matches` already imports `features/players`, so the reverse import would be a cycle.
 4. The feed (`PlayerMatches`, `features/matches/components/player-matches.svelte`) is a `Section` titled "Matches" with the count ("26 matches") next to it. It lists rows with `MatchList`, which gets an optional `row` snippet so the list, its label and borders are reused.
 5. Each row (`PlayerMatchRow`) reads the match from the profile player's side, found by their code in `teamA` or `teamB`, never `viewerSide` (that is the viewer's side): "Won" or "Lost", the format and the date played (`formatDate`, with the year), the scores from their side, the points +/- , partner and opponents by display name, each linking to `/players/{code}` (a private player, with no code, is plain text "Private player"), and the facility: the club's name, else the event's name, else nothing. A match that is not confirmed (only the owner is sent those) shows its status tag. The row does not link to the match page, which only its players can open.
 6. `pointsDifference(games, side)` in `domain/scores.ts` returns points won minus points lost over the games, from `side`. Unit tested. It is score arithmetic, not a rating figure. The row shows it as "+8 points", "−3 points" (a minus sign) or "0 points" (`pointsLabel` in `features/matches/format.ts`).
@@ -39,23 +39,23 @@ A signed-in player opening `/players/{code}` sees that player's matches below th
 - `app/src/lib/features/matches/format.ts`, `format.test.ts`: `pointsLabel`, `facilityName`.
 - `app/src/lib/features/matches/player-feed.svelte.ts`, `player-feed.test.ts`: new.
 - `app/src/lib/features/matches/components/player-matches.svelte`, `player-match-row.svelte`, browser tests: new.
-- `app/src/lib/features/matches/components/match-list.svelte`: optional `row` snippet.
+- `app/src/lib/features/matches/components/match-list.svelte`, new `match-list.svelte.test.ts`: optional `row` snippet.
 - `app/src/lib/features/matches/components/load-error.svelte`: optional `own`.
 - `app/src/lib/features/matches/index.ts`: exports and header.
 - `app/src/lib/features/players/player-profile.svelte`, `player-profile.svelte.ts`, `types.ts`, `index.ts`: `section` and `children`.
 - `app/src/routes/players/[code]/+page.svelte`: composes the feed.
-- `app/e2e/players.spec.ts`.
+- `app/e2e/players.spec.ts`: the new tests, and Idris's "no hint it is hidden" check now allows "Private player", the feed's name for an inactive account.
 
 ## Order of work
 
-1. [ ] `pointsDifference`, `sideOf`, `pointsLabel`, `facilityName`, with tests.
-2. [ ] `listPlayerMatches`, with tests.
-3. [ ] `PlayerMatchFeed`, with tests.
-4. [ ] `PlayerProfileView` and `PlayerProfile` `section` and `children`, with tests.
-5. [ ] `MatchList` `row`, `LoadError` `own`.
-6. [ ] `PlayerMatchRow` and `PlayerMatches`, with browser tests.
-7. [ ] Route, e2e spec.
-8. [ ] Docs headers.
+1. [x] `pointsDifference`, `sideOf`, `pointsLabel`, `facilityName`, with tests.
+2. [x] `listPlayerMatches`, with tests.
+3. [x] `PlayerMatchFeed`, with tests.
+4. [x] `PlayerProfileView` and `PlayerProfile` `section` and `children`, with tests.
+5. [x] `MatchList` `row`, `LoadError` `own`.
+6. [x] `PlayerMatchRow` and `PlayerMatches`, with browser tests.
+7. [x] Route, e2e spec.
+8. [x] Docs headers.
 
 ## Risks
 
@@ -78,3 +78,10 @@ A signed-in player opening `/players/{code}` sees that player's matches below th
 ## Decisions
 
 - The backend sends a 404 for a private match history, the same as for an unknown code, so the page never says the matches are private. The section is left out, as for a ratings 404.
+- When Show more finds the list got shorter (an empty page, or only repeats at the end) and the button goes away, focus moves to the section, not the body.
+- Show more fails with its own alert above the button (offline, too many requests, or on our side, as `LoadError` words them), and the button stays as the retry. A 401 links to sign in, as `LoadError` does. A 404 there (the history went private, or the account inactive, after the first page) says "These matches can't be shown now. Reload the page to see what can." and never says why, and never "on our side".
+- A voided match (only its own players see it) keeps its score struck through, as `MatchRow` does.
+- After Try again in the section, focus goes to the section, or to the page title (`h1[tabindex]`) when the retry ends in a 404 and the section is gone. `load` and `retry` resolve `true` only when their answer was kept, so a retry dropped because the player left the page moves no focus.
+- Offset paging is kept, as on the Matches tab. A repeated match is dropped. A match that leaves the list between two pages can shift the rest by one, and the count can then differ by one from the rows. Reloading the page fixes both. The backend offers no cursor.
+- The route test (`routes.test.ts`) renders on the server and stays a title check. The e2e spec covers the route putting the profile and the feed together.
+- A held match gets no On hold tag in the feed: holds come from the signed-in player's own holds list, which the feed doesn't read.

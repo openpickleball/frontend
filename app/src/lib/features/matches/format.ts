@@ -263,3 +263,18 @@ export function pageFromSearch(search: URLSearchParams): number {
 export function matchCountLabel(count: number): string {
 	return count === 1 ? '1 match' : `${count} matches`;
 }
+
+/**
+ * Points +/- in words: "+8 points", "−3 points" with a minus sign, which a screen reader reads
+ * as "minus", or "0 points". "+1 point" for one.
+ */
+export function pointsLabel(difference: number): string {
+	const sign = difference > 0 ? '+' : difference < 0 ? '−' : '';
+	const size = Math.abs(difference);
+	return `${sign}${size} ${size === 1 ? 'point' : 'points'}`;
+}
+
+/** Where a match was played: the club's name, else the event's, else null. */
+export function facilityName(match: Pick<Match, 'club' | 'event'>): string | null {
+	return match.club?.name ?? match.event?.name ?? null;
+}

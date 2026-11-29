@@ -11,6 +11,7 @@ import {
 	groupIssues,
 	inferBestOf,
 	latestPlayableDate,
+	pointsDifference,
 	todayLocal,
 	validateGame,
 	validateMatch,
@@ -641,5 +642,37 @@ describe('groupIssues', () => {
 				{ field: 'a', code: 'y', message: 'two' }
 			])
 		).toEqual({ a: ['one', 'two'] });
+	});
+});
+
+describe('pointsDifference', () => {
+	const games = [
+		{ teamA: 11, teamB: 7 },
+		{ teamA: 9, teamB: 11 },
+		{ teamA: 11, teamB: 4 }
+	];
+
+	it('takes points lost from points won over every game, from either side', () => {
+		expect(pointsDifference(games, 'a')).toBe(9);
+		expect(pointsDifference(games, 'b')).toBe(-9);
+	});
+
+	it('is 0, not -0, when the points are even, and for no games', () => {
+		const even = [
+			{ teamA: 11, teamB: 9 },
+			{ teamA: 9, teamB: 11 }
+		];
+		expect(pointsDifference(even, 'a')).toBe(0);
+		expect(pointsDifference(even, 'b')).toBe(0);
+		expect(pointsDifference([], 'b')).toBe(0);
+	});
+
+	it('counts a match lost on games but won on points as positive', () => {
+		const close = [
+			{ teamA: 9, teamB: 11 },
+			{ teamA: 11, teamB: 1 },
+			{ teamA: 10, teamB: 12 }
+		];
+		expect(pointsDifference(close, 'a')).toBe(6);
 	});
 });
