@@ -171,7 +171,8 @@ export function mayListOrganizerDisputes(): boolean {
  * One page of the disputed matches of the account's organizers' Events that it may settle,
  * newest first (`GET me/matches/organizer-disputes`). The backend leaves out the matches the
  * account's player plays in. A match leaves the list once its dispute is settled or ends. Every
- * match on the page goes into the cache. Gives an empty page, and asks nothing, when
+ * match on the page goes into the cache, unless another account signed in while the page was on
+ * its way. Gives an empty page, and asks nothing, when
  * `mayListOrganizerDisputes` says no.
  */
 export async function listOrganizerDisputes(

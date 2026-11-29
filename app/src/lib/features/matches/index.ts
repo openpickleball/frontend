@@ -76,7 +76,8 @@
  *   once while it reads the current state. Pass the match as `POST matches/` returned it. The
  *   backend records the submitter's team confirmation with the match (Decision Q4).
  * - `matchCache`: matches by code, filled by every list page and every confirm or dispute
- *   response. `matchCache.get(code)` is reactive. It empties by itself when the signed-in player
+ *   response. The organizer disputes list and `resolveDispute` skip it when another account
+ *   signed in while their answer was on its way. `matchCache.get(code)` is reactive. It empties by itself when the signed-in player
  *   changes.
  * - `listMatches(player, offset)`, `countMatches(player)`, `listAwaitingConfirmation(offset)`,
  *   `listMyDisputes(offset)`, `listMyHolds(offset)`, `findHold(code)`, `getMatch(code)`,

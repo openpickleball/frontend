@@ -42,7 +42,7 @@ From `app/src/lib/api/schema/open.json`:
 
 ## Files that change
 
-- `app/src/lib/features/matches/services.ts` (+ `services.test.ts`): `listOrganizerDisputes(offset, { limit, cache, api })` (caches every match), `findOrganizerDispute(code)` (paged lookup like `findHold`, 10 pages of 100, null past the cap), `resolveDispute(code, outcome, reason)` (caches the result). Resolve's 404 reads the memberships again before throwing, as `features/organizer/services.ts` `refreshOn` does.
+- `app/src/lib/features/matches/services.ts` (+ `services.test.ts`, `list-disputes-account-changed.test.ts`, `resolve-dispute-account-changed.test.ts`): `listOrganizerDisputes(offset, { limit, cache, api })` (caches every match, unless another account signed in meanwhile), `findOrganizerDispute(code)` (paged lookup like `findHold`, 10 pages of 100, null past the cap), `resolveDispute(code, outcome, reason)` (caches the result, unless another account signed in meanwhile). Resolve's 404 reads the memberships again before throwing, as `features/organizer/services.ts` `refreshOn` does.
 - `app/src/lib/features/matches/settle.ts` (+ `settle.test.ts`): the settle copy constants and `settleProblem(error, action)` mapping an error to the copy in criteria 8 and 9.
 - `app/src/lib/features/matches/components/organizer-disputes.svelte` (+ browser test): the `/organizer` section (criteria 2 and 3), inside `CodeGate` for `MatchList`'s `you`.
 - `app/src/lib/features/matches/components/settle-section.svelte` and `settle-dialog.svelte` (+ browser tests): criteria 5 to 9 on the match page. The dialog follows `features/organizer-reports/components/report-organizer.svelte` (Dialog, RadioGroup, FieldSet, FieldError, Spinner, focus handling).
