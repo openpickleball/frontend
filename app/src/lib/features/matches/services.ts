@@ -1,4 +1,10 @@
-import { api as appApi, isAppError, unwrap, type ApiOption } from '#lib/api/index.js';
+import {
+	api as appApi,
+	isAppError,
+	unwrap,
+	type ApiOption,
+	type OpenComponents
+} from '#lib/api/index.js';
 import {
 	toHoldPage,
 	toMatch,
@@ -12,6 +18,9 @@ import {
 } from '#lib/domain/index.js';
 import { loadAccountState, session } from '#lib/features/auth/index.js';
 import { matchCache, type MatchCache } from './cache.svelte.js';
+
+/** A state of a match the player played in, as `list_my_matches`'s `show` filter names it. */
+export type MyMatchState = OpenComponents['schemas']['MyMatchState'];
 
 /** Matches per page. The API's own maximum is larger, and 20 matches the mockups. */
 export const PAGE_SIZE = 20;
@@ -96,6 +105,31 @@ export async function listAwaitingConfirmation(
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches/awaiting-confirmation', {
 			params: { query: { limit, offset } }
+		})
+	);
+	const page = toMatchPage(dto);
+	cache.rememberAll(page.items);
+	return page;
+}
+
+/**
+ * One page of the matches the signed-in player played in that are in any of `states`, newest
+ * first (`GET me/matches`, backend#407). `show` is sent once per state, and the backend lists a
+ * match in several of them once. Every match on the page goes into the cache. `offset` is how
+ * many matches to skip. Throws an `AppError` when the list fails.
+ */
+export async function listMyMatches(
+	states: readonly MyMatchState[],
+	offset = 0,
+	{
+		limit = PAGE_SIZE,
+		cache = matchCache,
+		api = appApi
+	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
+): Promise<MatchPage> {
+	const dto = await unwrap(
+		api.open.GET('/api/v1/me/matches', {
+			params: { query: { show: [...states], limit, offset } }
 		})
 	);
 	const page = toMatchPage(dto);

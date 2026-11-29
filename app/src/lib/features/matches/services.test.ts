@@ -30,6 +30,7 @@ import {
 	listMatches,
 	listMyDisputes,
 	listMyHolds,
+	listMyMatches,
 	listOrganizerDisputes,
 	listPlayerMatches,
 	mayListOrganizerDisputes,
@@ -227,6 +228,46 @@ describe('listAwaitingConfirmation', () => {
 		const page = await listAwaitingConfirmation(1, { limit: 1, cache, api });
 		expect(page.items.map((m) => m.code)).toEqual([code('3FTB8ZRMK6P')]);
 		expect(page.count).toBe(2);
+	});
+});
+
+describe('listMyMatches', () => {
+	it('reads one state of the matches the player played in, newest first, and caches them', async () => {
+		const page = await listMyMatches(['disputed'], 0, { cache, api });
+		expect(calls).toEqual(['GET /api/v1/me/matches?show=disputed&limit=20&offset=0']);
+		expect(page.items.length).toBeGreaterThan(0);
+		expect(page.count).toBe(page.items.length);
+		expect(page.items[0].code).toBe(EVENT_DISPUTE);
+		expect(page.items.map((m) => m.code)).toContain(DISPUTED);
+		for (const match of page.items) {
+			expect(match.status).toBe('disputed');
+			expect(cache.get(match.code)).toBe(match);
+		}
+		expect(page.items.map((m) => m.code)).not.toContain(NOT_MINE);
+	});
+
+	it('repeats show once per state', async () => {
+		const page = await listMyMatches(['waiting', 'on-hold'], 0, { cache, api });
+		expect(calls).toEqual(['GET /api/v1/me/matches?show=waiting&show=on-hold&limit=20&offset=0']);
+		expect(page.items.map((m) => m.code)).toEqual(
+			expect.arrayContaining([ALREADY_CONFIRMED, HELD, HELD_VOUCHED])
+		);
+	});
+
+	it('pages with limit and offset and a true count', async () => {
+		const all = await listMyMatches(['confirmed'], 0, { limit: 100, cache, api });
+		const page = await listMyMatches(['confirmed'], 2, { limit: 2, cache, api });
+		expect(page.count).toBe(all.count);
+		expect(page.items.map((m) => m.code)).toEqual(all.items.slice(2, 4).map((m) => m.code));
+	});
+
+	it('throws an AppError when the list fails', async () => {
+		server.use(
+			http.get(`${BASE}/api/v1/me/matches`, () =>
+				HttpResponse.json({ code: 'server_error', message: 'Boom.' }, { status: 500 })
+			)
+		);
+		expect((await failure(listMyMatches(['voided'], 0, { cache, api }))).kind).toBe('server');
 	});
 });
 
