@@ -2,8 +2,18 @@ import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { countMatchRows, csvRecords } from './csv-rows';
 
+/**
+ * One character, often one CSV gives a meaning to (a quote, a comma, a line break, a byte order
+ * mark, a space), else any Unicode character. Plain binary strings almost never hold these.
+ */
+const csvChar = fc.oneof(
+	fc.constantFrom('"', ',', '\n', '\r', '\uFEFF', ' '),
+	fc.string({ unit: 'binary', minLength: 1, maxLength: 1 })
+);
+/** Any text, rich in CSV's special characters. */
+const csvText = fc.string({ unit: csvChar });
 /** Any cell, including commas, quotes, line breaks, a byte order mark and other Unicode. */
-const cell = fc.string({ unit: 'binary' });
+const cell = csvText;
 /** A record has at least one cell: `csvRecords` never returns an empty one. */
 const records = fc.array(fc.array(cell, { minLength: 1, maxLength: 6 }), { maxLength: 8 });
 
@@ -20,7 +30,7 @@ const layout: fc.Arbitrary<Layout> = fc.record({
 function writeCsv(rows: readonly string[][], { eol, bom, trailingEol }: Layout): string {
 	const lines = rows.map((row) => row.map(quote).join(','));
 	const body = lines.join(eol) + (trailingEol && lines.length > 0 ? eol : '');
-	return (bom ? '﻿' : '') + body;
+	return (bom ? '\uFEFF' : '') + body;
 }
 
 const isBlank = (row: readonly string[]): boolean => row.every((value) => !value.trim());
@@ -28,7 +38,7 @@ const isBlank = (row: readonly string[]): boolean => row.every((value) => !value
 describe('csvRecords', () => {
 	it('never throws for any text', () => {
 		fc.assert(
-			fc.property(fc.string({ unit: 'binary' }), (text) => {
+			fc.property(csvText, (text) => {
 				csvRecords(text);
 			})
 		);
@@ -51,7 +61,7 @@ describe('csvRecords', () => {
 describe('countMatchRows', () => {
 	it('never throws for any text, and is never negative', () => {
 		fc.assert(
-			fc.property(fc.string({ unit: 'binary' }), (text) => {
+			fc.property(csvText, (text) => {
 				expect(countMatchRows(text)).toBeGreaterThanOrEqual(0);
 			})
 		);

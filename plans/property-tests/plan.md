@@ -1,8 +1,8 @@
 # Plan: Add property-based tests with fast-check (issue #361)
 
-**Status:** active
+**Status:** done
 
-Risk tier: Low. Test-only: a pinned dev dependency, new test files on pure functions and a contributing note. No app code, no API contract, no UI, and the existing Vitest gate runs everything.
+Risk tier: Low. Mostly tests: a pinned dev dependency, new test files on pure functions and a contributing note. The one production change is the CSV last-record fix in `csv-rows.ts` (see Decisions). It stays Low because it only changes how the upload's client-side row count reads a file whose last record is one quoted empty cell, that record is blank so the count is the same, and the backend checks every file again. No API contract and no UI change, and the existing Vitest gate runs everything.
 
 Domain skills:
 
