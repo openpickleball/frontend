@@ -106,3 +106,91 @@ export function eventErrorCopy(error: unknown, action: EventAction): EventErrorC
 	}
 	return copy(appError.message);
 }
+
+// CSV results files: the Event page with the upload form, and the report.
+
+export const UPLOAD_RESULTS = 'Upload results';
+export const uploadResultsFor = (name: string) => `Upload results for ${name}`;
+export const BACK_TO_EVENTS = 'Back to Events';
+export const EVENT_NOT_FOUND =
+	"We couldn't find this Event. It may have been deleted, or you may no longer manage it.";
+export const EVENT_LOAD_ERROR = "We couldn't load this Event.";
+export const LOADING_EVENT = 'Loading the Event…';
+export const TRY_AGAIN = 'Try again';
+
+/** What the form says before the file field. */
+export const UPLOAD_NOTES = [
+	'Only rows without problems are recorded.',
+	'A row that repeats a match already recorded, a pending one included, is a duplicate.',
+	'So you can upload a fixed file again: the rows already recorded show as duplicates.'
+] as const;
+export const CSV_FORMAT_URL =
+	'https://github.com/openpickleball/backend/blob/main/docs/csv-format.md';
+export const CSV_TEMPLATE_URL =
+	'https://github.com/openpickleball/backend/blob/main/docs/csv-results-template.csv';
+export const CSV_FORMAT_LINK = 'The CSV format';
+export const CSV_TEMPLATE_LINK = 'A template to start from';
+
+export const FILE_LABEL = 'CSV file';
+export const FILE_HINT = 'At most 1 MiB and 1000 match rows.';
+export const GAME_TARGET_LABEL = 'Game target';
+export const GAME_TARGET_HINT =
+	'The points a game is played to. It applies to every match in the file.';
+export const LOCATION_LABEL = 'Location (optional)';
+export const LOCATION_HINT = 'A court or park. It applies to every match in the file.';
+export const AGE_CONFIRM_LABEL = 'Every player in this file is 13 or older.';
+
+export const CHOOSE_FILE = 'Choose a CSV file.';
+export const FILE_TOO_LARGE = 'This file is larger than 1 MiB. Split it into smaller files.';
+export const TOO_MANY_ROWS =
+	'This file has more than 1000 match rows. Split it into smaller files.';
+export const CONFIRM_AGE = 'Confirm that every player in this file is 13 or older.';
+export const UPLOAD_GONE =
+	"You can't upload results for this Event. It may have been deleted, or you may no longer manage it.";
+export const UPLOAD_NEEDS_TWO_FACTOR = 'Uploading results needs two-factor sign-in.';
+export const NETWORK_PROBLEM = 'Check your connection, then try again.';
+
+export const REPORT_TITLE = 'Results file';
+export const CHECKING = 'Checking your file…';
+export const rowsChecked = (count: number) =>
+	count === 1 ? '1 row checked so far.' : `${count} rows checked so far.`;
+export const STILL_CHECKING = 'This file is still being checked. Check again in a minute.';
+export const CHECK_AGAIN = 'Check again';
+export const ONLY_GOOD_ROWS = 'Only rows without problems were recorded.';
+export const REPORT_NOT_FOUND =
+	"We couldn't find this results file. Only the organizer member who uploaded it can see its report.";
+export const REPORT_ERROR = "We couldn't load this results file.";
+export const LOADING_REPORT = 'Loading the results file…';
+export const ROWS_LABEL = 'Rows';
+export const FAILED_ROWS_ONLY = 'Failed rows only';
+export const NO_FAILED_ROWS = 'No row failed.';
+export const UPLOAD_FIXED = 'Upload a fixed file';
+export const NO_MATCH = 'None';
+export const WHOLE_ROW = 'Whole row';
+export const WARNING = 'Warning';
+
+/** Each row result in plain words. */
+export const RESULT_LABELS = {
+	recorded: 'Recorded',
+	duplicate: 'Duplicate',
+	failed: 'Failed'
+} as const;
+
+/** What a file that failed as a whole says, by its `error` code. */
+export const FILE_ERRORS: Record<string, string> = {
+	not_utf8: 'Save the file as UTF-8 and upload it again.',
+	malformed: "The file isn't valid CSV. Check for a quote that is never closed.",
+	bad_header: "The header row doesn't match the CSV format.",
+	no_rows: 'The file has a header but no match rows.',
+	too_many_rows:
+		'The file has more than 1000 match rows. No row was recorded. Split it into smaller files.',
+	expired: "The file couldn't be checked in time. Upload it again.",
+	voided: "An OPEN Moderator voided this upload's matches."
+};
+export const FILE_ERROR_OTHER = "The file couldn't be checked.";
+export const fileErrorCopy = (code: string | null): string =>
+	(code && Object.hasOwn(FILE_ERRORS, code) ? FILE_ERRORS[code] : null) ?? FILE_ERROR_OTHER;
+
+/** The fields of the upload form, in the order it shows them, keyed as the backend's 422. */
+export const UPLOAD_FIELDS = ['file', 'game_target', 'location', 'players_13_or_older'] as const;
+export type UploadField = (typeof UPLOAD_FIELDS)[number];
