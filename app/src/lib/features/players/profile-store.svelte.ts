@@ -110,6 +110,12 @@ export class ProfileStore {
 		}
 	}
 
+	/** Forget the last save's messages, such as when the player changes the field. */
+	clearErrors(): void {
+		this.errors = {};
+		this.formError = null;
+	}
+
 	#showError(error: unknown): void {
 		if (!isAppError(error)) {
 			this.formError = FALLBACK;

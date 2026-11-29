@@ -71,6 +71,12 @@
 		refusal || [store.errors.city, store.errors.region].filter(Boolean).join(' ')
 	);
 
+	/** A new value: the last refusal was about the old one. */
+	function changed() {
+		refusal = '';
+		store.clearErrors();
+	}
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (store.saving) return;
@@ -168,7 +174,7 @@
 							error={fieldError}
 							locked={store.saving}
 							{places}
-							onchange={() => (refusal = '')}
+							onchange={changed}
 						/>
 					</div>
 				</FieldSet>
