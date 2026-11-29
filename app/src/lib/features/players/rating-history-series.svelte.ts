@@ -21,6 +21,18 @@ export const SERIES_MAX_PAGES = 5;
  */
 export type SeriesStatus = 'idle' | 'loading' | 'ready' | 'hidden' | 'error';
 
+/** What makes two rows the same change: when, which format, what kind, the value, match and delta. */
+function sameChangeKey(change: RatingChange): string {
+	return JSON.stringify([
+		change.recordedAt,
+		change.format,
+		change.kind,
+		change.value,
+		change.match,
+		change.delta
+	]);
+}
+
 const defaultFetch: SeriesFetcher = (code, offset, limit) =>
 	fetchRatingHistory(code, offset, { limit });
 
@@ -66,6 +78,8 @@ export class RatingHistorySeries {
 		this.status = 'loading';
 		try {
 			const items: RatingChange[] = [];
+			// A plain record, not reactive state: it lives only for this read.
+			const seen: Record<string, true> = {};
 			let offset = 0;
 			let count = 0;
 			for (let pages = 0; pages < SERIES_MAX_PAGES; pages++) {
@@ -75,7 +89,14 @@ export class RatingHistorySeries {
 					this.status = 'hidden';
 					return true;
 				}
-				items.push(...page.items);
+				// A change recorded between two reads moves the rest down by one, so a page can
+				// repeat the last row of the one before. Drop exact repeats.
+				for (const item of page.items) {
+					const key = sameChangeKey(item);
+					if (seen[key]) continue;
+					seen[key] = true;
+					items.push(item);
+				}
 				count = page.count;
 				offset += SERIES_PAGE_SIZE;
 				// A page the backend sent empty means the history got shorter since the first one:
