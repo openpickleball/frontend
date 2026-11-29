@@ -1,6 +1,15 @@
 <script lang="ts">
 	import { winner, type Match, type PlayerCode } from '#lib/domain/index.js';
 	import { Section } from '#lib/ui/section/index.js';
+	import {
+		Table,
+		TableBody,
+		TableCaption,
+		TableCell,
+		TableHead,
+		TableHeader,
+		TableRow
+	} from '#lib/ui/table/index.js';
 	import { matchHeadline, scoreLine, sideScores, teamNames, viewpoint, wonTag } from '../format.js';
 
 	let { match, you }: { match: Match; you: PlayerCode } = $props();
@@ -28,27 +37,27 @@
 		<p data-testid="scoreboard-result">
 			{matchHeadline(match, you)}, {scoreLine(match, first)}.
 		</p>
-		<table>
-			<caption>Score by game</caption>
-			<thead>
-				<tr>
-					<th scope="col">Team</th>
+		<Table>
+			<TableCaption>Score by game</TableCaption>
+			<TableHeader>
+				<TableRow>
+					<TableHead scope="col">Team</TableHead>
 					{#each match.games as game (game.number)}
-						<th scope="col">Game {game.number}</th>
+						<TableHead scope="col">Game {game.number}</TableHead>
 					{/each}
-				</tr>
-			</thead>
-			<tbody>
+				</TableRow>
+			</TableHeader>
+			<TableBody>
 				{#each teams as row (row.side)}
-					<tr>
-						<th scope="row">{row.names}{row.won ? ', winners' : ''}</th>
+					<TableRow>
+						<TableHead scope="row">{row.names}{row.won ? ', winners' : ''}</TableHead>
 						{#each row.scores as score, index (index)}
-							<td>{score.points}</td>
+							<TableCell>{score.points}</TableCell>
 						{/each}
-					</tr>
+					</TableRow>
 				{/each}
-			</tbody>
-		</table>
+			</TableBody>
+		</Table>
 	</div>
 	<div aria-hidden="true">
 		<div

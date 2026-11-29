@@ -1,6 +1,6 @@
 # Plan: Move the scoreboard's table to the shadcn Table (issue #129)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Low. A markup swap inside one component: the screen reader table in `scoreboard.svelte` moves from a native `<table>` to the restyled shadcn-svelte `Table` from #353. It stays hidden with `sr-only`, so nothing changes for the eye, and the accessible table (caption, column headers, row headers, cells) stays the same. Two files, and the browser component tests cover the accessible tree.
 
