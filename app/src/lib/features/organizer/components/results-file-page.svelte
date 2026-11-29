@@ -49,7 +49,9 @@
 	// signed in now, once its memberships are known: the backend answers 404 to anyone but the
 	// uploader. Signed out, the page waits for the guard to move on.
 	const account = $derived(session.status === 'signed_in' ? session.email : null);
-	const known = $derived(session.organizers !== null);
+	// A member: memberships known and not empty. A non-member gets no organizer request or
+	// wording here, only the loading state until the route answers not found.
+	const known = $derived(session.isOrganizer);
 	$effect(() => {
 		const ready = account !== null && known;
 		untrack(() => {
