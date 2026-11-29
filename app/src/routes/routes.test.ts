@@ -30,6 +30,7 @@ const expected: Record<string, string> = {
 	'./profile/security/+page.svelte': 'Password and security',
 	'./profile/data/+page.svelte': 'Copy of your data',
 	'./ratings/+page.svelte': 'Ratings',
+	'./players/[code]/+page.svelte': 'Player',
 	'./organizer/+page.svelte': 'Events',
 	'./organizer/events/[code]/+page.svelte': 'Upload results',
 	'./organizer/results-files/[code]/+page.svelte': 'Results file',
@@ -44,6 +45,7 @@ const expected: Record<string, string> = {
 
 // Real props for each page, as SvelteKit passes them. The match pages need their load data.
 const MATCH_CODE = buildCode('match', '7QK2H9WD3NF');
+const PLAYER_CODE = buildCode('player', '9HJD3XK');
 const propsFor = (path: string): Record<string, unknown> => {
 	if (path === './matches/+page.svelte' || path === './organizer/+page.svelte') {
 		return { data: { page: 1 } };
@@ -56,6 +58,7 @@ const propsFor = (path: string): Record<string, unknown> => {
 		return { params: { code: MATCH_CODE } };
 	}
 	if (path === './organizer/events/[code]/+page.svelte') return { params: { code: 'E-SEED-0002' } };
+	if (path === './players/[code]/+page.svelte') return { params: { code: PLAYER_CODE } };
 	if (path === './organizer/results-files/[code]/+page.svelte') {
 		return { params: { code: 'F-MOCK-0001' } };
 	}
@@ -105,6 +108,14 @@ describe('route pages', () => {
 		// The match isn't loaded yet. Once it is, the title is its format and date.
 		expect(detail.head).toContain('<title>Match · OPEN Pickleball</title>');
 		expect(detail.head).not.toContain(MATCH_CODE);
+	});
+
+	it('titles a player profile "Player" until the player is loaded', () => {
+		const profile = render(pages['./players/[code]/+page.svelte'].default, {
+			props: propsFor('./players/[code]/+page.svelte')
+		});
+		expect(profile.head).toContain('<title>Player · OPEN Pickleball</title>');
+		expect(ROUTES.player).toBe('/players/[code]');
 	});
 
 	it('titles the Profile details page', () => {

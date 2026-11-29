@@ -287,11 +287,16 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		place: ['Plinthaven', 'Ostrevain']
 	}),
 	player('rosa', '5XEGK8M', 'Rosa Fenwick', { born: [1964, 9], division: 'womens' }),
-	player('idris', 'A7VH2DS', 'Idris Coldwell', {
-		born: [1990, 1],
-		division: 'mens',
-		place: ['Plinthaven', 'Ostrevain']
-	}),
+	// Keeps where they play to themselves, so other players see no city or region on the profile
+	// page. Ratings stay shown to signed-in players: the backend lets only a player who joined at
+	// 13 to 17 keep them private, and every fixture player is an adult.
+	player(
+		'idris',
+		'A7VH2DS',
+		'Idris Coldwell',
+		{ born: [1990, 1], division: 'mens', place: ['Plinthaven', 'Ostrevain'] },
+		{ ...signedIn, city_region_visibility: 'private' }
+	),
 	// Keeps the match history to themselves: other players get a 404 for it.
 	player(
 		'nell',

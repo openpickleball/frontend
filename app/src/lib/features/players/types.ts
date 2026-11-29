@@ -7,6 +7,20 @@ export type MyPlayer = {
 	displayName: string;
 };
 
+/**
+ * Another player as the signed-in player sees them, from `GET players/{code}` (`get_player`).
+ * Only what the backend sent: the city and region are `null` when the player keeps them private
+ * and when they are empty, and the answer never tells the two apart.
+ */
+export type PlayerProfile = {
+	/** The OPEN Code as the backend sent it. */
+	code: string;
+	/** The name other players see, as the backend built it. */
+	displayName: string;
+	city: string | null;
+	region: string | null;
+};
+
 /** A rating pool, such as singles or mixed doubles. The backend's `RatingFormat`. */
 export type RatingFormat = OpenComponents['schemas']['RatingFormat'];
 

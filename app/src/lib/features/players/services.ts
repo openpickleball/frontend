@@ -14,12 +14,14 @@ import type {
 	MySettings,
 	MySettingsChange,
 	PlaceChange,
+	PlayerProfile,
 	PlayerRatings,
 	PrivacyKey,
 	RatingHistoryPage
 } from './types.js';
 
 type MyPlayerOut = OpenComponents['schemas']['MyPlayerOut'];
+type PlayerProfileOut = OpenComponents['schemas']['PlayerProfileOut'];
 type FieldError = OpenComponents['schemas']['FieldError'];
 export type PlayerCreateIn = OpenComponents['schemas']['PlayerCreateIn'];
 type PlayerUpdateIn = OpenComponents['schemas']['PlayerUpdateIn'];
@@ -217,6 +219,35 @@ export async function updateMyPlace(
 ): Promise<MyProfile> {
 	const body: PlayerUpdateIn = { city: change.city, region: change.region };
 	return toMyProfile(await unwrap(api.open.PATCH('/api/v1/me/player', { body })));
+}
+
+function toPlayerProfile(dto: PlayerProfileOut): PlayerProfile {
+	return {
+		code: dto.code,
+		displayName: dto.display_name,
+		city: dto.city,
+		region: dto.region
+	};
+}
+
+/**
+ * Another player's profile, from `GET players/{code}` (`get_player`). The code goes as typed:
+ * the backend accepts any case and form and decides. `null` on a 404, which the backend sends
+ * alike for an unknown or malformed code and an inactive account. Throws an `AppError` for
+ * anything else.
+ */
+export async function fetchPlayerProfile(
+	code: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<PlayerProfile | null> {
+	try {
+		return toPlayerProfile(
+			await unwrap(api.open.GET('/api/v1/players/{code}', { params: { path: { code } } }))
+		);
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
 }
 
 /**

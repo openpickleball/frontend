@@ -1,7 +1,8 @@
 /**
- * The app's fixed page paths, in one place. Pass them to `resolve()` to build a link, so a
- * renamed route fails `pnpm check`. Pages with a parameter, such as `/matches/[code]`, are
- * written out where they are used, because `resolve()` types them with their parameters.
+ * The app's page paths, in one place. Pass them to `resolve()` to build a link, so a renamed
+ * route fails `pnpm check`. An entry with a parameter takes its values as the second argument,
+ * as `resolve(ROUTES.player, { code })` does, and `resolve()` types them. Older pages with a
+ * parameter, such as `/matches/[code]`, are still written out where they are used.
  */
 export const ROUTES = {
 	home: '/',
@@ -14,6 +15,7 @@ export const ROUTES = {
 	profilePrivacy: '/profile/privacy',
 	profileData: '/profile/data',
 	ratings: '/ratings',
+	player: '/players/[code]',
 	organizer: '/organizer',
 	account: '/account',
 	login: '/account/login',

@@ -10,30 +10,32 @@
 		EmptyMedia,
 		EmptyTitle
 	} from '#lib/ui/empty/index.js';
+	import { NotFound } from '#lib/ui/not-found/index.js';
 
 	const notFound = $derived(page.status === 404);
-	const title = $derived(notFound ? "We couldn't find this page" : 'Something went wrong');
 </script>
 
 <svelte:head>
-	<title>{title} | OPEN Pickleball</title>
+	{#if !notFound}
+		<title>Something went wrong | OPEN Pickleball</title>
+	{/if}
 </svelte:head>
 
-<Empty class="mt-4">
-	<EmptyHeader>
-		<EmptyMedia>
-			<span class="mark size-10 text-line" aria-hidden="true"></span>
-		</EmptyMedia>
-		<EmptyTitle level="h1">{title}</EmptyTitle>
-		<EmptyDescription>
-			{#if notFound}
-				<p>Check the address, or go back home.</p>
-			{:else}
+{#if notFound}
+	<NotFound />
+{:else}
+	<Empty class="mt-4">
+		<EmptyHeader>
+			<EmptyMedia>
+				<span class="mark size-10 text-line" aria-hidden="true"></span>
+			</EmptyMedia>
+			<EmptyTitle level="h1">Something went wrong</EmptyTitle>
+			<EmptyDescription>
 				<p>This page didn't load. Wait a moment and try again, or go back home.</p>
-			{/if}
-		</EmptyDescription>
-	</EmptyHeader>
-	<EmptyContent>
-		<Button href={resolve('/')}>Back to home</Button>
-	</EmptyContent>
-</Empty>
+			</EmptyDescription>
+		</EmptyHeader>
+		<EmptyContent>
+			<Button href={resolve('/')}>Back to home</Button>
+		</EmptyContent>
+	</Empty>
+{/if}
