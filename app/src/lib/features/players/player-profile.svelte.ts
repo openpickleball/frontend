@@ -33,9 +33,10 @@ export class PlayerProfileView {
 	}
 
 	/**
-	 * Clear what is shown and load the profile and ratings for `code`. Resolves `true` when this
-	 * load is still the current one once it settles, and `false` when a later load or `cancel()`
-	 * replaced it.
+	 * Clear what is shown and load the profile and ratings for `code`. Resolves once the page
+	 * settles: at once when the profile is a 404 or fails (the ratings may still be loading), and
+	 * after both reads when the player is found. Resolves `true` when this load is still the
+	 * current one then, and `false` when a later load or `cancel()` replaced it.
 	 */
 	async load(code: string): Promise<boolean> {
 		const run = ++this.#run;
@@ -47,17 +48,7 @@ export class PlayerProfileView {
 		this.ratingsFailed = false;
 		this.ratingsLoading = true;
 
-		const profile = (async () => {
-			try {
-				const found = await this.#deps.fetchProfile(code);
-				if (!current()) return;
-				this.profile = found;
-				// A 404 ends the loading at once. A found player waits for the ratings below.
-				if (!found) this.status = 'not-found';
-			} catch {
-				if (current()) this.status = 'error';
-			}
-		})();
+		// Started first, so both reads run at once. It never rejects.
 		const ratings = (async () => {
 			try {
 				const found = await this.#deps.fetchRatings(code);
@@ -68,10 +59,25 @@ export class PlayerProfileView {
 				if (current()) this.ratingsLoading = false;
 			}
 		})();
-		await Promise.all([profile, ratings]);
-		// Ready only once the ratings have settled too, so the page never shows a ratings section
-		// that a 404 then takes away.
-		if (current() && this.status === 'loading' && this.profile) this.status = 'ready';
+
+		let found: PlayerProfile | null;
+		try {
+			found = await this.#deps.fetchProfile(code);
+		} catch {
+			if (current()) this.status = 'error';
+			return current();
+		}
+		if (!current()) return false;
+		this.profile = found;
+		// A 404 ends the loading at once.
+		if (!found) {
+			this.status = 'not-found';
+			return true;
+		}
+		// A found player waits for the ratings, so the page never shows a ratings section that a
+		// 404 then takes away.
+		await ratings;
+		if (current() && this.status === 'loading') this.status = 'ready';
 		return current();
 	}
 
