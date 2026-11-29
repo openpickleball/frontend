@@ -42,6 +42,11 @@ export type Api = {
 	 * `mfa_required` listeners), with the longer `uploadTimeoutMs`.
 	 */
 	upload: Client<OpenPaths>;
+	/**
+	 * The fetch `upload` sends with, with its longer timeout. A call can wrap it and pass the
+	 * wrapper as its own `fetch`: the CSRF middleware's resend goes through it too.
+	 */
+	uploadFetch: typeof fetch;
 	/** allauth headless, `/_allauth/browser/v1`. Pass `allauthParams`. */
 	allauth: Client<AllauthPaths>;
 	/** Make sure the CSRF cookie exists. Call once at startup. */
@@ -127,6 +132,7 @@ export function createApi(options: CreateApiOptions = {}): Api {
 	return {
 		open,
 		upload,
+		uploadFetch,
 		allauth,
 		initCsrf: async () => (getToken() ? undefined : refresh()),
 		onUnauthenticated,
