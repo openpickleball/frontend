@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
+	import MailIcon from '@lucide/svelte/icons/mail';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { ProfileView } from '#lib/features/players/index.js';
 	import {
@@ -12,6 +13,7 @@
 	} from '#lib/features/auth/index.js';
 	import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
 	import { FeedbackButton } from '#lib/ui/feedback/index.js';
+	import { HELP_EMAIL, HELP_LINKS, type HelpLink } from '#lib/ui/help.js';
 	import {
 		Item,
 		ItemActions,
@@ -60,6 +62,24 @@
 						<ItemTitle>{title}<span class="sr-only">{NEW_TAB}</span></ItemTitle>
 					</ItemContent>
 					<ItemActions><ExternalLinkIcon aria-hidden="true" /></ItemActions>
+				</a>
+			{/snippet}
+		</Item>
+	</li>
+{/snippet}
+
+<!-- A row that writes an email for help. A mailto link opens the mail app, so no new tab. -->
+{#snippet helpRow({ href, title }: HelpLink)}
+	<li>
+		<Item>
+			{#snippet child({ props })}
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an email address, resolve() is for app routes -->
+				<a {href} {...props}>
+					<ItemContent>
+						<ItemTitle>{title}</ItemTitle>
+						<ItemDescription>Email {HELP_EMAIL}</ItemDescription>
+					</ItemContent>
+					<ItemActions><MailIcon aria-hidden="true" /></ItemActions>
 				</a>
 			{/snippet}
 		</Item>
@@ -135,6 +155,10 @@
 						{/snippet}
 					</FeedbackButton>
 				</li>
+				<!-- Organizer help shows to members only. It hides a link, it is not a security check. -->
+				{#each HELP_LINKS.filter((link) => session.isOrganizer || !link.organizersOnly) as link (link.href)}
+					{@render helpRow(link)}
+				{/each}
 				{@render externalRow(TERMS_URL, 'Terms of Service')}
 				{@render externalRow(PRIVACY_URL, 'Privacy Policy')}
 				<li>
