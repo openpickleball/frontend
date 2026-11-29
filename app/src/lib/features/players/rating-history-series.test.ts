@@ -130,12 +130,12 @@ describe('RatingHistorySeries', () => {
 
 	it('fails as a whole when a later page fails, keeping nothing half read', async () => {
 		const series = new RatingHistorySeries(async (code, offset, limit) => {
-			if (offset > 0) throw failure('rate_limited');
+			if (offset > 0) throw failure('throttled');
 			return history(150)(code, offset, limit);
 		});
 		await series.load(CODE_A);
 		expect(series.status).toBe('error');
-		expect(series.errorKind).toBe('rate_limited');
+		expect(series.errorKind).toBe('throttled');
 		expect(series.items).toEqual([]);
 	});
 

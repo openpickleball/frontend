@@ -68,7 +68,7 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 2. [x] `RatingChange` mapping, with tests.
 3. [x] Helper module, with tests.
 4. [x] `RatingHistorySeries`, with tests.
-5. [ ] Chart code pick (shadcn Chart first), then `RatingHistoryChart`, with browser tests.
+5. [x] Chart code pick (shadcn Chart first), then `RatingHistoryChart`, with browser tests.
 6. [ ] Ratings tab, profile route, with tests.
 7. [ ] e2e, docs headers.
 
@@ -97,3 +97,8 @@ A signed-in player sees a rating history chart, one format at a time, on `/playe
 - Match links only where the viewer is the player, since the backend's match page answers only its players.
 - `removed` rows break the line and show in the table.
 - The chart reads at most 500 changes (5 pages of 100) and says so when there are more.
+- Chart code: a small hand-written SVG chart (`rating-history-chart.svelte`), not the shadcn-svelte Chart. The CLI added it and LayerChart 2.13.0 cleanly, and its components keep to the policy (only `HighlightShadows` has a static `style` attribute, and the component `<style>` blocks build into CSS files). Two things ruled it out. Size: one LayerChart line chart (Chart, Svg, Axis, Spline, Points) in the Ratings page grew the production JS from 928,064 to 1,487,557 bytes (+559 KB, +172 KB gzipped), about 60 percent more for one chart. Fit: the criteria need points that are links with their own names, a tooltip on keyboard focus and unlinked points that are not tab stops, which LayerChart's pointer tooltip does not give, so those marks would be our own code inside it anyway. shadcn's container also brings shadcn color names and an arbitrary `rounded-[2px]` that our lint refuses. The SVG chart uses our tokens and Tailwind classes, sizes to its column with `bind:clientWidth`, and positions its tooltip with `style:` directives, which go through the CSSOM and pass `style-src`.
+- The switcher lists only formats with a point to plot. A format whose only changes were removed has no line, so it is not offered (its rows still show in the Ratings tab list).
+- On the Ratings tab, the list below the chart already says "There is no rating history to show." and "Nothing has changed your ratings yet...", so the chart shows nothing for those states instead of saying it twice. Its own loading and failure name the chart ("Loading the chart…", "The chart didn't load."), so the two alerts on one page say which part failed. On a profile the failure says "This rating history".
+- A retry that succeeds moves focus to the section around the chart (named by its title, as the match feed does), because the `Section` title is not focusable.
+

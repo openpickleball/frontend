@@ -1,0 +1,406 @@
+<script lang="ts">
+	import { tick } from 'svelte';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
+	import { resolve } from '$app/paths';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Badge } from '#lib/ui/badge/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { Segmented } from '#lib/ui/segmented/index.js';
+	import {
+		Table,
+		TableBody,
+		TableCaption,
+		TableCell,
+		TableHead,
+		TableHeader,
+		TableRow
+	} from '#lib/ui/table/index.js';
+	import {
+		changeText,
+		chartFormats,
+		chartSeries,
+		defaultChartFormat,
+		scaleLinear,
+		valueAxis
+	} from './rating-history-chart.js';
+	import type { RatingHistorySeries } from './rating-history-series.svelte.js';
+	import { FORMAT_LABELS, formatRating, formatRecordedAt, formatReliability } from './ratings.js';
+	import type { RatingChange, RatingFormat } from './types.js';
+
+	/**
+	 * A player's rating history as a line, one format at a time, with a table of the same changes.
+	 * Our own SVG: see Decisions in plans/rating-history-chart/plan.md. It plots each change's
+	 * value and shows its change as the backend sent them, and works no rating out.
+	 */
+	let {
+		series,
+		linkMatches,
+		variant
+	}: {
+		/** The parent owns it and loads it. */
+		series: RatingHistorySeries;
+		/**
+		 * The viewer can open these matches: true on the Ratings tab and the viewer's own profile.
+		 * The backend shows a match page only to its players, so anyone else's points stay unlinked.
+		 */
+		linkMatches: boolean;
+		/**
+		 * `tab`: the Ratings tab, where the list below already says when there is nothing to show.
+		 * `profile`: a player's profile, which says it here.
+		 */
+		variant: 'tab' | 'profile';
+	} = $props();
+
+	const formats = $derived(chartFormats(series.items));
+	let chosen = $state<RatingFormat | null>(null);
+	const format = $derived(
+		chosen !== null && formats.includes(chosen) ? chosen : defaultChartFormat(series.items)
+	);
+	const shown = $derived(format ? chartSeries(series.items, format) : { rows: [], segments: [] });
+	const newest = $derived(shown.rows.at(-1) ?? null);
+	const demonstration = $derived(series.items.some((change) => change.demonstration));
+	const options = $derived(formats.map((value) => ({ value, label: FORMAT_LABELS[value] })));
+
+	let asTable = $state(false);
+	let active = $state<number | null>(null);
+	let width = $state(0);
+
+	const uid = $props.id();
+
+	// The plot, in pixels. The width follows the column; the height is fixed.
+	const HEIGHT = 192;
+	const PAD = { top: 16, right: 16, bottom: 28, left: 44 };
+
+	const plotted = $derived(shown.segments.flat());
+	const axis = $derived(plotted.length > 0 ? valueAxis(plotted.map((row) => row.value)) : null);
+	const times = $derived(plotted.map((row) => Date.parse(row.recordedAt)));
+	const xOf = $derived(
+		scaleLinear(
+			[Math.min(...times), Math.max(...times)],
+			[PAD.left, Math.max(PAD.left, width - PAD.right)]
+		)
+	);
+	const yOf = $derived(
+		axis ? scaleLinear([axis.min, axis.max], [HEIGHT - PAD.bottom, PAD.top]) : () => 0
+	);
+	const points = $derived(
+		plotted.map((row) => ({ row, x: xOf(Date.parse(row.recordedAt)), y: yOf(row.value) }))
+	);
+	const paths = $derived(
+		shown.segments
+			.filter((segment) => segment.length > 1)
+			.map((segment) =>
+				segment
+					.map(
+						(row, i) => `${i === 0 ? 'M' : 'L'}${xOf(Date.parse(row.recordedAt))},${yOf(row.value)}`
+					)
+					.join(' ')
+			)
+	);
+	const tip = $derived(active === null ? null : (points[active] ?? null));
+
+	function choose(value: string) {
+		chosen = value as RatingFormat;
+		active = null;
+	}
+
+	/** The match a row links to: only when the viewer can open it, and the row names one. */
+	function linkedMatch(row: RatingChange): string | null {
+		return linkMatches ? row.match : null;
+	}
+
+	/** "14 Nov 2026: 3.40, −0.05", the name of a linked point. */
+	function pointName(row: RatingChange): string {
+		return `${formatRecordedAt(row.recordedAt)}: ${formatRating(row.value)}, ${changeText(row)}`;
+	}
+
+	// The pointer only has to be nearest a point in x, never on it.
+	function track(event: PointerEvent) {
+		if (points.length === 0) return;
+		const box = (event.currentTarget as SVGSVGElement).getBoundingClientRect();
+		const x = event.clientX - box.left;
+		let best = 0;
+		for (let i = 1; i < points.length; i++) {
+			if (Math.abs(points[i].x - x) < Math.abs(points[best].x - x)) best = i;
+		}
+		active = best;
+	}
+
+	let root = $state<HTMLElement | null>(null);
+
+	// Try again is gone while it loads again, so put focus on the section around the chart once it
+	// settles. A dropped retry (the player left the page) moves no focus.
+	async function retry() {
+		const section = root?.closest('section');
+		if (!(await series.retry())) return;
+		await tick();
+		(section?.isConnected ? section : document.querySelector<HTMLElement>('h1[tabindex]'))?.focus();
+	}
+
+	const own = $derived(variant === 'tab');
+	const subject = $derived(own ? 'The chart' : 'This rating history');
+</script>
+
+<div bind:this={root} class="contents">
+	{#if series.status === 'error'}
+		<Alert variant={series.errorKind === 'network' ? 'default' : 'destructive'}>
+			{#if series.errorKind === 'network'}
+				<WifiOffIcon aria-hidden="true" />
+				<AlertTitle>You're offline.</AlertTitle>
+				<AlertDescription>{subject} needs a connection. Check it, then try again.</AlertDescription>
+			{:else}
+				<CircleAlertIcon aria-hidden="true" />
+				<AlertTitle>{subject} didn't load.</AlertTitle>
+				<AlertDescription>
+					{series.errorKind === 'throttled'
+						? 'Too many requests in a short time. Wait a minute, then try again.'
+						: 'Something went wrong on our side. Wait a moment, then try again.'}
+				</AlertDescription>
+			{/if}
+			<AlertAction>
+				<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
+			</AlertAction>
+		</Alert>
+	{:else if series.status === 'loading'}
+		<LoadingState label={own ? 'Loading the chart…' : 'Loading rating history…'} />
+	{:else if series.status === 'ready' && format}
+		<div class="grid gap-4" data-testid="rating-history-chart">
+			<div class="flex flex-wrap items-end justify-between gap-4">
+				{#if formats.length > 1}
+					<Segmented
+						name="{uid}-format"
+						label="Format"
+						{options}
+						class="flex-wrap"
+						bind:value={() => format ?? '', choose}
+					/>
+				{:else}
+					<p class="grid gap-1">
+						<span class="label">Format</span>
+						<span class="font-medium text-secondary" data-testid="chart-format">
+							{FORMAT_LABELS[format]}
+						</span>
+					</p>
+				{/if}
+				{#if demonstration}
+					<Badge variant="outline">Demonstration</Badge>
+				{/if}
+			</div>
+
+			{#if newest}
+				<p class="grid gap-1 text-sm text-muted" data-testid="chart-reliability">
+					<span>Reliability: {formatReliability(newest.reliability)}</span>
+					{#if newest.importedReliability !== null}
+						<span>
+							Reliability from an external rating: {formatReliability(newest.importedReliability)}
+						</span>
+					{/if}
+				</p>
+			{/if}
+
+			{#if asTable}
+				<Table>
+					<TableCaption class="sr-only">
+						{FORMAT_LABELS[format]} rating history, newest first
+					</TableCaption>
+					<TableHeader>
+						<TableRow>
+							<TableHead scope="col">Date</TableHead>
+							<TableHead scope="col">Rating</TableHead>
+							<TableHead scope="col">Change</TableHead>
+							<TableHead scope="col">Reliability</TableHead>
+							{#if linkMatches}
+								<TableHead scope="col">Match</TableHead>
+							{/if}
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{#each shown.rows.toReversed() as row, index (index)}
+							{@const code = linkedMatch(row)}
+							<TableRow>
+								<TableCell>
+									<time datetime={row.recordedAt}>{formatRecordedAt(row.recordedAt)}</time>
+								</TableCell>
+								<TableCell class="tabular-nums">{formatRating(row.value)}</TableCell>
+								<TableCell class="tabular-nums">{changeText(row)}</TableCell>
+								<TableCell class="tabular-nums">{formatReliability(row.reliability)}</TableCell>
+								{#if linkMatches}
+									<TableCell>
+										{#if code}
+											<a
+												href={resolve('/matches/[code]', { code })}
+												class="text-secondary underline underline-offset-4"
+											>
+												Open<span class="sr-only">
+													the match of {formatRecordedAt(row.recordedAt)}
+												</span>
+											</a>
+										{/if}
+									</TableCell>
+								{/if}
+							</TableRow>
+						{/each}
+					</TableBody>
+				</Table>
+			{:else}
+				<figure
+					class="relative"
+					bind:clientWidth={width}
+					data-testid="rating-chart"
+					data-format={format}
+				>
+					<figcaption class="sr-only">
+						{FORMAT_LABELS[format]} rating over time, {plotted.length}
+						{plotted.length === 1 ? 'change' : 'changes'}. Show as table lists each one.
+					</figcaption>
+					{#if width > 0 && axis}
+						<svg
+							{width}
+							height={HEIGHT}
+							class="block overflow-visible"
+							aria-hidden={linkMatches ? undefined : 'true'}
+							role={linkMatches ? 'group' : undefined}
+							aria-label={linkMatches ? `${FORMAT_LABELS[format]} rating points` : undefined}
+							onpointermove={track}
+							onpointerleave={() => (active = null)}
+						>
+							<g aria-hidden="true">
+								{#each axis.ticks as value (value)}
+									<line
+										x1={PAD.left}
+										x2={width - PAD.right}
+										y1={yOf(value)}
+										y2={yOf(value)}
+										class="stroke-line"
+										stroke-width="1"
+									/>
+									<text
+										x={PAD.left - 8}
+										y={yOf(value)}
+										text-anchor="end"
+										dominant-baseline="middle"
+										class="fill-faint text-xs tabular-nums"
+									>
+										{formatRating(value)}
+									</text>
+								{/each}
+								<text x={PAD.left} y={HEIGHT - 8} text-anchor="start" class="fill-faint text-xs">
+									{formatRecordedAt(plotted[0].recordedAt)}
+								</text>
+								{#if plotted.length > 1}
+									<text
+										x={width - PAD.right}
+										y={HEIGHT - 8}
+										text-anchor="end"
+										class="fill-faint text-xs"
+									>
+										{formatRecordedAt(plotted[plotted.length - 1].recordedAt)}
+									</text>
+								{/if}
+								{#if tip}
+									<line
+										x1={tip.x}
+										x2={tip.x}
+										y1={PAD.top}
+										y2={HEIGHT - PAD.bottom}
+										class="stroke-faint"
+										stroke-width="1"
+									/>
+								{/if}
+								{#each paths as d, index (index)}
+									<path
+										{d}
+										class="fill-none stroke-secondary"
+										stroke-width="2"
+										stroke-linejoin="round"
+										stroke-linecap="round"
+									/>
+								{/each}
+							</g>
+							{#each points as point, index (index)}
+								{@const code = linkedMatch(point.row)}
+								{#snippet mark()}
+									<!-- A 24px target around an 8px point with a 2px ring in the page color. -->
+									<circle cx={point.x} cy={point.y} r="12" class="fill-transparent" />
+									{#if active === index}
+										<circle
+											cx={point.x}
+											cy={point.y}
+											r="9"
+											class="fill-none stroke-secondary"
+											stroke-width="2"
+										/>
+									{/if}
+									<circle
+										cx={point.x}
+										cy={point.y}
+										r="4"
+										class="fill-secondary stroke-primary"
+										stroke-width="2"
+									/>
+								{/snippet}
+								{#if code}
+									<a
+										href={resolve('/matches/[code]', { code })}
+										aria-label={pointName(point.row)}
+										class="outline-none"
+										data-testid="chart-point"
+										onfocus={() => (active = index)}
+										onblur={() => (active = null)}
+									>
+										{@render mark()}
+									</a>
+								{:else}
+									<g
+										aria-hidden="true"
+										data-testid="chart-point"
+										onpointerenter={() => (active = index)}
+									>
+										{@render mark()}
+									</g>
+								{/if}
+							{/each}
+						</svg>
+					{/if}
+					{#if tip}
+						<!-- The same words as a linked point's name, or the table, so it is hidden from
+						     screen readers. -->
+						<div
+							aria-hidden="true"
+							data-testid="chart-tooltip"
+							class="pointer-events-none absolute top-0 grid gap-1 rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-md"
+							style:left={tip.x <= width / 2 ? `${tip.x + 16}px` : undefined}
+							style:right={tip.x > width / 2 ? `${width - tip.x + 16}px` : undefined}
+						>
+							<span class="font-semibold text-secondary tabular-nums">
+								{formatRating(tip.row.value)}
+								<span class="ms-1 font-normal text-muted">{changeText(tip.row)}</span>
+							</span>
+							<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
+							<span class="text-muted">Reliability: {formatReliability(tip.row.reliability)}</span>
+						</div>
+					{/if}
+				</figure>
+			{/if}
+
+			{#if series.truncated}
+				<p class="text-sm text-muted">Showing the latest 500 changes.</p>
+			{/if}
+
+			<div>
+				<Button
+					variant="outline"
+					size="sm"
+					aria-pressed={asTable}
+					onclick={() => (asTable = !asTable)}
+				>
+					Show as table
+				</Button>
+			</div>
+		</div>
+	{:else if series.status === 'ready' && !own}
+		<p class="max-w-md text-muted">No rating changes yet.</p>
+	{/if}
+</div>
