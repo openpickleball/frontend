@@ -2,7 +2,7 @@
 
 **Status:** done
 
-Risk tier: High. Low, raised one tier each for stateful, interactive UI a unit test cannot fully exercise (format switcher, hover and focus, table toggle), a changed API contract (the regenerated schema adds `match` and `delta`), and more than a few files, plus a new chart dependency checked against a strict content security policy. No auth, permission or migration change.
+Risk tier: High. Low, raised one tier each for stateful, interactive UI a unit test cannot fully exercise (format switcher, hover and focus, table toggle), a changed API contract (the regenerated schema adds `match` and `delta`), and more than a few files, plus a possible chart dependency checked against a strict content security policy (none was added: see Decisions). No auth, permission or migration change.
 
 Domain skills:
 
