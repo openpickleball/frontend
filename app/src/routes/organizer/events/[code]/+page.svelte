@@ -8,13 +8,23 @@
 
 	// A read of the memberships (after a refusal, say) that finds none takes the page away: the
 	// load runs again and answers not found. Once per loss, as on `/organizer`. A read that
-	// failed is not a loss: running the load again could answer not found and unmount an upload
-	// on its way, so the page waits for a read that succeeds.
+	// failed is not a loss while the page holds content for the account signed in: running the
+	// load again could answer not found and unmount an upload on its way, so the page waits for a
+	// read that succeeds. After the account changed in place the page holds nothing for the new
+	// one, so a failed read runs the load again, which reads once more and then decides.
 	let reloaded = false;
+	/** The member account the page was loaded for. The load lets members only through. */
+	let shownFor = session.email;
 	$effect(() => {
+		const holdsContent = session.email === shownFor;
 		if (session.isOrganizer) {
 			reloaded = false;
-		} else if (session.organizers !== null && !session.organizersFailed && !reloaded) {
+			shownFor = session.email;
+		} else if (
+			session.organizers !== null &&
+			!(session.organizersFailed && holdsContent) &&
+			!reloaded
+		) {
 			reloaded = true;
 			void invalidateAll();
 		}
