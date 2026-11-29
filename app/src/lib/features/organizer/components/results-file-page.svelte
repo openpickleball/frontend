@@ -45,6 +45,18 @@
 		return () => current.destroy();
 	});
 
+	// The report belongs to the account that read it. After it left, read again for the account
+	// signed in now, once its memberships are known: the backend answers 404 to anyone but the
+	// uploader. Signed out, the page waits for the guard to move on.
+	const account = $derived(session.status === 'signed_in' ? session.email : null);
+	const known = $derived(session.organizers !== null);
+	$effect(() => {
+		const ready = account !== null && known;
+		untrack(() => {
+			if (ready && poller?.status === 'idle') poller.start();
+		});
+	});
+
 	const status = $derived(poller?.status ?? 'loading');
 	const file = $derived(poller?.file ?? null);
 </script>
@@ -65,7 +77,7 @@
 	<h1 class="page-title">{REPORT_TITLE}</h1>
 </div>
 
-{#if status === 'loading'}
+{#if status === 'loading' || status === 'idle'}
 	<LoadingState label={LOADING_REPORT} variant="detail" class="mt-8" />
 {:else if status === 'pending'}
 	<div class="mt-8 grid gap-2" role="status">
