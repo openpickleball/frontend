@@ -13,6 +13,7 @@ import {
 	MOCK_KEYS,
 	MOCK_PASSWORD,
 	PLAYERS,
+	RATING_HISTORY,
 	UNVERIFIED_EMAIL,
 	VERIFIED_EMAIL
 } from './fixtures';
@@ -1398,26 +1399,54 @@ describe('list_player_rating_history', () => {
 		}
 	});
 
-	it('names every match to the player, and only singles matches to anyone else', async () => {
-		const own = await unwrap(historyOf(await signedIn(), tamsin));
+	it('names every match to the player', async () => {
+		const own = await unwrap(historyOf(await signedIn(), tamsin, { limit: 100 }));
 		const live = own.items.filter((item) => item.kind === 'live_update');
-		expect(live.length).toBeGreaterThan(1);
+		expect(live).toHaveLength(4);
 		for (const item of live) expect(item.match).not.toBeNull();
-		mockStore.logout();
-		const other = await unwrap(historyOf(await signedIn('oren@example.com'), tamsin));
-		const singles = other.items.filter(
-			(item) => item.kind === 'live_update' && item.rating_format === 'singles'
-		);
-		expect(singles.length).toBeGreaterThan(0);
-		for (const item of other.items) {
-			if (item.rating_format === 'singles') {
-				expect(item.match).toBe(own.items[other.items.indexOf(item)].match);
-			} else {
+	});
+
+	describe('to anyone else', () => {
+		// Tamsin's singles live updates: against Oren (9 Nov), who shows his ratings and rating
+		// history, and against Nell (7 Nov), who keeps her rating history private.
+		const changeOn = (items: { recorded_at: string; match: string | null }[], day: string) =>
+			items.find((item) => item.recorded_at.startsWith(day))!;
+		const otherView = async (email = 'bea@example.com') =>
+			(await unwrap(historyOf(await signedIn(email), tamsin, { limit: 100 }))).items;
+
+		it('names a confirmed singles match while the opponent shows their ratings and history', async () => {
+			const items = await otherView();
+			expect(changeOn(items, '2026-11-09').match).toBe(RATING_HISTORY.tamsin![6].match);
+			// The change itself is the same for everyone.
+			expect(changeOn(items, '2026-11-09')).toMatchObject({ delta: -0.05 });
+		});
+
+		it('never names a doubles match', async () => {
+			const items = await otherView();
+			for (const item of items.filter((i) => i.rating_format !== 'singles')) {
 				expect(item.match).toBeNull();
 			}
-			// The change is the same for everyone.
-			expect(item.delta).toBe(own.items[other.items.indexOf(item)].delta);
-		}
+		});
+
+		it('names no match when the opponent keeps their rating history private', async () => {
+			expect(changeOn(await otherView(), '2026-11-07').match).toBeNull();
+		});
+
+		it('names no match when the player keeps their match history private', async () => {
+			mockStore.playerByCode(tamsin)!.privacy.match_history_visibility = 'private';
+			expect(changeOn(await otherView(), '2026-11-09').match).toBeNull();
+		});
+
+		it('names no match once it is no longer confirmed', async () => {
+			const match = mockStore.matchByCode(RATING_HISTORY.tamsin![6].match!)!;
+			match.status = 'disputed';
+			expect(changeOn(await otherView(), '2026-11-09').match).toBeNull();
+		});
+
+		it('names the match to the opponent, who played it', async () => {
+			const items = await otherView('nell@example.com');
+			expect(changeOn(items, '2026-11-07').match).toBe(RATING_HISTORY.tamsin![7].match);
+		});
 	});
 
 	it('hides private rating history from everyone but the player', async () => {

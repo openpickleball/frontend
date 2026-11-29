@@ -471,11 +471,11 @@ test.describe('the Ratings tab', () => {
 		await toggle.click();
 		await expect(toggle).toHaveAttribute('aria-pressed', 'true');
 		const table = history.getByRole('table');
-		// Newest first: three live updates and a recount.
-		await expect(table.getByRole('row')).toHaveCount(5);
+		// Newest first: two live updates and a recount.
+		await expect(table.getByRole('row')).toHaveCount(4);
 		await expect(table.getByRole('row').nth(1)).toContainText('17 Nov 2026');
 		await expect(table.getByRole('row').nth(2)).toContainText('Recounted');
-		const match = buildCode('match', 'H2ZA6TQN4CJ');
+		const match = buildCode('match', 'ZZZ0000000G');
 		await table.getByRole('link', { name: 'Open the match of 14 Nov 2026' }).click();
 		await expect(page).toHaveURL(`/matches/${match}`);
 	});

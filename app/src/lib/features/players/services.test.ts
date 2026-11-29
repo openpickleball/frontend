@@ -660,7 +660,7 @@ describe('fetchRatingHistory', () => {
 			provisional: true,
 			demonstration: true,
 			recordedAt: '2026-11-17T09:00:00Z',
-			match: buildCode('match', 'D9PW5KXE7RM'),
+			match: buildCode('match', 'ZZZ00000004'),
 			delta: 0.04
 		});
 		expect(page?.items[2]).toMatchObject({ format: 'singles', kind: 'removed', value: 2.95 });

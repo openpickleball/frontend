@@ -968,15 +968,18 @@ function change(
 /**
  * Rating history by player, newest first, as `list_player_rating_history` sends it: made-up
  * numbers. The newest change in each format matches `RATINGS`. Tamsin's has more than one page,
- * with a recount (`replay`) and a singles rating a recount took away (`removed`, with the numbers
- * removed). Each of her live updates names one of her own matches in `MATCHES`, and its change. A
- * player left out has no history yet.
+ * with recounts (`replay`) and a singles rating a recount took away (`removed`, with the numbers
+ * removed). Each of her live updates names the match that made it: one of her confirmed matches in
+ * `MATCHES`, not held, of the change's format and played no later than the change was recorded.
+ * Her mixed doubles matches are with Oren against Rosa and Idris. Her singles are against Nell,
+ * who keeps her rating history private, and Oren, who shows his. A player left out has no
+ * history yet.
  */
 export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryItemOut[]>> = {
 	tamsin: [
 		change('mixed_doubles', 'live_update', 3.42, 65, '2026-11-17T09:00:00Z', {
 			provisional: true,
-			match: buildCode('match', 'D9PW5KXE7RM'),
+			match: buildCode('match', fillerRandom(4)),
 			delta: 0.04
 		}),
 		change('doubles_women', 'replay', 3.31, 40, '2026-11-16T09:00:00Z', {
@@ -987,26 +990,24 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 		change('mixed_doubles', 'replay', 3.38, 60, '2026-11-16T09:00:00Z'),
 		change('mixed_doubles', 'live_update', 3.4, 58, '2026-11-14T09:00:00Z', {
 			provisional: true,
-			match: buildCode('match', 'H2ZA6TQN4CJ'),
+			match: buildCode('match', fillerRandom(16)),
 			delta: 0.05
 		}),
-		change('doubles_women', 'live_update', 3.28, 35, '2026-11-12T09:00:00Z', {
+		change('doubles_women', 'replay', 3.28, 35, '2026-11-12T09:00:00Z', {
 			established: false,
-			imported_reliability: 30,
-			provisional: true,
-			match: buildCode('match', 'X4NC2GHJ9VQ'),
-			delta: -0.03
+			imported_reliability: 30
 		}),
 		change('singles', 'live_update', 2.95, 12, '2026-11-09T09:00:00Z', {
 			established: false,
 			provisional: true,
-			match: buildCode('match', '6YEM3HNV8QT'),
+			match: buildCode('match', fillerRandom(1)),
 			delta: -0.05
 		}),
-		change('mixed_doubles', 'live_update', 3.35, 52, '2026-11-07T09:00:00Z', {
+		change('singles', 'live_update', 3.0, 8, '2026-11-07T09:00:00Z', {
+			established: false,
 			provisional: true,
-			match: buildCode('match', '7QK2H9WD3NF'),
-			delta: 0.1
+			match: buildCode('match', fillerRandom(13)),
+			delta: 0.04
 		})
 	],
 	oren: [change('doubles_men', 'replay', 3.84, 91, '2026-11-17T09:00:00Z')],

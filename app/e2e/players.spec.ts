@@ -155,8 +155,9 @@ test.describe('signed in', () => {
 			)
 			.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
 		expect(order).toEqual(['ratings', 'player-rating-history', 'player-matches']);
-		await expect(chart.getByRole('link')).toHaveCount(3);
-		const match = buildCode('match', 'D9PW5KXE7RM');
+		await expect(chart.getByRole('link')).toHaveCount(2);
+		// Her mixed doubles match with Oren on 15 Oct, confirmed later.
+		const match = buildCode('match', 'ZZZ00000004');
 		await chart.getByRole('link', { name: '17 Nov 2026: 3.42, +0.04' }).click();
 		await expect(page).toHaveURL(`/matches/${match}`);
 	});
