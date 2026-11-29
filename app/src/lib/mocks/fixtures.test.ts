@@ -36,7 +36,8 @@ describe('fixtures', () => {
 			code: idris.code,
 			display_name: 'Idris Coldwell',
 			city: null,
-			region: null
+			region: null,
+			home_club: null
 		});
 		// An adult's ratings are always shown to signed-in players. Idris has none yet.
 		expect(store.ratingsFor(idris.code, VERIFIED_EMAIL)?.ratings).toEqual({});
@@ -363,6 +364,48 @@ describe('fixtures', () => {
 				if (!current && newest === item) expect(item.kind, key).toBe('removed');
 			}
 		}
+	});
+
+	it('names the match and its change on every live update, and on nothing else', () => {
+		for (const [key, changes] of Object.entries(RATING_HISTORY)) {
+			for (const item of changes ?? []) {
+				if (item.kind === 'live_update') {
+					expect(item.match && parseMatchCode(item.match).ok, key).toBe(true);
+					expect(typeof item.delta, key).toBe('number');
+				} else {
+					expect(item.match, key).toBeNull();
+					expect(item.delta, key).toBeNull();
+				}
+			}
+		}
+	});
+
+	it('links each live update to a confirmed, unheld match of its format played by then', () => {
+		const division = (key: string) => PLAYERS.find((p) => p.key === key)!.genderDivision;
+		// The rating format a match counts in, from the players' divisions.
+		const formatOf = (m: (typeof MATCHES)[number]) => {
+			if (m.format === 'singles') return 'singles';
+			const all = [...m.teamA, ...m.teamB].map(division);
+			if (all.every((d) => d === 'womens')) return 'doubles_women';
+			if (all.every((d) => d === 'mens')) return 'doubles_men';
+			const mixed = (team: readonly string[]) => new Set(team.map(division)).size === 2;
+			return mixed(m.teamA) && mixed(m.teamB) ? 'mixed_doubles' : 'doubles';
+		};
+		let linked = 0;
+		for (const [key, changes] of Object.entries(RATING_HISTORY)) {
+			for (const item of changes ?? []) {
+				if (item.match === null) continue;
+				linked++;
+				const match = MATCHES.find((m) => buildCode('match', m.random) === item.match);
+				expect(match, item.match).toBeDefined();
+				expect([...match!.teamA, ...match!.teamB]).toContain(key);
+				expect(match!.status, item.match).toBe('confirmed');
+				expect(match!.hold, item.match).toBeUndefined();
+				expect(formatOf(match!), item.match).toBe(item.rating_format);
+				expect(match!.playedOn <= item.recorded_at.slice(0, 10), item.match).toBe(true);
+			}
+		}
+		expect(linked).toBeGreaterThan(0);
 	});
 });
 

@@ -1,0 +1,116 @@
+/**
+ * Pure helpers for the rating history chart: which formats to offer, one format's changes
+ * oldest first, where the line breaks, and the y axis. Nothing here works out a rating: the
+ * chart plots each change's `value` and shows its `delta` as the backend sent them.
+ */
+import { CHANGE_KINDS, FORMAT_LABELS } from './ratings.js';
+import type { RatingChange, RatingFormat } from './types.js';
+
+const ORDER = Object.keys(FORMAT_LABELS) as RatingFormat[];
+
+/** A live update or a recount is a point on the line. A removed rating is not. */
+export function isPlotted(change: RatingChange): boolean {
+	return change.kind !== 'removed';
+}
+
+/** The formats with at least one point to plot, in the profile's order. */
+export function chartFormats(changes: readonly RatingChange[]): RatingFormat[] {
+	const plotted = new Set(changes.filter(isPlotted).map((change) => change.format));
+	return ORDER.filter((format) => plotted.has(format));
+}
+
+/**
+ * Oldest first. The backend sends newest first, so changes recorded at the same moment keep the
+ * backend's order, reversed.
+ */
+function oldestFirst(changes: readonly RatingChange[]): RatingChange[] {
+	return [...changes]
+		.reverse()
+		.map((change, index) => ({ change, index, time: Date.parse(change.recordedAt) }))
+		.sort((a, b) => a.time - b.time || a.index - b.index)
+		.map(({ change }) => change);
+}
+
+/** The format the chart opens on: that of the newest change with a point to plot. */
+export function defaultChartFormat(changes: readonly RatingChange[]): RatingFormat | null {
+	const plotted = oldestFirst(changes).filter(isPlotted);
+	return plotted.at(-1)?.format ?? null;
+}
+
+export type ChartSeries = {
+	/** Every change in the format, oldest first, removed ones included. For the table. */
+	rows: RatingChange[];
+	/** The runs of plotted changes, oldest first. A removed change ends a run. */
+	segments: RatingChange[][];
+};
+
+/** One format's changes for the chart and its table. */
+export function chartSeries(changes: readonly RatingChange[], format: RatingFormat): ChartSeries {
+	const rows = oldestFirst(changes.filter((change) => change.format === format));
+	const segments: RatingChange[][] = [];
+	let run: RatingChange[] = [];
+	for (const row of rows) {
+		if (isPlotted(row)) {
+			run.push(row);
+		} else if (run.length > 0) {
+			segments.push(run);
+			run = [];
+		}
+	}
+	if (run.length > 0) segments.push(run);
+	return { rows, segments };
+}
+
+export type ValueAxis = { min: number; max: number; ticks: number[] };
+
+const STEPS = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5];
+const MAX_INTERVALS = 4;
+/** Room for floating point error, such as 3.35 / 0.05 coming out just under 67. */
+const EPSILON = 1e-9;
+
+const round = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * The y axis for the plotted values: the smallest clean step that spans them in four intervals
+ * or fewer, ends on that step, and is never a single line. A scale for drawing, not a rating.
+ */
+export function valueAxis(values: readonly number[]): ValueAxis {
+	const low = Math.min(...values);
+	const high = Math.max(...values);
+	let step = STEPS[0];
+	let min = low;
+	let max = high;
+	for (step of STEPS) {
+		min = Math.floor(low / step + EPSILON) * step;
+		max = Math.ceil(high / step - EPSILON) * step;
+		if (max - min < step / 2) {
+			min -= step;
+			max += step;
+		}
+		if ((max - min) / step <= MAX_INTERVALS + EPSILON) break;
+	}
+	const count = Math.round((max - min) / step);
+	const ticks = Array.from({ length: count + 1 }, (_, i) => round(min + i * step));
+	return { min: round(min), max: round(max), ticks };
+}
+
+/** A linear map from `domain` onto `range`. An empty domain maps to the middle of the range. */
+export function scaleLinear(
+	[d0, d1]: readonly [number, number],
+	[r0, r1]: readonly [number, number]
+): (value: number) => number {
+	if (d0 === d1) return () => (r0 + r1) / 2;
+	return (value) => r0 + ((value - d0) / (d1 - d0)) * (r1 - r0);
+}
+
+/** A change as sent, to two decimals, signed: "+0.04", "−0.05" (a real minus sign) or "0.00". */
+export function formatDelta(delta: number): string {
+	const text = Math.abs(delta).toFixed(2);
+	if (Number(text) === 0) return '0.00';
+	return `${delta > 0 ? '+' : '−'}${text}`;
+}
+
+/** The change a row made, or the kind's title when the backend sent no change ("Recounted"). */
+export function changeText(change: RatingChange): string {
+	return change.delta === null ? CHANGE_KINDS[change.kind].title : formatDelta(change.delta);
+}

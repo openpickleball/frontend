@@ -1,18 +1,45 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { PlayerMatchFeed, PlayerMatches } from '#lib/features/matches/index.js';
-	import { PlayerProfile } from '#lib/features/players/index.js';
+	import {
+		PlayerProfile,
+		PlayerRatingHistory,
+		RatingHistorySeries,
+		combineSections,
+		myCode,
+		viewerCode
+	} from '#lib/features/players/index.js';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
 
 	// The match feed is its own feature, which already uses players, so the page puts the two
-	// together. The profile loads the feed's first page with the ratings, waits for it, and
-	// cancels it when it goes away.
+	// together. The profile loads the rating history and the feed's first page with the ratings,
+	// waits for both, loads both again on Try again, and cancels both when it goes away.
+	const series = new RatingHistorySeries();
 	const feed = new PlayerMatchFeed();
+	const section = combineSections(series, feed);
+
+	// Your own profile links each point to its match, so the page needs your code: the one already
+	// known, or else a read of your player. It never creates one. Until it answers, nothing links.
+	let mine = $state<string | null>(null);
+	$effect(() => {
+		const known = myCode.code;
+		let live = true;
+		untrack(() => {
+			void viewerCode(known).then((code) => {
+				if (live) mine = code;
+			});
+		});
+		return () => {
+			live = false;
+		};
+	});
 </script>
 
-<PlayerProfile code={params.code} section={feed}>
+<PlayerProfile code={params.code} {section}>
 	{#snippet children(profile)}
+		<PlayerRatingHistory {series} player={profile.code} {mine} />
 		<PlayerMatches {feed} player={profile.code} name={profile.displayName} />
 	{/snippet}
 </PlayerProfile>

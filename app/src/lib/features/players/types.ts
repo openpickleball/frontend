@@ -143,6 +143,13 @@ export type RatingChange = {
 	demonstration: boolean;
 	/** ISO 8601 timestamp: when the change was recorded. */
 	recordedAt: string;
+	/**
+	 * The OPEN Code of the match behind a live update, as sent. Null for a recount or a removal,
+	 * and for a match the viewer may not see.
+	 */
+	match: string | null;
+	/** The change a live update made, as sent. Null for a recount or a removal. */
+	delta: number | null;
 };
 
 /** One page of a player's rating history, newest first. */
@@ -150,4 +157,10 @@ export type RatingHistoryPage = {
 	items: RatingChange[];
 	/** How many changes there are in all. */
 	count: number;
+	/**
+	 * How many rows the backend sent on this page, before the ones the app does not know were left
+	 * out. Set only when some were left out, so a page of unknown rows is not taken for an empty
+	 * one. `items.length` when not set.
+	 */
+	sent?: number;
 };

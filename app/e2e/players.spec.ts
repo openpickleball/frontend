@@ -1,11 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './fixtures';
+import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). Made-up players:
 // Oren shows where he plays and his ratings, Idris keeps where he plays to himself and has no
-// rating yet, Nell keeps her match history private, and Saul's account is inactive. Every fixture
+// rating yet, Nell keeps her match and rating history private, and Saul's account is inactive. Every fixture
 // player is an adult, so none keeps the ratings private. The mock service worker answers API
 // calls before page.route could, so a ratings 404 with a found profile is covered by the browser
 // tests of PlayerProfile instead.
@@ -140,6 +141,45 @@ test.describe('signed in', () => {
 		await expect(feed.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 	});
 
+	test('charts your own rating history on your profile, each point linking its match', async ({
+		page
+	}) => {
+		await page.goto(`/players/${tamsin.code}`);
+		const history = page.getByRole('region', { name: 'Rating history' });
+		const chart = history.getByTestId('rating-chart');
+		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
+		// Below the current ratings and above the matches.
+		const order = await page
+			.locator(
+				'[data-testid="ratings"], [data-testid="player-rating-history"], [data-testid="player-matches"]'
+			)
+			.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
+		expect(order).toEqual(['ratings', 'player-rating-history', 'player-matches']);
+		await expect(chart.getByRole('link')).toHaveCount(2);
+		// Her mixed doubles match with Oren on 15 Oct, confirmed later.
+		const match = buildCode('match', 'ZZZ00000004');
+		// The point takes the pointer through the plot, so press Enter on it, as a keyboard player does.
+		await chart.getByRole('link', { name: '17 Nov 2026: 3.42, +0.04' }).focus();
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(`/matches/${match}`);
+	});
+
+	test('leaves the rating history out when it is kept private, and never says why', async ({
+		page
+	}) => {
+		await page.goto(`/players/${nell.code}`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Nell Brightwater' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Current ratings' })).toBeVisible();
+		await expect(page.getByTestId('player-rating-history')).toHaveCount(0);
+		await expect(page.locator('main')).not.toContainText(/private/i);
+	});
+
+	test('says when another player has no rating changes yet', async ({ page }) => {
+		await page.goto(`/players/${idris.code}`);
+		const history = page.getByRole('region', { name: 'Rating history' });
+		await expect(history.getByText('No rating changes yet.')).toBeVisible();
+	});
+
 	for (const scheme of ['light', 'dark'] as const) {
 		test(`a loaded profile has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
@@ -152,4 +192,22 @@ test.describe('signed in', () => {
 			expect(results.violations).toEqual([]);
 		});
 	}
+});
+
+test("charts another player's rating history with no match links", async ({ page }) => {
+	await signIn(page, 'oren@example.com', MOCK_PASSWORD);
+	await page.goto(`/players/${tamsin.code}`);
+	const history = page.getByRole('region', { name: 'Rating history' });
+	const chart = history.getByTestId('rating-chart');
+	await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
+	await expect(history.getByText('Demonstration', { exact: true })).toBeVisible();
+	await expect(chart.locator('a, [tabindex]')).toHaveCount(0);
+	// The backend names a singles match to others, but its page is only for its players.
+	await history.getByRole('radio', { name: "Women's doubles" }).click();
+	await expect(chart).toHaveAttribute('data-format', 'doubles_women');
+	await history.getByRole('button', { name: 'Show as table' }).click();
+	const table = history.getByRole('table');
+	await expect(table.getByRole('row')).toHaveCount(3);
+	await expect(table.getByRole('link')).toHaveCount(0);
+	await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
 });

@@ -13,6 +13,7 @@ import {
 	MOCK_KEYS,
 	MOCK_PASSWORD,
 	PLAYERS,
+	RATING_HISTORY,
 	UNVERIFIED_EMAIL,
 	VERIFIED_EMAIL
 } from './fixtures';
@@ -804,7 +805,7 @@ describe('player profile endpoints', () => {
 		}
 	});
 
-	it('reads the own player with every MyPlayerOut field and no home club', async () => {
+	it('reads the own player with every MyPlayerOut field, with no home club set', async () => {
 		const api = await signedIn();
 		const own = await unwrap(api.open.GET('/api/v1/me/player'));
 		expect(own).toEqual({
@@ -819,9 +820,9 @@ describe('player profile endpoints', () => {
 			gender_division: tamsinFixture.genderDivision,
 			city: tamsinFixture.city,
 			region: tamsinFixture.region,
-			privacy: tamsinFixture.privacy
+			privacy: tamsinFixture.privacy,
+			home_club: null
 		});
-		expect(own).not.toHaveProperty('home_club');
 	});
 
 	it('is a 404 for an account with no player', async () => {
@@ -1253,7 +1254,8 @@ describe('player profile endpoints', () => {
 				code: tamsin,
 				display_name: tamsinFixture.displayName,
 				city: tamsinFixture.city,
-				region: tamsinFixture.region
+				region: tamsinFixture.region,
+				home_club: null
 			});
 		});
 
@@ -1395,6 +1397,62 @@ describe('list_player_rating_history', () => {
 		for (const player of [code('saul'), 'P-AAAA-AAAA', 'nonsense']) {
 			expect((await historyOf(api, player)).response.status).toBe(404);
 		}
+	});
+
+	it('names every match to the player', async () => {
+		const own = await unwrap(historyOf(await signedIn(), tamsin, { limit: 100 }));
+		const live = own.items.filter((item) => item.kind === 'live_update');
+		expect(live).toHaveLength(4);
+		for (const item of live) expect(item.match).not.toBeNull();
+	});
+
+	describe('to anyone else', () => {
+		// Tamsin's singles live updates: against Oren (9 Nov), who shows his ratings and rating
+		// history, and against Nell (7 Nov), who keeps her rating history private.
+		const changeOn = (items: { recorded_at: string; match: string | null }[], day: string) =>
+			items.find((item) => item.recorded_at.startsWith(day))!;
+		const otherView = async (email = 'bea@example.com') =>
+			(await unwrap(historyOf(await signedIn(email), tamsin, { limit: 100 }))).items;
+
+		it('names a confirmed singles match while the opponent shows their ratings and history', async () => {
+			const items = await otherView();
+			expect(changeOn(items, '2026-11-09').match).toBe(RATING_HISTORY.tamsin![6].match);
+			// The change itself is the same for everyone.
+			expect(changeOn(items, '2026-11-09')).toMatchObject({ delta: -0.05 });
+		});
+
+		it('never names a doubles match', async () => {
+			const items = await otherView();
+			for (const item of items.filter((i) => i.rating_format !== 'singles')) {
+				expect(item.match).toBeNull();
+			}
+		});
+
+		it('names no match when the opponent keeps their rating history private', async () => {
+			expect(changeOn(await otherView(), '2026-11-07').match).toBeNull();
+		});
+
+		it('names no match when the player keeps their match history private', async () => {
+			mockStore.playerByCode(tamsin)!.privacy.match_history_visibility = 'private';
+			expect(changeOn(await otherView(), '2026-11-09').match).toBeNull();
+		});
+
+		it('names no match once it is no longer confirmed', async () => {
+			const match = mockStore.matchByCode(RATING_HISTORY.tamsin![6].match!)!;
+			match.status = 'disputed';
+			expect(changeOn(await otherView(), '2026-11-09').match).toBeNull();
+		});
+
+		it('still names the match while a hold is on it, as the backend does', async () => {
+			const match = mockStore.matchByCode(RATING_HISTORY.tamsin![6].match!)!;
+			match.hold = { vouched: [], otherVouched: false };
+			expect(changeOn(await otherView(), '2026-11-09').match).toBe(RATING_HISTORY.tamsin![6].match);
+		});
+
+		it('names the match to the opponent, who played it', async () => {
+			const items = await otherView('nell@example.com');
+			expect(changeOn(items, '2026-11-07').match).toBe(RATING_HISTORY.tamsin![7].match);
+		});
 	});
 
 	it('hides private rating history from everyone but the player', async () => {

@@ -1,6 +1,7 @@
 import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppError, allauthParams, createApi, type Api } from '#lib/api/index.js';
+import { buildCode } from '#lib/domain/index.js';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
@@ -658,7 +659,9 @@ describe('fetchRatingHistory', () => {
 			established: true,
 			provisional: true,
 			demonstration: true,
-			recordedAt: '2026-11-17T09:00:00Z'
+			recordedAt: '2026-11-17T09:00:00Z',
+			match: buildCode('match', 'ZZZ00000004'),
+			delta: 0.04
 		});
 		expect(page?.items[2]).toMatchObject({ format: 'singles', kind: 'removed', value: 2.95 });
 	});

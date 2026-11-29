@@ -80,6 +80,7 @@ type PlayerProfileOut = Schemas['PlayerProfileOut'];
 type PrivacyOut = Schemas['PrivacyOut'];
 type PlayerRatingsOut = Schemas['PlayerRatingsOut'];
 type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
+type RatingHistoryItemOut = Schemas['RatingHistoryItemOut'];
 type EventOut = Schemas['EventOut'];
 type ResultsFileOut = Schemas['ResultsFileOut'];
 type ResultsRowOut = Schemas['ResultsRowOut'];
@@ -1300,6 +1301,7 @@ export function createMockStore() {
 				oauth: [],
 				organizer_memberships: structuredClone(account.organizers ?? []),
 				organizer_reports: [],
+				organizer_verification_requests: [],
 				partner_applications: [],
 				rating_history: [],
 				ratings: {},
@@ -1325,7 +1327,8 @@ export function createMockStore() {
 				city: player.city,
 				region: player.region,
 				privacy: { ...player.privacy },
-				name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth)
+				name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
+				home_club: null
 			};
 		},
 
@@ -1467,7 +1470,8 @@ export function createMockStore() {
 				code: player.code,
 				display_name: player.displayName,
 				city: shown ? player.city || null : null,
-				region: shown ? player.region || null : null
+				region: shown ? player.region || null : null,
+				home_club: null
 			};
 		},
 
@@ -1498,7 +1502,8 @@ export function createMockStore() {
 		/**
 		 * `list_player_rating_history`: one page of a player's rating history, newest first, or
 		 * undefined (a 404) for an unknown code, and for another viewer when the player's account
-		 * is inactive or `rating_history_visibility` is private. The player always sees their own.
+		 * is inactive or `rating_history_visibility` is private. The player always sees their own,
+		 * with every match. Anyone else sees a match only as the backend shows it (`showsMatchTo`).
 		 * The history is fixed fixture data: recording a match here adds no change.
 		 */
 		ratingHistoryFor(
@@ -1518,7 +1523,38 @@ export function createMockStore() {
 			}
 			const key = PLAYERS.find((p) => p.code === code)?.key;
 			const all = (key && RATING_HISTORY[key]) || [];
-			return { items: structuredClone(all.slice(offset, offset + limit)), count: all.length };
+			const items = structuredClone(all.slice(offset, offset + limit)).map((item) =>
+				own || this.showsMatchTo(item, player, viewerEmail) ? item : { ...item, match: null }
+			);
+			return { items, count: all.length };
+		},
+
+		/**
+		 * Whether another viewer sees the match behind a history row, as the backend decides it
+		 * (backend#359, `_visible_match` in apps/ratings/api.py): only for a live update from a
+		 * singles match that is confirmed now, while the player's match history is shown to the
+		 * viewer and the opponent's current ratings and rating history are both shown too. A hold
+		 * is not checked. A doubles match's code is never shown to anyone but the player, because
+		 * it would name their partner and opponents.
+		 */
+		showsMatchTo(item: RatingHistoryItemOut, player: MockPlayer, viewerEmail: string): boolean {
+			if (item.kind !== 'live_update' || item.rating_format !== 'singles' || !item.match) {
+				return false;
+			}
+			const match = this.matchByCode(item.match);
+			if (!match || match.format !== 'singles' || match.status !== 'confirmed') {
+				return false;
+			}
+			if (player.privacy.match_history_visibility !== 'signed_in') return false;
+			const opponentCode = [...match.teamA, ...match.teamB].find((c) => c !== player.code);
+			const opponent = opponentCode ? playerByCode(opponentCode) : undefined;
+			if (!opponent) return false;
+			if (opponent.accountEmail === viewerEmail) return true;
+			return (
+				this.isListed(opponent) &&
+				opponent.privacy.rating_visibility === 'signed_in' &&
+				opponent.privacy.rating_history_visibility === 'signed_in'
+			);
 		},
 
 		// Matches

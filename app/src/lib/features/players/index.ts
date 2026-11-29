@@ -4,7 +4,8 @@
  *
  * How to use it
  *
- * - `myCode` is the app-wide store. Call `myCode.load()` when a signed-in screen opens. It asks
+ * - `myCode` is the app-wide store. Call `myCode.load()` when a signed-in screen opens, except a
+ *   player's profile, which only reads (`viewerCode`) so viewing one never creates a player. It asks
  *   `GET me/player`, and when the account has no player yet it creates one with
  *   `POST me/player` from the details the backend holds from sign-up (backend#124). Read
  *   `myCode.status` and `myCode.code`. `status === 'ready'` means `code` is set.
@@ -64,9 +65,32 @@
  *   `rating_history_visibility`; the player always sees their own). `RatingHistoryView` holds the
  *   page and drops late answers, and `RatingHistory` lists it with Newer and Older.
  *   `RatingsPage` is the Ratings tab at `ROUTES.ratings`: the tiles with the demonstration
- *   notice in a box, then the history. `/profile/ratings` redirects there.
- *   Each change shows its format, the value, its reliability, the day and what caused it (`CHANGE_KINDS`: after a match, a recount, or removed by a recount). The API gives no
- *   change amount, and the app works none out.
+ *   notice in a box, then the history: the chart, then the list. `/profile/ratings` redirects there.
+ *   Each change shows its format, the value, its reliability, the day and what caused it
+ *   (`CHANGE_KINDS`: after a match, a recount, or removed by a recount). A live update also
+ *   carries its match's code (`match`) and its change (`delta`), as the backend sent them. The
+ *   app works no change out.
+ * - Rating history chart. `RatingHistorySeries` reads the whole history for a code: pages of 100
+ *   (the backend's largest) until it has `count` or the backend sends an empty page, at most 5
+ *   pages, with `truncated` when there were more. A page of rows the app does not know does not
+ *   end the read (`RatingHistoryPage.sent`), and a change repeated across pages is kept once. It fits `ProfileSection`, drops late answers, and its `status` is `idle`,
+ *   `loading`, `ready`, `hidden` (a 404) or `error` with `errorKind`. `rating-history-chart.ts`
+ *   holds the pure helpers: the formats with a point to plot, one format's changes oldest first,
+ *   the runs a `removed` change breaks the line into, the y axis (a drawing scale) and the signed
+ *   change text. `RatingHistoryChart` is our own SVG line chart: one format at a time with the
+ *   `Segmented` switcher, the Demonstration label, the newest reliability (or, when a recount
+ *   removed the rating, a line saying so), a tooltip on hover and focus, and "Show as table" (the
+ *   shadcn `Table`, newest first, removed rows included, a Match column only when a row has a
+ *   match). A point links to `/matches/{code}` only with `linkMatches` and a code, because the
+ *   backend shows a match page only to its players. Linked points share one roving tab stop
+ *   (arrow keys, Home and End), focus keeps its ring whatever the pointer does, and a click on the
+ *   plot opens the match the tooltip shows. Unlinked points are not tab stops. `variant="tab"` leaves
+ *   the empty and hidden words to the list below it on the Ratings tab, and `"profile"` says
+ *   "No rating changes yet.". `PlayerRatingHistory` is the profile's "Rating history" section,
+ *   left out on a 404, linking points when `player` is your own code (`mine`). The profile route
+ *   joins the series and the match feed with `combineSections`, so the page waits for both, and
+ *   finds `mine` with `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It
+ *   never loads `myCode`, which could create a player just by viewing a profile.
  *
  * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing
@@ -100,9 +124,17 @@
  */
 export { myCode } from './my-code.svelte.js';
 export { MyRatings } from './my-ratings.svelte.js';
-export { PlayerProfileView, type PlayerProfileDeps } from './player-profile.svelte.js';
+export {
+	PlayerProfileView,
+	combineSections,
+	viewerCode,
+	type PlayerProfileDeps
+} from './player-profile.svelte.js';
+export { RatingHistorySeries } from './rating-history-series.svelte.js';
 export { fetchPlayerProfile } from './services.js';
 export { default as PlayerProfile } from './player-profile.svelte';
+export { default as PlayerRatingHistory } from './player-rating-history.svelte';
+export { default as RatingHistoryChart } from './rating-history-chart.svelte';
 export { default as CodeStrip } from './code-strip.svelte';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
 export { default as ProfileView } from './profile-view.svelte';

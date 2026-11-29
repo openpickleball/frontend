@@ -104,7 +104,8 @@
  *   confirmed matches only, the player every status. It skips the cache. `PlayerMatchFeed` holds
  *   the list: `load(code)` reads the first page and never rejects, `more()` adds the next page
  *   below (dropping a match already shown) and keeps its own failure, and late answers are
- *   dropped. It is the profile's `section`, so the profile waits for the first page.
+ *   dropped. The profile route joins it with the rating history (`RatingHistorySeries`) in one
+ *   `section` with `combineSections`, so the profile waits for the first page.
  *   `PlayerMatches` is the "Matches" section: the rows in `MatchList` with its `row` snippet,
  *   "No matches yet.", `LoadError` with `own={false}`, and Show more, which moves focus to the
  *   first new row. `PlayerMatchRow` reads each match from the profile player's side (`sideOf`),
