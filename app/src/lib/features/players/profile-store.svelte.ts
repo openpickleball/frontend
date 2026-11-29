@@ -1,0 +1,144 @@
+import { isAppError } from '#lib/api/index.js';
+import { session } from '#lib/features/auth/index.js';
+import { waitText } from '#lib/features/record-match/index.js';
+import { fetchMyProfile, updateMyPlace } from './services.js';
+import type { MyProfile, PlaceChange } from './types.js';
+
+/**
+ * - `idle`: `load()` has not run.
+ * - `loading`: asking the backend.
+ * - `ready`: `profile` is set.
+ * - `unavailable`: `me/player` answered a 404 or 405, so there is no player to read.
+ * - `error`: the backend could not be reached.
+ */
+export type ProfileStatus = 'idle' | 'loading' | 'ready' | 'unavailable' | 'error';
+
+export type ProfileDeps = {
+	/** `null` when `me/player` is not available. Throws an `AppError` for other failures. */
+	fetchMyProfile: () => Promise<MyProfile | null>;
+	updateMyPlace: (change: PlaceChange) => Promise<MyProfile>;
+	/** The account signed in now, or `null` when nobody is. */
+	account: () => string | null;
+};
+
+/** A message under the city field. The field shows the city and region as one. */
+export type PlaceErrors = { city?: string; region?: string };
+
+const FALLBACK = "We couldn't save that. Check your connection and try again.";
+
+function signedInAccount(): string | null {
+	return session.isSignedIn ? session.email : null;
+}
+
+/**
+ * The signed-in player's profile details, read with `GET me/player`, and where they play, saved
+ * with `PATCH me/player`. Only the city and region can be changed here: the backend refuses the
+ * rest (ADR 0062) and checks every value. This only shows what it answers.
+ *
+ * Each read and save notes the account signed in when it is sent. An answer that comes back
+ * after a sign-out, or after another account signed in, changes nothing.
+ */
+export class ProfileStore {
+	status = $state<ProfileStatus>('idle');
+	profile = $state<MyProfile | null>(null);
+	/** The backend's messages for the city and region, from a refused save. */
+	errors = $state<PlaceErrors>({});
+	/** Why a save failed, when it is not about the city or region. */
+	formError = $state<string | null>(null);
+	saving = $state(false);
+
+	#deps: ProfileDeps;
+	#run = 0;
+
+	constructor(deps: Partial<ProfileDeps> = {}) {
+		this.#deps = {
+			fetchMyProfile: deps.fetchMyProfile ?? fetchMyProfile,
+			updateMyPlace: deps.updateMyPlace ?? updateMyPlace,
+			account: deps.account ?? signedInAccount
+		};
+	}
+
+	/** Is the account that sent a call gone? Then its answer belongs to nobody here. */
+	#changed(sentBy: string | null): boolean {
+		const now = this.#deps.account();
+		return now === null || now !== sentBy;
+	}
+
+	async load(): Promise<void> {
+		const run = ++this.#run;
+		const sentBy = this.#deps.account();
+		this.status = 'loading';
+		this.errors = {};
+		this.formError = null;
+		try {
+			const profile = await this.#deps.fetchMyProfile();
+			if (run !== this.#run || this.#changed(sentBy)) return;
+			if (!profile) {
+				this.status = 'unavailable';
+				return;
+			}
+			this.profile = profile;
+			this.status = 'ready';
+		} catch {
+			if (run === this.#run && !this.#changed(sentBy)) this.status = 'error';
+		}
+	}
+
+	/**
+	 * Save where the player plays. True when the backend saved it and the answer is shown, so the
+	 * caller can say so. False when it was refused, failed, or its answer was dropped.
+	 */
+	async savePlace(change: PlaceChange): Promise<boolean> {
+		if (this.saving) return false;
+		const sentBy = this.#deps.account();
+		if (sentBy === null) return false;
+		const run = this.#run;
+		this.saving = true;
+		this.errors = {};
+		this.formError = null;
+		try {
+			const profile = await this.#deps.updateMyPlace(change);
+			if (run !== this.#run || this.#changed(sentBy)) return false;
+			this.profile = profile;
+			return true;
+		} catch (error) {
+			if (run !== this.#run || this.#changed(sentBy)) return false;
+			this.#showError(error);
+			return false;
+		} finally {
+			this.saving = false;
+		}
+	}
+
+	/** Forget the last save's messages, such as when the player changes the field. */
+	clearErrors(): void {
+		this.errors = {};
+		this.formError = null;
+	}
+
+	#showError(error: unknown): void {
+		if (!isAppError(error)) {
+			this.formError = FALLBACK;
+			return;
+		}
+		if (error.status === 429) {
+			this.formError = `Too many changes. Try again ${waitText(error.retryAfter ?? null)}.`;
+			return;
+		}
+		if (error.status === 422) {
+			const city = error.fields.city?.[0];
+			const region = error.fields.region?.[0];
+			const errors: PlaceErrors = {};
+			if (city) errors.city = city;
+			if (region) errors.region = region;
+			this.errors = errors;
+			const other = Object.entries(error.fields).find(
+				([field]) => field !== 'city' && field !== 'region'
+			)?.[1]?.[0];
+			if (other) this.formError = other;
+			else if (!city && !region) this.formError = error.message || FALLBACK;
+			return;
+		}
+		this.formError = error.message || FALLBACK;
+	}
+}

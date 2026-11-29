@@ -52,11 +52,18 @@
  *   The name comes from sign-up and can't be changed (backend#354). The first switch shows the
  *   last name as an initial (`name_format`), with the name the backend built. It is on and
  *   locked while `name_format_locked` (13 to 17), and the backend refuses the full name then.
- *   A saved change shows the returned name through `myCode.showName`, so Home and the Profile
- *   Name row follow it.
+ *   A saved change shows the returned name through `myCode.showName`, so Home follows it.
+ *   Profile details reads the name again each time it opens.
  *   Current ratings (`rating_visibility`) are shown as fixed when they are shown to signed-in
  *   players, which can't be undone. When they are private (a player who joined at 13 to 17),
  *   a switch offers to show them, and the backend's refusal before 18 is shown.
+ * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
+ *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, legal name, email
+ *   (from `session.email`), birth month and year and gender division, as text. Each says why it
+ *   is fixed, and a "delete your account" line opens `DeleteAccountDialog`. Where the player
+ *   plays is the one form: sign-up's `LocationField`, saved with `PATCH me/player` sending only
+ *   `city` and `region`. An answer that lands after a sign-out or an account switch changes
+ *   nothing. The backend refuses a change to the fixed details (ADR 0062).
  * - Data export (`data-export.ts`, backend ADR 0051). `YourData` (Profile > Copy of your data)
  *   asks for a copy with `requestDataExport` (`POST me/export`) through `withReauth`, so the
  *   "Confirm it's you" prompt opens when the backend wants a recent reauthentication. The
@@ -75,9 +82,11 @@ export { default as OwnCodeGate } from './own-code-gate.svelte';
 export { default as ProfileView } from './profile-view.svelte';
 export { default as SettingsPage } from './settings-page.svelte';
 export { default as VisibilitySettings } from './visibility-settings.svelte';
+export { default as ProfileDetails } from './profile-details.svelte';
 export { default as RatingsCard } from './ratings-card.svelte';
 export { default as RatingsPage } from './ratings-page.svelte';
 export { default as YourData } from './your-data.svelte';
 export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
+export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
 export type { MySettings, Visibility } from './types.js';

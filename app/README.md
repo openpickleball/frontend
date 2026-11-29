@@ -40,7 +40,7 @@ Settings go in `app/.env`, which git ignores. There is one:
 
 Anything else counts as `off`. The value is fixed when the dev server starts, so restart `pnpm dev` after you change it. Ratings on the profile page are labeled as demonstration numbers in every mode. In `all` they are made up.
 
-The City field at signup asks Photon (`photon.komoot.io`) for suggestions from the browser. In `off` it calls the real Photon, so it needs a network connection. In `missing` and `all` a mock answers with made-up places.
+The City field at signup and on Profile details (`/profile/details`) asks Photon (`photon.komoot.io`) for suggestions from the browser. In `off` it calls the real Photon, so it needs a network connection. In `missing` and `all` a mock answers with made-up places.
 
 With `all`, you can sign in as `player@example.com` (see `src/lib/mocks/fixtures.ts` for the password and the other made-up players).
 

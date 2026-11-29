@@ -36,8 +36,9 @@
 	}: {
 		open?: boolean;
 		/**
-		 * Render the opener yourself, such as Profile's row. Spread `props` on a button. Without it,
-		 * the opener is a "Delete your account" button.
+		 * Render the opener yourself, such as Profile's row or the inline "delete your account" links
+		 * on Profile details. Spread `props` on a button. Without it, the opener is a "Delete your
+		 * account" button.
 		 */
 		trigger?: Snippet<[{ props: Record<string, unknown> }]>;
 	} = $props();

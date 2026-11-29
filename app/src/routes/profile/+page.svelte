@@ -3,7 +3,7 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { ProfileView, myCode } from '#lib/features/players/index.js';
+	import { ProfileView } from '#lib/features/players/index.js';
 	import {
 		DeleteAccountDialog,
 		OrganizerMfaPrompt,
@@ -24,10 +24,8 @@
 	import { Section, sectionClass } from '#lib/ui/section/index.js';
 
 	/** The settings pages under Profile. */
-	type SettingsPath = (typeof ROUTES)['security' | 'profilePrivacy' | 'profileData'];
-
-	// The name other players see, as the backend sent it. Nothing until it is known.
-	const name = $derived(myCode.status === 'ready' ? myCode.displayName : null);
+	type SettingsPath = (typeof ROUTES)[
+		'profileDetails' | 'security' | 'profilePrivacy' | 'profileData'];
 </script>
 
 <svelte:head>
@@ -75,18 +73,7 @@
 			<!-- The organizer callout sits above the rows. Password and security has the two-factor row. -->
 			<OrganizerMfaPrompt class="mb-8" />
 			<ItemGroup>
-				<!-- The name comes from sign-up and can't be changed, so it is text, not a link. -->
-				{#if name}
-					<li data-testid="profile-name">
-						<Item>
-							<ItemContent>
-								<ItemTitle>Name</ItemTitle>
-								<span class="text-base wrap-anywhere">{name}</span>
-								<ItemDescription>From your sign-up. It can't be changed.</ItemDescription>
-							</ItemContent>
-						</Item>
-					</li>
-				{/if}
+				{@render pageRow(ROUTES.profileDetails, 'Profile details', 'Name, email, city and region')}
 				{@render pageRow(
 					ROUTES.security,
 					'Password and security',
