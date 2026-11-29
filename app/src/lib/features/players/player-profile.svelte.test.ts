@@ -7,7 +7,7 @@ import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import type { PlayerProfile as Profile, PlayerRatings, Rating } from './types.js';
 
-const CODE = 'P-9HJD-3XKD';
+const CODE = 'P-9HJD-3XKB';
 
 // Made-up players and numbers.
 function profile(more: Partial<Profile> = {}): Profile {
@@ -63,9 +63,9 @@ describe('PlayerProfile', () => {
 	});
 
 	it('shows the code the backend sent, not the one in the address', async () => {
-		const screen = await render(PlayerProfile, { code: 'p9hjd3xkd', deps: deps() });
+		const screen = await render(PlayerProfile, { code: 'p9hjd3xkb', deps: deps() });
 		await expect.element(screen.getByText(CODE)).toBeVisible();
-		expect(screen.container.textContent).not.toContain('p9hjd3xkd');
+		expect(screen.container.textContent).not.toContain('p9hjd3xkb');
 	});
 
 	it.each([

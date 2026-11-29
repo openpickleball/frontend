@@ -10,6 +10,9 @@ import {
 } from '../src/lib/mocks/fixtures';
 import { signIn, submitSignIn } from './helpers';
 
+// Oren's profile: a made-up player who shows where he plays and his ratings.
+const PLAYER_ROUTE = `/players/${PLAYERS.find((p) => p.key === 'oren')!.code}`;
+
 // Every route. Dynamic segments get made-up values.
 const ROUTES = [
 	'/',
@@ -17,7 +20,7 @@ const ROUTES = [
 	'/matches',
 	'/matches/M-7QK2-H9WD-3NFA',
 	'/ratings',
-	'/players/P-9HJD-3XKD',
+	PLAYER_ROUTE,
 	'/profile',
 	'/profile/security',
 	'/profile/two-factor',
@@ -40,7 +43,7 @@ const SIGNED_IN_ROUTES = new Set([
 	'/matches',
 	'/matches/M-7QK2-H9WD-3NFA',
 	'/ratings',
-	'/players/P-9HJD-3XKD',
+	PLAYER_ROUTE,
 	'/profile',
 	'/profile/security',
 	'/profile/two-factor',

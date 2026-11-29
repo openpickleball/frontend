@@ -3,8 +3,8 @@ import { AppError } from '#lib/api/index.js';
 import { PlayerProfileView, initials } from './player-profile.svelte.js';
 import type { PlayerProfile, PlayerRatings } from './types.js';
 
-const CODE_A = 'P-4RWN-8TQX';
-const CODE_B = 'P-9HJD-3XKD';
+const CODE_A = 'P-4RWN-8TQ3';
+const CODE_B = 'P-9HJD-3XKB';
 
 const OREN: PlayerProfile = {
 	code: CODE_B,
