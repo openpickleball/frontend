@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { combineSections } from './player-profile.svelte.js';
+import { combineSections, viewerCode } from './player-profile.svelte.js';
 
 describe('combineSections', () => {
 	it('loads every section with the code and settles once all have', async () => {
@@ -27,5 +27,28 @@ describe('combineSections', () => {
 		combineSections(a, b).cancel();
 		expect(a.cancel).toHaveBeenCalledOnce();
 		expect(b.cancel).toHaveBeenCalledOnce();
+	});
+});
+
+describe('viewerCode', () => {
+	it('uses the code already known, without asking', async () => {
+		const read = vi.fn();
+		expect(await viewerCode('P-4RWN-8TQ3', read)).toBe('P-4RWN-8TQ3');
+		expect(read).not.toHaveBeenCalled();
+	});
+
+	it('reads your player when the code is not known yet', async () => {
+		const read = vi.fn(async () => ({ code: 'P-4RWN-8TQ3', displayName: 'Tamsin Vale' }));
+		expect(await viewerCode(null, read as never)).toBe('P-4RWN-8TQ3');
+		expect(read).toHaveBeenCalledOnce();
+	});
+
+	it('is null for an account with no player, and when the read fails', async () => {
+		expect(await viewerCode(null, async () => 'none')).toBeNull();
+		expect(
+			await viewerCode(null, async () => {
+				throw new Error('offline');
+			})
+		).toBeNull();
 	});
 });

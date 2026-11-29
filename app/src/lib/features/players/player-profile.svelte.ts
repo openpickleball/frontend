@@ -1,4 +1,4 @@
-import { fetchPlayerProfile, fetchRatings } from './services.js';
+import { fetchMyPlayer, fetchPlayerProfile, fetchRatings } from './services.js';
 import type { PlayerProfile, PlayerRatings, ProfileSection } from './types.js';
 
 export type PlayerProfileDeps = {
@@ -125,4 +125,22 @@ export function combineSections(...sections: ProfileSection[]): ProfileSection {
 			for (const section of sections) section.cancel();
 		}
 	};
+}
+
+/**
+ * The signed-in player's own code, to tell whether a profile is theirs. The code `myCode` already
+ * knows, or else a read of `GET me/player`. Only reads: it never creates a player, so viewing a
+ * profile changes nothing. Null for an account with no player, and when the read fails.
+ */
+export async function viewerCode(
+	known: string | null,
+	read: typeof fetchMyPlayer = fetchMyPlayer
+): Promise<string | null> {
+	if (known !== null) return known;
+	try {
+		const player = await read();
+		return player === 'none' ? null : player.code;
+	} catch {
+		return null;
+	}
 }

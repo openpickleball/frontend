@@ -6,7 +6,8 @@
 		PlayerRatingHistory,
 		RatingHistorySeries,
 		combineSections,
-		myCode
+		myCode,
+		viewerCode
 	} from '#lib/features/players/index.js';
 	import type { PageProps } from './$types';
 
@@ -19,16 +20,26 @@
 	const feed = new PlayerMatchFeed();
 	const section = combineSections(series, feed);
 
-	// Your own profile links each point to its match, so the page needs your code. Ask for it as
-	// every signed-in screen does, when nothing has asked yet. Until then, nothing links.
+	// Your own profile links each point to its match, so the page needs your code: the one already
+	// known, or else a read of your player. It never creates one. Until it answers, nothing links.
+	let mine = $state<string | null>(null);
 	$effect(() => {
-		if (myCode.status === 'idle') untrack(() => void myCode.load());
+		const known = myCode.code;
+		let live = true;
+		untrack(() => {
+			void viewerCode(known).then((code) => {
+				if (live) mine = code;
+			});
+		});
+		return () => {
+			live = false;
+		};
 	});
 </script>
 
 <PlayerProfile code={params.code} {section}>
 	{#snippet children(profile)}
-		<PlayerRatingHistory {series} player={profile.code} mine={myCode.code} />
+		<PlayerRatingHistory {series} player={profile.code} {mine} />
 		<PlayerMatches {feed} player={profile.code} name={profile.displayName} />
 	{/snippet}
 </PlayerProfile>

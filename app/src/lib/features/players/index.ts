@@ -120,6 +120,7 @@ export { MyRatings } from './my-ratings.svelte.js';
 export {
 	PlayerProfileView,
 	combineSections,
+	viewerCode,
 	type PlayerProfileDeps
 } from './player-profile.svelte.js';
 export { RatingHistorySeries } from './rating-history-series.svelte.js';
