@@ -64,6 +64,34 @@ describe('PlayerProfileView', () => {
 		expect(view.ratingsFailed).toBe(false);
 	});
 
+	it('stays loading while the profile has answered and the ratings have not', async () => {
+		const ratings = deferred<PlayerRatings | null>();
+		const view = new PlayerProfileView({
+			fetchProfile: async () => OREN,
+			fetchRatings: () => ratings.promise
+		});
+		const done = view.load(CODE_B);
+		await vi.waitFor(() => expect(view.profile).toBe(OREN));
+		expect(view.status).toBe('loading');
+		expect(view.ratingsLoading).toBe(true);
+
+		ratings.resolve(null);
+		expect(await done).toBe(true);
+		expect(view.status).toBe('ready');
+	});
+
+	it('says a load was replaced when a later code took over', async () => {
+		const first = deferred<PlayerProfile | null>();
+		const view = new PlayerProfileView({
+			fetchProfile: (code) => (code === CODE_A ? first.promise : Promise.resolve(OREN)),
+			fetchRatings: async () => null
+		});
+		const stale = view.load(CODE_A);
+		expect(await view.load(CODE_B)).toBe(true);
+		first.resolve(TAMSIN);
+		expect(await stale).toBe(false);
+	});
+
 	it('is not found when the profile is a 404', async () => {
 		const view = new PlayerProfileView({
 			fetchProfile: async () => null,
