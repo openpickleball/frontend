@@ -198,6 +198,33 @@ export function pageQuery(
 	return issues.length > 0 ? { ok: false, issues } : { ok: true, value: { limit, offset } };
 }
 
+/** `MyMatchState`, the values of `list_my_matches`'s `show` filter, in the schema's order. */
+export const MY_MATCH_STATES = [
+	'needs-you',
+	'waiting',
+	'disputed',
+	'on-hold',
+	'confirmed',
+	'voided'
+] as const;
+
+export type MyMatchState = (typeof MY_MATCH_STATES)[number];
+
+/**
+ * `MyMatchesQuery.show`, every `?show=` value in order. An unknown or empty value is an `enum`
+ * issue at `query.filters.show.<index>`, which names the choices but never the value sent.
+ */
+export function showQuery(
+	raw: readonly string[]
+): { ok: true; value: MyMatchState[] } | { ok: false; issues: FieldIssue[] } {
+	const issues = raw.flatMap((value, index) =>
+		(MY_MATCH_STATES as readonly string[]).includes(value)
+			? []
+			: [enumIssue(`query.filters.show.${index}`, MY_MATCH_STATES)]
+	);
+	return issues.length > 0 ? { ok: false, issues } : { ok: true, value: raw as MyMatchState[] };
+}
+
 /** The limits of `EventPagination.Input`, the same as the match history's. */
 export const EVENTS_PAGE_SIZE = HISTORY_PAGE_SIZE;
 export const EVENTS_MAX_PAGE_SIZE = HISTORY_MAX_PAGE_SIZE;

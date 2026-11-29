@@ -1,0 +1,165 @@
+/**
+ * The mock of `GET me/matches` (`list_my_matches`, backend#407): the signed-in account's player's
+ * matches, filtered by `show`. Several values combine as "any of", each match is listed once,
+ * newest first, and an unknown or empty value is a 422 that does not echo it.
+ */
+import { describe, expect, it } from 'vitest';
+import { allauthParams, type Api } from '../api';
+import type { components } from '../api/generated/open';
+import { buildCode } from '../domain/codes';
+import { CLUB_MATCH, MOCK_PASSWORD, ORGANIZER_EMAIL, PLAYERS, VERIFIED_EMAIL } from './fixtures';
+import { cookieJarApi, useMockApi } from './node';
+import { mockStore } from './store';
+
+useMockApi();
+
+type MyMatchState = components['schemas']['MyMatchState'];
+
+const match = (random: string) => buildCode('match', random);
+const TAMSIN = PLAYERS.find((p) => p.key === 'tamsin')!.code;
+
+// Seed matches for Tamsin (player@example.com).
+const WAITING_ON_ME = match('7QK2H9WD3NF'); // pending, Bea's team confirmed
+const ALREADY_CONFIRMED = match('X4NC2GHJ9VQ'); // pending, Tamsin confirmed
+const HELD = match('H2ZA6TQN4CJ'); // confirmed, held, Tamsin's team has not vouched
+const HELD_VOUCHED = match('6YEM3HNV8QT'); // confirmed, held, Tamsin's team vouched
+const VOIDED = match('B8TS4PCX1JW');
+const NOT_MINE = match('C4VD8RME2TX'); // Oren against Bea
+
+async function signedIn(email = VERIFIED_EMAIL): Promise<Api> {
+	const api = cookieJarApi();
+	await api.allauth.POST('/_allauth/{client}/v1/auth/login', {
+		params: allauthParams,
+		body: { email, password: MOCK_PASSWORD }
+	});
+	return api;
+}
+
+const list = (api: Api, show?: MyMatchState[], page: { limit?: number; offset?: number } = {}) =>
+	api.open.GET('/api/v1/me/matches', { params: { query: { show, ...page } } });
+
+/** Every match code of Tamsin's on one page of 100. */
+async function codes(show?: MyMatchState[]): Promise<string[]> {
+	const { data } = await list(await signedIn(), show, { limit: 100 });
+	return data!.items.map((m) => m.code);
+}
+
+const mine = () => mockStore.state.matches.filter((m) => [...m.teamA, ...m.teamB].includes(TAMSIN));
+
+describe('list_my_matches', () => {
+	it('lists every match of the player, newest first, without show', async () => {
+		const api = await signedIn();
+		const { data, response } = await list(api);
+		expect(response.status).toBe(200);
+		expect(data!.count).toBe(mine().length);
+		expect(data!.items).toHaveLength(20);
+		expect(data!.items[0].code).toBe(WAITING_ON_ME);
+		const history = await api.open.GET('/api/v1/players/{code}/matches', {
+			params: { path: { code: TAMSIN }, query: { limit: 100 } }
+		});
+		expect(await codes()).toEqual(history.data!.items.map((m) => m.code));
+	});
+
+	it('never lists a match the player did not play in', async () => {
+		const all = await codes(['needs-you', 'waiting', 'disputed', 'on-hold', 'confirmed', 'voided']);
+		expect(all).not.toContain(NOT_MINE);
+		expect(all).toHaveLength(mine().length);
+	});
+
+	it('lists the disputed, confirmed and voided matches by status', async () => {
+		for (const status of ['disputed', 'confirmed', 'voided'] as const) {
+			const expected = mine()
+				.filter((m) => m.status === status)
+				.map((m) => m.code);
+			const got = await codes([status]);
+			expect([...got].sort()).toEqual([...expected].sort());
+		}
+		expect(await codes(['voided'])).toContain(VOIDED);
+	});
+
+	it("lists the pending matches the player's team confirmed as waiting", async () => {
+		const got = await codes(['waiting']);
+		expect(got).toContain(ALREADY_CONFIRMED);
+		expect(got).not.toContain(WAITING_ON_ME);
+		for (const code of got) {
+			expect(mockStore.state.matches.find((m) => m.code === code)!.status).toBe('pending');
+		}
+	});
+
+	it('lists the matches to confirm and the holds to vouch for as needs-you', async () => {
+		const got = await codes(['needs-you']);
+		expect(got).toContain(WAITING_ON_ME);
+		expect(got).toContain(HELD);
+		expect(got).not.toContain(ALREADY_CONFIRMED);
+		expect(got).not.toContain(HELD_VOUCHED);
+	});
+
+	it('lists every held match that is not voided as on-hold, whoever may vouch', async () => {
+		const club = mockStore.state.matches.find((m) => m.code === match(CLUB_MATCH))!;
+		club.hold = { vouched: [], otherVouched: false };
+		const got = await codes(['on-hold']);
+		expect([...got].sort()).toEqual([HELD, HELD_VOUCHED, match(CLUB_MATCH)].sort());
+		// Nobody vouches for a Club-only match as a player, so it is not the player's to do.
+		expect(await codes(['needs-you'])).not.toContain(match(CLUB_MATCH));
+	});
+
+	it('leaves a held match out of on-hold and needs-you once it is voided', async () => {
+		const held = mockStore.state.matches.find((m) => m.code === HELD)!;
+		held.status = 'voided';
+		expect(await codes(['on-hold'])).not.toContain(HELD);
+		expect(await codes(['needs-you'])).not.toContain(HELD);
+	});
+
+	it('combines several values as any of, listing each match once', async () => {
+		const both = await codes(['on-hold', 'confirmed']);
+		const confirmed = await codes(['confirmed']);
+		expect(new Set(both).size).toBe(both.length);
+		expect([...both].sort()).toEqual([...confirmed].sort());
+		// A repeat of one value changes nothing.
+		expect(await codes(['disputed', 'disputed'])).toEqual(await codes(['disputed']));
+	});
+
+	it('pages with a true count', async () => {
+		const api = await signedIn();
+		const all = await codes(['confirmed']);
+		const first = await list(api, ['confirmed'], { limit: 3 });
+		const second = await list(api, ['confirmed'], { limit: 3, offset: 3 });
+		expect(first.data!.count).toBe(all.length);
+		expect(second.data!.count).toBe(all.length);
+		expect([...first.data!.items, ...second.data!.items].map((m) => m.code)).toEqual(
+			all.slice(0, 6)
+		);
+	});
+
+	it('is a 422 for an unknown value, without echoing it', async () => {
+		const api = await signedIn();
+		const sent = 'made-up-state-zq';
+		const response = await api.open.GET('/api/v1/me/matches', {
+			params: { query: { show: ['disputed', sent as MyMatchState] } }
+		});
+		expect(response.response.status).toBe(422);
+		const text = JSON.stringify(response.error);
+		expect(text).not.toContain(sent);
+		expect(response.error!.errors.map((e) => e.field)).toEqual(['query.filters.show.1']);
+	});
+
+	it('is a 422 for an empty value', async () => {
+		const api = await signedIn();
+		const { response, error } = await list(api, ['' as MyMatchState]);
+		expect(new URL(response.url).search).toBe('?show=');
+		expect(response.status).toBe(422);
+		expect(error!.errors.map((e) => e.field)).toEqual(['query.filters.show.0']);
+		expect(error!.errors[0]).not.toHaveProperty('input');
+	});
+
+	it('gives an account with no player an empty page', async () => {
+		const { data, response } = await list(await signedIn(ORGANIZER_EMAIL), ['confirmed']);
+		expect(response.status).toBe(200);
+		expect(data).toEqual({ items: [], count: 0 });
+	});
+
+	it('is a 401 when signed out', async () => {
+		const { response } = await list(cookieJarApi());
+		expect(response.status).toBe(401);
+	});
+});
