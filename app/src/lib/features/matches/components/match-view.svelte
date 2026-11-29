@@ -94,7 +94,13 @@
 	const mine = $derived(result.code === code);
 	const lookup = $derived(mine ? result.state : 'loading');
 	// Settle controls show only for a match the backend listed for this viewer to settle.
-	const listed = $derived(mine ? result.listed : null);
+	// Once the memberships are known and the account may not list disputes (no member, or
+	// two-factor off), an unknown answer is "not listed": no read would change it.
+	const listed = $derived.by(() => {
+		if (!mine) return null;
+		if (result.listed !== null) return result.listed;
+		return session.organizers !== null && !mayListOrganizerDisputes() ? false : null;
+	});
 	// A settle of this match got 409 and the match is gone, so the not-found text says why.
 	let settledElsewhere = $state<MatchCode | null>(null);
 	// It belongs to one visit to one match.

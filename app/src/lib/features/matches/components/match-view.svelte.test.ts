@@ -1154,6 +1154,25 @@ describe('MatchView settle', () => {
 		await expect.element(settleSection()).not.toBeInTheDocument();
 	});
 
+	it.each([
+		['once the memberships read gives none', false],
+		['once the memberships read fails', true]
+	])('shows a plain player the report section %s', async (_name, failed) => {
+		session.organizers = null;
+		mocked.getMatch.mockResolvedValue(disputed());
+		matchCache.remember(disputed());
+		await render(MatchView, { code: code() });
+		await vi.waitFor(() => expect(mocked.getMatch).toHaveBeenCalled());
+		await expect.element(page.getByRole('region', { name: 'Details' })).toBeVisible();
+		await expect.element(reportSection()).not.toBeInTheDocument();
+		// A failed read leaves an empty list too, and says it failed.
+		session.organizersFailed = failed;
+		session.organizers = [];
+		await expect.element(reportSection()).toBeVisible();
+		await expect.element(settleSection()).not.toBeInTheDocument();
+		expect(mocked.findOrganizerDispute).not.toHaveBeenCalled();
+	});
+
 	it('never reads the disputes list for a player who is no member', async () => {
 		mocked.getMatch.mockResolvedValue(disputed());
 		matchCache.remember(disputed());

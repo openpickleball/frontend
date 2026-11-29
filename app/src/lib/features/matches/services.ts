@@ -232,6 +232,8 @@ export async function resolveDispute(
 	options: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Match> {
 	const { cache = matchCache, api = appApi } = options;
+	// An answer that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
 	try {
 		const dto = await unwrap(
 			api.open.POST('/api/v1/matches/{code}/resolve-dispute', {
@@ -240,7 +242,7 @@ export async function resolveDispute(
 			})
 		);
 		const match = toMatch(dto);
-		cache.remember(match);
+		if (session.email === sentBy) cache.remember(match);
 		return match;
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) await loadAccountState({ api });

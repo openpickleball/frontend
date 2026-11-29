@@ -109,15 +109,24 @@
 	 * the page: the disputed match is voided (or, on a 409, no longer disputed), so its cached copy
 	 * goes, and the correction is kept and announced.
 	 */
+	// Who sent the correction. An answer for an account that has since signed out is not the
+	// current account's to cache or announce.
+	let correctionBy: string | null = null;
 	const sendCorrection: typeof correctDisputedMatch = async (target, input, reason, options) => {
+		const sentBy = session.email;
+		correctionBy = sentBy;
+		const sameAccount = () => session.email === sentBy;
 		try {
 			const result = await (settle ?? correctDisputedMatch)(target, input, reason, options);
+			if (!sameAccount()) return result;
 			matchCache.forget(target);
 			matchCache.remember(result.match);
 			toast(CORRECTED_TOAST);
 			return result;
 		} catch (cause) {
-			if (isAppError(cause) && cause.kind === 'conflict') matchCache.forget(target);
+			if (sameAccount() && isAppError(cause) && cause.kind === 'conflict') {
+				matchCache.forget(target);
+			}
 			throw cause;
 		}
 	};
@@ -125,7 +134,7 @@
 	async function corrected() {
 		// The member did not play, so neither match is theirs to open once the dispute is settled.
 		// After the member left, the answer moves them nowhere.
-		if (destroyed) return;
+		if (destroyed || session.email !== correctionBy) return;
 		await goto(resolve(ROUTES.organizer));
 	}
 

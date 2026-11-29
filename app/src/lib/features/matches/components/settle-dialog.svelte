@@ -2,6 +2,7 @@
 	import { onDestroy, tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { isAppError } from '#lib/api/index.js';
+	import { session } from '#lib/features/auth/index.js';
 	import type { Match, MatchCode } from '#lib/domain/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -109,15 +110,18 @@
 			return;
 		}
 		const chosen = outcome;
+		// An answer for an account that has since signed out says nothing to the one signed in now.
+		const sentBy = session.email;
+		const gone = () => destroyed || session.email !== sentBy;
 		busy = true;
 		try {
 			const match = await resolveDispute(code, chosen, text);
-			if (destroyed) return;
+			if (gone()) return;
 			answered = true;
 			open = false;
 			onsettled(match, chosen);
 		} catch (cause) {
-			if (destroyed) return;
+			if (gone()) return;
 			const found = settleProblem(cause, 'resolve');
 			if (found.kind !== 'other') {
 				answered = true;
