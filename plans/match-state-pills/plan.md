@@ -36,10 +36,13 @@ Matches has a pill for every state the backend's `show` filter on `GET /api/v1/m
 
 - `app/src/lib/features/matches/services.ts`, `services.test.ts`: `listMyMatches`. Also fixed in this file: `listMatches`, `listMyMatches`, `listAwaitingConfirmation`, `listMyDisputes` and `listMyHolds` skip the cache when the account changed while the page was on its way, as `listOrganizerDisputes` does (`list-mine-account-changed.test.ts`).
 - `app/src/lib/features/matches/filter.ts`, `filter.test.ts`: the new filters, their fetchers, empty-state copy.
-- `app/src/lib/features/matches/components/history-view.svelte`, `history-view.svelte.test.ts`: the empty state per filter, the pills wrap.
-- `app/src/lib/mocks/store.ts`, `app/src/lib/mocks/handlers/open.ts`, a mock test (`integration.test.ts` or a new `my-matches.test.ts`), `schema-drift.test.ts` (pin `MyMatchState`).
+- `app/src/lib/features/matches/components/history-view.svelte`, `history-view.svelte.test.ts`: the empty state per filter, the pills wrap. The test file imports `routes/layout.css`, because the 320px wrap test needs the real styles.
+- `app/src/lib/features/matches/index.ts`: the feature notes name the seven filters and say why Needs you keeps its own list.
+- `app/src/lib/features/matches/needs-you.svelte.ts`: its comment says the same.
+- `app/src/lib/mocks/store.ts`, `app/src/lib/mocks/validation.ts` (`MY_MATCH_STATES`, `showQuery`), `app/src/lib/mocks/handlers/open.ts`, a mock test (`integration.test.ts` or a new `my-matches.test.ts`), `schema-drift.test.ts` (pin `MyMatchState`).
 - `app/e2e/matches.spec.ts`: the `pill()` helper takes the new names, and the new tests.
 - `app/src/lib/features/matches/back-link.test.ts`: a back link from a state pill keeps its filter now, as it does for Needs you (it went to All while those links landed on All).
+- `plans/home-ratings-profile/plan.md`: a note after #333's two-pill decision, which stays as it was.
 - This plan.
 
 `match-row.svelte`, `status-panel.svelte` and `scoreboard.svelte` (#129's scope) are not touched.
@@ -70,6 +73,7 @@ Maintainer answers, 2026-11-29, approving this High-risk plan:
 3. Old `?show=disputed` and `?show=on-hold` links land on their own pills.
 4. PR #377 merged (`226db39`), so `main` already has `list_my_matches` in the schema and this PR does not regenerate it. Step 1 of the order of work is skipped and the schema files do not change.
 5. Review finding, fixed here: a page of the player's own matches that lands after A signed out and B signed in was cached under B, and a match page shows the cached copy first. Every own-match list now compares `session.email` before and after the request, as `listOrganizerDisputes` already did.
+6. The On hold pill can list a held Event or Club match whose row shows no hold tag. `MatchOut` has no hold field, and the only hold source for a player (`list_my_holds`) leaves those matches out. Inferring a hold into the cache would also feed `match-view.svelte`'s status panel, so this waits for Part 2 (`viewer_state`).
 
 ## Proof
 
