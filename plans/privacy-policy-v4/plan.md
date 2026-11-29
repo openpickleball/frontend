@@ -29,7 +29,7 @@ The Privacy Policy describes the items #266 left out, checked against the backen
 1. Data export: Profile > Copy of your data, reauthentication first, an emailed link to a signed-in page, 24 hours, works once, deleted on download, a new request replaces the old one, three requests a day, encrypted while stored, what it holds and leaves out. "A button to download it is not built yet" is gone.
 2. Agreement records: one per agreement, version and time, who sees them, deleted at account deletion. Re-acceptance of a new version is backend#237, not built, so the page says nothing about it.
 3. Organizer reports: one of five fixed reasons, no free text, the #351 sentences word for word, moderators see the reporter by OPEN Code only, nothing saved on the device, kept while the account exists.
-4. Invites: an admin stores another person's email, OPEN sends that person one email, nobody sees the address afterward, 7 days, when it is deleted.
+4. Invites: an admin stores another person's email, OPEN sends that person one email, nobody sees the address through OPEN afterward (Resend keeps its 30-day copy), 7 days, when it is deleted.
 5. Verification requests: what the form holds, the 1000-character note, who sees it, blanked when the only member deletes their account.
 6. Emails: the list of emails OPEN sends, and that there is no setting to turn them off.
 7. Logs and error reports: kept 30 days, personal data kept out.
