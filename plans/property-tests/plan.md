@@ -69,4 +69,4 @@ The OpenSSF Scorecard Fuzzing check finds property-based tests in this repositor
 - Criterion 3: the report test.
 - Criterion 4: the `CONTRIBUTING.md` diff.
 - Scorecard: `grep -rnE "from\s+['\"]fast-check['\"]" app/src --include=*.ts` lists the property files, the same regex Scorecard uses. The 10 itself shows only on the next Scorecard run after merge.
-- Live drive: skipped, because the change is tests and a dev dependency only, and the automated gate runs all of it.
+- Live drive: skipped. Nothing visible changes, the one production change (the last `""` record in `csvRecords`) leaves every row count the same because that record is blank, and the backend checks every file again. The unit, property and e2e tests cover it.
