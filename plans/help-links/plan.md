@@ -39,9 +39,9 @@ A player, organizer or partner can get help from Settings > Help and about. Each
 
 ## Order of work
 
-- [ ] 1. Red: write `help.test.ts` and the new `profile-page.test.ts` cases. Run `pnpm test` and see them fail.
-- [ ] 2. Green: add `help.ts` and the rows in `+page.svelte`.
-- [ ] 3. Write `e2e/help-links.spec.ts`: at a 320px viewport, sign in, open `/profile`, check `document.documentElement.scrollWidth <= clientWidth`, and each help link is in the viewport when scrolled to (`toBeInViewport` after `scrollIntoViewIfNeeded`) with the right `href` and no `target`. Then focus the Send feedback button and press Tab three times, checking each help link is focused in order. Run axe with the same tags as `feedback.spec.ts`.
+- [x] 1. Red: write `help.test.ts` and the new `profile-page.test.ts` cases. Run `pnpm test` and see them fail.
+- [x] 2. Green: add `help.ts` and the rows in `+page.svelte`.
+- [x] 3. Write `e2e/help-links.spec.ts`: at a 320px viewport, sign in, open `/profile`, check `document.documentElement.scrollWidth <= clientWidth`, and each help link is in the viewport when scrolled to (`toBeInViewport` after `scrollIntoViewIfNeeded`) with the right `href` and no `target`. Then focus the Send feedback button and press Tab three times, checking each help link is focused in order. Run axe with the same tags as `feedback.spec.ts`.
 - [ ] 4. Run the gate in `app/`: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build`, `pnpm e2e`.
 
 ## Risks

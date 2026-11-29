@@ -109,6 +109,47 @@ describe('the profile page', () => {
 		expect(button![0]).toContain('aria-haspopup="dialog"');
 	});
 
+	it('lists the help rows after Send feedback and before the terms', () => {
+		const body = renderSignedIn();
+		const section = body.match(/<section[^>]*>(?:(?!<\/section>).)*Help and about.*?<\/section>/s);
+		expect(section).not.toBeNull();
+		const rows = [...section![0].matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map((m) => textOf(m[1]));
+		expect(rows).toEqual([
+			"Send feedback Tell us what works and what doesn't",
+			'Help for players Email info@openpb.org',
+			'Help for organizers Email info@openpb.org',
+			'Help for partners Email info@openpb.org',
+			'Terms of Service (opens in a new tab)',
+			'Privacy Policy (opens in a new tab)',
+			`App version ${versionLabel(APP_VERSION, APP_COMMIT)}`
+		]);
+	});
+
+	it('links each help row to an email with its own subject, in the same tab', () => {
+		const body = renderSignedIn();
+		for (const [subject, title] of [
+			['Player%20help', 'Help for players'],
+			['Organizer%20help', 'Help for organizers'],
+			['Partner%20help', 'Help for partners']
+		]) {
+			const href = `mailto:info@openpb.org?subject=${subject}`;
+			const link = body.match(
+				new RegExp(`<a href="${href.replace('?', '\\?')}"[^>]*>(.*?)</a>`, 's')
+			);
+			expect(link, href).not.toBeNull();
+			expect(textOf(link![1])).toBe(`${title} Email info@openpb.org`);
+			expect(link![0]).not.toContain('target=');
+			const icon = link![1].match(/<svg[^>]*>/);
+			expect(icon, title).not.toBeNull();
+			expect(icon![0]).toContain('lucide-mail');
+			expect(icon![0]).toContain('aria-hidden="true"');
+		}
+	});
+
+	it('has no Become an organizer row, because there is no application yet', () => {
+		expect(textOf(renderSignedIn())).not.toMatch(/become an organizer/i);
+	});
+
 	it('shows the app version and commit from the build', () => {
 		const body = renderSignedIn();
 		const version = body.match(/data-testid="app-version"[^>]*>(.*?)<\/span>/s);
