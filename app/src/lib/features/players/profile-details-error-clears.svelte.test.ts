@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { AppError } from '#lib/api/index.js';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
@@ -89,6 +90,10 @@ describe('ProfileDetails: a change to the field clears the last refusal', () => 
 		await save.click();
 		await expect.element(city).toHaveAccessibleDescription(TOO_LONG);
 		await city.fill('Somewhere');
+		// The suggestions open over Save once the search answers. Wait for them, then close them.
+		await expect.element(screen.getByRole('option', { name: BRINDLEWICK.label })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(screen.getByRole('option')).not.toBeInTheDocument();
 		await save.click();
 		await expect.element(city).toHaveAccessibleDescription(NOT_LISTED);
 
