@@ -110,11 +110,16 @@
 	</DeleteAccountDialog>
 {/snippet}
 
+<!-- Locked (13 to 17): the initial is already on and stays, so there is no switch to point to. -->
 {#snippet nameLine()}
-	From your sign-up. To show your last name as an initial, go to
-	<Button variant="link" size="inline" class="text-sm" href={resolve(ROUTES.profilePrivacy)}>
-		Profile visibility
-	</Button>.
+	{#if store.profile?.nameLocked}
+		From your sign-up. Your last name shows as an initial until you turn 18.
+	{:else}
+		From your sign-up. To show your last name as an initial, go to
+		<Button variant="link" size="inline" class="text-sm" href={resolve(ROUTES.profilePrivacy)}>
+			Profile visibility
+		</Button>.
+	{/if}
 {/snippet}
 
 {#snippet legalLine()}

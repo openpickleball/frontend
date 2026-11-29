@@ -17,7 +17,7 @@ A player can see every profile detail OPEN holds about them in one place (Profil
 3. The page reads `GET /api/v1/me/player` once `myCode` is ready, and again only for a different code (as `SettingsLoader` does). States: loading ("Loading your details…"), error with Try again, unavailable (404 or 405: "You can't see your details in the app yet."), ready.
 4. A "Your details" section lists, as text with no input: Name (`display_name`), Legal name (`legal_name`), Email (the signed-in `session.email`), Birth month and year ("March 1990", from `birth_month` and `birth_year`), Gender division ("Men's" for `mens`, "Women's" for `womens`, "Not set" for `""`; any other value is shown as "Not set"). An empty `legal_name` shows "Not set".
 5. Under each fixed field, one plain line:
-   - Name: "From your sign-up. To show your last name as an initial, go to Profile visibility." with "Profile visibility" a link to `/profile/privacy`.
+   - Name: "From your sign-up. To show your last name as an initial, go to Profile visibility." with "Profile visibility" a link to `/profile/privacy`. While `name_format_locked` (13 to 17), the initial is already on and locked, so the line is "From your sign-up. Your last name shows as an initial until you turn 18." with no link.
    - Legal name: "From your sign-up. It can't be changed. If it's wrong, delete your account and sign up again."
    - Email: "You sign in with this address. It can't be changed in the app."
    - Birth month and year, and Gender division: "Set once at sign-up. If it's wrong, delete your account and sign up again."
@@ -34,7 +34,7 @@ A player can see every profile detail OPEN holds about them in one place (Profil
 - `app/src/lib/domain/routes.ts`: add `profileDetails: '/profile/details'`.
 - `app/src/routes/profile/details/+page.svelte`: new route (criterion 1).
 - `app/src/routes/profile/+page.svelte`: the Name row becomes the "Profile details" page row (criterion 2). `SettingsPath` gains `'profileDetails'`.
-- `app/src/lib/features/players/types.ts`: `MyProfile` (`displayName`, `legalName`, `birthMonth`, `birthYear`, `genderDivision`, `city`, `region`) and `PlaceChange` (`{ city: string | null; region: string | null }`).
+- `app/src/lib/features/players/types.ts`: `MyProfile` (`displayName`, `nameLocked`, `legalName`, `birthMonth`, `birthYear`, `genderDivision`, `city`, `region`) and `PlaceChange` (`{ city: string | null; region: string | null }`).
 - `app/src/lib/features/players/services.ts`: `fetchMyProfile()` (null on 404 or 405, like `fetchMySettings`) and `updateMyPlace(change)` (`PATCH` with only `city` and `region`), both with the generated types.
 - `app/src/lib/features/players/profile-store.svelte.ts`: new `ProfileStore` with `status`, `profile`, `load()`, `savePlace(change)`, per-field `errors`, `formError`, `saving`; a run counter like `SettingsStore`; and the account guard (criterion 8) through an injectable `account: () => string | null` that defaults to the signed-in `session.email`.
 - `app/src/lib/features/players/profile-details.svelte`: new component: loads like `settings-loader.svelte`, renders both sections (criteria 3 to 7).

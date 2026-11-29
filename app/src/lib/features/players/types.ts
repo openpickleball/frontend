@@ -71,6 +71,8 @@ export type MySettings = {
 export type MyProfile = {
 	/** The name other players see, as the backend built it. */
 	displayName: string;
+	/** True while the last name must show as an initial (13 to 17). The backend decides. */
+	nameLocked: boolean;
 	/** Empty when none was given. */
 	legalName: string;
 	/** 1 to 12. */
