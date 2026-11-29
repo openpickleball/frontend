@@ -44,6 +44,10 @@
  *   unknown or malformed code, or an inactive account). A null city or region means hidden or
  *   empty, and the page shows nothing for it. `PlayerProfileView` loads the profile and the
  *   ratings at once, drops late answers for an earlier code, and keeps the ratings' own state.
+ *   It stays loading until both have settled (a 404 or failure on the profile ends it early),
+ *   so the page waits for both before it shows the profile, and a hidden player's ratings
+ *   section never appears. `load` and `retry` resolve `true` only while their run is current,
+ *   and the page moves focus to the title after Try again only then.
  *   `PlayerProfile` is the page body: the initials in an `Avatar` until there is a picture
  *   (#273), the name as the title, the code, "City, Region", then `RatingsCard` with `name`.
  *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a

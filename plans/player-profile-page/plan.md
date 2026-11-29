@@ -87,3 +87,5 @@ A signed-in player can open `/players/{code}` and see another player's display n
 - The place line and RatingsCard's empty line with a name use `wrap-anywhere`, not `break-words`, because a long word inside a grid otherwise widens the column past 320px.
 - The page waits for both reads before it shows the profile (criterion 7). Showing the profile first made the "Current ratings" section and its loading line appear, then vanish on a ratings 404, for a hidden player.
 - After Try again, focus moves to the h1 that shows once the page settles: the name, the "Player" title of an error, or the not-found title (`NotFound` takes a `headingId` for this). Try again is removed while loading, so focus would otherwise fall to the body.
+- The named "Loading ratings…" line in `RatingsCard` (criterion 6) has no visible caller on the profile page now: the page waits for both reads, so `RatingsCard` never gets `loading` there. The prop stays for any later page that shows the ratings while they load.
+- Focus moves after Try again only when that retry is still the page's current load. `load` and `retry` resolve `true` then, so a late answer for an earlier player moves no focus.
