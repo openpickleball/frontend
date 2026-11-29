@@ -23,16 +23,22 @@
 	} from '#lib/ui/table/index.js';
 	import {
 		BACK_TO_EVENTS,
+		DUPLICATES_LABEL,
 		FAILED_ROWS_ONLY,
 		GAME_TARGET_LABEL,
+		LOCATION_SHOWN,
 		NO_MATCH,
 		ONLY_GOOD_ROWS,
 		RESULT_LABELS,
+		REPORT_COLUMNS,
 		ROWS_LABEL,
+		ROWS_TABLE_LABEL,
+		SUMMARY_TITLE,
 		UPLOAD_FIXED,
 		WARNING,
 		WHOLE_ROW,
-		fileErrorCopy
+		fileErrorCopy,
+		targetPoints
 	} from '../copy.js';
 
 	/**
@@ -57,7 +63,7 @@
 
 	const counts = $derived([
 		{ id: 'recorded', label: RESULT_LABELS.recorded, value: file.recorded },
-		{ id: 'duplicates', label: 'Duplicates', value: file.duplicates },
+		{ id: 'duplicates', label: DUPLICATES_LABEL, value: file.duplicates },
 		{ id: 'failed', label: RESULT_LABELS.failed, value: file.failed }
 	]);
 </script>
@@ -69,7 +75,7 @@
 	</Alert>
 {/if}
 
-<Section title="Summary">
+<Section title={SUMMARY_TITLE}>
 	<dl class="grid grid-cols-3 gap-4">
 		{#each counts as count (count.id)}
 			<div class="grid gap-1">
@@ -86,11 +92,11 @@
 	<dl class="mt-4 grid gap-1">
 		<div class="flex flex-wrap gap-x-2">
 			<dt class="text-base text-muted">{GAME_TARGET_LABEL}</dt>
-			<dd class="text-base text-secondary">{file.gameTarget} points</dd>
+			<dd class="text-base text-secondary">{targetPoints(file.gameTarget)}</dd>
 		</div>
 		{#if file.location}
 			<div class="flex flex-wrap gap-x-2">
-				<dt class="text-base text-muted">Location</dt>
+				<dt class="text-base text-muted">{LOCATION_SHOWN}</dt>
 				<dd class="text-base text-secondary">{file.location}</dd>
 			</div>
 		{/if}
@@ -108,13 +114,13 @@
 				</div>
 			{/if}
 		{/snippet}
-		<Table region="Rows table">
+		<Table region={ROWS_TABLE_LABEL}>
 			<TableHeader>
 				<TableRow>
-					<TableHead>Row</TableHead>
-					<TableHead>Result</TableHead>
-					<TableHead>Match</TableHead>
-					<TableHead>Details</TableHead>
+					<TableHead>{REPORT_COLUMNS.row}</TableHead>
+					<TableHead>{REPORT_COLUMNS.result}</TableHead>
+					<TableHead>{REPORT_COLUMNS.match}</TableHead>
+					<TableHead>{REPORT_COLUMNS.details}</TableHead>
 				</TableRow>
 			</TableHeader>
 			<TableBody>

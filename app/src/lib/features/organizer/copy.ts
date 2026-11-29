@@ -166,8 +166,19 @@ export const REPORT_NOT_FOUND =
 export const REPORT_ERROR = "We couldn't load this results file.";
 export const LOADING_REPORT = 'Loading the results file…';
 export const ROWS_LABEL = 'Rows';
+export const ROWS_TABLE_LABEL = 'Rows table';
+export const SUMMARY_TITLE = 'Summary';
+export const DUPLICATES_LABEL = 'Duplicates';
+export const LOCATION_SHOWN = 'Location';
+export const targetPoints = (target: number) => `${target} points`;
+/** The report's column heads, in order. */
+export const REPORT_COLUMNS = {
+	row: 'Row',
+	result: 'Result',
+	match: 'Match',
+	details: 'Details'
+} as const;
 export const FAILED_ROWS_ONLY = 'Failed rows only';
-export const NO_FAILED_ROWS = 'No row failed.';
 export const UPLOAD_FIXED = 'Upload a fixed file';
 export const NO_MATCH = 'None';
 export const WHOLE_ROW = 'Whole row';
