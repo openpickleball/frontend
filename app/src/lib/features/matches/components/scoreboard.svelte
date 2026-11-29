@@ -32,8 +32,9 @@
 
 <Section title="Score">
 	<!-- The sentence and the table are for screen readers. The grid below is the same data, drawn
-	     for the eye. The page title says only the format and date, so the sentence gives the result. -->
-	<div class="sr-only">
+	     for the eye. The page title says only the format and date, so the sentence gives the result.
+	     The hidden table must not scroll: a scroll box with no tab stop fails the keyboard check. -->
+	<div class="sr-only *:data-[slot=table-container]:overflow-visible">
 		<p data-testid="scoreboard-result">
 			{matchHeadline(match, you)}, {scoreLine(match, first)}.
 		</p>

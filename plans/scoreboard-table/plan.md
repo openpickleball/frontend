@@ -36,13 +36,14 @@ The scoreboard's screen reader table uses `#lib/ui/table/`, so the app has one t
 1. Add tests to `scoreboard.svelte.test.ts`, run them, and see the `data-slot` one fail on main:
    - the table is the shared one (`[data-slot="table"]`, inside `[data-slot="table-container"]`);
    - the container has no `tabindex` and no `role="region"`, and the table sits inside an `.sr-only` element;
+   - the container does not scroll (`overflow-x` is `visible` with the app styles loaded);
    - every team row has one cell per game with its points (for `sampleMatch()`, the cells of each row read the team's scores in game order), and the row headers and column headers keep their scope.
 2. Swap the markup in `scoreboard.svelte`. Keep the comment above it.
 3. Run the full gate in `app/`: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build`, plus `pnpm e2e` because `e2e/matches.spec.ts` reads the scoreboard.
 
 ## Risks
 
-- The `Table` root wraps the table in a `div` with `overflow-x-auto`. Inside `sr-only` (1px, clipped) that does nothing visible, but a `region` would make it focusable, so criterion 3 tests for it.
+- The `Table` root wraps the table in a `div` with `overflow-x-auto`. Inside `sr-only` (1px, clipped) that does nothing visible, but a `region` would make it focusable, so criterion 3 tests for it. In the run this proved worse: the table overflows the 1px box, so the wrapper became a real scroll box and axe failed `scrollable-region-focusable` on the match page in `e2e/matches.spec.ts`. See Decisions.
 - The shared classes (`whitespace-nowrap`, padding) only apply inside the hidden box and do not change what is announced.
 
 ## Proof
@@ -57,3 +58,4 @@ The scoreboard's screen reader table uses `#lib/ui/table/`, so the app has one t
 ## Decisions
 
 - The visible grid stays a grid. #129 asks only to move the screen reader table, and says the swap has no visible effect. Making the visible scoreboard a real table would be a design change.
+- The `sr-only` wrapper sets `*:data-[slot=table-container]:overflow-visible`, so the hidden table's box never scrolls. That keeps it out of the tab order without `region` and passes axe's scrollable region check. It is done in `scoreboard.svelte`, not by a new `Table` prop, so the shared component stays as it is. A browser test loads the app styles and checks the box's `overflow-x` is `visible`.

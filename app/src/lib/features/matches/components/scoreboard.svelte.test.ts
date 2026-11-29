@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { TAMSIN, games, kit, privatePlayer, sampleMatch, team, viewerMatch } from '../testing.js';
+import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import Scoreboard from './scoreboard.svelte';
 
 describe('Scoreboard', () => {
@@ -32,6 +33,12 @@ describe('Scoreboard', () => {
 			expect(box.hasAttribute('tabindex')).toBe(false);
 			expect(box.getAttribute('role')).not.toBe('region');
 		}
+	});
+
+	it('does not make the hidden table a scroll box', async () => {
+		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
+		const box = screen.container.querySelector('[data-slot="table-container"]')!;
+		expect(getComputedStyle(box).overflowX).toBe('visible');
 	});
 
 	it("gives each team row one cell per game with that team's points", async () => {
