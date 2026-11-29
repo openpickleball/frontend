@@ -1,44 +1,45 @@
 /**
  * A 202 whose headers arrived but whose body was cut off (the connection dropped) is still an
  * accepted upload: the backend has the file. The form must not ask for another upload.
+ *
+ * The answer comes from a fetch given to the real client, as production passes one, and not from
+ * msw/node: msw/node turns an error in the body stream into a rejected fetch, so the 202 would
+ * never reach the app. A browser resolves fetch with the status first and fails the body read.
  */
-import { HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, expect, it } from 'vitest';
+import { CSRF_COOKIE_NAME, createApi } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
-import { MANAGER_EMAIL, MOCK_PASSWORD, MOCK_TOTP_CODE } from '#lib/mocks/fixtures.js';
-import { cookieJarApi, server, useMockApi } from '#lib/mocks/node.js';
-import { mockStore } from '#lib/mocks/store.js';
 import { UploadForm } from './upload-form.svelte.js';
 
-useMockApi();
+/** Answers the upload with a 202 whose body fails partway through the read. */
+const droppedAfterHeaders: typeof fetch = async () => {
+	const body = new ReadableStream<Uint8Array>({
+		start(controller) {
+			controller.enqueue(new TextEncoder().encode('{"code": "F-'));
+		},
+		pull(controller) {
+			controller.error(new TypeError('The connection dropped.'));
+		}
+	});
+	return new Response(body, { status: 202, headers: { 'Content-Type': 'application/json' } });
+};
 
 beforeEach(() => {
-	mockStore.login(MANAGER_EMAIL, MOCK_PASSWORD);
-	mockStore.completeMfaLogin(MOCK_TOTP_CODE);
-	session.apply({ status: 'signed_in', email: MANAGER_EMAIL });
+	session.apply({ status: 'signed_in', email: 'manager@example.com' });
 	session.mfaEnrolled = true;
 });
 afterEach(() => session.reset());
 
 it('treats a 202 whose body read fails as accepted, without asking to try again', async () => {
-	server.use(
-		http.post('*/api/v1/organizer/events/:code/results-files', () => {
-			const body = new ReadableStream<Uint8Array>({
-				start(controller) {
-					controller.enqueue(new TextEncoder().encode('{"code": "F-'));
-					controller.error(new TypeError('The connection dropped.'));
-				}
-			});
-			return new HttpResponse(body, {
-				status: 202,
-				headers: { 'Content-Type': 'application/json' }
-			});
-		})
-	);
+	const api = createApi({
+		baseUrl: 'http://localhost',
+		fetch: droppedAfterHeaders,
+		getCookies: () => `${CSRF_COOKIE_NAME}=made-up-token`
+	});
 	const form = new UploadForm('E-SEED-0002');
 	form.file = new File(['matchType,scoreType\nS,RALLY'], 'r.csv', { type: 'text/csv' });
 	form.players13OrOlder = true;
-	const outcome = await form.submit({ api: cookieJarApi() });
+	const outcome = await form.submit({ api });
 	expect(outcome.kind).toBe('failed');
 	expect(form.formError?.message).toMatch(/no need to send it again/i);
 	expect(form.received).toBe(true);
