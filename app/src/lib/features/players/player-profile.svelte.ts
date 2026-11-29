@@ -1,0 +1,77 @@
+import { fetchPlayerProfile, fetchRatings } from './services.js';
+import type { PlayerProfile, PlayerRatings } from './types.js';
+
+export type PlayerProfileDeps = {
+	/** `fetchPlayerProfile` by default. `null` on a 404. */
+	fetchProfile: (code: string) => Promise<PlayerProfile | null>;
+	/** `fetchRatings` by default. `null` on a 404. */
+	fetchRatings: (code: string) => Promise<PlayerRatings | null>;
+};
+
+/**
+ * Another player's profile and current ratings, for the page at `/players/[code]`. `load(code)`
+ * reads both at once and drops whatever an earlier code was still loading, so a late answer
+ * never shows for the wrong player. The ratings are their own state: when they fail or are
+ * hidden, the profile still shows.
+ */
+export class PlayerProfileView {
+	/** `'not-found'` is a 404 on the profile. `'error'` is any other failure. */
+	status = $state<'idle' | 'loading' | 'ready' | 'not-found' | 'error'>('idle');
+	profile = $state<PlayerProfile | null>(null);
+	/** `null` while loading, after a failure, or when the backend has none to show (a 404). */
+	ratings = $state<PlayerRatings | null>(null);
+	ratingsLoading = $state(false);
+	ratingsFailed = $state(false);
+
+	#deps: PlayerProfileDeps;
+	#run = 0;
+	#code: string | null = null;
+
+	constructor(deps: PlayerProfileDeps = { fetchProfile: fetchPlayerProfile, fetchRatings }) {
+		this.#deps = deps;
+	}
+
+	/** Clear what is shown and load the profile and ratings for `code`. */
+	async load(code: string): Promise<void> {
+		const run = ++this.#run;
+		const current = () => run === this.#run;
+		this.#code = code;
+		this.status = 'loading';
+		this.profile = null;
+		this.ratings = null;
+		this.ratingsFailed = false;
+		this.ratingsLoading = true;
+
+		const profile = (async () => {
+			try {
+				const found = await this.#deps.fetchProfile(code);
+				if (!current()) return;
+				this.profile = found;
+				this.status = found ? 'ready' : 'not-found';
+			} catch {
+				if (current()) this.status = 'error';
+			}
+		})();
+		const ratings = (async () => {
+			try {
+				const found = await this.#deps.fetchRatings(code);
+				if (current()) this.ratings = found;
+			} catch {
+				if (current()) this.ratingsFailed = true;
+			} finally {
+				if (current()) this.ratingsLoading = false;
+			}
+		})();
+		await Promise.all([profile, ratings]);
+	}
+
+	/** Load the last code again, both the profile and the ratings. */
+	async retry(): Promise<void> {
+		if (this.#code !== null) await this.load(this.#code);
+	}
+
+	/** Drop answers still in flight. */
+	cancel(): void {
+		this.#run++;
+	}
+}
