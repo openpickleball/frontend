@@ -1,0 +1,28 @@
+import { MONTHS, type CityInput } from '#lib/domain/index.js';
+import type { MyProfile } from './types.js';
+
+/** The words for a detail that has no value. */
+export const NOT_SET = 'Not set';
+
+/** "March 1990", from the birth month (1 to 12) and year. */
+export function birthText(month: number, year: number): string {
+	const label = MONTHS[month - 1]?.label;
+	return label ? `${label} ${year}` : String(year);
+}
+
+/** The gender division in words. Anything but `mens` or `womens` is not set. */
+export function genderText(division: string): string {
+	if (division === 'mens') return "Men's";
+	if (division === 'womens') return "Women's";
+	return NOT_SET;
+}
+
+/**
+ * The city field's value for the stored place: "City, Region", or whichever of the two is set,
+ * or empty. The backend takes them apart, so a region can be stored with no city. A stored place
+ * counts as picked, so saving it unchanged sends it again.
+ */
+export function placeInput({ city, region }: Pick<MyProfile, 'city' | 'region'>): CityInput {
+	if (!city && !region) return { text: '', chosen: null };
+	return { text: [city, region].filter(Boolean).join(', '), chosen: { city, region } };
+}

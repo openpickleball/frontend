@@ -30,7 +30,8 @@
  *   device (the unsent matches stay), and sign-in says the player was signed out.
  * - `DeleteAccountDialog`: the "Delete your account" confirm dialog. It asks for the word
  *   `delete`, runs `deleteAccount()` through `withReauth`, then goes to sign in. Profile renders
- *   its row as the `trigger`.
+ *   its row as the `trigger`, and Profile details renders the "delete your account" words in its
+ *   lines as inline link triggers.
  * - `goAfterSignIn(searchParams)`: go to `next`, or home, once signed in. The sign-in and
  *   sign-up pages call it.
  * - `watchSessionExpiry(onExpired)`: the root layout calls it once. The first 401 from the API
@@ -56,6 +57,7 @@
  * - `ChangePasswordForm`: the change password form on Password and security
  *   (`/profile/security`). It runs `changePassword(current, next)` through `withReauth`. On
  *   success this session stays signed in, and the backend ends the account's other sessions.
+ * - `LocationField`: sign-up's City field with suggestions. Profile details reuses it.
  * - `SignedInSessions`: the signed-in devices page (`/account/sessions`, which the new sign-in
  *   email links to): the account's sessions, this one marked, and a sign out for the others.
  *
@@ -102,6 +104,7 @@ export { default as TwoFactorSettings } from './components/two-factor-settings.s
 export { default as OrganizerMfaPrompt } from './components/organizer-mfa-prompt.svelte';
 export { default as SignedInSessions } from './components/signed-in-sessions.svelte';
 export { default as ChangePasswordForm } from './components/change-password-form.svelte';
+export { default as LocationField } from './components/location-field.svelte';
 export { ReauthCancelled, reauthPrompt, requestReauth, withReauth } from './reauth.svelte.js';
 
 /**

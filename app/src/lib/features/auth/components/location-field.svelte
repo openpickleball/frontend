@@ -21,7 +21,11 @@
 		value?: CityInput;
 		/** A message for this field. Empty means the field is fine. */
 		error?: string;
-		/** Before the age check passes: disabled, and never asks for suggestions. */
+		/**
+		 * Disabled, and never asks for suggestions. Sign-up locks it before the age check passes;
+		 * Profile details locks it while a save is in flight, so no edit is lost, and gives focus
+		 * back after.
+		 */
 		locked?: boolean;
 		/** The suggestions. Tests pass one with a stand-in search. */
 		places?: PlaceSearch;

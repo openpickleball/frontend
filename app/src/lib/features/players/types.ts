@@ -63,6 +63,32 @@ export type MySettings = {
 	privacy: Privacy;
 };
 
+/**
+ * Every profile detail OPEN holds about the signed-in player, from `GET me/player`. Only the city
+ * and region can be changed in the app: the names and the birth and gender details are set at
+ * sign-up (backend ADR 0062).
+ */
+export type MyProfile = {
+	/** The name other players see, as the backend built it. */
+	displayName: string;
+	/** True while the last name must show as an initial (13 to 17). The backend decides. */
+	nameLocked: boolean;
+	/** Empty when none was given. */
+	legalName: string;
+	/** 1 to 12. */
+	birthMonth: number;
+	birthYear: number;
+	/** `mens`, `womens`, or empty when not set. */
+	genderDivision: string;
+	/** Empty when not set. */
+	city: string;
+	/** Empty when not set. */
+	region: string;
+};
+
+/** Where the player plays, to save. `null` clears it. */
+export type PlaceChange = { city: string | null; region: string | null };
+
 /** A change to send. Only what changes. */
 export type MySettingsChange = {
 	privacy?: Partial<Privacy>;

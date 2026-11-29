@@ -10,6 +10,7 @@ export const ROUTES = {
 	profile: '/profile',
 	security: '/profile/security',
 	twoFactor: '/profile/two-factor',
+	profileDetails: '/profile/details',
 	profilePrivacy: '/profile/privacy',
 	profileData: '/profile/data',
 	ratings: '/ratings',

@@ -69,6 +69,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		]);
 		const main = page.getByRole('main');
 		for (const [name, href] of [
+			['Profile details', '/profile/details'],
 			['Password and security', '/profile/security'],
 			['Profile visibility', '/profile/privacy'],
 			['Copy of your data', '/profile/data']
@@ -90,12 +91,8 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(main.getByTestId('app-version')).toHaveText(/^\d+\.\d+\.\d+( \([0-9a-f]{7}\))?$/);
 		await expect(main.getByRole('button', { name: 'Sign out' })).toBeVisible();
 
-		// The name comes from sign-up: plain text with a line saying so, never a link or a field.
-		const name = main.getByTestId('profile-name');
-		await expect(name).toContainText('Name');
-		await expect(name).toContainText(tamsin.displayName);
-		await expect(name).toContainText("From your sign-up. It can't be changed.");
-		await expect(name.getByRole('link')).toHaveCount(0);
+		// The name and the other profile details are on Profile details, not here.
+		await expect(main.getByTestId('profile-name')).toHaveCount(0);
 		await expect(main.getByRole('link', { name: /Display name/ })).toHaveCount(0);
 		// The settings themselves are on their own pages.
 		await expect(page.getByRole('switch')).toHaveCount(0);
@@ -164,6 +161,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(name).toBeChecked();
 		await expect(name).toHaveAccessibleDescription(`Shown as ${initial}`);
 		await page.getByRole('main').getByRole('link', { name: 'Profile' }).click();
+		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText(initial);
 
 		// Kept after a reload, since the backend holds it.
@@ -175,8 +173,110 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(name).not.toBeChecked();
 		await expect(name).toHaveAccessibleDescription(`Shown as ${tamsin.displayName}`);
 		await page.getByRole('main').getByRole('link', { name: 'Profile' }).click();
+		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText(tamsin.displayName);
 	});
+
+	test('Profile details shows each fixed detail, and saves and clears the city', async ({
+		page
+	}) => {
+		await page.getByRole('link', { name: /^Profile details/ }).click();
+		await expect(page).toHaveURL(/\/profile\/details$/);
+		await expect(page).toHaveTitle('Profile details · OPEN Pickleball');
+		await expect(page.getByRole('heading', { level: 1, name: 'Profile details' })).toBeVisible();
+
+		const name = page.getByTestId('profile-name');
+		await expect(name).toContainText(tamsin.displayName);
+		await expect(name).toContainText('You choose how your last name shows in Profile visibility.');
+		const main = page.getByRole('main');
+		await expect(main.getByText(VERIFIED_EMAIL)).toBeVisible();
+		await expect(main.getByText("Women's")).toBeVisible();
+		await expect(main.getByRole('button', { name: 'delete your account' })).toHaveCount(3);
+		// Only the city is a field.
+		await expect(main.getByRole('textbox')).toHaveCount(0);
+
+		const city = page.getByRole('combobox', { name: 'City' });
+		await expect(city).toHaveValue(`${tamsin.city}, ${tamsin.region}`);
+		await city.fill('Riv');
+		await page.getByRole('option', { name: 'Riverbend, Oregon, United States' }).click();
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByText('Saved')).toBeVisible();
+		await expect(city).toHaveValue('Riverbend, Oregon');
+
+		// Kept after a reload, since the backend holds it.
+		await page.reload();
+		await expect(page.getByRole('combobox', { name: 'City' })).toHaveValue('Riverbend, Oregon');
+
+		// Text that is not a picked city is refused before anything is sent.
+		await city.fill('Nowhere at all');
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(
+			page.getByText('Choose your city from the list, or clear the field.')
+		).toBeVisible();
+
+		// Cleared, the city and region are gone. The field is already empty, so wait for the save
+		// itself before reloading.
+		await city.fill('');
+		const cleared = page.waitForResponse(
+			(response) =>
+				response.request().method() === 'PATCH' &&
+				new URL(response.url()).pathname === '/api/v1/me/player'
+		);
+		await page.getByRole('button', { name: 'Save' }).click();
+		expect((await cleared).status()).toBe(200);
+		await expect(page.getByText('Saved')).toBeVisible();
+		await page.reload();
+		await expect(page.getByRole('combobox', { name: 'City' })).toHaveValue('');
+	});
+
+	test('Profile details works with the keyboard', async ({ page }) => {
+		await page.goto('/profile/details');
+		const heading = page.getByRole('heading', { level: 1, name: 'Profile details' });
+		await expect(page.getByTestId('profile-name')).toBeVisible();
+		// Start from the title, then move with Tab only.
+		await heading.click();
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('link', { name: 'Profile visibility' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		const removes = page.getByRole('button', { name: 'delete your account' });
+		await expect(removes.first()).toBeFocused();
+		await page.keyboard.press('Enter');
+		const dialog = page.getByRole('alertdialog', { name: 'Delete your account?' });
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(removes.first()).toBeFocused();
+
+		// Past the other two lines to the City field.
+		await page.keyboard.press('Tab');
+		await expect(removes.nth(1)).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(removes.nth(2)).toBeFocused();
+		await page.keyboard.press('Tab');
+		const city = page.getByRole('combobox', { name: 'City' });
+		await expect(city).toBeFocused();
+		await page.keyboard.press('ControlOrMeta+a');
+		await page.keyboard.type('Harbor');
+		await expect(page.getByRole('option', { name: 'Harbor Point, Iceland' })).toBeVisible();
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Enter');
+		await expect(city).toHaveValue('Harbor Point, Iceland');
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'Save' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page.getByText('Saved')).toBeVisible();
+		await expect(city).toHaveValue('Harbor Point');
+	});
+
+	for (const scheme of ['dark', 'light'] as const) {
+		test(`the Profile details page has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.goto('/profile/details');
+			await expect(page.getByTestId('profile-name')).toBeVisible();
+			await expectNoAxeViolations(page);
+		});
+	}
 
 	test('changes who can see a detail, and keeps it after a reload', async ({ page }) => {
 		await page.getByRole('link', { name: /^Profile visibility/ }).click();
@@ -395,6 +495,7 @@ test.describe('an account with no player and no signup details held', () => {
 		await page.reload();
 		await expect(page.getByTestId('my-code')).toHaveText(/^P-/);
 		// The backend built the name from the first and last name.
+		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText('Wren Mock');
 	});
 
@@ -416,9 +517,14 @@ test.describe('an account with no player and no signup details held', () => {
 		await page.getByLabel('Last name').fill('Mock');
 		await page.getByRole('button', { name: 'Save and show my code' }).click();
 		await expect(page.getByTestId('my-code')).toHaveText(/^P-/);
-		await expect(page.getByTestId('profile-name')).toContainText('Wren M.');
-
-		await page.getByRole('link', { name: /^Profile visibility/ }).click();
+		await page.getByRole('link', { name: /^Profile details/ }).click();
+		const nameRow = page.getByTestId('profile-name');
+		await expect(nameRow).toContainText('Wren M.');
+		// The initial is locked until 18, so the line says so, and when it can change.
+		await expect(nameRow).toContainText(
+			'Your last name stays as an initial until you turn 18. Then you can change it in Profile visibility.'
+		);
+		await nameRow.getByRole('link', { name: 'Profile visibility' }).click();
 		const name = page.getByRole('switch', { name: 'Show my last name as an initial' });
 		await expect(name).toBeChecked();
 		await expect(name).toBeDisabled();
@@ -459,7 +565,7 @@ test('signed out, the profile sends the player to sign in and back', async ({ pa
 	await expect(page.getByTestId('my-code')).toHaveCount(0);
 });
 
-for (const path of ['/profile/privacy', '/profile/data']) {
+for (const path of ['/profile/details', '/profile/privacy', '/profile/data']) {
 	test(`signed out, ${path} sends the player to sign in and back`, async ({ page }) => {
 		await page.goto(path);
 		await expect(page).toHaveURL(`/account/login?next=${encodeURIComponent(path)}`);
