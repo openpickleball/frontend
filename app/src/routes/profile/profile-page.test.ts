@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
-import { session } from '#lib/features/auth/index.js';
+import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
 import { PRIVACY_URL, TERMS_URL } from '#lib/ui/legal.js';
@@ -13,13 +13,15 @@ import PrivacyPage from './privacy/+page.svelte';
 import SecurityPage from './security/+page.svelte';
 
 /** A made-up organizer membership, as `organizer-wording.test.ts` uses. */
-const MEMBERSHIP = {
+const MEMBERSHIP: OrganizerMembership = {
 	organizer: 'G-K7MQ-2RD4',
 	name: 'Larkspur Paddle League',
 	role: 'admin',
 	verified: true,
-	verification_requested: false
-} as const;
+	verification_requested: false,
+	in_trial: false,
+	trial: null
+};
 
 /** The visible text of some rendered HTML: the text between its tags, joined by spaces. */
 const textOf = (html: string) =>

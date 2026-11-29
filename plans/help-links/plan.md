@@ -1,6 +1,6 @@
 # Plan: Add help links to Settings (issue #278)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Low. Up to three static links added to an existing list on the Profile (settings) page, in the existing row pattern. No API, data or state changes, and nothing new is loaded: the organizer row reads the memberships the session already has. Server-render tests cover the markup, and one e2e spec covers keyboard use and the 320px width.
 
@@ -27,7 +27,7 @@ A player, organizer or partner can get help from Settings > Help and about. Each
 5. At 320px wide the page does not scroll sideways, and each help link is fully visible.
 6. With the keyboard alone, Tab reaches each help link in order after Send feedback (players then partners for a non-member, players, organizers then partners for a member), then Terms of Service, and each shows a focus ring (the `Item` row's existing focus style).
 7. The existing rows (Send feedback, Terms of Service, Privacy Policy, App version) and section order are unchanged. Axe finds no WCAG 2.1 AA violation on `/profile`.
-8. No file PR #377 changes is edited (`gh pr diff 377 --name-only`).
+8. No file PR #377 changes is edited. #377 merged before this PR, and the branch is rebased onto it.
 
 ## Files that change
 
@@ -35,7 +35,7 @@ A player, organizer or partner can get help from Settings > Help and about. Each
 - `app/src/lib/ui/help.test.ts` (new): unit tests for the hrefs (criterion 2).
 - `app/src/routes/profile/+page.svelte`: a `helpRow` snippet (an `Item` whose child is an `<a href>` with `ItemContent`, `ItemTitle`, `ItemDescription` and `ItemActions` holding `MailIcon aria-hidden="true"`), rendered for each of `HELP_LINKS` between Send feedback and Terms of Service, leaving out `organizersOnly` rows unless `session.isOrganizer`. The eslint comment `svelte/no-navigation-without-resolve` is disabled on the anchor with a reason, as `externalRow` does.
 - `app/src/routes/profile/profile-page.test.ts`: server-render tests for criteria 1 to 4 and 7: a non-member (`session.organizers = []`) and a still-loading session get the player and partner rows and no `Organizer%20help`, and a member (one made-up membership) gets all three in order.
-- `app/e2e/help-links.spec.ts` (new): criteria 2a, 5, 6 and 7 in Chromium, for `player@example.com` (non-member) and the mock `organizer@example.com` (member). A new file, because `e2e/profile.spec.ts` is in PR #377. It imports `test` and `expect` from `./fixtures` and signs in with `signIn` from `./helpers`, as `e2e/feedback.spec.ts` does.
+- `app/e2e/help-links.spec.ts` (new): criteria 2a, 5, 6 and 7 in Chromium, for `player@example.com` (non-member) and the mock `organizer@example.com` (member). A new file, so the help-link checks stay in one spec. It imports `test` and `expect` from `./fixtures` and signs in with `signIn` from `./helpers`, as `e2e/feedback.spec.ts` does.
 - `plans/help-links/plan.md`: this plan.
 
 ## Order of work
@@ -58,7 +58,7 @@ A player, organizer or partner can get help from Settings > Help and about. Each
 - Criteria 5 and 6: `e2e/help-links.spec.ts`.
 - Criterion 2a: `organizer-wording.test.ts` and `e2e/two-factor.spec.ts`, unchanged, plus the non-member cases in `profile-page.test.ts` and `e2e/help-links.spec.ts`.
 - Criterion 7: the existing `profile-page.test.ts` and `e2e/profile.spec.ts`, plus axe in the new spec.
-- Criterion 8: `gh pr diff 377 --name-only` shares no path with this branch's diff.
+- Criterion 8: before #377 merged, `gh pr diff 377 --name-only` shared no path with this branch's diff. #377 then merged, and the branch is rebased onto `main` after it.
 - Live drive: the e2e spec drives the changed path in a real browser at 320px and by keyboard, so it covers the drive.
 - Measured on main for "phrase absent": `grep -rn "Become an organizer" app/src` finds nothing, so the absence test guards against adding it, not against existing text.
 
