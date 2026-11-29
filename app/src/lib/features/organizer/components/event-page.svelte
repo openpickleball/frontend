@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
@@ -50,8 +50,10 @@
 		}
 	}
 
+	// Only the address starts a lookup: the lookup reads the session, which must not run it again.
 	$effect(() => {
-		void load(code);
+		const target = code;
+		untrack(() => void load(target));
 	});
 
 	const dates = (event: OrganizerEvent) =>
