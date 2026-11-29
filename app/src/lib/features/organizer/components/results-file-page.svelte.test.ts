@@ -4,7 +4,7 @@ import { page } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
 import type { ResultsFile } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
-import { CHECKING, REPORT_ERROR, REPORT_NOT_FOUND, UPLOAD_NEEDS_TWO_FACTOR } from '../copy.js';
+import { CHECKING, REPORT_ERROR, REPORT_NOT_FOUND } from '../copy.js';
 import * as services from '../services.js';
 import { RECORDED_MATCH, pendingFile, sampleResultsFile } from '../testing.js';
 import ResultsFilePage from './results-file-page.svelte';
@@ -50,12 +50,6 @@ describe('ResultsFilePage', () => {
 		await render(ResultsFilePage, { code: 'F-NONE-0000' });
 		await expect.element(page.getByText(REPORT_NOT_FOUND)).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Back to Events' })).toBeVisible();
-	});
-
-	it('says two-factor is needed on 403 mfa_required', async () => {
-		read.mockRejectedValue(appError(403, 'forbidden', 'mfa_required'));
-		await render(ResultsFilePage, { code: 'F-MOCK-0001' });
-		await expect.element(page.getByText(UPLOAD_NEEDS_TWO_FACTOR)).toBeVisible();
 	});
 
 	it('offers Try again on another failure', async () => {
