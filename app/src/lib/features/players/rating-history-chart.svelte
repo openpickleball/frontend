@@ -187,7 +187,8 @@
 	}
 
 	// A mouse that leaves the plot clears its point. A finger lifts before the tap's click, which
-	// also fires pointerleave, so a touch point stays until the next press outside the chart.
+	// also fires pointerleave, so a touch point stays until the next press outside the chart. A
+	// touch the browser takes for a scroll is cancelled, and that clears it too.
 	function leave(event: PointerEvent) {
 		if (event.pointerType === 'mouse') hovered = null;
 	}
@@ -343,6 +344,7 @@
 							aria-label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
 							onpointermove={track}
 							onpointerleave={leave}
+							onpointercancel={() => (hovered = null)}
 							onpointerdown={press}
 						>
 							<g aria-hidden="true">
