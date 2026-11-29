@@ -17,7 +17,9 @@
 	} = $props();
 </script>
 
-<!-- Restyled to our tokens (#129). A wide table scrolls sideways inside this box, never the page. -->
+<!-- Restyled to our tokens (#129). A wide table scrolls sideways inside this box, never the page.
+     With `region`, the box takes focus so the arrow keys scroll it: a scroll region, not a control. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
 	data-slot="table-container"
 	class="relative w-full overflow-x-auto focus-visible:focus-ring"

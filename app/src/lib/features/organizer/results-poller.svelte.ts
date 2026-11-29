@@ -34,12 +34,9 @@ export const GROWTH = 1.5;
 export const PENDING_LIMIT_MS = 5 * 60_000;
 export const NETWORK_FAILURES_LIMIT = 3;
 
+/** `read` stands in for `getResultsFile`. The timers are the global ones, so fake timers apply. */
 export type PollerOptions = {
 	read?: (code: string) => Promise<ResultsFile>;
-	/** For tests: the clock. Read when used, so fake timers apply. */
-	setTimeout?: (run: () => void, ms: number) => ReturnType<typeof globalThis.setTimeout>;
-	clearTimeout?: (timer: ReturnType<typeof globalThis.setTimeout>) => void;
-	now?: () => number;
 };
 
 export class ResultsPoller {
@@ -49,8 +46,7 @@ export class ResultsPoller {
 	error = $state<AppError | null>(null);
 
 	#read: (code: string) => Promise<ResultsFile>;
-	#options: PollerOptions;
-	#timer: ReturnType<typeof globalThis.setTimeout> | null = null;
+	#timer: ReturnType<typeof setTimeout> | null = null;
 	#inFlight = false;
 	/** Tells one run from the next, so an answer for a stopped run is dropped. */
 	#run = 0;
@@ -61,12 +57,11 @@ export class ResultsPoller {
 
 	constructor(code: string, options: PollerOptions = {}) {
 		this.code = code;
-		this.#options = options;
 		this.#read = options.read ?? ((file) => getResultsFile(file));
 	}
 
 	#now(): number {
-		return (this.#options.now ?? Date.now)();
+		return Date.now();
 	}
 
 	/** Start following the file. Does nothing while a read is on its way. */
@@ -106,7 +101,7 @@ export class ResultsPoller {
 
 	#clearTimer(): void {
 		if (this.#timer === null) return;
-		(this.#options.clearTimeout ?? globalThis.clearTimeout)(this.#timer);
+		clearTimeout(this.#timer);
 		this.#timer = null;
 	}
 
@@ -116,7 +111,7 @@ export class ResultsPoller {
 		this.#step += 1;
 		const left = this.#startedAt + PENDING_LIMIT_MS - this.#now();
 		const wait = Math.max(0, Math.min(delay, left));
-		this.#timer = (this.#options.setTimeout ?? globalThis.setTimeout)(() => {
+		this.#timer = setTimeout(() => {
 			this.#timer = null;
 			void this.#tick(run);
 		}, wait);
