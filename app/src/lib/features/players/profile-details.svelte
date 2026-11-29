@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
@@ -57,6 +57,7 @@
 			(myCode.status === 'ready' || myCode.status === 'loading')
 	);
 
+	const CITY_ID = 'profile-city';
 	let place = $state<CityInput>({ text: '', chosen: null });
 	/** Typed text with no picked city. Checked here, before anything is sent. */
 	let refusal = $state('');
@@ -86,11 +87,21 @@
 			return;
 		}
 		refusal = '';
+		// The field is locked while saving, which takes focus from it. A player who saved from the
+		// field (Enter) gets it back, with any message for it.
+		const field = document.getElementById(CITY_ID);
+		const fromField = document.activeElement === field;
 		// An empty city or region is sent as null, which the backend stores as empty.
 		const saved = await store.savePlace({
 			city: parsed.data.city || null,
 			region: parsed.data.region || null
 		});
+		if (fromField) {
+			await tick();
+			// Only if focus has not gone somewhere else meanwhile.
+			const now = document.activeElement;
+			if (!now || now === document.body) field?.focus();
+		}
 		if (saved) toast('Saved');
 	}
 </script>
@@ -168,7 +179,7 @@
 							Other players see it only if you allow it in Profile visibility.
 						</p>
 						<LocationField
-							id="profile-city"
+							id={CITY_ID}
 							label="City"
 							bind:value={place}
 							error={fieldError}
