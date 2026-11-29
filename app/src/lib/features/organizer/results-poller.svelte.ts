@@ -73,7 +73,9 @@ export class ResultsPoller {
 		this.#networkFailures = 0;
 		this.#startedAt = this.#now();
 		this.error = null;
+		// Show the checking state at once, not the stalled or error state until the answer.
 		if (!this.file) this.status = 'loading';
+		else if (this.file.status === 'pending') this.status = 'pending';
 		this.#unsubscribe ??= session.onLeaveSignedIn(() => this.#leave());
 		void this.#tick(this.#run);
 	}
