@@ -19,10 +19,15 @@ export type CreateApiOptions = {
 	 * (code `timeout`). Defaults to `REQUEST_TIMEOUT_MS`.
 	 */
 	timeoutMs?: number;
+	/** The same for `upload`, the client for file uploads. Defaults to `UPLOAD_TIMEOUT_MS`. */
+	uploadTimeoutMs?: number;
 };
 
 /** Long enough for a slow phone connection, short enough that a screen never waits forever. */
 export const REQUEST_TIMEOUT_MS = 20_000;
+
+/** A file upload of up to 1 MiB on a slow phone uplink: much longer than any other call. */
+export const UPLOAD_TIMEOUT_MS = 120_000;
 
 /** allauth paths have a `{client}` segment. The web app always uses `browser`. */
 export const ALLAUTH_CLIENT = 'browser' as const;
@@ -32,6 +37,11 @@ export const allauthParams = { path: { client: ALLAUTH_CLIENT } } as const;
 export type Api = {
 	/** The first-party API, `/api/v1`. */
 	open: Client<OpenPaths>;
+	/**
+	 * The first-party API again, for file uploads only: the same middleware (CSRF, the 401 and
+	 * `mfa_required` listeners), with the longer `uploadTimeoutMs`.
+	 */
+	upload: Client<OpenPaths>;
 	/** allauth headless, `/_allauth/browser/v1`. Pass `allauthParams`. */
 	allauth: Client<AllauthPaths>;
 	/** Make sure the CSRF cookie exists. Call once at startup. */
@@ -64,12 +74,75 @@ async function errorCode(response: Response): Promise<string | null> {
 
 export function createApi(options: CreateApiOptions = {}): Api {
 	const baseUrl = options.baseUrl ?? '';
-	const timeoutMs = options.timeoutMs ?? REQUEST_TIMEOUT_MS;
-	// fetch rejects only when no answer came, or when the request was aborted. Mark the first as
-	// a network error here, so a later failure (such as a 200 that is not JSON) can't pass for one.
-	// A request with no answer after `timeoutMs` is aborted and is a network error too, so the
-	// screen can offer to try again. An abort the caller asked for stays an abort.
-	const doFetch: typeof fetch = async (input, init) => {
+	const doFetch = timedFetch(options, options.timeoutMs ?? REQUEST_TIMEOUT_MS);
+	const uploadFetch = timedFetch(options, options.uploadTimeoutMs ?? UPLOAD_TIMEOUT_MS);
+	const getCookies =
+		options.getCookies ?? (() => (typeof document === 'undefined' ? '' : document.cookie));
+
+	const getToken = () => readCsrfToken(getCookies());
+	const refreshWith = (fetcher: typeof fetch) => async () => {
+		try {
+			await fetcher(`${baseUrl}${CSRF_BOOTSTRAP_PATH}`, { credentials: 'same-origin' });
+		} catch {
+			// The request that needed the token will report the network failure.
+		}
+	};
+	const refresh = refreshWith(doFetch);
+
+	const open = createClient<OpenPaths>({ baseUrl, fetch: doFetch });
+	const upload = createClient<OpenPaths>({ baseUrl, fetch: uploadFetch });
+	const allauth = createClient<AllauthPaths>({ baseUrl, fetch: doFetch });
+	const csrf = createCsrfMiddleware({ getToken, refresh });
+	open.use(csrf);
+	allauth.use(csrf);
+	// Its own CSRF instance, so a token it has to fetch first waits as long as the upload does.
+	upload.use(createCsrfMiddleware({ getToken, refresh: refreshWith(uploadFetch) }));
+
+	const listeners = new Set<() => void>();
+	const mfaListeners = new Set<() => void>();
+	for (const client of [open, upload]) {
+		client.use({
+			onResponse({ response }) {
+				if (response.status !== 401) return;
+				for (const listener of listeners) listener();
+			}
+		});
+		client.use({
+			async onResponse({ response }) {
+				if (response.status !== 403 || mfaListeners.size === 0) return;
+				if ((await errorCode(response)) !== MFA_REQUIRED) return;
+				for (const listener of mfaListeners) listener();
+			}
+		});
+	}
+	function onUnauthenticated(listener: () => void): () => void {
+		listeners.add(listener);
+		return () => listeners.delete(listener);
+	}
+	function onMfaRequired(listener: () => void): () => void {
+		mfaListeners.add(listener);
+		return () => mfaListeners.delete(listener);
+	}
+
+	return {
+		open,
+		upload,
+		allauth,
+		initCsrf: async () => (getToken() ? undefined : refresh()),
+		onUnauthenticated,
+		onMfaRequired
+	};
+}
+
+/**
+ * fetch with an answer timeout. fetch rejects only when no answer came, or when the request was
+ * aborted. Mark the first as a network error here, so a later failure (such as a 200 that is not
+ * JSON) can't pass for one. A request with no answer after `timeoutMs` is aborted and is a
+ * network error too, so the screen can offer to try again. An abort the caller asked for stays an
+ * abort.
+ */
+function timedFetch(options: CreateApiOptions, timeoutMs: number): typeof fetch {
+	return async (input, init) => {
 		const controller = new AbortController();
 		let timedOut = false;
 		const timer = setTimeout(() => {
@@ -94,55 +167,5 @@ export function createApi(options: CreateApiOptions = {}): Api {
 			clearTimeout(timer);
 			for (const signal of callerSignals) signal?.removeEventListener('abort', stop);
 		}
-	};
-	const getCookies =
-		options.getCookies ?? (() => (typeof document === 'undefined' ? '' : document.cookie));
-
-	const getToken = () => readCsrfToken(getCookies());
-	const refresh = async () => {
-		try {
-			await doFetch(`${baseUrl}${CSRF_BOOTSTRAP_PATH}`, { credentials: 'same-origin' });
-		} catch {
-			// The request that needed the token will report the network failure.
-		}
-	};
-
-	const csrf = createCsrfMiddleware({ getToken, refresh });
-	const open = createClient<OpenPaths>({ baseUrl, fetch: doFetch });
-	const allauth = createClient<AllauthPaths>({ baseUrl, fetch: doFetch });
-	open.use(csrf);
-	allauth.use(csrf);
-
-	const listeners = new Set<() => void>();
-	open.use({
-		onResponse({ response }) {
-			if (response.status !== 401) return;
-			for (const listener of listeners) listener();
-		}
-	});
-	function onUnauthenticated(listener: () => void): () => void {
-		listeners.add(listener);
-		return () => listeners.delete(listener);
-	}
-
-	const mfaListeners = new Set<() => void>();
-	open.use({
-		async onResponse({ response }) {
-			if (response.status !== 403 || mfaListeners.size === 0) return;
-			if ((await errorCode(response)) !== MFA_REQUIRED) return;
-			for (const listener of mfaListeners) listener();
-		}
-	});
-	function onMfaRequired(listener: () => void): () => void {
-		mfaListeners.add(listener);
-		return () => mfaListeners.delete(listener);
-	}
-
-	return {
-		open,
-		allauth,
-		initCsrf: async () => (getToken() ? undefined : refresh()),
-		onUnauthenticated,
-		onMfaRequired
 	};
 }

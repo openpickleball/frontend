@@ -237,7 +237,8 @@ export async function createResultsFile(
 			location: upload.location
 		};
 		return unwrap(
-			api.open.POST('/api/v1/organizer/events/{code}/results-files', {
+			// The upload client: a large file on a slow uplink takes longer than the usual timeout.
+			api.upload.POST('/api/v1/organizer/events/{code}/results-files', {
 				params: { path: { code: event } },
 				body: fields,
 				bodySerializer: (body) => toFormData(body, upload.file)
