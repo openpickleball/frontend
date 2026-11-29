@@ -175,6 +175,8 @@
 	// events; the click is passed to the shown point's link, which navigates as any link does.
 	function open(event: MouseEvent) {
 		if (!event.isTrusted) return;
+		// A click on a point's own link (Enter, or a screen reader) is that link's: let it run.
+		if (event.target instanceof Element && event.target.closest('a')) return;
 		track(event);
 		const index = active;
 		const anchor = index === null ? null : anchors[index];
