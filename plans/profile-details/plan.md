@@ -1,6 +1,6 @@
 # Plan: Show and edit profile details in Settings (issue #274)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Not forced. Raised from Low for stateful UI a unit test cannot fully cover (a form with a combobox, a save and its errors), altering existing behavior (the Profile page's Name row moves), an async save that must drop answers for another account, and many files.
 
@@ -21,9 +21,9 @@ A player can see every profile detail OPEN holds about them in one place (Profil
    - Legal name: "From your sign-up. It can't be changed. If it's wrong, delete your account and sign up again."
    - Email: "You sign in with this address. It can't be changed in the app."
    - Birth month and year, and Gender division: "Set once at sign-up. If it's wrong, delete your account and sign up again."
-   In each "delete your account" line, those words are a link-style button that opens the existing `DeleteAccountDialog` (#265). No `info@openpb.org` fallback.
+     In each "delete your account" line, those words are a link-style button that opens the existing `DeleteAccountDialog` (#265). No `info@openpb.org` fallback.
 6. A "Where you play" section is a form with the sign-up `LocationField` (label "City"), its value starting as "City, Region" (or "City" when the region is empty, the region alone when the city is empty, or empty) with the stored place as the picked suggestion, so an untouched save sends it back and keeps a region stored alone. A line says "Other players see it only if you allow it in Profile visibility." Save sends `PATCH /api/v1/me/player` with `{ city, region }` only: the picked or stored place's city and region (an empty city or region as `null`), or `null` for both when the field is cleared. Typed text without a picked suggestion is refused before sending with sign-up's message ("Choose your city from the list, or clear the field."). The form never sends `privacy`, names, birth fields or gender.
-7. While saving, the button is disabled and shows a spinner, and the City field is locked so no edit made meanwhile is lost. A player who saved from the field (Enter) gets focus back on it once the answer is in, with any message for it. A change to the field clears the last save's field and form messages. On success the field shows the saved place from the answer, and a toast says "Saved". On a 422, the backend's message for `city` or `region` shows under the field; any other 422 message shows in the form's alert. On a 429, the alert says "Too many changes. Try again {waitText(retryAfter)}." Any other failure shows the backend's message, or "We couldn't save that. Check your connection and try again." when there is none.
+7. While saving, the button is disabled and shows a spinner, and the City field is locked so no edit made meanwhile is lost. A player who saved from the field (Enter) gets focus back on it once the answer is in, with any message for it. A change to the field clears the last save's field and form messages. On success the field shows the saved place from the answer, and a toast says "Saved". On a 422, the backend's message for `city` or `region` shows under the field; any other 422 message shows in the form's alert. On a 429, the alert says "Too many changes. Try again {waitText(retryAfter)}." Any other failure shows the API layer's message for it (for example "We can't reach the server. Check your connection and try again." with no answer), or "We couldn't save that. Check your connection and try again." for an error that is not an API error.
 8. Account guard (as #219, `plans/organizer-disputes/plan.md`): the read and the save note `session.email` when they send. An answer that lands after sign-out or after another account signed in changes nothing: no field, no error, no toast.
 9. Mocks: `GET` and `PATCH /api/v1/me/player` already serve these fields and `city` and `region`. Fixtures stay made up. If a mock gap shows up (such as a missing 429 path for tests), add it to the handler with a test, never real data.
 10. Works at phone width (Pixel 7 e2e) and with a keyboard only (tab to the field, pick a suggestion, save; tab to a "delete your account" button and open the dialog with Enter). No axe violations in either theme (`e2e/a11y.test.ts` lists the page).
@@ -53,14 +53,14 @@ A player can see every profile detail OPEN holds about them in one place (Profil
 - `app/README.md`: the City suggestions line names Profile details too.
 - `plans/profile-details/plan.md`: this file.
 
-## Order of work
+## Steps
 
-1. Route constant, services and types, TDD.
-2. `ProfileStore`, TDD, including the account guard.
-3. `ProfileDetails` component, TDD (browser tests).
-4. Route page and Profile page row, with the profile page, routes, guard and long-names tests.
-5. e2e and a11y.
-6. Full gate (`pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build`, `PUBLIC_API_MOCK=off pnpm build && pnpm check:build`, `pnpm e2e`), then the live drive.
+- [x] Route constant, services and types, TDD.
+- [x] `ProfileStore`, TDD, including the account guard.
+- [x] `ProfileDetails` component, TDD (browser tests).
+- [x] Route page and Profile page row, with the profile page, routes, guard and long-names tests.
+- [x] e2e and a11y.
+- [x] Full gate (`pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build`, `PUBLIC_API_MOCK=off pnpm build && pnpm check:build`, `pnpm e2e`), then the live drive.
 
 ## Risks
 
@@ -94,3 +94,4 @@ A player can see every profile detail OPEN holds about them in one place (Profil
 - **Email from the session.** The address shown is `session.email`, which the app already has from allauth's `auth/session` (`user.email`, the primary address). Reading `account/email` as well would add a second request, its own loading and error states and a mock handler, for the same value while the email can't be changed in the app.
 - **City and region with the sign-up picker.** Sign-up sets both from one City field with suggestions (`LocationField`). Reusing it keeps the stored values the same shape as at sign-up and saves building a second control. Clearing the field clears both (`null`).
 - **"Delete your account" opens the dialog.** #265 is merged, so each correction line opens `DeleteAccountDialog` instead of naming `info@openpb.org`. ADR 0048 and ADR 0062 make deleting and signing up again the way to fix a set-once detail or a name.
+- **Failure messages (verification).** Criterion 7 first said a failure with no backend message shows "We couldn't save that...". In the app every failed request is an API error with the API layer's own message (no answer, a 5xx), so that text only shows for an error that is not an API error. The criterion now says so; the code is unchanged.
