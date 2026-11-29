@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Avatar, AvatarFallback } from '#lib/ui/avatar/index.js';
@@ -31,6 +31,15 @@
 	const place = $derived(
 		[view.profile?.city, view.profile?.region].filter((part) => !!part).join(', ')
 	);
+	// Try again is gone while the page loads again, so put focus on the page's title once it
+	// settles, whichever title shows, instead of letting it fall to the body.
+	const TITLE_ID = 'player-title';
+	async function retry() {
+		await view.retry();
+		await tick();
+		document.getElementById(TITLE_ID)?.focus();
+	}
+
 	const title = $derived(
 		view.status === 'ready' && view.profile ? view.profile.displayName : 'Player'
 	);
@@ -46,7 +55,7 @@
 </svelte:head>
 
 {#if view.status === 'not-found'}
-	<NotFound />
+	<NotFound headingId={TITLE_ID} />
 {:else if view.status === 'ready' && view.profile}
 	{@const profile = view.profile}
 	<div class="flex items-center gap-4 pt-4">
@@ -55,7 +64,7 @@
 			<AvatarFallback class="text-xl">{initials(profile.displayName)}</AvatarFallback>
 		</Avatar>
 		<div class="grid min-w-0 gap-1">
-			<h1 class="page-title">{profile.displayName}</h1>
+			<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">{profile.displayName}</h1>
 			{#if place}
 				<p class="text-muted wrap-anywhere" data-testid="player-place">{place}</p>
 			{/if}
@@ -77,7 +86,7 @@
 	{/if}
 {:else}
 	<div class="pt-4">
-		<h1 class="page-title">Player</h1>
+		<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">Player</h1>
 	</div>
 	<div class="mt-8">
 		{#if view.status === 'error'}
@@ -86,7 +95,7 @@
 				<AlertTitle>This player didn't load.</AlertTitle>
 				<AlertDescription>Wait a moment, then try again.</AlertDescription>
 				<AlertAction>
-					<Button variant="outline" size="sm" onclick={() => view.retry()}>Try again</Button>
+					<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
 				</AlertAction>
 			</Alert>
 		{:else}

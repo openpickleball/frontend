@@ -86,3 +86,4 @@ A signed-in player can open `/players/{code}` and see another player's display n
 - The not-found page keeps the title "We couldn't find this page | OPEN Pickleball" from `+error.svelte`, so both uses read the same.
 - The place line and RatingsCard's empty line with a name use `wrap-anywhere`, not `break-words`, because a long word inside a grid otherwise widens the column past 320px.
 - The page waits for both reads before it shows the profile (criterion 7). Showing the profile first made the "Current ratings" section and its loading line appear, then vanish on a ratings 404, for a hidden player.
+- After Try again, focus moves to the h1 that shows once the page settles: the name, the "Player" title of an error, or the not-found title (`NotFound` takes a `headingId` for this). Try again is removed while loading, so focus would otherwise fall to the body.
