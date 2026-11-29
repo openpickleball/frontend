@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import { session } from '#lib/features/auth/index.js';
 	import { EventPage } from '#lib/features/organizer/index.js';
@@ -13,8 +14,12 @@
 	// read that succeeds. After the account changed in place the page holds nothing for the new
 	// one, so a failed read runs the load again, which reads once more and then decides.
 	let reloaded = false;
-	/** The member account the page was loaded for. The load lets members only through. */
+	/**
+	 * The member account the page holds content for. The load lets members only through. Once the
+	 * account leaves, the page holds nothing, even if the same account comes back in place.
+	 */
 	let shownFor = session.email;
+	onDestroy(session.onLeaveSignedIn(() => (shownFor = null)));
 	$effect(() => {
 		const holdsContent = session.email === shownFor;
 		if (session.isOrganizer) {
