@@ -17,6 +17,7 @@ vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 // Made-up details and places.
 const SAVED: MyProfile = {
 	displayName: 'Fern Mock',
+	nameLocked: false,
 	legalName: 'Fern Alder Mock',
 	birthMonth: 3,
 	birthYear: 1990,

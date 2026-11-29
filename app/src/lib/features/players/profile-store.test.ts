@@ -6,6 +6,7 @@ import type { MyProfile, PlaceChange } from './types.js';
 // Made-up details.
 const SAVED: MyProfile = {
 	displayName: 'Fern Mock',
+	nameLocked: false,
 	legalName: 'Fern Alder Mock',
 	birthMonth: 3,
 	birthYear: 1990,

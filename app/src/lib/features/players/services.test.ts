@@ -239,6 +239,7 @@ describe('fetchMyProfile', () => {
 	it('maps me/player to the profile details', async () => {
 		expect(await fetchMyProfile({ api })).toEqual({
 			displayName: tamsin.displayName,
+			nameLocked: false,
 			legalName: tamsin.legalName,
 			birthMonth: tamsin.birthMonth,
 			birthYear: tamsin.birthYear,
@@ -247,6 +248,15 @@ describe('fetchMyProfile', () => {
 			region: tamsin.region
 		});
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
+	});
+
+	it('reads the name lock for a player aged 13 to 17', async () => {
+		const player = mockStore.playerByCode(tamsin.code);
+		if (player) {
+			player.birthYear = new Date().getFullYear() - 15;
+			player.birthMonth = 1;
+		}
+		expect(await fetchMyProfile({ api })).toMatchObject({ nameLocked: true });
 	});
 
 	it.each([404, 405])('is null when me/player answers %i', async (status) => {
