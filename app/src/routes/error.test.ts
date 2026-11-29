@@ -17,14 +17,15 @@ describe('+error.svelte', () => {
 	it('says the page was not found on a 404, with a link home', () => {
 		state.status = 404;
 		const { head, body } = renderPage();
-		expect(head).toContain("<title>We couldn't find this page | OPEN Pickleball</title>");
+		expect(head).toContain("<title>We couldn't find this page · OPEN Pickleball</title>");
 		expect(body).toMatch(/<h1[^>]*>We couldn't find this page<\/h1>/);
 		expect(body).toMatch(/<a[^>]*href="\/"[^>]*>Back to home/);
 	});
 
 	it('says something went wrong for any other status', () => {
 		state.status = 500;
-		const { body } = renderPage();
+		const { head, body } = renderPage();
+		expect(head).toContain('<title>Something went wrong · OPEN Pickleball</title>');
 		expect(body).toMatch(/<h1[^>]*>Something went wrong<\/h1>/);
 		expect(body).not.toContain('find this page');
 	});
