@@ -39,7 +39,9 @@
  *   name), each null when there is none (backend#302). The match page names them in Details.
  *   Match rows don't. The organizer is never named. On a match with an Event the page adds an
  *   "Event organizer" section from `features/organizer-reports`, which reports the organizer to
- *   OPEN Moderators with the Event's organizer code. Who settles a dispute depends on the Event
+ *   OPEN Moderators with the Event's organizer code, except for a member whose disputes list has
+ *   the match: it gets "Settle this dispute" instead (see the settle bullet), and while that is
+ *   not known yet a member gets neither section. Who settles a dispute depends on the Event
  *   (backend ADR 0034), so the Disputed popover picks `DISPUTE_ENDS` or `DISPUTE_ENDS_EVENT`. A
  *   dispute on a Club-only match is settled by its players. The vouch text needs no such pick:
  *   the holds list only gives a hold to a viewer who may vouch, and nobody vouches for a held
@@ -65,7 +67,10 @@
  * How to use it
  *
  * - Pages: `HomeView`, `HistoryView` (pass `page`, from 1, and `show`, the filter) and `MatchView` (pass the `code` from
- *   the address). Each waits for `myCode` and asks for it when needed.
+ *   the address). Each waits for `myCode` and asks for it when needed. `SettleView` (pass the
+ *   `code`) is the organizer's correction page, `/matches/{code}/settle`: it needs no `myCode`,
+ *   only the memberships, and waits for them. `OrganizerDisputes` is the organizer area's
+ *   "Disputes to settle" section, which waits for `myCode` for its rows.
  * - `rememberMatch(match)`: call it after `POST matches/` succeeds, before going to
  *   `/matches/{code}`. It puts the new match in the cache, so the detail page shows it at
  *   once while it reads the current state. Pass the match as `POST matches/` returned it. The
@@ -75,8 +80,10 @@
  *   changes.
  * - `listMatches(player, offset)`, `countMatches(player)`, `listAwaitingConfirmation(offset)`,
  *   `listMyDisputes(offset)`, `listMyHolds(offset)`, `findHold(code)`, `getMatch(code)`,
- *   `confirmMatch(code)`, `disputeMatch(code)`, `withdrawDispute(code)` and `vouchForMatch(code)`
- *   are the services. They throw an `AppError` when a call fails.
+ *   `confirmMatch(code)`, `disputeMatch(code)`, `withdrawDispute(code)`, `vouchForMatch(code)`,
+ *   `listOrganizerDisputes(offset)`, `findOrganizerDispute(code)` and
+ *   `resolveDispute(code, outcome, reason)` are the services, with `mayListOrganizerDisputes()`
+ *   to say whether to ask for the disputes list at all. They throw an `AppError` when a call fails.
  * - `needsYou`: the matches that need the player (to confirm, or held and not vouched for by
  *   their side), oldest first. Home, the nav badge (`needsYou.count`) and the Needs you filter
  *   read it. The backend has no such list, so `needsYou.load()` reads the awaiting-confirmation

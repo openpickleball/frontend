@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
+	import { onDestroy, tick, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
@@ -25,7 +25,9 @@
 		CORRECT_SCORE,
 		NOT_OPEN_TO_SETTLE,
 		NO_LONGER_DISPUTED,
-		PRIVATE_PLAYER_NOTE
+		PRIVATE_PLAYER_NOTE,
+		SETTLE_NEEDS_TWO_FACTOR,
+		TWO_FACTOR_LINK
 	} from '../settle.js';
 
 	/**
@@ -52,9 +54,15 @@
 		| { kind: 'done'; match: Match }
 		| { kind: 'missing' }
 		| { kind: 'gone' }
+		| { kind: 'two-factor' }
 		| { kind: 'error' };
 	let view = $state<State>({ kind: 'loading' });
 	let run = 0;
+	let destroyed = false;
+	onDestroy(() => {
+		run++;
+		destroyed = true;
+	});
 
 	async function load(): Promise<void> {
 		const current = code;
@@ -63,6 +71,11 @@
 			return;
 		}
 		const token = ++run;
+		// Without two-factor the backend lists nothing and refuses to settle: say what would help.
+		if (session.isOrganizer && session.mfaEnrolled === false) {
+			view = { kind: 'two-factor' };
+			return;
+		}
 		view = { kind: 'loading' };
 		try {
 			const match = await findOrganizerDispute(current);
@@ -73,7 +86,9 @@
 	}
 
 	// The memberships may not be known yet when the page opens from an address. Wait for them, and
-	// read again when they change whether the account may list disputes.
+	// read again when they change whether the account may list disputes. Not while the form shows
+	// this match: a correction's 404 reads the memberships again, and its message and what was
+	// entered must stay (criterion 9).
 	const known = $derived(session.organizers !== null);
 	const mayList = $derived(mayListOrganizerDisputes());
 	$effect(() => {
@@ -83,10 +98,16 @@
 			view = { kind: 'loading' };
 			return;
 		}
-		untrack(() => void load());
+		untrack(() => {
+			if (view.kind === 'done' && view.match.code === code) return;
+			void load();
+		});
 	});
 
 	async function corrected(result: SubmitResult) {
+		if (destroyed || !code) return;
+		// The disputed match is voided now, and the member can't read it: drop its cached copy.
+		matchCache.forget(code);
 		matchCache.remember(result.match);
 		toast(CORRECTED_TOAST);
 		// The member did not play, so neither match is theirs to open once the dispute is settled.
@@ -96,6 +117,8 @@
 	/** A 409: read the list again. When the match is gone from it, say why. */
 	async function refused(kind: 'conflict' | 'organizer') {
 		if (kind !== 'conflict' || !code) return;
+		// No longer disputed, so the cached copy is out of date whatever the list says now.
+		matchCache.forget(code);
 		const token = ++run;
 		let match: Match | null;
 		try {
@@ -145,6 +168,11 @@
 			{view.kind === 'gone' ? NO_LONGER_DISPUTED : NOT_OPEN_TO_SETTLE}
 		</p>
 		<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_DISPUTES}</Button>
+	</section>
+{:else if view.kind === 'two-factor'}
+	<section class="mt-8 grid justify-items-start gap-4">
+		<p class="max-w-md text-muted">{SETTLE_NEEDS_TWO_FACTOR}</p>
+		<Button href={resolve(ROUTES.twoFactor)} variant="outline">{TWO_FACTOR_LINK}</Button>
 	</section>
 {:else if view.kind === 'error'}
 	<div class="mt-8">

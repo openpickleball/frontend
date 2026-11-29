@@ -5,6 +5,7 @@
 import { isAppError, type AppError } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
 
+/** The `/organizer` page's title. The page has the Events, then the disputes to settle. */
 export const PAGE_TITLE = 'Events';
 export const NEW_EVENT = 'New Event';
 export const EDIT_EVENT = 'Edit Event';

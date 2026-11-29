@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import {
 		ROUTES,
@@ -60,7 +60,10 @@
 		search = searchPlayers,
 		drafts: keptDrafts
 	}: {
-		/** The signed-in player's own OPEN code. */
+		/**
+		 * The signed-in player's own OPEN code. In `settling` mode it is the first team's first
+		 * player instead, since the organizer plays in neither team.
+		 */
 		own: PlayerCode;
 		/**
 		 * Called once the match is saved. The backend records the submitter's team confirmation with
@@ -161,6 +164,8 @@
 		if (form.sending) return;
 		maxDate = todayLocal();
 		const result = await form.send(send, keep);
+		// An organizer's correction that answers after the member left sends them nowhere.
+		if (settles && destroyed) return;
 		if (result === 'queued') {
 			// The queue has the match now, so the draft is done.
 			drafts.clear(own);
@@ -179,6 +184,9 @@
 		const refused = form.failure?.kind;
 		if (settles && (refused === 'conflict' || refused === 'organizer')) onrefused?.(refused);
 	}
+
+	let destroyed = false;
+	onDestroy(() => (destroyed = true));
 
 	// What the form calls each team. An organizer is in neither team.
 	const words = settles
@@ -291,6 +299,20 @@
 								Back to disputes
 							</Button>
 						</p>
+					{:else if form.failure.kind === 'duplicate' && settles}
+						<p>Check the correction, then try again.</p>
+						<p>
+							<Button
+								variant="link"
+								size="inline"
+								href={resolve('/matches/[code]', { code: settles.code })}
+							>
+								Back to the match
+							</Button>
+						</p>
+					{:else if form.failure.kind === 'offline' && settles}
+						<p>Check your connection, then try again.</p>
+						<p>Everything you entered is still here.</p>
 					{:else if form.failure.kind === 'organizer' && target}
 						<p>
 							Players can only correct a match that players recorded themselves. A match an

@@ -104,15 +104,16 @@ describe('OrganizerDisputes', () => {
 		expect(list).toHaveBeenCalledTimes(2);
 	});
 
-	it('points a member without two-factor to set it up, and asks for no list', async () => {
+	it('tells a member without two-factor why, with no second link, and asks for no list', async () => {
 		session.mfaEnrolled = false;
 		await render(OrganizerDisputes);
 		await expect
 			.element(section().getByText('You need two-factor sign-in to see and settle disputes.'))
 			.toBeVisible();
+		// The page's top has the link (`OrganizerEvents`), so the section has none of its own.
 		await expect
 			.element(section().getByRole('link', { name: 'Set up two-factor' }))
-			.toHaveAttribute('href', '/profile/two-factor');
+			.not.toBeInTheDocument();
 		expect(list).not.toHaveBeenCalled();
 	});
 

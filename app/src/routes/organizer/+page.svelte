@@ -28,6 +28,8 @@
 
 <h1 class="page-title">{PAGE_TITLE}</h1>
 
-<OrganizerDisputes />
-
 <OrganizerEvents page={data.page} />
+
+<!-- After the Events: they have no heading of their own, so before this section they would read
+     as part of it. -->
+<OrganizerDisputes />

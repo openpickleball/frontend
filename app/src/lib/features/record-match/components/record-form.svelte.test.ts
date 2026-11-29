@@ -834,15 +834,13 @@ describe('RecordForm settling a dispute', () => {
 		}
 	);
 
-	it('never queues: offline, it says the connection was lost and keeps the reason', async () => {
+	it('never queues: offline, it says to check the connection and keeps the reason', async () => {
 		const { screen, queue } = await settling(
 			vi.fn().mockRejectedValue(appError({ kind: 'network', status: null, code: 'network' }))
 		);
 		await screen.getByRole('textbox', { name: 'Reason' }).fill('Checked.');
 		await screen.getByRole('button', { name: 'Save the correction' }).click();
-		await expect
-			.element(screen.getByText('We lost the connection. Your match may not have been saved.'))
-			.toBeVisible();
+		await expect.element(screen.getByText('Check your connection, then try again.')).toBeVisible();
 		expect(queue).not.toHaveBeenCalled();
 		await expect.element(screen.getByRole('textbox', { name: 'Reason' })).toHaveValue('Checked.');
 	});

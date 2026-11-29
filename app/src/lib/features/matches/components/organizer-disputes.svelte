@@ -1,22 +1,28 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { resolve } from '$app/paths';
 	import type { AppErrorKind } from '#lib/api/index.js';
-	import { ROUTES, type Match, type PlayerCode } from '#lib/domain/index.js';
+	import type { Match, PlayerCode } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import { Button } from '#lib/ui/button/index.js';
-	import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
+	import {
+		Empty,
+		EmptyContent,
+		EmptyDescription,
+		EmptyHeader,
+		EmptyTitle
+	} from '#lib/ui/empty/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { rangeLabel } from '../format.js';
 	import { PAGE_SIZE, listOrganizerDisputes, mayListOrganizerDisputes } from '../services.js';
 	import {
+		BACK_TO_NEWEST,
 		DISPUTES_EMPTY_TEXT,
 		DISPUTES_EMPTY_TITLE,
 		DISPUTES_LABEL,
 		DISPUTES_NEED_TWO_FACTOR,
-		DISPUTES_TITLE,
-		TWO_FACTOR_LINK
+		DISPUTES_PAST_THE_END,
+		DISPUTES_TITLE
 	} from '../settle.js';
 	import CodeGate from './code-gate.svelte';
 	import LoadError from './load-error.svelte';
@@ -26,8 +32,9 @@
 	 * The organizer area's "Disputes to settle": the disputed matches of the account's
 	 * organizers' Events that it may settle, 20 at a time, newest first. Each row opens the match,
 	 * where the settle controls are. The page is in-page state, since `?page=` is the Events
-	 * list's. Without two-factor the backend lists none, so the section asks for no list and
-	 * points to two-factor setup. Display only: the backend decides what the list holds.
+	 * list's. Without two-factor the backend lists none, so the section asks for no list and says
+	 * why. The page's top already has the "Set up two-factor" link then (`OrganizerEvents`).
+	 * Display only: the backend decides what the list holds.
 	 */
 
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
@@ -70,12 +77,7 @@
 {#if session.isOrganizer}
 	<Section title={DISPUTES_TITLE}>
 		{#if session.mfaEnrolled === false}
-			<div class="grid justify-items-start gap-4">
-				<p class="max-w-md text-muted">{DISPUTES_NEED_TWO_FACTOR}</p>
-				<Button variant="outline" size="sm" href={resolve(ROUTES.twoFactor)}>
-					{TWO_FACTOR_LINK}
-				</Button>
-			</div>
+			<p class="max-w-md text-muted">{DISPUTES_NEED_TWO_FACTOR}</p>
 		{:else}
 			<CodeGate>
 				{#snippet children(you: PlayerCode)}
@@ -83,12 +85,22 @@
 						<LoadError kind={errorKind} onretry={() => load(offset)} />
 					{:else if status === 'loading'}
 						<LoadingState label="Loading disputes…" variant="line" />
-					{:else if count === 0 || items.length === 0}
+					{:else if count === 0}
 						<Empty>
 							<EmptyHeader>
 								<EmptyTitle>{DISPUTES_EMPTY_TITLE}</EmptyTitle>
 								<EmptyDescription>{DISPUTES_EMPTY_TEXT}</EmptyDescription>
 							</EmptyHeader>
+						</Empty>
+					{:else if items.length === 0}
+						<!-- A page past the end: a dispute on an earlier page was settled meanwhile. -->
+						<Empty>
+							<EmptyHeader>
+								<EmptyTitle>{DISPUTES_PAST_THE_END}</EmptyTitle>
+							</EmptyHeader>
+							<EmptyContent>
+								<Button variant="outline" onclick={() => load(0)}>{BACK_TO_NEWEST}</Button>
+							</EmptyContent>
 						</Empty>
 					{:else}
 						<MatchList matches={items} {you} label={DISPUTES_LABEL} underTitle />

@@ -74,6 +74,10 @@ export const CORRECT_FORBIDDEN_MESSAGE =
 export const ORGANIZER_ONLY_MESSAGE = 'This match can only be changed by its organizer';
 export const CORRECT_CONFLICT_MESSAGE = "This match can't be corrected now";
 export const DUPLICATE_MESSAGE = 'This match was already recorded';
+/** An organizer's correction that repeats a match already recorded (409 `duplicate_match`). */
+export const SETTLE_DUPLICATE_MESSAGE = 'A match with these teams, date and score already exists.';
+/** An organizer's correction that got no answer. It is never queued. */
+export const SETTLE_OFFLINE_MESSAGE = 'We lost the connection.';
 /** Said next to every settle reason field: the reason is kept for good. */
 export const SETTLE_REASON_NOTE =
 	"The reason is kept in the match's record, which can't be erased. Don't name a player in it.";
@@ -128,7 +132,10 @@ function order(key: string): number {
 }
 
 export class RecordForm {
-	/** The signed-in player's own code. Always on team A, and cannot be removed. */
+	/**
+	 * The signed-in player's own code. Always on team A, and cannot be removed. In `settling` mode
+	 * it is the first team's first player, since the organizer plays in neither team.
+	 */
 	readonly own: PlayerCode;
 
 	format = $state<MatchFormat>('doubles');
@@ -530,9 +537,17 @@ export class RecordForm {
 		const error: AppError = cause;
 		switch (error.kind) {
 			case 'network':
-				this.failure = { kind: 'offline', message: OFFLINE_MESSAGE };
+				this.failure = {
+					kind: 'offline',
+					message: this.settling ? SETTLE_OFFLINE_MESSAGE : OFFLINE_MESSAGE
+				};
 				return;
 			case 'duplicate':
+				// The member is not a player, and can't open the other match.
+				if (this.settling) {
+					this.failure = { kind: 'duplicate', message: SETTLE_DUPLICATE_MESSAGE, matchCode: null };
+					return;
+				}
 				this.failure = {
 					kind: 'duplicate',
 					message: DUPLICATE_MESSAGE,

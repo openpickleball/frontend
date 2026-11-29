@@ -71,6 +71,13 @@ export const DISPUTES_LABEL = 'Disputes to settle';
 export const DISPUTES_EMPTY_TITLE = 'No disputes to settle';
 export const DISPUTES_EMPTY_TEXT = "Disputes on your Events' matches show here.";
 export const DISPUTES_NEED_TWO_FACTOR = 'You need two-factor sign-in to see and settle disputes.';
+export const DISPUTES_PAST_THE_END = 'There are no disputes on this page';
+export const BACK_TO_NEWEST = 'Back to the newest';
+/** The correction page, for a member without two-factor. */
+export const SETTLE_NEEDS_TWO_FACTOR = 'You need two-factor sign-in to settle disputes.';
+/** The match page's not found text, for a member without two-factor. */
+export const MATCH_NEEDS_TWO_FACTOR =
+	"To settle a dispute on your event's match, you need two-factor sign-in.";
 export const TWO_FACTOR_LINK = 'Set up two-factor';
 
 /** Why a settle call did not go through. `kind` lets the page react to a 409 or a 404. */
