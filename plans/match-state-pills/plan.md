@@ -1,6 +1,6 @@
 # Plan: State pills on Matches (issue #335, Part 1)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Started at Low and raised once for each: stateful UI with navigation (pills, paging, the address), the API schema snapshot (`list_my_matches` must be in it), changed behavior for old `?show=disputed` and `?show=on-hold` links (they land on All today), and more than a few files. No auth, permission or money logic: the backend decides which matches are in each state.
 
