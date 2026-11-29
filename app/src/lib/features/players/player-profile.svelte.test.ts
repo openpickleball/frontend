@@ -119,6 +119,21 @@ describe('PlayerProfile', () => {
 		expect(screen.container.textContent).not.toMatch(/OPEN rating/i);
 	});
 
+	it('reaches the reliability info button by Tab and opens it with Enter', async () => {
+		const screen = await render(PlayerProfile, { code: CODE, deps: deps() });
+		const info = screen.getByRole('button', { name: 'What does reliability mean?' });
+		await expect.element(info).toBeVisible();
+		(document.activeElement as HTMLElement | null)?.blur();
+		await userEvent.tab();
+		expect(document.activeElement).toBe(info.element());
+		await userEvent.keyboard('{Enter}');
+		await expect.element(info).toHaveAttribute('aria-expanded', 'true');
+		await expect
+			.element(page.getByRole('dialog', { name: 'What does reliability mean?' }))
+			.toBeVisible();
+		await expect.element(page.getByText('How sure a rating is, from 0 to 100.')).toBeVisible();
+	});
+
 	it('shows no ratings section when the ratings are a 404', async () => {
 		const screen = await render(PlayerProfile, {
 			code: CODE,
