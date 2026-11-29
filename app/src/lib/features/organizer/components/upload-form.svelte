@@ -66,6 +66,10 @@
 
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
+	// After an upload the form stays busy until the report opens: a second submit in between would
+	// send a second file.
+	let leaving = $state(false);
+	const busy = $derived(form.submitting || leaving);
 
 	function chose(changed: Event) {
 		const input = changed.currentTarget as HTMLInputElement;
@@ -74,6 +78,7 @@
 
 	async function submit(submitEvent: SubmitEvent) {
 		submitEvent.preventDefault();
+		if (leaving) return;
 		const outcome = await form.submit();
 		if (destroyed) return;
 		const code =
@@ -82,7 +87,13 @@
 				: outcome.kind === 'accepted'
 					? outcome.code
 					: null;
-		if (code) await goto(resolve('/organizer/results-files/[code]', { code }));
+		if (!code) return;
+		leaving = true;
+		try {
+			await goto(resolve('/organizer/results-files/[code]', { code }));
+		} finally {
+			leaving = false;
+		}
 	}
 </script>
 
@@ -196,8 +207,8 @@
 	{/if}
 
 	<div>
-		<Button type="submit" aria-disabled={form.submitting} aria-busy={form.submitting}>
-			{#if form.submitting}<Spinner />{/if}
+		<Button type="submit" aria-disabled={busy} aria-busy={busy}>
+			{#if busy}<Spinner />{/if}
 			{UPLOAD_RESULTS}
 		</Button>
 	</div>
