@@ -190,8 +190,9 @@
 
 	// A pointer that moves off the plot clears its point. A tap is different: a finger, or a pen
 	// that cannot hover, leaves the plot as it lifts, before the tap's click. So a leave straight
-	// after a lift by the same pointer keeps the point, whatever the pointer, and so does any touch
-	// leave; the point then stays until the next press outside the chart. A touch the browser takes
+	// after a lift by the same finger or pen keeps the point, and so does any touch leave; the point
+	// then stays until the next press outside the chart. A mouse lift never leaves the plot, so a
+	// mouse leave always clears. A touch the browser takes
 	// for a scroll is cancelled, and that clears it.
 	let lifted: number | null = null;
 
@@ -205,7 +206,7 @@
 	}
 
 	function leave(event: PointerEvent) {
-		const tap = lifted === event.pointerId;
+		const tap = event.pointerType !== 'mouse' && lifted === event.pointerId;
 		lifted = null;
 		if (!tap && event.pointerType !== 'touch') hovered = null;
 	}
