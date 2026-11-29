@@ -102,6 +102,8 @@ Every change to app behavior needs tests that would fail without it. A bug fix n
 
 Vitest runs two projects. A file named `*.svelte.test.ts` renders components in a real headless browser (Chromium), and every other test file runs in node. The first run needs `pnpm exec playwright install chromium`. `pnpm test:coverage` runs the same tests and prints a coverage summary.
 
+Property tests check a rule over many random inputs with [fast-check](https://fast-check.dev/). They suit pure functions that read untrusted or varied input, such as CSV parsing, OPEN codes and API mappers in `app/src/lib/domain/`. Put them in a `*.property.test.ts` file next to the module's other tests, so they run in node with the rest. Import fast-check on one line, `import fc from 'fast-check';`, because the OpenSSF Scorecard Fuzzing check reads each line on its own to find property tests. Keep fast-check's default of 100 runs: never set `numRuns` above 100. A failing property prints its `seed`, its `path` and the shrunk counterexample. To replay it, pass them to the failing `fc.assert` as `{ seed, path }` while you debug, then remove them. When a property finds a bug, add the counterexample to that `fc.assert` as an `examples` entry, so every run checks it.
+
 End-to-end tests live in `app/e2e/`. Run them with `pnpm e2e` in `app/`: it builds the app, serves it on port 4183 (set `E2E_PORT` to change it) and runs Playwright at phone size with axe accessibility checks.
 
 For local development, the `PUBLIC_API_MOCK` environment variable controls the mock API (`app/src/lib/mocks`):

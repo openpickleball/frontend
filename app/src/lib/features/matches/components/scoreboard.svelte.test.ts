@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { TAMSIN, games, kit, privatePlayer, sampleMatch, team, viewerMatch } from '../testing.js';
+import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import Scoreboard from './scoreboard.svelte';
 
 describe('Scoreboard', () => {
@@ -15,6 +16,50 @@ describe('Scoreboard', () => {
 		await expect
 			.element(screen.getByRole('rowheader', { name: 'Bea Marlowe and Kit Ashdown' }))
 			.toBeInTheDocument();
+	});
+
+	it('uses the shared table for screen readers', async () => {
+		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
+		const table = screen.container.querySelector('[data-slot="table"]');
+		expect(table).not.toBeNull();
+		expect(table!.closest('[data-slot="table-container"]')).not.toBeNull();
+	});
+
+	it('keeps the hidden table out of the tab order', async () => {
+		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
+		const table = screen.container.querySelector('table');
+		expect(table!.closest('.sr-only')).not.toBeNull();
+		for (const box of screen.container.querySelectorAll('[data-slot="table-container"]')) {
+			expect(box.hasAttribute('tabindex')).toBe(false);
+			expect(box.getAttribute('role')).not.toBe('region');
+		}
+	});
+
+	it('does not make the hidden table a scroll box', async () => {
+		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
+		const box = screen.container.querySelector('[data-slot="table-container"]')!;
+		expect(getComputedStyle(box).overflowX).toBe('visible');
+	});
+
+	it("gives each team row one cell per game with that team's points", async () => {
+		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
+		const table = screen.container.querySelector('table')!;
+		const rows = [...table.querySelectorAll('tbody tr')].map((row) =>
+			[...row.querySelectorAll('td')].map((cell) => cell.textContent?.trim())
+		);
+		expect(rows).toEqual([
+			['11', '9', '11'],
+			['7', '11', '4']
+		]);
+		const columnHeads = [...table.querySelectorAll('thead th')];
+		expect(columnHeads.map((head) => head.getAttribute('scope'))).toEqual([
+			'col',
+			'col',
+			'col',
+			'col'
+		]);
+		const rowHeads = [...table.querySelectorAll('tbody th')];
+		expect(rowHeads.map((head) => head.getAttribute('scope'))).toEqual(['row', 'row']);
 	});
 
 	it('says the result in a sentence for screen readers', async () => {
