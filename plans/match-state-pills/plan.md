@@ -72,7 +72,7 @@ Maintainer answers, 2026-11-29, approving this High-risk plan:
 2. Labels and order: All, Needs you, Waiting, Disputed, On hold, Confirmed, Voided. "Waiting" is the pill label.
 3. Old `?show=disputed` and `?show=on-hold` links land on their own pills.
 4. PR #377 merged (`226db39`), so `main` already has `list_my_matches` in the schema and this PR does not regenerate it. Step 1 of the order of work is skipped and the schema files do not change.
-5. Review finding, fixed here: a page of the player's own matches that lands after A signed out and B signed in was cached under B, and a match page shows the cached copy first. Every own-match list now compares `session.email` before and after the request, as `listOrganizerDisputes` already did.
+5. Review finding, fixed here: a page of the player's own matches that lands after A signed out and B signed in was cached under B, and a match page shows the cached copy first. Every own-match list now compares `session.email` before and after the request, as `listOrganizerDisputes` already did. `findHold` also ends a hold in the cache only when the account is unchanged (`find-hold-account-changed.test.ts`).
 6. The On hold pill can list a held Event or Club match whose row shows no hold tag. `MatchOut` has no hold field, and the only hold source for a player (`list_my_holds`) leaves those matches out. Inferring a hold into the cache would also feed `match-view.svelte`'s status panel, so this waits for Part 2 (`viewer_state`).
 
 ## Proof

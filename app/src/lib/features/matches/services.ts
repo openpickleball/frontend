@@ -211,20 +211,22 @@ const HOLDS_MAX_PAGES = 10;
  * Whether a match is held, from the holds list. `MatchOut` has no hold field, so this is the only
  * way to tell. Resolves to the hold, or null when the list doesn't have the match (it is not held,
  * or the account may not vouch for it). Reads the list page by page until it finds the match, and
- * puts what it learns in the cache. Reads at most 10 pages of 100. Throws an `AppError` when a
- * page fails.
+ * puts what it learns in the cache, unless another account signed in meanwhile. Reads at most 10
+ * pages of 100. Throws an `AppError` when a page fails.
  */
 export async function findHold(
 	code: MatchCode,
 	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Hold | null> {
+	// A page that lands after the account changed says nothing about the new account's holds.
+	const sentBy = session.email;
 	for (let pages = 0; pages < HOLDS_MAX_PAGES; pages++) {
 		const offset = pages * HOLDS_PAGE;
 		const page = await listMyHolds(offset, { limit: HOLDS_PAGE, cache, api });
 		const found = page.items.find((hold) => hold.match.code === code);
 		if (found) return found;
 		if (page.items.length === 0 || offset + page.items.length >= page.count) {
-			cache.endHold(code);
+			if (session.email === sentBy) cache.endHold(code);
 			return null;
 		}
 	}
