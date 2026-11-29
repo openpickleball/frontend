@@ -121,7 +121,7 @@
 	let rover = $state<number | null>(null);
 	const stop = $derived(rover !== null && linked.includes(rover) ? rover : (linked.at(-1) ?? null));
 	// Svelte types an `<a>` as HTML even inside an SVG, where it is an SVG link. Both can focus.
-	const anchors: (HTMLAnchorElement | null)[] = [];
+	const anchors = $state<(HTMLAnchorElement | null)[]>([]);
 
 	function rove(event: KeyboardEvent, index: number) {
 		const at = linked.indexOf(index);
