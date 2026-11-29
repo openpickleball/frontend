@@ -44,16 +44,30 @@
 			const event = await findOrganizerEvent(target);
 			if (mine === run) view = event ? { kind: 'found', event } : { kind: 'missing' };
 		} catch (error) {
-			// An answer for an account that is gone changes nothing here.
-			if (error instanceof AccountChanged) return;
-			if (mine === run) view = { kind: 'error' };
+			if (mine !== run) return;
+			// An answer for an account that is gone is dropped. The effect below looks the Event up
+			// again once the account signed in now is known, so the page does not stay loading.
+			view = error instanceof AccountChanged ? { kind: 'loading' } : { kind: 'error' };
 		}
 	}
 
-	// Only the address starts a lookup: the lookup reads the session, which must not run it again.
+	// The Event belongs to the account signed in now. A new address, another account, or a
+	// sign-out clears the Event and its form. For an account that is signed in, the lookup runs
+	// once its memberships are known (the route lets members only through), never before. The
+	// lookup itself runs untracked: it reads the session, which must not start it again.
+	const account = $derived(session.status === 'signed_in' ? session.email : null);
+	const known = $derived(session.organizers !== null);
 	$effect(() => {
 		const target = code;
-		untrack(() => void load(target));
+		const ready = account !== null && known;
+		untrack(() => {
+			if (ready) {
+				void load(target);
+			} else {
+				run++;
+				view = { kind: 'loading' };
+			}
+		});
 	});
 
 	const dates = (event: OrganizerEvent) =>
