@@ -47,12 +47,14 @@ This is step S7 of `plans/frontend-v1-2/plan.md`. It follows `plans/organizer-ev
 Paths are under `app/src/` unless they say otherwise.
 
 **Domain**
+
 - `lib/domain/models.ts` (or a new `results-file.ts` exported from `lib/domain/index.ts`): `ResultsFile`, `ResultsRow`, `ResultsIssue` types (camelCase), `RESULTS_FILE_MAX_BYTES = 1_048_576`, `RESULTS_FILE_MAX_ROWS = 1000`, `GAME_TARGETS = [11, 15, 21] as const`.
 - `lib/domain/mappers.ts`: `toResultsFile(ResultsFileOut)`, throwing `MappingError` on an unknown status or result.
 - `lib/domain/csv-rows.ts`: `countMatchRows(text: string): number`, quote-aware, with node tests (blank rows, CRLF, BOM, a quoted multi-line name, a trailing newline, a header only).
 - `lib/mocks/schema-drift.test.ts`: pin `ResultsFileStatus`, `ResultRow` and the game targets to `schema/open.json`.
 
 **Feature `lib/features/organizer/`**
+
 - `services.ts`: `findOrganizerEvent(code, options)`, `createResultsFile(event, input, options)` (with `withReauth` from auth, `refreshOn(404)`), `getResultsFile(code, options)`. Both results calls note `session.email` and throw a dedicated `AccountChanged` marker (or return a discriminated result) when the account changed before the answer.
 - `results-poller.svelte.ts`: the poller class (criteria 8 and 9): `status`, `file`, `error`, `start()`, `stop()`, `checkAgain()`, with an injectable clock (`setTimeout`) for tests. It subscribes to `session.onLeaveSignedIn` while running.
 - `upload-form.svelte.ts`: the form state (fields, client checks, server field errors, form error, submitting), modeled on `event-form.svelte.ts`.
@@ -63,18 +65,22 @@ Paths are under `app/src/` unless they say otherwise.
 - Tests: `services.test.ts` additions (node, MSW, each status), `upload-form.test.ts`, `results-poller.test.ts` (fake timers: backoff, 5 minute stop, three failures, one read at a time, sign-out and account change stop it), component tests `*.svelte.test.ts` for the Event page (found, not found, loading, error, `mfaEnrolled === false`), the form (client checks, 413, 422 fields, 404, reauth cancel and retry, network), the report (counts, rows, badges, details, filter, whole-file failure codes, no names or IDs) and the report page (pending to done, 404, late answer after sign-out).
 
 **UI**
+
 - `lib/ui/table/`: added with `pnpm dlx shadcn-svelte@latest add table`, restyled to our tokens (no `bg-muted` hover: `bg-muted` is a text color here). Comment on #129 with what this covers.
 
 **Routes**
+
 - `routes/organizer/events/[code]/+page.ts` and `+page.svelte`, `routes/organizer/results-files/[code]/+page.ts` and `+page.svelte`. Titles: the Event's name (fallback "Upload results") and "Results file".
 - `routes/routes.test.ts`: the new pages.
 - Route tests (node): a non-member gets 404 and no `organizer/events` or `results-files` request; signed out redirects; a member passes.
 
 **Mocks**
+
 - `lib/mocks/store.ts`, `lib/mocks/handlers/open.ts`, `lib/mocks/fixtures.ts` (only if a new made-up player or event is needed), `lib/mocks/results-files.test.ts`.
 - `e2e/fixtures/` or inline: made-up CSV content only (names such as "Pat Example", IDs of mock players only).
 
 **e2e**
+
 - `e2e/organizer-results-files.spec.ts`: the manager (TOTP, `MOCK_TOTP_CODE`) opens an Event from `/organizer`, sees the form and the links, uploads a made-up CSV with one good row, one failed row and one warning, is asked to confirm with a code when the step is old (or uploads straight away when fresh), sees "Checking your file…" then the report with the counts and rows, toggles "Failed rows only", uploads the same file again and sees duplicates. The player gets not found at both addresses with no `organizer/events` or `results-files` request. Phone width (Pixel 7 project) and a keyboard-only pass through the form.
 
 **Docs (Phase 8 checks these):** this plan, `plans/frontend-v1-2/plan.md` (tick S7, add a decision line), `app/AGENTS.md` only if a rule changes.
@@ -107,20 +113,21 @@ What this does not do: a list of an Event's past results files (no endpoint), th
 
 ## Proof
 
-| Criterion | Proof |
-| --- | --- |
-| 1 | Route tests (404 for a non-member, no request, redirect signed out, member passes). e2e not found for the player with no matching request. |
-| 2, 3 | `organizer-events.svelte.test.ts` (link per row), Event page component test, `services.test.ts` (`findOrganizerEvent` paging and cap). |
-| 4, 5, 6, 7 | `upload-form.test.ts`, upload form component test, `services.test.ts` (each status, reauth retry and cancel). e2e upload. |
-| 8, 9 | `results-poller.test.ts`, report page component test (late answer after sign-out, account change). |
-| 10, 11, 12, 13 | Report and report page component tests. e2e report. |
-| 14 | `lib/mocks/results-files.test.ts`, `schema-drift.test.ts`. |
-| 15 | e2e on Pixel 7 at phone width, keyboard pass, `e2e/a11y.test.ts` if it lists pages. |
-| 16 | Review, and a grep of the new copy for "user", "OPEN rating" and em dashes. |
+| Criterion      | Proof                                                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1              | Route tests (404 for a non-member, no request, redirect signed out, member passes). e2e not found for the player with no matching request. |
+| 2, 3           | `organizer-events.svelte.test.ts` (link per row), Event page component test, `services.test.ts` (`findOrganizerEvent` paging and cap).     |
+| 4, 5, 6, 7     | `upload-form.test.ts`, upload form component test, `services.test.ts` (each status, reauth retry and cancel). e2e upload.                  |
+| 8, 9           | `results-poller.test.ts`, report page component test (late answer after sign-out, account change).                                         |
+| 10, 11, 12, 13 | Report and report page component tests. e2e report.                                                                                        |
+| 14             | `lib/mocks/results-files.test.ts`, `schema-drift.test.ts`.                                                                                 |
+| 15             | e2e on Pixel 7 at phone width, keyboard pass, `e2e/a11y.test.ts` if it lists pages.                                                        |
+| 16             | Review, and a grep of the new copy for "user", "OPEN rating" and em dashes.                                                                |
 
 **Live drive (High tier).** Mocks (`PUBLIC_API_MOCK=all pnpm dev`): drive the upload and report as the manager; then the failure and edge paths: no checkbox, a file over 1 MiB, more than 1000 rows, a bad header, an unknown player ID, a stale two-factor step (reauth prompt, cancel, then confirm), a re-upload (duplicates), sign out while pending (no further requests in the network log), and the player at both addresses. Then the real backend if it runs (`pnpm dev:stack`, `PUBLIC_API_MOCK=missing`): a seeded admin with TOTP of a verified organizer uploads the backend's own `docs/csv-results-template.csv` with made-up players. If the backend can't run, say so and record the mocks-only evidence.
 
 Measured on `origin/main` (`b66a9bb`), for the "no request" and "no names" tests:
+
 - `grep -rn "results-files" app/src --include='*.ts' --include='*.svelte' | grep -v "generated\|schema"` prints nothing: no app code calls the results file operations today.
 
 ## Decisions
@@ -129,3 +136,6 @@ Measured on `origin/main` (`b66a9bb`), for the "no request" and "no names" tests
 - 2026-11-28: the report is its own route, `/organizer/results-files/[code]`, so a reload or a shared tab of the same account keeps polling. There is no list of past uploads, so leaving the report means keeping its address to come back.
 - 2026-11-28: the report is a visible table on shadcn-svelte `table` (#129), inside its own sideways scroll container, since four columns of row facts read best as a table and #129 makes `table` the pattern for visible tables.
 - 2026-11-28: match codes in the report are text, not links: a member who did not play can't read the match.
+- 2026-11-28, while implementing: `withReauth` takes an optional `only` list of ways to confirm. The backend's step-up for the upload counts only a two-factor step for an account with two-factor (`require_step_up` in `config/auth.py`), so a password confirmation would be refused again. `createResultsFile` passes `only: ['code']` (or `['password']` when `session.mfaEnrolled === false`), and the prompt offers just that.
+- 2026-11-28, while implementing: the mock state gains `resultsFiles`, so the storage key moves to `open-mock-state-v4`, and `e2e/record.spec.ts` reads it there. `window.__openMock.ageSteps()` makes the session's last step too old, so e2e can reach the code prompt.
+- 2026-11-28, while implementing: `findOrganizerEvent` and both results calls throw `AccountChanged` (from `features/organizer/services.ts`) when another account signed in, or the account signed out, before the answer or refusal came back. A 404 for an account that is gone does not read the memberships again.

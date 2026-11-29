@@ -90,6 +90,31 @@ describe('withReauth', () => {
 	});
 });
 
+describe('withReauth with only', () => {
+	it('asks only for the ways named, when the error offers them', async () => {
+		const result = withReauth(
+			vi.fn<() => Promise<void>>().mockRejectedValueOnce(openReauth()).mockResolvedValueOnce(),
+			{ only: ['code'] }
+		);
+		await vi.waitFor(() => expect(reauthPrompt.request?.methods).toEqual(['code']));
+		reauthPrompt.settle(true);
+		await result;
+	});
+
+	it('keeps the offered ways when none of them is named', async () => {
+		const result = withReauth(
+			vi
+				.fn<() => Promise<void>>()
+				.mockRejectedValueOnce(allauthReauth(['reauthenticate']))
+				.mockResolvedValueOnce(),
+			{ only: ['code'] }
+		);
+		await vi.waitFor(() => expect(reauthPrompt.request?.methods).toEqual(['password']));
+		reauthPrompt.settle(true);
+		await result;
+	});
+});
+
 describe('requestReauth', () => {
 	it('leaves out the code for an account known to have no two-factor', async () => {
 		session.apply({ status: 'signed_in', email: 'player@example.com' });

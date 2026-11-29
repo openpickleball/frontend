@@ -100,13 +100,21 @@ export function requestReauth(
  * Run `call`. When the backend asks for a reauthentication, ask the player, then run `call` once
  * more. A second refusal becomes an `AppError` that says the confirmation did not work. On Cancel
  * it throws `ReauthCancelled`.
+ *
+ * `only` narrows the ways the prompt offers to those the call accepts, when the error offers any
+ * of them: a results upload by an account with two-factor takes a code, not the password.
  */
-export async function withReauth<T>(call: () => Promise<T>): Promise<T> {
+export async function withReauth<T>(
+	call: () => Promise<T>,
+	{ only }: { only?: readonly ReauthMethod[] } = {}
+): Promise<T> {
 	try {
 		return await call();
 	} catch (error) {
-		const methods = isAppError(error) ? reauthFlowsOf(error) : null;
-		if (!methods) throw error;
+		const offered = isAppError(error) ? reauthFlowsOf(error) : null;
+		if (!offered) throw error;
+		const narrowed = only ? offered.filter((method) => only.includes(method)) : offered;
+		const methods = narrowed.length > 0 ? narrowed : offered;
 		if (!(await requestReauth(methods, reauthCodeTypesOf(error as AppError)))) {
 			throw new ReauthCancelled();
 		}
