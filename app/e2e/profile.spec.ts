@@ -177,6 +177,87 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page.getByTestId('profile-name')).toContainText(tamsin.displayName);
 	});
 
+	test('Profile details shows each fixed detail, and saves and clears the city', async ({
+		page
+	}) => {
+		await page.getByRole('link', { name: /^Profile details/ }).click();
+		await expect(page).toHaveURL(/\/profile\/details$/);
+		await expect(page).toHaveTitle('Profile details · OPEN Pickleball');
+		await expect(page.getByRole('heading', { level: 1, name: 'Profile details' })).toBeVisible();
+
+		const name = page.getByTestId('profile-name');
+		await expect(name).toContainText(tamsin.displayName);
+		await expect(name).toContainText('To show your last name as an initial');
+		const main = page.getByRole('main');
+		await expect(main.getByText(VERIFIED_EMAIL)).toBeVisible();
+		await expect(main.getByText("Women's")).toBeVisible();
+		await expect(main.getByRole('button', { name: 'delete your account' })).toHaveCount(3);
+		// Only the city is a field.
+		await expect(main.getByRole('textbox')).toHaveCount(0);
+
+		const city = page.getByRole('combobox', { name: 'City' });
+		await expect(city).toHaveValue(`${tamsin.city}, ${tamsin.region}`);
+		await city.fill('Riv');
+		await page.getByRole('option', { name: 'Riverbend, Oregon, United States' }).click();
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByText('Saved')).toBeVisible();
+		await expect(city).toHaveValue('Riverbend, Oregon');
+
+		// Kept after a reload, since the backend holds it.
+		await page.reload();
+		await expect(page.getByRole('combobox', { name: 'City' })).toHaveValue('Riverbend, Oregon');
+
+		// Text that is not a picked city is refused before anything is sent.
+		await city.fill('Nowhere at all');
+		await page.keyboard.press('Escape');
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(
+			page.getByText('Choose your city from the list, or clear the field.')
+		).toBeVisible();
+
+		// Cleared, the city and region are gone.
+		await city.fill('');
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(city).toHaveValue('');
+		await page.reload();
+		await expect(page.getByRole('combobox', { name: 'City' })).toHaveValue('');
+	});
+
+	test('Profile details works with the keyboard', async ({ page }) => {
+		await page.goto('/profile/details');
+		const city = page.getByRole('combobox', { name: 'City' });
+		await expect(city).toBeVisible();
+		await city.focus();
+		await page.keyboard.press('ControlOrMeta+a');
+		await page.keyboard.type('Harbor');
+		await expect(page.getByRole('option', { name: 'Harbor Point, Iceland' })).toBeVisible();
+		await page.keyboard.press('ArrowDown');
+		await page.keyboard.press('Enter');
+		await expect(city).toHaveValue('Harbor Point, Iceland');
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'Save' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(city).toHaveValue('Harbor Point');
+
+		const remove = page.getByRole('button', { name: 'delete your account' }).first();
+		await remove.focus();
+		await page.keyboard.press('Enter');
+		const dialog = page.getByRole('alertdialog', { name: 'Delete your account?' });
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(remove).toBeFocused();
+	});
+
+	for (const scheme of ['dark', 'light'] as const) {
+		test(`the Profile details page has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.goto('/profile/details');
+			await expect(page.getByTestId('profile-name')).toBeVisible();
+			await expectNoAxeViolations(page);
+		});
+	}
+
 	test('changes who can see a detail, and keeps it after a reload', async ({ page }) => {
 		await page.getByRole('link', { name: /^Profile visibility/ }).click();
 		await expect(page).toHaveURL(/\/profile\/privacy$/);
