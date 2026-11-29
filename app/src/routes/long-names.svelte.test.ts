@@ -27,6 +27,7 @@ function answerMyPlayer() {
 		return Response.json({
 			code: CODE,
 			display_name: NAME,
+			name_format_locked: false,
 			first_name: NAME,
 			last_name: 'Mock',
 			legal_name: '',
@@ -73,13 +74,16 @@ describe('long names', () => {
 	});
 
 	it('break inside the column in the Profile details Name row', async () => {
-		myCode.displayName = NAME;
+		// The row shows the name from GET me/player, not the one the gate holds.
+		myCode.displayName = 'Short Mock';
 		answerMyPlayer();
 		const { container } = await render(ProfileDetails);
 		const column = container as HTMLElement;
 		column.style.width = `${PHONE}px`;
-		const row = page.getByRole('listitem').filter({ hasText: NAME });
+		const row = page.getByTestId('profile-name');
 		await expect.element(row).toBeVisible();
+		expect(row.element().textContent).toContain(NAME);
+		expect(row.element().textContent).not.toContain('Short Mock');
 		expectInsideColumn(column, row.element() as HTMLElement);
 	});
 });

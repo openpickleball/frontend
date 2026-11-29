@@ -159,19 +159,23 @@ describe('ProfileDetails: your details', () => {
 			);
 	});
 
-	it('opens the delete dialog from a line with the keyboard, and returns focus on cancel', async () => {
-		const { screen } = await setup();
-		const buttons = screen.getByRole('button', { name: 'delete your account' });
-		expect(buttons.elements()).toHaveLength(3);
-		const second = buttons.nth(1);
-		(second.element() as HTMLElement).focus();
-		await userEvent.keyboard('{Enter}');
-		const dialog = page.getByRole('alertdialog', { name: 'Delete your account?' });
-		await expect.element(dialog).toBeVisible();
-		await dialog.getByRole('button', { name: 'Cancel' }).click();
-		await expect.element(dialog).not.toBeInTheDocument();
-		await expect.element(second).toHaveFocus();
-	});
+	it.each([0, 1, 2])(
+		'opens the delete dialog from line button %i with the keyboard, and returns focus to it',
+		async (index) => {
+			const { screen } = await setup();
+			const buttons = screen.getByRole('button', { name: 'delete your account' });
+			await expect.element(buttons.first()).toBeVisible();
+			expect(buttons.elements()).toHaveLength(3);
+			const opener = buttons.nth(index);
+			(opener.element() as HTMLElement).focus();
+			await userEvent.keyboard('{Enter}');
+			const dialog = page.getByRole('alertdialog', { name: 'Delete your account?' });
+			await expect.element(dialog).toBeVisible();
+			await userEvent.keyboard('{Escape}');
+			await expect.element(dialog).not.toBeInTheDocument();
+			await expect.element(opener).toHaveFocus();
+		}
+	);
 });
 
 describe('ProfileDetails: where you play', () => {

@@ -215,19 +215,47 @@ test.describe('an account that has a player (me/player exists)', () => {
 			page.getByText('Choose your city from the list, or clear the field.')
 		).toBeVisible();
 
-		// Cleared, the city and region are gone.
+		// Cleared, the city and region are gone. The field is already empty, so wait for the save
+		// itself before reloading.
 		await city.fill('');
+		const cleared = page.waitForResponse(
+			(response) =>
+				response.request().method() === 'PATCH' &&
+				new URL(response.url()).pathname === '/api/v1/me/player'
+		);
 		await page.getByRole('button', { name: 'Save' }).click();
-		await expect(city).toHaveValue('');
+		expect((await cleared).status()).toBe(200);
+		await expect(page.getByText('Saved')).toBeVisible();
 		await page.reload();
 		await expect(page.getByRole('combobox', { name: 'City' })).toHaveValue('');
 	});
 
 	test('Profile details works with the keyboard', async ({ page }) => {
 		await page.goto('/profile/details');
+		const heading = page.getByRole('heading', { level: 1, name: 'Profile details' });
+		await expect(page.getByTestId('profile-name')).toBeVisible();
+		// Start from the title, then move with Tab only.
+		await heading.click();
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('link', { name: 'Profile visibility' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		const removes = page.getByRole('button', { name: 'delete your account' });
+		await expect(removes.first()).toBeFocused();
+		await page.keyboard.press('Enter');
+		const dialog = page.getByRole('alertdialog', { name: 'Delete your account?' });
+		await expect(dialog).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(dialog).toHaveCount(0);
+		await expect(removes.first()).toBeFocused();
+
+		// Past the other two lines to the City field.
+		await page.keyboard.press('Tab');
+		await expect(removes.nth(1)).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(removes.nth(2)).toBeFocused();
+		await page.keyboard.press('Tab');
 		const city = page.getByRole('combobox', { name: 'City' });
-		await expect(city).toBeVisible();
-		await city.focus();
+		await expect(city).toBeFocused();
 		await page.keyboard.press('ControlOrMeta+a');
 		await page.keyboard.type('Harbor');
 		await expect(page.getByRole('option', { name: 'Harbor Point, Iceland' })).toBeVisible();
@@ -237,16 +265,8 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.keyboard.press('Tab');
 		await expect(page.getByRole('button', { name: 'Save' })).toBeFocused();
 		await page.keyboard.press('Enter');
+		await expect(page.getByText('Saved')).toBeVisible();
 		await expect(city).toHaveValue('Harbor Point');
-
-		const remove = page.getByRole('button', { name: 'delete your account' }).first();
-		await remove.focus();
-		await page.keyboard.press('Enter');
-		const dialog = page.getByRole('alertdialog', { name: 'Delete your account?' });
-		await expect(dialog).toBeVisible();
-		await page.keyboard.press('Escape');
-		await expect(dialog).toHaveCount(0);
-		await expect(remove).toBeFocused();
 	});
 
 	for (const scheme of ['dark', 'light'] as const) {
@@ -498,8 +518,13 @@ test.describe('an account with no player and no signup details held', () => {
 		await page.getByRole('button', { name: 'Save and show my code' }).click();
 		await expect(page.getByTestId('my-code')).toHaveText(/^P-/);
 		await page.getByRole('link', { name: /^Profile details/ }).click();
-		await expect(page.getByTestId('profile-name')).toContainText('Wren M.');
+		const nameRow = page.getByTestId('profile-name');
+		await expect(nameRow).toContainText('Wren M.');
+		// The initial is locked, so the line says so and points to no switch.
+		await expect(nameRow).toContainText('Your last name shows as an initial until you turn 18.');
+		await expect(nameRow.getByRole('link')).toHaveCount(0);
 
+		await page.getByRole('main').getByRole('link', { name: 'Profile' }).click();
 		await page.getByRole('link', { name: /^Profile visibility/ }).click();
 		const name = page.getByRole('switch', { name: 'Show my last name as an initial' });
 		await expect(name).toBeChecked();
