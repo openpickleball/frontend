@@ -233,7 +233,7 @@ export function createOpenHandlers(store: MockStore) {
 							return response.untyped(ninjaError(413, 'too_large', FILE_TOO_LARGE));
 					}
 				}
-				return response(202).json(store.resultsFileOut(result.file, true));
+				return response(202).json(store.resultsFileOut(result.file, 'accepted'));
 			}
 		),
 

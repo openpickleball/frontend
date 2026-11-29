@@ -2204,12 +2204,23 @@ export function createMockStore() {
 			};
 			files.push(file);
 			event.hasUploads = true;
+			// A recorded match names the Event, which locks its name and dates.
+			if (file.recorded.length > 0) event.hasMatches = true;
 			return { ok: true, file };
 		},
 
-		/** The file as the API sends it. `processed` rows of it, all of them once it is done. */
-		resultsFileOut(file: MockResultsFile, pending: boolean): ResultsFileOut {
-			const rows = pending ? file.rows.slice(0, Math.floor(file.rows.length / 2)) : file.rows;
+		/**
+		 * The file as the API sends it: `accepted` is the 202, pending with no row processed yet;
+		 * `pending` is the first read, part way through; `done` is every row.
+		 */
+		resultsFileOut(file: MockResultsFile, stage: 'accepted' | 'pending' | 'done'): ResultsFileOut {
+			const pending = stage !== 'done';
+			const rows =
+				stage === 'accepted'
+					? []
+					: stage === 'pending'
+						? file.rows.slice(0, Math.floor(file.rows.length / 2))
+						: file.rows;
 			const count = (result: ResultsRowOut['result']) =>
 				rows.filter((row) => row.result === result).length;
 			return {
@@ -2233,7 +2244,7 @@ export function createMockStore() {
 			const file = state.resultsFiles?.find((f) => looseCode(f.code) === looseCode(code));
 			if (!file || file.uploader !== email) return null;
 			file.reads += 1;
-			return this.resultsFileOut(file, file.reads === 1);
+			return this.resultsFileOut(file, file.reads === 1 ? 'pending' : 'done');
 		},
 
 		// Helpers for manual testing and e2e (`window.__openMock`)
