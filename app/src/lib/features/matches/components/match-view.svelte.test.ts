@@ -83,6 +83,8 @@ beforeEach(() => {
 	myCode.reset();
 	matchCache.setOwnerSource(() => myCode.code);
 	session.apply({ status: 'signed_in', email: 'player@example.com' });
+	// The layout reads the memberships after sign-in. This player is in no organizer.
+	session.organizers = [];
 	myCode.code = TAMSIN;
 	myCode.status = 'ready';
 	matchCache.remember(viewerMatch());

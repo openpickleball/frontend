@@ -164,7 +164,8 @@
 		if (form.sending) return;
 		maxDate = todayLocal();
 		const result = await form.send(send, keep);
-		// An organizer's correction that answers after the member left sends them nowhere.
+		// An organizer's correction that answers after the member left sends them nowhere. The page's
+		// `settle` keeps what the answer says (the cache, the toast) before this point.
 		if (settles && destroyed) return;
 		if (result === 'queued') {
 			// The queue has the match now, so the draft is done.

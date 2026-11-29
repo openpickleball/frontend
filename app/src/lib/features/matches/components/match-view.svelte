@@ -219,6 +219,8 @@
 	 */
 	async function listedToSettle(found: Match, before: boolean | null): Promise<boolean | null> {
 		if (found.status !== 'disputed' || !found.event) return false;
+		// Not known yet: the page reads again once the memberships say the account may list them.
+		if (session.organizers === null) return null;
 		if (!session.isMemberOf(found.event.organizer) || !mayListOrganizerDisputes()) return false;
 		try {
 			return (await findOrganizerDispute(found.code)) !== null;
@@ -547,7 +549,7 @@
 			{#key match.code}
 				<SettleSection code={match.code} onconflict={settleConflict} />
 			{/key}
-		{:else if listed === false || !session.isMemberOf(match.event.organizer)}
+		{:else if listed === false || (session.organizers !== null && !session.isMemberOf(match.event.organizer))}
 			<ReportOrganizer event={match.event} matchCode={match.code} />
 		{/if}
 	{/if}

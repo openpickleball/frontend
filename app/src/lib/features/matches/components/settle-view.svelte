@@ -7,11 +7,11 @@
 	import { resolve } from '$app/paths';
 	import { ROUTES, parseMatchCode, type Match, type PlayerCode } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
+	import { isAppError } from '#lib/api/index.js';
 	import {
 		RecordMatchForm,
-		correctionDraft,
-		type SubmitResult,
-		type correctDisputedMatch
+		correctDisputedMatch,
+		correctionDraft
 	} from '#lib/features/record-match/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -104,13 +104,28 @@
 		});
 	});
 
-	async function corrected(result: SubmitResult) {
-		if (destroyed || !code) return;
-		// The disputed match is voided now, and the member can't read it: drop its cached copy.
-		matchCache.forget(code);
-		matchCache.remember(result.match);
-		toast(CORRECTED_TOAST);
+	/**
+	 * Send the correction, and keep what its answer says even when it lands after the member left
+	 * the page: the disputed match is voided (or, on a 409, no longer disputed), so its cached copy
+	 * goes, and the correction is kept and announced.
+	 */
+	const sendCorrection: typeof correctDisputedMatch = async (target, input, reason, options) => {
+		try {
+			const result = await (settle ?? correctDisputedMatch)(target, input, reason, options);
+			matchCache.forget(target);
+			matchCache.remember(result.match);
+			toast(CORRECTED_TOAST);
+			return result;
+		} catch (cause) {
+			if (isAppError(cause) && cause.kind === 'conflict') matchCache.forget(target);
+			throw cause;
+		}
+	};
+
+	async function corrected() {
 		// The member did not play, so neither match is theirs to open once the dispute is settled.
+		// After the member left, the answer moves them nowhere.
+		if (destroyed) return;
 		await goto(resolve(ROUTES.organizer));
 	}
 
@@ -201,7 +216,7 @@
 					settling={{ code: match.code, draft, name: anchor.name }}
 					onrecorded={corrected}
 					onrefused={refused}
-					{settle}
+					settle={sendCorrection}
 				/>
 			{/key}
 		</div>
