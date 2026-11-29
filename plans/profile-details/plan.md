@@ -17,7 +17,7 @@ A player can see every profile detail OPEN holds about them in one place (Profil
 3. The page reads `GET /api/v1/me/player` once `myCode` is ready, and again only for a different code (as `SettingsLoader` does). States: loading ("Loading your details…"), error with Try again, unavailable (404 or 405: "You can't see your details in the app yet."), ready.
 4. A "Your details" section lists, as text with no input: Name (`display_name`), Legal name (`legal_name`), Email (the signed-in `session.email`), Birth month and year ("March 1990", from `birth_month` and `birth_year`), Gender division ("Men's" for `mens`, "Women's" for `womens`, "Not set" for `""`; any other value is shown as "Not set"). An empty `legal_name` shows "Not set".
 5. Under each fixed field, one plain line:
-   - Name: "From your sign-up. To show your last name as an initial, go to Profile visibility." with "Profile visibility" a link to `/profile/privacy`. While `name_format_locked` (13 to 17), the initial is already on and locked, so the line is "From your sign-up. Your last name shows as an initial until you turn 18." with no link.
+   - Name: "From your sign-up. You choose how your last name shows in Profile visibility." While `name_format_locked` (13 to 17): "From your sign-up. Your last name stays as an initial until you turn 18. Then you can change it in Profile visibility." In both, "Profile visibility" is a link to `/profile/privacy`.
    - Legal name: "From your sign-up. It can't be changed. If it's wrong, delete your account and sign up again."
    - Email: "You sign in with this address. It can't be changed in the app."
    - Birth month and year, and Gender division: "Set once at sign-up. If it's wrong, delete your account and sign up again."
@@ -82,6 +82,7 @@ A player can see every profile detail OPEN holds about them in one place (Profil
 
 ## Decisions
 
+- **Name line copy (review round 2).** The frozen name-lock test's copy was changed with the coordinator's approval, because `name_format` does not change at 18 by itself and the unlocked line was false for a player already showing the initial. ADR 0062 (backend, lines 15, 17, 24) confirms the lock applies only at 13 to 17 and a player can switch from 18.
 - **Lock the City field while saving, then give focus back.** The answer replaces the field with the place the backend holds, so an edit made while the save is out would be lost under "Saved". `LocationField`'s `locked` prop disables the field for the save. A disabled field loses focus, so when the save was sent from the field (Enter) and focus has not moved elsewhere, focus goes back to the field after the answer. A read-only lock that kept focus throughout was the other choice; the disabled lock is what sign-up already uses, and `profile-details-locked-save.svelte.test.ts` holds it.
 - **Reuse sign-up's city rule.** `citySchema` in `#lib/domain` is exported and the details form parses the field with it, so the "choose from the list" message and the empty region rule are the sign-up ones, not a copy.
 - **The busy Save button uses `aria-disabled`.** As the change password form does: it keeps focus while saving and a second press sends nothing. The spinner and "Saving…" show meanwhile.

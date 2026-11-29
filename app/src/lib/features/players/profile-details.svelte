@@ -128,15 +128,23 @@
 	</DeleteAccountDialog>
 {/snippet}
 
-<!-- Locked (13 to 17): the initial is already on and stays, so there is no switch to point to. -->
+<!-- The privacy page, where the player chooses how the last name shows. -->
+{#snippet visibilityLink()}
+	<Button variant="link" size="inline" class="text-sm" href={resolve(ROUTES.profilePrivacy)}>
+		Profile visibility
+	</Button>
+{/snippet}
+
+<!--
+	Locked (13 to 17): the initial stays on until 18. Nothing changes it then: the player can.
+	Unlocked: the player chooses, whichever way it shows now.
+-->
 {#snippet nameLine()}
 	{#if store.profile?.nameLocked}
-		From your sign-up. Your last name shows as an initial until you turn 18.
+		From your sign-up. Your last name stays as an initial until you turn 18. Then you can change it
+		in {@render visibilityLink()}.
 	{:else}
-		From your sign-up. To show your last name as an initial, go to
-		<Button variant="link" size="inline" class="text-sm" href={resolve(ROUTES.profilePrivacy)}>
-			Profile visibility
-		</Button>.
+		From your sign-up. You choose how your last name shows in {@render visibilityLink()}.
 	{/if}
 {/snippet}
 
