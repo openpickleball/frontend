@@ -51,24 +51,32 @@
 		}
 	}
 
-	// The Event belongs to the account signed in now. A new address, another account, or a
-	// sign-out clears the Event and its form. For an account that is signed in, the lookup runs
-	// once its memberships are known (the route lets members only through), never before. The
-	// lookup itself runs untracked: it reads the session, which must not start it again.
+	// The Event belongs to the account signed in now. A new address, another account, a sign-out,
+	// or a read that finds no memberships clears the Event and its form. For an account that is
+	// signed in, the lookup runs once it is known to be a member, never before, so a non-member
+	// gets no organizer request or wording here. A failed read of the memberships (empty, and
+	// marked to be read again) is not the member leaving: the Event and the form stay, and a read
+	// that finds them again does not look the Event up afresh. The lookup runs untracked: it
+	// reads the session, which must not start it again.
 	const account = $derived(session.status === 'signed_in' ? session.email : null);
-	// A member: memberships known and not empty. A non-member gets no organizer request or
-	// wording here, only the loading state until the route answers not found.
-	const known = $derived(session.isOrganizer);
+	const member = $derived(session.isOrganizer);
+	const readFailed = $derived(session.organizers !== null && session.organizersFailed);
+	/** The account and address the Event on screen was looked up for. */
+	let shownFor: string | null = null;
 	$effect(() => {
+		const key = account === null ? null : `${account}|${code}`;
 		const target = code;
-		const ready = account !== null && known;
+		const keep = member || readFailed;
 		untrack(() => {
-			if (ready) {
+			if (key !== null && key === shownFor && keep) return;
+			if (key !== null && member) {
+				shownFor = key;
 				void load(target);
-			} else {
-				run++;
-				view = { kind: 'loading' };
+				return;
 			}
+			shownFor = null;
+			run++;
+			view = { kind: 'loading' };
 		});
 	});
 
