@@ -11,8 +11,22 @@ import type { PlayerProfile as Profile } from './types.js';
 
 const CODE_A = 'P-9HJD-3XKB';
 const CODE_B = 'P-4RWN-8TQ3';
-const OREN: Profile = { code: CODE_A, displayName: 'Oren Quill', city: null, region: null };
-const TAMSIN: Profile = { code: CODE_B, displayName: 'Tamsin Vale', city: null, region: null };
+const OREN: Profile = {
+	code: CODE_A,
+	displayName: 'Oren Quill',
+	city: null,
+	region: null,
+	genderDivision: null,
+	ageGroup: null
+};
+const TAMSIN: Profile = {
+	code: CODE_B,
+	displayName: 'Tamsin Vale',
+	city: null,
+	region: null,
+	genderDivision: null,
+	ageGroup: null
+};
 const failure = () =>
 	new AppError({
 		kind: 'server',

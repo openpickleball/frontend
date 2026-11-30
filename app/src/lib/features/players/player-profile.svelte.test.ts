@@ -12,7 +12,15 @@ const CODE = 'P-9HJD-3XKB';
 
 // Made-up players and numbers.
 function profile(more: Partial<Profile> = {}): Profile {
-	return { code: CODE, displayName: 'Oren Quill', city: 'Zorvale', region: 'Quenmarch', ...more };
+	return {
+		code: CODE,
+		displayName: 'Oren Quill',
+		city: 'Zorvale',
+		region: 'Quenmarch',
+		genderDivision: null,
+		ageGroup: null,
+		...more
+	};
 }
 
 function rating(more: Partial<Rating> = {}): Rating {
@@ -105,6 +113,29 @@ describe('PlayerProfile', () => {
 		});
 		await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible();
 		await expect.element(screen.getByTestId('player-place')).not.toBeInTheDocument();
+		expect(screen.container.textContent).not.toMatch(/hidden|private|null/i);
+	});
+
+	it.each([
+		['both', 'mens', '35+', "Men's division · Age group 35+"],
+		['the gender division alone', 'womens', null, "Women's division"],
+		['the age group alone', null, '18+', 'Age group 18+']
+	])(
+		'shows %s under the name when the backend sends it',
+		async (_name, genderDivision, ageGroup, text) => {
+			const screen = await render(PlayerProfile, {
+				code: CODE,
+				deps: deps({ fetchProfile: async () => profile({ genderDivision, ageGroup }) })
+			});
+			await expect.element(screen.getByTestId('player-division-age')).toHaveTextContent(text);
+			expect(screen.container.textContent).not.toMatch(/hidden|private|null/i);
+		}
+	);
+
+	it('shows no division or age line when both are null', async () => {
+		const screen = await render(PlayerProfile, { code: CODE, deps: deps() });
+		await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect.element(screen.getByTestId('player-division-age')).not.toBeInTheDocument();
 		expect(screen.container.textContent).not.toMatch(/hidden|private|null/i);
 	});
 

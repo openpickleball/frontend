@@ -7,7 +7,14 @@ import type { PlayerProfile as Profile, PlayerRatings } from './types.js';
 // answer a 404. The ratings section must never show, not even while the ratings load.
 
 const CODE = 'P-A7VH-2DS3';
-const IDRIS: Profile = { code: CODE, displayName: 'Idris Coldwell', city: null, region: null };
+const IDRIS: Profile = {
+	code: CODE,
+	displayName: 'Idris Coldwell',
+	city: null,
+	region: null,
+	genderDivision: null,
+	ageGroup: null
+};
 
 function deferred<T>() {
 	let resolve!: (value: T) => void;

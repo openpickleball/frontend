@@ -286,13 +286,27 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		division: 'mens',
 		place: ['Zorvale', 'Quenmarch']
 	}),
-	player('bea', 'M2CF7YP', 'Bea Marlowe', { born: [1995, 2], division: 'womens', legalName: '' }),
+	// Hides her gender division, so the profile shows only her age group.
+	player(
+		'bea',
+		'M2CF7YP',
+		'Bea Marlowe',
+		{ born: [1995, 2], division: 'womens', legalName: '' },
+		{ ...signedIn, gender_division_visibility: 'private' }
+	),
 	player('kit', 'T6BZ0NQ', 'Kit Ashdown', {
 		born: [2001, 7],
 		division: 'mens',
 		place: ['Plinthaven', 'Ostrevain']
 	}),
-	player('rosa', '5XEGK8M', 'Rosa Fenwick', { born: [1964, 9], division: 'womens' }),
+	// Hides both, so the profile shows neither.
+	player(
+		'rosa',
+		'5XEGK8M',
+		'Rosa Fenwick',
+		{ born: [1964, 9], division: 'womens' },
+		{ ...signedIn, gender_division_visibility: 'private', age_group_visibility: 'private' }
+	),
 	// Keeps where they play to themselves, so other players see no city or region on the profile
 	// page. Ratings stay shown to signed-in players: the backend lets only a player who joined at
 	// 13 to 17 keep them private, and every fixture player is an adult.

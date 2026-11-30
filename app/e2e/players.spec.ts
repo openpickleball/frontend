@@ -23,6 +23,7 @@ const saul = byKey('saul');
 const nell = byKey('nell');
 const rosa = byKey('rosa');
 const kit = byKey('kit');
+const bea = byKey('bea');
 
 test('a signed-out visit goes to sign in, then back to the profile', async ({ page }) => {
 	await page.goto(`/players/${oren.code}`);
@@ -54,6 +55,36 @@ test.describe('signed in', () => {
 		await expect(tile).toContainText('Last played 17 Nov 2026');
 		await expect(tile.getByText('Demonstration')).toBeVisible();
 		await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
+	});
+
+	test("shows another player's gender division and age group under the name", async ({ page }) => {
+		await page.goto(`/players/${oren.code}`);
+		await expect(page.getByTestId('player-division-age')).toHaveText(
+			"Men's division · Age group 35+"
+		);
+	});
+
+	test('shows only the age group when the player hides the gender division', async ({ page }) => {
+		await page.goto(`/players/${bea.code}`);
+		await expect(page.getByTestId('player-division-age')).toHaveText('Age group 18+');
+	});
+
+	test('shows no line when the player hides both', async ({ page }) => {
+		await page.goto(`/players/${rosa.code}`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Rosa Fenwick' })).toBeVisible();
+		await expect(page.getByTestId('player-division-age')).toHaveCount(0);
+		await expect(page.locator('main')).not.toContainText(/hidden|division|age group/i);
+	});
+
+	test('wraps the line at 320px with no sideways scroll', async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 900 });
+		await page.goto(`/players/${oren.code}`);
+		await expect(page.getByTestId('player-division-age')).toBeVisible();
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+			)
+		).toBe(true);
 	});
 
 	test('shows matches played and last played on singles, which the backend shares', async ({

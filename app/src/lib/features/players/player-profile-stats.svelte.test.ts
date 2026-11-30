@@ -50,7 +50,9 @@ function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 			code,
 			displayName: code === OTHER ? 'Tamsin V.' : 'Oren Quill',
 			city: null,
-			region: null
+			region: null,
+			genderDivision: null,
+			ageGroup: null
 		}),
 		fetchRatings: async () => RATINGS,
 		...more

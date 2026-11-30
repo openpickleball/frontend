@@ -18,6 +18,22 @@ export function genderText(division: string): string {
 }
 
 /**
+ * The line under a player's name: "Men's division · Age group 35+", or whichever of the two the
+ * backend sent, or empty. A null field leaves no gap and no placeholder.
+ */
+export function divisionAndAgeText(player: {
+	genderDivision: string | null;
+	ageGroup: string | null;
+}): string {
+	return [
+		player.genderDivision ? `${genderText(player.genderDivision)} division` : '',
+		player.ageGroup ? `Age group ${player.ageGroup}` : ''
+	]
+		.filter(Boolean)
+		.join(' · ');
+}
+
+/**
  * The city field's value for the stored place: "City, Region", or whichever of the two is set,
  * or empty. The backend takes them apart, so a region can be stored with no city. A stored place
  * counts as picked, so saving it unchanged sends it again.

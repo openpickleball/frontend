@@ -17,6 +17,7 @@
 		initials,
 		type PlayerProfileDeps
 	} from './player-profile.svelte.js';
+	import { divisionAndAgeText } from './profile-copy.js';
 	import RatingsCard from './ratings-card.svelte';
 	import type { PlayerStatsView } from './stats.svelte.js';
 	import type { PlayerProfile, ProfileSection } from './types.js';
@@ -94,6 +95,8 @@
 	});
 
 	// Only what the backend sent: a null city or region leaves no gap and no placeholder.
+	// Gender division and age group the same way: whichever the backend sent, never a placeholder.
+	const divisionAndAge = $derived(view.profile ? divisionAndAgeText(view.profile) : '');
 	const place = $derived(
 		[view.profile?.city, view.profile?.region].filter((part) => !!part).join(', ')
 	);
@@ -134,6 +137,9 @@
 			<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">{profile.displayName}</h1>
 			{#if place}
 				<p class="text-muted wrap-anywhere" data-testid="player-place">{place}</p>
+			{/if}
+			{#if divisionAndAge}
+				<p class="text-muted wrap-anywhere" data-testid="player-division-age">{divisionAndAge}</p>
 			{/if}
 		</div>
 	</div>

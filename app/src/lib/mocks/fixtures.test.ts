@@ -18,6 +18,25 @@ import {
 import { createMockStore } from './store';
 
 describe('fixtures', () => {
+	it('has a player who hides the gender division and one who hides both, with the age group', () => {
+		const store = createMockStore();
+		const bea = PLAYERS.find((p) => p.key === 'bea')!;
+		const rosa = PLAYERS.find((p) => p.key === 'rosa')!;
+		expect(store.publicProfile(bea.code, VERIFIED_EMAIL)).toMatchObject({
+			gender_division: null,
+			age_group: '18+'
+		});
+		expect(store.publicProfile(rosa.code, VERIFIED_EMAIL)).toMatchObject({
+			gender_division: null,
+			age_group: null
+		});
+		// The player always sees their own.
+		expect(store.publicProfile(rosa.code, rosa.accountEmail!)).toMatchObject({
+			gender_division: 'womens',
+			age_group: '50+'
+		});
+	});
+
 	it('has about eight players with valid codes, one of them private', () => {
 		expect(PLAYERS).toHaveLength(8);
 		for (const player of PLAYERS) expect(parsePlayerCode(player.code).ok).toBe(true);
