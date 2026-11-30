@@ -1078,8 +1078,73 @@ export const STATS: Partial<Record<PlayerKey, StatsByFormat>> = {
 	},
 	oren: {
 		doubles: stats([48, 30, 18], [101, 1012, 911], [3.42, 66], [3.71, 80]),
-		doubles_men: stats([48, 30, 18], [101, 1012, 911], [3.42, 66], [3.71, 80])
+		mixed_doubles: stats([8, 5, 3], [17, 169, 151], [3.2, 70], [3.4, 72]),
+		doubles_men: stats([40, 25, 15], [84, 843, 760], [3.47, 65], [3.77, 82])
 	},
 	bea: { singles: stats([31, 17, 14], [70, 702, 688]) },
-	nell: { singles: stats([9, 4, 5], [20, 198, 207]) }
+	// Kit's record matches his partners: Tamsin in mixed doubles, Oren in men's doubles.
+	kit: {
+		doubles: stats([188, 110, 77], [395, 3720, 3511], [3.55, 72], [3.46, 70]),
+		mixed_doubles: stats([150, 86, 63], [315, 2968, 2802], [3.58, 74], [3.44, 69]),
+		doubles_men: stats([38, 24, 14], [80, 752, 709], [3.42, 66], [3.55, 74])
+	},
+	nell: {
+		doubles: stats([1, 1, 0], [2, 21, 16], [3.58, 74], [3.12, 41]),
+		doubles_women: stats([1, 1, 0], [2, 21, 16], [3.58, 74], [3.12, 41]),
+		singles: stats([9, 4, 5], [20, 198, 207])
+	}
 };
+
+/** Matches played, won and lost: `[played, wins, losses]`. A tie is played but neither. */
+export type FixtureRecord = readonly [played: number, wins: number, losses: number];
+
+/**
+ * Each player's record with each partner, in counted doubles matches of every format: made-up
+ * numbers. Both partners list the same record. Saul's account is inactive, so the mock merges him
+ * into one "Private player" item for everyone. The records agree with the stats: Oren's 8 mixed
+ * doubles matches with Tamsin, 38 men's with Kit and 2 with Saul make his 48 doubles, and
+ * Tamsin's 212 mixed (one tied, with Kit) and 1 women's with Nell make her 213. A player left
+ * out has no counted doubles match.
+ */
+export const PARTNERS: Partial<
+	Record<PlayerKey, readonly { partner: PlayerKey; record: FixtureRecord }[]>
+> = {
+	tamsin: [
+		{ partner: 'kit', record: [150, 86, 63] },
+		{ partner: 'oren', record: [8, 5, 3] },
+		{ partner: 'nell', record: [1, 1, 0] },
+		{ partner: 'saul', record: [54, 30, 24] }
+	],
+	oren: [
+		{ partner: 'kit', record: [38, 24, 14] },
+		{ partner: 'tamsin', record: [8, 5, 3] },
+		{ partner: 'saul', record: [2, 1, 1] }
+	],
+	kit: [
+		{ partner: 'tamsin', record: [150, 86, 63] },
+		{ partner: 'oren', record: [38, 24, 14] }
+	],
+	nell: [{ partner: 'tamsin', record: [1, 1, 0] }]
+};
+
+/**
+ * Head-to-head records from `player`'s side, in counted matches on opposite teams: made-up
+ * numbers. The other side is the same record with wins and losses swapped. Every other pair has
+ * no match against each other. Not checked against each player's full match count.
+ */
+export const HEAD_TO_HEAD: readonly {
+	player: PlayerKey;
+	opponent: PlayerKey;
+	overall: FixtureRecord;
+	singles: FixtureRecord;
+	doubles: FixtureRecord;
+}[] = [
+	{
+		player: 'tamsin',
+		opponent: 'oren',
+		overall: [12, 7, 5],
+		singles: [0, 0, 0],
+		doubles: [12, 7, 5]
+	},
+	{ player: 'tamsin', opponent: 'bea', overall: [1, 1, 0], singles: [1, 1, 0], doubles: [0, 0, 0] }
+];

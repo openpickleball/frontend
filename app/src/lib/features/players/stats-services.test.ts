@@ -57,7 +57,7 @@ describe('fetchPlayerStats', () => {
 	});
 
 	it('is an empty list for a player with no counted match', async () => {
-		expect(await fetchPlayerStats(playerCode('kit'), { api })).toEqual({
+		expect(await fetchPlayerStats(playerCode('idris'), { api })).toEqual({
 			demonstration: true,
 			formats: []
 		});

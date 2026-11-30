@@ -6,8 +6,10 @@ import {
 	CLUB_MATCH,
 	EVENT_MATCH,
 	GRANTED_CLUB,
+	HEAD_TO_HEAD,
 	LARKSPUR,
 	MATCHES,
+	PARTNERS,
 	PLAYERS,
 	RATING_HISTORY,
 	RATINGS,
@@ -434,6 +436,31 @@ describe('fixtures', () => {
 		}
 		expect(tied).toBeGreaterThan(0);
 		expect(nullMean).toBeGreaterThan(0);
+	});
+});
+
+describe('partner and head-to-head records', () => {
+	it('gives both partners the same record together', () => {
+		for (const [key, list] of Object.entries(PARTNERS)) {
+			for (const { partner, record } of list ?? []) {
+				const back = PARTNERS[partner]?.find((item) => item.partner === key);
+				// A partner left out has no list of their own, such as an inactive account.
+				if (PARTNERS[partner]) expect(back?.record, `${key} with ${partner}`).toEqual(record);
+			}
+		}
+	});
+
+	it('keeps each record true to itself, with no pair listed twice', () => {
+		const seen = new Set<string>();
+		for (const { player, opponent, overall, singles, doubles } of HEAD_TO_HEAD) {
+			const pair = [player, opponent].sort().join(' ');
+			expect(seen.has(pair), pair).toBe(false);
+			seen.add(pair);
+			expect(player).not.toBe(opponent);
+			for (const [played, wins, losses] of [overall, singles, doubles]) {
+				expect(wins + losses).toBeLessThanOrEqual(played);
+			}
+		}
 	});
 });
 

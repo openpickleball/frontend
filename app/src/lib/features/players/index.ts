@@ -207,6 +207,12 @@ export {
 } from './ratings.js';
 export { formatDelta } from './rating-history-chart.js';
 export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
+export {
+	HeadToHeadView,
+	PartnerStatsView,
+	type HeadToHeadFetcher,
+	type PartnerStatsFetcher
+} from './partner-stats.svelte.js';
 export { fetchPlayerProfile, fetchPlayerStats } from './services.js';
 export { default as PlayerProfile } from './player-profile.svelte';
 export { default as PlayerRatingHistory } from './player-rating-history.svelte';
@@ -226,5 +232,13 @@ export { default as YourData } from './your-data.svelte';
 export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
-export type { MySettings, PlayerStats, ProfileSection, RatingChange, Visibility } from './types.js';
 export { FormatChoice } from './format-choice.svelte.js';
+export type {
+	HeadToHead,
+	MySettings,
+	PartnerStats,
+	PlayerStats,
+	ProfileSection,
+	RatingChange,
+	Visibility
+} from './types.js';

@@ -3,6 +3,8 @@
 	import { PlayerMatchFeed, PlayerMatches } from '#lib/features/matches/index.js';
 	import {
 		FormatChoice,
+		HeadToHeadView,
+		PartnerStatsView,
 		PlayerProfile,
 		PlayerRatingHistory,
 		PlayerStatsView,
@@ -29,6 +31,11 @@
 		() => series.items,
 		{ breakdown: false }
 	);
+	// The partners and your record with the player are the players feature's own too, read from
+	// your side with your code: the one already known, or else a read of your player. It never
+	// creates one.
+	const partners = new PartnerStatsView();
+	const headToHead = new HeadToHeadView({ viewer: () => viewerCode(myCode.code) });
 
 	// Your own profile links each point to its match, so the page needs your code: the one already
 	// known, or else a read of your player. It never creates one. Until it answers, nothing links.
@@ -47,7 +54,7 @@
 	});
 </script>
 
-<PlayerProfile code={params.code} {section} {stats} {choice}>
+<PlayerProfile code={params.code} {section} {stats} {choice} {partners} {headToHead}>
 	{#snippet children(profile)}
 		<PlayerRatingHistory {series} player={profile.code} {mine} {choice} />
 		<PlayerMatches {feed} player={profile.code} name={profile.displayName} />
