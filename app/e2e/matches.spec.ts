@@ -162,19 +162,42 @@ test.describe('home', () => {
 			0
 		);
 
-		// Her match count, next to Needs you, opens Matches.
+		// No match count next to Needs you: the nav opens Matches.
 		const needs = page.getByRole('region', { name: 'Needs you' });
-		await needs.getByTestId('all-matches').click();
+		await expect(needs.getByTestId('all-matches')).toHaveCount(0);
+		await page.getByRole('link', { name: 'Matches' }).filter({ visible: true }).first().click();
 		await expect(page).toHaveURL(/\/matches$/);
 	});
 
-	test('the match count next to Needs you is the total on Matches', async ({ page }) => {
-		const link = page.getByTestId('all-matches');
-		await expect(link).toHaveText(/^\d+ matches\s*$/);
-		const count = (await link.textContent())?.match(/\d+/)?.[0];
-		await link.click();
-		await expect(page.getByTestId('range')).toHaveText(new RegExp(`of ${count}$`));
-	});
+	for (const width of [320, 1280]) {
+		test(`shows her record per format under the ratings, as sent, at ${width}px`, async ({
+			page
+		}) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.reload();
+			const record = page.getByRole('region', { name: 'Record' });
+			const rows = record.getByTestId('record').getByRole('listitem');
+			// Made-up fixture stats. A tied mixed doubles match: 121 and 90 of 212.
+			await expect(rows).toHaveText([
+				/^Doubles\s*Wins\s*122\s*Losses\s*90\s*Played\s*213$/,
+				/^Mixed doubles\s*Wins\s*121\s*Losses\s*90\s*Played\s*212$/,
+				/^Women's doubles\s*Wins\s*1\s*Losses\s*0\s*Played\s*1$/,
+				/^Singles\s*Wins\s*1\s*Losses\s*1\s*Played\s*2$/
+			]);
+			await expect(record.getByText('Demonstration', { exact: true })).toBeVisible();
+			await expect(record.getByRole('link')).toHaveCount(0);
+			// Under the rating tiles, above Needs you.
+			await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+				'Ratings',
+				'Record',
+				'Needs you'
+			]);
+			const scroll = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			);
+			expect(scroll).toBe(0);
+		});
+	}
 
 	test('keeps each rating tile, badge included, inside its edges on a 320px phone', async ({
 		page
@@ -587,7 +610,7 @@ test.describe('match detail', () => {
 		await expect(
 			page.getByRole('list', { name: 'Needs you' }).getByTestId('match-row')
 		).toHaveCount(2);
-		await page.getByTestId('all-matches').click();
+		await page.getByRole('link', { name: 'Matches' }).filter({ visible: true }).first().click();
 		await expect(
 			rowFor(page, WAITING_ON_ME_TOO).getByText('Confirmed', { exact: true })
 		).toBeVisible();

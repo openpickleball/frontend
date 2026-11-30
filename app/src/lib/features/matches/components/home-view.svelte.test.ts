@@ -4,7 +4,12 @@ import { page } from 'vitest/browser';
 import { AppError, type AppErrorKind } from '#lib/api/index.js';
 import { buildCode, type Match, type MatchCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
-import { MyRatings, myCode } from '#lib/features/players/index.js';
+import {
+	MyRatings,
+	PlayerStatsView,
+	myCode,
+	type PlayerStats
+} from '#lib/features/players/index.js';
 import { matchCache } from '../cache.svelte.js';
 import { needsYou } from '../needs-you.svelte.js';
 import * as services from '../services.js';
@@ -36,6 +41,42 @@ const RATINGS = {
 			updatedAt: '2026-11-15T09:00:00Z',
 			matchesPlayed: 31,
 			lastPlayed: '2026-11-15'
+		}
+	]
+};
+
+// The stats come from the players feature too. Made up: doubles with a tie, then singles.
+const fetchStats = vi.fn<(code: string) => Promise<PlayerStats | null>>();
+const figures = { gamesPlayed: 9, pointsWon: 90, pointsLost: 80 };
+const none = {
+	averagePointsWonPerGame: null,
+	averagePointsLostPerGame: null,
+	pointsWonPercentage: null,
+	averagePartnerRating: null,
+	averagePartnerReliability: null,
+	averageOpponentRating: null,
+	averageOpponentReliability: null
+};
+const STATS: PlayerStats = {
+	demonstration: true,
+	formats: [
+		{
+			format: 'doubles',
+			matchesPlayed: 5,
+			wins: 3,
+			losses: 1,
+			...figures,
+			...none,
+			demonstration: true
+		},
+		{
+			format: 'singles',
+			matchesPlayed: 2,
+			wins: 1,
+			losses: 1,
+			...figures,
+			...none,
+			demonstration: true
 		}
 	]
 };
@@ -131,14 +172,19 @@ beforeEach(() => {
 	serveHolds([]);
 	fetchRatings.mockReset();
 	fetchRatings.mockResolvedValue(RATINGS);
+	fetchStats.mockReset();
+	fetchStats.mockResolvedValue(STATS);
 });
 
 afterEach(() => {
 	session.reset();
 });
 
-/** HomeView's props, with the ratings from the stand-in. */
-const home = () => ({ ratings: new MyRatings(fetchRatings) });
+/** HomeView's props, with the ratings and the stats from the stand-ins. */
+const home = () => ({
+	ratings: new MyRatings(fetchRatings),
+	stats: new PlayerStatsView(fetchStats)
+});
 
 const heading = (name: string) => page.getByRole('heading', { level: 2, name });
 const needsList = () => page.getByRole('list', { name: 'Needs you' });
@@ -174,7 +220,8 @@ describe('HomeView Needs you', () => {
 			'Needs your confirmation'
 		]);
 		// Needs you is the section title. There is no In progress any more.
-		expect(titles(screen.container)).toEqual(['Ratings', 'Needs you']);
+		await expect.element(page.getByTestId('record')).toBeVisible();
+		expect(titles(screen.container)).toEqual(['Ratings', 'Record', 'Needs you']);
 	});
 
 	it('shows 3, then See all with the total in Matches, which opens the Needs you filter', async () => {
@@ -223,9 +270,8 @@ describe('HomeView Needs you', () => {
 			.toBeVisible();
 		await expect.element(needsList()).not.toBeInTheDocument();
 		await expect.element(page.getByTestId('see-all-needs')).not.toBeInTheDocument();
-		// The section and its match count stay.
+		// The section stays.
 		await expect.element(heading('Needs you')).toBeVisible();
-		await expect.element(page.getByTestId('all-matches')).toHaveTextContent('3 matches');
 	});
 
 	it('drops a match once its cached copy is confirmed, and a held one once its side vouches', async () => {
@@ -248,7 +294,7 @@ describe('HomeView Needs you', () => {
 		await render(HomeView, home());
 		await expect.element(page.getByTestId('needs-error')).toBeVisible();
 		await expect.element(page.getByText("We couldn't check what needs you.")).toBeVisible();
-		await expect.element(page.getByTestId('all-matches')).toHaveTextContent('2 matches');
+		await expect.element(heading('Needs you')).toBeVisible();
 		await expect.element(page.getByText("Your matches didn't load.")).not.toBeInTheDocument();
 
 		serveAwaiting([needs]);
@@ -275,13 +321,14 @@ describe('HomeView without In progress', () => {
 	});
 });
 
-describe('HomeView order, code, ratings and the match count', () => {
-	it('shows the code, then Ratings, then Needs you, with no Recent matches or Record', async () => {
+describe('HomeView order, code, ratings and the record', () => {
+	it('shows the code, then Ratings, then Record, then Needs you, with no Recent matches', async () => {
 		serve([needs, waiting, done], [needs]);
 		const screen = await render(HomeView, home());
 		await expect.element(heading('Needs you')).toBeVisible();
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
-		expect(titles(screen.container)).toEqual(['Ratings', 'Needs you']);
+		await expect.element(page.getByTestId('record')).toBeVisible();
+		expect(titles(screen.container)).toEqual(['Ratings', 'Record', 'Needs you']);
 		const strip = page.getByTestId('my-code').element();
 		await expect.element(page.getByTestId('my-code')).toHaveTextContent(TAMSIN);
 		const [ratings] = screen.container.querySelectorAll('section');
@@ -294,20 +341,49 @@ describe('HomeView order, code, ratings and the match count', () => {
 		await expect.element(page.getByRole('link', { name: 'All matches' })).not.toBeInTheDocument();
 	});
 
-	it("puts the player's match count next to Needs you, linking to Matches", async () => {
+	it('has no match count next to Needs you: See all and the nav lead to Matches', async () => {
 		serve([needs, waiting, myDispute, done], [needs]);
 		await render(HomeView, home());
-		const link = page.getByRole('link', { name: '4 matches' });
-		await expect.element(link).toHaveAttribute('href', '/matches');
-		await expect.element(link).toHaveAttribute('data-testid', 'all-matches');
-		const section = heading('Needs you').element().closest('section');
-		expect(section?.contains(link.element())).toBe(true);
+		await expect.element(heading('Needs you')).toBeVisible();
+		await expect.element(page.getByTestId('all-matches')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('link', { name: /\d+ match/ })).not.toBeInTheDocument();
 	});
 
-	it('says "1 match" for one', async () => {
+	it('shows the record per format under the ratings, as sent, with no total', async () => {
 		serve([done]);
+		const screen = await render(HomeView, home());
+		const record = page.getByTestId('record');
+		await expect.element(record).toBeVisible();
+		expect(
+			record
+				.getByRole('listitem')
+				.elements()
+				.map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
+		).toEqual(['Doubles Wins 3 Losses 1 Played 5', 'Singles Wins 1 Losses 1 Played 2']);
+		await expect
+			.element(page.getByRole('region', { name: 'Record' }).getByText('Demonstration'))
+			.toBeVisible();
+		expect(screen.container.textContent).not.toMatch(/total/i);
+		expect(fetchStats).toHaveBeenCalledWith(TAMSIN);
+		const [ratings, strip] = screen.container.querySelectorAll('section');
+		expect(ratings.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it('leaves the record out, with no word about why, when the stats are hidden (404)', async () => {
+		fetchStats.mockResolvedValue(null);
+		serve([needs, done], [needs]);
+		const screen = await render(HomeView, home());
+		await expect.element(needsList()).toBeVisible();
+		await expect.element(heading('Record')).not.toBeInTheDocument();
+		expect(titles(screen.container)).toEqual(['Ratings', 'Needs you']);
+	});
+
+	it('keeps the matches when the record fails, and says so in one line', async () => {
+		fetchStats.mockRejectedValue(new Error('down'));
+		serve([needs, done], [needs]);
 		await render(HomeView, home());
-		await expect.element(page.getByRole('link', { name: '1 match', exact: true })).toBeVisible();
+		await expect.element(page.getByText("We can't load your record right now.")).toBeVisible();
+		await expect.element(needsList()).toBeVisible();
 	});
 
 	it('shows the ratings with the demonstration sentence and a Details link to Ratings', async () => {

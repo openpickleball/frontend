@@ -48,7 +48,7 @@ Measured on 2026-11-29: `src/lib/api/schema/open.json` (from backend 6faaa1a, PR
 - [x] Mock handler and fixtures; schema-drift test.
 - [x] `PlayerStatsView` with node tests (late answer, cancel, retry, hidden).
 - [x] `RecordStrip` and `FormatStats` with browser tests (every state, 320px, Demonstration badge, null averages left out, singles without averages).
-- [ ] Home: strip in, count link out; update `home-view.svelte.test.ts`.
+- [x] Home: strip in, count link out; update `home-view.svelte.test.ts`.
 - [ ] Ratings tab: Stats section and "What moved it" with browser tests (links, keyboard order, replay rows not links, a failed match fetch).
 - [ ] e2e on the mock build; docs; gate.
 

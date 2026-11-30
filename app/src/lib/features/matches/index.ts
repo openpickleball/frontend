@@ -72,6 +72,9 @@
  *   `code`) is the organizer's correction page, `/matches/{code}/settle`: it needs no `myCode`,
  *   only the memberships, and waits for them. `OrganizerDisputes` is the organizer area's
  *   "Disputes to settle" section, which waits for `myCode` for its rows.
+ * - `HomeView` shows the code, the rating tiles, the record per format (`RecordStrip` from
+ *   `features/players`), then Needs you. It shows no match count: "See all N in Matches" and the
+ *   nav lead to Matches. It takes the `ratings` and `stats` loaders as optional props, for tests.
  * - `rememberMatch(match)`: call it after `POST matches/` succeeds, before going to
  *   `/matches/{code}`. It puts the new match in the cache, so the detail page shows it at
  *   once while it reads the current state. Pass the match as `POST matches/` returned it. The
