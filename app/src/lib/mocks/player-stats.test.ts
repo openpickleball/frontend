@@ -116,6 +116,29 @@ describe('GET players/{code}/stats/partners', () => {
 			expect(after?.matches_played).toBe((before?.matches_played ?? 0) + 1);
 		});
 
+		it('counts a tied match as played, and as neither a win nor a loss', async () => {
+			// Seeded here only: the store is reset after each test. Their 15 Oct win, as a tie.
+			const together = mockStore.state.matches.find(
+				(m) =>
+					m.status === 'confirmed' &&
+					!m.hold &&
+					m.playedOn === '2026-10-15' &&
+					m.teamA.includes(code('tamsin')) &&
+					m.teamA.includes(code('oren'))
+			)!;
+			together.games = [
+				{ a: 11, b: 4 },
+				{ a: 4, b: 11 }
+			];
+			const { data } = await partnersOf(code('oren'));
+			expect(data?.partners[0]).toEqual({
+				partner: { code: code('tamsin'), display_name: 'Tamsin Vale' },
+				matches_played: 2,
+				wins: 1,
+				losses: 0
+			});
+		});
+
 		it("agrees with your own feed's counted doubles matches", async () => {
 			const feed = await feedOf(code('tamsin'));
 			const { data } = await partnersOf(code('tamsin'));
@@ -196,6 +219,24 @@ describe('GET players/{code}/stats/head-to-head/{opponent_code}', () => {
 				singles: { matches_played: 1, wins: 1, losses: 0 },
 				doubles: { matches_played: 2, wins: 1, losses: 1 }
 			});
+		});
+
+		it('counts a tied match as played, and as neither a win nor a loss', async () => {
+			// Seeded here only: the store is reset after each test. Their 22 Oct singles, as a tie.
+			const singles = mockStore.state.matches.find(
+				(m) =>
+					m.status === 'confirmed' &&
+					m.format === 'singles' &&
+					[...m.teamA, ...m.teamB].includes(code('tamsin')) &&
+					[...m.teamA, ...m.teamB].includes(code('oren'))
+			)!;
+			singles.games = [
+				{ a: 11, b: 6 },
+				{ a: 6, b: 11 }
+			];
+			const { data } = await headToHead(code('tamsin'), code('oren'));
+			expect(data?.singles).toEqual({ matches_played: 1, wins: 0, losses: 0 });
+			expect(data?.overall).toEqual({ matches_played: 3, wins: 1, losses: 1 });
 		});
 
 		it("reads the other player's side with wins and losses swapped", async () => {

@@ -7,8 +7,9 @@ import { signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). Made-up players:
 // Oren shows where he plays, his ratings and his stats, and his partners and head-to-head records
-// come from the counted matches in the feed. Idris keeps where he plays to himself and
-// has no rating or counted match yet, Nell keeps her match history, rating history and stats
+// come from the counted matches in the feed. Idris keeps where he plays to himself and has no
+// rating yet; his stats fixture has no counted match, while his partners and head-to-head come
+// from the matches in his feed. Nell keeps her match history, rating history and stats
 // private, and Saul's account is inactive. Every fixture
 // player is an adult, so none keeps the ratings private. The mock service worker answers API
 // calls before page.route could, so a ratings 404 with a found profile is covered by the browser

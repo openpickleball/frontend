@@ -52,7 +52,7 @@ Both are in `src/lib/api/generated/open.d.ts` already (checked against backend `
 - `app/src/lib/features/players/partner-stats-testing.ts` (new): made-up partner and head-to-head records and loaders for the tests, as `stats-testing.ts` is for the stats.
 - `app/src/lib/features/players/player-profile.svelte`: optional `partners` and `headToHead` props, loaded as sections with `stats`, rendered after `FormatStats` in criterion 1's order.
 - `app/src/lib/features/players/index.ts`: exports and doc comment.
-- `app/src/routes/players/[code]/+page.svelte`: makes a `PartnerStatsView` and a `HeadToHeadView` (`viewer: () => viewerCode(myCode.code)`) and passes them.
+- `app/src/routes/players/[code]/+page.svelte`: makes a `PartnerStatsView` and a `HeadToHeadView` (`viewer: () => ownPlayerCode(myCode.code)`, which throws on a failed read so the section shows it) and passes them.
 - `app/src/lib/mocks/handlers/player-stats.ts` (new) and `handlers/index.ts`: the two mock endpoints, after the backend's rules, with the records worked out from `store.state.matches` (Decision 7). No fixture change.
 - Tests: node tests for the mapping, services, both views and the mock handlers (every visibility case); browser tests (`*.svelte.test.ts`) for both sections and the profile; `handlers/index.test.ts` (`missing` mode); `e2e/players.spec.ts` and the a11y check.
 - `plans/partner-head-to-head/plan.md`: tick steps, record decisions.
@@ -73,7 +73,7 @@ Both are in `src/lib/api/generated/open.d.ts` already (checked against backend `
 
 - Existing e2e on Nell asserts `main` has no "private" or "stats" text: the Head-to-head shows on Nell's profile (Tamsin is a party) and must use neither word; the Partners section is left out there.
 - The a11y route test and the profile e2e tests may count sections or sit next to new content; the "Private player" row must read well to a screen reader.
-- A second `me/player` read from `viewerCode` when `myCode` is not known yet. Acceptable: it only reads.
+- A second `me/player` read from `ownPlayerCode` (next to the chart's `viewerCode`) when `myCode` is not known yet. Acceptable: it only reads.
 - `features/players/index.ts` may change on main in parallel: rebase before pushing.
 
 ## Proof
