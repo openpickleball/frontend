@@ -81,7 +81,10 @@ export class HeadToHeadView {
 	record = $state.raw<HeadToHead | null>(null);
 	/** Why the load failed. Null unless `status` is `error`. */
 	errorKind = $state<AppErrorKind | null>(null);
-	/** The signed-in player's code the record was read for. Null while `status` is `idle`. */
+	/**
+	 * The signed-in player's code the record was read for. Null while `status` is `idle`, and from
+	 * the start of each load until your code is read.
+	 */
 	viewer = $state<string | null>(null);
 
 	#run = 0;
@@ -93,7 +96,10 @@ export class HeadToHeadView {
 		viewer,
 		fetch = fetchHeadToHead
 	}: {
-		/** The signed-in player's code, or null when the account has none. */
+		/**
+		 * The signed-in player's code, or null when the account has none. A rejection is a failure:
+		 * the view keeps its kind and offers Try again.
+		 */
 		viewer: () => Promise<string | null>;
 		fetch?: HeadToHeadFetcher;
 	}) {
@@ -107,8 +113,10 @@ export class HeadToHeadView {
 		this.#code = code;
 		this.record = null;
 		this.errorKind = null;
+		this.viewer = null;
 		this.status = 'loading';
 		try {
+			// A failed read of your own player is a failure like any other, with Try again.
 			const viewer = await this.#viewer();
 			if (run !== this.#run) return false;
 			const opponent = parsePlayerCode(code);

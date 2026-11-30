@@ -210,6 +210,7 @@ export { MyRatings } from './my-ratings.svelte.js';
 export {
 	PlayerProfileView,
 	combineSections,
+	ownPlayerCode,
 	viewerCode,
 	type PlayerProfileDeps
 } from './player-profile.svelte.js';

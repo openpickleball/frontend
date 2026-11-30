@@ -11,6 +11,7 @@
 		RatingHistorySeries,
 		combineSections,
 		myCode,
+		ownPlayerCode,
 		viewerCode
 	} from '#lib/features/players/index.js';
 	import type { PageProps } from './$types';
@@ -33,9 +34,9 @@
 	);
 	// The partners and your record with the player are the players feature's own too, read from
 	// your side with your code: the one already known, or else a read of your player. It never
-	// creates one.
+	// creates one, and a failed read shows in the section with Try again.
 	const partners = new PartnerStatsView();
-	const headToHead = new HeadToHeadView({ viewer: () => viewerCode(myCode.code) });
+	const headToHead = new HeadToHeadView({ viewer: () => ownPlayerCode(myCode.code) });
 
 	// Your own profile links each point to its match, so the page needs your code: the one already
 	// known, or else a read of your player. It never creates one. Until it answers, nothing links.
