@@ -238,6 +238,10 @@ describe('ProfileDetails: where you play', () => {
 	it('refuses typed text without a picked city, and sends nothing', async () => {
 		const { screen, updateMyPlace, city, save } = await setup();
 		await city.fill('Somewhere');
+		// The suggestions open over Save once the search answers. Wait for them, then close them.
+		await expect.element(screen.getByRole('option', { name: BRINDLEWICK.label })).toBeVisible();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(screen.getByRole('option')).not.toBeInTheDocument();
 		await save.click();
 		await expect.element(screen.getByText(NOT_LISTED)).toBeVisible();
 		await expect.element(city).toHaveAttribute('aria-invalid', 'true');
