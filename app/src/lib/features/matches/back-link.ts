@@ -1,4 +1,4 @@
-import { filterFromSearch, matchesQuery } from './filter.js';
+import { filterFromSearch, matchesQuery, statesFromSearch } from './filter.js';
 import { pageFromSearch } from './format.js';
 
 /**
@@ -51,7 +51,11 @@ export function matchBackTarget(
 			return { href: paths.home, label: 'Home', back };
 		case '/matches': {
 			const search = from.url.searchParams;
-			const query = matchesQuery(filterFromSearch(search), pageFromSearch(search));
+			const query = matchesQuery(
+				filterFromSearch(search),
+				pageFromSearch(search),
+				statesFromSearch(search)
+			);
 			return { href: `${paths.matches}${query}`, label: 'Matches', back };
 		}
 		case '/matches/[code]':

@@ -53,14 +53,14 @@ async function readAll<T>(
 
 /**
  * The matches that need the signed-in player: the ones to confirm and the held ones to vouch for,
- * oldest first. Home's "Needs you", the nav badge and the Matches "Needs you" filter all read this
+ * oldest first. Home's "Needs you", the nav badge and the Matches "Needs you" option all read this
  * one list, so their numbers agree.
  *
  * The backend's `GET me/matches?show=needs-you` exists, but it counts a few holds differently, so
- * the app keeps its own merged list and the badge, Home and the pill agree. `load()` reads
- * `GET me/matches/awaiting-confirmation` and `GET me/matches/holds` in full, page by page, and
- * merges them here. Both lists are short by nature. Switching all three to the backend's list
- * together is a follow-up.
+ * the app keeps its own merged list and the badge, Home and the Needs you option agree. `load()`
+ * reads `GET me/matches/awaiting-confirmation` and `GET me/matches/holds` in full, page by page,
+ * and merges them here. Both lists are short by nature. Switching all three to the backend's list
+ * together is frontend#387.
  *
  * The lists put every match and hold in the cache, and `matches` reads them back from it. A
  * confirm or vouch on a match page updates the cache, so the match leaves the list at once. When
