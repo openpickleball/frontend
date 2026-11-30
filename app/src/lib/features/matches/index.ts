@@ -80,7 +80,8 @@
  *   response. The organizer disputes list and `resolveDispute` skip it when another account
  *   signed in while their answer was on its way. `matchCache.get(code)` is reactive. It empties by itself when the signed-in player
  *   changes.
- * - `listMatches(player, offset)`, `countMatches(player)`, `listAwaitingConfirmation(offset)`,
+ * - `listMatches(player, offset)`, `countMatches(player)`, `listMyMatches(states, offset)`,
+ *   `listAwaitingConfirmation(offset)`,
  *   `listMyDisputes(offset)`, `listMyHolds(offset)`, `findHold(code)`, `getMatch(code)`,
  *   `confirmMatch(code)`, `disputeMatch(code)`, `withdrawDispute(code)`, `vouchForMatch(code)`,
  *   `listOrganizerDisputes(offset)`, `findOrganizerDispute(code)` and
@@ -91,10 +92,14 @@
  *   read it. The backend has no such list, so `needsYou.load()` reads the awaiting-confirmation
  *   and holds lists in full and merges them. The root layout loads it once the player's code is
  *   known, for the badge.
- * - `filter.ts` has the Matches filters (`MATCH_FILTERS`): All, Needs you, Disputed and On hold,
- *   in the address as `?show=`. `filterFromSearch` reads it, `matchesQuery(filter, page)` builds
- *   it, so Home can link straight to a filter. There is no "Waiting for the other team" filter
- *   until the backend serves that list.
+ * - `filter.ts` has the Matches lists (`MATCH_FILTERS`): All matches and Needs you, the Show
+ *   switch. Under All matches, the status chips (`STATE_FILTERS`: Waiting, Disputed, On hold,
+ *   Confirmed, Voided) narrow the list. Any number can be on, and `listMyMatches(states, offset)`
+ *   reads `GET me/matches` with `show` once per chip, so the backend decides which matches are in
+ *   each state. The address keeps both as repeated `?show=`: `filterFromSearch` and
+ *   `statesFromSearch` read it, `matchesQuery(filter, page, states)` builds it, so Home can link
+ *   straight to a list and an old `?show=disputed` link turns on one chip. Needs you stays the
+ *   app's own list, not the backend's `show=needs-you`, until frontend#387.
  * - `format.ts` helpers (`scoreLine`, `teamNames`, `formatDate`, ...) are exported for other
  *   screens that show a match.
  * - Another player's matches, on their profile (`/players/{code}`). `listPlayerMatches(code,
@@ -130,6 +135,7 @@ export {
 	listAwaitingConfirmation,
 	listMatches,
 	listMyDisputes,
+	listMyMatches,
 	listMyHolds,
 	listOrganizerDisputes,
 	listPlayerMatches,
@@ -165,11 +171,15 @@ export {
 } from './status.js';
 export {
 	MATCH_FILTERS,
+	STATE_FILTERS,
 	fetcherFor,
 	filterFromSearch,
 	filterLabel,
 	matchesQuery,
-	type MatchFilter
+	statesFromSearch,
+	statesLabel,
+	type MatchFilter,
+	type StateFilter
 } from './filter.js';
 export { MatchListView, type ListStatus, type PageFetcher } from './list-view.svelte.js';
 export { PlayerMatchFeed, type FeedStatus, type PlayerPageFetcher } from './player-feed.svelte.js';

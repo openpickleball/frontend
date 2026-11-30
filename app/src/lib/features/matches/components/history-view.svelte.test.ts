@@ -8,19 +8,21 @@ import { buildCode, type MatchCode } from '#lib/domain/index.js';
 import { matchCache } from '../cache.svelte.js';
 import { needsYou } from '../needs-you.svelte.js';
 import * as services from '../services.js';
-import type { MatchFilter } from '../filter.js';
+import type { MatchFilter, StateFilter } from '../filter.js';
 import { TAMSIN, viewerMatch } from '../testing.js';
 import HistoryView from './history-view.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	listMatches: vi.fn(),
+	listMyMatches: vi.fn(),
 	listAwaitingConfirmation: vi.fn(),
 	listMyHolds: vi.fn()
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), snapshot: vi.fn() }));
 const mocked = vi.mocked(services);
-const renderView = (props: { page: number; show?: MatchFilter }) => render(HistoryView, props);
+const renderView = (props: { page: number; show?: MatchFilter; states?: StateFilter[] }) =>
+	render(HistoryView, props);
 
 /** The tags of the nth row, as drawn. */
 async function tagsOf(row = 0): Promise<string[]> {
@@ -200,7 +202,7 @@ describe('HistoryView filter', () => {
 
 		// The arrow keys move along the pills and choose as they go.
 		await userEvent.keyboard('{ArrowLeft}');
-		const all = page.getByRole('radio', { name: 'All', exact: true });
+		const all = page.getByRole('radio', { name: 'All matches', exact: true });
 		await expect.element(all).toHaveFocus();
 		expect(goto).toHaveBeenLastCalledWith('/matches', { reset: false });
 	});
@@ -211,13 +213,13 @@ describe('HistoryView filter', () => {
 
 		const group = page.getByRole('group', { name: 'Show' });
 		await expect.element(group).toBeVisible();
-		await expect.element(group.getByRole('radio', { name: 'All' })).toBeChecked();
-		// Two pills only: no Disputed or On hold, and no Waiting for the other team.
+		await expect.element(group.getByRole('radio', { name: 'All matches' })).toBeChecked();
+		// Two options: the states are chips under All matches, not options here.
 		const names = group
 			.getByRole('radio')
 			.elements()
 			.map((radio) => radio.textContent?.trim());
-		expect(names).toEqual(['All', 'Needs you']);
+		expect(names).toEqual(['All matches', 'Needs you']);
 	});
 
 	it('gives Needs you the same count as the nav badge, and none at 0', async () => {
@@ -237,5 +239,112 @@ describe('HistoryView filter', () => {
 		await expect.element(pill).toHaveAccessibleName('Needs you, 1');
 		await expect.element(pill.getByTestId('pill-count')).toHaveTextContent('1');
 		expect(needsYou.count).toBe(1);
+	});
+});
+
+describe('HistoryView status chips', () => {
+	/** The Status group's chips, by name. */
+	const chip = (name: string) =>
+		page.getByRole('group', { name: 'Status' }).getByRole('button', { name, exact: true });
+
+	it('shows five chips under All matches, none pressed, with no Clear', async () => {
+		mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 1 });
+
+		const group = page.getByRole('group', { name: 'Status' });
+		await expect.element(group).toBeVisible();
+		const names = group
+			.getByRole('button')
+			.elements()
+			.map((button) => button.textContent?.trim() ?? '');
+		expect(names).toEqual(['Waiting', 'Disputed', 'On hold', 'Confirmed', 'Voided']);
+		for (const name of names) {
+			await expect.element(chip(name)).toHaveAttribute('aria-pressed', 'false');
+		}
+		await expect.element(page.getByRole('button', { name: /^Clear/ })).not.toBeInTheDocument();
+		expect(mocked.listMyMatches).not.toHaveBeenCalled();
+	});
+
+	it('turns chips on and off with a click or the keyboard, keeping each in the address', async () => {
+		mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 26 });
+		await renderView({ page: 2 });
+
+		await chip('Disputed').click();
+		await expect.element(chip('Disputed')).toHaveAttribute('aria-pressed', 'true');
+		expect(goto).toHaveBeenLastCalledWith('/matches?show=disputed', { reset: false });
+
+		// The arrow keys move along the chips, and Space presses the one with focus.
+		await userEvent.keyboard('{ArrowRight}');
+		await expect.element(chip('On hold')).toHaveFocus();
+		await userEvent.keyboard(' ');
+		await expect.element(chip('On hold')).toHaveAttribute('aria-pressed', 'true');
+		expect(goto).toHaveBeenLastCalledWith('/matches?show=disputed&show=on-hold', {
+			reset: false
+		});
+
+		// Enter does too.
+		await userEvent.keyboard('{ArrowLeft}');
+		await userEvent.keyboard('{Enter}');
+		await expect.element(chip('Disputed')).toHaveAttribute('aria-pressed', 'false');
+		expect(goto).toHaveBeenLastCalledWith('/matches?show=on-hold', { reset: false });
+	});
+
+	it('lists the chosen states from the backend, and pages within them', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 21 });
+		await renderView({ page: 2, states: ['disputed', 'on-hold'] });
+
+		await expect.element(page.getByTestId('range')).toHaveTextContent('21–21 of 21');
+		expect(mocked.listMyMatches).toHaveBeenCalledWith(['disputed', 'on-hold'], 20, {
+			limit: 20,
+			cache: matchCache
+		});
+		expect(mocked.listMatches).not.toHaveBeenCalled();
+		await expect.element(chip('Disputed')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(chip('On hold')).toHaveAttribute('aria-pressed', 'true');
+		await expect.element(chip('Waiting')).toHaveAttribute('aria-pressed', 'false');
+		await expect
+			.element(page.getByRole('list', { name: 'Your matches, Disputed or On hold' }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Newer' }))
+			.toHaveAttribute('href', '/matches?show=disputed&show=on-hold');
+		await vi.waitFor(() =>
+			expect(document.title).toBe('Matches, Disputed or On hold, page 2 of 2 · OPEN Pickleball')
+		);
+	});
+
+	it('clears every chip and moves focus to the first chip', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 1, states: ['disputed'] });
+
+		const clear = page.getByRole('button', { name: 'Clear status filters' });
+		await clear.click();
+		expect(goto).toHaveBeenLastCalledWith('/matches', { reset: false });
+		await expect.element(clear).not.toBeInTheDocument();
+		await expect.element(chip('Disputed')).toHaveAttribute('aria-pressed', 'false');
+		await expect.element(chip('Waiting')).toHaveFocus();
+	});
+
+	it('says so when no match is in the chosen states, with a way to all matches', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [], count: 0 });
+		await renderView({ page: 1, states: ['disputed', 'on-hold'] });
+
+		await expect
+			.element(page.getByRole('heading', { name: 'No matches are disputed or on hold' }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'See all matches' }))
+			.toHaveAttribute('href', '/matches');
+	});
+
+	it('has no chips under Needs you, the app list', async () => {
+		mocked.listAwaitingConfirmation.mockResolvedValue({ items: [], count: 0 });
+		await renderView({ page: 1, show: 'needs-you' });
+
+		await expect
+			.element(page.getByRole('heading', { name: 'Nothing to confirm or vouch for' }))
+			.toBeVisible();
+		await expect.element(page.getByRole('group', { name: 'Status' })).not.toBeInTheDocument();
+		expect(mocked.listMyMatches).not.toHaveBeenCalled();
 	});
 });

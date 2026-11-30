@@ -40,20 +40,30 @@ describe('matchBackTarget', () => {
 		});
 	});
 
-	it('drops an old Disputed or On hold filter, and keeps the page', () => {
+	it('keeps the status chips that were on, and the page', () => {
 		for (const show of ['disputed', 'on-hold']) {
 			const target = matchBackTarget(
 				arrival('link', from('/matches', `/matches?show=${show}&page=2`)),
 				paths,
 				nothing
 			);
-			expect(target).toEqual({ href: '/matches?page=2', label: 'Matches', back: true });
+			expect(target).toEqual({
+				href: `/matches?show=${show}&page=2`,
+				label: 'Matches',
+				back: true
+			});
 		}
+		const both = matchBackTarget(
+			arrival('link', from('/matches', '/matches?show=on-hold&show=disputed')),
+			paths,
+			nothing
+		);
+		expect(both.href).toBe('/matches?show=disputed&show=on-hold');
 	});
 
 	it('drops an unknown filter, a bad page and anything else in the query', () => {
 		const target = matchBackTarget(
-			arrival('goto', from('/matches', '/matches?show=waiting&page=x&utm=1')),
+			arrival('goto', from('/matches', '/matches?show=later&page=x&utm=1')),
 			paths,
 			nothing
 		);
