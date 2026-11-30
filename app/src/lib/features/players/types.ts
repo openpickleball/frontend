@@ -50,6 +50,13 @@ export type Rating = {
 	demonstration: boolean;
 	/** ISO 8601 timestamp. */
 	updatedAt: string;
+	/**
+	 * Matches that counted toward this rating, as the backend sent it. `null` when the backend
+	 * holds it back: another player sees it only on singles and doubles.
+	 */
+	matchesPlayed: number | null;
+	/** Calendar date ("2026-11-02") of the last counted match, or `null` as for `matchesPlayed`. */
+	lastPlayed: string | null;
 };
 
 /** Who may see a profile detail: other signed-in players, or only the player. The backend's `Visibility`. */

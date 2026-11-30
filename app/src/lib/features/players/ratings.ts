@@ -33,7 +33,9 @@ function toRating(format: RatingFormat, dto: RatingOut): Rating {
 		established: dto.established,
 		provisional: dto.provisional,
 		demonstration: dto.demonstration,
-		updatedAt: dto.updated_at
+		updatedAt: dto.updated_at,
+		matchesPlayed: dto.matches_played,
+		lastPlayed: dto.last_played
 	};
 }
 
@@ -75,6 +77,28 @@ export function formatRating(value: number): string {
 /** A reliability, 0 to 100, as a whole number. */
 export function formatReliability(value: number): string {
 	return `${Math.round(value)} out of 100`;
+}
+
+/** "212 matches", or "1 match". */
+export function formatMatchesPlayed(count: number): string {
+	return `${count} ${count === 1 ? 'match' : 'matches'}`;
+}
+
+// The backend sends a calendar date ("2026-11-02"), read as midnight UTC. Format it in UTC, so no
+// time zone moves it to the day before.
+// The same day, month and year as the rating history list ("17 Nov 2026").
+const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+	day: 'numeric',
+	month: 'short',
+	year: 'numeric'
+};
+const LAST_PLAYED_FORMAT = new Intl.DateTimeFormat('en-GB', { ...DATE_OPTIONS, timeZone: 'UTC' });
+
+/** "Last played 2 Nov 2026", or `null` when the date is missing or not a date. */
+export function formatLastPlayed(lastPlayed: string | null): string | null {
+	if (lastPlayed === null) return null;
+	const date = new Date(lastPlayed);
+	return Number.isNaN(date.getTime()) ? null : `Last played ${LAST_PLAYED_FORMAT.format(date)}`;
 }
 
 /** Rating history pages hold 5 changes. */
@@ -136,11 +160,7 @@ export const CHANGE_KINDS: Readonly<Record<RatingChangeKind, { title: string; te
 	}
 };
 
-const RECORDED_FORMAT = new Intl.DateTimeFormat('en-GB', {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric'
-});
+const RECORDED_FORMAT = new Intl.DateTimeFormat('en-GB', DATE_OPTIONS);
 
 /** "17 Nov 2026", in the viewer's time zone. Falls back to the text it was given. */
 export function formatRecordedAt(recordedAt: string): string {

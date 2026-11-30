@@ -403,6 +403,10 @@ test.describe('the Ratings tab', () => {
 		await expect(tiles.first()).toContainText('3.42');
 		await expect(current.getByText('Reliability: 65 out of 100')).toBeVisible();
 		await expect(current.getByText('Reliability: 40 out of 100')).toBeVisible();
+		await expect(tiles.first()).toContainText('212 matches');
+		await expect(tiles.first()).toContainText('Last played 2 Nov 2026');
+		await expect(tiles.nth(1)).toContainText('1 match');
+		await expect(tiles.nth(1)).not.toContainText('1 matches');
 		await expect(current.getByText('Demonstration', { exact: true })).toHaveCount(2);
 		// No Details link here: this is the page it opens.
 		await expect(current.getByRole('link', { name: 'Details' })).toHaveCount(0);

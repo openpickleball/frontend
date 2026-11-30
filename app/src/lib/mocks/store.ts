@@ -519,6 +519,23 @@ function seed(): MockState {
 	};
 }
 
+/**
+ * What the backend does to a rating's `matches_played` and `last_played` (ADR 0073): the player
+ * sees both on every format, and another viewer only on singles and doubles. On a doubles
+ * category (mixed, men's, women's) both are null for them.
+ */
+function hideDoublesCategoryStats(ratings: RatingsByFormat, own: boolean): RatingsByFormat {
+	if (own) return ratings;
+	for (const format of ['mixed_doubles', 'doubles_men', 'doubles_women'] as const) {
+		const rating = ratings[format];
+		if (rating) {
+			rating.matches_played = null;
+			rating.last_played = null;
+		}
+	}
+	return ratings;
+}
+
 function counterCode(counter: number, width: number, lead: string): string {
 	let rest = counter;
 	let tail = '';
@@ -850,6 +867,14 @@ export function createMockStore() {
 				// Ratings saved in the older mocked shape (a `ratings` object per player, with
 				// reliability 0 to 1) would show nothing: drop the snapshot.
 				if (Object.values(parsed.ratings).some((entry) => 'ratings' in entry)) return false;
+				// Ratings saved before matches played and last played would show neither: drop the snapshot.
+				if (
+					Object.values(parsed.ratings).some((byFormat) =>
+						Object.values(byFormat).some((rating) => rating.matches_played === undefined)
+					)
+				) {
+					return false;
+				}
 				// Players saved before the profile fields (a home club, no city) would show
 				// undefined on the profile page: drop the snapshot.
 				if (!parsed.players.every(isMockPlayer)) return false;
@@ -1496,7 +1521,7 @@ export function createMockStore() {
 				code: player.code,
 				profile_url: `${PUBLIC_PROFILE_URL}${player.code}`,
 				demonstration: true,
-				ratings: structuredClone(state.ratings[code] ?? {})
+				ratings: hideDoublesCategoryStats(structuredClone(state.ratings[code] ?? {}), own)
 			};
 		},
 

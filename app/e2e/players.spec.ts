@@ -41,8 +41,22 @@ test.describe('signed in', () => {
 		await expect(tile).toContainText("Men's doubles");
 		await expect(tile).toContainText('3.84');
 		await expect(tile).toContainText('Reliability: 91 out of 100');
+		// The backend holds matches played and last played back on a doubles category.
+		await expect(tile).not.toContainText(/matches?\b/);
+		await expect(tile).not.toContainText('Last played');
 		await expect(tile.getByText('Demonstration')).toBeVisible();
 		await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
+	});
+
+	test('shows matches played and last played on singles, which the backend shares', async ({
+		page
+	}) => {
+		await page.goto(`/players/${byKey('bea').code}`);
+		const tile = page.getByTestId('ratings').getByRole('listitem');
+		await expect(tile).toContainText('Singles');
+		await expect(tile).toContainText('Reliability: 72 out of 100');
+		await expect(tile).toContainText('31 matches');
+		await expect(tile).toContainText('Last played 15 Nov 2026');
 	});
 
 	test('shows no place for a player who keeps it private, with no hint it is hidden', async ({

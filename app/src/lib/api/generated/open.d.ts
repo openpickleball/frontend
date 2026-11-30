@@ -1405,8 +1405,12 @@ export interface paths {
 		 *     until they change it. Each rating comes with its reliability: the OPEN
 		 *     standard requires any app that shows an OPEN rating to show its
 		 *     reliability next to it. Every rating is a demonstration rating while
-		 *     the engine is a demonstration package. An unknown or malformed code, a
-		 *     hidden player, and a player whose Account is inactive get the same 404.
+		 *     the engine is a demonstration package. Each rating also gives how many
+		 *     matches it rests on and the date of the latest one: the player always
+		 *     sees both; anyone else sees them only on the singles and doubles
+		 *     ratings, and gets null on mixed, men's, and women's doubles. An
+		 *     unknown or malformed code, a hidden player, and a player whose Account
+		 *     is inactive get the same 404.
 		 */
 		get: operations['get_player_ratings'];
 		put?: never;
@@ -1446,6 +1450,65 @@ export interface paths {
 		 *     history is shown to them.
 		 */
 		get: operations['get_player_stats'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/players/{code}/stats/head-to-head/{opponent_code}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Player Head To Head
+		 * @description A player's record against one opponent, from the player's side.
+		 *
+		 *     Counted matches where the two were on opposite teams: overall, in
+		 *     singles, and in doubles, whatever each doubles match's rating format.
+		 *
+		 *     Either of the two players sees it whatever their settings, while the
+		 *     other one's Account is active. Anyone else signed in sees it only when
+		 *     both players' stats and match history settings are all signed-in
+		 *     players. Every other case, and an unknown or malformed code, gets the
+		 *     same 404.
+		 */
+		get: operations['get_player_head_to_head'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/players/{code}/stats/partners': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Player Partner Stats
+		 * @description A player's record with each partner, from counted doubles matches.
+		 *
+		 *     Matches played, won, and lost together, with every doubles match
+		 *     counted whatever its rating format. Most matches first, then most
+		 *     wins, then by the partner's OPEN Code. Every partner whose Account is
+		 *     inactive is merged into one Private player item with no code, last.
+		 *
+		 *     The player always sees their own. Anyone else signed in sees them only
+		 *     when the player's stats and match history settings are both signed-in
+		 *     players, and gets 404, as for an unknown code, otherwise or when the
+		 *     player's Account is inactive.
+		 */
+		get: operations['list_player_partner_stats'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -2250,7 +2313,8 @@ export interface components {
 		/**
 		 * ExportRatingOut
 		 * @description A current rating, with its reliability and ``demonstration: true``,
-		 *     plus the stored detail and versions.
+		 *     plus the stored detail and versions. The player's own data, so
+		 *     ``matches_played`` and ``last_played`` are given in every format.
 		 */
 		ExportRatingOut: {
 			/** Calculated As Of */
@@ -2603,6 +2667,29 @@ export interface components {
 		 * @enum {integer}
 		 */
 		GameTarget: 11 | 15 | 21;
+		/**
+		 * HeadToHeadOut
+		 * @description A player's record against one opponent, from the player's side.
+		 *
+		 *     Counts counted matches where the two were on opposite teams. Doubles
+		 *     is overall doubles only: mixed, men's, and women's doubles name the
+		 *     players' gender divisions.
+		 */
+		HeadToHeadOut: {
+			/**
+			 * Code
+			 * @description The player's OPEN Code.
+			 */
+			code: string;
+			/** @description Their counted doubles matches, in every rating format. */
+			doubles: components['schemas']['RecordOut'];
+			/** @description The opponent. */
+			opponent: components['schemas']['ParticipantOut'];
+			/** @description Every counted match between the two. */
+			overall: components['schemas']['RecordOut'];
+			/** @description Their counted singles matches. */
+			singles: components['schemas']['RecordOut'];
+		};
 		/**
 		 * HoldOut
 		 * @description A held match the signed-in Account may vouch for (#270, ADR 0034).
@@ -3279,6 +3366,31 @@ export interface components {
 			display_name: string;
 		};
 		/**
+		 * PartnerRecordOut
+		 * @description The player's record with one partner, in counted doubles matches.
+		 *
+		 *     Every doubles match counts, whatever its rating format.
+		 */
+		PartnerRecordOut: {
+			/**
+			 * Losses
+			 * @description Matches the other team won more games in.
+			 */
+			losses: number;
+			/**
+			 * Matches Played
+			 * @description Counted matches played.
+			 */
+			matches_played: number;
+			/** @description The partner. Every partner whose Account is inactive is merged into one Private player item with a null code, listed last. */
+			partner: components['schemas']['ParticipantOut'];
+			/**
+			 * Wins
+			 * @description Matches the player's team won more games in.
+			 */
+			wins: number;
+		};
+		/**
 		 * PlayerCreateIn
 		 * @description A new Player for the signed-in Account.
 		 *
@@ -3321,6 +3433,22 @@ export interface components {
 			last_name?: string | null;
 			/** Region */
 			region?: string | null;
+		};
+		/**
+		 * PlayerPartnerStatsOut
+		 * @description A player's record with each partner in counted doubles matches.
+		 */
+		PlayerPartnerStatsOut: {
+			/**
+			 * Code
+			 * @description The player's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Partners
+			 * @description One item per partner, most matches first, then most wins, then by the partner's OPEN Code; the Private player item last. Empty when the player has no counted doubles match.
+			 */
+			partners: components['schemas']['PartnerRecordOut'][];
 		};
 		/**
 		 * PlayerProfileOut
@@ -3638,6 +3766,16 @@ export interface components {
 			 */
 			imported_reliability: number | null;
 			/**
+			 * Last Played
+			 * @description The date of the player's latest match the engine counted in this rating format; null when there is none. The player always sees it. Anyone else sees it only on the singles and doubles ratings, and gets null on mixed, men's, and women's doubles, whose counts and dates could be tied to matches and name the other players' gender divisions.
+			 */
+			last_played: string | null;
+			/**
+			 * Matches Played
+			 * @description How many matches the rating rests on: the confirmed matches the engine counted in this rating format, as of the rating's last change. The player always sees it. Anyone else sees it only on the singles and doubles ratings, and gets null on mixed, men's, and women's doubles, whose counts and dates could be tied to matches and name the other players' gender divisions.
+			 */
+			matches_played: number | null;
+			/**
 			 * Provisional
 			 * @description True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.
 			 */
@@ -3725,6 +3863,30 @@ export interface components {
 			 * @enum {string}
 			 */
 			status: 'ok' | 'unavailable';
+		};
+		/**
+		 * RecordOut
+		 * @description A record from counted matches only, from the player's side.
+		 *
+		 *     A match with equal games won, or no game, counts as played but is
+		 *     neither a win nor a loss.
+		 */
+		RecordOut: {
+			/**
+			 * Losses
+			 * @description Matches the other team won more games in.
+			 */
+			losses: number;
+			/**
+			 * Matches Played
+			 * @description Counted matches played.
+			 */
+			matches_played: number;
+			/**
+			 * Wins
+			 * @description Matches the player's team won more games in.
+			 */
+			wins: number;
 		};
 		/**
 		 * ResultRow
@@ -8004,6 +8166,148 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['PlayerStatsOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_player_head_to_head: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a player. Any case, with or without hyphens and the prefix. */
+				code: string;
+				/** @description An OPEN Code for a player. Any case, with or without hyphens and the prefix. */
+				opponent_code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['HeadToHeadOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_player_partner_stats: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a player. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PlayerPartnerStatsOut'];
 				};
 			};
 			/** @description The request is not authenticated. */

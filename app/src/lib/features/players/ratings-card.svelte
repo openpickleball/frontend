@@ -9,7 +9,14 @@
 	import { InfoPopover, type InfoTerm } from '#lib/ui/info-popover/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { FORMAT_LABELS, RATING_TERMS, formatRating, formatReliability } from './ratings.js';
+	import {
+		FORMAT_LABELS,
+		RATING_TERMS,
+		formatLastPlayed,
+		formatMatchesPlayed,
+		formatRating,
+		formatReliability
+	} from './ratings.js';
 	import type { PlayerRatings } from './types.js';
 
 	let {
@@ -114,6 +121,7 @@
 			than half the row. Two from there, three from sm. -->
 			<ul class="grid grid-cols-1 gap-4 @xs:grid-cols-2 sm:grid-cols-3" data-testid="ratings">
 				{#each list as rating (rating.format)}
+					{@const played = formatLastPlayed(rating.lastPlayed)}
 					<li class="grid content-start gap-2 rounded-lg border border-line p-4">
 						<span class="font-medium text-secondary">{FORMAT_LABELS[rating.format]}</span>
 						<span class="text-3xl font-semibold tracking-tight text-secondary tabular-nums">
@@ -122,6 +130,13 @@
 						{#if !compact}
 							<span class="grid gap-1 text-sm text-muted">
 								<span>Reliability: {formatReliability(rating.reliability)}</span>
+								<!-- Only what the backend sent. It holds both back on a doubles category for another player. -->
+								{#if rating.matchesPlayed !== null}
+									<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>
+								{/if}
+								{#if played}
+									<span>{played}</span>
+								{/if}
 								{#if rating.importedReliability !== null}
 									<span>
 										Reliability from an external rating: {formatReliability(
