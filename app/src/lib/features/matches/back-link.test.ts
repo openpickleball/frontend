@@ -40,20 +40,24 @@ describe('matchBackTarget', () => {
 		});
 	});
 
-	it('drops an old Disputed or On hold filter, and keeps the page', () => {
-		for (const show of ['disputed', 'on-hold']) {
+	it('keeps a state filter such as Disputed or On hold, and the page', () => {
+		for (const show of ['waiting', 'disputed', 'on-hold', 'confirmed', 'voided']) {
 			const target = matchBackTarget(
 				arrival('link', from('/matches', `/matches?show=${show}&page=2`)),
 				paths,
 				nothing
 			);
-			expect(target).toEqual({ href: '/matches?page=2', label: 'Matches', back: true });
+			expect(target).toEqual({
+				href: `/matches?show=${show}&page=2`,
+				label: 'Matches',
+				back: true
+			});
 		}
 	});
 
 	it('drops an unknown filter, a bad page and anything else in the query', () => {
 		const target = matchBackTarget(
-			arrival('goto', from('/matches', '/matches?show=waiting&page=x&utm=1')),
+			arrival('goto', from('/matches', '/matches?show=held&page=x&utm=1')),
 			paths,
 			nothing
 		);

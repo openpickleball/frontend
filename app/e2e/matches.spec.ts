@@ -67,13 +67,29 @@ function actionButtons(panel: Locator) {
 	return panel.locator('button:not([data-slot="info-button"])');
 }
 
-/** A pill of the Show filter on Matches. */
+/** The pills of the Show filter on Matches, in order. */
+const PILLS = [
+	'All',
+	'Needs you',
+	'Waiting',
+	'Disputed',
+	'On hold',
+	'Confirmed',
+	'Voided'
+] as const;
+
 /** A pill of the Show filter on Matches. Needs you carries its count, as in "Needs you, 3". */
-function pill(page: Page, name: 'All' | 'Needs you') {
-	return page
-		.getByRole('group', { name: 'Show' })
-		.getByRole('radio', { name: name === 'All' ? /^All$/ : /^Needs you(, \d+)?$/ });
+function pill(page: Page, name: (typeof PILLS)[number]) {
+	return page.getByRole('group', { name: 'Show' }).getByRole('radio', {
+		name: name === 'Needs you' ? /^Needs you(, \d+)?$/ : new RegExp(`^${name}$`)
+	});
 }
+
+/** Her seed matches with a status, by code. */
+const hersWith = (status: string) =>
+	MATCHES.filter((m) => m.status === status && [...m.teamA, ...m.teamB].includes('tamsin')).map(
+		(m) => matchCode(m.random)
+	);
 
 /** The tags of a row, or of the match page, as drawn. */
 async function tagsIn(container: Locator): Promise<string[]> {
@@ -354,12 +370,16 @@ test.describe('match history', () => {
 });
 
 test.describe('matches filter', () => {
-	test('has two pills, All and Needs you with its count', async ({ page }) => {
+	test('has a pill for each state, in order, and Needs you with its count', async ({ page }) => {
 		await page.goto('/matches');
 		const radios = page.getByRole('group', { name: 'Show' }).getByRole('radio');
-		await expect(radios).toHaveCount(2);
+		await expect(radios).toHaveCount(PILLS.length);
+		for (const [index, name] of PILLS.entries()) {
+			await expect(radios.nth(index)).toHaveAccessibleName(
+				name === 'Needs you' ? 'Needs you, 3' : name
+			);
+		}
 		await expect(pill(page, 'All')).toBeChecked();
-		await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you, 3');
 		await expect(pill(page, 'Needs you').getByTestId('pill-count')).toHaveText('3');
 	});
 
@@ -374,19 +394,61 @@ test.describe('matches filter', () => {
 		await expect(page.getByTestId('range')).toHaveText('1–3 of 3');
 	});
 
-	for (const show of ['disputed', 'on-hold']) {
-		test(`sends an old ?show=${show} link to All, with each match and its tags`, async ({
-			page
-		}) => {
-			await page.goto(`/matches?show=${show}`);
-			await expect(pill(page, 'All')).toBeChecked();
-			await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
-			await expect(page).toHaveTitle('Matches, page 1 of 2 · OPEN Pickleball');
-			// Disputed and held matches are in All, each saying so in its tags.
-			expect(await tagsIn(rowFor(page, STILL_DISPUTED))).toEqual(['Disputed']);
-			expect(await tagsIn(rowFor(page, HELD))).toEqual(['Confirmed', 'Needs your vouch']);
-		});
-	}
+	test('opens an old ?show=disputed link on Disputed, with only her disputed matches', async ({
+		page
+	}) => {
+		const disputed = hersWith('disputed');
+		await page.goto('/matches?show=disputed');
+		await expect(pill(page, 'Disputed')).toBeChecked();
+		await expect(page.getByTestId('range')).toHaveText(
+			`1–${disputed.length} of ${disputed.length}`
+		);
+		await expect(page).toHaveTitle('Matches, Disputed, page 1 of 1 · OPEN Pickleball');
+		const list = page.getByRole('list', { name: 'Your matches, Disputed' });
+		await expect(list.getByTestId('match-row')).toHaveCount(disputed.length);
+		for (const code of [MY_DISPUTE, STILL_DISPUTED, EVENT_DISPUTE, CLUB_DISPUTE]) {
+			expect(await tagsIn(rowFor(page, code))).toEqual(['Disputed']);
+		}
+		await expect(rowFor(page, HELD)).toHaveCount(0);
+
+		await page.reload();
+		await expect(pill(page, 'Disputed')).toBeChecked();
+		await expect(list.getByTestId('match-row')).toHaveCount(disputed.length);
+	});
+
+	test('opens an old ?show=on-hold link on On hold, with both held matches', async ({ page }) => {
+		await page.goto('/matches?show=on-hold');
+		await expect(pill(page, 'On hold')).toBeChecked();
+		await expect(page.getByTestId('range')).toHaveText('1–2 of 2');
+		await expect(rowFor(page, HELD)).toBeVisible();
+		await expect(rowFor(page, HELD_VOUCHED)).toBeVisible();
+	});
+
+	test('lists only the state of the chosen pill', async ({ page }) => {
+		await page.goto('/matches?page=2');
+		await expect(page.getByTestId('range')).toHaveText('21–28 of 28');
+
+		// Waiting: pending, and her team confirmed.
+		await pill(page, 'Waiting').click();
+		await expect(page).toHaveURL(/\/matches\?show=waiting$/);
+		await expect(pill(page, 'Waiting')).toBeChecked();
+		await expect(pill(page, 'Waiting')).toBeFocused();
+		await expect(page.getByTestId('range')).toHaveText('1–1 of 1');
+		await expect(rowFor(page, ALREADY_CONFIRMED_BY_ME)).toBeVisible();
+		await expect(rowFor(page, WAITING_ON_ME)).toHaveCount(0);
+
+		for (const [name, status] of [
+			['Confirmed', 'confirmed'],
+			['Voided', 'voided']
+		] as const) {
+			const codes = hersWith(status);
+			await pill(page, name).click();
+			await expect(page).toHaveURL(new RegExp(`/matches\\?show=${status}$`));
+			await expect(page.getByTestId('range')).toHaveText(`1–${codes.length} of ${codes.length}`);
+			for (const code of codes) await expect(rowFor(page, code)).toBeVisible();
+			await expect(rowFor(page, NOT_HERS)).toHaveCount(0);
+		}
+	});
 
 	test('switches filters with the pills and keeps each in the address', async ({ page }) => {
 		await page.goto('/matches?page=2');
@@ -417,20 +479,52 @@ test.describe('matches filter', () => {
 	});
 
 	test('shows every match for an unknown filter', async ({ page }) => {
-		await page.goto('/matches?show=waiting');
+		await page.goto('/matches?show=held');
 		await expect(pill(page, 'All')).toBeChecked();
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 	});
 
-	test('has no WCAG 2.1 AA violations on All and Needs you, in either theme', async ({ page }) => {
+	test('has no WCAG 2.1 AA violations on every pill, in either theme', async ({ page }) => {
+		const shows = ['needs-you', 'waiting', 'disputed', 'on-hold', 'confirmed', 'voided'];
 		for (const scheme of ['dark', 'light'] as const) {
 			await page.emulateMedia({ colorScheme: scheme });
-			for (const path of ['/matches', '/matches?show=needs-you']) {
+			for (const path of ['/matches', ...shows.map((show) => `/matches?show=${show}`)]) {
 				await page.goto(path);
 				await expect(page.getByTestId('range')).toBeVisible();
 				await expectNoAxeViolations(page);
 			}
 		}
+	});
+
+	test('wraps the pills inside a 320px column, each 44px tall, with no sideways scroll', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 740 });
+		await page.goto('/matches?show=disputed');
+		await expect(page.getByTestId('range')).toBeVisible();
+		const group = page.getByRole('radiogroup');
+		const box = (await group.boundingBox())!;
+		expect(box.x + box.width).toBeLessThanOrEqual(320);
+		for (const radio of await group.getByRole('radio').all()) {
+			const pillBox = (await radio.boundingBox())!;
+			expect(pillBox.height).toBeGreaterThanOrEqual(44);
+			expect(pillBox.x + pillBox.width).toBeLessThanOrEqual(box.x + box.width + 0.5);
+		}
+		expect(
+			await page.evaluate(
+				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+			)
+		).toBe(true);
+		await expectNoAxeViolations(page);
+
+		// Tab reaches the checked pill, and the arrow keys move and pick across the rows.
+		await page.getByRole('heading', { level: 1, name: 'Matches' }).click();
+		await page.keyboard.press('Tab');
+		await expect(pill(page, 'Disputed')).toBeFocused();
+		await page.keyboard.press('ArrowRight');
+		await expect(page).toHaveURL(/\/matches\?show=on-hold$/);
+		await expect(pill(page, 'On hold')).toBeFocused();
+		await expect(pill(page, 'On hold')).toBeChecked();
 	});
 
 	for (const width of [320, 375]) {
