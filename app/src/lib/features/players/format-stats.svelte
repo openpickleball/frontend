@@ -20,15 +20,17 @@
 	/**
 	 * The stats per format, as the Ratings tab shows them: a block per format the backend sent,
 	 * with every figure as sent. A null figure is left out, never shown as 0. A mean rating of the
-	 * partners or opponents shows only with its reliability, as the OPEN standard requires.
-	 * Singles and Doubles come first, each a group, then the doubles breakdown under one group
-	 * label, quieter. On a 404 the section is left out, with no word about why.
+	 * partners or opponents shows only when the backend sent its reliability too, as the OPEN
+	 * standard requires, and the reliability shows under it unless `reliability` is off. Singles
+	 * and Doubles come first, each a group, then the doubles breakdown under one group label,
+	 * quieter. On a 404 the section is left out, with no word about why.
 	 */
 	let {
 		view,
 		name,
 		title = 'Stats',
-		breakdown = true
+		breakdown = true,
+		reliability = true
 	}: {
 		/** The stats. The parent owns it and loads it. */
 		view: PlayerStatsView;
@@ -44,6 +46,12 @@
 		 * Off leaves it out, as another player's profile does.
 		 */
 		breakdown?: boolean;
+		/**
+		 * Show "Reliability: N out of 100" under each mean partner and opponent rating. Off leaves the
+		 * line out, as another player's profile does, which shows reliability once, on the rating
+		 * tiles. A mean still shows only when the backend sent its reliability too.
+		 */
+		reliability?: boolean;
 	} = $props();
 
 	const sent = $derived(view.stats?.formats ?? []);
@@ -56,15 +64,15 @@
 	const subject = $derived(name ? 'These stats' : 'Your stats');
 </script>
 
-{#snippet figure(term: string, value: string, quiet: boolean, reliability?: number)}
+{#snippet figure(term: string, value: string, quiet: boolean, meanReliability?: number)}
 	<div class="grid content-start gap-1">
 		<dt class="text-sm text-muted">{term}</dt>
 		<dd class="grid gap-1">
 			<span class={['font-semibold text-secondary tabular-nums', quiet ? 'text-lg' : 'text-xl']}>
 				{value}
 			</span>
-			{#if reliability !== undefined}
-				<span class="text-sm text-muted">Reliability: {formatReliability(reliability)}</span>
+			{#if meanReliability !== undefined && reliability}
+				<span class="text-sm text-muted">Reliability: {formatReliability(meanReliability)}</span>
 			{/if}
 		</dd>
 	</div>

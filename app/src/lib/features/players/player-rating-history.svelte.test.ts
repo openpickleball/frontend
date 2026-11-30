@@ -83,6 +83,15 @@ describe('PlayerRatingHistory', () => {
 		expect(page.getByText('Mixed doubles').elements()).toHaveLength(0);
 	});
 
+	it('shows no reliability: the profile shows it once, on the rating tiles', async () => {
+		const series = await loaded([CHANGE]);
+		const screen = await render(PlayerRatingHistory, { series, player: OREN, mine: OREN });
+		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
+		await page.getByRole('button', { name: 'Show as table' }).click();
+		await expect.element(page.getByRole('table')).toBeVisible();
+		expect(screen.container.textContent).not.toMatch(/Reliability|out of 100/);
+	});
+
 	it('says when there are no changes yet', async () => {
 		const series = await loaded([]);
 		await render(PlayerRatingHistory, { series, player: OREN, mine: TAMSIN });

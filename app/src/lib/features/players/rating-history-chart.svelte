@@ -45,7 +45,8 @@
 		series,
 		linkMatches,
 		variant,
-		breakdown = true
+		breakdown = true,
+		reliability = true
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -65,6 +66,12 @@
 		 * table, the reliability line and the Demonstration label then read only those changes.
 		 */
 		breakdown?: boolean;
+		/**
+		 * Show reliability: the newest one next to the chart, in the tooltip and as a table column.
+		 * Off shows none, as another player's profile does, which shows it once, on the rating tiles.
+		 * The line that says a recount removed the rating stays.
+		 */
+		reliability?: boolean;
 	} = $props();
 
 	const items = $derived(breakdown ? series.items : mainFormatChanges(series.items));
@@ -298,7 +305,7 @@
 				<p class="max-w-md text-sm text-muted" data-testid="chart-reliability">
 					{CHANGE_KINDS.removed.text.split('. ')[0]}.
 				</p>
-			{:else if newest}
+			{:else if newest && reliability}
 				<p class="grid max-w-md gap-1 text-sm text-muted" data-testid="chart-reliability">
 					<span>Reliability: {formatReliability(newest.reliability)}</span>
 					{#if newest.importedReliability !== null}
@@ -319,7 +326,9 @@
 							<TableHead scope="col">Date</TableHead>
 							<TableHead scope="col">Rating</TableHead>
 							<TableHead scope="col">Change</TableHead>
-							<TableHead scope="col">Reliability</TableHead>
+							{#if reliability}
+								<TableHead scope="col">Reliability</TableHead>
+							{/if}
 							{#if matchColumn}
 								<TableHead scope="col">Match</TableHead>
 							{/if}
@@ -334,7 +343,9 @@
 								</TableCell>
 								<TableCell class="tabular-nums">{formatRating(row.value)}</TableCell>
 								<TableCell class="tabular-nums">{changeText(row)}</TableCell>
-								<TableCell class="tabular-nums">{formatReliability(row.reliability)}</TableCell>
+								{#if reliability}
+									<TableCell class="tabular-nums">{formatReliability(row.reliability)}</TableCell>
+								{/if}
 								{#if matchColumn}
 									<TableCell>
 										{#if code}
@@ -512,7 +523,11 @@
 								<span class="ms-1 font-normal text-muted">{changeText(tip.row)}</span>
 							</span>
 							<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
-							<span class="text-muted">Reliability: {formatReliability(tip.row.reliability)}</span>
+							{#if reliability}
+								<span class="text-muted">
+									Reliability: {formatReliability(tip.row.reliability)}
+								</span>
+							{/if}
 						</div>
 					{/if}
 				</figure>

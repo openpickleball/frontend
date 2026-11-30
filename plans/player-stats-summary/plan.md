@@ -20,7 +20,7 @@ A signed-in player sees another player's stats on `/players/[code]`, as that pla
 
 ## Acceptance criteria
 
-1. `/players/[code]` shows a "Stats" section (`FormatStats` with `name` and `breakdown={false}`) below "Current ratings" and above "Rating history". Each Singles or Doubles block shows what the backend sent: Played, Won, Lost, points won percentage, points per game won and lost, and for doubles the average partner and opponent ratings with their reliability, when sent. Null figures are left out. Every block carries the Demonstration label while the backend says `demonstration`. Nothing is worked out in the app (hard rule 2).
+1. `/players/[code]` shows a "Stats" section (`FormatStats` with `name`, `breakdown={false}` and `reliability={false}`) below "Current ratings" and above "Rating history". Each Singles or Doubles block shows what the backend sent: Played, Won, Lost, points won percentage, points per game won and lost, and for doubles the average partner and opponent ratings, when sent with their reliability (the reliability line itself is left out, see criterion 11). Null figures are left out. Every block carries the Demonstration label while the backend says `demonstration`. Nothing is worked out in the app (hard rule 2).
 2. The profile loads the stats with the ratings and the other sections, and waits for them, so the Stats section never shows and then vanishes. Try again on the page loads the stats again. A late answer for an earlier code is dropped.
 3. States: a stats 404 (hidden by `stats_visibility`, or no player) leaves the section out with no word about why; no counted match says "No counted matches yet."; only breakdown formats says "No counted Singles or Doubles matches yet."; a failure shows the alert with Try again, which loads the stats again ("Loading stats…") and then puts focus on the Stats section, not the page body.
 4. The profile's "Current ratings" pass `breakdown={false}`: only Singles and Doubles tiles. With only breakdown ratings it says "{name} doesn't have a Singles or Doubles rating yet."
@@ -30,24 +30,26 @@ A signed-in player sees another player's stats on `/players/[code]`, as that pla
 8. Usable at 320px (no sideways scroll) and with a keyboard. Both themes have no WCAG 2.1 AA violations on a loaded profile.
 9. Uses the generated API types; no schema change.
 10. Docs: `features/players/index.ts` and `app/AGENTS.md` (if a rule changes) describe the profile's stats and the format limit.
+11. Reliability shows once on the profile, on the Singles and Doubles rating tiles (Decision 4). `FormatStats` takes `reliability` (default `true`) and the profile passes `false`: no "Reliability" line under the mean ratings, which still show only when sent with their reliability. `RatingHistoryChart` takes `reliability` (default `true`) and `PlayerRatingHistory` passes `false`: no reliability line next to the chart, none in the tooltip, no Reliability column in the table, and none in a point's name (there is none today). The line that says a recount removed the rating stays. The match feed shows none, as today. The Ratings tab and Home keep every reliability.
 
 ## Files that change
 
 - `app/src/lib/features/players/player-profile.svelte`: optional `stats` prop (`PlayerStatsView`), loaded with the section and rendered as `FormatStats` after `RatingsCard`; `breakdown={false}` on `RatingsCard`.
-- `app/src/lib/features/players/format-stats.svelte`: Try again puts focus on the section once the stats settle.
+- `app/src/lib/features/players/format-stats.svelte`: Try again puts focus on the section once the stats settle; `reliability` prop.
 - `app/src/lib/features/players/rating-history-chart.ts`: `mainFormatChanges(changes)`, the changes in `MAIN_FORMATS` only.
-- `app/src/lib/features/players/rating-history-chart.svelte`: `breakdown` prop; every derived value reads the filtered changes; the empty line for a history of only breakdown changes.
-- `app/src/lib/features/players/player-rating-history.svelte`: passes `breakdown={false}`.
+- `app/src/lib/features/players/rating-history-chart.svelte`: `breakdown` prop; every derived value reads the filtered changes; the empty line for a history of only breakdown changes; `reliability` prop.
+- `app/src/lib/features/players/player-rating-history.svelte`: passes `breakdown={false}` and `reliability={false}`.
 - `app/src/routes/players/[code]/+page.svelte`: makes a `PlayerStatsView` and passes it as `stats`.
 - `app/src/lib/features/players/index.ts`: doc comment.
 - `app/src/lib/mocks/fixtures.ts`: Oren gets a made-up `doubles` rating and a matching rating history change, so a profile shows a Doubles tile and chart (his stats already have doubles).
-- Tests: `rating-history-chart.test.ts`, a new `rating-history-chart-breakdown.svelte.test.ts`, `player-profile.svelte.test.ts` (or a new `player-profile-stats.svelte.test.ts`), `format-stats.svelte.test.ts` (retry focus), `e2e/players.spec.ts`, and any fixture test the Oren change touches.
+- Tests: `rating-history-chart.test.ts`, new `rating-history-chart-breakdown.svelte.test.ts`, `rating-history-chart-reliability.svelte.test.ts` and `format-stats-reliability.svelte.test.ts`, `player-rating-history.svelte.test.ts`, `player-profile.svelte.test.ts` (or a new `player-profile-stats.svelte.test.ts`), `format-stats.svelte.test.ts` (retry focus), `e2e/players.spec.ts`, and any fixture test the Oren change touches.
 
 ## Order of work
 
 - [x] `mainFormatChanges` with node tests.
 - [x] Chart `breakdown` prop with browser tests (switcher shows only Singles and Doubles; opens on one; only-breakdown history says so; default keeps every format).
 - [ ] `PlayerProfile`: tiles `breakdown={false}`, `stats` prop, browser tests for every stats state, waiting, retry, and breakdown left out even when sent.
+- [x] Reliability once (Decision 4): `reliability` on `FormatStats` and the chart, with browser tests.
 - [ ] `FormatStats` retry focus, with a browser test.
 - [ ] Route and fixtures (Oren's doubles rating), e2e in `players.spec.ts`: stats on Oren's profile at 320 and 1280, Nell's hidden, Idris's empty, Tamsin's chart on Singles with no breakdown formats, axe in both themes.
 - [ ] Docs, then the gate.
@@ -74,3 +76,7 @@ Measured on `origin/main` (ec6bbb5): the profile's tiles and chart offer the bre
 1. The scope (stats for Singles and Doubles only, and limiting the profile's tiles and chart to Singles and Doubles) is the maintainer's, on #364 (2026-11-29). The High tier comes only from that scope, so it counts as approved.
 2. `e2e/players.spec.ts`'s "charts another player's rating history" test asserted the breakdown on a profile. The maintainer rule reverses that, so it is rewritten, not frozen.
 3. The stats load inside `PlayerProfile` (an optional `stats` prop), not through the route's `children`, so the page waits for them like the ratings and the browser tests can drive every state. `FormatStats` is in the players feature, so no layer rule is crossed.
+
+Maintainer rule, 2026-11-29: reliability once, on the tiles.
+
+4. On another player's profile reliability shows once, next to each Singles and Doubles rating tile (`RatingsCard`, as before). The Stats section shows the mean partner and opponent ratings without their "Reliability" line, and the rating history chart shows no reliability (the line next to it, the external rating line, the tooltip line and the table column). A mean still shows only when the backend sent its reliability, so the rule that a mean never stands without one holds for the data; only the line is hidden. The match feed shows none, as before. The Ratings tab and Home are unchanged. The chart takes its own `reliability` prop rather than reading `variant` or `breakdown`: `variant="profile"` is also how the chart's own tests show reliability, and `breakdown` is about formats, so one switch per rule keeps each readable. The e2e asserts that "Reliability" appears on the profile only inside the rating tiles.
