@@ -36,8 +36,8 @@
 		/** The calls to make. The real services by default. */
 		deps?: PlayerProfileDeps;
 		/**
-		 * A section another feature fills below the Partners section, such as the match feed. The
-		 * page loads it with the ratings and waits for it, and Try again loads it again.
+		 * A section another feature fills, such as the match feed, shown in `children`. The page
+		 * loads it with the ratings and waits for it, and Try again loads it again.
 		 */
 		section?: ProfileSection;
 		/**
@@ -62,7 +62,10 @@
 		 * section. Left out on your own profile and on a 404. Its partner group shows only with `partners`.
 		 */
 		headToHead?: HeadToHeadView;
-		/** What shows below the Partners section once the player is found, given the profile. */
+		/**
+		 * What shows last once the player is found, given the profile: below the ratings and
+		 * whichever of Stats, Head-to-head and Partners are given.
+		 */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
 

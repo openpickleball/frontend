@@ -60,13 +60,14 @@
  *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a
  *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
  *   `PlayerProfile` takes an optional `section` (`ProfileSection`: `load(code)`, which never
- *   rejects, and `cancel()`) and a `children` snippet, given the profile, shown below the Partners
- *   section.
+ *   rejects, and `cancel()`) and a `children` snippet, given the profile, shown last: below the
+ *   ratings and whichever of Stats, Head-to-head and Partners it was given.
  *   The page loads the section with the ratings, waits for it, and loads it again on Try again.
  *   The route passes the match feed from `features/matches` this way, because that feature
  *   already imports this one. It also takes an optional `stats` (`PlayerStatsView`), loaded as one
  *   more section, so the page waits for it and Try again loads it again, and shows it as "Stats"
- *   (`FormatStats`) below "Current ratings", above `children`. A stats 404 leaves
+ *   (`FormatStats`) below "Current ratings", above the head-to-head, the partners and `children`,
+ *   whichever are given. A stats 404 leaves
  *   it out. The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
  *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
@@ -165,8 +166,11 @@
  *   `PartnerStatsView` and `HeadToHeadView` fit `ProfileSection`, drop late answers and have the
  *   stats' states. `HeadToHeadView` asks its `viewer` for your code first and stays `idle`, with
  *   no request, without one and on your own profile; it keeps the code it read for in `viewer`.
+ *   A viewer that rejects is a failure, with Try again: the route passes `ownPlayerCode`, which
+ *   throws when `GET me/player` fails, where the chart's `viewerCode` gives null.
  *   `PlayerProfile` takes them as `partners` and `headToHead`, loads them with the other sections,
- *   and shows "Head-to-head" (`HeadToHead`) then "Partners" (`PartnerRecords`) after "Stats".
+ *   and shows "Head-to-head" (`HeadToHead`) then "Partners" (`PartnerRecords`) after "Stats". Each
+ *   shows with or without the other; the head-to-head's partner group needs `partners`.
  *   `HeadToHead` shows "You against {name}" (a Singles and a Doubles row, no Overall) and, once
  *   the partner list has loaded, "You with {name} as partner": your item in that list, looked up
  *   by your code. `PartnerRecords` links each partner to their profile (the private item is plain
