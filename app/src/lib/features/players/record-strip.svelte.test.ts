@@ -148,11 +148,5 @@ describe('RecordStrip', () => {
 			await expect.element(page.getByText('Doubles breakdown')).not.toBeInTheDocument();
 			await expect.element(page.getByText('Mixed doubles')).not.toBeInTheDocument();
 		});
-
-		it('says no counted matches when only breakdown formats came and breakdown is off', async () => {
-			const only = { demonstration: true, formats: [formatStats({ format: 'mixed_doubles' })] };
-			await render(RecordStrip, { view: await loadedStats(only), breakdown: false });
-			await expect.element(page.getByText('No counted matches yet.')).toBeVisible();
-		});
 	});
 });

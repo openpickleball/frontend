@@ -6,7 +6,7 @@
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
-	import { Card } from '#lib/ui/card/index.js';
+	import { CardContent } from '#lib/ui/card/index.js';
 	import { InfoPopover, type InfoTerm } from '#lib/ui/info-popover/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
@@ -74,6 +74,8 @@
 	const extra = $derived(breakdown ? pick(BREAKDOWN_FORMATS) : []);
 	const list = $derived([...main, ...extra]);
 	const breakdownId = $props.id();
+	// One column below 320px of room (a 320px phone), where a Demonstration badge is wider than
+	// half the row. Two from there, three from sm.
 	const grid = 'grid grid-cols-1 gap-4 @xs:grid-cols-2 sm:grid-cols-3';
 	const demonstration = $derived(
 		ratings !== null && (ratings.demonstration || list.some((rating) => rating.demonstration))
@@ -87,12 +89,10 @@
 	]);
 </script>
 
-<!-- One column below 320px of room (a 320px phone), where a Demonstration badge is wider than half
-     the row. Two from there, three from sm. -->
 {#snippet tile(rating: Rating, quiet: boolean)}
 	{@const played = formatLastPlayed(rating.lastPlayed)}
 	<li>
-		<Card class="h-full gap-2 rounded-lg border border-line p-4">
+		<CardContent class="h-full content-start gap-2 rounded-lg border border-line p-4">
 			<span class={[quiet ? '' : 'font-medium', 'text-secondary']}>
 				{FORMAT_LABELS[rating.format]}
 			</span>
@@ -130,7 +130,7 @@
 			{#if rating.demonstration}
 				<span><Badge variant="outline">Demonstration</Badge></span>
 			{/if}
-		</Card>
+		</CardContent>
 	</li>
 {/snippet}
 
@@ -172,6 +172,16 @@
 			</p>
 		{:else if !ratings}
 			<p class="max-w-md text-muted">There are no ratings to show.</p>
+		{:else if list.length === 0 && sent.length > 0}
+			<!-- Only breakdown ratings, with the breakdown left out: the player has ratings, just not
+			     these. -->
+			<p class="max-w-md text-muted wrap-anywhere">
+				{#if name}
+					{name} doesn't have a Singles or Doubles rating yet.
+				{:else}
+					You don't have a Singles or Doubles rating yet.
+				{/if}
+			</p>
 		{:else if list.length === 0}
 			<p class="max-w-md text-muted wrap-anywhere">
 				{#if name}

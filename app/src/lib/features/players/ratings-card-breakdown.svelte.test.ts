@@ -71,11 +71,12 @@ describe('RatingsCard: Singles and Doubles first, then the doubles breakdown', (
 		expect(size(mixed)).toBeLessThan(size(singles));
 	});
 
-	it('draws each tile with the Card component', async () => {
+	it("draws each tile with the Card component's content part, not a section of its own", async () => {
 		await render(RatingsCard, { ratings: ALL });
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		for (const tile of tilesIn('ratings')) {
-			expect(tile.querySelector('[data-slot="card"]')).not.toBeNull();
+			expect(tile.querySelector('[data-slot="card-content"]')).not.toBeNull();
+			expect(tile.querySelector('section')).toBeNull();
 		}
 	});
 

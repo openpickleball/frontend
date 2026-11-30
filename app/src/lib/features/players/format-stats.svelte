@@ -134,6 +134,9 @@
 					<Button variant="outline" size="sm" onclick={() => view.retry()}>Try again</Button>
 				</AlertAction>
 			</Alert>
+		{:else if formats.length === 0 && sent.length > 0}
+			<!-- Only breakdown formats, with the breakdown left out. -->
+			<p class="max-w-md text-muted">No counted Singles or Doubles matches yet.</p>
 		{:else if formats.length === 0}
 			<p class="max-w-md text-muted">No counted matches yet.</p>
 		{:else}

@@ -33,12 +33,14 @@
  * - `myCode.status === 'signed-out'` means nobody is signed in. The route guard owns that.
  * - Ratings: `fetchRatings(code)` reads `GET players/{code}/ratings` (backend#53) and returns
  *   `null` on its 404. `RatingsCard` shows what the backend sent: every rating with its
- *   reliability and a Demonstration label, each in a tile drawn with the `Card` component.
+ *   reliability and a Demonstration label (Home's `compact` tiles show only the format, the
+ *   number and the badge), each tile the `Card` component's content part (`CardContent`).
  *   Singles and Doubles are the main tiles. The doubles breakdown follows under a "Doubles
  *   breakdown" group label in quieter tiles (smaller figures), with no label when there is none,
- *   and `breakdown={false}` leaves it out, for another player's profile. It computes nothing
- *   about a rating, and never calls a number an OPEN rating. Home shows it with a
- *   Details link to the Ratings page. `MyRatings` loads the ratings for one code at a time, and
+ *   and `breakdown={false}` leaves it out, for another player's profile; with only breakdown
+ *   ratings it then says there is no Singles or Doubles rating yet. It computes nothing about a
+ *   rating, and never calls a number an OPEN rating. Home shows it with a Details link to the
+ *   Ratings page. `MyRatings` loads the ratings for one code at a time, and
  *   drops late answers for an earlier code. `RatingsCard` takes an optional `name` (another
  *   player's display name): its loading, failure and empty lines then speak about that player,
  *   not "your" ratings. Without it, Home and the Ratings tab read as before.
@@ -123,7 +125,8 @@
  *   them. A null figure is left out, never shown as 0. It fails with an alert and Try again.
  *   Both show Singles and Doubles first, then the breakdown under a quieter "Doubles breakdown"
  *   group label (no label when there is none), and `breakdown={false}` leaves the breakdown out,
- *   for another player's profile. Both take `view` (the loader) and an optional `name` (another
+ *   for another player's profile (with only breakdown formats, they say "No counted Singles or
+ *   Doubles matches yet."). Both take `view` (the loader) and an optional `name` (another
  *   player's display name) for their copy, and both are left out on a 404.
  * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing
