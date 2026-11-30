@@ -11,7 +11,14 @@ import { HeadToHeadView, type HeadToHeadFetcher } from './partner-stats.svelte.j
 // and waited for it, then showed nothing. Made-up players and records.
 
 const deps: PlayerProfileDeps = {
-	fetchProfile: async (code) => ({ code, displayName: 'Oren Quill', city: null, region: null }),
+	fetchProfile: async (code) => ({
+		code,
+		displayName: 'Oren Quill',
+		city: null,
+		region: null,
+		genderDivision: null,
+		ageGroup: null
+	}),
 	fetchRatings: async () => ({ demonstration: true, ratings: [] })
 };
 

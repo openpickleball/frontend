@@ -10,13 +10,17 @@ const OREN: PlayerProfile = {
 	code: CODE_B,
 	displayName: 'Oren Quill',
 	city: 'Zorvale',
-	region: 'Quenmarch'
+	region: 'Quenmarch',
+	genderDivision: 'mens',
+	ageGroup: '35+'
 };
 const TAMSIN: PlayerProfile = {
 	code: CODE_A,
 	displayName: 'Tamsin Vale',
 	city: null,
-	region: null
+	region: null,
+	genderDivision: null,
+	ageGroup: null
 };
 const RATINGS: PlayerRatings = { ratings: [], demonstration: true };
 

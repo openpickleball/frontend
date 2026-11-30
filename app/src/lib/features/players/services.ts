@@ -233,7 +233,9 @@ function toPlayerProfile(dto: PlayerProfileOut): PlayerProfile {
 		code: dto.code,
 		displayName: dto.display_name,
 		city: dto.city,
-		region: dto.region
+		region: dto.region,
+		genderDivision: dto.gender_division,
+		ageGroup: dto.age_group
 	};
 }
 

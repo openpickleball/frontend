@@ -619,7 +619,23 @@ describe('fetchPlayerProfile', () => {
 			code: oren.code,
 			displayName: 'Oren Quill',
 			city: 'Zorvale',
-			region: 'Quenmarch'
+			region: 'Quenmarch',
+			genderDivision: 'mens',
+			ageGroup: '35+'
+		});
+	});
+
+	it('keeps a null gender division and age group as null', async () => {
+		const bea = PLAYERS.find((p) => p.key === 'bea') as (typeof PLAYERS)[number];
+		const rosa = PLAYERS.find((p) => p.key === 'rosa') as (typeof PLAYERS)[number];
+		// Bea hides her gender division and Rosa hides both, in the fixtures.
+		expect(await fetchPlayerProfile(bea.code, { api })).toMatchObject({
+			genderDivision: null,
+			ageGroup: expect.stringMatching(/^(18|35|50|65)\+$/)
+		});
+		expect(await fetchPlayerProfile(rosa.code, { api })).toMatchObject({
+			genderDivision: null,
+			ageGroup: null
 		});
 	});
 
@@ -632,7 +648,9 @@ describe('fetchPlayerProfile', () => {
 						code: tamsin.code,
 						display_name: 'Tamsin V.',
 						city: null,
-						region: null
+						region: null,
+						gender_division: null,
+						age_group: null
 					}),
 				{ once: true }
 			)
@@ -641,7 +659,9 @@ describe('fetchPlayerProfile', () => {
 			code: tamsin.code,
 			displayName: 'Tamsin V.',
 			city: null,
-			region: null
+			region: null,
+			genderDivision: null,
+			ageGroup: null
 		});
 	});
 

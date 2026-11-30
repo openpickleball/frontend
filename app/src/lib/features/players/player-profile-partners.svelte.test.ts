@@ -25,7 +25,9 @@ function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 			code: code.toUpperCase(),
 			displayName: code.toUpperCase() === VIEWER_CODE ? 'Tamsin Vale' : 'Oren Quill',
 			city: null,
-			region: null
+			region: null,
+			genderDivision: null,
+			ageGroup: null
 		}),
 		fetchRatings: async () => ({ demonstration: true, ratings: [] }),
 		...more

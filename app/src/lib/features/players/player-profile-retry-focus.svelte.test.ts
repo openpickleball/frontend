@@ -10,7 +10,14 @@ import type { PlayerProfile as Profile } from './types.js';
 // settles, not fall back to the body. Made-up player.
 
 const CODE = 'P-9HJD-3XKB';
-const OREN: Profile = { code: CODE, displayName: 'Oren Quill', city: null, region: null };
+const OREN: Profile = {
+	code: CODE,
+	displayName: 'Oren Quill',
+	city: null,
+	region: null,
+	genderDivision: null,
+	ageGroup: null
+};
 const failure = () =>
 	new AppError({
 		kind: 'server',

@@ -19,6 +19,10 @@ export type PlayerProfile = {
 	displayName: string;
 	city: string | null;
 	region: string | null;
+	/** `mens` or `womens`, or null when hidden or not known. Never "Hidden". */
+	genderDivision: string | null;
+	/** `18+`, `35+`, `50+` or `65+`, or null when hidden, under 18 or not known. */
+	ageGroup: string | null;
 };
 
 /**
