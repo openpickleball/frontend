@@ -15,7 +15,7 @@ A signed-in player can open Players, type a name or an OPEN Code, see matching p
 1. `/players` is a guarded page (`requireSession`, like `/players/[code]`) titled "Players" (`h1` with `page-title`, document title `Players · OPEN Pickleball`).
 2. A search field (labelled, `type="search"`) searches on the `input` event, so typing, paste, autofill and voice input all search.
 3. Name search calls `GET /api/v1/players/search` only once the trimmed text has 3 or more characters, about 300ms after the last change, and only the newest answer is shown: an older request is aborted and a late answer is ignored.
-4. Text that looks like an OPEN Code (`looksLikeCode`) is not searched as a name. A whole valid code (`parsePlayerCode` ok) is looked up with `fetchPlayerProfile` and shows that one player, or "No player has that OPEN Code." on a 404. A partial code shows a hint to enter the whole code and sends nothing.
+4. Text that looks like an OPEN code (`looksLikeCode`) is not searched as a name. A whole valid code (`parsePlayerCode` ok) is looked up with `fetchPlayerProfile` and shows that one player, or "No player has that OPEN code." on a 404. A partial code shows a hint to enter the whole code and sends nothing.
 5. Each result is a link to `/players/[code]` (built with `resolve(ROUTES.player, { code })`), showing the initials in an `Avatar` and the display name. Nothing else is shown yet, and the row is built with `Item` so location and ratings can be added to it later.
 6. States: idle (a short intro), loading, results, no results, rate limited (429, "Too many searches. Try again in ...", using `parseRetryAfter` and `waitText`, then searches again once the wait is over), signed out (401), offline and other errors. A polite live region announces the result count ("3 players found", "1 player found") and each message.
 7. The 429 helpers and the search code are shared, not copied: `search.ts` and the `PlayerSearch` engine move to a new feature, `features/find-players`, which both Record a match and the Players page use. Record a match behaves exactly as before, with its own wording.
@@ -29,11 +29,13 @@ A signed-in player can open Players, type a name or an OPEN Code, see matching p
 ## Files that change
 
 New feature `app/src/lib/features/find-players/`:
-- `search.ts`: moved with `git mv` from `features/record-match/search.ts`, unchanged except the header comment. Add `lookupPlayer(code, options)`: wraps `fetchPlayerProfile` (from `#lib/features/players/index.js`) and answers a `SearchResult`, never a throw except a cancelled request: a profile gives `{ ok: true, items: [{ code, name }] }`, `null` (404) gives `{ ok: true, items: [] }`, a 401 `signed-out`, a 429 `throttled` (retryAfter null unless the error carries it), a network error `offline`, anything else `other`. Check `AppError`'s fields in `#lib/api` for status and kind.
-- `search.test.ts`: moved with `git mv` from record-match, assertions unchanged, imports fixed. Add tests for `lookupPlayer`.
+- `search.ts`: moved with `git mv` from `features/record-match/search.ts`, unchanged except the header comment.
+- `lookup.ts` (new, not in `search.ts`; see Decisions): `lookupPlayer(code, options)`: wraps `fetchPlayerProfile` (from `#lib/features/players/index.js`) and answers a `SearchResult`, never a throw except a cancelled request: a profile gives `{ ok: true, items: [{ code, name }] }`, `null` (404) gives `{ ok: true, items: [] }`, a 401 `signed-out`, a 429 `throttled` (retryAfter null unless the error carries it), a network error `offline`, anything else `other`. Check `AppError`'s fields in `#lib/api` for status and kind.
+- `search.test.ts`: moved with `git mv` from record-match, assertions unchanged, imports fixed.
+- `lookup.test.ts`: tests for `lookupPlayer`. `load-order.test.ts`: loading find-players before record-match and players works.
 - `player-search.svelte.ts`: the engine, moved from `features/record-match/player-search.svelte.ts` with two additions, both optional so the record form's behavior does not change:
   - `messages`: every string the engine writes (empty, throttled prefix, signed out, offline, invalid, generic). The default is the Players page's wording. Record a match passes its current strings.
-  - `code`: `{ looksLike(text): boolean; lookup(code: PlayerCode, options): Promise<SearchResult>; partial: string }`. When given and the text looks like a code: a whole code is looked up (debounced, cancellable and stale-dropped like a search, and 429-aware), a partial one settles a new status `'hint'` with the `partial` message and sends nothing. Without `code`, `skip` works as today.
+  - `code`: `{ looksLike(text): boolean; lookup(code: PlayerCode, options): Promise<SearchResult>; partial: string; notFound: string }`. When given and the text looks like a code: a whole code is looked up (debounced, cancellable and stale-dropped like a search, and 429-aware), a partial one settles a new status `'hint'` with the `partial` message and sends nothing. Without `code`, `skip` works as today.
   - `delay` stays an option; the page uses 300.
 - `player-search.svelte.test.ts` (new, in find-players): the engine's new behavior: code lookup, partial hint, stale code answer dropped, messages option. Fake timers, as the record-match tests do.
 - `players-search.svelte`: the page body. `h1` "Players", an intro line, the field, the live region, and the results as an `ItemGroup` of `Item` links (`Avatar` with `initials(name)`, the name as `ItemTitle`). Messages below the field. Restyle nothing in `ui/`; use the existing tokens and spacing rules from `app/AGENTS.md` (Layout).
@@ -84,7 +86,7 @@ Docs:
 ## Risks
 
 - Moving the engine could change Record a match's behavior or copy. Its existing tests are the guard: they must pass with no edit other than an import path.
-- The import boundaries: find-players imports players (for `fetchPlayerProfile`); record-match imports find-players. Neither may create a cycle. players must not import find-players or record-match.
+- The import boundaries: find-players imports players (for `fetchPlayerProfile`); record-match imports find-players. players already imports record-match on main (`profile-store.svelte.ts` takes `waitText` from it), so there is a module cycle players, record-match, find-players. It is safe only while find-players exports its engine before anything that imports players (see Decisions). players must not import find-players.
 - The overflow fix is 0.3px from the edge. The e2e test with every tab current in turn is the proof; if it still overflows on Chromium or WebKit, stop and report rather than shrinking the type.
 - Specs and unit tests that expect a Profile tab will break; update them, they are not frozen tests (the behavior they check was changed by the maintainer's decision).
 - #334 changes `features/players/` in parallel; keep the edit there to one export line.
@@ -103,7 +105,7 @@ Docs:
 ## Steps
 
 - [x] Shared search moved to find-players
-- [ ] Engine code lookup and messages
+- [x] Engine code lookup and messages
 - [ ] Players page
 - [ ] Nav: Players tab, Profile in the top bar, overflow fix
 - [ ] E2E
@@ -115,4 +117,7 @@ Docs:
 - The top bar Profile link shows the Lucide user icon, not initials: the shell does not have the player's name, and loading it there would add a request on every page.
 - Rows show initials and the display name only, not the code, until backend#383 adds location and ratings.
 - The overflow fix drops the letter spacing on the current tab only, and keeps the semibold weight and the type size.
+- `lookupPlayer` lives in its own file, `lookup.ts`, exported last from `find-players/index.ts`. players imports record-match (for `waitText`), and record-match's `PlayerSearch` extends the engine as it loads, so when find-players loads first the engine must be evaluated before players is. With the lookup in `search.ts`, loading find-players first failed with "Class extends value undefined". `load-order.test.ts` guards the order. Changing `profile-store.svelte.ts` to import `waitText` from find-players would take record-match out of the cycle, but it edits players, which #334 is changing; worth a follow-up.
+- Copy: visible text says "OPEN code", lowercase, as the rest of the app does ("Your OPEN code", the record form). So the 404 line is "No player has that OPEN code."
+- The engine's `code` option also carries `notFound`, the line for a code no player has, next to `partial`.
 - The search engine moves to its own feature, `find-players`, rather than being imported from record-match, because the issue asks for a shared place once both features use it.
