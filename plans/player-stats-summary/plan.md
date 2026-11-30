@@ -1,6 +1,6 @@
 # Plan: Show a player's stats summary on their profile (issue #364)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Low, raised one tier each for stateful UI a unit test cannot fully exercise (a section the profile waits for, Try again, the chart's format switcher), altering existing behavior (the profile's tiles and chart drop the doubles breakdown), and more than a few files. No auth, permission or migration change: the backend enforces `stats_visibility` (hard rule 6). The tier comes only from the scope the maintainer set on #364, so it counts as approved (see Decisions).
 
@@ -24,7 +24,7 @@ A signed-in player sees another player's stats on `/players/[code]`, as that pla
 2. The profile loads the stats with the ratings and the other sections, and waits for them, so the Stats section never shows and then vanishes. Try again on the page loads the stats again. A late answer for an earlier code is dropped.
 3. States: a stats 404 (hidden by `stats_visibility`, or no player) leaves the section out with no word about why; no counted match says "No counted matches yet."; only breakdown formats says "No counted Singles or Doubles matches yet."; a failure shows the alert with Try again, which loads the stats again ("Loading stats…") and then puts focus on the Stats section, not the page body.
 4. The profile's "Current ratings" pass `breakdown={false}`: only Singles and Doubles tiles. With only breakdown ratings it says "{name} doesn't have a Singles or Doubles rating yet."
-5. The profile's rating history chart offers and opens only on Singles and Doubles (`RatingHistoryChart` gets a `breakdown` prop, default `true`; `PlayerRatingHistory` passes `false`). Its switcher, default format, table, reliability line and Demonstration label use only those changes. A history of only breakdown changes says "No Singles or Doubles rating changes yet."
+5. The profile's rating history chart offers and opens only on Singles and Doubles (`RatingHistoryChart` gets a `breakdown` prop, default `true`; `PlayerRatingHistory` passes `false`). Its switcher, default format, table, reliability line and Demonstration label use only those changes. When Singles and Doubles have nothing to plot but the whole history does (only breakdown changes, or a removed Singles or Doubles rating next to breakdown points), it says "No Singles or Doubles rating changes yet.", or "No Singles or Doubles rating changes in the latest 500." when the read stopped at 500 changes (Decisions 9 and 10).
 6. The player's own Ratings tab and Home are unchanged (they keep the breakdown).
 7. No copy calls a rating "official" or an OPEN rating (hard rule 3). Made-up players only (hard rule 1).
 8. Usable at 320px (no sideways scroll) and with a keyboard. Both themes have no WCAG 2.1 AA violations on a loaded profile.
@@ -37,12 +37,13 @@ A signed-in player sees another player's stats on `/players/[code]`, as that pla
 - `app/src/lib/features/players/player-profile.svelte`: optional `stats` prop (`PlayerStatsView`), loaded with the section and rendered as `FormatStats` after `RatingsCard`; `breakdown={false}` on `RatingsCard`.
 - `app/src/lib/features/players/format-stats.svelte`: Try again puts focus on the section once the stats settle; `reliability` prop.
 - `app/src/lib/features/players/rating-history-chart.ts`: `mainFormatChanges(changes)`, the changes in `MAIN_FORMATS` only.
-- `app/src/lib/features/players/rating-history-chart.svelte`: `breakdown` prop; every derived value reads the filtered changes; the empty line for a history of only breakdown changes; `reliability` prop.
+- `app/src/lib/features/players/rating-history-chart.svelte`: `breakdown` prop; every derived value reads the filtered changes; the Singles-or-Doubles empty lines of criterion 5; `reliability` prop.
 - `app/src/lib/features/players/player-rating-history.svelte`: passes `breakdown={false}` and `reliability={false}`.
 - `app/src/routes/players/[code]/+page.svelte`: makes a `PlayerStatsView` and passes it as `stats`.
 - `app/src/lib/features/players/index.ts`: doc comment.
+- `app/src/lib/features/players/ratings-card.svelte` and `record-strip.svelte`: one doc comment line each, naming the profile at `/players/[code]`.
 - `app/src/lib/mocks/fixtures.ts`: Oren gets a made-up `doubles` rating and a matching rating history change, so a profile shows a Doubles tile and chart (his stats already have doubles).
-- Tests: `rating-history-chart.test.ts`, new `rating-history-chart-breakdown.svelte.test.ts`, `rating-history-chart-reliability.svelte.test.ts` and `format-stats-reliability.svelte.test.ts`, `player-rating-history.svelte.test.ts`, `player-profile.svelte.test.ts` (or a new `player-profile-stats.svelte.test.ts`), `format-stats.svelte.test.ts` (retry focus), `e2e/players.spec.ts`, and any fixture test the Oren change touches.
+- Tests: `rating-history-chart.test.ts`, new `rating-history-chart-breakdown.svelte.test.ts`, `rating-history-chart-reliability.svelte.test.ts` and `format-stats-reliability.svelte.test.ts`, the frozen `rating-history-chart-truncated-breakdown.svelte.test.ts` and `rating-history-chart-removed-breakdown.svelte.test.ts`, `player-rating-history.svelte.test.ts`, `player-profile.svelte.test.ts` and a new `player-profile-stats.svelte.test.ts`, `format-stats.svelte.test.ts` (retry focus), `e2e/players.spec.ts`.
 
 ## Order of work
 
