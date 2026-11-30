@@ -178,12 +178,22 @@ export class PlayerSearch {
 	 * starts with the prefix and is short of a whole code is part of one: it is never read as a
 	 * whole code typed without its prefix. A whole code with a wrong check character or the wrong
 	 * prefix gets the domain's message for it.
+	 *
+	 * The domain reads O as 0 and I or L as 1, so a code typed with those letters is a code too.
+	 * Only text with a digit counts, and only when it is prefixed or as long as a code, so a short
+	 * name such as "Jo3" stays a name. A code with no digit typed without "P-", such as
+	 * "PABCDEFGH", is searched as a name: it reads the same as a one-word name.
 	 */
 	#readCode(text: string, code: CodeSearch): Request | { kind: 'hint'; message: string } {
-		if (!code.looksLike(text)) return { kind: 'name', text };
 		const upper = text.toUpperCase();
 		const compact = upper.replaceAll(' ', '').replaceAll('-', '');
-		if (/^P[- ]/.test(upper) && compact.length < PREFIXED_CODE_LENGTH) {
+		const prefixed = /^P[- ]/.test(upper);
+		const lookalike =
+			/\d/.test(text) &&
+			(prefixed || compact.length >= CODE_TYPES.player.length) &&
+			code.looksLike(upper.replace(/[ILO]/g, (c) => (c === 'O' ? '0' : '1')));
+		if (!code.looksLike(text) && !lookalike) return { kind: 'name', text };
+		if (prefixed && compact.length < PREFIXED_CODE_LENGTH) {
 			return { kind: 'hint', message: code.partial };
 		}
 		const parsed = parsePlayerCode(text);
