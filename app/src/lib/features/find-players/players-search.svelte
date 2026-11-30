@@ -52,13 +52,18 @@
 		untrack(() => finder.query(text));
 	});
 
-	/** What the page says below the field: how many were found, or why there is nobody to show. */
+	/**
+	 * What the page says below the field: how many were found, or why there is nobody to show.
+	 * It is the live region, so it gives a count only for a settled answer. While the next search
+	 * waits, the list may already be filtered to the text, but it says "Searching…".
+	 */
 	const note = $derived.by(() => {
+		if (finder.pending) return 'Searching…';
 		switch (finder.status) {
 			case 'idle':
 				return '';
 			case 'loading':
-				return finder.items.length === 0 ? 'Searching…' : '';
+				return 'Searching…';
 			case 'results': {
 				const count = finder.items.length;
 				return `${count} ${count === 1 ? 'player' : 'players'} found`;

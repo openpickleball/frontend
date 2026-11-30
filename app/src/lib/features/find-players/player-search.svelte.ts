@@ -111,6 +111,11 @@ export class PlayerSearch {
 	items = $state.raw<PlayerHit[]>([]);
 	/** What to tell the player when there is nothing to pick. */
 	message = $state('');
+	/**
+	 * A search for the current text is waiting or under way. `items` may then be old results
+	 * filtered to the text, not an answer, so a page should not announce how many there are.
+	 */
+	pending = $state(false);
 
 	#search: SearchFn;
 	#delay: number;
@@ -170,6 +175,7 @@ export class PlayerSearch {
 			if (still.length !== this.items.length) this.items = still;
 			if (still.length === 0) this.status = 'loading';
 		}
+		this.pending = true;
 		this.#timer = setTimeout(() => void this.#run(request), this.#delay);
 	}
 
@@ -219,6 +225,7 @@ export class PlayerSearch {
 	}
 
 	#settle(status: SearchStatus, message: string, items: PlayerHit[]): void {
+		this.pending = status === 'loading';
 		this.status = status;
 		this.message = message;
 		this.items = items;
