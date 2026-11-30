@@ -217,6 +217,12 @@ export class PlayerSearch {
 		// A code only through the look-alike letters, that the domain does not take, is a name,
 		// such as "Bill 2024".
 		if (!looks && !dashed) return { kind: 'name', text };
+		// Eight characters starting with P is most likely a code typed without hyphens and one
+		// short, so the player is still typing. (When it parses, it is looked up above: it is a
+		// whole code without its prefix, which the backend takes.)
+		if (compact.length === CODE_TYPES.player.length && compact.startsWith('P')) {
+			return { kind: 'hint', message: code.partial };
+		}
 		const { reason, message } = parsed.error;
 		return {
 			kind: 'hint',
