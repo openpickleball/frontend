@@ -56,8 +56,12 @@
 </script>
 
 <PlayerProfile code={params.code} {section} {stats} {choice} {partners} {headToHead}>
-	{#snippet children(profile)}
+	<!-- Right after Stats, whose format switcher drives the chart. Head-to-head and Partners come
+	     next, then the matches. -->
+	{#snippet history(profile)}
 		<PlayerRatingHistory {series} player={profile.code} {mine} {choice} />
+	{/snippet}
+	{#snippet children(profile)}
 		<PlayerMatches {feed} player={profile.code} name={profile.displayName} />
 	{/snippet}
 </PlayerProfile>

@@ -288,7 +288,8 @@ test.describe('signed in', () => {
 			const h2h = page.getByRole('region', { name: 'Head-to-head' });
 			const partners = page.getByRole('region', { name: 'Partners' });
 			await expect(partners).toBeVisible();
-			// After the stats, then the rating history and the matches.
+			// After the stats and the rating history, whose chart the Stats switcher drives, then the
+			// matches.
 			const order = await page
 				.locator(
 					'[data-testid="format-stats"], [data-testid="head-to-head"], [data-testid="partner-records"], [data-testid="player-rating-history"], [data-testid="player-matches"]'
@@ -296,9 +297,9 @@ test.describe('signed in', () => {
 				.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
 			expect(order).toEqual([
 				'format-stats',
+				'player-rating-history',
 				'head-to-head',
 				'partner-records',
-				'player-rating-history',
 				'player-matches'
 			]);
 			// From Tamsin's side, Singles and Doubles only, from the counted matches in his feed below:

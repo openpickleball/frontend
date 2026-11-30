@@ -46,15 +46,20 @@ const h2h = () => page.getByRole('region', { name: 'Head-to-head' });
 const partnersSection = () => page.getByRole('region', { name: 'Partners' });
 
 describe('PlayerProfile partners and head-to-head', () => {
-	it('shows Head-to-head, then Partners, after Stats and before what the route puts below', async () => {
+	it('shows the rating history right after Stats, then Head-to-head, Partners and the rest', async () => {
+		// Stats' format switcher drives the chart, so nothing sits between them (frontend#398).
+		const history = createRawSnippet(() => ({
+			render: () => '<h2 data-testid="history">Rating history</h2>'
+		}));
 		const children = createRawSnippet(() => ({
-			render: () => '<p data-testid="below">Rating history</p>'
+			render: () => '<h2 data-testid="below">Matches</h2>'
 		}));
 		const screen = await render(PlayerProfile, {
 			code: PROFILE_CODE,
 			deps: deps(),
 			stats: new PlayerStatsView(async () => STATS),
 			...views(),
+			history,
 			children
 		});
 		await expect.element(partnersSection()).toBeVisible();
@@ -62,11 +67,29 @@ describe('PlayerProfile partners and head-to-head', () => {
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((heading) => heading.textContent?.trim());
+		expect(headings).toEqual([
+			'Current ratings',
+			'Stats',
+			'Rating history',
+			'Head-to-head',
+			'Partners',
+			'Matches'
+		]);
+	});
+
+	it('shows Head-to-head and Partners right after Stats when there is no rating history', async () => {
+		const screen = await render(PlayerProfile, {
+			code: PROFILE_CODE,
+			deps: deps(),
+			stats: new PlayerStatsView(async () => STATS),
+			...views()
+		});
+		await expect.element(partnersSection()).toBeVisible();
+		const headings = screen
+			.getByRole('heading', { level: 2 })
+			.elements()
+			.map((heading) => heading.textContent?.trim());
 		expect(headings).toEqual(['Current ratings', 'Stats', 'Head-to-head', 'Partners']);
-		const below = screen.getByTestId('below').element();
-		expect(
-			partnersSection().element().compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING
-		).toBeTruthy();
 	});
 
 	it('waits for the partners and the head-to-head before it shows the player', async () => {

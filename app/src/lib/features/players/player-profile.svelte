@@ -29,6 +29,7 @@
 		choice,
 		partners,
 		headToHead,
+		history,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -36,8 +37,9 @@
 		/** The calls to make. The real services by default. */
 		deps?: PlayerProfileDeps;
 		/**
-		 * A section another feature fills, such as the match feed, shown in `children`. The page
-		 * loads it with the ratings and waits for it, and Try again loads it again.
+		 * A section another feature fills, such as the rating history and the match feed, shown in
+		 * `history` and `children`. The page loads it with the ratings and waits for it, and Try
+		 * again loads it again.
 		 */
 		section?: ProfileSection;
 		/**
@@ -47,24 +49,31 @@
 		 */
 		stats?: PlayerStatsView;
 		/**
-		 * One format at a time, shared with the Rating history chart the page shows below, so one
-		 * switcher picks the format for both (frontend#398).
+		 * One format at a time, shared with the Rating history chart the page shows in `history`,
+		 * right below Stats, so one switcher picks the format for both (frontend#398).
 		 */
 		choice?: FormatChoice;
 		/**
-		 * The player's partners, shown as "Partners" below the head-to-head. Loaded with the stats as
+		 * The player's partners, shown as "Partners" after the head-to-head. Loaded with the stats as
 		 * one more section, so the page waits for it and Try again loads it again. A 404 leaves it
 		 * out.
 		 */
 		partners?: PartnerStatsView;
 		/**
-		 * Your record with the player, shown as "Head-to-head" below the stats. Loaded as one more
-		 * section. Left out on your own profile and on a 404. Its partner group shows only with `partners`.
+		 * Your record with the player, shown as "Head-to-head" after Stats and `history`. Loaded as
+		 * one more section. Left out on your own profile and on a 404. Its partner group shows only
+		 * with `partners`.
 		 */
 		headToHead?: HeadToHeadView;
 		/**
+		 * What shows right after Stats once the player is found, given the profile, such as the
+		 * rating history, whose chart Stats' format switcher drives. Head-to-head and Partners come
+		 * after it, so nothing sits between the switcher and the chart.
+		 */
+		history?: Snippet<[PlayerProfile]>;
+		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
-		 * whichever of Stats, Head-to-head and Partners are given.
+		 * whichever of Stats, `history`, Head-to-head and Partners are given.
 		 */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
@@ -154,6 +163,7 @@
 			{choice}
 		/>
 	{/if}
+	{@render history?.(profile)}
 	{#if headToHead}
 		<HeadToHead view={headToHead} {partners} name={profile.displayName} />
 	{/if}
