@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { untrack, type Snippet } from 'svelte';
 	import { Section } from '#lib/ui/section/index.js';
+	import { FormatChoice } from './format-choice.svelte.js';
 	import FormatStats from './format-stats.svelte';
 	import { myCode } from './my-code.svelte.js';
 	import { MyRatings } from './my-ratings.svelte.js';
@@ -44,6 +45,12 @@
 			(series.status === 'ready' && chartFormats(series.items).length > 0)
 	);
 
+	// One format at a time for Stats and the chart, picked with one switcher (frontend#398).
+	const choice = new FormatChoice(
+		() => stats.stats?.formats ?? null,
+		() => series.items
+	);
+
 	$effect(() => {
 		const code = myCode.code;
 		untrack(() => {
@@ -83,10 +90,10 @@
 			loading={ratings.loading}
 			failed={ratings.failed}
 		/>
-		<FormatStats view={stats} />
+		<FormatStats view={stats} {choice} />
 		{#if chartShown}
 			<Section title="Rating history" tabindex={-1} class="outline-none">
-				<RatingHistoryChart {series} linkMatches variant="tab" />
+				<RatingHistoryChart {series} linkMatches variant="tab" {choice} />
 			</Section>
 		{/if}
 		<Section title="What moved it">

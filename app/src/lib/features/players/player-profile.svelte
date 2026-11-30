@@ -6,6 +6,7 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
+	import type { FormatChoice } from './format-choice.svelte.js';
 	import FormatStats from './format-stats.svelte';
 	import {
 		PlayerProfileView,
@@ -22,6 +23,7 @@
 		deps,
 		section,
 		stats,
+		choice,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -39,6 +41,11 @@
 		 * and then vanishes, and the page's Try again loads them again. A 404 leaves it out.
 		 */
 		stats?: PlayerStatsView;
+		/**
+		 * One format at a time, shared with the Rating history chart the page shows below, so one
+		 * switcher picks the format for both (frontend#398).
+		 */
+		choice?: FormatChoice;
 		/** What shows below the Stats section once the player is found, given the profile. */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
@@ -117,7 +124,13 @@
 	{#if stats}
 		<!-- Singles and Doubles only, and reliability shows once, on the tiles above (maintainer
 		     rules, 2026-11-29). -->
-		<FormatStats view={stats} name={profile.displayName} breakdown={false} reliability={false} />
+		<FormatStats
+			view={stats}
+			name={profile.displayName}
+			breakdown={false}
+			reliability={false}
+			{choice}
+		/>
 	{/if}
 	{@render children?.(profile)}
 {:else}
