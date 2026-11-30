@@ -191,7 +191,8 @@ export class PlayerSearch {
 	 * - it has a space: only if it starts with "P " and looks like a code as typed ("P 4RWN 8TQ"),
 	 *   so "P Smith", "Bert 2024" and "Ann 7" are names;
 	 * - it has no space: if it looks like a code as typed, or with the look-alikes read and it
-	 *   starts with "P-" or is as long as a code ("P-T6BZ-ONQP", "PT6BZONQX"), so "Jo3" is a name.
+	 *   starts with "P-", or has a digit as typed and is as long as a code ("P-T6BZ-ONQP",
+	 *   "PT6BZONQX"), so "Jo3", "Kimberly" and "Pemberton" are names.
 	 * Anything else is a name search. A code is then, in order: the partial hint when it starts
 	 * with "P-" or "P " and is short of a whole code; a lookup when the domain accepts it; the
 	 * partial hint for 8 characters starting with P (a code typed without hyphens, one short);
@@ -205,7 +206,10 @@ export class PlayerSearch {
 		const mapped = code.looksLike(upper.replace(/[ILO]/g, (c) => (c === 'O' ? '0' : '1')));
 		const isCode = upper.includes(' ')
 			? upper.startsWith('P ') && raw
-			: raw || (mapped && (upper.startsWith('P-') || compact.length >= CODE_TYPES.player.length));
+			: raw ||
+				(mapped &&
+					(upper.startsWith('P-') ||
+						(/\d/.test(text) && compact.length >= CODE_TYPES.player.length)));
 		if (!isCode) return { kind: 'name', text };
 		if (prefixed && compact.length < PREFIXED_CODE_LENGTH) {
 			return { kind: 'hint', message: code.partial };
