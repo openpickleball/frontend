@@ -52,7 +52,7 @@ A signed-in player sees another player's stats on `/players/[code]`, as that pla
 - [x] Reliability once (Decision 4): `reliability` on `FormatStats` and the chart, with browser tests.
 - [x] `FormatStats` retry focus, with a browser test.
 - [x] Route and fixtures (Oren's doubles rating), e2e in `players.spec.ts`: stats on Oren's profile at 320 and 1280, Nell's hidden, Idris's empty, Tamsin's chart on Singles with no breakdown formats, axe in both themes.
-- [ ] Docs, then the gate.
+- [x] Docs, then the gate.
 
 ## Risks
 
@@ -85,3 +85,5 @@ Made while building it:
 
 5. Your own code at `/players/[code]` shows the same page, so it follows the same rules: only Singles and Doubles in the tiles, the stats and the chart, and reliability only on the tiles. Your full view, with the breakdown, stays on the Ratings tab and Home. So the e2e for Tamsin's own profile now expects "Tamsin Vale doesn't have a Singles or Doubles rating yet." (her current ratings are mixed and women's doubles), her two stats blocks, and the chart opening on her singles, where her singles match against Nell (`ZZZ00000001`) is the linked point.
 6. Oren's new doubles tile shows "48 matches" and "Last played", because the backend shares those on Singles and Doubles. The e2e that said the backend holds them back on a doubles category read his men's doubles tile, which the profile no longer shows.
+7. `app/AGENTS.md` is unchanged: no layout, spacing or tooling rule changed. The players feature doc in `features/players/index.ts` carries the profile's rules.
+8. No fixture player has both a Singles and a Doubles history, so no profile shows the chart's format switcher in the mocks. The live drive walked the switcher by keyboard on the Ratings tab (same component, every format), and `rating-history-chart-breakdown.svelte.test.ts` covers it with `breakdown={false}`. The stats failure in the live drive came from wrapping `fetch` in the page before load, so the mock itself never fails.
