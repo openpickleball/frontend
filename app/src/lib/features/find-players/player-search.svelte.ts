@@ -90,6 +90,19 @@ export type PlayerSearchOptions = {
 /** A player code without its hyphens: the P and eight characters. */
 const PREFIXED_CODE_LENGTH = CODE_TYPES.player.length + 1;
 
+/** The longest wait a timer can hold, in whole seconds. A longer one would fire at once. */
+const MAX_WAIT_SECONDS = Math.floor(2_147_483_647 / 1000);
+
+/**
+ * How long to wait after a 429, in seconds. No wait, or none left (`Retry-After: 0` or a date in
+ * the past), is a minute, as `waitText` says; otherwise the search would ask again at once, in a
+ * loop. A wait too long for a timer is cut to the longest one.
+ */
+function waitSeconds(retryAfter: number | null): number {
+	if (retryAfter === null || retryAfter <= 0) return 60;
+	return Math.min(Math.ceil(retryAfter), MAX_WAIT_SECONDS);
+}
+
 /** One request: a name search, or a code lookup. */
 type Request = { kind: 'name'; text: string } | { kind: 'code'; code: PlayerCode };
 
@@ -248,8 +261,9 @@ export class PlayerSearch {
 		}
 		switch (result.kind) {
 			case 'throttled': {
-				const message = `${this.#messages.throttled} ${waitText(result.retryAfter)}.`;
-				const wait = (result.retryAfter ?? 60) * 1000;
+				const seconds = waitSeconds(result.retryAfter);
+				const message = `${this.#messages.throttled} ${waitText(seconds)}.`;
+				const wait = seconds * 1000;
 				this.#blockedUntil = this.#now() + wait;
 				this.#blockedMessage = message;
 				this.#settle('throttled', message, []);
