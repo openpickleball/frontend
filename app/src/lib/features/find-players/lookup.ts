@@ -2,8 +2,9 @@
  * Finding a player by their whole OPEN code, for the Players page.
  *
  * `lookupPlayer` reads the player's profile with `fetchPlayerProfile` and answers a
- * `SearchResult`, like a name search: the one player, or no players on a 404. It never throws,
- * except for a cancelled lookup, so the caller can tell "stale" from "failed".
+ * `SearchResult`, like a name search: the one player, or no players on a 404 or for a blank
+ * name. It never throws, except for a cancelled lookup, so the caller can tell "stale" from
+ * "failed".
  *
  * It is kept apart from `search.ts` because it imports players, which imports record-match,
  * which imports this feature. See the note in `index.ts`.
@@ -34,7 +35,8 @@ export async function lookupPlayer(
 	}
 	// The profile request can't be cancelled, so a late answer is dropped here.
 	signal?.throwIfAborted();
-	if (profile === null) return { ok: true, items: [] };
+	// A player with no name to show is left out, as the name search leaves them out.
+	if (profile === null || profile.displayName.trim() === '') return { ok: true, items: [] };
 	const sent = parsePlayerCode(profile.code);
 	return {
 		ok: true,
