@@ -301,14 +301,19 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		{ born: [1990, 1], division: 'mens', place: ['Plinthaven', 'Ostrevain'] },
 		{ ...signedIn, city_region_visibility: 'private' }
 	),
-	// Keeps the match history and the rating history to themselves: other players get a 404 for
-	// each.
+	// Keeps the match history, the rating history and the stats to themselves: other players get
+	// a 404 for each.
 	player(
 		'nell',
 		'G3QY6JZ',
 		'Nell Brightwater',
 		{ born: [1983, 5], division: 'womens', place: ['Brindlequay', ''] },
-		{ ...signedIn, match_history_visibility: 'private', rating_history_visibility: 'private' }
+		{
+			...signedIn,
+			match_history_visibility: 'private',
+			rating_history_visibility: 'private',
+			stats_visibility: 'private'
+		}
 	),
 	// The one private player: an inactive account, so everyone else sees "Private player".
 	player('saul', 'W8KN4FT', 'Saul Pemberly', { born: [1972, 12], division: 'mens' })
@@ -898,6 +903,8 @@ function demo(
 	rating: number,
 	reliability: number,
 	updatedAt: string,
+	matchesPlayed: number,
+	lastPlayed: string,
 	more: Partial<Pick<RatingOut, 'established' | 'provisional' | 'imported_reliability'>> = {}
 ): RatingOut {
 	return {
@@ -909,6 +916,8 @@ function demo(
 		spec_version: '1.0.0rc1',
 		demonstration: true,
 		updated_at: updatedAt,
+		matches_played: matchesPlayed,
+		last_played: lastPlayed,
 		...more
 	};
 }
@@ -919,14 +928,18 @@ function demo(
  */
 export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 	tamsin: {
-		mixed_doubles: demo(3.42, 65, '2026-11-17T09:00:00Z', { provisional: true }),
-		doubles_women: demo(3.31, 40, '2026-11-16T09:00:00Z', {
+		mixed_doubles: demo(3.42, 65, '2026-11-17T09:00:00Z', 212, '2026-11-02', { provisional: true }),
+		doubles_women: demo(3.31, 40, '2026-11-16T09:00:00Z', 1, '2026-11-16', {
 			established: false,
 			imported_reliability: 30
 		})
 	},
-	oren: { doubles_men: demo(3.84, 91, '2026-11-17T09:00:00Z') },
-	bea: { singles: demo(3.05, 72, '2026-11-15T09:00:00Z') }
+	// Overall doubles too, so his profile, which shows only Singles and Doubles, has a tile.
+	oren: {
+		doubles: demo(3.79, 88, '2026-11-17T09:00:00Z', 48, '2026-11-17'),
+		doubles_men: demo(3.84, 91, '2026-11-17T09:00:00Z', 48, '2026-11-17')
+	},
+	bea: { singles: demo(3.05, 72, '2026-11-15T09:00:00Z', 31, '2026-11-15') }
 };
 
 type RatingHistoryItemOut = components['schemas']['RatingHistoryItemOut'];
@@ -1010,6 +1023,63 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 			delta: 0.04
 		})
 	],
-	oren: [change('doubles_men', 'replay', 3.84, 91, '2026-11-17T09:00:00Z')],
+	oren: [
+		change('doubles', 'replay', 3.79, 88, '2026-11-17T09:00:00Z'),
+		change('doubles_men', 'replay', 3.84, 91, '2026-11-17T09:00:00Z')
+	],
 	bea: [change('singles', 'replay', 3.05, 72, '2026-11-15T09:00:00Z')]
+};
+
+type FormatStatsOut = components['schemas']['FormatStatsOut'];
+/** A player's stats keyed by format, as `PlayerStatsOut.stats`. */
+export type StatsByFormat = components['schemas']['PlayerStatsOut']['stats'];
+type Average = readonly [rating: number, reliability: number] | null;
+
+/**
+ * Made-up stats in one format. The mock stands in for the backend here, so it works out the
+ * per-game means and the share of points from the made-up sums, as the backend does.
+ */
+function stats(
+	[played, wins, losses]: readonly [number, number, number],
+	[games, won, lost]: readonly [number, number, number],
+	partner: Average = null,
+	opponent: Average = null
+): FormatStatsOut {
+	return {
+		matches_played: played,
+		wins,
+		losses,
+		games_played: games,
+		points_won: won,
+		points_lost: lost,
+		average_points_won_per_game: games > 0 ? won / games : null,
+		average_points_lost_per_game: games > 0 ? lost / games : null,
+		points_won_percentage: won + lost > 0 ? (100 * won) / (won + lost) : null,
+		average_partner_rating: partner?.[0] ?? null,
+		average_partner_reliability: partner?.[1] ?? null,
+		average_opponent_rating: opponent?.[0] ?? null,
+		average_opponent_reliability: opponent?.[1] ?? null,
+		demonstration: true
+	};
+}
+
+/**
+ * Stats by player, from counted matches only: made-up numbers. A doubles match counts under its
+ * own format and under overall doubles. Tamsin has one tied mixed doubles match, so her wins and
+ * losses add up to one less than played. No partner rating counts in her women's doubles, so that
+ * mean is null, and singles never has one. A player left out has no counted match yet.
+ */
+export const STATS: Partial<Record<PlayerKey, StatsByFormat>> = {
+	tamsin: {
+		doubles: stats([213, 122, 90], [431, 4052, 3810], [3.58, 74], [3.37, 68]),
+		mixed_doubles: stats([212, 121, 90], [429, 4031, 3794], [3.6, 75], [3.37, 68]),
+		doubles_women: stats([1, 1, 0], [2, 21, 16], null, [3.12, 41]),
+		singles: stats([2, 1, 1], [5, 47, 49])
+	},
+	oren: {
+		doubles: stats([48, 30, 18], [101, 1012, 911], [3.42, 66], [3.71, 80]),
+		doubles_men: stats([48, 30, 18], [101, 1012, 911], [3.42, 66], [3.71, 80])
+	},
+	bea: { singles: stats([31, 17, 14], [70, 702, 688]) },
+	nell: { singles: stats([9, 4, 5], [20, 198, 207]) }
 };

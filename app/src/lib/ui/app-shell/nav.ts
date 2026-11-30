@@ -1,20 +1,34 @@
-export type NavIconName = 'home' | 'record' | 'matches' | 'ratings' | 'events' | 'profile';
+export type NavIconName =
+	'home' | 'record' | 'matches' | 'ratings' | 'players' | 'events' | 'profile';
 
 export interface NavItem {
 	icon: NavIconName;
-	/** The label in the bottom tab bar. */
+	/** The label in the bottom tab bar, or the top bar link's name for Profile. */
 	label: string;
 	/** The label in the side nav, where there is room for more words. */
 	sideLabel: string;
-	href: '/' | '/record' | '/matches' | '/ratings' | '/organizer' | '/profile';
+	href: '/' | '/record' | '/matches' | '/ratings' | '/players' | '/organizer' | '/profile';
 }
 
+/**
+ * Profile: last in the side nav. Below 1024px it is not a tab but a link in the top bar, next to
+ * the theme toggle, so the tab bar has room for Players.
+ */
+export const PROFILE_ITEM: NavItem = {
+	icon: 'profile',
+	label: 'Profile',
+	sideLabel: 'Profile',
+	href: '/profile'
+};
+
+/** The side nav's entries. The tab bar's are `tabItems`. */
 export const NAV_ITEMS: readonly NavItem[] = [
 	{ icon: 'home', label: 'Home', sideLabel: 'Home', href: '/' },
 	{ icon: 'record', label: 'Record', sideLabel: 'Record a match', href: '/record' },
 	{ icon: 'matches', label: 'Matches', sideLabel: 'Matches', href: '/matches' },
 	{ icon: 'ratings', label: 'Ratings', sideLabel: 'Ratings', href: '/ratings' },
-	{ icon: 'profile', label: 'Profile', sideLabel: 'Profile', href: '/profile' }
+	{ icon: 'players', label: 'Players', sideLabel: 'Players', href: '/players' },
+	PROFILE_ITEM
 ];
 
 /** The organizer area. Only an organizer member sees it (display only: the backend decides). */
@@ -25,11 +39,19 @@ export const ORGANIZER_ITEM: NavItem = {
 	href: '/organizer'
 };
 
-/** The nav entries: `NAV_ITEMS`, with Events before Profile for an organizer member. */
+/** The side nav's entries: `NAV_ITEMS`, with Events before Profile for an organizer member. */
 export function navItems(organizer: boolean): readonly NavItem[] {
 	if (!organizer) return NAV_ITEMS;
-	const profile = NAV_ITEMS.findIndex((item) => item.href === '/profile');
+	const profile = NAV_ITEMS.indexOf(PROFILE_ITEM);
 	return [...NAV_ITEMS.slice(0, profile), ORGANIZER_ITEM, ...NAV_ITEMS.slice(profile)];
+}
+
+/**
+ * The tab bar's entries: the side nav's without Profile, which is in the top bar. Five tabs, or
+ * six with Events last, where Profile was, for an organizer member.
+ */
+export function tabItems(organizer: boolean): readonly NavItem[] {
+	return navItems(organizer).filter((item) => item !== PROFILE_ITEM);
 }
 
 /**

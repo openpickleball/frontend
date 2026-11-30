@@ -15,6 +15,7 @@ export const ROUTES = {
 	profilePrivacy: '/profile/privacy',
 	profileData: '/profile/data',
 	ratings: '/ratings',
+	players: '/players',
 	player: '/players/[code]',
 	organizer: '/organizer',
 	account: '/account',

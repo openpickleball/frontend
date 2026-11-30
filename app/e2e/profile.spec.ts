@@ -388,7 +388,9 @@ test.describe('the Ratings tab', () => {
 		);
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
 			'Current ratings',
-			'Rating history'
+			'Stats',
+			'Rating history',
+			'What moved it'
 		]);
 
 		// Each rating the API sends, in a tile of its own, with its reliability and a
@@ -403,24 +405,32 @@ test.describe('the Ratings tab', () => {
 		await expect(tiles.first()).toContainText('3.42');
 		await expect(current.getByText('Reliability: 65 out of 100')).toBeVisible();
 		await expect(current.getByText('Reliability: 40 out of 100')).toBeVisible();
+		await expect(tiles.first()).toContainText('212 matches');
+		await expect(tiles.first()).toContainText('Last played 2 Nov 2026');
+		await expect(tiles.nth(1)).toContainText('1 match');
+		await expect(tiles.nth(1)).not.toContainText('1 matches');
 		await expect(current.getByText('Demonstration', { exact: true })).toHaveCount(2);
 		// No Details link here: this is the page it opens.
 		await expect(current.getByRole('link', { name: 'Details' })).toHaveCount(0);
 		await expect(page.getByRole('main')).not.toContainText(/OPEN rating/i);
 	});
 
-	test('shows the rating history five changes at a time', async ({ page }) => {
+	test('shows what moved the ratings five changes at a time', async ({ page }) => {
 		await page.goto('/ratings');
-		const history = page.getByRole('region', { name: 'Rating history' });
+		const history = page.getByRole('region', { name: 'What moved it' });
 		// No intro line that restates the title.
 		await expect(history.getByText(/newest first/)).toHaveCount(0);
 		const list = history.getByTestId('rating-history');
 		await expect(list.getByRole('listitem')).toHaveCount(5);
+		// The newest change came from her mixed doubles match with Oren on 15 Oct, confirmed later.
 		const first = list.getByRole('listitem').first();
+		const match = buildCode('match', 'ZZZ00000004');
+		await expect(first.getByRole('link')).toHaveAttribute('href', `/matches/${match}`);
 		await expect(first).toContainText('Mixed doubles');
+		await expect(first).toContainText('Played 15 Oct 2026');
+		await expect(first).toContainText('+0.04');
 		await expect(first).toContainText('3.42');
 		await expect(first).toContainText('Reliability: 65 out of 100');
-		await expect(first).toContainText('After a match');
 		await expect(first).toContainText('Demonstration');
 		// A recount, and a rating a recount took away, each in plain words.
 		await expect(list.getByText('Recounted', { exact: true }).first()).toBeVisible();
@@ -440,14 +450,82 @@ test.describe('the Ratings tab', () => {
 		await expect(page.getByRole('main').getByRole('link', { name: 'Profile' })).toHaveCount(0);
 	});
 
+	for (const width of [320, 1280]) {
+		test(`shows her stats per format, as sent, at ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto('/ratings');
+			const stats = page.getByRole('region', { name: 'Stats' });
+			const blocks = stats.getByTestId('format-stats').getByRole('listitem');
+			// Made-up fixture stats: Singles and Doubles first, then the doubles breakdown under one
+			// group label, its formats plain names under it.
+			await expect(stats.getByRole('heading', { level: 3 })).toHaveText([
+				'Singles',
+				'Doubles',
+				'Doubles breakdown'
+			]);
+			const breakdown = stats.getByRole('group', { name: 'Doubles breakdown' });
+			await expect(breakdown.getByTestId('breakdown-format')).toHaveText([
+				'Mixed doubles',
+				"Women's doubles"
+			]);
+			// Singles has no partner or opponent mean.
+			await expect(blocks.nth(0)).not.toContainText(/Average (partner|opponent) rating/);
+			const mixed = blocks.nth(2);
+			await expect(mixed).toContainText(/Played\s*212/);
+			await expect(mixed).toContainText(/Won\s*121/);
+			await expect(mixed).toContainText(/Lost\s*90/);
+			await expect(mixed).toContainText(
+				/Average partner rating\s*3\.60\s*Reliability: 75 out of 100/
+			);
+			await expect(mixed).toContainText('Demonstration');
+			// No partner rating counted in her women's doubles, so none shows.
+			await expect(blocks.nth(3)).not.toContainText('Average partner rating');
+			await expect(blocks.nth(3)).toContainText('Average opponent rating');
+			await expect(page.getByRole('main')).not.toContainText(/official/i);
+			await expect(page.getByRole('main')).not.toContainText(/OPEN rating/i);
+			const scroll = await page.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			);
+			expect(scroll).toBe(0);
+		});
+	}
+
+	test('takes What moved it by keyboard, each match row one link to its match', async ({
+		page
+	}) => {
+		await page.goto('/ratings');
+		const moved = page.getByRole('region', { name: 'What moved it' });
+		const links = moved.getByTestId('rating-history').getByRole('link');
+		// Two of the five on the first page came from one match each. The recounts are not links.
+		await expect(links).toHaveCount(2);
+		await expect(moved.getByText('Recounted', { exact: true }).first()).toBeVisible();
+		await expect(links.first()).toHaveAccessibleName(
+			/^Mixed doubles, played 15 Oct 2026, .+\. Change \+0\.04, rating after 3\.42, reliability 65 out of 100\. Demonstration\.$/
+		);
+		await links.first().focus();
+		await page.keyboard.press('Tab');
+		await expect(links.nth(1)).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(moved.getByRole('button', { name: 'Older' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(moved.getByTestId('rating-history-range')).toHaveText('6–8 of 8');
+		await expect(links).toHaveCount(2);
+		await links.first().focus();
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(/\/matches\/M-/);
+	});
+
 	test('charts the history above the list, by keyboard, with a table and match links', async ({
 		page
 	}) => {
 		await page.goto('/ratings');
 		const history = page.getByRole('region', { name: 'Rating history' });
 		const chart = history.getByTestId('rating-chart');
+		// A recount removed her singles rating, so it opens on mixed doubles, which she still holds.
 		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
-		await expect(history.getByTestId('rating-history')).toBeVisible();
+		await expect(
+			page.getByRole('region', { name: 'What moved it' }).getByTestId('rating-history')
+		).toBeVisible();
 		await expect(history.getByTestId('chart-reliability')).toContainText(
 			'Reliability: 65 out of 100'
 		);

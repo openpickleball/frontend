@@ -22,6 +22,7 @@ test('a tap on a linked point opens its match', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await page.goto('/ratings');
 	const chart = page.getByTestId('rating-chart');
+	// A recount removed her singles rating, so it opens on mixed doubles, which she still holds.
 	await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
 	await chart.scrollIntoViewIfNeeded();
 	// The newest of the three mixed doubles points.

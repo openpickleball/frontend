@@ -103,6 +103,9 @@ test.describe('Send feedback', () => {
 		await page.goto('/profile');
 		await expect(page.getByRole('heading', { level: 2, name: 'Help and about' })).toBeVisible();
 		await context.setOffline(true);
+		// The page learns it is offline a moment after this call returns. Opening the form before
+		// then would load the stand-in form instead of the fallback.
+		await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(false);
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 		const link = page.getByRole('link', { name: /open the form in a new tab/ });
 		await expect(link).toHaveAttribute('href', 'https://tally.so/r/EqWB5B');

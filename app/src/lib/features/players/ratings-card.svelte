@@ -6,11 +6,21 @@
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
+	import { CardContent } from '#lib/ui/card/index.js';
 	import { InfoPopover, type InfoTerm } from '#lib/ui/info-popover/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { FORMAT_LABELS, RATING_TERMS, formatRating, formatReliability } from './ratings.js';
-	import type { PlayerRatings } from './types.js';
+	import {
+		BREAKDOWN_FORMATS,
+		FORMAT_LABELS,
+		MAIN_FORMATS,
+		RATING_TERMS,
+		formatLastPlayed,
+		formatMatchesPlayed,
+		formatRating,
+		formatReliability
+	} from './ratings.js';
+	import type { PlayerRatings, Rating, RatingFormat } from './types.js';
 
 	let {
 		ratings = null,
@@ -20,7 +30,8 @@
 		details = false,
 		compact = false,
 		prominent = false,
-		name
+		name,
+		breakdown = true
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
 		ratings?: PlayerRatings | null;
@@ -46,11 +57,26 @@
 		 * then speak about that player, not about "your" ratings.
 		 */
 		name?: string;
+		/**
+		 * Show the doubles breakdown (mixed, women's and men's doubles) after Singles and Doubles.
+		 * Off leaves it out, as a profile at `/players/[code]` does.
+		 */
+		breakdown?: boolean;
 	} = $props();
 
-	// Each format is its own rating, so every one gets the same tile. The numbers are the
-	// backend's, as they are.
-	const list = $derived(ratings?.ratings ?? []);
+	// Singles and Doubles are the main tiles. The doubles breakdown follows under its own group
+	// label, in quieter tiles (maintainer rule, 2026-11-29). The numbers are the backend's, as
+	// they are.
+	const sent = $derived(ratings?.ratings ?? []);
+	const pick = (formats: readonly RatingFormat[]) =>
+		formats.flatMap((format) => sent.filter((rating) => rating.format === format));
+	const main = $derived(pick(MAIN_FORMATS));
+	const extra = $derived(breakdown ? pick(BREAKDOWN_FORMATS) : []);
+	const list = $derived([...main, ...extra]);
+	const breakdownId = $props.id();
+	// One column below 320px of room (a 320px phone), where a Demonstration badge is wider than
+	// half the row. Two from there, three from sm.
+	const grid = 'grid grid-cols-1 gap-4 @xs:grid-cols-2 sm:grid-cols-3';
 	const demonstration = $derived(
 		ratings !== null && (ratings.demonstration || list.some((rating) => rating.demonstration))
 	);
@@ -62,6 +88,51 @@
 		...(list.some((rating) => rating.provisional) ? [RATING_TERMS.provisional] : [])
 	]);
 </script>
+
+{#snippet tile(rating: Rating, quiet: boolean)}
+	{@const played = formatLastPlayed(rating.lastPlayed)}
+	<li>
+		<CardContent class="h-full content-start gap-2 rounded-lg border border-line p-4">
+			<span class={[quiet ? '' : 'font-medium', 'text-secondary']}>
+				{FORMAT_LABELS[rating.format]}
+			</span>
+			<span
+				class={[
+					'font-semibold tracking-tight text-secondary tabular-nums',
+					quiet ? 'text-2xl' : 'text-3xl'
+				]}
+			>
+				{formatRating(rating.value)}
+			</span>
+			{#if !compact}
+				<span class="grid gap-1 text-sm text-muted">
+					<span>Reliability: {formatReliability(rating.reliability)}</span>
+					<!-- Only what the backend sent. It holds both back on a doubles category for another player. -->
+					{#if rating.matchesPlayed !== null}
+						<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>
+					{/if}
+					{#if played}
+						<span>{played}</span>
+					{/if}
+					{#if rating.importedReliability !== null}
+						<span>
+							Reliability from an external rating: {formatReliability(rating.importedReliability)}
+						</span>
+					{/if}
+					{#if !rating.established}
+						<span>Early estimate.</span>
+					{/if}
+					{#if rating.provisional}
+						<span>May still change.</span>
+					{/if}
+				</span>
+			{/if}
+			{#if rating.demonstration}
+				<span><Badge variant="outline">Demonstration</Badge></span>
+			{/if}
+		</CardContent>
+	</li>
+{/snippet}
 
 {#snippet detailsLink()}
 	<Button href={resolve(ROUTES.ratings)} variant="link">
@@ -101,6 +172,16 @@
 			</p>
 		{:else if !ratings}
 			<p class="max-w-md text-muted">There are no ratings to show.</p>
+		{:else if list.length === 0 && sent.length > 0}
+			<!-- Only breakdown ratings, with the breakdown left out: the player has ratings, just not
+			     these. -->
+			<p class="max-w-md text-muted wrap-anywhere">
+				{#if name}
+					{name} doesn't have a Singles or Doubles rating yet.
+				{:else}
+					You don't have a Singles or Doubles rating yet.
+				{/if}
+			</p>
 		{:else if list.length === 0}
 			<p class="max-w-md text-muted wrap-anywhere">
 				{#if name}
@@ -110,39 +191,28 @@
 				{/if}
 			</p>
 		{:else}
-			<!-- One column below 320px of room (a 320px phone), where a Demonstration badge is wider
-			than half the row. Two from there, three from sm. -->
-			<ul class="grid grid-cols-1 gap-4 @xs:grid-cols-2 sm:grid-cols-3" data-testid="ratings">
-				{#each list as rating (rating.format)}
-					<li class="grid content-start gap-2 rounded-lg border border-line p-4">
-						<span class="font-medium text-secondary">{FORMAT_LABELS[rating.format]}</span>
-						<span class="text-3xl font-semibold tracking-tight text-secondary tabular-nums">
-							{formatRating(rating.value)}
-						</span>
-						{#if !compact}
-							<span class="grid gap-1 text-sm text-muted">
-								<span>Reliability: {formatReliability(rating.reliability)}</span>
-								{#if rating.importedReliability !== null}
-									<span>
-										Reliability from an external rating: {formatReliability(
-											rating.importedReliability
-										)}
-									</span>
-								{/if}
-								{#if !rating.established}
-									<span>Early estimate.</span>
-								{/if}
-								{#if rating.provisional}
-									<span>May still change.</span>
-								{/if}
-							</span>
-						{/if}
-						{#if rating.demonstration}
-							<span><Badge variant="outline">Demonstration</Badge></span>
-						{/if}
-					</li>
-				{/each}
-			</ul>
+			<div class="grid gap-8" data-testid="ratings">
+				{#if main.length > 0}
+					<ul class={grid} data-testid="ratings-main">
+						{#each main as rating (rating.format)}
+							{@render tile(rating, false)}
+						{/each}
+					</ul>
+				{/if}
+				{#if extra.length > 0}
+					<!-- A group label, not a section title: the breakdown reads as secondary. -->
+					<div class="grid gap-4" role="group" aria-labelledby={breakdownId}>
+						<h3 id={breakdownId} class="text-base font-semibold text-secondary">
+							Doubles breakdown
+						</h3>
+						<ul class={grid}>
+							{#each extra as rating (rating.format)}
+								{@render tile(rating, true)}
+							{/each}
+						</ul>
+					</div>
+				{/if}
+			</div>
 		{/if}
 	</div>
 </Section>

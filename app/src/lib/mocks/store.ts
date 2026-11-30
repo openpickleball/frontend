@@ -44,12 +44,14 @@ import {
 	PLAYERS,
 	RATINGS,
 	RATING_HISTORY,
+	STATS,
 	UNVERIFIED_EMAIL,
 	VERIFIED_EMAIL,
 	type FixtureEvent,
 	type FixtureMembership,
 	type PlayerKey,
-	type RatingsByFormat
+	type RatingsByFormat,
+	type StatsByFormat
 } from './fixtures';
 import {
 	AGE_REFUSAL,
@@ -80,6 +82,7 @@ type DataExportOut = Schemas['DataExportOut'];
 type PlayerProfileOut = Schemas['PlayerProfileOut'];
 type PrivacyOut = Schemas['PrivacyOut'];
 type PlayerRatingsOut = Schemas['PlayerRatingsOut'];
+type PlayerStatsOut = Schemas['PlayerStatsOut'];
 type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
 type RatingHistoryItemOut = Schemas['RatingHistoryItemOut'];
 type EventOut = Schemas['EventOut'];
@@ -519,6 +522,23 @@ function seed(): MockState {
 	};
 }
 
+/**
+ * What the backend does to a rating's `matches_played` and `last_played` (ADR 0073): the player
+ * sees both on every format, and another viewer only on singles and doubles. On a doubles
+ * category (mixed, men's, women's) both are null for them.
+ */
+function hideDoublesCategoryStats(ratings: RatingsByFormat, own: boolean): RatingsByFormat {
+	if (own) return ratings;
+	for (const format of ['mixed_doubles', 'doubles_men', 'doubles_women'] as const) {
+		const rating = ratings[format];
+		if (rating) {
+			rating.matches_played = null;
+			rating.last_played = null;
+		}
+	}
+	return ratings;
+}
+
 function counterCode(counter: number, width: number, lead: string): string {
 	let rest = counter;
 	let tail = '';
@@ -850,6 +870,14 @@ export function createMockStore() {
 				// Ratings saved in the older mocked shape (a `ratings` object per player, with
 				// reliability 0 to 1) would show nothing: drop the snapshot.
 				if (Object.values(parsed.ratings).some((entry) => 'ratings' in entry)) return false;
+				// Ratings saved before matches played and last played would show neither: drop the snapshot.
+				if (
+					Object.values(parsed.ratings).some((byFormat) =>
+						Object.values(byFormat).some((rating) => rating.matches_played === undefined)
+					)
+				) {
+					return false;
+				}
 				// Players saved before the profile fields (a home club, no city) would show
 				// undefined on the profile page: drop the snapshot.
 				if (!parsed.players.every(isMockPlayer)) return false;
@@ -1496,8 +1524,41 @@ export function createMockStore() {
 				code: player.code,
 				profile_url: `${PUBLIC_PROFILE_URL}${player.code}`,
 				demonstration: true,
-				ratings: structuredClone(state.ratings[code] ?? {})
+				ratings: hideDoublesCategoryStats(structuredClone(state.ratings[code] ?? {}), own)
 			};
+		},
+
+		/**
+		 * `get_player_stats`: a player's stats as the viewer sees them, or undefined (a 404) for an
+		 * unknown or inactive player, and for another viewer when `stats_visibility` is private.
+		 * The player always sees their own, in every format. Anyone else gets singles and overall
+		 * doubles only, and the partner and opponent means only while the player's match history is
+		 * shown to them. The stats are fixed fixture data: recording a match here changes nothing.
+		 */
+		statsFor(code: string, viewerEmail: string): PlayerStatsOut | undefined {
+			const player = playerByCode(code);
+			if (!player || !this.isListed(player)) return undefined;
+			const own = player.accountEmail === viewerEmail;
+			if (!own && player.privacy.stats_visibility !== 'signed_in') return undefined;
+			const key = PLAYERS.find((p) => p.code === code)?.key;
+			const all: StatsByFormat = structuredClone((key && STATS[key]) || {});
+			if (own) return { code: player.code, demonstration: true, stats: all };
+			const means = player.privacy.match_history_visibility === 'signed_in';
+			const shown: StatsByFormat = {};
+			for (const format of ['singles', 'doubles'] as const) {
+				const entry = all[format];
+				if (!entry) continue;
+				shown[format] = means
+					? entry
+					: {
+							...entry,
+							average_partner_rating: null,
+							average_partner_reliability: null,
+							average_opponent_rating: null,
+							average_opponent_reliability: null
+						};
+			}
+			return { code: player.code, demonstration: true, stats: shown };
 		},
 
 		/**

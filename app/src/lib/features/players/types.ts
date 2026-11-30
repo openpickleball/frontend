@@ -50,6 +50,13 @@ export type Rating = {
 	demonstration: boolean;
 	/** ISO 8601 timestamp. */
 	updatedAt: string;
+	/**
+	 * Matches that counted toward this rating, as the backend sent it. `null` when the backend
+	 * holds it back: another player sees it only on singles and doubles.
+	 */
+	matchesPlayed: number | null;
+	/** Calendar date ("2026-11-02") of the last counted match, or `null` as for `matchesPlayed`. */
+	lastPlayed: string | null;
 };
 
 /** Who may see a profile detail: other signed-in players, or only the player. The backend's `Visibility`. */
@@ -163,4 +170,43 @@ export type RatingHistoryPage = {
 	 * one. `items.length` when not set.
 	 */
 	sent?: number;
+};
+
+/**
+ * A player's stats in one format, from counted matches only, as the backend sent them. A tied
+ * match counts as played but is neither a win nor a loss, so `wins + losses` can be less than
+ * `matchesPlayed`. A null average means the backend had none to give: show nothing, never 0.
+ */
+export type FormatStats = {
+	format: RatingFormat;
+	matchesPlayed: number;
+	wins: number;
+	losses: number;
+	gamesPlayed: number;
+	pointsWon: number;
+	pointsLost: number;
+	averagePointsWonPerGame: number | null;
+	averagePointsLostPerGame: number | null;
+	/** 0 to 100. */
+	pointsWonPercentage: number | null;
+	/**
+	 * The plain mean of the partners' current ratings in this format. Null for singles, and when
+	 * no rating the viewer may see counts. Show it only with `averagePartnerReliability`.
+	 */
+	averagePartnerRating: number | null;
+	/** 0 to 100: the mean reliability of the same partners. Null exactly when the rating is. */
+	averagePartnerReliability: number | null;
+	/** As `averagePartnerRating`, for the opponents. */
+	averageOpponentRating: number | null;
+	/** As `averagePartnerReliability`, for the opponents. */
+	averageOpponentReliability: number | null;
+	/** True while the rating engine is a demonstration package. */
+	demonstration: boolean;
+};
+
+/** A player's stats, one entry per format with a counted match, in the profile's format order. */
+export type PlayerStats = {
+	formats: FormatStats[];
+	/** The backend says every rating behind these is a demonstration. */
+	demonstration: boolean;
 };

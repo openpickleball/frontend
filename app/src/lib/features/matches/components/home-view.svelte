@@ -2,7 +2,14 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { CodeStrip, MyRatings, RatingsCard, myCode } from '#lib/features/players/index.js';
+	import {
+		CodeStrip,
+		MyRatings,
+		PlayerStatsView,
+		RatingsCard,
+		RecordStrip,
+		myCode
+	} from '#lib/features/players/index.js';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
@@ -10,7 +17,6 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { matchCountLabel } from '../format.js';
 	import { MatchListView } from '../list-view.svelte.js';
 	import { keepScroll } from '../keep-scroll.svelte.js';
 	import { matchesQuery } from '../filter.js';
@@ -24,17 +30,21 @@
 	const SHOWN = 3;
 
 	let {
-		ratings = new MyRatings()
+		ratings = new MyRatings(),
+		stats = new PlayerStatsView()
 	}: {
 		/** The player's current ratings. For tests: the page loads the real ones. */
 		ratings?: MyRatings;
+		/** The player's record per format. For tests: the page loads the real one. */
+		stats?: PlayerStatsView;
 	} = $props();
 
-	// The newest page of the player's matches, for the count next to Needs you.
+	// The newest page of the player's matches, to tell a player with no matches yet.
 	const view = new MatchListView();
 	onDestroy(() => {
 		view.cancel();
 		ratings.cancel();
+		stats.cancel();
 	});
 
 	$effect(() => {
@@ -44,6 +54,7 @@
 				void view.load(code);
 				void needsYou.load();
 				void ratings.load(code);
+				void stats.load(code);
 			});
 		}
 	});
@@ -51,9 +62,10 @@
 	const firstName = $derived(myCode.displayName?.trim().split(/\s+/)[0] ?? '');
 	const greeting = $derived(firstName ? `Hi, ${firstName}` : 'Home');
 
-	// The matches part fails as a whole only when the history does. If just Needs you fails, the
-	// count still shows, with a small notice where the rows would be. Retrying only Needs you does
-	// not put the whole part back to loading. The code and the ratings above load on their own.
+	// The matches part fails as a whole only when the history does. If just Needs you fails, its
+	// section still shows, with a small notice where the rows would be. Retrying only Needs you does
+	// not put the whole part back to loading. The code, the ratings and the record above load on
+	// their own.
 	let retryingNeeds = $state(false);
 	const status = $derived(
 		view.status === 'error'
@@ -62,9 +74,9 @@
 				? 'loading'
 				: 'ready'
 	);
-	// Back on Home, the page is back where the player left it once its matches and the ratings above
-	// them have loaded, so it has its full height.
-	keepScroll('home', () => status !== 'loading' && !ratings.loading);
+	// Back on Home, the page is back where the player left it once its matches, and the ratings and
+	// the record above them, have loaded, so it has its full height.
+	keepScroll('home', () => status !== 'loading' && !ratings.loading && stats.status !== 'loading');
 	const needsFailed = $derived(needsYou.status === 'error');
 	const offline = $derived(view.offline || (needsYou.offline && !retryingNeeds));
 
@@ -77,7 +89,8 @@
 
 <h1 class="page-title">{greeting}</h1>
 
-<!-- The code, the ratings, then what needs the player. Each block brings its own space above. -->
+<!-- The code, the ratings, the record, then what needs the player. Each block brings its own space
+     above. -->
 <CodeGate>
 	{#snippet children(you)}
 		<CodeStrip code={you} />
@@ -89,6 +102,8 @@
 			loading={ratings.loading}
 			failed={ratings.failed}
 		/>
+
+		<RecordStrip view={stats} />
 
 		{#if status === 'error'}
 			<div class="mt-12">
@@ -107,15 +122,8 @@
 			<EmptyMatches onHome class="mt-12" />
 		{:else}
 			<!-- Only what needs the player, with the same rows as Matches. Every other match is in All
-			     on Matches, which the count next to the title opens. -->
+			     on Matches, which the nav opens. -->
 			<Section title="Needs you">
-				{#snippet aside()}
-					<!-- Every match the player is in, as Matches lists them. -->
-					<Button href={resolve(ROUTES.matches)} variant="link" data-testid="all-matches">
-						{matchCountLabel(view.count)}
-						<ArrowRightIcon aria-hidden="true" />
-					</Button>
-				{/snippet}
 				{#if needsFailed}
 					<div data-testid="needs-error">
 						<Alert variant={needsYou.offline ? 'default' : 'destructive'}>

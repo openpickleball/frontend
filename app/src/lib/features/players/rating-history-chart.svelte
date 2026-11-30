@@ -22,6 +22,7 @@
 		chartFormats,
 		chartSeries,
 		defaultChartFormat,
+		mainFormatChanges,
 		scaleLinear,
 		valueAxis
 	} from './rating-history-chart.js';
@@ -43,7 +44,9 @@
 	let {
 		series,
 		linkMatches,
-		variant
+		variant,
+		breakdown = true,
+		reliability = true
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -57,18 +60,31 @@
 		 * `profile`: a player's profile, which says it here.
 		 */
 		variant: 'tab' | 'profile';
+		/**
+		 * Chart the doubles breakdown (mixed, women's and men's doubles) too. Off charts only Singles
+		 * and Doubles, as a profile at `/players/[code]` does: the switcher, the format it opens on, the
+		 * table, the reliability line and the Demonstration label then read only those changes.
+		 */
+		breakdown?: boolean;
+		/**
+		 * Show reliability: the newest one next to the chart, in the tooltip and as a table column.
+		 * Off shows none, as a profile at `/players/[code]` does, which shows it once, on the tiles.
+		 * The line that says a recount removed the rating stays.
+		 */
+		reliability?: boolean;
 	} = $props();
 
-	const formats = $derived(chartFormats(series.items));
+	const items = $derived(breakdown ? series.items : mainFormatChanges(series.items));
+	const formats = $derived(chartFormats(items));
 	let chosen = $state<RatingFormat | null>(null);
 	const format = $derived(
-		chosen !== null && formats.includes(chosen) ? chosen : defaultChartFormat(series.items)
+		chosen !== null && formats.includes(chosen) ? chosen : defaultChartFormat(items)
 	);
-	const shown = $derived(format ? chartSeries(series.items, format) : { rows: [], segments: [] });
+	const shown = $derived(format ? chartSeries(items, format) : { rows: [], segments: [] });
 	const newest = $derived(shown.rows.at(-1) ?? null);
 	// The table's Match column, only when some row in the format links to its match.
 	const matchColumn = $derived(shown.rows.some((row) => linkedMatch(row) !== null));
-	const demonstration = $derived(series.items.some((change) => change.demonstration));
+	const demonstration = $derived(items.some((change) => change.demonstration));
 	const options = $derived(formats.map((value) => ({ value, label: FORMAT_LABELS[value] })));
 
 	let asTable = $state(false);
@@ -289,7 +305,7 @@
 				<p class="max-w-md text-sm text-muted" data-testid="chart-reliability">
 					{CHANGE_KINDS.removed.text.split('. ')[0]}.
 				</p>
-			{:else if newest}
+			{:else if newest && reliability}
 				<p class="grid max-w-md gap-1 text-sm text-muted" data-testid="chart-reliability">
 					<span>Reliability: {formatReliability(newest.reliability)}</span>
 					{#if newest.importedReliability !== null}
@@ -310,7 +326,9 @@
 							<TableHead scope="col">Date</TableHead>
 							<TableHead scope="col">Rating</TableHead>
 							<TableHead scope="col">Change</TableHead>
-							<TableHead scope="col">Reliability</TableHead>
+							{#if reliability}
+								<TableHead scope="col">Reliability</TableHead>
+							{/if}
 							{#if matchColumn}
 								<TableHead scope="col">Match</TableHead>
 							{/if}
@@ -325,7 +343,9 @@
 								</TableCell>
 								<TableCell class="tabular-nums">{formatRating(row.value)}</TableCell>
 								<TableCell class="tabular-nums">{changeText(row)}</TableCell>
-								<TableCell class="tabular-nums">{formatReliability(row.reliability)}</TableCell>
+								{#if reliability}
+									<TableCell class="tabular-nums">{formatReliability(row.reliability)}</TableCell>
+								{/if}
 								{#if matchColumn}
 									<TableCell>
 										{#if code}
@@ -503,7 +523,11 @@
 								<span class="ms-1 font-normal text-muted">{changeText(tip.row)}</span>
 							</span>
 							<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
-							<span class="text-muted">Reliability: {formatReliability(tip.row.reliability)}</span>
+							{#if reliability}
+								<span class="text-muted">
+									Reliability: {formatReliability(tip.row.reliability)}
+								</span>
+							{/if}
 						</div>
 					{/if}
 				</figure>
@@ -525,6 +549,16 @@
 			</div>
 		</div>
 	{:else if series.status === 'ready' && !own}
-		<p class="max-w-md text-muted">No rating changes yet.</p>
+		<!-- With the breakdown left out, a history with nothing to plot in Singles or Doubles but
+		     points in the breakdown is not an empty one.
+		     When the read stopped at the latest 500, older Singles or Doubles changes may exist,
+		     so it never says "yet" then. -->
+		<p class="max-w-md text-muted">
+			{formats.length === 0 && chartFormats(series.items).length > 0
+				? series.truncated
+					? 'No Singles or Doubles rating changes in the latest 500.'
+					: 'No Singles or Doubles rating changes yet.'
+				: 'No rating changes yet.'}
+		</p>
 	{/if}
 </div>

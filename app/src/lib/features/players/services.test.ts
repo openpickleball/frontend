@@ -528,7 +528,9 @@ describe('fetchRatings', () => {
 					established: true,
 					provisional: true,
 					demonstration: true,
-					updatedAt: '2026-11-17T09:00:00Z'
+					updatedAt: '2026-11-17T09:00:00Z',
+					matchesPlayed: 212,
+					lastPlayed: '2026-11-02'
 				},
 				{
 					format: 'doubles_women',
@@ -538,7 +540,9 @@ describe('fetchRatings', () => {
 					established: false,
 					provisional: false,
 					demonstration: true,
-					updatedAt: '2026-11-16T09:00:00Z'
+					updatedAt: '2026-11-16T09:00:00Z',
+					matchesPlayed: 1,
+					lastPlayed: '2026-11-16'
 				}
 			]
 		});

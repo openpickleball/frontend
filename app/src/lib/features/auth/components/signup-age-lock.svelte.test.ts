@@ -79,9 +79,16 @@ describe('SignupForm age lock fixes', () => {
 		const search = vi.fn<SearchFn>(async () => []);
 		const screen = await open(search, 300);
 		await screen.getByRole('button', { name: 'Continue' }).click();
-		await screen.getByRole('combobox', { name: 'City (optional)' }).fill('Ri');
-		await screen.getByRole('button', { name: 'Change' }).click();
-		await new Promise((resolve) => setTimeout(resolve, 450));
-		expect(search).not.toHaveBeenCalled();
+		// The search waits on a timer. Fake it from here, so the test moves the clock itself and
+		// does not depend on how long the clicks take.
+		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+		try {
+			await screen.getByRole('combobox', { name: 'City (optional)' }).fill('Ri');
+			await screen.getByRole('button', { name: 'Change' }).click();
+			await vi.advanceTimersByTimeAsync(1000);
+			expect(search).not.toHaveBeenCalled();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });

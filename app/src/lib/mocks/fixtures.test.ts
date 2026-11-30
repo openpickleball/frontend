@@ -11,6 +11,7 @@ import {
 	PLAYERS,
 	RATING_HISTORY,
 	RATINGS,
+	STATS,
 	UNGRANTED_CLUB,
 	VERIFIED_EMAIL
 } from './fixtures';
@@ -406,6 +407,33 @@ describe('fixtures', () => {
 			}
 		}
 		expect(linked).toBeGreaterThan(0);
+	});
+
+	it('keeps the stats true to themselves: ties count as played, means only for doubles', () => {
+		let tied = 0;
+		let nullMean = 0;
+		for (const [key, byFormat] of Object.entries(STATS)) {
+			for (const [format, entry] of Object.entries(byFormat ?? {})) {
+				expect(entry.demonstration, key).toBe(true);
+				expect(entry.wins + entry.losses, key).toBeLessThanOrEqual(entry.matches_played);
+				if (entry.wins + entry.losses < entry.matches_played) tied++;
+				if (format === 'singles') {
+					expect(entry.average_partner_rating, key).toBeNull();
+					expect(entry.average_opponent_rating, key).toBeNull();
+				} else if (entry.average_partner_rating === null) {
+					nullMean++;
+				}
+				// A mean and its reliability are null together.
+				expect(entry.average_partner_reliability === null, key).toBe(
+					entry.average_partner_rating === null
+				);
+				expect(entry.average_opponent_reliability === null, key).toBe(
+					entry.average_opponent_rating === null
+				);
+			}
+		}
+		expect(tied).toBeGreaterThan(0);
+		expect(nullMean).toBeGreaterThan(0);
 	});
 });
 

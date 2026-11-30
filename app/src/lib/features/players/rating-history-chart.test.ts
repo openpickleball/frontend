@@ -5,6 +5,7 @@ import {
 	chartSeries,
 	defaultChartFormat,
 	formatDelta,
+	mainFormatChanges,
 	scaleLinear,
 	valueAxis
 } from './rating-history-chart.js';
@@ -44,8 +45,8 @@ const NEWEST_FIRST: RatingChange[] = [
 ];
 
 describe('chartFormats', () => {
-	it('lists the formats with a point to plot, in the profile order', () => {
-		expect(chartFormats(NEWEST_FIRST)).toEqual(['mixed_doubles', 'singles']);
+	it('lists the formats with a point to plot, Singles and Doubles first', () => {
+		expect(chartFormats(NEWEST_FIRST)).toEqual(['singles', 'mixed_doubles']);
 	});
 
 	it('leaves out a format whose only changes were removed', () => {
@@ -55,13 +56,23 @@ describe('chartFormats', () => {
 });
 
 describe('defaultChartFormat', () => {
-	it('is the format of the newest change', () => {
+	it('opens on a main format (Singles or Doubles) only while it is still rated', () => {
+		// A recount removed the singles rating, so it opens on mixed doubles, still rated.
 		expect(defaultChartFormat(NEWEST_FIRST)).toBe('mixed_doubles');
-		const singlesNewest = [
-			change({ format: 'singles', recordedAt: '2026-11-18T09:00:00Z' }),
+		const doublesNewer = [
+			change({ format: 'doubles', recordedAt: '2026-11-13T09:00:00Z' }),
 			...NEWEST_FIRST
 		];
-		expect(defaultChartFormat(singlesNewest)).toBe('singles');
+		expect(defaultChartFormat(doublesNewer)).toBe('doubles');
+	});
+
+	it('opens on the newest change of any format when no main format has a point', () => {
+		const breakdownOnly = [
+			change({ format: 'doubles_women', recordedAt: '2026-11-18T09:00:00Z' }),
+			change({ format: 'mixed_doubles', recordedAt: '2026-11-17T09:00:00Z' }),
+			change({ format: 'singles', kind: 'removed', recordedAt: '2026-11-16T09:00:00Z' })
+		];
+		expect(defaultChartFormat(breakdownOnly)).toBe('doubles_women');
 	});
 
 	it('skips a newest change in a format with nothing to plot', () => {
@@ -75,6 +86,32 @@ describe('defaultChartFormat', () => {
 	it('is null with nothing to plot', () => {
 		expect(defaultChartFormat([])).toBeNull();
 		expect(defaultChartFormat([change({ kind: 'removed' })])).toBeNull();
+	});
+});
+
+describe('mainFormatChanges', () => {
+	it('keeps only the Singles and Doubles changes, in the order sent', () => {
+		expect(mainFormatChanges(NEWEST_FIRST)).toEqual([
+			NEWEST_FIRST[1],
+			NEWEST_FIRST[3],
+			NEWEST_FIRST[5],
+			NEWEST_FIRST[6]
+		]);
+	});
+
+	it('keeps nothing from a history of only breakdown changes', () => {
+		const breakdownOnly = [
+			change({ format: 'mixed_doubles' }),
+			change({ format: 'doubles_women' }),
+			change({ format: 'doubles_men' })
+		];
+		expect(mainFormatChanges(breakdownOnly)).toEqual([]);
+	});
+
+	it('opens a filtered history on a main format still rated', () => {
+		// Both main formats were removed by a recount, so it opens on the newest plotted one (rule 3).
+		expect(defaultChartFormat(mainFormatChanges(NEWEST_FIRST))).toBe('singles');
+		expect(chartFormats(mainFormatChanges(NEWEST_FIRST))).toEqual(['singles']);
 	});
 });
 

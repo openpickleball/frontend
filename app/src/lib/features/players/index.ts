@@ -33,9 +33,14 @@
  * - `myCode.status === 'signed-out'` means nobody is signed in. The route guard owns that.
  * - Ratings: `fetchRatings(code)` reads `GET players/{code}/ratings` (backend#53) and returns
  *   `null` on its 404. `RatingsCard` shows what the backend sent: every rating with its
- *   reliability and a Demonstration label, each format in a tile of the same size. It computes
- *   nothing about a rating, and never calls a number an OPEN rating. Home shows it with a
- *   Details link to the Ratings page. `MyRatings` loads the ratings for one code at a time, and
+ *   reliability and a Demonstration label (Home's `compact` tiles show only the format, the
+ *   number and the badge), each tile the `Card` component's content part (`CardContent`).
+ *   Singles and Doubles are the main tiles. The doubles breakdown follows under a "Doubles
+ *   breakdown" group label in quieter tiles (smaller figures), with no label when there is none,
+ *   and `breakdown={false}` leaves it out, for a profile at `/players/[code]`; with only breakdown
+ *   ratings it then says there is no Singles or Doubles rating yet. It computes nothing about a
+ *   rating, and never calls a number an OPEN rating. Home shows it with a Details link to the
+ *   Ratings page. `MyRatings` loads the ratings for one code at a time, and
  *   drops late answers for an earlier code. `RatingsCard` takes an optional `name` (another
  *   player's display name): its loading, failure and empty lines then speak about that player,
  *   not "your" ratings. Without it, Home and the Ratings tab read as before.
@@ -55,17 +60,29 @@
  *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a
  *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
  *   `PlayerProfile` takes an optional `section` (`ProfileSection`: `load(code)`, which never
- *   rejects, and `cancel()`) and a `children` snippet, given the profile, shown below the ratings.
+ *   rejects, and `cancel()`) and a `children` snippet, given the profile, shown below the Stats
+ *   section.
  *   The page loads the section with the ratings, waits for it, and loads it again on Try again.
  *   The route passes the match feed from `features/matches` this way, because that feature
- *   already imports this one.
+ *   already imports this one. It also takes an optional `stats` (`PlayerStatsView`), loaded as one
+ *   more section, so the page waits for it and Try again loads it again, and shows it as "Stats"
+ *   (`FormatStats`) below "Current ratings", above `children`. A stats 404 leaves
+ *   it out. The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
+ *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
+ *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
+ *   own code shows the same page; the breakdown stays on your Ratings tab and Home.
  * - Rating history: `fetchRatingHistory(code, offset)` reads one page of 5 from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code, an inactive account, or history kept private by
  *   `rating_history_visibility`; the player always sees their own). `RatingHistoryView` holds the
- *   page and drops late answers, and `RatingHistory` lists it with Newer and Older.
- *   `RatingsPage` is the Ratings tab at `ROUTES.ratings`: the tiles with the demonstration
- *   notice in a box, then the history: the chart, then the list. `/profile/ratings` redirects there.
+ *   page and drops late answers, and `RatingHistory` lists it with Newer and Older. Its optional
+ *   `row` snippet draws a row in place of the plain one, given the change and the plain row.
+ *   `RatingsPage` is the Ratings tab at `ROUTES.ratings`: "Current ratings" (the tiles with the
+ *   demonstration notice in a box), "Stats" (`FormatStats`), "Rating history" (the chart, left
+ *   out when there is nothing to plot), then "What moved it" (the list). The route passes the
+ *   list from `features/matches` as the `moved` snippet, given the page and `onpage`, because it
+ *   links each match and that feature imports this one. Without it the plain list shows. Its
+ *   loaders are optional props, for tests. `/profile/ratings` redirects there.
  *   Each change shows its format, the value, its reliability, the day and what caused it
  *   (`CHANGE_KINDS`: after a match, a recount, or removed by a recount). A live update also
  *   carries its match's code (`match`) and its change (`delta`), as the backend sent them. The
@@ -86,12 +103,51 @@
  *   (arrow keys, Home and End), focus keeps its ring whatever the pointer does, and a click on the
  *   plot opens the match the tooltip shows. Unlinked points are not tab stops. `variant="tab"` leaves
  *   the empty and hidden words to the list below it on the Ratings tab, and `"profile"` says
- *   "No rating changes yet.". `PlayerRatingHistory` is the profile's "Rating history" section,
- *   left out on a 404, linking points when `player` is your own code (`mine`). The profile route
- *   joins the series and the match feed with `combineSections`, so the page waits for both, and
- *   finds `mine` with `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It
- *   never loads `myCode`, which could create a player just by viewing a profile.
+ *   "No rating changes yet.". `breakdown={false}` charts only Singles and Doubles
+ *   (`mainFormatChanges`): the switcher, the format it opens on, the table, the reliability line
+ *   and the Demonstration label read only those, and a history with nothing to plot there but
+ *   points in the breakdown says "No Singles or Doubles rating changes yet." (or "in the latest
+ *   500." when the read stopped there). `reliability={false}` shows no reliability: no
+ *   line next to the chart, none in the tooltip and no table column; the line that says a recount
+ *   removed the rating stays. `PlayerRatingHistory` is the profile's "Rating history" section,
+ *   left out on a 404, linking points when `player` is your own code (`mine`), with
+ *   `breakdown={false}` and `reliability={false}`. The profile route joins the series and the
+ *   match feed with `combineSections`, so the page waits for both, and finds `mine` with
+ *   `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It never loads
+ *   `myCode`, which could create a player just by viewing a profile.
  *
+ * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Singles and
+ *   Doubles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
+ *   the doubles breakdown (`BREAKDOWN_FORMATS`: mixed, women's and men's doubles, for the player).
+ *   The rating tiles, the chart's switcher and the stats follow it. The chart opens
+ *   (`defaultChartFormat`) on a format the player still holds a rating in, among the formats it
+ *   offers, one whose newest change did not remove it: Singles or Doubles when one is current,
+ *   else the current format with the newest change, and only when every rating was removed, the
+ *   newest change's format. A profile offers only Singles and Doubles, so it can open on a
+ *   removed singles rating while the player still holds mixed doubles.
+ *   No copy calls any of them "official" or an OPEN rating.
+ * - Stats (`stats.ts`, backend#359). `fetchPlayerStats(code)` reads `GET players/{code}/stats`
+ *   (`get_player_stats`) and returns `null` on its 404 (an unknown code, an inactive account, or
+ *   stats kept private by `stats_visibility`; the player always sees their own). `toPlayerStats`
+ *   keeps every figure as sent, in `FORMAT_ORDER`, and leaves out a format the app doesn't know.
+ *   The app adds up, averages and rounds nothing: `formatPercentage` and `formatAverage` only
+ *   format a figure for display. A tied match counts as played but as neither a win nor a loss,
+ *   so nothing assumes wins and losses add up to played. `PlayerStatsView` loads them for one
+ *   code, fits `ProfileSection`, drops late answers, and its `status` is `idle`, `loading`,
+ *   `ready`, `hidden` (a 404) or `error` with `errorKind`. `RecordStrip` is Home's "Your
+ *   record" ("Record" with a `name`): a row per format with Wins, Losses and Played in three
+ *   equal columns, no total across formats, and one Demonstration badge. It fails in one line.
+ *   `FormatStats` is the Ratings tab's "Stats": a block per format with its Demonstration label,
+ *   Played, Won, Lost, the share of points won and points per game won and lost, and for doubles
+ *   the mean partner and opponent ratings, each with its reliability, when the backend sent
+ *   them. A null figure is left out, never shown as 0. It fails with an alert and Try again,
+ *   which puts focus on the section once the stats settle. `reliability={false}` leaves the
+ *   reliability line out under the mean ratings, which still show only when sent with one.
+ *   Both show Singles and Doubles first, then the breakdown under a quieter "Doubles breakdown"
+ *   group label (no label when there is none), and `breakdown={false}` leaves the breakdown out,
+ *   for a profile at `/players/[code]` (with only breakdown formats, they say "No counted
+ *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`
+ *   (another player's display name) for their copy, and both are left out on a 404.
  * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing
  *   before that. If `me/player` answers a 404 or 405, it says the player can't change these in
@@ -119,8 +175,8 @@
  *   calls `downloadDataExport` (`POST me/export/download`) and saves the file as the backend
  *   sent it with `saveDataExport`. A 404 is a used, expired or unknown link.
  *
- * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings and
- * the rating history with the generated types.
+ * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
+ * the rating history and the stats with the generated types.
  */
 export { myCode } from './my-code.svelte.js';
 export { MyRatings } from './my-ratings.svelte.js';
@@ -130,10 +186,25 @@ export {
 	viewerCode,
 	type PlayerProfileDeps
 } from './player-profile.svelte.js';
+export { initials } from './player-profile.svelte.js';
 export { RatingHistorySeries } from './rating-history-series.svelte.js';
-export { fetchPlayerProfile } from './services.js';
+export { RatingHistoryView, type HistoryFetcher } from './rating-history.svelte.js';
+export {
+	CHANGE_KINDS,
+	BREAKDOWN_FORMATS,
+	FORMAT_LABELS,
+	FORMAT_ORDER,
+	MAIN_FORMATS,
+	formatRating,
+	formatRecordedAt,
+	formatReliability
+} from './ratings.js';
+export { formatDelta } from './rating-history-chart.js';
+export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
+export { fetchPlayerProfile, fetchPlayerStats } from './services.js';
 export { default as PlayerProfile } from './player-profile.svelte';
 export { default as PlayerRatingHistory } from './player-rating-history.svelte';
+export { default as RatingHistory } from './rating-history.svelte';
 export { default as RatingHistoryChart } from './rating-history-chart.svelte';
 export { default as CodeStrip } from './code-strip.svelte';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
@@ -142,9 +213,11 @@ export { default as SettingsPage } from './settings-page.svelte';
 export { default as VisibilitySettings } from './visibility-settings.svelte';
 export { default as ProfileDetails } from './profile-details.svelte';
 export { default as RatingsCard } from './ratings-card.svelte';
+export { default as RecordStrip } from './record-strip.svelte';
+export { default as FormatStats } from './format-stats.svelte';
 export { default as RatingsPage } from './ratings-page.svelte';
 export { default as YourData } from './your-data.svelte';
 export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
-export type { MySettings, ProfileSection, Visibility } from './types.js';
+export type { MySettings, PlayerStats, ProfileSection, RatingChange, Visibility } from './types.js';

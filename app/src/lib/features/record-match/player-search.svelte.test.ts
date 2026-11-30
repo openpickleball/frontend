@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PLAYERS } from '#lib/mocks/fixtures.js';
 import { parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 import { PlayerSearch, SEARCH_DELAY, nameMatches } from './player-search.svelte.js';
-import type { SearchFn, SearchResult } from './search.js';
+import type { SearchFn, SearchResult } from '#lib/features/find-players/index.js';
 
 function code(raw: string): PlayerCode {
 	const parsed = parsePlayerCode(raw);

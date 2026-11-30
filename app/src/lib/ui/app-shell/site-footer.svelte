@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { NEW_TAB, PRIVACY_URL, TERMS_URL } from '#lib/ui/legal.js';
+	import { COOKIES_URL, NEW_TAB, PRIVACY_URL, TERMS_URL } from '#lib/ui/legal.js';
 
 	/** Where the app's source code lives. AGPL-3.0-or-later asks a hosted version to link to it. */
 	const SOURCE_URL = 'https://github.com/openpickleball/frontend';
@@ -43,6 +43,14 @@
 			class="text-muted underline underline-offset-2 hover:text-secondary"
 		>
 			Privacy<span class="sr-only">{NEW_TAB}</span>
+		</a>
+		<a
+			href={COOKIES_URL}
+			target="_blank"
+			rel="noopener"
+			class="text-muted underline underline-offset-2 hover:text-secondary"
+		>
+			Cookies<span class="sr-only">{NEW_TAB}</span>
 		</a>
 	</p>
 	<!-- eslint-enable svelte/no-navigation-without-resolve -->

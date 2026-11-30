@@ -3,9 +3,10 @@
  *
  * For pages:
  * - `RecordMatchForm`: the whole form. Give it the player's own code (`myCode.code`, which comes
- *   from the backend) and an `onrecorded` callback. This feature never imports players, so the
- *   page wires it. It validates inline, maps the server's 422 errors onto its fields, and shows the
- *   duplicate notices itself. With no connection it keeps the match on the device instead
+ *   from the backend) and an `onrecorded` callback. The form does not load the player's own
+ *   code itself, so the page wires it. It does use find-players for the name search, and
+ *   find-players reads profiles from players. It validates inline, maps the server's 422 errors
+ *   onto its fields, and shows the duplicate notices itself. With no connection it keeps the match on the device instead
  *   (`queueMatch`, `features/offline`, frontend#33) and calls `onqueued`. A correction is never
  *   queued: it shows the offline notice. Pass `fixing` to start from a queued match the backend
  *   refused, with its field errors shown. It keeps what the player entered in `sessionStorage` (per own code) until the match is recorded, so a reload or a
@@ -34,7 +35,8 @@
  *   the correction, pending with `myCode`'s team confirmation.
  * - `duplicateMatchCode(error)`: the earlier match a 409 points at, if the backend named it.
  * - `waitText(seconds)`: a 429's `retryAfter` in a few plain words ("in a minute", "in 3 hours"),
- *   for other features that say how long to wait.
+ *   for other features that say how long to wait. It comes from `features/find-players`, which
+ *   also holds the name search and its engine that the player slots use.
  */
 export { default as RecordMatchForm } from './components/record-form.svelte';
 export {
@@ -55,4 +57,4 @@ export {
 	SETTLE_SUBMIT_NOTE
 } from './form.svelte.js';
 export { correctionDraft, type Draft } from './draft.js';
-export { waitText } from './search.js';
+export { waitText } from '#lib/features/find-players/index.js';

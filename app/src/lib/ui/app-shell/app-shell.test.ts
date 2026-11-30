@@ -2,12 +2,22 @@ import { describe, expect, it } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import AppShell from './app-shell.svelte';
-import { NAV_ITEMS, isCurrent, navItems, needsYouName } from './nav.js';
+import { NAV_ITEMS, PROFILE_ITEM, isCurrent, navItems, needsYouName, tabItems } from './nav.js';
 
 const children = createRawSnippet(() => ({ render: () => '<h1>Stub</h1>' }));
 
 function shell(pathname: string, organizer?: boolean) {
 	return render(AppShell, { props: { pathname, children, organizer } }).body;
+}
+
+/** The phone's top bar: the header hidden from 1024px. */
+function topBar(body: string): string {
+	return body.match(/<header[^>]*lg:hidden[\s\S]*?<\/header>/)?.[0] ?? '';
+}
+
+/** The top bar's Profile link, or undefined. */
+function profileLink(body: string): string | undefined {
+	return topBar(body).match(/<a[^>]*aria-label="Profile"[^>]*>/)?.[0];
 }
 
 /** The markup of the nav landmark that starts at the nth `<nav`. */
@@ -16,7 +26,7 @@ function navs(body: string): string[] {
 }
 
 describe('isCurrent', () => {
-	const [home, record, matches, ratings, profile] = NAV_ITEMS;
+	const [home, record, matches, ratings, players, profile] = NAV_ITEMS;
 
 	it('matches Home only on /', () => {
 		expect(isCurrent(home, '/')).toBe(true);
@@ -32,13 +42,20 @@ describe('isCurrent', () => {
 		expect(isCurrent(profile, '/ratings')).toBe(false);
 	});
 
+	it('matches Players on the Players page and on a player profile', () => {
+		expect(isCurrent(players, '/players')).toBe(true);
+		expect(isCurrent(players, '/players/P-9HJD-3XKB')).toBe(true);
+		expect(isCurrent(players, '/playersx')).toBe(false);
+		expect(isCurrent(profile, '/players')).toBe(false);
+	});
+
 	it('matches nothing on account pages', () => {
 		for (const item of NAV_ITEMS) expect(isCurrent(item, '/account/login')).toBe(false);
 	});
 
 	it('marks Profile on the signed-in devices page, a settings page under it', () => {
 		expect(isCurrent(profile, '/account/sessions')).toBe(true);
-		for (const item of [home, record, matches, ratings]) {
+		for (const item of [home, record, matches, ratings, players]) {
 			expect(isCurrent(item, '/account/sessions')).toBe(false);
 		}
 		expect(isCurrent(profile, '/account/sessionsx')).toBe(false);
@@ -46,19 +63,21 @@ describe('isCurrent', () => {
 });
 
 describe('AppShell', () => {
-	it('lists Home, Record, Matches, Ratings and Profile in the tab bar and the side nav', () => {
+	it('lists Home, Record, Matches, Ratings and Players in the tab bar, and Profile in the side nav', () => {
 		const [side, tabs] = [shell('/')].flatMap(navs);
-		for (const nav of [side, tabs]) {
-			const hrefs = [...nav.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-			expect(hrefs).toEqual(['/', '/record', '/matches', '/ratings', '/profile']);
-		}
+		const hrefsOf = (nav: string) => [...nav.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+		expect(hrefsOf(tabs)).toEqual(['/', '/record', '/matches', '/ratings', '/players']);
+		expect(hrefsOf(side)).toEqual(['/', '/record', '/matches', '/ratings', '/players', '/profile']);
+		expect(tabs).toMatch(/>Players(<!--[^>]*-->)*<\/a>/);
+		expect(tabs).toContain('lucide-users');
+		expect(tabs).not.toMatch(/>Profile(<!--[^>]*-->)*<\/a>/);
 		expect(tabs).toMatch(/>Ratings(<!--[^>]*-->)*<\/a>/);
 		expect(tabs).toContain('lucide-chart-line');
 		expect(tabs).toMatch(/>Home(<!--[^>]*-->)*<\/a>/);
 		expect(tabs).toMatch(/>Record(<!--[^>]*-->)*<\/a>/);
 		expect(tabs).toMatch(/>Matches(<!--[^>]*-->)*<\/a>/);
-		expect(tabs).toMatch(/>Profile(<!--[^>]*-->)*<\/a>/);
 		expect(side).toContain('Record a match');
+		expect(side).toContain('Players');
 	});
 
 	it('drops the navs for account pages (bare) and keeps the top bar at every width', () => {
@@ -83,6 +102,25 @@ describe('AppShell', () => {
 		const found = navs(shell('/'));
 		expect(found).toHaveLength(2);
 		for (const nav of found) expect(nav).toContain('aria-label="Main"');
+	});
+
+	it('marks Players current in both navs on the Players page and on a profile', () => {
+		for (const path of ['/players', '/players/P-9HJD-3XKB']) {
+			for (const nav of navs(shell(path))) {
+				expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
+				expect(nav).toMatch(
+					/href="\/players"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/players"/
+				);
+			}
+		}
+	});
+
+	it('drops the letter spacing on the current tab, so a semibold label still fits', () => {
+		const [, tabs] = navs(shell('/'));
+		for (const link of tabs.match(/<a [^>]*>/g)!) {
+			expect(link).toContain('tracking-wide');
+			expect(link).toContain('aria-[current=page]:tracking-normal');
+		}
 	});
 
 	it('marks the current page with aria-current in both navs', () => {
@@ -157,7 +195,7 @@ describe('AppShell', () => {
 		}
 	});
 
-	it('links the Terms and Privacy pages on openpb.org from every footer, in a new tab', () => {
+	it('links the Terms, Privacy and Cookies pages on openpb.org from every footer, in a new tab', () => {
 		for (const body of [
 			shell('/'),
 			render(AppShell, { props: { pathname: '/account/login', children, bare: true } }).body
@@ -166,7 +204,8 @@ describe('AppShell', () => {
 			const links = [...footer.matchAll(/<a\s([^>]*)>([\s\S]*?)<\/a>/g)];
 			for (const [name, href] of [
 				['Terms', 'https://openpb.org/terms/'],
-				['Privacy', 'https://openpb.org/privacy/']
+				['Privacy', 'https://openpb.org/privacy/'],
+				['Cookies', 'https://openpb.org/privacy/#cookies']
 			]) {
 				const link = links.find(([, , text]) => text.trim().startsWith(name));
 				expect(link, name).toBeDefined();
@@ -185,12 +224,40 @@ describe('AppShell', () => {
 			render(AppShell, { props: { pathname: '/account/login', children, bare: true } }).body
 		]) {
 			const footer = body.match(/<footer[\s\S]*?<\/footer>/)![0];
-			for (const name of ['View the source code', 'Terms', 'Privacy']) {
+			for (const name of ['View the source code', 'Terms', 'Privacy', 'Cookies']) {
 				expect(footer).toMatch(
 					new RegExp(`>\\s*${name}<span class="sr-only"> \\(opens in a new tab\\)</span>`)
 				);
 			}
 		}
+	});
+
+	it('links to Profile from the top bar, named and sized like the theme toggle', () => {
+		const link = profileLink(shell('/'));
+		expect(link).toBeDefined();
+		expect(link).toContain('href="/profile"');
+		expect(link).toContain('size-11');
+		expect(link).not.toContain('aria-current');
+		expect(topBar(shell('/'))).toContain('lucide-user');
+		// The Profile link comes before the theme toggle, which stays at the right edge.
+		const bar = topBar(shell('/'));
+		expect(bar.indexOf('aria-label="Profile"')).toBeLessThan(bar.indexOf('aria-label="Switch to'));
+	});
+
+	it('marks the top bar Profile link current on Profile, its settings and signed-in devices', () => {
+		for (const path of ['/profile', '/profile/details', '/account/sessions']) {
+			expect(profileLink(shell(path)), path).toContain('aria-current="page"');
+		}
+		for (const path of ['/', '/players', '/ratings']) {
+			expect(profileLink(shell(path)), path).not.toContain('aria-current');
+		}
+	});
+
+	it('leaves the Profile link out of the top bar on account pages', () => {
+		const body = render(AppShell, {
+			props: { pathname: '/account/login', children, bare: true }
+		}).body;
+		expect(body).not.toContain('aria-label="Profile"');
 	});
 
 	it('has a theme toggle in the top bar and in the side nav', () => {
@@ -249,18 +316,25 @@ describe('the Events entry, for organizer members only', () => {
 		}
 	});
 
-	it('is in both navs for a member, before Profile', () => {
+	it('is in both navs for a member: last in the tab bar, before Profile in the side nav', () => {
 		const [side, tabs] = navs(shell('/', true));
-		for (const nav of [side, tabs]) {
-			expect(hrefsOf(nav)).toEqual([
-				'/',
-				'/record',
-				'/matches',
-				'/ratings',
-				'/organizer',
-				'/profile'
-			]);
-		}
+		expect(hrefsOf(side)).toEqual([
+			'/',
+			'/record',
+			'/matches',
+			'/ratings',
+			'/players',
+			'/organizer',
+			'/profile'
+		]);
+		expect(hrefsOf(tabs)).toEqual([
+			'/',
+			'/record',
+			'/matches',
+			'/ratings',
+			'/players',
+			'/organizer'
+		]);
 		expect(tabs).toMatch(/>Events(<!--[^>]*-->)*<\/a>/);
 	});
 
@@ -286,8 +360,29 @@ describe('the Events entry, for organizer members only', () => {
 			'/record',
 			'/matches',
 			'/ratings',
+			'/players',
 			'/organizer',
 			'/profile'
 		]);
+	});
+
+	it('tabItems leaves Profile out, so Events takes its place', () => {
+		expect(tabItems(false).map((item) => item.href)).toEqual([
+			'/',
+			'/record',
+			'/matches',
+			'/ratings',
+			'/players'
+		]);
+		expect(tabItems(true).map((item) => item.href)).toEqual([
+			'/',
+			'/record',
+			'/matches',
+			'/ratings',
+			'/players',
+			'/organizer'
+		]);
+		expect(PROFILE_ITEM.href).toBe('/profile');
+		expect(NAV_ITEMS).toContain(PROFILE_ITEM);
 	});
 });

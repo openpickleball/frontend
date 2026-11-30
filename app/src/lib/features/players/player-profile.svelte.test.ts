@@ -17,7 +17,7 @@ function profile(more: Partial<Profile> = {}): Profile {
 
 function rating(more: Partial<Rating> = {}): Rating {
 	return {
-		format: 'doubles_men',
+		format: 'doubles',
 		value: 3.84,
 		reliability: 91,
 		importedReliability: null,
@@ -25,6 +25,8 @@ function rating(more: Partial<Rating> = {}): Rating {
 		provisional: false,
 		demonstration: true,
 		updatedAt: '2026-11-17T09:00:00Z',
+		matchesPlayed: 48,
+		lastPlayed: '2026-11-17',
 		...more
 	};
 }

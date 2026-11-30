@@ -1,6 +1,6 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn } from './helpers';
 
 const TABS = [
@@ -8,8 +8,33 @@ const TABS = [
 	{ name: 'Record', path: '/record' },
 	{ name: 'Matches', path: '/matches' },
 	{ name: 'Ratings', path: '/ratings' },
-	{ name: 'Profile', path: '/profile' }
+	{ name: 'Players', path: '/players' }
 ];
+
+/** Each tab's size, how many lines its label takes, and whether it overflows. */
+function measureTabs(tabBar: Locator) {
+	return tabBar.getByRole('link').evaluateAll((items) =>
+		items.map((link) => {
+			const box = link.getBoundingClientRect();
+			// The label is the link's text, or its aria-hidden span when the name says more.
+			const label = [...link.childNodes].find(
+				(node) =>
+					(node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) ||
+					(node instanceof HTMLElement && node.matches('span[aria-hidden="true"]'))
+			);
+			const range = document.createRange();
+			if (label) range.selectNodeContents(label);
+			return {
+				label: link.textContent?.trim(),
+				width: box.width,
+				height: box.height,
+				// One client rect per line the label takes.
+				lines: range.getClientRects().length,
+				overflow: link.scrollWidth > link.clientWidth
+			};
+		})
+	);
+}
 
 // The signed-in pages send a signed-out visitor to sign in, so sign in to the mock backend first.
 function signInAsPlayer(page: Page) {
@@ -67,26 +92,7 @@ for (const width of [320, 375]) {
 		await expect(tabBar.getByTestId('needs-you-badge')).toBeVisible();
 		const links = tabBar.getByRole('link');
 		await expect(links).toHaveCount(5);
-		const tabs = await links.evaluateAll((items) =>
-			items.map((link) => {
-				const box = link.getBoundingClientRect();
-				// The label is the link's text, or its aria-hidden span when the name says more.
-				const label = [...link.childNodes].find(
-					(node) =>
-						(node.nodeType === Node.TEXT_NODE && node.textContent?.trim()) ||
-						(node instanceof HTMLElement && node.matches('span[aria-hidden="true"]'))
-				);
-				const range = document.createRange();
-				if (label) range.selectNodeContents(label);
-				return {
-					width: box.width,
-					height: box.height,
-					// One client rect per line the label takes.
-					lines: range.getClientRects().length,
-					overflow: link.scrollWidth > link.clientWidth
-				};
-			})
-		);
+		const tabs = await measureTabs(tabBar);
 		for (const tab of tabs) {
 			expect(tab.width).toBeGreaterThanOrEqual(44);
 			expect(tab.height).toBeGreaterThanOrEqual(44);
@@ -110,6 +116,67 @@ for (const width of [320, 375]) {
 		);
 	});
 }
+
+test("an organizer member's six tabs fit a 320px phone with each tab current in turn", async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 740 });
+	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
+	const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
+	await expect(tabBar.getByRole('link', { name: 'Events' })).toBeVisible();
+	await expect(tabBar.getByRole('link')).toHaveCount(6);
+	for (const { name, path } of [...TABS, { name: 'Events', path: '/organizer' }]) {
+		const link = tabBar.getByRole('link', {
+			name: name === 'Home' ? /^Home(, \d+ needs? you)?$/ : name,
+			exact: true
+		});
+		await link.click();
+		await expect(page).toHaveURL(path);
+		await expect(link).toHaveAttribute('aria-current', 'page');
+		// The current tab is semibold, the widest it gets.
+		await expect(link).toHaveCSS('font-weight', '600');
+		for (const tab of await measureTabs(tabBar)) {
+			expect(tab.width, `${tab.label} on ${path}`).toBeGreaterThanOrEqual(44);
+			expect(tab.height, `${tab.label} on ${path}`).toBeGreaterThanOrEqual(44);
+			expect(tab.lines, `${tab.label} on ${path}`).toBe(1);
+			expect(tab.overflow, `${tab.label} on ${path}`).toBe(false);
+		}
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+			320
+		);
+	}
+});
+
+test('the top bar links to Profile: 44px, named, and current on Profile and its pages', async ({
+	page
+}) => {
+	await signInAsPlayer(page);
+	const bar = page.getByRole('banner');
+	const profile = bar.getByRole('link', { name: 'Profile', exact: true });
+	await expect(profile).toBeVisible();
+	const box = await profile.boundingBox();
+	expect(box?.width).toBeGreaterThanOrEqual(44);
+	expect(box?.height).toBeGreaterThanOrEqual(44);
+	await expect(profile).not.toHaveAttribute('aria-current');
+
+	await profile.click();
+	await expect(page).toHaveURL('/profile');
+	await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+	await expect(profile).toHaveAttribute('aria-current', 'page');
+	// No tab is current: Profile is not a tab.
+	const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
+	await expect(tabBar.locator('[aria-current="page"]')).toHaveCount(0);
+
+	await page.goto('/account/sessions');
+	await expect(page.getByRole('heading', { level: 1, name: 'Signed-in devices' })).toBeVisible();
+	await expect(profile).toHaveAttribute('aria-current', 'page');
+});
+
+test('the account pages have no Profile link in the top bar', async ({ page }) => {
+	await page.goto('/account/login');
+	await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+	await expect(page.getByRole('banner').getByRole('link', { name: 'Profile' })).toHaveCount(0);
+});
 
 test('the top bar has the wordmark and a 44px theme toggle, and no Sign out', async ({ page }) => {
 	await signInAsPlayer(page);

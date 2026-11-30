@@ -13,16 +13,32 @@ type RatingOut = OpenComponents['schemas']['RatingOut'];
 type PagedRatingHistoryItemOut = OpenComponents['schemas']['PagedRatingHistoryItemOut'];
 type RatingHistoryItemOut = OpenComponents['schemas']['RatingHistoryItemOut'];
 
-/** Each format's name, in the order the profile lists them. */
+/** Each format's name. */
 export const FORMAT_LABELS: Readonly<Record<RatingFormat, string>> = {
+	singles: 'Singles',
 	doubles: 'Doubles',
 	mixed_doubles: 'Mixed doubles',
 	doubles_women: "Women's doubles",
-	doubles_men: "Men's doubles",
-	singles: 'Singles'
+	doubles_men: "Men's doubles"
 };
 
-const ORDER = Object.keys(FORMAT_LABELS) as RatingFormat[];
+/**
+ * The main formats, Singles and Doubles, which come first everywhere (maintainer rule,
+ * 2026-11-29). Copy never calls them "official" or an OPEN rating (hard rule 3).
+ */
+export const MAIN_FORMATS: readonly RatingFormat[] = ['singles', 'doubles'];
+
+/** The doubles breakdown: mixed, women's and men's doubles. For the player, after the main ones. */
+export const BREAKDOWN_FORMATS: readonly RatingFormat[] = [
+	'mixed_doubles',
+	'doubles_women',
+	'doubles_men'
+];
+
+/** The one order every list of formats follows: the main formats, then the breakdown. */
+export const FORMAT_ORDER: readonly RatingFormat[] = [...MAIN_FORMATS, ...BREAKDOWN_FORMATS];
+
+const ORDER = FORMAT_ORDER;
 
 function toRating(format: RatingFormat, dto: RatingOut): Rating {
 	return {
@@ -33,11 +49,13 @@ function toRating(format: RatingFormat, dto: RatingOut): Rating {
 		established: dto.established,
 		provisional: dto.provisional,
 		demonstration: dto.demonstration,
-		updatedAt: dto.updated_at
+		updatedAt: dto.updated_at,
+		matchesPlayed: dto.matches_played,
+		lastPlayed: dto.last_played
 	};
 }
 
-/** The ratings the backend sent, in the profile's order. A format the app doesn't know is left out. */
+/** The ratings the backend sent, in `FORMAT_ORDER`. A format the app doesn't know is left out. */
 export function toPlayerRatings(dto: PlayerRatingsOut): PlayerRatings {
 	const ratings: Rating[] = [];
 	for (const format of ORDER) {
@@ -75,6 +93,28 @@ export function formatRating(value: number): string {
 /** A reliability, 0 to 100, as a whole number. */
 export function formatReliability(value: number): string {
 	return `${Math.round(value)} out of 100`;
+}
+
+/** "212 matches", or "1 match". */
+export function formatMatchesPlayed(count: number): string {
+	return `${count} ${count === 1 ? 'match' : 'matches'}`;
+}
+
+// The backend sends a calendar date ("2026-11-02"), read as midnight UTC. Format it in UTC, so no
+// time zone moves it to the day before.
+// The same day, month and year as the rating history list ("17 Nov 2026").
+const DATE_OPTIONS: Intl.DateTimeFormatOptions = {
+	day: 'numeric',
+	month: 'short',
+	year: 'numeric'
+};
+const LAST_PLAYED_FORMAT = new Intl.DateTimeFormat('en-GB', { ...DATE_OPTIONS, timeZone: 'UTC' });
+
+/** "Last played 2 Nov 2026", or `null` when the date is missing or not a date. */
+export function formatLastPlayed(lastPlayed: string | null): string | null {
+	if (lastPlayed === null) return null;
+	const date = new Date(lastPlayed);
+	return Number.isNaN(date.getTime()) ? null : `Last played ${LAST_PLAYED_FORMAT.format(date)}`;
 }
 
 /** Rating history pages hold 5 changes. */
@@ -136,11 +176,7 @@ export const CHANGE_KINDS: Readonly<Record<RatingChangeKind, { title: string; te
 	}
 };
 
-const RECORDED_FORMAT = new Intl.DateTimeFormat('en-GB', {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric'
-});
+const RECORDED_FORMAT = new Intl.DateTimeFormat('en-GB', DATE_OPTIONS);
 
 /** "17 Nov 2026", in the viewer's time zone. Falls back to the text it was given. */
 export function formatRecordedAt(recordedAt: string): string {
