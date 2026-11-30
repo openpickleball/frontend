@@ -7,6 +7,8 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
+	import { Segmented } from '#lib/ui/segmented/index.js';
+	import type { FormatChoice } from './format-choice.svelte.js';
 	import {
 		BREAKDOWN_FORMATS,
 		FORMAT_LABELS,
@@ -25,13 +27,18 @@
 	 * standard requires, and the reliability shows under it unless `reliability` is off. Singles
 	 * and Doubles come first, each a group, then the doubles breakdown under one group label,
 	 * quieter. On a 404 the section is left out, with no word about why.
+	 *
+	 * With `choice` it shows one format at a time instead: the one the page's format switcher
+	 * picked, as a plain group with no breakdown label, since the switcher names it. The switcher
+	 * sits here, under the title, when the choice says Stats shows first (`switcherIn`).
 	 */
 	let {
 		view,
 		name,
 		title = 'Stats',
 		breakdown = true,
-		reliability = true
+		reliability = true,
+		choice
 	}: {
 		/** The stats. The parent owns it and loads it. */
 		view: PlayerStatsView;
@@ -53,6 +60,11 @@
 		 * rating tiles. A mean still shows only when the backend sent its reliability too.
 		 */
 		reliability?: boolean;
+		/**
+		 * One format at a time, shared with the Rating history chart, so one switcher picks the
+		 * format for both. Its `breakdown` must match this one.
+		 */
+		choice?: FormatChoice;
 	} = $props();
 
 	const sent = $derived(view.stats?.formats ?? []);
@@ -61,6 +73,13 @@
 	const main = $derived(pick(MAIN_FORMATS));
 	const extra = $derived(breakdown ? pick(BREAKDOWN_FORMATS) : []);
 	const formats = $derived([...main, ...extra]);
+	// With a choice: the chosen format's stats, or null when the chart has it but no match counted.
+	const chosen = $derived(
+		choice ? (formats.find((entry) => entry.format === choice.format) ?? null) : null
+	);
+	const options = $derived(
+		(choice?.options ?? []).map((value) => ({ value, label: FORMAT_LABELS[value] }))
+	);
 	const breakdownId = $props.id();
 	const subject = $derived(name ? 'These stats' : 'Your stats');
 
@@ -162,42 +181,75 @@
 		{:else}
 			<!-- A container, so the figures count columns by the width they have, not the window's. -->
 			<div class="@container grid gap-8" data-testid="format-stats">
-				{#if main.length > 0}
-					<ul class="grid gap-8">
-						{#each main as entry (entry.format)}
-							<li class="grid gap-4" data-format={entry.format}>
+				{#if choice}
+					{#if choice.switcherIn === 'stats' && options.length > 1}
+						<Segmented
+							name="{breakdownId}-format"
+							label="Format"
+							{options}
+							class="flex-wrap"
+							bind:value={
+								() => choice.format ?? '', (value) => (choice.chosen = value as RatingFormat)
+							}
+						/>
+					{/if}
+					{#if chosen}
+						<!-- A list of one, like the stacked view, with no breakdown label: the switcher names
+						     the format. -->
+						<ul class="grid gap-8">
+							<li class="grid gap-4" data-format={chosen.format}>
 								<div class="flex flex-wrap items-center gap-3">
 									<h3 class="text-base font-semibold text-secondary">
-										{FORMAT_LABELS[entry.format]}
+										{FORMAT_LABELS[chosen.format]}
 									</h3>
-									{@render demo(entry)}
+									{@render demo(chosen)}
 								</div>
-								{@render figures(entry, false)}
+								{@render figures(chosen, false)}
 							</li>
-						{/each}
-					</ul>
-				{/if}
-				{#if extra.length > 0}
-					<!-- A group label, not a section title: the breakdown reads as secondary, and its
-					     formats are plain names under it, not headings of their own. -->
-					<div class="grid gap-4" role="group" aria-labelledby={breakdownId}>
-						<h3 id={breakdownId} class="text-base font-semibold text-secondary">
-							Doubles breakdown
-						</h3>
+						</ul>
+					{:else if choice.format}
+						<p class="max-w-md text-muted">
+							No counted {FORMAT_LABELS[choice.format]} matches yet.
+						</p>
+					{/if}
+				{:else}
+					{#if main.length > 0}
 						<ul class="grid gap-8">
-							{#each extra as entry (entry.format)}
-								<li class="grid gap-2" data-format={entry.format}>
+							{#each main as entry (entry.format)}
+								<li class="grid gap-4" data-format={entry.format}>
 									<div class="flex flex-wrap items-center gap-3">
-										<p class="text-secondary" data-testid="breakdown-format">
+										<h3 class="text-base font-semibold text-secondary">
 											{FORMAT_LABELS[entry.format]}
-										</p>
+										</h3>
 										{@render demo(entry)}
 									</div>
-									{@render figures(entry, true)}
+									{@render figures(entry, false)}
 								</li>
 							{/each}
 						</ul>
-					</div>
+					{/if}
+					{#if extra.length > 0}
+						<!-- A group label, not a section title: the breakdown reads as secondary, and its
+					     formats are plain names under it, not headings of their own. -->
+						<div class="grid gap-4" role="group" aria-labelledby={breakdownId}>
+							<h3 id={breakdownId} class="text-base font-semibold text-secondary">
+								Doubles breakdown
+							</h3>
+							<ul class="grid gap-8">
+								{#each extra as entry (entry.format)}
+									<li class="grid gap-2" data-format={entry.format}>
+										<div class="flex flex-wrap items-center gap-3">
+											<p class="text-secondary" data-testid="breakdown-format">
+												{FORMAT_LABELS[entry.format]}
+											</p>
+											{@render demo(entry)}
+										</div>
+										{@render figures(entry, true)}
+									</li>
+								{/each}
+							</ul>
+						</div>
+					{/if}
 				{/if}
 			</div>
 		{/if}

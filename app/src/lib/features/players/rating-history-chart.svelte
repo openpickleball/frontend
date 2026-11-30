@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { resolve } from '$app/paths';
@@ -26,6 +26,7 @@
 		scaleLinear,
 		valueAxis
 	} from './rating-history-chart.js';
+	import type { FormatChoice } from './format-choice.svelte.js';
 	import type { RatingHistorySeries } from './rating-history-series.svelte.js';
 	import {
 		CHANGE_KINDS,
@@ -46,7 +47,8 @@
 		linkMatches,
 		variant,
 		breakdown = true,
-		reliability = true
+		reliability = true,
+		choice
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -72,13 +74,25 @@
 		 * The line that says a recount removed the rating stays.
 		 */
 		reliability?: boolean;
+		/**
+		 * The format the page shares with Stats (frontend#398). The chart then shows that format,
+		 * and carries the one switcher only when the choice says so (`switcherIn`). Without it the
+		 * chart has its own switcher.
+		 */
+		choice?: FormatChoice;
 	} = $props();
 
 	const items = $derived(breakdown ? series.items : mainFormatChanges(series.items));
 	const formats = $derived(chartFormats(items));
 	let chosen = $state<RatingFormat | null>(null);
 	const format = $derived(
-		chosen !== null && formats.includes(chosen) ? chosen : defaultChartFormat(items)
+		choice
+			? choice.format !== null && formats.includes(choice.format)
+				? choice.format
+				: null
+			: chosen !== null && formats.includes(chosen)
+				? chosen
+				: defaultChartFormat(items)
 	);
 	const shown = $derived(format ? chartSeries(items, format) : { rows: [], segments: [] });
 	const newest = $derived(shown.rows.at(-1) ?? null);
@@ -86,6 +100,12 @@
 	const matchColumn = $derived(shown.rows.some((row) => linkedMatch(row) !== null));
 	const demonstration = $derived(items.some((change) => change.demonstration));
 	const options = $derived(formats.map((value) => ({ value, label: FORMAT_LABELS[value] })));
+
+	// The switcher, here or in Stats. Its options can include a format with stats but no change.
+	const ownSwitcher = $derived(choice ? choice.switcherIn === 'chart' : formats.length > 1);
+	const switcherOptions = $derived(
+		choice ? choice.options.map((value) => ({ value, label: FORMAT_LABELS[value] })) : options
+	);
 
 	let asTable = $state(false);
 	// Keyboard focus and the pointer each keep their own point. Focus wins, so moving the mouse
@@ -157,8 +177,19 @@
 		anchors[next]?.focus();
 	}
 
+	// A pick in Stats changes the format too, so a point kept from the last format never shows.
+	$effect.pre(() => {
+		void format;
+		untrack(() => {
+			focused = null;
+			hovered = null;
+			rover = null;
+		});
+	});
+
 	function choose(value: string) {
-		chosen = value as RatingFormat;
+		if (choice) choice.chosen = value as RatingFormat;
+		else chosen = value as RatingFormat;
 		focused = null;
 		hovered = null;
 		rover = null;
@@ -279,11 +310,11 @@
 		     width as their smallest size, so the chart could never narrow after it was drawn wide. -->
 		<div class="grid min-w-0 gap-4" data-testid="rating-history-chart">
 			<div class="flex flex-wrap items-end justify-between gap-4">
-				{#if formats.length > 1}
+				{#if ownSwitcher && switcherOptions.length > 1}
 					<Segmented
 						name="{uid}-format"
 						label="Format"
-						{options}
+						options={switcherOptions}
 						class="flex-wrap"
 						bind:value={() => format ?? '', choose}
 					/>
@@ -548,6 +579,9 @@
 				</Button>
 			</div>
 		</div>
+	{:else if series.status === 'ready' && choice?.format && formats.length > 0}
+		<!-- Picked in Stats: a format with counted matches but no rating change in the chart. -->
+		<p class="max-w-md text-muted">No {FORMAT_LABELS[choice.format]} rating changes yet.</p>
 	{:else if series.status === 'ready' && !own}
 		<!-- With the breakdown left out, a history with nothing to plot in Singles or Doubles but
 		     points in the breakdown is not an empty one.

@@ -176,7 +176,10 @@ test.describe('signed in', () => {
 		await expect(
 			page.getByText("Tamsin Vale doesn't have a Singles or Doubles rating yet.")
 		).toBeVisible();
-		await expect(page.getByRole('region', { name: 'Stats' }).getByRole('listitem')).toHaveCount(2);
+		// One format at a time, Singles and Doubles to pick from.
+		const stats = page.getByRole('region', { name: 'Stats' });
+		await expect(stats.getByRole('radio')).toHaveText(['Singles', 'Doubles']);
+		await expect(stats.getByRole('listitem')).toHaveCount(1);
 	});
 
 	test("lists another player's confirmed matches from their side, linking who played", async ({

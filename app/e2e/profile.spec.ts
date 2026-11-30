@@ -456,32 +456,36 @@ test.describe('the Ratings tab', () => {
 			await page.setViewportSize({ width, height: 900 });
 			await page.goto('/ratings');
 			const stats = page.getByRole('region', { name: 'Stats' });
-			const blocks = stats.getByTestId('format-stats').getByRole('listitem');
-			// Made-up fixture stats: Singles and Doubles first, then the doubles breakdown under one
-			// group label, its formats plain names under it.
-			await expect(stats.getByRole('heading', { level: 3 })).toHaveText([
+			const block = stats.getByTestId('format-stats').getByRole('listitem');
+			const pick = (name: string) => stats.getByRole('radio', { name, exact: true }).click();
+			// Made-up fixture stats, one format at a time: Singles and Doubles first, then the doubles
+			// breakdown, with no breakdown label, since the switcher names the format.
+			await expect(stats.getByRole('radio')).toHaveText([
 				'Singles',
 				'Doubles',
-				'Doubles breakdown'
-			]);
-			const breakdown = stats.getByRole('group', { name: 'Doubles breakdown' });
-			await expect(breakdown.getByTestId('breakdown-format')).toHaveText([
 				'Mixed doubles',
 				"Women's doubles"
 			]);
+			await expect(block).toHaveCount(1);
+			await expect(stats).not.toContainText('Doubles breakdown');
 			// Singles has no partner or opponent mean.
-			await expect(blocks.nth(0)).not.toContainText(/Average (partner|opponent) rating/);
-			const mixed = blocks.nth(2);
-			await expect(mixed).toContainText(/Played\s*212/);
-			await expect(mixed).toContainText(/Won\s*121/);
-			await expect(mixed).toContainText(/Lost\s*90/);
-			await expect(mixed).toContainText(
+			await pick('Singles');
+			await expect(stats.getByRole('heading', { level: 3 })).toHaveText('Singles');
+			await expect(block).not.toContainText(/Average (partner|opponent) rating/);
+			await pick('Mixed doubles');
+			await expect(stats.getByRole('heading', { level: 3 })).toHaveText('Mixed doubles');
+			await expect(block).toContainText(/Played\s*212/);
+			await expect(block).toContainText(/Won\s*121/);
+			await expect(block).toContainText(/Lost\s*90/);
+			await expect(block).toContainText(
 				/Average partner rating\s*3\.60\s*Reliability: 75 out of 100/
 			);
-			await expect(mixed).toContainText('Demonstration');
+			await expect(block).toContainText('Demonstration');
 			// No partner rating counted in her women's doubles, so none shows.
-			await expect(blocks.nth(3)).not.toContainText('Average partner rating');
-			await expect(blocks.nth(3)).toContainText('Average opponent rating');
+			await pick("Women's doubles");
+			await expect(block).toHaveAttribute('data-format', 'doubles_women');
+			await expect(block).not.toContainText('Average partner rating');
+			await expect(block).toContainText('Average opponent rating');
 			await expect(page.getByRole('main')).not.toContainText(/official/i);
 			await expect(page.getByRole('main')).not.toContainText(/OPEN rating/i);
 			const scroll = await page.evaluate(
@@ -530,8 +534,11 @@ test.describe('the Ratings tab', () => {
 		await expect(history.getByTestId('chart-reliability')).toContainText(
 			'Reliability: 65 out of 100'
 		);
-		// The switcher is a radio group: arrow keys move between the formats.
-		await history.getByRole('radio', { name: 'Mixed doubles' }).focus();
+		// The one switcher sits in Stats, above, and moves the chart too. It is a radio group: arrow
+		// keys move between the formats, and Tab goes on to the chart's points.
+		const stats = page.getByRole('region', { name: 'Stats' });
+		await expect(history.getByRole('radio')).toHaveCount(0);
+		await stats.getByRole('radio', { name: 'Mixed doubles' }).focus();
 		await page.keyboard.press('ArrowRight');
 		await expect(chart).toHaveAttribute('data-format', 'doubles_women');
 		await expect(history.getByTestId('chart-reliability')).toContainText(

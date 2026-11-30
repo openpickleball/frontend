@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { PlayerMatchFeed, PlayerMatches } from '#lib/features/matches/index.js';
 	import {
+		FormatChoice,
 		PlayerProfile,
 		PlayerRatingHistory,
 		PlayerStatsView,
@@ -22,6 +23,12 @@
 	const section = combineSections(series, feed);
 	// The stats are the players feature's own, so the profile loads and waits for them itself.
 	const stats = new PlayerStatsView();
+	// One format at a time for Stats and the chart, Singles and Doubles only (frontend#398).
+	const choice = new FormatChoice(
+		() => stats.stats?.formats ?? null,
+		() => series.items,
+		{ breakdown: false }
+	);
 
 	// Your own profile links each point to its match, so the page needs your code: the one already
 	// known, or else a read of your player. It never creates one. Until it answers, nothing links.
@@ -40,9 +47,9 @@
 	});
 </script>
 
-<PlayerProfile code={params.code} {section} {stats}>
+<PlayerProfile code={params.code} {section} {stats} {choice}>
 	{#snippet children(profile)}
-		<PlayerRatingHistory {series} player={profile.code} {mine} />
+		<PlayerRatingHistory {series} player={profile.code} {mine} {choice} />
 		<PlayerMatches {feed} player={profile.code} name={profile.displayName} />
 	{/snippet}
 </PlayerProfile>

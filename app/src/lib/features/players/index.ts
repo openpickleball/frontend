@@ -148,6 +148,12 @@
  *   for a profile at `/players/[code]` (with only breakdown formats, they say "No counted
  *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`
  *   (another player's display name) for their copy, and both are left out on a 404.
+ * - One format at a time (frontend#398). `FormatChoice` holds one format pick that `FormatStats`
+ *   and `RatingHistoryChart` share (`choice` prop), on the Ratings tab and a player's profile
+ *   (`breakdown: false` there). Its options are the formats with stats or a plotted change, in
+ *   `FORMAT_ORDER`, and it opens where the chart would. The one `Segmented` switcher sits in Stats
+ *   when Stats shows a format, else in the chart (`switcherIn`). Stats then drops the "Doubles
+ *   breakdown" label, since the switcher names the format.
  * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing
  *   before that. If `me/player` answers a 404 or 405, it says the player can't change these in
@@ -221,3 +227,4 @@ export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
 export type { MySettings, PlayerStats, ProfileSection, RatingChange, Visibility } from './types.js';
+export { FormatChoice } from './format-choice.svelte.js';
