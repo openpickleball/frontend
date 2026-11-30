@@ -44,10 +44,10 @@ Both are in `src/lib/api/generated/open.d.ts` already (checked against backend `
 - `app/src/lib/features/players/types.ts`: `WinLossRecord` (`matchesPlayed`, `wins`, `losses`), `PartnerRecord` (`partner: { code: string | null; displayName: string }` plus the record), `PartnerStats` (`partners: PartnerRecord[]`), `HeadToHead` (`opponent`, `overall`, `singles`, `doubles`).
 - `app/src/lib/features/players/partner-stats.ts` (new): `toPartnerStats`, `toHeadToHead` mapping the DTOs, as sent.
 - `app/src/lib/features/players/services.ts`: `fetchPartnerStats(code)` and `fetchHeadToHead(code, opponent)`, each `null` on a 404, throwing an `AppError` otherwise (as `fetchPlayerStats`).
-- `app/src/lib/features/players/partner-stats.svelte.ts` (new): `PartnerStatsView` (fits `ProfileSection`, same states and run logic as `PlayerStatsView`: `idle | loading | ready | hidden | error`, `errorKind`, `retry`, `cancel`) and `HeadToHeadView`, constructed with a fetch and a `viewer: () => Promise<string | null>`. Its `load(code)` awaits the viewer; when null, when `code` does not parse, or when `parsePlayerCode(code)` equals the viewer's code, it sets `idle` and makes no request; otherwise it fetches `(viewer, code)`. A later `load` or `cancel` drops a late answer, including one waiting on the viewer.
+- `app/src/lib/features/players/partner-stats.svelte.ts` (new): `PartnerStatsView` (fits `ProfileSection`, same states and run logic as `PlayerStatsView`: `idle | loading | ready | hidden | error`, `errorKind`, `retry`, `cancel`) and `HeadToHeadView`, constructed with `{ viewer: () => Promise<string | null>, fetch? }`. It keeps the viewer's code it read for (`viewer`), so the section reads it from the view (Decision 8). Its `load(code)` awaits the viewer; when null, when `code` does not parse, or when `parsePlayerCode(code)` equals the viewer's code, it sets `idle` and makes no request; otherwise it fetches `(viewer, code)`. A later `load` or `cancel` drops a late answer, including one waiting on the viewer.
 - `app/src/lib/features/players/record-figures.svelte` (new): the Wins, Losses, Played `dl` that `RecordStrip`'s rows draw today (`grid grid-cols-3 gap-4`, `quiet` prop), so the three sections share one layout. `record-strip.svelte` uses it, with no visible change.
 - `app/src/lib/features/players/partner-records.svelte` (new): the Partners section.
-- `app/src/lib/features/players/head-to-head.svelte` (new): the Head-to-head section, given the `HeadToHeadView`, the `PartnerStatsView`, the viewer's code and the profile's name.
+- `app/src/lib/features/players/head-to-head.svelte` (new): the Head-to-head section, given the `HeadToHeadView` (which holds the viewer's code), the `PartnerStatsView` and the profile's name.
 - `app/src/lib/features/players/stats-alert.svelte` (new, optional): if the alert in `format-stats.svelte` is extracted for reuse, `FormatStats` uses it with no change in its copy. `LoadError` lives in `features/matches`, which players may not import.
 - `app/src/lib/features/players/player-profile.svelte`: optional `partners` and `headToHead` props, loaded as sections with `stats`, rendered after `FormatStats` in criterion 1's order.
 - `app/src/lib/features/players/index.ts`: exports and doc comment.
@@ -60,7 +60,7 @@ Both are in `src/lib/api/generated/open.d.ts` already (checked against backend `
 ## Order of work
 
 - [x] Types, mapping and services, with node tests.
-- [ ] `PartnerStatsView` and `HeadToHeadView`, with node tests (states, 404, error kinds, retry, dropped late answers, no request for own code or no viewer).
+- [x] `PartnerStatsView` and `HeadToHeadView`, with node tests (states, 404, error kinds, retry, dropped late answers, no request for own code or no viewer).
 - [ ] `RecordFigures`, and `RecordStrip` on it (its tests stay green unchanged).
 - [ ] `PartnerRecords` with browser tests: rows and links, private row with no link, Show all and focus, empty, hidden, error with Try again and focus, loading during retry, 320px.
 - [ ] `HeadToHead` with browser tests: rows, empty line, the partner group (found, not found, partners hidden), hidden, error with Try again and focus.
@@ -100,3 +100,4 @@ Measured on `origin/main` (de69675): `grep -rn "stats/partners\|head-to-head" ap
    - Tamsin's partners: Kit 86-63 (150, one tie), Oren 5-3 (8), Nell 1-0 (1, women's), Private player (Saul) 30-24 (54). This matches her stats (doubles 122-90 in 213, mixed 121-90 in 212, women's 1-0 in 1). Nell gets a women's doubles and doubles entry of 1-0 (1) to match.
    - Kit's partners: Tamsin 86-63 (150), Oren 24-14 (38). Kit's stats: doubles 110-77 (188), mixed 86-63 (150), men's 24-14 (38).
    - Head-to-head from Tamsin's side: against Oren, doubles 7-5 (12), singles 0; against Bea, singles 1-0 (1), doubles 0. Every other pair: zeros. The other side is the same record with wins and losses swapped. Totals here are fixture data, not checked against each player's full match counts.
+8. The Head-to-head section reads the viewer's code from `HeadToHeadView.viewer`, the code the record was read for, not from a separate prop. A second copy (the route's `mine`) can settle at another time than the view's own read, and the partner lookup must use the same code as the record.
