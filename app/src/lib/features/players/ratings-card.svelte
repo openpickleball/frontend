@@ -17,7 +17,7 @@
 		formatRating,
 		formatReliability
 	} from './ratings.js';
-	import type { PlayerRatings, Rating } from './types.js';
+	import type { PlayerRatings } from './types.js';
 
 	let {
 		ratings = null,
@@ -61,8 +61,6 @@
 	const demonstration = $derived(
 		ratings !== null && (ratings.demonstration || list.some((rating) => rating.demonstration))
 	);
-	// The date line for a tile, or null when the backend sent none.
-	const lastPlayed = (rating: Rating) => formatLastPlayed(rating.lastPlayed);
 	// One popover for the section, not one per tile. It explains the lines the tiles show.
 	const terms = $derived<InfoTerm[]>([
 		RATING_TERMS.reliability,
@@ -123,6 +121,7 @@
 			than half the row. Two from there, three from sm. -->
 			<ul class="grid grid-cols-1 gap-4 @xs:grid-cols-2 sm:grid-cols-3" data-testid="ratings">
 				{#each list as rating (rating.format)}
+					{@const played = formatLastPlayed(rating.lastPlayed)}
 					<li class="grid content-start gap-2 rounded-lg border border-line p-4">
 						<span class="font-medium text-secondary">{FORMAT_LABELS[rating.format]}</span>
 						<span class="text-3xl font-semibold tracking-tight text-secondary tabular-nums">
@@ -135,8 +134,8 @@
 								{#if rating.matchesPlayed !== null}
 									<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>
 								{/if}
-								{#if lastPlayed(rating)}
-									<span>{lastPlayed(rating)}</span>
+								{#if played}
+									<span>{played}</span>
 								{/if}
 								{#if rating.importedReliability !== null}
 									<span>

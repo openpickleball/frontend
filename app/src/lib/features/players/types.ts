@@ -55,7 +55,7 @@ export type Rating = {
 	 * holds it back: another player sees it only on singles and doubles.
 	 */
 	matchesPlayed: number | null;
-	/** ISO 8601 timestamp of the last counted match, or `null` as for `matchesPlayed`. */
+	/** Calendar date ("2026-11-02") of the last counted match, or `null` as for `matchesPlayed`. */
 	lastPlayed: string | null;
 };
 
