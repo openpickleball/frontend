@@ -2,7 +2,7 @@
 	import { resolve } from '$app/paths';
 	import NavBadge from './nav-badge.svelte';
 	import NavIcon from './nav-icon.svelte';
-	import { isCurrent, navItems, needsYouName } from './nav.js';
+	import { isCurrent, needsYouName, tabItems } from './nav.js';
 
 	let {
 		pathname,
@@ -10,12 +10,13 @@
 		organizer = false
 	}: { pathname: string; needsYou?: number; organizer?: boolean } = $props();
 
-	const items = $derived(navItems(organizer));
+	const items = $derived(tabItems(organizer));
 	// Five tabs, or six with Events for an organizer member. Literal classes, so Tailwind sees both.
 	const columns = $derived(items.length === 6 ? 'grid-cols-6' : 'grid-cols-5');
 </script>
 
-<!-- Mobile only: from 1024px the side nav takes over. -->
+<!-- Mobile only: from 1024px the side nav takes over. The current tab is semibold and drops the
+     letter spacing, so the widest label ("Matches") fits a sixth of a 320px screen. -->
 <nav
 	aria-label="Main"
 	class={[
@@ -30,7 +31,7 @@
 		<a
 			href={resolve(item.href)}
 			aria-current={current ? 'page' : undefined}
-			class="flex flex-col items-center justify-center gap-1 text-xs tracking-wide text-muted hover:text-secondary focus-visible:-outline-offset-6 aria-[current=page]:font-semibold aria-[current=page]:text-secondary"
+			class="flex flex-col items-center justify-center gap-1 text-xs tracking-wide text-muted hover:text-secondary focus-visible:-outline-offset-6 aria-[current=page]:font-semibold aria-[current=page]:tracking-normal aria-[current=page]:text-secondary"
 		>
 			<span class="relative">
 				<NavIcon name={item.icon} class={current ? 'size-5 stroke-2' : 'size-5'} />

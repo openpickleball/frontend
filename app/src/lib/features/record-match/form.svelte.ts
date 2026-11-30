@@ -21,7 +21,7 @@ import {
 	type ScoringType
 } from '#lib/domain/index.js';
 import type { Draft } from './draft.js';
-import { looksLikeCode } from './search.js';
+import { looksLikeCode } from '#lib/features/find-players/index.js';
 import { duplicateMatchCode, submitMatch, type SubmitResult } from './service.js';
 
 /** Keeps a match on the device to send later. Rejects when it can't. */

@@ -3,7 +3,7 @@ import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 import { PLAYERS } from '#lib/mocks/fixtures.js';
-import type { SearchFn, SearchResult } from '../search.js';
+import type { SearchFn, SearchResult } from '#lib/features/find-players/index.js';
 import PlayerSlot from './player-slot.svelte';
 
 function code(key: string): PlayerCode {

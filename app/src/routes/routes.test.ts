@@ -30,6 +30,7 @@ const expected: Record<string, string> = {
 	'./profile/security/+page.svelte': 'Password and security',
 	'./profile/data/+page.svelte': 'Copy of your data',
 	'./ratings/+page.svelte': 'Ratings',
+	'./players/+page.svelte': 'Players',
 	'./players/[code]/+page.svelte': 'Player',
 	'./organizer/+page.svelte': 'Events',
 	'./organizer/events/[code]/+page.svelte': 'Upload results',
@@ -116,6 +117,12 @@ describe('route pages', () => {
 		});
 		expect(profile.head).toContain('<title>Player · OPEN Pickleball</title>');
 		expect(ROUTES.player).toBe('/players/[code]');
+	});
+
+	it('titles the Players page', () => {
+		const players = render(pages['./players/+page.svelte'].default);
+		expect(players.head).toContain('<title>Players · OPEN Pickleball</title>');
+		expect(ROUTES.players).toBe('/players');
 	});
 
 	it('titles the Profile details page', () => {

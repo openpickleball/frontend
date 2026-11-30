@@ -64,10 +64,7 @@ test('changes the password from Profile with the keyboard, then signs in with th
 		'/profile'
 	);
 	await expect(
-		page
-			.getByRole('navigation', { name: 'Main' })
-			.filter({ visible: true })
-			.getByRole('link', { name: 'Profile' })
+		page.getByRole('banner').getByRole('link', { name: 'Profile', exact: true })
 	).toHaveAttribute('aria-current', 'page');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('link', { name: /^Two-factor authentication/ })).toHaveAttribute(

@@ -5,6 +5,7 @@
 	import HouseIcon from '@lucide/svelte/icons/house';
 	import ListIcon from '@lucide/svelte/icons/list';
 	import UserIcon from '@lucide/svelte/icons/user';
+	import UsersIcon from '@lucide/svelte/icons/users';
 	import type { NavIconName } from './nav.js';
 
 	let { name, class: className }: { name: NavIconName; class?: string } = $props();
@@ -18,6 +19,8 @@
 	<ListIcon class={className} aria-hidden="true" />
 {:else if name === 'ratings'}
 	<ChartLineIcon class={className} aria-hidden="true" />
+{:else if name === 'players'}
+	<UsersIcon class={className} aria-hidden="true" />
 {:else if name === 'events'}
 	<CalendarDaysIcon class={className} aria-hidden="true" />
 {:else}
