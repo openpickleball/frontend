@@ -33,7 +33,9 @@ const RATINGS = {
 			established: true,
 			provisional: false,
 			demonstration: true,
-			updatedAt: '2026-11-15T09:00:00Z'
+			updatedAt: '2026-11-15T09:00:00Z',
+			matchesPlayed: 31,
+			lastPlayed: '2026-11-15'
 		}
 	]
 };

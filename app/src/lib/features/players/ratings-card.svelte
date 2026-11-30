@@ -9,8 +9,15 @@
 	import { InfoPopover, type InfoTerm } from '#lib/ui/info-popover/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { FORMAT_LABELS, RATING_TERMS, formatRating, formatReliability } from './ratings.js';
-	import type { PlayerRatings } from './types.js';
+	import {
+		FORMAT_LABELS,
+		RATING_TERMS,
+		formatLastPlayed,
+		formatMatchesPlayed,
+		formatRating,
+		formatReliability
+	} from './ratings.js';
+	import type { PlayerRatings, Rating } from './types.js';
 
 	let {
 		ratings = null,
@@ -54,6 +61,8 @@
 	const demonstration = $derived(
 		ratings !== null && (ratings.demonstration || list.some((rating) => rating.demonstration))
 	);
+	// The date line for a tile, or null when the backend sent none.
+	const lastPlayed = (rating: Rating) => formatLastPlayed(rating.lastPlayed);
 	// One popover for the section, not one per tile. It explains the lines the tiles show.
 	const terms = $derived<InfoTerm[]>([
 		RATING_TERMS.reliability,
@@ -122,6 +131,13 @@
 						{#if !compact}
 							<span class="grid gap-1 text-sm text-muted">
 								<span>Reliability: {formatReliability(rating.reliability)}</span>
+								<!-- Only what the backend sent. It holds both back on a doubles category for another player. -->
+								{#if rating.matchesPlayed !== null}
+									<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>
+								{/if}
+								{#if lastPlayed(rating)}
+									<span>{lastPlayed(rating)}</span>
+								{/if}
 								{#if rating.importedReliability !== null}
 									<span>
 										Reliability from an external rating: {formatReliability(

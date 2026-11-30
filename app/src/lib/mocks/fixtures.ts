@@ -898,6 +898,8 @@ function demo(
 	rating: number,
 	reliability: number,
 	updatedAt: string,
+	matchesPlayed: number,
+	lastPlayed: string,
 	more: Partial<Pick<RatingOut, 'established' | 'provisional' | 'imported_reliability'>> = {}
 ): RatingOut {
 	return {
@@ -909,6 +911,8 @@ function demo(
 		spec_version: '1.0.0rc1',
 		demonstration: true,
 		updated_at: updatedAt,
+		matches_played: matchesPlayed,
+		last_played: lastPlayed,
 		...more
 	};
 }
@@ -919,14 +923,14 @@ function demo(
  */
 export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 	tamsin: {
-		mixed_doubles: demo(3.42, 65, '2026-11-17T09:00:00Z', { provisional: true }),
-		doubles_women: demo(3.31, 40, '2026-11-16T09:00:00Z', {
+		mixed_doubles: demo(3.42, 65, '2026-11-17T09:00:00Z', 212, '2026-11-02', { provisional: true }),
+		doubles_women: demo(3.31, 40, '2026-11-16T09:00:00Z', 1, '2026-11-16', {
 			established: false,
 			imported_reliability: 30
 		})
 	},
-	oren: { doubles_men: demo(3.84, 91, '2026-11-17T09:00:00Z') },
-	bea: { singles: demo(3.05, 72, '2026-11-15T09:00:00Z') }
+	oren: { doubles_men: demo(3.84, 91, '2026-11-17T09:00:00Z', 48, '2026-11-17') },
+	bea: { singles: demo(3.05, 72, '2026-11-15T09:00:00Z', 31, '2026-11-15') }
 };
 
 type RatingHistoryItemOut = components['schemas']['RatingHistoryItemOut'];

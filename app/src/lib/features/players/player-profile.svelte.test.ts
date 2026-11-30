@@ -25,6 +25,8 @@ function rating(more: Partial<Rating> = {}): Rating {
 		provisional: false,
 		demonstration: true,
 		updatedAt: '2026-11-17T09:00:00Z',
+		matchesPlayed: 48,
+		lastPlayed: '2026-11-17',
 		...more
 	};
 }

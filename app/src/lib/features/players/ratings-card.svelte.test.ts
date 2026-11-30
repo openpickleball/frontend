@@ -15,6 +15,8 @@ function rating(more: Partial<Rating>): Rating {
 		provisional: false,
 		demonstration: true,
 		updatedAt: '2026-11-15T09:00:00Z',
+		matchesPlayed: 31,
+		lastPlayed: '2026-11-02',
 		...more
 	};
 }
@@ -100,6 +102,42 @@ describe('RatingsCard', () => {
 				screen.getByText('These are demonstration numbers while the rating method is being built.')
 			)
 			.toBeVisible();
+	});
+
+	it('shows matches played and last played beside the reliability', async () => {
+		const screen = await render(RatingsCard, {
+			ratings: {
+				demonstration: true,
+				ratings: [
+					rating({ format: 'singles', matchesPlayed: 212, lastPlayed: '2026-11-02' }),
+					rating({ format: 'doubles', matchesPlayed: 1, lastPlayed: '2026-11-03' })
+				]
+			}
+		});
+		const [singles, doubles] = screen.getByRole('listitem').elements();
+		expect(singles.textContent).toContain('Reliability: 72 out of 100');
+		expect(singles.textContent).toContain('212 matches');
+		expect(singles.textContent).toContain('Last played 2 Nov 2026');
+		expect(doubles.textContent).toContain('1 match');
+		expect(doubles.textContent).not.toContain('1 matches');
+	});
+
+	it('hides both when the backend sent none, and keeps the reliability', async () => {
+		const screen = await render(RatingsCard, {
+			ratings: {
+				demonstration: true,
+				ratings: [rating({ format: 'mixed_doubles', matchesPlayed: null, lastPlayed: null })]
+			}
+		});
+		await expect.element(screen.getByText('Reliability: 72 out of 100')).toBeVisible();
+		await expect.element(screen.getByText(/match/)).not.toBeInTheDocument();
+		await expect.element(screen.getByText(/Last played/)).not.toBeInTheDocument();
+	});
+
+	it('shows neither in the compact tiles', async () => {
+		const screen = await render(RatingsCard, { ratings: RATINGS, compact: true });
+		await expect.element(screen.getByText(/Last played/)).not.toBeInTheDocument();
+		await expect.element(screen.getByText(/\d matches/)).not.toBeInTheDocument();
 	});
 
 	it('names an early estimate, a rating that can still change and imported reliability', async () => {
