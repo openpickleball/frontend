@@ -934,7 +934,11 @@ export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 			imported_reliability: 30
 		})
 	},
-	oren: { doubles_men: demo(3.84, 91, '2026-11-17T09:00:00Z', 48, '2026-11-17') },
+	// Overall doubles too, so his profile, which shows only Singles and Doubles, has a tile.
+	oren: {
+		doubles: demo(3.79, 88, '2026-11-17T09:00:00Z', 48, '2026-11-17'),
+		doubles_men: demo(3.84, 91, '2026-11-17T09:00:00Z', 48, '2026-11-17')
+	},
 	bea: { singles: demo(3.05, 72, '2026-11-15T09:00:00Z', 31, '2026-11-15') }
 };
 
@@ -1019,7 +1023,10 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 			delta: 0.04
 		})
 	],
-	oren: [change('doubles_men', 'replay', 3.84, 91, '2026-11-17T09:00:00Z')],
+	oren: [
+		change('doubles', 'replay', 3.79, 88, '2026-11-17T09:00:00Z'),
+		change('doubles_men', 'replay', 3.84, 91, '2026-11-17T09:00:00Z')
+	],
 	bea: [change('singles', 'replay', 3.05, 72, '2026-11-15T09:00:00Z')]
 };
 

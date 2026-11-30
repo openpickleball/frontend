@@ -4,6 +4,7 @@
 	import {
 		PlayerProfile,
 		PlayerRatingHistory,
+		PlayerStatsView,
 		RatingHistorySeries,
 		combineSections,
 		myCode,
@@ -19,6 +20,8 @@
 	const series = new RatingHistorySeries();
 	const feed = new PlayerMatchFeed();
 	const section = combineSections(series, feed);
+	// The stats are the players feature's own, so the profile loads and waits for them itself.
+	const stats = new PlayerStatsView();
 
 	// Your own profile links each point to its match, so the page needs your code: the one already
 	// known, or else a read of your player. It never creates one. Until it answers, nothing links.
@@ -37,7 +40,7 @@
 	});
 </script>
 
-<PlayerProfile code={params.code} {section}>
+<PlayerProfile code={params.code} {section} {stats}>
 	{#snippet children(profile)}
 		<PlayerRatingHistory {series} player={profile.code} {mine} />
 		<PlayerMatches {feed} player={profile.code} name={profile.displayName} />

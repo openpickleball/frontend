@@ -20,6 +20,15 @@ export function chartFormats(changes: readonly RatingChange[]): RatingFormat[] {
 }
 
 /**
+ * Only the Singles and Doubles changes (`MAIN_FORMATS`), in the order sent. A profile at
+ * `/players/[code]` charts only these: the doubles breakdown is for the player's Ratings tab (a
+ * maintainer rule).
+ */
+export function mainFormatChanges(changes: readonly RatingChange[]): RatingChange[] {
+	return changes.filter((change) => MAIN_FORMATS.includes(change.format));
+}
+
+/**
  * Oldest first. The backend sends newest first, so changes recorded at the same moment keep the
  * backend's order, reversed.
  */
@@ -32,8 +41,10 @@ function oldestFirst(changes: readonly RatingChange[]): RatingChange[] {
 }
 
 /**
- * The format the chart opens on, always one the player still holds a rating in when there is
- * one: a format is current when its newest change did not remove the rating.
+ * The format the chart opens on, among the changes it is given: always one the player still
+ * holds a rating in when there is one among them. A format is current when its newest change did
+ * not remove the rating. A profile gives only Singles and Doubles changes, so it can open on a
+ * removed singles rating while the player still holds mixed doubles.
  *
  * 1. Singles or Doubles, when one is current: the one whose newest change is newer.
  * 2. Else the format of the newest plotted change in a current format.
