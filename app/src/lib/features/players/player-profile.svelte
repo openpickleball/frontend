@@ -6,14 +6,22 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
-	import { PlayerProfileView, initials, type PlayerProfileDeps } from './player-profile.svelte.js';
+	import FormatStats from './format-stats.svelte';
+	import {
+		PlayerProfileView,
+		combineSections,
+		initials,
+		type PlayerProfileDeps
+	} from './player-profile.svelte.js';
 	import RatingsCard from './ratings-card.svelte';
+	import type { PlayerStatsView } from './stats.svelte.js';
 	import type { PlayerProfile, ProfileSection } from './types.js';
 
 	let {
 		code,
 		deps,
 		section,
+		stats,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -25,11 +33,21 @@
 		 * it with the ratings and waits for it, and Try again loads it again.
 		 */
 		section?: ProfileSection;
+		/**
+		 * The player's stats, shown as "Stats" below the ratings: Singles and Doubles only. The page
+		 * loads them with the ratings and the section and waits for them, so the section never shows
+		 * and then vanishes, and the page's Try again loads them again. A 404 leaves it out.
+		 */
+		stats?: PlayerStatsView;
 		/** What shows below the ratings once the player is found, given the profile. */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
 
-	const view = untrack(() => new PlayerProfileView(deps, section));
+	// The stats load as one more section, so the page waits for them and Try again loads them.
+	const view = untrack(() => {
+		const sections = [section, stats].filter((part): part is ProfileSection => !!part);
+		return new PlayerProfileView(deps, sections.length > 0 ? combineSections(...sections) : null);
+	});
 
 	$effect(() => {
 		const current = code;
@@ -93,7 +111,13 @@
 			ratings={view.ratings}
 			loading={view.ratingsLoading}
 			failed={view.ratingsFailed}
+			breakdown={false}
 		/>
+	{/if}
+	{#if stats}
+		<!-- Singles and Doubles only, and reliability shows once, on the tiles above (maintainer
+		     rules, 2026-11-29). -->
+		<FormatStats view={stats} name={profile.displayName} breakdown={false} reliability={false} />
 	{/if}
 	{@render children?.(profile)}
 {:else}

@@ -48,7 +48,7 @@ A signed-in player sees another player's stats on `/players/[code]`, as that pla
 
 - [x] `mainFormatChanges` with node tests.
 - [x] Chart `breakdown` prop with browser tests (switcher shows only Singles and Doubles; opens on one; only-breakdown history says so; default keeps every format).
-- [ ] `PlayerProfile`: tiles `breakdown={false}`, `stats` prop, browser tests for every stats state, waiting, retry, and breakdown left out even when sent.
+- [x] `PlayerProfile`: tiles `breakdown={false}`, `stats` prop, browser tests for every stats state, waiting, retry, and breakdown left out even when sent.
 - [x] Reliability once (Decision 4): `reliability` on `FormatStats` and the chart, with browser tests.
 - [ ] `FormatStats` retry focus, with a browser test.
 - [ ] Route and fixtures (Oren's doubles rating), e2e in `players.spec.ts`: stats on Oren's profile at 320 and 1280, Nell's hidden, Idris's empty, Tamsin's chart on Singles with no breakdown formats, axe in both themes.
