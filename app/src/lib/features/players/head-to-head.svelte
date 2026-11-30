@@ -21,8 +21,11 @@
 	}: {
 		/** The head-to-head. The parent owns it and loads it. It holds your code. */
 		view: HeadToHeadView;
-		/** The profile player's partners. The parent owns it and loads it. */
-		partners: PartnerStatsView;
+		/**
+		 * The profile player's partners. The parent owns it and loads it. Without it, the partner
+		 * group is left out.
+		 */
+		partners?: PartnerStatsView;
 		/** The profile player's display name. */
 		name: string;
 	} = $props();
@@ -33,7 +36,7 @@
 	);
 	// A lookup of one item the backend sent, not a figure worked out here.
 	const together = $derived(
-		partners.status === 'ready' && view.viewer !== null
+		partners?.status === 'ready' && view.viewer !== null
 			? (partners.stats?.partners.find((item) => item.partner.code === view.viewer) ?? null)
 			: undefined
 	);

@@ -59,7 +59,7 @@
 		partners?: PartnerStatsView;
 		/**
 		 * Your record with the player, shown as "Head-to-head" below the stats. Loaded as one more
-		 * section. Left out on your own profile and on a 404. Its partner group needs `partners`.
+		 * section. Left out on your own profile and on a 404. Its partner group shows only with `partners`.
 		 */
 		headToHead?: HeadToHeadView;
 		/** What shows below the Partners section once the player is found, given the profile. */
@@ -151,7 +151,7 @@
 			{choice}
 		/>
 	{/if}
-	{#if headToHead && partners}
+	{#if headToHead}
 		<HeadToHead view={headToHead} {partners} name={profile.displayName} />
 	{/if}
 	{#if partners}
