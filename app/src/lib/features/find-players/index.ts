@@ -7,7 +7,22 @@
  * - `looksLikeCode(text)`: text that looks like an OPEN Code, whole or part, is not a name.
  * - `parseRetryAfter(value)` reads a 429's `Retry-After`, and `waitText(seconds)` says the wait in
  *   a few plain words ("in a minute", "in 3 hours").
+ * - `PlayerSearch` is the search as the player types, built with runes: it waits for a pause,
+ *   keeps only the newest answer and waits out a 429. `messages` sets its wording, and `code`
+ *   looks up a whole OPEN code (and hints at part of one) instead of searching it as a name.
+ *
+ * The engine is exported before anything that imports players: players imports record-match,
+ * which extends `PlayerSearch` as it loads, so the engine must be ready by then.
  */
+export {
+	PlayerSearch,
+	SEARCH_DELAY,
+	nameMatches,
+	type CodeSearch,
+	type PlayerSearchOptions,
+	type SearchMessages,
+	type SearchStatus
+} from './player-search.svelte.js';
 export {
 	MIN_SEARCH_LENGTH,
 	SEARCH_LIMIT,
