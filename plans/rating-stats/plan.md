@@ -44,13 +44,13 @@ Measured on 2026-11-29: `src/lib/api/schema/open.json` (from backend 6faaa1a, PR
 
 ## Order of work
 
-1. Types, mapper and `fetchPlayerStats` with node tests (404, unknown format, nulls kept).
-2. Mock handler and fixtures; schema-drift test.
-3. `PlayerStatsView` with node tests (late answer, cancel, retry, hidden).
-4. `RecordStrip` and `FormatStats` with browser tests (every state, 320px, Demonstration badge, null averages left out, singles without averages).
-5. Home: strip in, count link out; update `home-view.svelte.test.ts`.
-6. Ratings tab: Stats section and "What moved it" with browser tests (links, keyboard order, replay rows not links, a failed match fetch).
-7. e2e on the mock build; docs; gate.
+- [x] Types, mapper and `fetchPlayerStats` with node tests (404, unknown format, nulls kept).
+- [x] Mock handler and fixtures; schema-drift test.
+- [ ] `PlayerStatsView` with node tests (late answer, cancel, retry, hidden).
+- [ ] `RecordStrip` and `FormatStats` with browser tests (every state, 320px, Demonstration badge, null averages left out, singles without averages).
+- [ ] Home: strip in, count link out; update `home-view.svelte.test.ts`.
+- [ ] Ratings tab: Stats section and "What moved it" with browser tests (links, keyboard order, replay rows not links, a failed match fetch).
+- [ ] e2e on the mock build; docs; gate.
 
 ## Risks
 
@@ -72,3 +72,8 @@ Answered by the maintainer on 2026-11-29, approving the plan:
 3. "What moved it" reads each listed match (up to 5 a page) in the matches feature and shows the list on the Ratings tab. No backend change.
 4. A separate "Stats" section per format. No "last played" there: #370 put matches played and last played on the rating tiles.
 5. Points won percentage is shown.
+
+Made while building it:
+
+6. Number formats, display only: points won percentage to one decimal with a percent sign ("53.3%"), points per game to one decimal ("9.5"), partner and opponent mean ratings to two decimals like every rating, and their reliability as a whole number out of 100 like every reliability. Counts show as sent.
+7. The mock's fixture stats are made up. The mock stands in for the backend, so it works out the per-game means and the share of points from its made-up sums. Nell now keeps her stats private too, so a fixture player gives the 404.
