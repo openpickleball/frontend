@@ -18,6 +18,7 @@ import {
 	MAX_TEAM_ENTRIES,
 	ORGANIZER_REPORT_REASONS,
 	DISPUTE_OUTCOMES,
+	MY_MATCH_STATES,
 	SETTLE_REASON_MAX_LENGTH
 } from './validation';
 import { MEMBER_ROLES } from './fixtures';
@@ -44,7 +45,8 @@ describe('schema/open.json against the domain and the mock', () => {
 		['OrganizerReportReason', ORGANIZER_REPORT_REASONS],
 		['DisputeOutcome', DISPUTE_OUTCOMES],
 		['ResultsFileStatus', RESULTS_FILE_STATUSES],
-		['ResultRow', RESULT_ROWS]
+		['ResultRow', RESULT_ROWS],
+		['MyMatchState', MY_MATCH_STATES]
 	] as const)('%s lists the same values', (name, values) => {
 		expect([...(schemas[name].enum ?? [])].sort()).toEqual([...values].sort());
 	});
@@ -83,6 +85,13 @@ describe('schema/open.json against the domain and the mock', () => {
 
 	it('pages the match history as the mock does', () => {
 		const params = doc.paths['/api/v1/players/{code}/matches'].get?.parameters ?? [];
+		const limit = params.find((p) => p.name === 'limit')?.schema;
+		expect(limit?.default).toBe(HISTORY_PAGE_SIZE);
+		expect(limit?.maximum).toBe(HISTORY_MAX_PAGE_SIZE);
+	});
+
+	it('pages my matches as the mock does', () => {
+		const params = doc.paths['/api/v1/me/matches'].get?.parameters ?? [];
 		const limit = params.find((p) => p.name === 'limit')?.schema;
 		expect(limit?.default).toBe(HISTORY_PAGE_SIZE);
 		expect(limit?.maximum).toBe(HISTORY_MAX_PAGE_SIZE);

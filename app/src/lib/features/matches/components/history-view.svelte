@@ -12,6 +12,7 @@
 	import { keepScroll } from '../keep-scroll.svelte.js';
 	import {
 		MATCH_FILTERS,
+		emptyTitle,
 		fetcherFor,
 		filterLabel,
 		matchesQuery,
@@ -116,7 +117,15 @@
 <CodeGate>
 	{#snippet children(you)}
 		<div class="mt-4">
-			<Segmented name="show" label="Show" options={pills} bind:value={() => chosen, choose} />
+			<!-- Seven pills don't fit one row on a phone, so they wrap. A smaller radius than the
+			     pill's suits a track of two rows. -->
+			<Segmented
+				name="show"
+				label="Show"
+				options={pills}
+				bind:value={() => chosen, choose}
+				class="flex-wrap rounded-3xl"
+			/>
 		</div>
 
 		{#if view.status === 'error'}
@@ -128,7 +137,7 @@
 		{:else if view.count === 0 && show !== 'all'}
 			<Empty class="mt-8">
 				<EmptyHeader>
-					<EmptyTitle>Nothing to confirm or vouch for</EmptyTitle>
+					<EmptyTitle>{emptyTitle(show)}</EmptyTitle>
 				</EmptyHeader>
 				<EmptyContent>
 					<Button href={pageHref(1, 'all')} variant="outline">See all matches</Button>
