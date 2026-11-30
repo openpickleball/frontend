@@ -92,6 +92,22 @@
  *   finds `mine` with `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It
  *   never loads `myCode`, which could create a player just by viewing a profile.
  *
+ * - Stats (`stats.ts`, backend#359). `fetchPlayerStats(code)` reads `GET players/{code}/stats`
+ *   (`get_player_stats`) and returns `null` on its 404 (an unknown code, an inactive account, or
+ *   stats kept private by `stats_visibility`; the player always sees their own). `toPlayerStats`
+ *   keeps every figure as sent, in `FORMAT_LABELS` order, and leaves out a format the app doesn't
+ *   know. The app adds up, averages and rounds nothing: `formatPercentage` and `formatAverage`
+ *   only format a figure for display. A tied match counts as played but as neither a win nor a
+ *   loss, so nothing assumes wins and losses add up to played. `PlayerStatsView` loads them for
+ *   one code, fits `ProfileSection`, drops late answers, and its `status` is `idle`, `loading`,
+ *   `ready`, `hidden` (a 404) or `error` with `errorKind`. `RecordStrip` is Home's "Record": a row
+ *   per format with Wins, Losses and Played, no total across formats, and one Demonstration
+ *   badge. It fails in one line. `FormatStats` is the Ratings tab's "Stats": a block per format
+ *   with its Demonstration label, Played, Won, Lost, the share of points won and points per game
+ *   won and lost, and for doubles the mean partner and opponent ratings, each with its
+ *   reliability, when the backend sent them. A null figure is left out, never shown as 0. It
+ *   fails with an alert and Try again. Both take `view` (the loader) and an optional `name`
+ *   (another player's display name) for their copy, and both are left out on a 404.
  * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing
  *   before that. If `me/player` answers a 404 or 405, it says the player can't change these in
@@ -119,8 +135,8 @@
  *   calls `downloadDataExport` (`POST me/export/download`) and saves the file as the backend
  *   sent it with `saveDataExport`. A 404 is a used, expired or unknown link.
  *
- * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings and
- * the rating history with the generated types.
+ * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
+ * the rating history and the stats with the generated types.
  */
 export { myCode } from './my-code.svelte.js';
 export { MyRatings } from './my-ratings.svelte.js';
@@ -131,7 +147,8 @@ export {
 	type PlayerProfileDeps
 } from './player-profile.svelte.js';
 export { RatingHistorySeries } from './rating-history-series.svelte.js';
-export { fetchPlayerProfile } from './services.js';
+export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
+export { fetchPlayerProfile, fetchPlayerStats } from './services.js';
 export { default as PlayerProfile } from './player-profile.svelte';
 export { default as PlayerRatingHistory } from './player-rating-history.svelte';
 export { default as RatingHistoryChart } from './rating-history-chart.svelte';
@@ -142,9 +159,11 @@ export { default as SettingsPage } from './settings-page.svelte';
 export { default as VisibilitySettings } from './visibility-settings.svelte';
 export { default as ProfileDetails } from './profile-details.svelte';
 export { default as RatingsCard } from './ratings-card.svelte';
+export { default as RecordStrip } from './record-strip.svelte';
+export { default as FormatStats } from './format-stats.svelte';
 export { default as RatingsPage } from './ratings-page.svelte';
 export { default as YourData } from './your-data.svelte';
 export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
-export type { MySettings, ProfileSection, Visibility } from './types.js';
+export type { MySettings, PlayerStats, ProfileSection, Visibility } from './types.js';
