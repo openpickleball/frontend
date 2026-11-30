@@ -143,6 +143,8 @@ function toMySettings(dto: MyPlayerOut): MySettings {
 			rating_history: p.rating_history_visibility,
 			home_club: p.home_club_visibility,
 			city_region: p.city_region_visibility,
+			gender_division: p.gender_division_visibility,
+			age_group: p.age_group_visibility,
 			rating: p.rating_visibility,
 			name: p.name_format
 		}

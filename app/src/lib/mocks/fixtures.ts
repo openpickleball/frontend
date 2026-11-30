@@ -233,6 +233,8 @@ const signedIn: PrivacyOut = {
 	stats_visibility: 'signed_in',
 	home_club_visibility: 'signed_in',
 	rating_visibility: 'signed_in',
+	gender_division_visibility: 'signed_in',
+	age_group_visibility: 'signed_in',
 	name_format: 'full'
 };
 

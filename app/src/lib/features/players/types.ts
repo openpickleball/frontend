@@ -71,11 +71,20 @@ export type NameFormat = OpenComponents['schemas']['NameFormat'];
 /**
  * The profile details that have a visibility setting. The name has none: it is always shown, in
  * the player's `NameFormat`. `home_club` stays while `PrivacyOut` still has
- * `home_club_visibility`. `rating` is `rating_visibility`: who sees the current ratings. It has
- * its own rules, so it is not a plain switch (`SwitchKey`).
+ * `home_club_visibility`. `gender_division` and `age_group` cover only those two profile fields
+ * (backend ADR 0080): a men's or women's doubles rating still shows the division, and the age
+ * group is a band, never the age. `rating` is `rating_visibility`: who sees the current ratings.
+ * It has its own rules, so it is not a plain switch (`SwitchKey`).
  */
 export type VisibilityKey =
-	'match_history' | 'stats' | 'rating_history' | 'home_club' | 'city_region' | 'rating';
+	| 'match_history'
+	| 'stats'
+	| 'rating_history'
+	| 'home_club'
+	| 'city_region'
+	| 'gender_division'
+	| 'age_group'
+	| 'rating';
 
 /** The settings a player can switch either way at any time. */
 export type SwitchKey = Exclude<VisibilityKey, 'rating'>;

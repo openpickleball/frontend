@@ -54,6 +54,7 @@ import {
 	type StatsByFormat
 } from './fixtures';
 import {
+	ageGroup,
 	AGE_REFUSAL,
 	displayNameFor,
 	isFutureMonth,
@@ -659,7 +660,9 @@ function startingPrivacy(minor: boolean, nameLocked: boolean): PrivacyOut {
 		rating_history_visibility: visibility,
 		stats_visibility: visibility,
 		home_club_visibility: visibility,
-		rating_visibility: visibility
+		rating_visibility: visibility,
+		gender_division_visibility: visibility,
+		age_group_visibility: visibility
 	};
 }
 
@@ -1491,16 +1494,23 @@ export function createMockStore() {
 			const player = playerByCode(code);
 			if (!player || !this.isListed(player)) return undefined;
 			const viewer = accountByEmail(viewerEmail);
-			const shown =
+			const visible = (
+				setting: 'city_region_visibility' | 'gender_division_visibility' | 'age_group_visibility'
+			) =>
 				viewer?.active === true &&
-				(viewer.email === player.accountEmail ||
-					player.privacy.city_region_visibility === 'signed_in');
+				(viewer.email === player.accountEmail || player.privacy[setting] === 'signed_in');
+			const shown = visible('city_region_visibility');
 			return {
 				code: player.code,
 				display_name: player.displayName,
 				city: shown ? player.city || null : null,
 				region: shown ? player.region || null : null,
-				home_club: null
+				home_club: null,
+				// The app does not show these yet. Each follows its own setting (ADR 0080).
+				gender_division: visible('gender_division_visibility') ? player.genderDivision : null,
+				age_group: visible('age_group_visibility')
+					? ageGroup(player.birthYear, player.birthMonth)
+					: null
 			};
 		},
 

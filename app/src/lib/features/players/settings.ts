@@ -10,8 +10,32 @@ export const PRIVACY_ROWS: readonly { key: SwitchKey; label: string }[] = [
 	{ key: 'stats', label: 'Stats' },
 	{ key: 'rating_history', label: 'Rating history' },
 	{ key: 'home_club', label: 'Home club' },
-	{ key: 'city_region', label: 'City and region' }
+	{ key: 'city_region', label: 'City and region' },
+	{ key: 'gender_division', label: 'Gender division' },
+	{ key: 'age_group', label: 'Age group' }
 ];
+
+/**
+ * The line under a privacy switch's state, or `null` for none. Match history says which matches
+ * others see. The gender division says what it doesn't hide, since a men's or women's doubles
+ * rating shows the division (backend ADR 0080). The age group says it is a band, never the age.
+ * `nameLocked` is the backend's `name_format_locked`, true while the player is 13 to 17: such a
+ * player has no age group yet, but may still choose. The app never works out an age.
+ */
+export function privacyNote(key: SwitchKey, shown: boolean, nameLocked: boolean): string | null {
+	switch (key) {
+		case 'match_history':
+			return shown ? 'Other signed-in players see your confirmed matches.' : null;
+		case 'gender_division':
+			return "Men's or women's. Hiding it doesn't hide a rating in men's or women's doubles.";
+		case 'age_group':
+			return nameLocked
+				? 'You have no age group until you turn 18. This choice applies from then.'
+				: '18+, 35+, 50+ or 65+, never your exact age.';
+		default:
+			return null;
+	}
+}
 
 /** The details form's values, as typed. Each one is a form field name, as the backend names it. */
 export type DetailValues = {

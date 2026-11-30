@@ -286,7 +286,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page).toHaveTitle('Profile visibility · OPEN Pickleball');
 		const matches = page.getByRole('switch', { name: 'Match history' });
 		await expect(matches).toBeChecked();
-		await expect(page.getByRole('switch')).toHaveCount(6);
+		await expect(page.getByRole('switch')).toHaveCount(8);
 		// An adult's current ratings are always shown, so there is no switch for them.
 		await expect(page.getByTestId('privacy-rating-fixed')).toBeVisible();
 		await expect(page.getByRole('switch', { name: 'Current ratings' })).toHaveCount(0);
@@ -303,6 +303,68 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.getByRole('switch', { name: 'Match history' }).focus();
 		await page.keyboard.press('Space');
 		await expect(page.getByRole('switch', { name: 'Match history' })).toBeChecked();
+	});
+
+	test('changes who sees the gender division and age group, and keeps both after a reload', async ({
+		page
+	}) => {
+		await page.goto('/profile/privacy');
+		const division = page.getByRole('switch', { name: 'Gender division' });
+		const age = page.getByRole('switch', { name: 'Age group' });
+		// An adult starts with both shown to signed-in players.
+		await expect(division).toBeChecked();
+		await expect(division).toHaveAccessibleDescription(
+			"Signed-in players Men's or women's. Hiding it doesn't hide a rating in men's or women's doubles."
+		);
+		await expect(age).toBeChecked();
+		await expect(age).toHaveAccessibleDescription(
+			'Signed-in players 18+, 35+, 50+ or 65+, never your exact age.'
+		);
+
+		await division.click();
+		await expect(division).not.toBeChecked();
+		await expect(page.locator('#privacy-gender_division-state')).toHaveText('Only me');
+		await age.click();
+		await expect(age).not.toBeChecked();
+		await expect(page.locator('#privacy-age_group-state')).toHaveText('Only me');
+
+		await page.reload();
+		await expect(page.getByRole('switch', { name: 'Gender division' })).not.toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Age group' })).not.toBeChecked();
+		await expect(page.getByRole('switch', { name: 'City and region' })).toBeChecked();
+	});
+
+	test('changes the gender division and age group with the keyboard', async ({ page }) => {
+		await page.goto('/profile/privacy');
+		const city = page.getByRole('switch', { name: 'City and region' });
+		const division = page.getByRole('switch', { name: 'Gender division' });
+		const age = page.getByRole('switch', { name: 'Age group' });
+		await expect(age).toBeChecked();
+		// Tab order follows the rows: city and region, then the gender division, then the age group.
+		await city.focus();
+		await page.keyboard.press('Tab');
+		await expect(division).toBeFocused();
+		await page.keyboard.press('Space');
+		await expect(division).not.toBeChecked();
+		await page.keyboard.press('Tab');
+		await expect(age).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(age).not.toBeChecked();
+		await page.keyboard.press('Space');
+		await expect(age).toBeChecked();
+		await page.reload();
+		await expect(page.getByRole('switch', { name: 'Gender division' })).not.toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Age group' })).toBeChecked();
+	});
+
+	test('fits the Profile visibility page at 320px with no sideways scroll', async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 900 });
+		await page.goto('/profile/privacy');
+		await expect(page.getByRole('switch', { name: 'Age group' })).toBeVisible();
+		const scroll = await page.evaluate(
+			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+		);
+		expect(scroll).toBe(0);
 	});
 
 	test('a fresh visit to a settings page reads me/player for the code and the settings', async ({
@@ -342,6 +404,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto('/profile/privacy');
 			await expect(page.getByRole('switch', { name: 'Match history' })).toBeVisible();
+			await expect(page.getByRole('switch', { name: 'Age group' })).toBeVisible();
 			await expectNoAxeViolations(page);
 		});
 	}
@@ -669,6 +732,17 @@ test.describe('an account with no player and no signup details held', () => {
 			page.getByText('Current ratings can be shown to other players only from age 18.')
 		).toBeVisible();
 		await expect(page.getByRole('switch', { name: 'Current ratings' })).not.toBeChecked();
+		// No age group until 18, but the choice is theirs now, and both start private.
+		const age = page.getByRole('switch', { name: 'Age group' });
+		await expect(age).not.toBeChecked();
+		await expect(age).toHaveAccessibleDescription(
+			'Only me You have no age group until you turn 18. This choice applies from then.'
+		);
+		await expect(page.getByRole('switch', { name: 'Gender division' })).not.toBeChecked();
+		await age.click();
+		await expect(age).toBeChecked();
+		await page.reload();
+		await expect(page.getByRole('switch', { name: 'Age group' })).toBeChecked();
 		await expectNoAxeViolations(page);
 	});
 

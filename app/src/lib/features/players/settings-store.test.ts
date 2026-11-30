@@ -9,6 +9,8 @@ const OPEN: Privacy = {
 	rating_history: 'signed_in',
 	home_club: 'signed_in',
 	city_region: 'signed_in',
+	gender_division: 'signed_in',
+	age_group: 'signed_in',
 	rating: 'signed_in',
 	name: 'full'
 };

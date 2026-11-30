@@ -1195,7 +1195,26 @@ export interface paths {
 		delete?: never;
 		options?: never;
 		head?: never;
-		patch?: never;
+		/**
+		 * Update Organizer Verification Request
+		 * @description Answer a moderator's question by updating the open verification
+		 *     request. For an admin member with MFA.
+		 *
+		 *     Send the whole form again, as for `request_organizer_verification`,
+		 *     with your changes. Allowed only while a moderator's question is open
+		 *     (409 otherwise); any accepted update answers it. Changing the website
+		 *     or the event listings resets the automated check states, and the
+		 *     checks run again in the background. Limited per Organizer together
+		 *     with `check_organizer_verification_request`; past that the answer is
+		 *     429 with a Retry-After header. A named Club that does not exist gets
+		 *     422 on ``clubs``. Nothing is verified automatically. 404 when no
+		 *     request is open.
+		 *
+		 *     A two-factor step older than a few minutes gets 403
+		 *     `reauthentication_required`: confirm your two-factor method again,
+		 *     then retry.
+		 */
+		patch: operations['update_organizer_verification_request'];
 		trace?: never;
 	};
 	'/api/v1/organizer/organizers/{code}/verification-request/checks': {
@@ -1311,8 +1330,10 @@ export interface paths {
 		};
 		/**
 		 * Get Player
-		 * @description A player's OPEN Code and display name, and their city and region
-		 *     when the player's privacy settings let the viewer see them.
+		 * @description A player's OPEN Code and display name, and their city and region,
+		 *     home club, gender division, and age group when the player's privacy
+		 *     settings let the viewer see them. The age group is never shown before
+		 *     19, and the age never is.
 		 *
 		 *     A player whose Account is inactive gets the same 404 as an unknown or
 		 *     malformed code.
@@ -3233,6 +3254,8 @@ export interface components {
 		 *     check is ``not_run``, ``passed``, or ``failed``, with when it last ran
 		 *     (null until then). No check verifies the Organizer: a moderator
 		 *     decides. Nothing of the form or the per-link results is shown.
+		 *     ``question`` is a moderator's open question (#394), null when none is
+		 *     open.
 		 */
 		OrganizerVerificationChecksOut: {
 			/**
@@ -3254,8 +3277,31 @@ export interface components {
 			listings_checked_at: string | null;
 			/** Organizer */
 			organizer: string;
+			question: components['schemas']['OrganizerVerificationQuestionOut'] | null;
 			/** Well Known Path */
 			well_known_path: string;
+		};
+		/**
+		 * OrganizerVerificationQuestionOut
+		 * @description A moderator's open question about the request (#394): the note the
+		 *     moderator wrote, when it was asked, and when the time to answer ends
+		 *     (``answer_by``). To answer, update the request's form with
+		 *     ``update_organizer_verification_request`` before ``answer_by``;
+		 *     otherwise the request closes.
+		 */
+		OrganizerVerificationQuestionOut: {
+			/**
+			 * Answer By
+			 * Format: date-time
+			 */
+			answer_by: string;
+			/**
+			 * Asked At
+			 * Format: date-time
+			 */
+			asked_at: string;
+			/** Note */
+			note: string;
 		};
 		/**
 		 * OrganizerVerificationRequestIn
@@ -3459,14 +3505,28 @@ export interface components {
 		 *     are empty, so the answer never tells the two apart. ``home_club`` is
 		 *     null when the player's ``home_club_visibility`` hides it from the
 		 *     viewer, and when the player has none, alike (issue #157).
+		 *     ``gender_division`` and ``age_group`` (issue #404) are null when their
+		 *     settings hide them from the viewer, and when the birth year and month
+		 *     or the gender division were removed, alike; ``age_group`` is null too
+		 *     before 19.
 		 */
 		PlayerProfileOut: {
+			/**
+			 * Age Group
+			 * @description The player's age group (18+, 35+, 50+, or 65+: the highest one they have reached), while their privacy settings let the viewer see it; null otherwise, before 18, and when it is not known. Never the age.
+			 */
+			age_group: string | null;
 			/** City */
 			city: string | null;
 			/** Code */
 			code: string;
 			/** Display Name */
 			display_name: string;
+			/**
+			 * Gender Division
+			 * @description The player's gender division, mens or womens, while their privacy settings let the viewer see it; null otherwise and when it is not known.
+			 */
+			gender_division: string | null;
 			/** @description The Club the player says they play at, while their privacy settings let the viewer see it; null otherwise and when they have none. A match history the player shows still names each match's Club. */
 			home_club: components['schemas']['HomeClubOut'] | null;
 			/** Region */
@@ -3626,7 +3686,11 @@ export interface components {
 		 * @description Privacy settings to change. Only the settings sent change.
 		 */
 		PrivacyIn: {
+			/** @description Who may see the player's age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. The age group is never shown before 19, whatever this setting, and the age itself never is. */
+			age_group_visibility?: components['schemas']['Visibility'] | null;
 			city_region_visibility?: components['schemas']['Visibility'] | null;
+			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Private hides only this profile field. While the player's ratings are shown to signed-in players, a current rating in doubles_men or doubles_women still shows the division. */
+			gender_division_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's home club. It covers the home club only: a match history the player shows still names each match's Club. */
 			home_club_visibility?: components['schemas']['Visibility'] | null;
 			match_history_visibility?: components['schemas']['Visibility'] | null;
@@ -3642,7 +3706,11 @@ export interface components {
 		 * @description Who may see each of the player's other profile details.
 		 */
 		PrivacyOut: {
+			/** @description Who may see the player's age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. The age group is never shown before 19, whatever this setting, and the age itself never is. */
+			age_group_visibility: components['schemas']['Visibility'];
 			city_region_visibility: components['schemas']['Visibility'];
+			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Private hides only this profile field. While the player's ratings are shown to signed-in players, a current rating in doubles_men or doubles_women still shows the division. */
+			gender_division_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's home club. It covers the home club only: a match history the player shows still names each match's Club. */
 			home_club_visibility: components['schemas']['Visibility'];
 			match_history_visibility: components['schemas']['Visibility'];
@@ -7555,6 +7623,89 @@ export interface operations {
 				};
 			};
 			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	update_organizer_verification_request: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a organizer. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['OrganizerVerificationRequestIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OrganizerVerificationChecksOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Unprocessable Content */
 			422: {
 				headers: {
 					[name: string]: unknown;

@@ -131,7 +131,10 @@ describe('fetchMySettings', () => {
 
 	it('maps me/player to the name and privacy settings', async () => {
 		const player = mockStore.playerByCode(tamsin.code);
-		if (player) player.privacy.stats_visibility = 'private';
+		if (player) {
+			player.privacy.stats_visibility = 'private';
+			player.privacy.age_group_visibility = 'private';
+		}
 		expect(await fetchMySettings({ api })).toEqual({
 			displayName: tamsin.displayName,
 			nameLocked: false,
@@ -141,6 +144,8 @@ describe('fetchMySettings', () => {
 				rating_history: 'signed_in',
 				home_club: 'signed_in',
 				city_region: 'signed_in',
+				gender_division: 'signed_in',
+				age_group: 'private',
 				rating: 'signed_in',
 				name: 'full'
 			}
@@ -186,6 +191,24 @@ describe('updateMySettings', () => {
 				body: { privacy: { name_format: 'first_last_initial' } }
 			}
 		]);
+	});
+
+	it('sends the gender division and age group with their backend names, and saves them', async () => {
+		const division = await updateMySettings({ privacy: { gender_division: 'private' } }, { api });
+		const age = await updateMySettings({ privacy: { age_group: 'private' } }, { api });
+		expect(calls).toEqual([
+			{
+				call: 'PATCH /api/v1/me/player',
+				body: { privacy: { gender_division_visibility: 'private' } }
+			},
+			{ call: 'PATCH /api/v1/me/player', body: { privacy: { age_group_visibility: 'private' } } }
+		]);
+		expect(division.privacy.gender_division).toBe('private');
+		expect(age.privacy).toMatchObject({ gender_division: 'private', age_group: 'private' });
+		expect(mockStore.playerByCode(tamsin.code)?.privacy).toMatchObject({
+			gender_division_visibility: 'private',
+			age_group_visibility: 'private'
+		});
 	});
 
 	it("sends current ratings as rating_visibility, and keeps the backend's refusal", async () => {
