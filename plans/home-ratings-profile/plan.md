@@ -4,7 +4,7 @@
 
 ## Goal
 
-A player opens the app to see their code, their ratings and what needs them. Home shows those three, top to bottom. Ratings is a tab of its own, with the tiles and the full history. Profile is the settings page: the code on one line, then the settings. The player's numbers no longer sit between settings. Home and Matches show matches with one row, and every match is in All on Matches.
+A player opens the app to see what needs them, then their ratings and record. Home shows those, top to bottom. Their code is on Profile. Ratings is a tab of its own, with the tiles and the full history. Profile is the settings page: the code on one line, then the settings. The player's numbers no longer sit between settings. Home and Matches show matches with one row, and every match is in All on Matches.
 
 ## Steps
 
@@ -17,9 +17,12 @@ A player opens the app to see their code, their ratings and what needs them. Hom
 - [x] #324 Show the feedback form on its own in a white panel with a close button, like the site popup
 - [x] #333 Use one match row on Home and Matches, with action tags, and keep two filters on Matches (All and Needs you)
 - [x] #370 Show matches played and last played on each full rating tile
+- [x] #399 Lead Home with Needs you and move the OPEN code to Profile
 
 ## Decisions
 
+- #399 (replaces the code-strip-first order of #307 and #333): Home is Needs you, then Ratings, then Your record. The code strip (code and Copy code) is gone from Home and stays on Profile. Needs you shows only when at least one match needs the player: with none, Home shows no Needs you group and no empty line ("Nothing to confirm or vouch for." is gone from Home; the Needs you filter on Matches keeps its own). Home's own record shows only Singles and Doubles (`RecordStrip` with `breakdown={false}`); the Ratings tab keeps the breakdown.
+- #399: Home holds all its content behind one loading line until the match history and the Needs you check have settled, then shows Needs you (or nothing), the ratings and the record together, so nothing moves. If only the Needs you check fails, its notice with Try again stands at the top, in the Needs you section. A history error also stands at the top.
 - #370: each full rating tile (the Ratings tab and `/players/[code]`) shows "212 matches" ("1 match" for one) and "Last played 2 Nov 2026" as lines after the reliability, in the same muted group, so the count stays with the reliability. Both are the backend's `matches_played` and `last_played`, never counted from the match list. The backend sends them as null for another viewer on mixed, men's and women's doubles (ADR 0073), and the tile then shows neither line. Home's compact tiles show neither. `last_played` is a calendar date, so it is formatted in UTC with the same en-GB day, month and year as the rating history list. The mocks hold both back for other viewers the same way.
 - #307: Home is the code strip with Copy code, then Ratings, then In progress (Needs you since #333). Recent matches and the Record a match button are gone from Home. Record stays in the nav, and the empty state for a player with no matches keeps its own Record a match button.
 - #307 (replaced by #333, below): until #305 lands, In progress holds what Home had: the Needs you list (3 rows, then "See all N") and the counts line ("4 disputed · 2 on hold"), with the info popover after the title. Needs you is a group label (`h3`, `text-base font-semibold text-secondary`) inside the section, not a section of its own, and no longer shows its own count: its rows, or "See all N", give it, and the nav badge says it too.
