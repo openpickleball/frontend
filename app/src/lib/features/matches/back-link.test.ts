@@ -55,6 +55,15 @@ describe('matchBackTarget', () => {
 		}
 	});
 
+	it('keeps several status chips, in chip order', () => {
+		const target = matchBackTarget(
+			arrival('link', from('/matches', '/matches?show=on-hold&show=disputed&page=2')),
+			paths,
+			nothing
+		);
+		expect(target.href).toBe('/matches?show=disputed&show=on-hold&page=2');
+	});
+
 	it('drops an unknown filter, a bad page and anything else in the query', () => {
 		const target = matchBackTarget(
 			arrival('goto', from('/matches', '/matches?show=held&page=x&utm=1')),

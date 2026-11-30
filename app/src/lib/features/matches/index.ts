@@ -67,7 +67,8 @@
  *
  * How to use it
  *
- * - Pages: `HomeView`, `HistoryView` (pass `page`, from 1, and `show`, the filter) and `MatchView` (pass the `code` from
+ * - Pages: `HomeView`, `HistoryView` (pass `page`, from 1, `show`, the list, and `states`, the
+ *   chips that are on) and `MatchView` (pass the `code` from
  *   the address). Each waits for `myCode` and asks for it when needed. `SettleView` (pass the
  *   `code`) is the organizer's correction page, `/matches/{code}/settle`: it needs no `myCode`,
  *   only the memberships, and waits for them. `OrganizerDisputes` is the organizer area's
@@ -93,13 +94,16 @@
  * - `needsYou`: the matches that need the player (to confirm, or held and not vouched for by
  *   their side), oldest first. Home, the nav badge (`needsYou.count`) and the Needs you filter
  *   read it. The backend's `show=needs-you` exists, but the app keeps its own merged list so the
- *   badge, Home and the pill agree: `needsYou.load()` reads the awaiting-confirmation and holds
- *   lists in full and merges them. Switching all three to the backend's list together is a
- *   follow-up. The root layout loads it once the player's code is known, for the badge.
- * - `filter.ts` has the Matches filters (`MATCH_FILTERS`): All, Needs you, Waiting, Disputed,
- *   On hold, Confirmed and Voided, in the address as `?show=`. Besides All and Needs you, each
- *   reads the backend's list of one state (`listMyMatches`). `filterFromSearch` reads it,
- *   `matchesQuery(filter, page)` builds it, so Home can link straight to a filter.
+ *   badge, Home and the Needs you option agree: `needsYou.load()` reads the awaiting-confirmation and holds
+ *   lists in full and merges them. Switching all three to the backend's list together is
+ *   frontend#387. The root layout loads it once the player's code is known, for the badge.
+ * - `filter.ts` has the Matches lists (`MATCH_FILTERS`): All matches and Needs you, the Show
+ *   switch. Under All matches the status chips (`STATE_FILTERS`: Waiting, Disputed, On hold,
+ *   Confirmed and Voided) narrow the list. Any number can be on, and the page reads the backend's
+ *   list of those states (`listMyMatches(states)`). The address keeps both as repeated `?show=`:
+ *   `filterFromSearch` and `statesFromSearch` read it, `matchesQuery(filter, page, states)`
+ *   builds it, so Home can link straight to a list and an old `?show=disputed` link turns on one
+ *   chip.
  * - `format.ts` helpers (`scoreLine`, `teamNames`, `formatDate`, ...) are exported for other
  *   screens that show a match.
  * - Another player's matches, on their profile (`/players/{code}`). `listPlayerMatches(code,
@@ -180,11 +184,15 @@ export {
 } from './status.js';
 export {
 	MATCH_FILTERS,
+	STATE_FILTERS,
 	fetcherFor,
 	filterFromSearch,
 	filterLabel,
 	matchesQuery,
-	type MatchFilter
+	statesFromSearch,
+	statesLabel,
+	type MatchFilter,
+	type StateFilter
 } from './filter.js';
 export { MatchListView, type ListStatus, type PageFetcher } from './list-view.svelte.js';
 export { PlayerMatchFeed, type FeedStatus, type PlayerPageFetcher } from './player-feed.svelte.js';

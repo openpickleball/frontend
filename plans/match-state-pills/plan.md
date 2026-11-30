@@ -56,6 +56,7 @@ Matches has a pill for every state the backend's `show` filter on `GET /api/v1/m
 5. `HistoryView`: empty state per filter, `class="flex-wrap"` on the pills (with a radius that suits two rows), component tests.
 6. e2e: new pill tests, axe, 320px.
 7. Docs (criterion 11), full gate, live drive in `PUBLIC_API_MOCK=all` at 320px and 1280px, both themes, keyboard only.
+8. Multi-select chips (after #385, Decision 7): the Show switch becomes "All matches" and "Needs you N". Under All matches, the five states are toggle chips (shadcn-svelte toggle-group, restyled to our tokens), any number on, with Clear. The address keeps them as repeated `?show=`, paging and the back link keep them, and `listMyMatches` gets every chip that is on. #385's tests change where the behavior does, and new ones cover the chips, the keyboard and 320px and 375px. Done.
 
 ## Risks
 
@@ -74,6 +75,15 @@ Maintainer answers, 2026-11-29, approving this High-risk plan:
 4. PR #377 merged (`226db39`), so `main` already has `list_my_matches` in the schema and this PR does not regenerate it. Step 1 of the order of work is skipped and the schema files do not change.
 5. Review finding, fixed here: a page of the player's own matches that lands after A signed out and B signed in was cached under B, and a match page shows the cached copy first. Every own-match list now compares `session.email` before and after the request, as `listOrganizerDisputes` already did. `findHold` also ends a hold in the cache only when the account is unchanged (`find-hold-account-changed.test.ts`).
 6. The On hold pill can list a held Event or Club match whose row shows no hold tag. `MatchOut` has no hold field, and the only hold source for a player (`list_my_holds`) leaves those matches out. Inferring a hold into the cache would also feed `match-view.svelte`'s status panel, so this waits for Part 2 (`viewer_state`).
+7. Maintainer decision after reviewing mocks, 2026-11-30: the states are multi-select chips, not single pills. Seven pills in one radio group read as one choice among equals, but Needs you is a different kind of list from the five states, and a player often wants more than one state at once (for example Disputed and On hold, the matches that don't count yet).
+   - The Show switch has two options, "All matches" and "Needs you N" (option A). The chips show only under All matches. The other option, a "N matches need you" link row above the chips, was turned down: Needs you would disappear at 0, and going back to every match is less obvious.
+   - The chips are Waiting, Disputed, On hold, Confirmed and Voided, in that order. Any number can be on, and a match in any of them is listed once: the backend's repeatable `show` ("any of"). No chip on is every match, read from the history as before.
+   - Each chip is a button with `aria-pressed`, from Bits UI's ToggleGroup via shadcn-svelte's toggle-group. The arrow keys move between chips, and Space or Enter presses one. A chip that is on is filled and shows a check, so the state never rests on color alone. Chips are 44px tall and wrap.
+   - Clear shows when a chip is on, and moves focus to the first chip once it goes. The row it sits in keeps its height, so the chips don't move.
+   - The address holds every chip that is on as a repeated `show`, in chip order (`?show=disputed&show=on-hold`). Old `?show=disputed` and `?show=on-hold` links turn on that one chip (Decision 3 still holds). `?show=needs-you` opens Needs you, which has no chips.
+   - One chip keeps its #385 empty state ("No disputed matches"). Several say "No matches with these statuses". The title and list name join the chips with "or", such as "Matches, Disputed or On hold".
+   - Needs you stays the app's own list (Decision 1). frontend#387 moves it, the nav badge and Home to the backend's `show=needs-you` together.
+   - The shadcn-svelte CLI downgraded `tailwind-variants` and added `@internationalized/date`. Both were reverted: toggle-group needs neither. Its spacing variant, sizes and `style` attribute were dropped, because the chips use one size and the content security policy allows no `style` attributes.
 
 ## Proof
 
