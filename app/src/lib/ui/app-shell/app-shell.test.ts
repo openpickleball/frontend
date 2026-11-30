@@ -157,7 +157,7 @@ describe('AppShell', () => {
 		}
 	});
 
-	it('links the Terms and Privacy pages on openpb.org from every footer, in a new tab', () => {
+	it('links the Terms, Privacy and Cookies pages on openpb.org from every footer, in a new tab', () => {
 		for (const body of [
 			shell('/'),
 			render(AppShell, { props: { pathname: '/account/login', children, bare: true } }).body
@@ -166,7 +166,8 @@ describe('AppShell', () => {
 			const links = [...footer.matchAll(/<a\s([^>]*)>([\s\S]*?)<\/a>/g)];
 			for (const [name, href] of [
 				['Terms', 'https://openpb.org/terms/'],
-				['Privacy', 'https://openpb.org/privacy/']
+				['Privacy', 'https://openpb.org/privacy/'],
+				['Cookies', 'https://openpb.org/privacy/#cookies']
 			]) {
 				const link = links.find(([, , text]) => text.trim().startsWith(name));
 				expect(link, name).toBeDefined();
@@ -185,7 +186,7 @@ describe('AppShell', () => {
 			render(AppShell, { props: { pathname: '/account/login', children, bare: true } }).body
 		]) {
 			const footer = body.match(/<footer[\s\S]*?<\/footer>/)![0];
-			for (const name of ['View the source code', 'Terms', 'Privacy']) {
+			for (const name of ['View the source code', 'Terms', 'Privacy', 'Cookies']) {
 				expect(footer).toMatch(
 					new RegExp(`>\\s*${name}<span class="sr-only"> \\(opens in a new tab\\)</span>`)
 				);
