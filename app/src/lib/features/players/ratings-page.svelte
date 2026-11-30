@@ -62,7 +62,9 @@
 </script>
 
 <div class="pt-4">
-	<h1 class="page-title">Ratings</h1>
+	<!-- Takes focus when what had it goes away, such as the chart's Try again once there is nothing
+	     left to plot and its section is left out. -->
+	<h1 tabindex="-1" class="page-title outline-none">Ratings</h1>
 </div>
 
 <!-- Each section brings its own space above. -->
