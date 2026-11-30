@@ -29,7 +29,7 @@
 		/** The calls to make. The real services by default. */
 		deps?: PlayerProfileDeps;
 		/**
-		 * A section another feature fills below the ratings, such as the match feed. The page loads
+		 * A section another feature fills below the Stats section, such as the match feed. The page loads
 		 * it with the ratings and waits for it, and Try again loads it again.
 		 */
 		section?: ProfileSection;
@@ -39,7 +39,7 @@
 		 * and then vanishes, and the page's Try again loads them again. A 404 leaves it out.
 		 */
 		stats?: PlayerStatsView;
-		/** What shows below the ratings once the player is found, given the profile. */
+		/** What shows below the Stats section once the player is found, given the profile. */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
 

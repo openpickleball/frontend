@@ -44,13 +44,13 @@
 		title?: string;
 		/**
 		 * Show the doubles breakdown (mixed, women's and men's doubles) after Singles and Doubles.
-		 * Off leaves it out, as another player's profile does.
+		 * Off leaves it out, as a profile at `/players/[code]` does.
 		 */
 		breakdown?: boolean;
 		/**
 		 * Show "Reliability: N out of 100" under each mean partner and opponent rating. Off leaves the
-		 * line out, as another player's profile does, which shows reliability once, on the rating
-		 * tiles. A mean still shows only when the backend sent its reliability too.
+		 * line out, as a profile at `/players/[code]` does, which shows reliability once, on the
+		 * rating tiles. A mean still shows only when the backend sent its reliability too.
 		 */
 		reliability?: boolean;
 	} = $props();

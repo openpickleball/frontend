@@ -37,7 +37,7 @@
  *   number and the badge), each tile the `Card` component's content part (`CardContent`).
  *   Singles and Doubles are the main tiles. The doubles breakdown follows under a "Doubles
  *   breakdown" group label in quieter tiles (smaller figures), with no label when there is none,
- *   and `breakdown={false}` leaves it out, for another player's profile; with only breakdown
+ *   and `breakdown={false}` leaves it out, for a profile at `/players/[code]`; with only breakdown
  *   ratings it then says there is no Singles or Doubles rating yet. It computes nothing about a
  *   rating, and never calls a number an OPEN rating. Home shows it with a Details link to the
  *   Ratings page. `MyRatings` loads the ratings for one code at a time, and
@@ -60,12 +60,13 @@
  *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a
  *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
  *   `PlayerProfile` takes an optional `section` (`ProfileSection`: `load(code)`, which never
- *   rejects, and `cancel()`) and a `children` snippet, given the profile, shown below the ratings.
+ *   rejects, and `cancel()`) and a `children` snippet, given the profile, shown below the Stats
+ *   section.
  *   The page loads the section with the ratings, waits for it, and loads it again on Try again.
  *   The route passes the match feed from `features/matches` this way, because that feature
  *   already imports this one. It also takes an optional `stats` (`PlayerStatsView`), loaded as one
  *   more section, so the page waits for it and Try again loads it again, and shows it as "Stats"
- *   (`FormatStats`) below "Current ratings", above what the route renders. A stats 404 leaves
+ *   (`FormatStats`) below "Current ratings", above `children`. A stats 404 leaves
  *   it out. The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
  *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
@@ -104,22 +105,26 @@
  *   the empty and hidden words to the list below it on the Ratings tab, and `"profile"` says
  *   "No rating changes yet.". `breakdown={false}` charts only Singles and Doubles
  *   (`mainFormatChanges`): the switcher, the format it opens on, the table, the reliability line
- *   and the Demonstration label read only those, and a history of only breakdown changes says
- *   "No Singles or Doubles rating changes yet.". `reliability={false}` shows no reliability: no
+ *   and the Demonstration label read only those, and a history with nothing to plot there but
+ *   points in the breakdown says "No Singles or Doubles rating changes yet." (or "in the latest
+ *   500." when the read stopped there). `reliability={false}` shows no reliability: no
  *   line next to the chart, none in the tooltip and no table column; the line that says a recount
  *   removed the rating stays. `PlayerRatingHistory` is the profile's "Rating history" section,
- *   left out on a 404, linking points when `player` is your own code (`mine`), with both off. The profile route
- *   joins the series and the match feed with `combineSections`, so the page waits for both, and
- *   finds `mine` with `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It
- *   never loads `myCode`, which could create a player just by viewing a profile.
+ *   left out on a 404, linking points when `player` is your own code (`mine`), with
+ *   `breakdown={false}` and `reliability={false}`. The profile route joins the series and the
+ *   match feed with `combineSections`, so the page waits for both, and finds `mine` with
+ *   `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It never loads
+ *   `myCode`, which could create a player just by viewing a profile.
  *
  * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Singles and
  *   Doubles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
  *   the doubles breakdown (`BREAKDOWN_FORMATS`: mixed, women's and men's doubles, for the player).
  *   The rating tiles, the chart's switcher and the stats follow it. The chart opens
- *   (`defaultChartFormat`) on a format the player still holds a rating in, one whose newest
- *   change did not remove it: Singles or Doubles when one is current, else the current format
- *   with the newest change, and only when every rating was removed, the newest change's format.
+ *   (`defaultChartFormat`) on a format the player still holds a rating in, among the formats it
+ *   offers, one whose newest change did not remove it: Singles or Doubles when one is current,
+ *   else the current format with the newest change, and only when every rating was removed, the
+ *   newest change's format. A profile offers only Singles and Doubles, so it can open on a
+ *   removed singles rating while the player still holds mixed doubles.
  *   No copy calls any of them "official" or an OPEN rating.
  * - Stats (`stats.ts`, backend#359). `fetchPlayerStats(code)` reads `GET players/{code}/stats`
  *   (`get_player_stats`) and returns `null` on its 404 (an unknown code, an inactive account, or
@@ -140,9 +145,9 @@
  *   reliability line out under the mean ratings, which still show only when sent with one.
  *   Both show Singles and Doubles first, then the breakdown under a quieter "Doubles breakdown"
  *   group label (no label when there is none), and `breakdown={false}` leaves the breakdown out,
- *   for another player's profile (with only breakdown formats, they say "No counted Singles or
- *   Doubles matches yet."). Both take `view` (the loader) and an optional `name` (another
- *   player's display name) for their copy, and both are left out on a 404.
+ *   for a profile at `/players/[code]` (with only breakdown formats, they say "No counted
+ *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`
+ *   (another player's display name) for their copy, and both are left out on a 404.
  * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing
  *   before that. If `me/player` answers a 404 or 405, it says the player can't change these in

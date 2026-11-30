@@ -213,4 +213,33 @@ describe('PlayerProfile stats', () => {
 		await expect.element(statsSection().getByRole('status')).toHaveTextContent('Loading stats…');
 		expect(fetch).toHaveBeenCalledTimes(2);
 	});
+
+	it("puts focus on the Stats section once the stats' Try again settles", async () => {
+		const fetch = vi
+			.fn<StatsFetcher>()
+			.mockRejectedValueOnce(statsFailure('server'))
+			.mockResolvedValue(STATS);
+		await profileWith(fetch);
+		const retry = statsSection().getByRole('button', { name: 'Try again' });
+		await expect.element(retry).toBeVisible();
+		(retry.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(blocks().first()).toBeVisible();
+		await expect.poll(() => document.activeElement).toBe(statsSection().element());
+	});
+
+	it("puts focus on the player's name when the stats' Try again finds them hidden", async () => {
+		const fetch = vi
+			.fn<StatsFetcher>()
+			.mockRejectedValueOnce(statsFailure('server'))
+			.mockResolvedValue(null);
+		const { screen } = await profileWith(fetch);
+		const retry = statsSection().getByRole('button', { name: 'Try again' });
+		await expect.element(retry).toBeVisible();
+		(retry.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(statsSection()).not.toBeInTheDocument();
+		const name = screen.getByRole('heading', { level: 1, name: 'Oren Quill' });
+		await expect.poll(() => document.activeElement).toBe(name.element());
+	});
 });

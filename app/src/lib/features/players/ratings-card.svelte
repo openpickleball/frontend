@@ -59,7 +59,7 @@
 		name?: string;
 		/**
 		 * Show the doubles breakdown (mixed, women's and men's doubles) after Singles and Doubles.
-		 * Off leaves it out, as another player's profile does.
+		 * Off leaves it out, as a profile at `/players/[code]` does.
 		 */
 		breakdown?: boolean;
 	} = $props();

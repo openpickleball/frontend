@@ -248,7 +248,7 @@ test.describe('signed in', () => {
 			.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
 		expect(order).toEqual(['format-stats', 'player-rating-history', 'player-matches']);
 		await expect(chart.getByRole('link')).toHaveCount(2);
-		// Her singles match against Nell, the first filler match.
+		// Her singles match against Oren on 22 Oct, the first filler match.
 		const match = buildCode('match', 'ZZZ00000001');
 		// The point takes the pointer through the plot, so press Enter on it, as a keyboard player does.
 		await chart.getByRole('link', { name: '9 Nov 2026: 2.95, −0.05' }).focus();
@@ -304,7 +304,7 @@ test("charts another player's Singles and Doubles history with no match links", 
 	);
 	await expect(history.getByText('Demonstration', { exact: true })).toBeVisible();
 	await expect(chart.locator('a, [tabindex]')).toHaveCount(0);
-	// The backend names a singles match to others, but its page is only for its players.
+	// Points link their match only on your own profile, so the table has no links here.
 	await history.getByRole('button', { name: 'Show as table' }).click();
 	const table = history.getByRole('table');
 	await expect(table.getByRole('row')).toHaveCount(4);

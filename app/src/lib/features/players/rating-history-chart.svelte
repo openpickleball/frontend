@@ -62,13 +62,13 @@
 		variant: 'tab' | 'profile';
 		/**
 		 * Chart the doubles breakdown (mixed, women's and men's doubles) too. Off charts only Singles
-		 * and Doubles, as another player's profile does: the switcher, the format it opens on, the
+		 * and Doubles, as a profile at `/players/[code]` does: the switcher, the format it opens on, the
 		 * table, the reliability line and the Demonstration label then read only those changes.
 		 */
 		breakdown?: boolean;
 		/**
 		 * Show reliability: the newest one next to the chart, in the tooltip and as a table column.
-		 * Off shows none, as another player's profile does, which shows it once, on the rating tiles.
+		 * Off shows none, as a profile at `/players/[code]` does, which shows it once, on the tiles.
 		 * The line that says a recount removed the rating stays.
 		 */
 		reliability?: boolean;
