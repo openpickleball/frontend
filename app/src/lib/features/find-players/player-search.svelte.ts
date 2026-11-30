@@ -11,7 +11,7 @@
  * looked up the same way (after a pause, newest answer only, 429 aware), and part of one settles
  * `'hint'` and sends nothing.
  */
-import { parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
+import { CODE_TYPES, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 import {
 	MIN_SEARCH_LENGTH,
 	searchPlayers,
@@ -87,6 +87,9 @@ export type PlayerSearchOptions = {
 	messages?: SearchMessages;
 };
 
+/** A player code without its hyphens: the P and eight characters. */
+const PREFIXED_CODE_LENGTH = CODE_TYPES.player.length + 1;
+
 /** One request: a name search, or a code lookup. */
 type Request = { kind: 'name'; text: string } | { kind: 'code'; code: PlayerCode };
 
@@ -130,17 +133,12 @@ export class PlayerSearch {
 		}
 		let request: Request = { kind: 'name', text: trimmed };
 		if (this.#code) {
-			if (this.#code.looksLike(trimmed)) {
-				const parsed = parsePlayerCode(trimmed);
-				if (!parsed.ok) {
-					// A whole code with a wrong check character is a typo, not part of a code.
-					const hint =
-						parsed.error.reason === 'bad_check' ? parsed.error.message : this.#code.partial;
-					this.#settle('hint', hint, []);
-					return;
-				}
-				request = { kind: 'code', code: parsed.value };
+			const read = this.#readCode(trimmed, this.#code);
+			if (read.kind === 'hint') {
+				this.#settle('hint', read.message, []);
+				return;
 			}
+			request = read;
 		} else if (this.#skip(trimmed)) {
 			this.#reset();
 			return;
@@ -160,6 +158,28 @@ export class PlayerSearch {
 			if (still.length === 0) this.status = 'loading';
 		}
 		this.#timer = setTimeout(() => void this.#run(request), this.#delay);
+	}
+
+	/**
+	 * What the text is, with a code search: a name, a whole code to look up, or a hint. Text that
+	 * starts with the prefix and is short of a whole code is part of one: it is never read as a
+	 * whole code typed without its prefix. A whole code with a wrong check character or the wrong
+	 * prefix gets the domain's message for it.
+	 */
+	#readCode(text: string, code: CodeSearch): Request | { kind: 'hint'; message: string } {
+		if (!code.looksLike(text)) return { kind: 'name', text };
+		const upper = text.toUpperCase();
+		const compact = upper.replaceAll(' ', '').replaceAll('-', '');
+		if (/^P[- ]/.test(upper) && compact.length < PREFIXED_CODE_LENGTH) {
+			return { kind: 'hint', message: code.partial };
+		}
+		const parsed = parsePlayerCode(text);
+		if (parsed.ok) return { kind: 'code', code: parsed.value };
+		const { reason, message } = parsed.error;
+		return {
+			kind: 'hint',
+			message: reason === 'bad_check' || reason === 'wrong_prefix' ? message : code.partial
+		};
 	}
 
 	/** Forget the results and any search under way. */
