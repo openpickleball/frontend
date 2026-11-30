@@ -63,7 +63,13 @@
  *   rejects, and `cancel()`) and a `children` snippet, given the profile, shown below the ratings.
  *   The page loads the section with the ratings, waits for it, and loads it again on Try again.
  *   The route passes the match feed from `features/matches` this way, because that feature
- *   already imports this one.
+ *   already imports this one. It also takes an optional `stats` (`PlayerStatsView`), loaded as one
+ *   more section, so the page waits for it and Try again loads it again, and shows it as "Stats"
+ *   (`FormatStats`) below "Current ratings", above what the route renders. A stats 404 leaves
+ *   it out. The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
+ *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
+ *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
+ *   own code shows the same page; the breakdown stays on your Ratings tab and Home.
  * - Rating history: `fetchRatingHistory(code, offset)` reads one page of 5 from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code, an inactive account, or history kept private by
@@ -96,8 +102,13 @@
  *   (arrow keys, Home and End), focus keeps its ring whatever the pointer does, and a click on the
  *   plot opens the match the tooltip shows. Unlinked points are not tab stops. `variant="tab"` leaves
  *   the empty and hidden words to the list below it on the Ratings tab, and `"profile"` says
- *   "No rating changes yet.". `PlayerRatingHistory` is the profile's "Rating history" section,
- *   left out on a 404, linking points when `player` is your own code (`mine`). The profile route
+ *   "No rating changes yet.". `breakdown={false}` charts only Singles and Doubles
+ *   (`mainFormatChanges`): the switcher, the format it opens on, the table, the reliability line
+ *   and the Demonstration label read only those, and a history of only breakdown changes says
+ *   "No Singles or Doubles rating changes yet.". `reliability={false}` shows no reliability: no
+ *   line next to the chart, none in the tooltip and no table column; the line that says a recount
+ *   removed the rating stays. `PlayerRatingHistory` is the profile's "Rating history" section,
+ *   left out on a 404, linking points when `player` is your own code (`mine`), with both off. The profile route
  *   joins the series and the match feed with `combineSections`, so the page waits for both, and
  *   finds `mine` with `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It
  *   never loads `myCode`, which could create a player just by viewing a profile.
@@ -124,7 +135,9 @@
  *   `FormatStats` is the Ratings tab's "Stats": a block per format with its Demonstration label,
  *   Played, Won, Lost, the share of points won and points per game won and lost, and for doubles
  *   the mean partner and opponent ratings, each with its reliability, when the backend sent
- *   them. A null figure is left out, never shown as 0. It fails with an alert and Try again.
+ *   them. A null figure is left out, never shown as 0. It fails with an alert and Try again,
+ *   which puts focus on the section once the stats settle. `reliability={false}` leaves the
+ *   reliability line out under the mean ratings, which still show only when sent with one.
  *   Both show Singles and Doubles first, then the breakdown under a quieter "Doubles breakdown"
  *   group label (no label when there is none), and `breakdown={false}` leaves the breakdown out,
  *   for another player's profile (with only breakdown formats, they say "No counted Singles or
