@@ -184,42 +184,34 @@ export class PlayerSearch {
 	}
 
 	/**
-	 * What the text is, with a code search: a name, a whole code to look up, or a hint. Text that
-	 * starts with the prefix and is short of a whole code is part of one: it is never read as a
-	 * whole code typed without its prefix. A whole code with a wrong check character or the wrong
-	 * prefix gets the domain's message for it.
+	 * What the text is, with a code search: a name, a whole code to look up, or a hint.
 	 *
-	 * The domain reads O as 0 and I or L as 1, so a code typed with those letters is a code too:
-	 * text that starts with "P-" and has no space, or text with a digit that is prefixed or as
-	 * long as a code, so a short name such as "Jo3" stays a name. Such text is looked up when the
-	 * domain accepts it. Otherwise, unless it starts with "P-", it is a name, such as "Bill 2024".
-	 * A code with no digit typed without "P-", such as "PABCDEFGH", is searched as a name: it
-	 * reads the same as a one-word name.
+	 * One rule. "Looks like a code" is `looksLike` on the text as typed, or on the text with O
+	 * read as 0 and I or L as 1 (as the domain reads them). Text is a code when:
+	 * - it has a space: only if it starts with "P " and looks like a code as typed ("P 4RWN 8TQ"),
+	 *   so "P Smith", "Bert 2024" and "Ann 7" are names;
+	 * - it has no space: if it looks like a code as typed, or with the look-alikes read and it
+	 *   starts with "P-" or is as long as a code ("P-T6BZ-ONQP", "PT6BZONQX"), so "Jo3" is a name.
+	 * Anything else is a name search. A code is then, in order: the partial hint when it starts
+	 * with "P-" or "P " and is short of a whole code; a lookup when the domain accepts it; the
+	 * partial hint for 8 characters starting with P (a code typed without hyphens, one short);
+	 * the domain's message for a wrong check character or the wrong prefix; else the partial hint.
 	 */
 	#readCode(text: string, code: CodeSearch): Request | { kind: 'hint'; message: string } {
 		const upper = text.toUpperCase();
 		const compact = upper.replaceAll(' ', '').replaceAll('-', '');
 		const prefixed = /^P[- ]/.test(upper);
-		// "P-" with no space is a code's shape, as `looksLikeCode` has it, even with look-alikes
-		// and no digit. "P " is not: "P Smith" is a name.
-		const dashed = upper.startsWith('P-') && !upper.includes(' ');
+		const raw = code.looksLike(text);
 		const mapped = code.looksLike(upper.replace(/[ILO]/g, (c) => (c === 'O' ? '0' : '1')));
-		const lookalike =
-			mapped &&
-			(dashed || (/\d/.test(text) && (prefixed || compact.length >= CODE_TYPES.player.length)));
-		const looks = code.looksLike(text);
-		if (!looks && !lookalike) return { kind: 'name', text };
-		if ((looks || dashed) && prefixed && compact.length < PREFIXED_CODE_LENGTH) {
+		const isCode = upper.includes(' ')
+			? upper.startsWith('P ') && raw
+			: raw || (mapped && (upper.startsWith('P-') || compact.length >= CODE_TYPES.player.length));
+		if (!isCode) return { kind: 'name', text };
+		if (prefixed && compact.length < PREFIXED_CODE_LENGTH) {
 			return { kind: 'hint', message: code.partial };
 		}
 		const parsed = parsePlayerCode(text);
 		if (parsed.ok) return { kind: 'code', code: parsed.value };
-		// A code only through the look-alike letters, that the domain does not take, is a name,
-		// such as "Bill 2024".
-		if (!looks && !dashed) return { kind: 'name', text };
-		// Eight characters starting with P is most likely a code typed without hyphens and one
-		// short, so the player is still typing. (When it parses, it is looked up above: it is a
-		// whole code without its prefix, which the backend takes.)
 		if (compact.length === CODE_TYPES.player.length && compact.startsWith('P')) {
 			return { kind: 'hint', message: code.partial };
 		}
