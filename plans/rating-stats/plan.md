@@ -1,6 +1,6 @@
 # Plan: Show the record on Home and rating stats on the Ratings tab (issue #334)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Low, raised one tier each for stateful UI a unit test cannot fully exercise (several loads, paging, links), altering existing behavior (Home's match-count link goes, the Ratings tab's list becomes "What moved it"), async loads per row, and more than a few files. No auth, permission or migration change: the backend enforces `stats_visibility` (hard rule 6).
 
