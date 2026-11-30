@@ -28,8 +28,9 @@ function toFormatStats(format: RatingFormat, dto: FormatStatsOut): FormatStats {
 }
 
 /**
- * The stats the backend sent, in `FORMAT_ORDER` (Singles and Doubles first). A format the app doesn't know is
- * left out. Every figure stays as sent: nothing is added up, averaged or rounded here.
+ * The stats the backend sent, in `FORMAT_ORDER` (Singles and Doubles first). A format the app
+ * doesn't know is left out. Every figure stays as sent: nothing is added up, averaged or rounded
+ * here.
  */
 export function toPlayerStats(dto: PlayerStatsOut): PlayerStats {
 	const formats: FormatStats[] = [];

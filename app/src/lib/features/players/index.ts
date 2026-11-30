@@ -33,8 +33,11 @@
  * - `myCode.status === 'signed-out'` means nobody is signed in. The route guard owns that.
  * - Ratings: `fetchRatings(code)` reads `GET players/{code}/ratings` (backend#53) and returns
  *   `null` on its 404. `RatingsCard` shows what the backend sent: every rating with its
- *   reliability and a Demonstration label, each format in a tile of the same size. It computes
- *   nothing about a rating, and never calls a number an OPEN rating. Home shows it with a
+ *   reliability and a Demonstration label, each in a tile drawn with the `Card` component.
+ *   Singles and Doubles are the main tiles. The doubles breakdown follows under a "Doubles
+ *   breakdown" group label in quieter tiles (smaller figures), with no label when there is none,
+ *   and `breakdown={false}` leaves it out, for another player's profile. It computes nothing
+ *   about a rating, and never calls a number an OPEN rating. Home shows it with a
  *   Details link to the Ratings page. `MyRatings` loads the ratings for one code at a time, and
  *   drops late answers for an earlier code. `RatingsCard` takes an optional `name` (another
  *   player's display name): its loading, failure and empty lines then speak about that player,
@@ -100,8 +103,9 @@
  * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Singles and
  *   Doubles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
  *   the doubles breakdown (`BREAKDOWN_FORMATS`: mixed, women's and men's doubles, for the player).
- *   The rating tiles, the chart's switcher and the stats follow it. No copy calls any of them
- *   "official" or an OPEN rating.
+ *   The rating tiles, the chart's switcher and the stats follow it, and the chart opens on the
+ *   newest change among the main formats (`defaultChartFormat`), else on the newest change of
+ *   any format. No copy calls any of them "official" or an OPEN rating.
  * - Stats (`stats.ts`, backend#359). `fetchPlayerStats(code)` reads `GET players/{code}/stats`
  *   (`get_player_stats`) and returns `null` on its 404 (an unknown code, an inactive account, or
  *   stats kept private by `stats_visibility`; the player always sees their own). `toPlayerStats`
