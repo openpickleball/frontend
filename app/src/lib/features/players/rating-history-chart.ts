@@ -20,6 +20,14 @@ export function chartFormats(changes: readonly RatingChange[]): RatingFormat[] {
 }
 
 /**
+ * Only the Singles and Doubles changes (`MAIN_FORMATS`), in the order sent. Another player's
+ * profile charts only these: the doubles breakdown is for the player (a maintainer rule).
+ */
+export function mainFormatChanges(changes: readonly RatingChange[]): RatingChange[] {
+	return changes.filter((change) => MAIN_FORMATS.includes(change.format));
+}
+
+/**
  * Oldest first. The backend sends newest first, so changes recorded at the same moment keep the
  * backend's order, reversed.
  */

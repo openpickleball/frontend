@@ -5,6 +5,7 @@ import {
 	chartSeries,
 	defaultChartFormat,
 	formatDelta,
+	mainFormatChanges,
 	scaleLinear,
 	valueAxis
 } from './rating-history-chart.js';
@@ -85,6 +86,32 @@ describe('defaultChartFormat', () => {
 	it('is null with nothing to plot', () => {
 		expect(defaultChartFormat([])).toBeNull();
 		expect(defaultChartFormat([change({ kind: 'removed' })])).toBeNull();
+	});
+});
+
+describe('mainFormatChanges', () => {
+	it('keeps only the Singles and Doubles changes, in the order sent', () => {
+		expect(mainFormatChanges(NEWEST_FIRST)).toEqual([
+			NEWEST_FIRST[1],
+			NEWEST_FIRST[3],
+			NEWEST_FIRST[5],
+			NEWEST_FIRST[6]
+		]);
+	});
+
+	it('keeps nothing from a history of only breakdown changes', () => {
+		const breakdownOnly = [
+			change({ format: 'mixed_doubles' }),
+			change({ format: 'doubles_women' }),
+			change({ format: 'doubles_men' })
+		];
+		expect(mainFormatChanges(breakdownOnly)).toEqual([]);
+	});
+
+	it('opens a filtered history on a main format still rated', () => {
+		// Both main formats were removed by a recount, so it opens on the newest plotted one (rule 3).
+		expect(defaultChartFormat(mainFormatChanges(NEWEST_FIRST))).toBe('singles');
+		expect(chartFormats(mainFormatChanges(NEWEST_FIRST))).toEqual(['singles']);
 	});
 });
 
