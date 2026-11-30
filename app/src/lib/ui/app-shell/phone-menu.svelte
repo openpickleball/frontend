@@ -42,63 +42,66 @@
 		{/snippet}
 	</Sheet.Trigger>
 	<Sheet.Content side="bottom" class="max-h-svh overflow-y-auto">
-		<!-- As tall as the close button, so the title lines up with it. -->
-		<Sheet.Header class="min-h-9 justify-center">
+		<!-- As tall as the close button (min-h-11 in ui/sheet), so the title lines up with it. -->
+		<Sheet.Header>
 			<Sheet.Title>Menu</Sheet.Title>
 		</Sheet.Header>
 
-		<nav aria-label="More">
-			<!-- Pulled left so the icons line up with the title, as in the side nav. -->
-			<Sidebar.Menu class="-ml-3.5 w-auto gap-1">
-				{#each items as item (item.href)}
-					{@const here = isCurrent(item, pathname)}
-					<Sidebar.MenuItem>
-						<Sidebar.MenuButton isActive={here}>
-							{#snippet child({ props })}
-								<a
-									{...props}
-									href={resolve(item.href)}
-									aria-current={here ? 'page' : undefined}
-									onclick={() => (open = false)}
-								>
-									<NavIcon name={item.icon} />
-									{item.sideLabel}
-								</a>
-							{/snippet}
-						</Sidebar.MenuButton>
-					</Sidebar.MenuItem>
-				{/each}
-			</Sidebar.Menu>
-		</nav>
-
-		<div class="mt-4 flex flex-col gap-2">
-			<h3 class="text-base font-semibold text-secondary">Help</h3>
-			<Sidebar.Menu class="-ml-3.5 w-auto gap-1">
-				<Sidebar.MenuItem>
-					<FeedbackButton>
-						{#snippet trigger({ props })}
-							<Sidebar.MenuButton {...props}>
-								<MessageSquareTextIcon aria-hidden="true" />
-								Send feedback
+		<!-- 4 from the title (the sheet's gap), then 8 between the groups. -->
+		<div class="flex flex-col gap-8">
+			<nav aria-label="More">
+				<!-- Pulled left so the icons line up with the title, as in the side nav. -->
+				<Sidebar.Menu class="-ml-3.5 w-auto gap-1">
+					{#each items as item (item.href)}
+						{@const here = isCurrent(item, pathname)}
+						<Sidebar.MenuItem>
+							<Sidebar.MenuButton isActive={here}>
+								{#snippet child({ props })}
+									<a
+										{...props}
+										href={resolve(item.href)}
+										aria-current={here ? 'page' : undefined}
+										onclick={() => (open = false)}
+									>
+										<NavIcon name={item.icon} />
+										{item.sideLabel}
+									</a>
+								{/snippet}
 							</Sidebar.MenuButton>
-						{/snippet}
-					</FeedbackButton>
-				</Sidebar.MenuItem>
-				{#each help as link (link.href)}
+						</Sidebar.MenuItem>
+					{/each}
+				</Sidebar.Menu>
+			</nav>
+
+			<div class="flex flex-col gap-2">
+				<h3 class="text-base font-semibold text-secondary">Help</h3>
+				<Sidebar.Menu class="-ml-3.5 w-auto gap-1">
 					<Sidebar.MenuItem>
-						<Sidebar.MenuButton>
-							{#snippet child({ props })}
-								<!-- A mailto link opens the mail app, so no new tab, and the sheet stays open. -->
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an email address, resolve() is for app routes -->
-								<a {...props} href={link.href}>
-									<MailIcon aria-hidden="true" />
-									{link.title}
-								</a>
+						<FeedbackButton>
+							{#snippet trigger({ props })}
+								<Sidebar.MenuButton {...props}>
+									<MessageSquareTextIcon aria-hidden="true" />
+									Send feedback
+								</Sidebar.MenuButton>
 							{/snippet}
-						</Sidebar.MenuButton>
+						</FeedbackButton>
 					</Sidebar.MenuItem>
-				{/each}
-			</Sidebar.Menu>
+					{#each help as link (link.href)}
+						<Sidebar.MenuItem>
+							<Sidebar.MenuButton>
+								{#snippet child({ props })}
+									<!-- A mailto link opens the mail app, so no new tab, and the sheet stays open. -->
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an email address, resolve() is for app routes -->
+									<a {...props} href={link.href}>
+										<MailIcon aria-hidden="true" />
+										{link.title}
+									</a>
+								{/snippet}
+							</Sidebar.MenuButton>
+						</Sidebar.MenuItem>
+					{/each}
+				</Sidebar.Menu>
+			</div>
 		</div>
 	</Sheet.Content>
 </Sheet.Root>
