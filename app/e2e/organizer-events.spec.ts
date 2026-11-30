@@ -10,7 +10,7 @@ import {
 	THISTLE_BAY,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { signIn, submitSignIn } from './helpers';
+import { navLinks, openFromNav, signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone: the tab bar is the nav.
 // `window.__openMock.turnOnTwoFactor` and `removeMembership` change the mock's made-up accounts.
@@ -23,9 +23,6 @@ type MockHelpers = {
 	turnOnTwoFactor: (email: string) => void;
 	removeMembership: (email: string, organizer: string) => void;
 };
-
-const tabBar = (page: Page) =>
-	page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
 
 /** Sign in as an account with two-factor on, through the code step. */
 async function signInWithCode(page: Page, email: string) {
@@ -57,7 +54,7 @@ async function removeMembership(page: Page, email: string, organizer: string) {
 }
 
 async function openEvents(page: Page) {
-	await tabBar(page).getByRole('link', { name: 'Events' }).click();
+	await openFromNav(page, 'Events');
 	await expect(page).toHaveURL(/\/organizer$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Events' })).toBeVisible();
 }
@@ -80,8 +77,10 @@ test('a player who is not a member never sees the area or calls the Event operat
 		if (url.includes('/api/v1/organizer/events') || url.includes('club-grants')) calls.push(url);
 	});
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await expect(tabBar(page).getByRole('link', { name: 'Players' })).toBeVisible();
-	await expect(tabBar(page).getByRole('link', { name: 'Events' })).toHaveCount(0);
+	const links = await navLinks(page);
+	await expect(links.getByRole('link', { name: 'Profile' })).toBeVisible();
+	await expect(links.getByRole('link', { name: 'Events' })).toHaveCount(0);
+	await page.keyboard.press('Escape');
 	await page.goto('/organizer');
 	await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND })).toBeVisible();
 	await expect(page.getByText(/organizer/i)).toHaveCount(0);
@@ -170,5 +169,7 @@ test('a member taken out of every organizer loses the area on the next load', as
 	await removeMembership(page, MANAGER_EMAIL, THISTLE_BAY);
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND })).toBeVisible();
-	await expect(tabBar(page).getByRole('link', { name: 'Events' })).toHaveCount(0);
+	const links = await navLinks(page);
+	await expect(links.getByRole('link', { name: 'Profile' })).toBeVisible();
+	await expect(links.getByRole('link', { name: 'Events' })).toHaveCount(0);
 });

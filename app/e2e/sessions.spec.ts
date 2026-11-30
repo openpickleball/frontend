@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { submitSignIn } from './helpers';
+import { expectNavCurrent, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all. The mock gives player@example.com two made-up sessions on
 // other devices (OTHER_SESSIONS in src/lib/mocks/fixtures.ts). Each test has its own mock state.
@@ -32,10 +32,8 @@ test('the link from the new sign-in email signs in, then ends one session and th
 	).toBeVisible();
 	const back = page.getByRole('main').getByRole('link', { name: 'Profile' });
 	await expect(back).toHaveAttribute('href', '/profile');
-	// The top bar marks Profile as the current page, as on the other settings pages.
-	await expect(
-		page.getByRole('banner').getByRole('link', { name: 'Profile', exact: true })
-	).toHaveAttribute('aria-current', 'page');
+	// The nav marks Profile as the current page, as on the other settings pages.
+	await expectNavCurrent(page, 'Profile');
 
 	const rows = page.getByTestId('session-row');
 	await expect(rows).toHaveCount(3);

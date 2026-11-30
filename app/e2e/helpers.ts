@@ -82,9 +82,58 @@ export async function signIn(page: Page, email: string, password: string) {
 	await expect(page).toHaveURL(/\/$/);
 }
 
+/** The nav on screen: the tab bar below 1024px, the side nav from 1024px. */
+export function mainNav(page: Page) {
+	return page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
+}
+
+/** Below 1024px (the `lg` step) the tab bar and its Menu are the nav. */
+function isPhone(page: Page) {
+	return (page.viewportSize()?.width ?? 0) < 1024;
+}
+
+/**
+ * The page links that are not tabs (Players, Profile, and Events for an organizer member). Below 1024px
+ * they are in the Menu sheet, so this opens it first. From 1024px they are in the side nav.
+ */
+export async function navLinks(page: Page) {
+	if (!isPhone(page)) return mainNav(page);
+	await mainNav(page).getByRole('button', { name: 'Menu' }).click();
+	return page.getByRole('dialog', { name: 'Menu' }).getByRole('navigation', { name: 'More' });
+}
+
+/** Go to a nav page that has no tab (Players, Profile or Events), through the Menu sheet on a phone. */
+export async function openFromNav(page: Page, name: 'Players' | 'Profile' | 'Events') {
+	await (await navLinks(page)).getByRole('link', { name, exact: true }).click();
+}
+
+/**
+ * Check that the nav marks `name` as the current page: in the Menu sheet below 1024px, with
+ * Menu drawn as current, then close the sheet again.
+ */
+export async function expectNavCurrent(page: Page, name: 'Players' | 'Profile' | 'Events') {
+	const phone = isPhone(page);
+	if (phone) {
+		await expect(mainNav(page).getByRole('button', { name: 'Menu' })).toHaveAttribute(
+			'data-current',
+			'true'
+		);
+	}
+	const links = await navLinks(page);
+	await expect(links.locator('[aria-current="page"]')).toHaveCount(1);
+	await expect(links.getByRole('link', { name, exact: true })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	if (phone) {
+		await page.keyboard.press('Escape');
+		await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
+	}
+}
+
 /** Sign out from the profile page (the top bar has no Sign out), then wait for the sign-in page. */
 export async function signOut(page: Page) {
-	await page.getByRole('link', { name: 'Profile' }).filter({ visible: true }).click();
+	await openFromNav(page, 'Profile');
 	await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).first().click();
 	await expect(page).toHaveURL(/\/account\/login$/);
 }

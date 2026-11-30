@@ -130,7 +130,7 @@ describe('root layout mfa_required notice', () => {
 describe('root layout organizer entry', () => {
 	const events = () => document.querySelectorAll('a[href="/organizer"]');
 
-	it('shows Events in both navs only once the memberships say member, and drops it after', async () => {
+	it('shows Events in the side nav only once the memberships say member, and drops it after', async () => {
 		session.apply({ status: 'signed_in', email: 'organizer@example.com' });
 		await render(RootLayout, props);
 		// Unknown while the memberships load: no entry.
@@ -146,7 +146,8 @@ describe('root layout organizer entry', () => {
 				trial: null
 			}
 		];
-		await vi.waitFor(() => expect(events()).toHaveLength(2));
+		// The side nav. On a phone, Events is in the Menu sheet, which is closed here.
+		await vi.waitFor(() => expect(events()).toHaveLength(1));
 		session.organizers = [];
 		await vi.waitFor(() => expect(events()).toHaveLength(0));
 	});

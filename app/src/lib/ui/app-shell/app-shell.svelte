@@ -37,7 +37,7 @@
 <div class={['min-h-svh', !bare && 'lg:grid lg:grid-cols-[auto_1fr]']}>
 	{#if !bare}<SideNav {pathname} {account} {needsYou} {organizer} />{/if}
 	<div>
-		<TopBar always={bare} {pathname} profile={!bare} />
+		<TopBar always={bare} />
 		<!-- One column, 672px wide, with the site gutter. Room below for the tab bar on mobile. -->
 		<main
 			id="main"
