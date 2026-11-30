@@ -1,5 +1,6 @@
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { buildCode } from '../src/lib/domain/codes';
 import { signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com. Every player here is a
@@ -8,6 +9,10 @@ import { signIn } from './helpers';
 const byKey = (key: string) => PLAYERS.find((p) => p.key === key)!;
 const kit = byKey('kit');
 const rosa = byKey('rosa');
+const EXTRA_KITS = [
+	{ code: buildCode('player', '2345678'), name: 'Kit Ashby' },
+	{ code: buildCode('player', '3456789'), name: 'Kit Asher' }
+];
 
 test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
 
@@ -65,8 +70,25 @@ test('fits a 320px phone with no sideways scroll', async ({ page }) => {
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
 
-test('works with the keyboard alone', async ({ page }) => {
+test('works with the keyboard alone, through each result', async ({ page }) => {
+	// Two more made-up players named Kit, so "kit" finds three. The mock keeps its state in
+	// sessionStorage across a reload, so the test adds them there, once the page has stopped
+	// asking the mock for anything (each answer saves the state again).
 	await page.goto('/players');
+	await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
+	await page.waitForLoadState('networkidle');
+	await page.evaluate((extra) => {
+		const key = Object.keys(sessionStorage).find((k) => k.startsWith('open-mock-state'))!;
+		const state = JSON.parse(sessionStorage.getItem(key)!);
+		const base = state.players.find(
+			(p: { displayName: string }) => p.displayName === 'Kit Ashdown'
+		);
+		for (const { code, name } of extra) {
+			state.players.push({ ...base, code, displayName: name });
+		}
+		sessionStorage.setItem(key, JSON.stringify(state));
+	}, EXTRA_KITS);
+	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
 	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
 	// Tab from the top of the page until the field has focus.
@@ -75,11 +97,21 @@ test('works with the keyboard alone', async ({ page }) => {
 		if (await box.evaluate((el) => el === document.activeElement)) break;
 	}
 	await expect(box).toBeFocused();
-	await page.keyboard.type('ashd');
-	const result = page.getByRole('main').getByRole('link', { name: kit.displayName });
-	await expect(result).toBeVisible();
-	await page.keyboard.press('Tab');
-	await expect(result).toBeFocused();
+	await page.keyboard.type('kit');
+	const results = page.getByRole('main').getByRole('listitem').getByRole('link');
+	await expect(results).toHaveCount(3);
+	await expect(page.getByRole('status').filter({ hasText: 'found' })).toHaveText('3 players found');
+	// Tab reaches each result in turn, named by the player's name only.
+	const names = ['Kit Ashby', kit.displayName, 'Kit Asher'];
+	for (const [i, name] of names.entries()) {
+		await page.keyboard.press('Tab');
+		await expect(results.nth(i)).toBeFocused();
+		await expect(results.nth(i)).toHaveAccessibleName(name);
+	}
+	// Back up to the second result and open it with Enter.
+	await page.keyboard.press('Shift+Tab');
+	await expect(results.nth(1)).toBeFocused();
+	const second = await results.nth(1).getAttribute('href');
 	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(`/players/${kit.code}`);
+	await expect(page).toHaveURL(second!);
 });
