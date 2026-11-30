@@ -76,7 +76,7 @@ async function textOf(locator: ReturnType<typeof page.getByTestId>): Promise<str
 	return (locator.element().textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
-/** Switch the chart to mixed doubles. It opens on Singles, a main format. */
+/** Show mixed doubles in the chart, whichever format it opened on. */
 async function showMixed() {
 	await page.getByRole('radio', { name: 'Mixed doubles' }).click();
 	await expect
@@ -90,7 +90,7 @@ const failing = (kind: AppErrorKind) =>
 	});
 
 describe('RatingHistoryChart', () => {
-	it('opens on Singles, a main format with a point, over a newer mixed doubles change', async () => {
+	it('opens on mixed doubles, still rated, when a recount removed the singles rating', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
 		const group = page.getByRole('group', { name: 'Format' });
@@ -101,11 +101,11 @@ describe('RatingHistoryChart', () => {
 				.elements()
 				.map((radio) => radio.textContent?.trim())
 		).toEqual(['Singles', 'Mixed doubles']);
-		await expect.element(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
+		await expect.element(page.getByRole('radio', { name: 'Mixed doubles' })).toBeChecked();
 		await expect
 			.element(page.getByTestId('rating-chart'))
-			.toHaveAttribute('data-format', 'singles');
-		expect(page.getByTestId('chart-point').elements()).toHaveLength(1);
+			.toHaveAttribute('data-format', 'mixed_doubles');
+		expect(page.getByTestId('chart-point').elements()).toHaveLength(3);
 	});
 
 	it('switches the line to another format', async () => {

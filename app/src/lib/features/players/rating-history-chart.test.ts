@@ -55,9 +55,9 @@ describe('chartFormats', () => {
 });
 
 describe('defaultChartFormat', () => {
-	it('opens on the main format (Singles or Doubles) with the newest change', () => {
-		// The newest change is in mixed doubles, but singles is a main format with a point.
-		expect(defaultChartFormat(NEWEST_FIRST)).toBe('singles');
+	it('opens on a main format (Singles or Doubles) only while it is still rated', () => {
+		// A recount removed the singles rating, so it opens on mixed doubles, still rated.
+		expect(defaultChartFormat(NEWEST_FIRST)).toBe('mixed_doubles');
 		const doublesNewer = [
 			change({ format: 'doubles', recordedAt: '2026-11-13T09:00:00Z' }),
 			...NEWEST_FIRST
@@ -79,7 +79,7 @@ describe('defaultChartFormat', () => {
 			change({ format: 'doubles', kind: 'removed', recordedAt: '2026-11-20T09:00:00Z' }),
 			...NEWEST_FIRST
 		];
-		expect(defaultChartFormat(removedNewest)).toBe('singles');
+		expect(defaultChartFormat(removedNewest)).toBe('mixed_doubles');
 	});
 
 	it('is null with nothing to plot', () => {

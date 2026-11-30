@@ -521,18 +521,16 @@ test.describe('the Ratings tab', () => {
 		await page.goto('/ratings');
 		const history = page.getByRole('region', { name: 'Rating history' });
 		const chart = history.getByTestId('rating-chart');
-		// It opens on Singles, a main format, though her newest change is in mixed doubles.
-		await expect(chart).toHaveAttribute('data-format', 'singles');
+		// A recount removed her singles rating, so it opens on mixed doubles, which she still holds.
+		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
 		await expect(
 			page.getByRole('region', { name: 'What moved it' }).getByTestId('rating-history')
 		).toBeVisible();
-		// The switcher is a radio group: arrow keys move between the formats.
-		await history.getByRole('radio', { name: 'Singles' }).focus();
-		await page.keyboard.press('ArrowRight');
-		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
 		await expect(history.getByTestId('chart-reliability')).toContainText(
 			'Reliability: 65 out of 100'
 		);
+		// The switcher is a radio group: arrow keys move between the formats.
+		await history.getByRole('radio', { name: 'Mixed doubles' }).focus();
 		await page.keyboard.press('ArrowRight');
 		await expect(chart).toHaveAttribute('data-format', 'doubles_women');
 		await expect(history.getByTestId('chart-reliability')).toContainText(

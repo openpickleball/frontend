@@ -105,9 +105,11 @@
  * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Singles and
  *   Doubles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
  *   the doubles breakdown (`BREAKDOWN_FORMATS`: mixed, women's and men's doubles, for the player).
- *   The rating tiles, the chart's switcher and the stats follow it, and the chart opens on the
- *   newest change among the main formats (`defaultChartFormat`), else on the newest change of
- *   any format. No copy calls any of them "official" or an OPEN rating.
+ *   The rating tiles, the chart's switcher and the stats follow it. The chart opens
+ *   (`defaultChartFormat`) on a format the player still holds a rating in, one whose newest
+ *   change did not remove it: Singles or Doubles when one is current, else the current format
+ *   with the newest change, and only when every rating was removed, the newest change's format.
+ *   No copy calls any of them "official" or an OPEN rating.
  * - Stats (`stats.ts`, backend#359). `fetchPlayerStats(code)` reads `GET players/{code}/stats`
  *   (`get_player_stats`) and returns `null` on its 404 (an unknown code, an inactive account, or
  *   stats kept private by `stats_visibility`; the player always sees their own). `toPlayerStats`
