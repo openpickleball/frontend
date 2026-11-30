@@ -109,7 +109,7 @@ Docs:
 - [x] Players page
 - [x] Nav: Players tab, Profile in the top bar, overflow fix
 - [x] E2E
-- [ ] Docs
+- [x] Docs
 
 ## Decisions
 
