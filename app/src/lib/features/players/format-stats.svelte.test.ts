@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import FormatStats from './format-stats.svelte';
 import { STATS, STATS_CODE, formatStats, loadedStats, statsFailure } from './stats-testing.js';
@@ -119,6 +119,32 @@ describe('FormatStats', () => {
 		await page.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(blocks().first()).toBeVisible();
 		expect(calls).toBe(2);
+	});
+
+	it('puts focus on the section once Try again settles, not on the page body', async () => {
+		let calls = 0;
+		const view = new PlayerStatsView(async () => {
+			calls++;
+			if (calls === 1) throw statsFailure('server');
+			return STATS;
+		});
+		await view.load(STATS_CODE);
+		await render(FormatStats, { view });
+		const retry = page.getByRole('button', { name: 'Try again' });
+		(retry.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(blocks().first()).toBeVisible();
+		const section = page.getByRole('region', { name: 'Stats' }).element();
+		await expect.poll(() => document.activeElement).toBe(section);
+	});
+
+	it('keeps focus on the section when Try again fails again', async () => {
+		await render(FormatStats, { view: await loadedStats(statsFailure('server')) });
+		const retry = page.getByRole('button', { name: 'Try again' });
+		(retry.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		const section = page.getByRole('region', { name: 'Stats' });
+		await expect.poll(() => document.activeElement).toBe(section.element());
 	});
 
 	it('says when the player is offline', async () => {

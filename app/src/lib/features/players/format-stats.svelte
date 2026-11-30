@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
@@ -62,6 +63,17 @@
 	const formats = $derived([...main, ...extra]);
 	const breakdownId = $props.id();
 	const subject = $derived(name ? 'These stats' : 'Your stats');
+
+	let root = $state<HTMLElement | null>(null);
+
+	// Try again is gone while the stats load again, so put focus on the section once they settle,
+	// not let it fall to the page body. When a 404 then leaves the section out, focus goes to the
+	// page title. A dropped retry (the page moved on) moves no focus.
+	async function retry() {
+		if (!(await view.retry())) return;
+		await tick();
+		(root?.isConnected ? root : document.querySelector<HTMLElement>('h1[tabindex]'))?.focus();
+	}
 </script>
 
 {#snippet figure(term: string, value: string, quiet: boolean, meanReliability?: number)}
@@ -118,7 +130,7 @@
 {/snippet}
 
 {#if view.status !== 'idle' && view.status !== 'hidden'}
-	<Section {title}>
+	<Section bind:ref={root} {title} tabindex={-1} class="outline-none">
 		{#if view.status === 'loading'}
 			<LoadingState label={name ? 'Loading stats…' : 'Loading your stats…'} />
 		{:else if view.status === 'error'}
@@ -139,7 +151,7 @@
 					</AlertDescription>
 				{/if}
 				<AlertAction>
-					<Button variant="outline" size="sm" onclick={() => view.retry()}>Try again</Button>
+					<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
 				</AlertAction>
 			</Alert>
 		{:else if formats.length === 0 && sent.length > 0}
