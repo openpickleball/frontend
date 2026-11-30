@@ -13,9 +13,9 @@ const LOADING: MovedMatch = { status: 'loading' };
 const defaultFetch: MovedMatchFetch = (code) => getMatch(code as MatchCode, { remember: false });
 
 /**
- * The matches behind one page of "What moved it", one read per match. `load(codes)` reads the
- * codes of a page, and a newer `load` or `cancel()` drops whatever an earlier page still waits
- * for, so a late answer never shows on the wrong page.
+ * The matches behind the pages of "What moved it", one read per match. `load(codes)` reads the
+ * codes of a page that it has not read yet, and a newer `load` or `cancel()` drops whatever an
+ * earlier page still waits for, so a late answer never lands after the page changed.
  */
 export class MovedMatches {
 	#reads = $state.raw<Record<string, MovedMatch>>({});
@@ -31,11 +31,20 @@ export class MovedMatches {
 		return this.#reads[code] ?? LOADING;
 	}
 
-	/** Read every code once. Resolves when all have settled. Never rejects. */
+	/**
+	 * Read every code once. A match this instance has already read is kept and not read again, so
+	 * the same page loaded again, or Older then Newer, shows each row at once. A read that failed
+	 * or was still out is tried again. Resolves when all have settled. Never rejects.
+	 */
 	async load(codes: readonly string[]): Promise<void> {
 		const run = ++this.#run;
-		const unique = codes.filter((code, index) => codes.indexOf(code) === index);
-		this.#reads = {};
+		const kept = Object.fromEntries(
+			Object.entries(this.#reads).filter(([, read]) => read.status === 'ready')
+		);
+		this.#reads = kept;
+		const unique = codes.filter(
+			(code, index) => codes.indexOf(code) === index && kept[code] === undefined
+		);
 		await Promise.all(
 			unique.map(async (code) => {
 				let read: MovedMatch;

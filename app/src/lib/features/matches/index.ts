@@ -122,8 +122,9 @@
  *   live update with a match is one link to `/matches/{code}`, with the rating format, the day
  *   played, the score from the player's side (`viewpoint`), the change as sent (`formatDelta`)
  *   and the rating after it with its reliability. Its name is one sentence per row. `MovedMatches`
- *   reads each listed match with `getMatch` (not cached), at most 5 a page, and drops what an
- *   earlier page still waits for. While a match loads, and when it fails or 404s, the row shows
+ *   reads each listed match with `getMatch` (not put in the match cache), at most 5 a page. It
+ *   keeps the matches it has read, so a page loaded again or Older then Newer reads none again,
+ *   and drops what an earlier page still waits for. While a match loads, and when it fails or 404s, the row shows
  *   the day the change was recorded and still links. A recount or a removal stays the plain row.
  *   The Ratings route passes it into `RatingsPage` as the `moved` snippet.
  */
