@@ -72,6 +72,9 @@
  *   `code`) is the organizer's correction page, `/matches/{code}/settle`: it needs no `myCode`,
  *   only the memberships, and waits for them. `OrganizerDisputes` is the organizer area's
  *   "Disputes to settle" section, which waits for `myCode` for its rows.
+ * - `HomeView` shows the code, the rating tiles, the record per format (`RecordStrip` from
+ *   `features/players`), then Needs you. It shows no match count: "See all N in Matches" and the
+ *   nav lead to Matches. It takes the `ratings` and `stats` loaders as optional props, for tests.
  * - `rememberMatch(match)`: call it after `POST matches/` succeeds, before going to
  *   `/matches/{code}`. It puts the new match in the cache, so the detail page shows it at
  *   once while it reads the current state. Pass the match as `POST matches/` returned it. The
@@ -114,6 +117,16 @@
  *   never `viewerSide`: Won or Lost, the score, the points +/- (`pointsDifference`), partner and
  *   opponents linked to their profiles, and the club or else the event. It is not a link: only
  *   a match's players can open its page.
+ * - "What moved it" on the Ratings tab. `WhatMovedIt` takes the players feature's
+ *   `RatingHistoryView` page and `onpage`, and draws `RatingHistory` with its `row` snippet: each
+ *   live update with a match is one link to `/matches/{code}`, with the rating format, the day
+ *   played, the score from the player's side (`viewpoint`), the change as sent (`formatDelta`)
+ *   and the rating after it with its reliability. Its name is one sentence per row. `MovedMatches`
+ *   reads each listed match with `getMatch` (not put in the match cache), at most 5 a page. It
+ *   keeps the matches it has read, so a page loaded again or Older then Newer reads none again,
+ *   and drops what an earlier page still waits for. While a match loads, and when it fails or 404s, the row shows
+ *   the day the change was recorded and still links. A recount or a removal stays the plain row.
+ *   The Ratings route passes it into `RatingsPage` as the `moved` snippet.
  */
 export {
 	MatchCache,
@@ -215,6 +228,8 @@ export { default as OrganizerDisputes } from './components/organizer-disputes.sv
 export { default as MatchRow } from './components/match-row.svelte';
 export { default as MatchList } from './components/match-list.svelte';
 export { default as PlayerMatches } from './components/player-matches.svelte';
+export { default as WhatMovedIt } from './components/what-moved-it.svelte';
+export { MovedMatches, type MovedMatch, type MovedMatchFetch } from './moved-matches.svelte.js';
 export { default as PlayerMatchRow } from './components/player-match-row.svelte';
 export { default as MatchTags } from './components/match-tags.svelte';
 export { default as StatusPanel } from './components/status-panel.svelte';

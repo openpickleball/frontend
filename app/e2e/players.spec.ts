@@ -161,6 +161,7 @@ test.describe('signed in', () => {
 		await page.goto(`/players/${tamsin.code}`);
 		const history = page.getByRole('region', { name: 'Rating history' });
 		const chart = history.getByTestId('rating-chart');
+		// A recount removed her singles rating, so it opens on mixed doubles, which she still holds.
 		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
 		// Below the current ratings and above the matches.
 		const order = await page
@@ -213,6 +214,7 @@ test("charts another player's rating history with no match links", async ({ page
 	await page.goto(`/players/${tamsin.code}`);
 	const history = page.getByRole('region', { name: 'Rating history' });
 	const chart = history.getByTestId('rating-chart');
+	// It opens on a format she still holds a rating in, for another player too.
 	await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
 	await expect(history.getByText('Demonstration', { exact: true })).toBeVisible();
 	await expect(chart.locator('a, [tabindex]')).toHaveCount(0);

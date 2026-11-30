@@ -8,6 +8,7 @@ import {
 } from '#lib/api/index.js';
 import { parsePlayerCode } from '#lib/domain/index.js';
 import { HISTORY_PAGE_SIZE, toPlayerRatings, toRatingHistoryPage } from './ratings.js';
+import { toPlayerStats } from './stats.js';
 import type {
 	MyPlayer,
 	MyProfile,
@@ -16,6 +17,7 @@ import type {
 	PlaceChange,
 	PlayerProfile,
 	PlayerRatings,
+	PlayerStats,
 	PrivacyKey,
 	RatingHistoryPage
 } from './types.js';
@@ -288,6 +290,27 @@ export async function fetchRatingHistory(
 			})
 		);
 		return toRatingHistoryPage(dto);
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
+}
+
+/**
+ * A player's stats per format, from `GET players/{code}/stats` (`get_player_stats`). `null` on a
+ * 404, which the backend sends alike for an unknown code, an inactive account and stats the
+ * player keeps private (`stats_visibility`). The player always sees their own. Throws an
+ * `AppError` for anything else.
+ */
+export async function fetchPlayerStats(
+	code: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<PlayerStats | null> {
+	try {
+		const dto = await unwrap(
+			api.open.GET('/api/v1/players/{code}/stats', { params: { path: { code } } })
+		);
+		return toPlayerStats(dto);
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) return null;
 		throw error;

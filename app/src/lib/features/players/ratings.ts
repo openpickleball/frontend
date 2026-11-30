@@ -13,16 +13,32 @@ type RatingOut = OpenComponents['schemas']['RatingOut'];
 type PagedRatingHistoryItemOut = OpenComponents['schemas']['PagedRatingHistoryItemOut'];
 type RatingHistoryItemOut = OpenComponents['schemas']['RatingHistoryItemOut'];
 
-/** Each format's name, in the order the profile lists them. */
+/** Each format's name. */
 export const FORMAT_LABELS: Readonly<Record<RatingFormat, string>> = {
+	singles: 'Singles',
 	doubles: 'Doubles',
 	mixed_doubles: 'Mixed doubles',
 	doubles_women: "Women's doubles",
-	doubles_men: "Men's doubles",
-	singles: 'Singles'
+	doubles_men: "Men's doubles"
 };
 
-const ORDER = Object.keys(FORMAT_LABELS) as RatingFormat[];
+/**
+ * The main formats, Singles and Doubles, which come first everywhere (maintainer rule,
+ * 2026-11-29). Copy never calls them "official" or an OPEN rating (hard rule 3).
+ */
+export const MAIN_FORMATS: readonly RatingFormat[] = ['singles', 'doubles'];
+
+/** The doubles breakdown: mixed, women's and men's doubles. For the player, after the main ones. */
+export const BREAKDOWN_FORMATS: readonly RatingFormat[] = [
+	'mixed_doubles',
+	'doubles_women',
+	'doubles_men'
+];
+
+/** The one order every list of formats follows: the main formats, then the breakdown. */
+export const FORMAT_ORDER: readonly RatingFormat[] = [...MAIN_FORMATS, ...BREAKDOWN_FORMATS];
+
+const ORDER = FORMAT_ORDER;
 
 function toRating(format: RatingFormat, dto: RatingOut): Rating {
 	return {
@@ -39,7 +55,7 @@ function toRating(format: RatingFormat, dto: RatingOut): Rating {
 	};
 }
 
-/** The ratings the backend sent, in the profile's order. A format the app doesn't know is left out. */
+/** The ratings the backend sent, in `FORMAT_ORDER`. A format the app doesn't know is left out. */
 export function toPlayerRatings(dto: PlayerRatingsOut): PlayerRatings {
 	const ratings: Rating[] = [];
 	for (const format of ORDER) {

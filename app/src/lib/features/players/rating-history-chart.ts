@@ -3,17 +3,17 @@
  * oldest first, where the line breaks, and the y axis. Nothing here works out a rating: the
  * chart plots each change's `value` and shows its `delta` as the backend sent them.
  */
-import { CHANGE_KINDS, FORMAT_LABELS } from './ratings.js';
+import { CHANGE_KINDS, FORMAT_ORDER, MAIN_FORMATS } from './ratings.js';
 import type { RatingChange, RatingFormat } from './types.js';
 
-const ORDER = Object.keys(FORMAT_LABELS) as RatingFormat[];
+const ORDER = FORMAT_ORDER;
 
 /** A live update or a recount is a point on the line. A removed rating is not. */
 export function isPlotted(change: RatingChange): boolean {
 	return change.kind !== 'removed';
 }
 
-/** The formats with at least one point to plot, in the profile's order. */
+/** The formats with at least one point to plot, in `FORMAT_ORDER`: Singles and Doubles first. */
 export function chartFormats(changes: readonly RatingChange[]): RatingFormat[] {
 	const plotted = new Set(changes.filter(isPlotted).map((change) => change.format));
 	return ORDER.filter((format) => plotted.has(format));
@@ -31,10 +31,29 @@ function oldestFirst(changes: readonly RatingChange[]): RatingChange[] {
 		.map(({ change }) => change);
 }
 
-/** The format the chart opens on: that of the newest change with a point to plot. */
+/**
+ * The format the chart opens on, always one the player still holds a rating in when there is
+ * one: a format is current when its newest change did not remove the rating.
+ *
+ * 1. Singles or Doubles, when one is current: the one whose newest change is newer.
+ * 2. Else the format of the newest plotted change in a current format.
+ * 3. Else, when a recount removed every rating, the format of the newest plotted change.
+ */
 export function defaultChartFormat(changes: readonly RatingChange[]): RatingFormat | null {
-	const plotted = oldestFirst(changes).filter(isPlotted);
-	return plotted.at(-1)?.format ?? null;
+	const ordered = oldestFirst(changes);
+	// The newest change in each format, whatever its kind.
+	const newest: Partial<Record<RatingFormat, RatingChange>> = {};
+	for (const change of ordered) newest[change.format] = change;
+	const current = (format: RatingFormat) => {
+		const last = newest[format];
+		return last !== undefined && last.kind !== 'removed';
+	};
+	const plotted = ordered.filter(isPlotted);
+	const main = plotted.filter(
+		(change) => MAIN_FORMATS.includes(change.format) && current(change.format)
+	);
+	const rated = plotted.filter((change) => current(change.format));
+	return (main.at(-1) ?? rated.at(-1) ?? plotted.at(-1))?.format ?? null;
 }
 
 export type ChartSeries = {

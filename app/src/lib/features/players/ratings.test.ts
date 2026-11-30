@@ -45,8 +45,8 @@ describe('toPlayerRatings', () => {
 			}
 		} as OpenComponents['schemas']['PlayerRatingsOut']);
 		expect(found.ratings.map((r) => [r.format, r.matchesPlayed, r.lastPlayed])).toEqual([
-			['mixed_doubles', null, null],
-			['singles', 31, '2026-11-15']
+			['singles', 31, '2026-11-15'],
+			['mixed_doubles', null, null]
 		]);
 	});
 });
