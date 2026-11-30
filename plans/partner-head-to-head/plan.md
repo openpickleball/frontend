@@ -1,6 +1,6 @@
 # Plan: Partner and head-to-head records on the player profile (issue #368, partly)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Low, raised one tier each for stateful UI a unit test cannot fully exercise (two new sections the profile waits for, Try again, Show all), new API calls and mock endpoints, and more than a few files. No auth, permission or migration change: the backend enforces `stats_visibility` and `match_history_visibility` (hard rule 6, ADR 0078 in the backend). The tier comes only from the scope the maintainer set on #368, so it counts as approved (Decision 1).
 
@@ -97,3 +97,4 @@ Measured on `origin/main` (de69675): `grep -rn "stats/partners\|head-to-head" ap
 6. The mock endpoints go in a new `handlers/player-stats.ts`, not `open.ts` and `store.ts`, because open PR #389 edits those.
 7. The mock records are not fixture data: `handlers/player-stats.ts` works them out from the store's counted matches (confirmed, and not kept by a possible duplicate hold), so the partners and head-to-head always agree with the match feed on the same page, and a match recorded or confirmed in the mock shows in them. A team wins by winning more games, and a tie counts as played but as neither. Partners are ordered as ADR 0078 orders them (most matches, then most wins, then code), with every inactive partner merged into one "Private player" item, last. The same code twice is zero records, not a 404 (ADR 0078). The stats stay fixed fixture data as on `origin/main`, so they need not match these records. A first version used fixed `PARTNERS` and `HEAD_TO_HEAD` fixtures, which review found contradicted the feed (review round 1).
 8. The Head-to-head section reads the viewer's code from `HeadToHeadView.viewer`, the code the record was read for, not from a separate prop. A second copy (the route's `mine`) can settle at another time than the view's own read, and the partner lookup must use the same code as the record.
+9. A failed read of your own player (`GET me/player`) is a head-to-head failure with Try again, not "no player" (review round 1). The route passes `ownPlayerCode`, which lets the failure through; the chart keeps `viewerCode`, which turns it into no links.
