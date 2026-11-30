@@ -54,10 +54,11 @@
 		{:else}
 			<ul class="grid divide-y divide-line" data-testid="record">
 				{#each formats as entry (entry.format)}
-					<li class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 py-4">
+					<li class="grid gap-2 py-4">
 						<span class="font-medium text-secondary">{FORMAT_LABELS[entry.format]}</span>
-						<!-- A fixed width, so the columns line up from one format to the next. -->
-						<dl class="grid w-full max-w-60 grid-cols-3 gap-4">
+						<!-- The full width in three equal columns, so the columns line up from one format to the
+						     next, and each has room at 320px. -->
+						<dl class="grid grid-cols-3 gap-4">
 							<div class="grid gap-1">
 								<dt class="text-sm text-muted">Wins</dt>
 								<dd class="text-xl font-semibold text-secondary tabular-nums">{entry.wins}</dd>

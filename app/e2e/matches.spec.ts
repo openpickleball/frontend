@@ -114,10 +114,10 @@ test.describe('home', () => {
 		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
 		const order = await page.evaluate(() => {
 			const code = document.querySelector('[data-testid="my-code"]');
-			const [ratings, progress] = [...document.querySelectorAll('main h2')];
+			const [ratings, record, needs] = [...document.querySelectorAll('main h2')];
 			const follows = (a: Element | null, b: Element | null) =>
 				!!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-			return follows(code, ratings) && follows(ratings, progress);
+			return follows(code, ratings) && follows(ratings, record) && follows(record, needs);
 		});
 		expect(order).toBe(true);
 

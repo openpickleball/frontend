@@ -62,8 +62,8 @@
 	const firstName = $derived(myCode.displayName?.trim().split(/\s+/)[0] ?? '');
 	const greeting = $derived(firstName ? `Hi, ${firstName}` : 'Home');
 
-	// The matches part fails as a whole only when the history does. If just Needs you fails, the
-	// count still shows, with a small notice where the rows would be. Retrying only Needs you does
+	// The matches part fails as a whole only when the history does. If just Needs you fails, its
+	// section still shows, with a small notice where the rows would be. Retrying only Needs you does
 	// not put the whole part back to loading. The code, the ratings and the record above load on
 	// their own.
 	let retryingNeeds = $state(false);

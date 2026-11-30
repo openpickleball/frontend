@@ -105,14 +105,15 @@
  *   only format a figure for display. A tied match counts as played but as neither a win nor a
  *   loss, so nothing assumes wins and losses add up to played. `PlayerStatsView` loads them for
  *   one code, fits `ProfileSection`, drops late answers, and its `status` is `idle`, `loading`,
- *   `ready`, `hidden` (a 404) or `error` with `errorKind`. `RecordStrip` is Home's "Your record" ("Record" with a `name`): a row
- *   per format with Wins, Losses and Played, no total across formats, and one Demonstration
- *   badge. It fails in one line. `FormatStats` is the Ratings tab's "Stats": a block per format
- *   with its Demonstration label, Played, Won, Lost, the share of points won and points per game
- *   won and lost, and for doubles the mean partner and opponent ratings, each with its
- *   reliability, when the backend sent them. A null figure is left out, never shown as 0. It
- *   fails with an alert and Try again. Both take `view` (the loader) and an optional `name`
- *   (another player's display name) for their copy, and both are left out on a 404.
+ *   `ready`, `hidden` (a 404) or `error` with `errorKind`. `RecordStrip` is Home's "Your
+ *   record" ("Record" with a `name`): a row per format with Wins, Losses and Played in three
+ *   equal columns, no total across formats, and one Demonstration badge. It fails in one line.
+ *   `FormatStats` is the Ratings tab's "Stats": a block per format with its Demonstration label,
+ *   Played, Won, Lost, the share of points won and points per game won and lost, and for doubles
+ *   the mean partner and opponent ratings, each with its reliability, when the backend sent
+ *   them. A null figure is left out, never shown as 0. It fails with an alert and Try again.
+ *   Both take `view` (the loader) and an optional `name` (another player's display name) for
+ *   their copy, and both are left out on a 404.
  * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing
  *   before that. If `me/player` answers a 404 or 405, it says the player can't change these in
