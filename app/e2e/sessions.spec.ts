@@ -32,12 +32,9 @@ test('the link from the new sign-in email signs in, then ends one session and th
 	).toBeVisible();
 	const back = page.getByRole('main').getByRole('link', { name: 'Profile' });
 	await expect(back).toHaveAttribute('href', '/profile');
-	// The nav marks Profile as the current page, as on the other settings pages.
+	// The top bar marks Profile as the current page, as on the other settings pages.
 	await expect(
-		page
-			.getByRole('navigation', { name: 'Main' })
-			.filter({ visible: true })
-			.getByRole('link', { name: 'Profile' })
+		page.getByRole('banner').getByRole('link', { name: 'Profile', exact: true })
 	).toHaveAttribute('aria-current', 'page');
 
 	const rows = page.getByTestId('session-row');

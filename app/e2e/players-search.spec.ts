@@ -1,0 +1,85 @@
+import { expect, test } from './fixtures';
+import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { signIn } from './helpers';
+
+// Runs against PUBLIC_API_MOCK=all, signed in as player@example.com. Every player here is a
+// made-up fixture player.
+
+const byKey = (key: string) => PLAYERS.find((p) => p.key === key)!;
+const kit = byKey('kit');
+const rosa = byKey('rosa');
+
+test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
+
+test('finds a player by name, opens the profile, and Back keeps the search', async ({ page }) => {
+	const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
+	const players = tabBar.getByRole('link', { name: 'Players', exact: true });
+	await players.click();
+	await expect(page).toHaveURL('/players');
+	await expect(page).toHaveTitle('Players · OPEN Pickleball');
+	await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
+	await expect(players).toHaveAttribute('aria-current', 'page');
+
+	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+	await box.fill('ashd');
+	const result = page.getByRole('main').getByRole('link', { name: kit.displayName });
+	await expect(result).toHaveAttribute('href', `/players/${kit.code}`);
+	await expect(page.getByRole('status').filter({ hasText: 'found' })).toHaveText('1 player found');
+
+	await result.click();
+	await expect(page).toHaveURL(`/players/${kit.code}`);
+	await expect(page.getByRole('heading', { level: 1, name: kit.displayName })).toBeVisible();
+	await expect(players).toHaveAttribute('aria-current', 'page');
+
+	await page.goBack();
+	await expect(page).toHaveURL('/players');
+	await expect(box).toHaveValue('ashd');
+	await expect(result).toBeVisible();
+});
+
+test('finds a player by their whole OPEN code, and hints at part of one', async ({ page }) => {
+	await page.goto('/players');
+	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+	await box.fill(rosa.code.slice(0, 6));
+	await expect(page.getByText('Enter the whole OPEN code, like P-XXXX-XXXX.')).toBeVisible();
+
+	await box.fill(rosa.code.toLowerCase());
+	await expect(
+		page.getByRole('main').getByRole('link', { name: rosa.displayName })
+	).toHaveAttribute('href', `/players/${rosa.code}`);
+});
+
+test('says when nobody matches the name', async ({ page }) => {
+	await page.goto('/players');
+	await page.getByRole('searchbox', { name: 'Name or OPEN code' }).fill('zzqx');
+	await expect(
+		page.getByText('No players found. Check the spelling, or search by OPEN code.')
+	).toBeVisible();
+});
+
+test('fits a 320px phone with no sideways scroll', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 740 });
+	await page.goto('/players');
+	await page.getByRole('searchbox', { name: 'Name or OPEN code' }).fill('mar');
+	await expect(page.getByRole('main').getByRole('link').first()).toBeVisible();
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('works with the keyboard alone', async ({ page }) => {
+	await page.goto('/players');
+	await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
+	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+	// Tab from the top of the page until the field has focus.
+	for (let i = 0; i < 20; i++) {
+		await page.keyboard.press('Tab');
+		if (await box.evaluate((el) => el === document.activeElement)) break;
+	}
+	await expect(box).toBeFocused();
+	await page.keyboard.type('ashd');
+	const result = page.getByRole('main').getByRole('link', { name: kit.displayName });
+	await expect(result).toBeVisible();
+	await page.keyboard.press('Tab');
+	await expect(result).toBeFocused();
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(`/players/${kit.code}`);
+});

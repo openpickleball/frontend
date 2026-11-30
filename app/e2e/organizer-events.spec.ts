@@ -80,7 +80,7 @@ test('a player who is not a member never sees the area or calls the Event operat
 		if (url.includes('/api/v1/organizer/events') || url.includes('club-grants')) calls.push(url);
 	});
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await expect(tabBar(page).getByRole('link', { name: 'Profile' })).toBeVisible();
+	await expect(tabBar(page).getByRole('link', { name: 'Players' })).toBeVisible();
 	await expect(tabBar(page).getByRole('link', { name: 'Events' })).toHaveCount(0);
 	await page.goto('/organizer');
 	await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND })).toBeVisible();

@@ -108,7 +108,7 @@ Docs:
 - [x] Engine code lookup and messages
 - [x] Players page
 - [x] Nav: Players tab, Profile in the top bar, overflow fix
-- [ ] E2E
+- [x] E2E
 - [ ] Docs
 
 ## Decisions
