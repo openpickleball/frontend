@@ -64,7 +64,7 @@ Both are in `src/lib/api/generated/open.d.ts` already (checked against backend `
 - [x] `RecordFigures`, and `RecordStrip` on it (its tests stay green unchanged).
 - [x] `PartnerRecords` with browser tests: rows and links, private row with no link, Show all and focus, empty, hidden, error with Try again and focus, loading during retry, 320px.
 - [x] `HeadToHead` with browser tests: rows, empty line, the partner group (found, not found, partners hidden), hidden, error with Try again and focus.
-- [ ] `PlayerProfile` props and order, with browser tests that it waits for both, Try again reloads both, and own code shows no Head-to-head.
+- [x] `PlayerProfile` props and order, with browser tests that it waits for both, Try again reloads both, and own code shows no Head-to-head.
 - [ ] Fixtures, mock handlers and their tests; route wiring.
 - [ ] e2e on Oren's profile as Tamsin (both sections, links, Show all is absent with 3 partners or tested by component test), Nell's (Partners left out, no "private" wording), Tamsin's own profile (no Head-to-head), 320px, axe in both themes with the new sections loaded.
 - [ ] Docs, then the gate: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build`, `PUBLIC_API_MOCK=off pnpm build && pnpm check:build`, `pnpm e2e`.

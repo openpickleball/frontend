@@ -8,6 +8,9 @@
 	import { NotFound } from '#lib/ui/not-found/index.js';
 	import type { FormatChoice } from './format-choice.svelte.js';
 	import FormatStats from './format-stats.svelte';
+	import HeadToHead from './head-to-head.svelte';
+	import PartnerRecords from './partner-records.svelte';
+	import type { HeadToHeadView, PartnerStatsView } from './partner-stats.svelte.js';
 	import {
 		PlayerProfileView,
 		combineSections,
@@ -24,6 +27,8 @@
 		section,
 		stats,
 		choice,
+		partners,
+		headToHead,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -46,13 +51,27 @@
 		 * switcher picks the format for both (frontend#398).
 		 */
 		choice?: FormatChoice;
-		/** What shows below the Stats section once the player is found, given the profile. */
+		/**
+		 * The player's partners, shown as "Partners" below the head-to-head. Loaded with the stats as
+		 * one more section, so the page waits for it and Try again loads it again. A 404 leaves it
+		 * out.
+		 */
+		partners?: PartnerStatsView;
+		/**
+		 * Your record with the player, shown as "Head-to-head" below the stats. Loaded as one more
+		 * section. Left out on your own profile and on a 404. Its partner group needs `partners`.
+		 */
+		headToHead?: HeadToHeadView;
+		/** What shows below the Partners section once the player is found, given the profile. */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
 
-	// The stats load as one more section, so the page waits for them and Try again loads them.
+	// The stats, the head-to-head and the partners load as more sections, so the page waits for
+	// them and Try again loads them.
 	const view = untrack(() => {
-		const sections = [section, stats].filter((part): part is ProfileSection => !!part);
+		const sections = [section, stats, headToHead, partners].filter(
+			(part): part is ProfileSection => !!part
+		);
 		return new PlayerProfileView(deps, sections.length > 0 ? combineSections(...sections) : null);
 	});
 
@@ -131,6 +150,12 @@
 			reliability={false}
 			{choice}
 		/>
+	{/if}
+	{#if headToHead && partners}
+		<HeadToHead view={headToHead} {partners} name={profile.displayName} />
+	{/if}
+	{#if partners}
+		<PartnerRecords view={partners} name={profile.displayName} />
 	{/if}
 	{@render children?.(profile)}
 {:else}
