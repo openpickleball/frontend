@@ -37,6 +37,6 @@
 		class="outline-none"
 		data-testid="player-rating-history"
 	>
-		<RatingHistoryChart {series} linkMatches={own} variant="profile" />
+		<RatingHistoryChart {series} linkMatches={own} variant="profile" breakdown={false} />
 	</Section>
 {/if}

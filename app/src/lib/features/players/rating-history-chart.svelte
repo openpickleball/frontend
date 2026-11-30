@@ -22,6 +22,7 @@
 		chartFormats,
 		chartSeries,
 		defaultChartFormat,
+		mainFormatChanges,
 		scaleLinear,
 		valueAxis
 	} from './rating-history-chart.js';
@@ -43,7 +44,8 @@
 	let {
 		series,
 		linkMatches,
-		variant
+		variant,
+		breakdown = true
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -57,18 +59,25 @@
 		 * `profile`: a player's profile, which says it here.
 		 */
 		variant: 'tab' | 'profile';
+		/**
+		 * Chart the doubles breakdown (mixed, women's and men's doubles) too. Off charts only Singles
+		 * and Doubles, as another player's profile does: the switcher, the format it opens on, the
+		 * table, the reliability line and the Demonstration label then read only those changes.
+		 */
+		breakdown?: boolean;
 	} = $props();
 
-	const formats = $derived(chartFormats(series.items));
+	const items = $derived(breakdown ? series.items : mainFormatChanges(series.items));
+	const formats = $derived(chartFormats(items));
 	let chosen = $state<RatingFormat | null>(null);
 	const format = $derived(
-		chosen !== null && formats.includes(chosen) ? chosen : defaultChartFormat(series.items)
+		chosen !== null && formats.includes(chosen) ? chosen : defaultChartFormat(items)
 	);
-	const shown = $derived(format ? chartSeries(series.items, format) : { rows: [], segments: [] });
+	const shown = $derived(format ? chartSeries(items, format) : { rows: [], segments: [] });
 	const newest = $derived(shown.rows.at(-1) ?? null);
 	// The table's Match column, only when some row in the format links to its match.
 	const matchColumn = $derived(shown.rows.some((row) => linkedMatch(row) !== null));
-	const demonstration = $derived(series.items.some((change) => change.demonstration));
+	const demonstration = $derived(items.some((change) => change.demonstration));
 	const options = $derived(formats.map((value) => ({ value, label: FORMAT_LABELS[value] })));
 
 	let asTable = $state(false);
@@ -525,6 +534,11 @@
 			</div>
 		</div>
 	{:else if series.status === 'ready' && !own}
-		<p class="max-w-md text-muted">No rating changes yet.</p>
+		<!-- With the breakdown left out, a history of only breakdown changes is not an empty one. -->
+		<p class="max-w-md text-muted">
+			{items.length === 0 && series.items.length > 0
+				? 'No Singles or Doubles rating changes yet.'
+				: 'No rating changes yet.'}
+		</p>
 	{/if}
 </div>

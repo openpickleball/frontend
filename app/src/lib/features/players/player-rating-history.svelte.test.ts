@@ -72,6 +72,17 @@ describe('PlayerRatingHistory', () => {
 		expect(screen.container.textContent).not.toMatch(/private/i);
 	});
 
+	it('charts only Singles and Doubles, even when the backend sent the breakdown', async () => {
+		const series = await loaded([
+			{ ...CHANGE, format: 'mixed_doubles', recordedAt: '2026-11-17T09:00:00Z' },
+			CHANGE
+		]);
+		await render(PlayerRatingHistory, { series, player: OREN, mine: TAMSIN });
+		await expect.element(page.getByTestId('chart-format')).toHaveTextContent('Singles');
+		expect(page.getByRole('radio').elements()).toHaveLength(0);
+		expect(page.getByText('Mixed doubles').elements()).toHaveLength(0);
+	});
+
 	it('says when there are no changes yet', async () => {
 		const series = await loaded([]);
 		await render(PlayerRatingHistory, { series, player: OREN, mine: TAMSIN });
