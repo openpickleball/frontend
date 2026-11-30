@@ -6,6 +6,7 @@ import {
 	GAME_TARGETS,
 	MATCH_FORMATS,
 	MATCH_STATUSES,
+	MY_MATCH_STATES,
 	SCORING_TYPES
 } from '../domain/models';
 import { RESULT_ROWS, RESULTS_FILE_STATUSES, RESULTS_LOCATION_MAX } from '../domain/results-file';
@@ -36,6 +37,7 @@ describe('schema/open.json against the domain and the mock', () => {
 	it.each([
 		['MatchFormat', MATCH_FORMATS],
 		['MatchStatus', MATCH_STATUSES],
+		['MyMatchState', MY_MATCH_STATES],
 		['ScoringType', SCORING_TYPES],
 		['BestOf', BEST_OF_VALUES],
 		['GameTarget', GAME_TARGETS],

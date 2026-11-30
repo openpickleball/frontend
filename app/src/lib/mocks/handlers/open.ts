@@ -1,5 +1,6 @@
 import { HttpResponse, http as anyHttp } from 'msw';
 import { normalizeCode } from '../../domain/codes';
+import { MY_MATCH_STATES, type MyMatchState } from '../../domain/models';
 import type { components } from '../../api/generated/open';
 import { csrfValid, openHttp as http, readJson, readObject } from '../http';
 import { createSchemaIssues, updateSchemaIssues } from '../player-rules';
@@ -478,6 +479,39 @@ export function createOpenHandlers(store: MockStore) {
 					match: store.matchOut(match, email),
 					vouched
 				})),
+				count: result.count
+			});
+		}),
+
+		// `list_my_matches`: the player's matches in any of the repeated `show` states. An unknown
+		// state is a 422, as the backend's enum check.
+		http.get('/api/v1/me/matches', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const url = new URL(request.url);
+			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
+			const shown = url.searchParams.getAll('show');
+			const states = shown.filter((value): value is MyMatchState =>
+				(MY_MATCH_STATES as readonly string[]).includes(value)
+			);
+			const issues = [
+				...(page.ok ? [] : page.issues),
+				...shown.flatMap((value, index) =>
+					states.includes(value as MyMatchState)
+						? []
+						: [
+								{
+									field: `query.show.${index}`,
+									code: 'enum',
+									message: `Input should be ${MY_MATCH_STATES.map((s) => `'${s}'`).join(', ')}`
+								}
+							]
+				)
+			];
+			if (!page.ok || issues.length > 0) return response.untyped(validationError(issues));
+			const result = store.listMyMatches(email, states, page.value.limit, page.value.offset);
+			return response(200).json({
+				items: result.items.map((match) => store.matchOut(match, email)),
 				count: result.count
 			});
 		}),

@@ -1875,6 +1875,56 @@ export function createMockStore() {
 		},
 
 		/**
+		 * `list_my_matches`: the matches the signed-in account's player played in, in any of
+		 * `states`, newest first, each once. No states lists every match. An account with no
+		 * player gets an empty page. As the backend's `workflow.my_matches`:
+		 *
+		 * - `needs-you`: pending with no confirm from the player's team, or held with no Event and
+		 *   no Club, not voided, and the player's team has not vouched.
+		 * - `waiting`: pending, and the player's team has confirmed.
+		 * - `on-hold`: held and not voided, whoever may vouch.
+		 * - `disputed`, `confirmed`, `voided`: the status.
+		 */
+		listMyMatches(
+			viewerEmail: string,
+			states: readonly components['schemas']['MyMatchState'][],
+			limit: number,
+			offset: number
+		): { items: MockMatch[]; count: number } {
+			const own = playerOfAccount(viewerEmail);
+			if (!own) return { items: [], count: 0 };
+			const inState = (m: MockMatch, s: components['schemas']['MyMatchState']): boolean => {
+				const side = m.teamA.includes(own.code) ? 'A' : 'B';
+				const team = side === 'A' ? m.teamA : m.teamB;
+				const awaiting =
+					m.status === 'pending' &&
+					!m.decisions.some((d) => d.decision === 'confirm' && team.includes(d.player));
+				switch (s) {
+					case 'needs-you':
+						return (
+							awaiting ||
+							(!!m.hold &&
+								m.status !== 'voided' &&
+								!m.event &&
+								!m.club &&
+								!m.hold.vouched.includes(side))
+						);
+					case 'waiting':
+						return m.status === 'pending' && !awaiting;
+					case 'on-hold':
+						return !!m.hold && m.status !== 'voided';
+					default:
+						return m.status === s;
+				}
+			};
+			const all = state.matches
+				.filter((m) => [...m.teamA, ...m.teamB].includes(own.code))
+				.filter((m) => states.length === 0 || states.some((s) => inState(m, s)))
+				.sort(newestFirst);
+			return { items: all.slice(offset, offset + limit), count: all.length };
+		},
+
+		/**
 		 * `list_my_holds` for a player: the held matches with no Event and no Club the signed-in
 		 * account's player played in, newest first, that are not voided. `vouched` is true once a
 		 * player on their team vouched. An Event match is for its organizer's members, which the

@@ -29,6 +29,7 @@ import {
 	listAwaitingConfirmation,
 	listMatches,
 	listMyDisputes,
+	listMyMatches,
 	listMyHolds,
 	listOrganizerDisputes,
 	listPlayerMatches,
@@ -410,6 +411,63 @@ describe('withdrawDispute', () => {
 
 	it('fails with not found for a match the player is not in', async () => {
 		expect((await failure(withdrawDispute(NOT_MINE, { cache, api }))).kind).toBe('not_found');
+	});
+});
+
+describe('listMyMatches', () => {
+	it('sends show once per state, with the page', async () => {
+		await listMyMatches(['disputed', 'on-hold'], 20, { limit: 5, cache, api });
+		expect(calls).toEqual(['GET /api/v1/me/matches?show=disputed&show=on-hold&limit=5&offset=20']);
+	});
+
+	it('lists the disputed matches, as the disputes list does, and caches them', async () => {
+		const page = await listMyMatches(['disputed'], 0, { cache, api });
+		expect(page.items.map((m) => m.code)).toEqual([
+			EVENT_DISPUTE,
+			DISPUTED,
+			CLUB_DISPUTE,
+			MY_DISPUTE
+		]);
+		expect(page.count).toBe(4);
+		expect(cache.get(DISPUTED)).toBe(page.items[1]);
+	});
+
+	it('lists the pending matches her team confirmed under waiting, and none she must confirm', async () => {
+		const page = await listMyMatches(['waiting'], 0, { cache, api });
+		const codes = page.items.map((m) => m.code);
+		expect(codes).toContain(ALREADY_CONFIRMED);
+		expect(codes).not.toContain(WAITING_ON_ME);
+		for (const match of page.items) {
+			expect(match.status).toBe('pending');
+			expect(match.confirmedBySide?.[match.viewerSide!]).toBe(true);
+		}
+	});
+
+	it('lists a match in two chosen states once, newest first', async () => {
+		const held = await listMyMatches(['on-hold'], 0, { limit: 100, cache, api });
+		const confirmed = await listMyMatches(['confirmed'], 0, { limit: 100, cache, api });
+		expect(held.items.map((m) => m.code)).toEqual(expect.arrayContaining([HELD, HELD_VOUCHED]));
+		expect(confirmed.items.map((m) => m.code)).toContain(HELD);
+
+		const both = await listMyMatches(['on-hold', 'confirmed'], 0, { limit: 100, cache, api });
+		const codes = both.items.map((m) => m.code);
+		expect(new Set(codes).size).toBe(codes.length);
+		expect(both.count).toBe(new Set([...held.items, ...confirmed.items].map((m) => m.code)).size);
+		const days = both.items.map((m) => m.playedOn);
+		expect(days).toEqual([...days].sort().reverse());
+	});
+
+	it('lists every match she is in with no state', async () => {
+		const page = await listMyMatches([], 0, { cache, api });
+		expect(calls).toEqual([`GET /api/v1/me/matches?limit=${PAGE_SIZE}&offset=0`]);
+		expect(page.count).toBe((await listMatches(TAMSIN, 0, { cache, api })).count);
+	});
+
+	it('gets a 422 for an unknown state', async () => {
+		const { response } = await api.open.GET('/api/v1/me/matches', {
+			params: { query: { show: ['later' as 'waiting'] } }
+		});
+		expect(response.status).toBe(422);
 	});
 });
 

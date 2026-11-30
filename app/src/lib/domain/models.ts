@@ -12,6 +12,21 @@ export type MatchFormat = (typeof MATCH_FORMATS)[number];
 export const MATCH_STATUSES = ['pending', 'confirmed', 'disputed', 'voided'] as const;
 export type MatchStatus = (typeof MATCH_STATUSES)[number];
 
+/**
+ * The states `GET me/matches` filters by, its repeatable `show` value. A match can be in more
+ * than one: a held confirmed match is both `on-hold` and `confirmed`. The backend decides which
+ * matches each one holds.
+ */
+export const MY_MATCH_STATES = [
+	'needs-you',
+	'waiting',
+	'disputed',
+	'on-hold',
+	'confirmed',
+	'voided'
+] as const;
+export type MyMatchState = (typeof MY_MATCH_STATES)[number];
+
 export const SCORING_TYPES = ['side_out', 'rally'] as const;
 export type ScoringType = (typeof SCORING_TYPES)[number];
 

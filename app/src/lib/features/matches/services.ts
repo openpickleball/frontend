@@ -8,10 +8,36 @@ import {
 	type Match,
 	type MatchCode,
 	type MatchPage,
+	type MyMatchState,
 	type PlayerCode
 } from '#lib/domain/index.js';
 import { loadAccountState, session } from '#lib/features/auth/index.js';
 import { matchCache, type MatchCache } from './cache.svelte.js';
+
+/**
+ * One page of the signed-in player's matches in any of `states`, newest first
+ * (`GET me/matches`, with `show` once per state). The backend decides which matches are in each
+ * state, and lists a match in two states once. No states lists every match. Every match on the
+ * page goes into the cache. `offset` is how many matches to skip.
+ */
+export async function listMyMatches(
+	states: readonly MyMatchState[],
+	offset = 0,
+	{
+		limit = PAGE_SIZE,
+		cache = matchCache,
+		api = appApi
+	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
+): Promise<MatchPage> {
+	const dto = await unwrap(
+		api.open.GET('/api/v1/me/matches', {
+			params: { query: { show: [...states], limit, offset } }
+		})
+	);
+	const page = toMatchPage(dto);
+	cache.rememberAll(page.items);
+	return page;
+}
 
 /** Matches per page. The API's own maximum is larger, and 20 matches the mockups. */
 export const PAGE_SIZE = 20;
