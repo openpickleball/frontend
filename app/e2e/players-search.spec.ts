@@ -101,18 +101,20 @@ test('works with the keyboard alone, through each result', async ({ page }) => {
 	const results = page.getByRole('main').getByRole('listitem').getByRole('link');
 	await expect(results).toHaveCount(3);
 	await expect(page.getByRole('status').filter({ hasText: 'found' })).toHaveText('3 players found');
-	// Tab reaches each result in turn, whatever order the mock lists them in.
+	// Tab reaches each result in turn, whatever order the mock lists them in. Each link's
+	// accessible name is the player's name alone: the avatar's initials stay out of it.
+	const expected = ['Kit Ashby', kit.displayName, 'Kit Asher'];
 	const reached: string[] = [];
 	for (let i = 0; i < 3; i++) {
 		await page.keyboard.press('Tab');
 		await expect(results.nth(i)).toBeFocused();
-		reached.push(
-			await page.evaluate(
-				() => document.activeElement?.textContent?.replace(/^\s*\S+\s+/, '').trim() ?? ''
-			)
-		);
+		const text = (await results.nth(i).textContent()) ?? '';
+		const name = expected.find((n) => text.includes(n));
+		expect(name, text).toBeDefined();
+		await expect(page.locator(':focus')).toHaveAccessibleName(name!);
+		reached.push(name!);
 	}
-	expect([...reached].sort()).toEqual(['Kit Ashby', kit.displayName, 'Kit Asher'].sort());
+	expect([...reached].sort()).toEqual([...expected].sort());
 	// Shift+Tab back to Kit Ashdown, found by name, and open him with Enter.
 	const ashdown = results.filter({ hasText: kit.displayName });
 	const index = reached.indexOf(kit.displayName);
