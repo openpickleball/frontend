@@ -12,8 +12,9 @@
 
 <!--
 	shadcn-svelte's Sidebar, kept to its fixed (collapsible="none") form. There is no Provider,
-	so no open state, cookie, Cmd or Ctrl+B shortcut, or drawer on phones: the tab bar is the
-	phone nav. Colors are the --color-sidebar-* aliases in src/routes/layout.css.
+	so no open state, cookie or Cmd or Ctrl+B shortcut. On phones the tab bar is the nav, and its
+	Menu opens a bottom Sheet (ui/sheet) that reuses the Menu parts. Colors are the
+	--color-sidebar-* aliases in src/routes/layout.css.
 -->
 <div
 	bind:this={ref}

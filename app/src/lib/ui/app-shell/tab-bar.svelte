@@ -2,30 +2,24 @@
 	import { resolve } from '$app/paths';
 	import NavBadge from './nav-badge.svelte';
 	import NavIcon from './nav-icon.svelte';
-	import { isCurrent, needsYouName, tabItems } from './nav.js';
+	import PhoneMenu from './phone-menu.svelte';
+	import { TAB_ITEMS, isCurrent, needsYouName } from './nav.js';
 
 	let {
 		pathname,
 		needsYou = 0,
 		organizer = false
 	}: { pathname: string; needsYou?: number; organizer?: boolean } = $props();
-
-	const items = $derived(tabItems(organizer));
-	// Five tabs, or six with Events for an organizer member. Literal classes, so Tailwind sees both.
-	const columns = $derived(items.length === 6 ? 'grid-cols-6' : 'grid-cols-5');
 </script>
 
-<!-- Mobile only: from 1024px the side nav takes over. The current tab is semibold and drops the
-     letter spacing, so the widest label ("Matches") fits a sixth of a 320px screen. -->
+<!-- Mobile only: from 1024px the side nav takes over. Four tabs and Menu, for every player. The
+     rest of the nav (Players, Events for an organizer member, Profile) is in the Menu sheet. The
+     current tab is semibold and drops the letter spacing, like Menu. -->
 <nav
 	aria-label="Main"
-	class={[
-		'fixed inset-x-0 bottom-0 z-20 grid h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] border-t',
-		columns,
-		'border-line bg-primary/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden'
-	]}
+	class="fixed inset-x-0 bottom-0 z-20 grid h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] grid-cols-5 border-t border-line bg-primary/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
 >
-	{#each items as item (item.href)}
+	{#each TAB_ITEMS as item (item.href)}
 		{@const current = isCurrent(item, pathname)}
 		{@const name = needsYouName(item, item.label, needsYou)}
 		<a
@@ -48,4 +42,5 @@
 			{/if}
 		</a>
 	{/each}
+	<PhoneMenu {pathname} {organizer} />
 </nav>

@@ -7,7 +7,7 @@ import {
 	PLAYERS,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { signIn, submitSignIn } from './helpers';
+import { openFromNav, signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone. The CSV holds made-up names and the mock's
 // made-up player IDs only. `window.__openMock.ageSteps()` makes the last two-factor step too old.
@@ -214,7 +214,7 @@ test('leaving the report to sign out stops the reads', async ({ page }) => {
 	page.on('request', (request) => {
 		if (request.url().includes('/api/v1/organizer/results-files')) reads.push(request.url());
 	});
-	await page.getByRole('link', { name: 'Profile' }).filter({ visible: true }).click();
+	await openFromNav(page, 'Profile');
 	await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).first().click();
 	await expect(page).toHaveURL(/\/account\/login$/);
 	const after = reads.length;

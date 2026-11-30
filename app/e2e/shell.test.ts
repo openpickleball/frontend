@@ -1,19 +1,18 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { openFromNav, signIn } from './helpers';
 
 const TABS = [
 	{ name: 'Home', path: '/' },
 	{ name: 'Record', path: '/record' },
 	{ name: 'Matches', path: '/matches' },
-	{ name: 'Ratings', path: '/ratings' },
-	{ name: 'Players', path: '/players' }
+	{ name: 'Ratings', path: '/ratings' }
 ];
 
-/** Each tab's size, how many lines its label takes, and whether it overflows. */
+/** Each tab's and Menu's size, how many lines its label takes, and whether it overflows. */
 function measureTabs(tabBar: Locator) {
-	return tabBar.getByRole('link').evaluateAll((items) =>
+	return tabBar.locator(':scope > a, :scope > button').evaluateAll((items) =>
 		items.map((link) => {
 			const box = link.getBoundingClientRect();
 			// The label is the link's text, or its aria-hidden span when the name says more.
@@ -90,9 +89,10 @@ for (const width of [320, 375]) {
 		await signInAsPlayer(page);
 		const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
 		await expect(tabBar.getByTestId('needs-you-badge')).toBeVisible();
-		const links = tabBar.getByRole('link');
-		await expect(links).toHaveCount(5);
+		await expect(tabBar.getByRole('link')).toHaveCount(4);
+		await expect(tabBar.getByRole('button', { name: 'Menu' })).toHaveCount(1);
 		const tabs = await measureTabs(tabBar);
+		expect(tabs).toHaveLength(5);
 		for (const tab of tabs) {
 			expect(tab.width).toBeGreaterThanOrEqual(44);
 			expect(tab.height).toBeGreaterThanOrEqual(44);
@@ -117,24 +117,17 @@ for (const width of [320, 375]) {
 	});
 }
 
-test("an organizer member's six tabs fit a 320px phone with each tab current in turn", async ({
+test("an organizer member's tab bar fits a 320px phone with each item current in turn", async ({
 	page
 }) => {
 	await page.setViewportSize({ width: 320, height: 740 });
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-	await expect(tabBar.getByRole('link', { name: 'Events' })).toBeVisible();
-	await expect(tabBar.getByRole('link')).toHaveCount(6);
-	for (const { name, path } of [...TABS, { name: 'Events', path: '/organizer' }]) {
-		const link = tabBar.getByRole('link', {
-			name: name === 'Home' ? /^Home(, \d+ needs? you)?$/ : name,
-			exact: true
-		});
-		await link.click();
-		await expect(page).toHaveURL(path);
-		await expect(link).toHaveAttribute('aria-current', 'page');
-		// The current tab is semibold, the widest it gets.
-		await expect(link).toHaveCSS('font-weight', '600');
+	const menu = tabBar.getByRole('button', { name: 'Menu' });
+	await expect(tabBar.getByRole('link')).toHaveCount(4);
+	await expect(tabBar.getByRole('link', { name: 'Events' })).toHaveCount(0);
+
+	async function fits(path: string) {
 		for (const tab of await measureTabs(tabBar)) {
 			expect(tab.width, `${tab.label} on ${path}`).toBeGreaterThanOrEqual(44);
 			expect(tab.height, `${tab.label} on ${path}`).toBeGreaterThanOrEqual(44);
@@ -145,31 +138,41 @@ test("an organizer member's six tabs fit a 320px phone with each tab current in 
 			320
 		);
 	}
+
+	for (const { name, path } of TABS) {
+		const link = tabBar.getByRole('link', {
+			name: name === 'Home' ? /^Home(, \d+ needs? you)?$/ : name,
+			exact: true
+		});
+		await link.click();
+		await expect(page).toHaveURL(path);
+		await expect(link).toHaveAttribute('aria-current', 'page');
+		// The current tab is semibold, the widest it gets.
+		await expect(link).toHaveCSS('font-weight', '600');
+		await expect(menu).not.toHaveAttribute('data-current');
+		await fits(path);
+	}
+	// A page in the menu: Menu is drawn current, semibold like a tab.
+	for (const [name, path] of [
+		['Players', '/players'],
+		['Events', '/organizer'],
+		['Profile', '/profile']
+	] as const) {
+		await openFromNav(page, name);
+		await expect(page).toHaveURL(path);
+		await expect(menu).toHaveAttribute('data-current', 'true');
+		await expect(menu).toHaveCSS('font-weight', '600');
+		await expect(tabBar.locator('[aria-current="page"]')).toHaveCount(0);
+		await fits(path);
+	}
 });
 
-test('the top bar links to Profile: 44px, named, and current on Profile and its pages', async ({
-	page
-}) => {
+test('the top bar has no Profile link: Profile is in the Menu sheet', async ({ page }) => {
 	await signInAsPlayer(page);
-	const bar = page.getByRole('banner');
-	const profile = bar.getByRole('link', { name: 'Profile', exact: true });
-	await expect(profile).toBeVisible();
-	const box = await profile.boundingBox();
-	expect(box?.width).toBeGreaterThanOrEqual(44);
-	expect(box?.height).toBeGreaterThanOrEqual(44);
-	await expect(profile).not.toHaveAttribute('aria-current');
-
-	await profile.click();
+	await expect(page.getByRole('banner').getByRole('link', { name: 'Profile' })).toHaveCount(0);
+	await openFromNav(page, 'Profile');
 	await expect(page).toHaveURL('/profile');
 	await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
-	await expect(profile).toHaveAttribute('aria-current', 'page');
-	// No tab is current: Profile is not a tab.
-	const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-	await expect(tabBar.locator('[aria-current="page"]')).toHaveCount(0);
-
-	await page.goto('/account/sessions');
-	await expect(page.getByRole('heading', { level: 1, name: 'Signed-in devices' })).toBeVisible();
-	await expect(profile).toHaveAttribute('aria-current', 'page');
 });
 
 test('the account pages have no Profile link in the top bar', async ({ page }) => {
