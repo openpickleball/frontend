@@ -55,13 +55,23 @@ describe('chartFormats', () => {
 });
 
 describe('defaultChartFormat', () => {
-	it('is the format of the newest change', () => {
-		expect(defaultChartFormat(NEWEST_FIRST)).toBe('mixed_doubles');
-		const singlesNewest = [
-			change({ format: 'singles', recordedAt: '2026-11-18T09:00:00Z' }),
+	it('opens on the main format (Singles or Doubles) with the newest change', () => {
+		// The newest change is in mixed doubles, but singles is a main format with a point.
+		expect(defaultChartFormat(NEWEST_FIRST)).toBe('singles');
+		const doublesNewer = [
+			change({ format: 'doubles', recordedAt: '2026-11-13T09:00:00Z' }),
 			...NEWEST_FIRST
 		];
-		expect(defaultChartFormat(singlesNewest)).toBe('singles');
+		expect(defaultChartFormat(doublesNewer)).toBe('doubles');
+	});
+
+	it('opens on the newest change of any format when no main format has a point', () => {
+		const breakdownOnly = [
+			change({ format: 'doubles_women', recordedAt: '2026-11-18T09:00:00Z' }),
+			change({ format: 'mixed_doubles', recordedAt: '2026-11-17T09:00:00Z' }),
+			change({ format: 'singles', kind: 'removed', recordedAt: '2026-11-16T09:00:00Z' })
+		];
+		expect(defaultChartFormat(breakdownOnly)).toBe('doubles_women');
 	});
 
 	it('skips a newest change in a format with nothing to plot', () => {
@@ -69,7 +79,7 @@ describe('defaultChartFormat', () => {
 			change({ format: 'doubles', kind: 'removed', recordedAt: '2026-11-20T09:00:00Z' }),
 			...NEWEST_FIRST
 		];
-		expect(defaultChartFormat(removedNewest)).toBe('mixed_doubles');
+		expect(defaultChartFormat(removedNewest)).toBe('singles');
 	});
 
 	it('is null with nothing to plot', () => {

@@ -22,6 +22,9 @@ test('a tap on a linked point opens its match', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await page.goto('/ratings');
 	const chart = page.getByTestId('rating-chart');
+	// It opens on Singles, a main format. Her linked points are in mixed doubles.
+	await expect(chart).toHaveAttribute('data-format', 'singles');
+	await page.getByRole('radio', { name: 'Mixed doubles' }).click();
 	await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
 	await chart.scrollIntoViewIfNeeded();
 	// The newest of the three mixed doubles points.

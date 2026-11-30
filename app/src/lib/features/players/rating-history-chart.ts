@@ -3,7 +3,7 @@
  * oldest first, where the line breaks, and the y axis. Nothing here works out a rating: the
  * chart plots each change's `value` and shows its `delta` as the backend sent them.
  */
-import { CHANGE_KINDS, FORMAT_ORDER } from './ratings.js';
+import { CHANGE_KINDS, FORMAT_ORDER, MAIN_FORMATS } from './ratings.js';
 import type { RatingChange, RatingFormat } from './types.js';
 
 const ORDER = FORMAT_ORDER;
@@ -31,10 +31,15 @@ function oldestFirst(changes: readonly RatingChange[]): RatingChange[] {
 		.map(({ change }) => change);
 }
 
-/** The format the chart opens on: that of the newest change with a point to plot. */
+/**
+ * The format the chart opens on: that of the newest change with a point to plot among the main
+ * formats (Singles and Doubles), or, when neither has one, the newest change with a point in any
+ * format.
+ */
 export function defaultChartFormat(changes: readonly RatingChange[]): RatingFormat | null {
 	const plotted = oldestFirst(changes).filter(isPlotted);
-	return plotted.at(-1)?.format ?? null;
+	const main = plotted.filter((change) => MAIN_FORMATS.includes(change.format));
+	return (main.at(-1) ?? plotted.at(-1))?.format ?? null;
 }
 
 export type ChartSeries = {

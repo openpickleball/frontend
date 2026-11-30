@@ -76,13 +76,21 @@ async function textOf(locator: ReturnType<typeof page.getByTestId>): Promise<str
 	return (locator.element().textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
+/** Switch the chart to mixed doubles. It opens on Singles, a main format. */
+async function showMixed() {
+	await page.getByRole('radio', { name: 'Mixed doubles' }).click();
+	await expect
+		.element(page.getByTestId('rating-chart'))
+		.toHaveAttribute('data-format', 'mixed_doubles');
+}
+
 const failing = (kind: AppErrorKind) =>
 	new RatingHistorySeries(async () => {
 		throw new AppError({ kind, status: 500, code: 'x', message: 'x', fields: {} });
 	});
 
 describe('RatingHistoryChart', () => {
-	it('opens on the format of the newest change, with a switcher for the others', async () => {
+	it('opens on Singles, a main format with a point, over a newer mixed doubles change', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
 		const group = page.getByRole('group', { name: 'Format' });
@@ -93,16 +101,18 @@ describe('RatingHistoryChart', () => {
 				.elements()
 				.map((radio) => radio.textContent?.trim())
 		).toEqual(['Singles', 'Mixed doubles']);
-		await expect.element(page.getByRole('radio', { name: 'Mixed doubles' })).toBeChecked();
+		await expect.element(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect
 			.element(page.getByTestId('rating-chart'))
-			.toHaveAttribute('data-format', 'mixed_doubles');
-		expect(page.getByTestId('chart-point').elements()).toHaveLength(3);
+			.toHaveAttribute('data-format', 'singles');
+		expect(page.getByTestId('chart-point').elements()).toHaveLength(1);
 	});
 
 	it('switches the line to another format', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
+		await showMixed();
+		expect(page.getByTestId('chart-point').elements()).toHaveLength(3);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect
 			.element(page.getByTestId('rating-chart'))
@@ -143,6 +153,7 @@ describe('RatingHistoryChart', () => {
 	it('shows the newest reliability of the shown format next to the chart', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
+		await showMixed();
 		expect(await textOf(page.getByTestId('chart-reliability'))).toContain(
 			'Reliability: 65 out of 100'
 		);
@@ -152,6 +163,7 @@ describe('RatingHistoryChart', () => {
 	it('links a point to its match only when told to, and only with a match code', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+		await showMixed();
 		const links = page.getByTestId('rating-chart').getByRole('link');
 		expect(links.elements()).toHaveLength(2);
 		await expect
@@ -172,6 +184,7 @@ describe('RatingHistoryChart', () => {
 	it('shows the date, rating, change and reliability of a point on keyboard focus', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+		await showMixed();
 		(page.getByRole('link', { name: '14 Nov 2026: 3.40, −0.05' }).element() as HTMLElement).focus();
 		const tip = page.getByTestId('chart-tooltip');
 		await expect.element(tip).toBeVisible();
@@ -184,6 +197,7 @@ describe('RatingHistoryChart', () => {
 	it('shows the kind for a point with no change, on hover', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
+		await showMixed();
 		await userEvent.hover(page.getByTestId('chart-point').nth(1));
 		const tip = page.getByTestId('chart-tooltip');
 		await expect.element(tip).toBeVisible();
@@ -215,6 +229,7 @@ describe('RatingHistoryChart', () => {
 	it('links each match in the table when allowed', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+		await showMixed();
 		await page.getByRole('button', { name: 'Show as table' }).click();
 		const links = page.getByRole('table').getByRole('link');
 		expect(links.elements().map((link) => link.getAttribute('href'))).toEqual([
@@ -266,7 +281,8 @@ describe('RatingHistoryChart', () => {
 	});
 
 	it('runs no animation', async () => {
-		const series = await loaded(MIXED_AND_SINGLES);
+		// Mixed doubles only, so the chart opens on its linked points with no click first.
+		const series = await loaded(MIXED_AND_SINGLES.filter((c) => c.format === 'mixed_doubles'));
 		await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
 		(page.getByRole('link').first().element() as HTMLElement).focus();
 		await expect.element(page.getByTestId('chart-tooltip')).toBeVisible();
