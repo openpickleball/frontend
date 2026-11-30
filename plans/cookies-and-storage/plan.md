@@ -1,6 +1,6 @@
 # Plan: List cookies and browser storage in the Privacy Policy (issue #200)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Mostly static HTML, plus one link in the app footer and its test. The page makes legal promises to players, changes live text, and merging deploys to openpb.org. The owner reviews the wording before merging.
 
