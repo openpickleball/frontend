@@ -3,7 +3,6 @@
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
-		CodeStrip,
 		MyRatings,
 		PlayerStatsView,
 		RatingsCard,
@@ -64,8 +63,7 @@
 
 	// The matches part fails as a whole only when the history does. If just Needs you fails, its
 	// section still shows, with a small notice where the rows would be. Retrying only Needs you does
-	// not put the whole part back to loading. The code, the ratings and the record above load on
-	// their own.
+	// not put the whole part back to loading. The ratings and the record load on their own.
 	let retryingNeeds = $state(false);
 	const status = $derived(
 		view.status === 'error'
@@ -89,80 +87,84 @@
 
 <h1 class="page-title">{greeting}</h1>
 
-<!-- The code, the ratings, the record, then what needs the player. Each block brings its own space
-     above. -->
+<!-- What needs the player, the ratings, then the record. Each block brings its own space above. -->
 <CodeGate>
 	{#snippet children(you)}
-		<CodeStrip code={you} />
-
-		<RatingsCard
-			details
-			compact
-			ratings={ratings.ratings}
-			loading={ratings.loading}
-			failed={ratings.failed}
-		/>
-
-		<RecordStrip view={stats} />
-
-		{#if status === 'error'}
-			<div class="mt-12">
-				<LoadError
-					kind={offline ? 'network' : view.errorKind}
-					onretry={() => {
-						retryingNeeds = false;
-						void view.load(you);
-						void needsYou.load();
-					}}
-				/>
-			</div>
-		{:else if status === 'loading'}
+		<!-- Home waits, behind one loading line, until the matches and the Needs you check have
+		     settled, then shows Needs you (when something needs the player), the ratings and the record
+		     together, so nothing jumps. A page-wide history error stands first. -->
+		{#if status === 'loading'}
 			<LoadingState label="Loading your matches…" variant="list" rows={2} class="mt-12" />
-		{:else if view.count === 0}
-			<EmptyMatches onHome class="mt-12" />
 		{:else}
-			<!-- Only what needs the player, with the same rows as Matches. Every other match is in All
-			     on Matches, which the nav opens. -->
-			<Section title="Needs you">
-				{#if needsFailed}
-					<div data-testid="needs-error">
-						<Alert variant={needsYou.offline ? 'default' : 'destructive'}>
-							{#if needsYou.offline}
-								<WifiOffIcon aria-hidden="true" />
-							{:else}
-								<CircleAlertIcon aria-hidden="true" />
-							{/if}
-							<AlertTitle>We couldn't check what needs you.</AlertTitle>
-							<AlertDescription>Try again to see what needs you.</AlertDescription>
-							<AlertAction>
-								<Button
-									variant="outline"
-									size="sm"
-									onclick={() => {
-										retryingNeeds = true;
-										void needsYou.load();
-									}}
-								>
-									Try again
-								</Button>
-							</AlertAction>
-						</Alert>
-					</div>
-				{:else if needs.length > 0}
-					<MatchList matches={needsShown} {you} label="Needs you" underTitle inSection />
-					{#if needs.length > SHOWN}
-						<!-- -ml-1 takes back the link's px-1, so its text lines up with the rows above. -->
-						<div class="mt-4">
-							<Button variant="link" href={needsAllHref} class="-ml-1" data-testid="see-all-needs">
-								See all {needs.length} in Matches
-								<ArrowRightIcon aria-hidden="true" />
-							</Button>
+			{#if status === 'error'}
+				<div class="mt-12">
+					<LoadError
+						kind={offline ? 'network' : view.errorKind}
+						onretry={() => {
+							retryingNeeds = false;
+							void view.load(you);
+							void needsYou.load();
+						}}
+					/>
+				</div>
+			{:else if view.count > 0 && (needsFailed || needs.length > 0)}
+				<Section title="Needs you">
+					{#if needsFailed}
+						<div data-testid="needs-error">
+							<Alert variant={needsYou.offline ? 'default' : 'destructive'}>
+								{#if needsYou.offline}
+									<WifiOffIcon aria-hidden="true" />
+								{:else}
+									<CircleAlertIcon aria-hidden="true" />
+								{/if}
+								<AlertTitle>We couldn't check what needs you.</AlertTitle>
+								<AlertDescription>Try again to see what needs you.</AlertDescription>
+								<AlertAction>
+									<Button
+										variant="outline"
+										size="sm"
+										onclick={() => {
+											retryingNeeds = true;
+											void needsYou.load();
+										}}
+									>
+										Try again
+									</Button>
+								</AlertAction>
+							</Alert>
 						</div>
+					{:else}
+						<MatchList matches={needsShown} {you} label="Needs you" underTitle inSection />
+						{#if needs.length > SHOWN}
+							<div class="mt-4">
+								<Button
+									variant="link"
+									href={needsAllHref}
+									class="-ml-1"
+									data-testid="see-all-needs"
+								>
+									See all {needs.length} in Matches
+									<ArrowRightIcon aria-hidden="true" />
+								</Button>
+							</div>
+						{/if}
 					{/if}
-				{:else}
-					<p class="text-muted" data-testid="caught-up">Nothing to confirm or vouch for.</p>
-				{/if}
-			</Section>
+				</Section>
+			{/if}
+
+			<RatingsCard
+				details
+				compact
+				ratings={ratings.ratings}
+				loading={ratings.loading}
+				failed={ratings.failed}
+			/>
+
+			<RecordStrip view={stats} breakdown={false} />
+
+			{#if status === 'ready' && view.count === 0}
+				<EmptyMatches onHome class="mt-12" />
+			{/if}
 		{/if}
 	{/snippet}
 </CodeGate>

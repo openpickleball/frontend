@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import AppShell from './app-shell.svelte';
-import { NAV_ITEMS, PROFILE_ITEM, isCurrent, navItems, needsYouName, tabItems } from './nav.js';
+import { NAV_ITEMS, TAB_ITEMS, isCurrent, menuItems, navItems, needsYouName } from './nav.js';
 
 const children = createRawSnippet(() => ({ render: () => '<h1>Stub</h1>' }));
 
@@ -13,11 +13,6 @@ function shell(pathname: string, organizer?: boolean) {
 /** The phone's top bar: the header hidden from 1024px. */
 function topBar(body: string): string {
 	return body.match(/<header[^>]*lg:hidden[\s\S]*?<\/header>/)?.[0] ?? '';
-}
-
-/** The top bar's Profile link, or undefined. */
-function profileLink(body: string): string | undefined {
-	return topBar(body).match(/<a[^>]*aria-label="Profile"[^>]*>/)?.[0];
 }
 
 /** The markup of the nav landmark that starts at the nth `<nav`. */
@@ -63,21 +58,31 @@ describe('isCurrent', () => {
 });
 
 describe('AppShell', () => {
-	it('lists Home, Record, Matches, Ratings and Players in the tab bar, and Profile in the side nav', () => {
-		const [side, tabs] = [shell('/')].flatMap(navs);
-		const hrefsOf = (nav: string) => [...nav.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-		expect(hrefsOf(tabs)).toEqual(['/', '/record', '/matches', '/ratings', '/players']);
-		expect(hrefsOf(side)).toEqual(['/', '/record', '/matches', '/ratings', '/players', '/profile']);
-		expect(tabs).toMatch(/>Players(<!--[^>]*-->)*<\/a>/);
-		expect(tabs).toContain('lucide-users');
-		expect(tabs).not.toMatch(/>Profile(<!--[^>]*-->)*<\/a>/);
-		expect(tabs).toMatch(/>Ratings(<!--[^>]*-->)*<\/a>/);
-		expect(tabs).toContain('lucide-chart-line');
-		expect(tabs).toMatch(/>Home(<!--[^>]*-->)*<\/a>/);
-		expect(tabs).toMatch(/>Record(<!--[^>]*-->)*<\/a>/);
-		expect(tabs).toMatch(/>Matches(<!--[^>]*-->)*<\/a>/);
+	it('lists every page in the side nav: Home, Record, Matches, Ratings, Players, Profile', () => {
+		const [side] = navs(shell('/'));
+		const hrefs = [...side.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+		expect(hrefs).toEqual(['/', '/record', '/matches', '/ratings', '/players', '/profile']);
 		expect(side).toContain('Record a match');
 		expect(side).toContain('Players');
+	});
+
+	it('puts Home, Record, Matches, Ratings and a Menu button in the tab bar', () => {
+		const [, tabs] = navs(shell('/'));
+		const hrefs = [...tabs.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
+		expect(hrefs).toEqual(['/', '/record', '/matches', '/ratings']);
+		for (const label of ['Home', 'Record', 'Matches', 'Ratings']) {
+			expect(tabs).toMatch(new RegExp(`>${label}(<!--[^>]*-->)*</a>`));
+		}
+		expect(tabs).toContain('lucide-chart-line');
+		// Menu is the fifth item: a button that opens the sheet, closed on the first render.
+		const menu = tabs.match(/<button[^>]*data-testid="menu-button"[^>]*>[\s\S]*?<\/button>/)![0];
+		expect(menu).toMatch(/aria-haspopup="dialog"/);
+		expect(menu).toMatch(/aria-expanded="false"/);
+		expect(menu).toContain('lucide-menu');
+		expect(menu).toMatch(/>\s*Menu\s*(<!--[^>]*-->)*<\/button>/);
+		expect(tabs).not.toContain('Players');
+		expect(tabs).not.toContain('Profile');
+		expect(tabs).toContain('grid-cols-5');
 	});
 
 	it('drops the navs for account pages (bare) and keeps the top bar at every width', () => {
@@ -104,14 +109,12 @@ describe('AppShell', () => {
 		for (const nav of found) expect(nav).toContain('aria-label="Main"');
 	});
 
-	it('marks Players current in both navs on the Players page and on a profile', () => {
+	it('marks Players current in the side nav on the Players page and on a profile', () => {
 		for (const path of ['/players', '/players/P-9HJD-3XKB']) {
-			for (const nav of navs(shell(path))) {
-				expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
-				expect(nav).toMatch(
-					/href="\/players"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/players"/
-				);
-			}
+			const [side, tabs] = navs(shell(path));
+			expect(side.match(/aria-current="page"/g)).toHaveLength(1);
+			expect(side).toMatch(/href="\/players"[^>]*aria-current="page"/);
+			expect(tabs).not.toContain('aria-current="page"');
 		}
 	});
 
@@ -232,32 +235,9 @@ describe('AppShell', () => {
 		}
 	});
 
-	it('links to Profile from the top bar, named and sized like the theme toggle', () => {
-		const link = profileLink(shell('/'));
-		expect(link).toBeDefined();
-		expect(link).toContain('href="/profile"');
-		expect(link).toContain('size-11');
-		expect(link).not.toContain('aria-current');
-		expect(topBar(shell('/'))).toContain('lucide-user');
-		// The Profile link comes before the theme toggle, which stays at the right edge.
-		const bar = topBar(shell('/'));
-		expect(bar.indexOf('aria-label="Profile"')).toBeLessThan(bar.indexOf('aria-label="Switch to'));
-	});
-
-	it('marks the top bar Profile link current on Profile, its settings and signed-in devices', () => {
-		for (const path of ['/profile', '/profile/details', '/account/sessions']) {
-			expect(profileLink(shell(path)), path).toContain('aria-current="page"');
-		}
-		for (const path of ['/', '/players', '/ratings']) {
-			expect(profileLink(shell(path)), path).not.toContain('aria-current');
-		}
-	});
-
-	it('leaves the Profile link out of the top bar on account pages', () => {
-		const body = render(AppShell, {
-			props: { pathname: '/account/login', children, bare: true }
-		}).body;
-		expect(body).not.toContain('aria-label="Profile"');
+	it('has no Profile link in the top bar: Profile is in the Menu sheet', () => {
+		expect(topBar(shell('/'))).not.toContain('href="/profile"');
+		expect(topBar(shell('/profile'))).not.toContain('aria-current');
 	});
 
 	it('has a theme toggle in the top bar and in the side nav', () => {
@@ -316,7 +296,7 @@ describe('the Events entry, for organizer members only', () => {
 		}
 	});
 
-	it('is in both navs for a member: last in the tab bar, before Profile in the side nav', () => {
+	it('is in the side nav for a member, before Profile, and never in the tab bar', () => {
 		const [side, tabs] = navs(shell('/', true));
 		expect(hrefsOf(side)).toEqual([
 			'/',
@@ -327,30 +307,14 @@ describe('the Events entry, for organizer members only', () => {
 			'/organizer',
 			'/profile'
 		]);
-		expect(hrefsOf(tabs)).toEqual([
-			'/',
-			'/record',
-			'/matches',
-			'/ratings',
-			'/players',
-			'/organizer'
-		]);
-		expect(tabs).toMatch(/>Events(<!--[^>]*-->)*<\/a>/);
+		expect(hrefsOf(tabs)).toEqual(['/', '/record', '/matches', '/ratings']);
+		expect(tabs).toContain('grid-cols-5');
+		expect(tabs).not.toContain('grid-cols-6');
 	});
 
-	it('lays the tab bar out in as many columns as it has entries', () => {
-		const [, five] = navs(shell('/'));
-		const [, six] = navs(shell('/', true));
-		expect(five).toContain('grid-cols-5');
-		expect(five).not.toContain('grid-cols-6');
-		expect(six).toContain('grid-cols-6');
-		expect(six).not.toContain('grid-cols-5');
-	});
-
-	it('marks Events current on the organizer page', () => {
-		for (const nav of navs(shell('/organizer', true))) {
-			expect(nav).toMatch(/href="\/organizer"[^>]*aria-current="page"/);
-		}
+	it('marks Events current on the organizer page in the side nav', () => {
+		const [side] = navs(shell('/organizer', true));
+		expect(side).toMatch(/href="\/organizer"[^>]*aria-current="page"/);
 	});
 
 	it('navItems adds Events only for a member', () => {
@@ -365,24 +329,49 @@ describe('the Events entry, for organizer members only', () => {
 			'/profile'
 		]);
 	});
+});
 
-	it('tabItems leaves Profile out, so Events takes its place', () => {
-		expect(tabItems(false).map((item) => item.href)).toEqual([
-			'/',
-			'/record',
-			'/matches',
-			'/ratings',
-			'/players'
-		]);
-		expect(tabItems(true).map((item) => item.href)).toEqual([
-			'/',
-			'/record',
-			'/matches',
-			'/ratings',
+describe('the phone Menu', () => {
+	const menuButton = (body: string) =>
+		body.match(/<button[^>]*data-testid="menu-button"[^>]*>/)![0];
+	const current = / data-current(=| |>)/;
+
+	it('splits the nav: four tabs, and the rest in the menu in side nav order', () => {
+		expect(TAB_ITEMS.map((item) => item.href)).toEqual(['/', '/record', '/matches', '/ratings']);
+		expect(menuItems(false).map((item) => item.href)).toEqual(['/players', '/profile']);
+		expect(menuItems(true).map((item) => item.href)).toEqual([
 			'/players',
-			'/organizer'
+			'/organizer',
+			'/profile'
 		]);
-		expect(PROFILE_ITEM.href).toBe('/profile');
-		expect(NAV_ITEMS).toContain(PROFILE_ITEM);
+		for (const organizer of [false, true]) {
+			const split = [...TAB_ITEMS, ...menuItems(organizer)].map((item) => item.href);
+			expect(split).toEqual(navItems(organizer).map((item) => item.href));
+		}
+	});
+
+	it('looks current on a page in the menu: Players, Profile, its settings pages and Events', () => {
+		for (const [path, organizer] of [
+			['/players', false],
+			['/players/P-9HJD-3XKB', false],
+			['/profile', false],
+			['/profile/security', false],
+			['/account/sessions', false],
+			['/organizer', true],
+			['/organizer/events/E-1234', true]
+		] as const) {
+			expect(menuButton(shell(path, organizer)), path).toMatch(current);
+		}
+	});
+
+	it('does not look current on a tab page, or on Events for a non-member', () => {
+		for (const path of ['/', '/record', '/matches', '/ratings']) {
+			expect(menuButton(shell(path, true)), path).not.toMatch(current);
+		}
+		expect(menuButton(shell('/organizer', false))).not.toMatch(current);
+	});
+
+	it('drops the letter spacing when current, like a tab', () => {
+		expect(menuButton(shell('/'))).toContain('data-current:tracking-normal');
 	});
 });

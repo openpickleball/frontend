@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { buildCode } from '../src/lib/domain/codes';
 import { expect, test } from './fixtures';
+import { openFromNav } from './helpers';
 import {
 	MOCK_KEYS,
 	MOCK_PASSWORD,
@@ -353,7 +354,7 @@ test('signs in, opens Profile and a settings page, goes back, and signs out', as
 	await page.getByRole('button', { name: 'Sign in' }).click();
 	await expect(page).toHaveURL(/\/$/);
 
-	await page.getByRole('link', { name: 'Profile' }).filter({ visible: true }).click();
+	await openFromNav(page, 'Profile');
 	await expect(page).toHaveURL(/\/profile$/);
 	await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
 

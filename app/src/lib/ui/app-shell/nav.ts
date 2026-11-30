@@ -3,17 +3,14 @@ export type NavIconName =
 
 export interface NavItem {
 	icon: NavIconName;
-	/** The label in the bottom tab bar, or the top bar link's name for Profile. */
+	/** The label in the bottom tab bar. */
 	label: string;
 	/** The label in the side nav, where there is room for more words. */
 	sideLabel: string;
 	href: '/' | '/record' | '/matches' | '/ratings' | '/players' | '/organizer' | '/profile';
 }
 
-/**
- * Profile: last in the side nav. Below 1024px it is not a tab but a link in the top bar, next to
- * the theme toggle, so the tab bar has room for Players.
- */
+/** Profile: last in the side nav, and last in the Menu sheet below 1024px. */
 export const PROFILE_ITEM: NavItem = {
 	icon: 'profile',
 	label: 'Profile',
@@ -21,7 +18,7 @@ export const PROFILE_ITEM: NavItem = {
 	href: '/profile'
 };
 
-/** The side nav's entries. The tab bar's are `tabItems`. */
+/** The side nav's entries. Below 1024px they are split into `TAB_ITEMS` and `menuItems`. */
 export const NAV_ITEMS: readonly NavItem[] = [
 	{ icon: 'home', label: 'Home', sideLabel: 'Home', href: '/' },
 	{ icon: 'record', label: 'Record', sideLabel: 'Record a match', href: '/record' },
@@ -46,12 +43,20 @@ export function navItems(organizer: boolean): readonly NavItem[] {
 	return [...NAV_ITEMS.slice(0, profile), ORGANIZER_ITEM, ...NAV_ITEMS.slice(profile)];
 }
 
+/** The pages the tab bar keeps below 1024px, for every player. The rest go in the Menu sheet. */
+const TAB_HREFS: readonly NavItem['href'][] = ['/', '/record', '/matches', '/ratings'];
+
+/** The tab bar's pages: Home, Record, Matches and Ratings. Menu comes after them. */
+export const TAB_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) =>
+	TAB_HREFS.includes(item.href)
+);
+
 /**
- * The tab bar's entries: the side nav's without Profile, which is in the top bar. Five tabs, or
- * six with Events last, where Profile was, for an organizer member.
+ * The Menu sheet's pages, in side nav order: Players, Events for an organizer member, then
+ * Profile.
  */
-export function tabItems(organizer: boolean): readonly NavItem[] {
-	return navItems(organizer).filter((item) => item !== PROFILE_ITEM);
+export function menuItems(organizer: boolean): readonly NavItem[] {
+	return navItems(organizer).filter((item) => !TAB_HREFS.includes(item.href));
 }
 
 /**

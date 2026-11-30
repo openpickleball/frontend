@@ -7,6 +7,7 @@ import {
 	fillSignup,
 	fillSignupAccount,
 	fillSignupDetails,
+	openFromNav,
 	signIn,
 	signOut,
 	submitAgeCheck,
@@ -400,7 +401,7 @@ test('another account never sees the last account code on the profile', async ({
 	await expect(page).toHaveURL(/\/account\/login/);
 
 	await signIn(page, oren.accountEmail!, MOCK_PASSWORD);
-	await page.getByRole('link', { name: 'Profile' }).filter({ visible: true }).click();
+	await openFromNav(page, 'Profile');
 	await expect(page.getByTestId('my-code')).toHaveText(oren.code);
 	await expect(page.getByText(tamsin.code)).toHaveCount(0);
 });

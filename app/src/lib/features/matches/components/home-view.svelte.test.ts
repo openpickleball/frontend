@@ -221,7 +221,7 @@ describe('HomeView Needs you', () => {
 		]);
 		// Needs you is the section title. There is no In progress any more.
 		await expect.element(page.getByTestId('record')).toBeVisible();
-		expect(titles(screen.container)).toEqual(['Ratings', 'Your record', 'Needs you']);
+		expect(titles(screen.container)).toEqual(['Needs you', 'Ratings', 'Your record']);
 	});
 
 	it('shows 3, then See all with the total in Matches, which opens the Needs you filter', async () => {
@@ -261,17 +261,15 @@ describe('HomeView Needs you', () => {
 		await expect.element(page.getByTestId('see-all-needs')).not.toBeInTheDocument();
 	});
 
-	it('says there is nothing to confirm or vouch for when nothing needs the player', async () => {
+	it('shows no Needs you group and no empty line when nothing needs the player', async () => {
 		serve([waiting, myDispute, done], []);
 		serveHolds([{ match: heldToo, vouched: true }]);
 		await render(HomeView, home());
-		await expect
-			.element(page.getByText('Nothing to confirm or vouch for.', { exact: true }))
-			.toBeVisible();
+		await expect.element(heading('Ratings')).toBeVisible();
 		await expect.element(needsList()).not.toBeInTheDocument();
 		await expect.element(page.getByTestId('see-all-needs')).not.toBeInTheDocument();
-		// The section stays.
-		await expect.element(heading('Needs you')).toBeVisible();
+		await expect.element(heading('Needs you')).not.toBeInTheDocument();
+		await expect.element(page.getByText(/Nothing to confirm or vouch for/)).not.toBeInTheDocument();
 	});
 
 	it('drops a match once its cached copy is confirmed, and a held one once its side vouches', async () => {
@@ -285,22 +283,48 @@ describe('HomeView Needs you', () => {
 		);
 		await expect.poll(() => needsList().getByTestId('match-row').elements()).toHaveLength(1);
 		matchCache.markVouched(HELD);
-		await expect.element(page.getByText('Nothing to confirm or vouch for.')).toBeVisible();
+		await expect.element(heading('Needs you')).not.toBeInTheDocument();
 	});
 
 	it('still shows the rest, with a notice and Try again, when Needs you fails', async () => {
 		serve([waiting, done]);
 		mocked.listAwaitingConfirmation.mockRejectedValueOnce(new Error('down'));
-		await render(HomeView, home());
+		const screen = await render(HomeView, home());
 		await expect.element(page.getByTestId('needs-error')).toBeVisible();
 		await expect.element(page.getByText("We couldn't check what needs you.")).toBeVisible();
 		await expect.element(heading('Needs you')).toBeVisible();
 		await expect.element(page.getByText("Your matches didn't load.")).not.toBeInTheDocument();
+		// The notice leads Home, above the ratings.
+		const [first] = screen.container.querySelectorAll('section');
+		expect(first.contains(page.getByTestId('needs-error').element())).toBe(true);
 
 		serveAwaiting([needs]);
 		await page.getByTestId('needs-error').getByRole('button', { name: 'Try again' }).click();
 		await expect.element(needsList()).toBeVisible();
 		await expect.element(page.getByTestId('needs-error')).not.toBeInTheDocument();
+	});
+});
+
+describe('HomeView loading hold', () => {
+	it('shows only the loading line until Needs you settles, then everything at once', async () => {
+		serve([needs, done], [needs]);
+		const release = Promise.withResolvers<void>();
+		const inner = mocked.listAwaitingConfirmation.getMockImplementation();
+		mocked.listAwaitingConfirmation.mockImplementationOnce(async (...args) => {
+			await release.promise;
+			return inner!(...args);
+		});
+		await render(HomeView, home());
+		await expect.element(page.getByText('Loading your matches…')).toBeVisible();
+		await expect.element(heading('Ratings')).not.toBeInTheDocument();
+		await expect.element(heading('Your record')).not.toBeInTheDocument();
+		await expect.element(heading('Needs you')).not.toBeInTheDocument();
+
+		release.resolve();
+		await expect.element(heading('Needs you')).toBeVisible();
+		await expect.element(heading('Ratings')).toBeVisible();
+		await expect.element(heading('Your record')).toBeVisible();
+		await expect.element(page.getByText('Loading your matches…')).not.toBeInTheDocument();
 	});
 });
 
@@ -321,19 +345,16 @@ describe('HomeView without In progress', () => {
 	});
 });
 
-describe('HomeView order, code, ratings and the record', () => {
-	it('shows the code, then Ratings, then Record, then Needs you, with no Recent matches', async () => {
+describe('HomeView order, ratings and the record', () => {
+	it('shows Needs you, then Ratings, then Record, with no code strip and no Recent matches', async () => {
 		serve([needs, waiting, done], [needs]);
 		const screen = await render(HomeView, home());
 		await expect.element(heading('Needs you')).toBeVisible();
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		await expect.element(page.getByTestId('record')).toBeVisible();
-		expect(titles(screen.container)).toEqual(['Ratings', 'Your record', 'Needs you']);
-		const strip = page.getByTestId('my-code').element();
-		await expect.element(page.getByTestId('my-code')).toHaveTextContent(TAMSIN);
-		const [ratings] = screen.container.querySelectorAll('section');
-		expect(strip.compareDocumentPosition(ratings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-		await expect.element(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
+		expect(titles(screen.container)).toEqual(['Needs you', 'Ratings', 'Your record']);
+		await expect.element(page.getByTestId('my-code')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Copy code' })).not.toBeInTheDocument();
 		await expect.element(heading('Recent matches')).not.toBeInTheDocument();
 		await expect
 			.element(page.getByRole('link', { name: 'Record a match' }))
@@ -375,7 +396,7 @@ describe('HomeView order, code, ratings and the record', () => {
 		const screen = await render(HomeView, home());
 		await expect.element(needsList()).toBeVisible();
 		await expect.element(heading('Your record')).not.toBeInTheDocument();
-		expect(titles(screen.container)).toEqual(['Ratings', 'Needs you']);
+		expect(titles(screen.container)).toEqual(['Needs you', 'Ratings']);
 	});
 
 	it('keeps the matches when the record fails, and says so in one line', async () => {
@@ -430,7 +451,6 @@ describe('HomeView order, code, ratings and the record', () => {
 		await expect.element(page.getByText('No matches yet')).toBeVisible();
 		await expect.element(heading('Needs you')).not.toBeInTheDocument();
 		expect(page.getByRole('link', { name: 'Record a match' }).elements()).toHaveLength(1);
-		await expect.element(page.getByTestId('my-code')).toBeVisible();
 		await expect.element(heading('Ratings')).toBeVisible();
 	});
 });
@@ -443,8 +463,7 @@ describe('HomeView history errors', () => {
 		await expect.element(page.getByText("Your matches didn't load.")).toBeVisible();
 		await expect.element(page.getByText(/went wrong on our side/)).toBeVisible();
 		await expect.element(page.getByText(/connection/)).not.toBeInTheDocument();
-		// The code and the ratings still show above the error.
-		await expect.element(page.getByTestId('my-code')).toHaveTextContent(TAMSIN);
+		// The error leads, and the ratings still show below it.
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 	});
 

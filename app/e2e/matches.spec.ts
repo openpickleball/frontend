@@ -104,22 +104,16 @@ function rowFor(page: Page, code: string) {
 }
 
 test.describe('home', () => {
-	test('shows her code, then her ratings and record, then what needs her', async ({ page }) => {
+	test('leads with what needs her, then her ratings and record, with no code', async ({ page }) => {
 		await expect(page).toHaveTitle('OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+			'Needs you',
 			'Ratings',
-			'Your record',
-			'Needs you'
+			'Your record'
 		]);
-		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
-		const order = await page.evaluate(() => {
-			const code = document.querySelector('[data-testid="my-code"]');
-			const [ratings, record, needs] = [...document.querySelectorAll('main h2')];
-			const follows = (a: Element | null, b: Element | null) =>
-				!!a && !!b && !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-			return follows(code, ratings) && follows(ratings, record) && follows(record, needs);
-		});
-		expect(order).toBe(true);
+		// The code is on Profile, not Home.
+		await expect(page.getByTestId('my-code')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Copy code' })).toHaveCount(0);
 
 		// Ratings: the tiles, the demonstration sentence and a Details link to the Ratings tab.
 		const ratings = page.getByRole('region', { name: 'Ratings' });
@@ -186,21 +180,16 @@ test.describe('home', () => {
 				/^Singles\s*Wins\s*1\s*Losses\s*1\s*Played\s*2$/,
 				/^Doubles\s*Wins\s*122\s*Losses\s*90\s*Played\s*213$/
 			]);
-			// Then the doubles breakdown, under its own group label. A tied mixed doubles match: 121
-			// and 90 of 212.
-			const breakdown = record.getByRole('group', { name: 'Doubles breakdown' });
-			await expect(breakdown.getByRole('heading', { level: 3 })).toHaveText('Doubles breakdown');
-			await expect(breakdown.getByTestId('record-breakdown').getByRole('listitem')).toHaveText([
-				/^Mixed doubles\s*Wins\s*121\s*Losses\s*90\s*Played\s*212$/,
-				/^Women's doubles\s*Wins\s*1\s*Losses\s*0\s*Played\s*1$/
-			]);
+			// Home leaves out the doubles breakdown. The Ratings tab keeps it.
+			await expect(record.getByRole('group', { name: 'Doubles breakdown' })).toHaveCount(0);
+			await expect(record.getByTestId('record-breakdown')).toHaveCount(0);
 			await expect(record.getByText('Demonstration', { exact: true })).toBeVisible();
 			await expect(record.getByRole('link')).toHaveCount(0);
-			// Under the rating tiles, above Needs you.
+			// Under Needs you and the rating tiles.
 			await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+				'Needs you',
 				'Ratings',
-				'Your record',
-				'Needs you'
+				'Your record'
 			]);
 			const scroll = await page.evaluate(
 				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -235,13 +224,6 @@ test.describe('home', () => {
 			.click();
 		await expect(page).toHaveURL(/\/ratings$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Ratings' })).toBeVisible();
-	});
-
-	test('copies the code', async ({ page, context }) => {
-		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-		await page.getByRole('button', { name: 'Copy code' }).click();
-		await expect(page.getByText('Code copied')).toBeVisible();
-		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(tamsin.code);
 	});
 
 	test('has no WCAG 2.1 AA violations, in either theme', async ({ page }) => {
@@ -309,7 +291,10 @@ test.describe('home needs you count', () => {
 		await expect(tabBar.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
 
 		await tabBar.getByRole('link', { name: 'Home', exact: true }).click();
-		await expect(page.getByText('Nothing to confirm or vouch for.')).toBeVisible();
+		// With nothing pending, Home shows no Needs you group and no empty line.
+		await expect(page.getByRole('heading', { level: 2, name: 'Ratings' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'Needs you' })).toHaveCount(0);
+		await expect(page.getByText('Nothing to confirm or vouch for.')).toHaveCount(0);
 		await expect(page.getByRole('list', { name: 'Needs you' })).toHaveCount(0);
 
 		// The Needs you pill drops its count with the badge.

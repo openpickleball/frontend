@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { BREACHED_PASSWORD_MESSAGE } from '../src/lib/features/auth/password-rules';
 import { BREACHED_PASSWORDS } from '../src/lib/mocks/store';
-import { signIn, signOut, submitSignIn } from './helpers';
+import { expectNavCurrent, signIn, signOut, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all. The mock gives player@example.com two made-up sessions on
 // other devices (OTHER_SESSIONS in src/lib/mocks/fixtures.ts). Each test has its own mock state.
@@ -63,9 +63,7 @@ test('changes the password from Profile with the keyboard, then signs in with th
 		'href',
 		'/profile'
 	);
-	await expect(
-		page.getByRole('banner').getByRole('link', { name: 'Profile', exact: true })
-	).toHaveAttribute('aria-current', 'page');
+	await expectNavCurrent(page, 'Profile');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('link', { name: /^Two-factor authentication/ })).toHaveAttribute(
 		'href',
