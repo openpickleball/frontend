@@ -3,6 +3,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { BREAKDOWN_FORMATS, FORMAT_LABELS, MAIN_FORMATS } from './ratings.js';
+	import RecordFigures from './record-figures.svelte';
 	import type { PlayerStatsView } from './stats.svelte.js';
 	import type { FormatStats, RatingFormat } from './types.js';
 
@@ -56,28 +57,13 @@
 	<Badge variant="outline">Demonstration</Badge>
 {/snippet}
 
-{#snippet pair(term: string, value: number, quiet: boolean)}
-	<div class="grid gap-1">
-		<dt class="text-sm text-muted">{term}</dt>
-		<dd class={['font-semibold text-secondary tabular-nums', quiet ? 'text-lg' : 'text-xl']}>
-			{value}
-		</dd>
-	</div>
-{/snippet}
-
 {#snippet rows(list: FormatStats[], quiet: boolean)}
 	{#each list as entry (entry.format)}
 		<li class="grid gap-2 py-4">
 			<span class={quiet ? 'text-secondary' : 'font-medium text-secondary'}>
 				{FORMAT_LABELS[entry.format]}
 			</span>
-			<!-- The full width in three equal columns, so the columns line up from one format to the
-			     next, and each has room at 320px. -->
-			<dl class="grid grid-cols-3 gap-4">
-				{@render pair('Wins', entry.wins, quiet)}
-				{@render pair('Losses', entry.losses, quiet)}
-				{@render pair('Played', entry.matchesPlayed, quiet)}
-			</dl>
+			<RecordFigures record={entry} {quiet} />
 		</li>
 	{/each}
 {/snippet}
