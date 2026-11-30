@@ -59,7 +59,7 @@ Both are in `src/lib/api/generated/open.d.ts` already (checked against backend `
 
 ## Order of work
 
-- [ ] Types, mapping and services, with node tests.
+- [x] Types, mapping and services, with node tests.
 - [ ] `PartnerStatsView` and `HeadToHeadView`, with node tests (states, 404, error kinds, retry, dropped late answers, no request for own code or no viewer).
 - [ ] `RecordFigures`, and `RecordStrip` on it (its tests stay green unchanged).
 - [ ] `PartnerRecords` with browser tests: rows and links, private row with no link, Show all and focus, empty, hidden, error with Try again and focus, loading during retry, 320px.

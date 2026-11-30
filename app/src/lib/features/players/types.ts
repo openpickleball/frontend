@@ -210,3 +210,44 @@ export type PlayerStats = {
 	/** The backend says every rating behind these is a demonstration. */
 	demonstration: boolean;
 };
+
+/**
+ * Matches played, won and lost, from counted matches only, as the backend sent them. A tied match
+ * counts as played but as neither a win nor a loss, so `wins + losses` can be less than
+ * `matchesPlayed`.
+ */
+export type WinLossRecord = {
+	matchesPlayed: number;
+	wins: number;
+	losses: number;
+};
+
+/** A player in a record, as sent. `code` is null for the "Private player" item. */
+export type RecordPlayer = {
+	code: string | null;
+	displayName: string;
+};
+
+/** A player's record with one partner, in counted doubles matches of every format, as sent. */
+export type PartnerRecord = WinLossRecord & { partner: RecordPlayer };
+
+/**
+ * A player's partners, from `GET players/{code}/stats/partners`, in the order the backend sent
+ * them: most matches first, then most wins, then code, and every inactive partner merged into one
+ * "Private player" item with a null code, last. Empty when no doubles match has counted.
+ */
+export type PartnerStats = {
+	partners: PartnerRecord[];
+};
+
+/**
+ * A player's record against one opponent, from that player's side, from
+ * `GET players/{code}/stats/head-to-head/{opponent_code}`. Counted matches on opposite teams only,
+ * as sent. Doubles counts every doubles format together.
+ */
+export type HeadToHead = {
+	opponent: RecordPlayer;
+	overall: WinLossRecord;
+	singles: WinLossRecord;
+	doubles: WinLossRecord;
+};
