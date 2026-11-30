@@ -4,6 +4,9 @@ export const TERMS_URL = 'https://openpb.org/terms/';
 /** The Privacy Policy on openpb.org. Matches the page's canonical address. */
 export const PRIVACY_URL = 'https://openpb.org/privacy/';
 
+/** The cookies and browser storage section of the Privacy Policy. */
+export const COOKIES_URL = 'https://openpb.org/privacy/#cookies';
+
 /**
  * Screen reader text for a link that opens in a new tab. Rendered as an expression, because
  * Svelte drops a literal space at the start of an element and the name would read "Terms(opens".
