@@ -63,9 +63,14 @@
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code, an inactive account, or history kept private by
  *   `rating_history_visibility`; the player always sees their own). `RatingHistoryView` holds the
- *   page and drops late answers, and `RatingHistory` lists it with Newer and Older.
- *   `RatingsPage` is the Ratings tab at `ROUTES.ratings`: the tiles with the demonstration
- *   notice in a box, then the history: the chart, then the list. `/profile/ratings` redirects there.
+ *   page and drops late answers, and `RatingHistory` lists it with Newer and Older. Its optional
+ *   `row` snippet draws a row in place of the plain one, given the change and the plain row.
+ *   `RatingsPage` is the Ratings tab at `ROUTES.ratings`: "Current ratings" (the tiles with the
+ *   demonstration notice in a box), "Stats" (`FormatStats`), "Rating history" (the chart, left
+ *   out when there is nothing to plot), then "What moved it" (the list). The route passes the
+ *   list from `features/matches` as the `moved` snippet, given the page and `onpage`, because it
+ *   links each match and that feature imports this one. Without it the plain list shows. Its
+ *   loaders are optional props, for tests. `/profile/ratings` redirects there.
  *   Each change shows its format, the value, its reliability, the day and what caused it
  *   (`CHANGE_KINDS`: after a match, a recount, or removed by a recount). A live update also
  *   carries its match's code (`match`) and its change (`delta`), as the backend sent them. The
@@ -147,10 +152,20 @@ export {
 	type PlayerProfileDeps
 } from './player-profile.svelte.js';
 export { RatingHistorySeries } from './rating-history-series.svelte.js';
+export { RatingHistoryView, type HistoryFetcher } from './rating-history.svelte.js';
+export {
+	CHANGE_KINDS,
+	FORMAT_LABELS,
+	formatRating,
+	formatRecordedAt,
+	formatReliability
+} from './ratings.js';
+export { formatDelta } from './rating-history-chart.js';
 export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
 export { fetchPlayerProfile, fetchPlayerStats } from './services.js';
 export { default as PlayerProfile } from './player-profile.svelte';
 export { default as PlayerRatingHistory } from './player-rating-history.svelte';
+export { default as RatingHistory } from './rating-history.svelte';
 export { default as RatingHistoryChart } from './rating-history-chart.svelte';
 export { default as CodeStrip } from './code-strip.svelte';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
@@ -166,4 +181,4 @@ export { default as YourData } from './your-data.svelte';
 export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
-export type { MySettings, PlayerStats, ProfileSection, Visibility } from './types.js';
+export type { MySettings, PlayerStats, ProfileSection, RatingChange, Visibility } from './types.js';

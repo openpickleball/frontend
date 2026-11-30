@@ -49,7 +49,7 @@ Measured on 2026-11-29: `src/lib/api/schema/open.json` (from backend 6faaa1a, PR
 - [x] `PlayerStatsView` with node tests (late answer, cancel, retry, hidden).
 - [x] `RecordStrip` and `FormatStats` with browser tests (every state, 320px, Demonstration badge, null averages left out, singles without averages).
 - [x] Home: strip in, count link out; update `home-view.svelte.test.ts`.
-- [ ] Ratings tab: Stats section and "What moved it" with browser tests (links, keyboard order, replay rows not links, a failed match fetch).
+- [x] Ratings tab: Stats section and "What moved it" with browser tests (links, keyboard order, replay rows not links, a failed match fetch).
 - [ ] e2e on the mock build; docs; gate.
 
 ## Risks
@@ -80,3 +80,7 @@ Made while building it:
 8. `RecordStrip` is a section titled "Record", with one Demonstration badge next to the title rather than one per row, because the rows are counts, not ratings, and one badge covers the strip. It shows only when there are rows. Its failure line is one sentence with no Try again: Home has no alert for it, and reloading the page tries again.
 9. Copy for another player (`name` given): "Loading the record…", "We can't load this record right now.", "Loading stats…" and "These stats didn't load.". "No counted matches yet." reads the same for both.
 10. `FormatStats` labels: Played, Won, Lost, Points won (the percentage), Points won per game, Points lost per game, Average partner rating and Average opponent rating, each mean with "Reliability: N out of 100" under it. A mean shows only when both it and its reliability came, so a rating never shows without its reliability. Each format is a group with an `h3` group label.
+11. "What moved it" names the rating format of the change ("Mixed doubles"), not the match's own format ("Doubles"): it is finer, it is what moved, and it shows while the match still loads. Once the match is read the row says "Played 15 Oct 2026" and the score; until then, and when the read fails or 404s, it says "After a match, 17 Nov 2026" with the recorded day. Each link's name is one sentence, so every row has its own.
+12. The list stays `RatingHistory` in `features/players`, with a new optional `row` snippet given the change and the plain row. `WhatMovedIt` in `features/matches` passes the linked row and falls back on the plain row for a recount or a removal, so the paging, states and copy stay in one place. `RatingsPage` takes it as a `moved` snippet from the route, and its loaders as optional props for tests.
+13. `MovedMatches` reads with `getMatch(code, { remember: false })`, so these reads never change the match cache other lists share.
+14. The "Rating history" section now holds only the chart. When there is nothing to plot it is left out, so its title never stands over nothing, and "What moved it" says that nothing has changed the ratings yet.

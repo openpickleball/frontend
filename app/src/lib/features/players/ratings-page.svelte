@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { Section } from '#lib/ui/section/index.js';
+	import FormatStats from './format-stats.svelte';
 	import { myCode } from './my-code.svelte.js';
 	import { MyRatings } from './my-ratings.svelte.js';
 	import OwnCodeGate from './own-code-gate.svelte';
@@ -10,13 +11,33 @@
 	import { RatingHistorySeries } from './rating-history-series.svelte.js';
 	import { RatingHistoryView } from './rating-history.svelte.js';
 	import RatingsCard from './ratings-card.svelte';
+	import { PlayerStatsView } from './stats.svelte.js';
 
-	const ratings = new MyRatings();
-	const history = new RatingHistoryView();
-	// The whole history for the chart, read apart from the list's pages of 5.
-	const series = new RatingHistorySeries();
-	// The chart shows nothing when there is nothing to plot, and the list below says so. Then the
-	// list sits right under the section title and drops its own line.
+	let {
+		ratings = new MyRatings(),
+		history = new RatingHistoryView(),
+		series = new RatingHistorySeries(),
+		stats = new PlayerStatsView(),
+		moved
+	}: {
+		/** The current ratings. For tests: the page loads the real ones. */
+		ratings?: MyRatings;
+		/** The page of changes "What moved it" lists. For tests, as `ratings`. */
+		history?: RatingHistoryView;
+		/** The whole history for the chart, read apart from the list's pages of 5. For tests. */
+		series?: RatingHistorySeries;
+		/** The stats per format. For tests, as `ratings`. */
+		stats?: PlayerStatsView;
+		/**
+		 * Draws "What moved it", given the page and how to load another. The route passes the
+		 * matches feature's list, which links each match: that feature imports this one, never the
+		 * other way. Without it, the plain list shows.
+		 */
+		moved?: Snippet<[{ history: RatingHistoryView; onpage: (offset: number) => void }]>;
+	} = $props();
+
+	// The chart shows nothing when there is nothing to plot, and "What moved it" says so. Then the
+	// Rating history section is left out, so its title never stands over nothing.
 	const chartShown = $derived(
 		series.status === 'loading' ||
 			series.status === 'error' ||
@@ -29,11 +50,13 @@
 			void ratings.load(code);
 			void history.load(code);
 			void series.load(code);
+			void stats.load(code);
 		});
 		return () => {
 			ratings.cancel();
 			history.cancel();
 			series.cancel();
+			stats.cancel();
 		};
 	});
 </script>
@@ -50,6 +73,7 @@
 	errorText="We can't reach the server, so we can't load your ratings. Check your connection and try again."
 >
 	{#snippet children(code)}
+		{@const onpage = (offset: number) => void history.load(code, offset)}
 		<RatingsCard
 			title="Current ratings"
 			prominent
@@ -57,15 +81,18 @@
 			loading={ratings.loading}
 			failed={ratings.failed}
 		/>
-		<Section title="Rating history" tabindex={-1} class="outline-none">
-			<div class="grid gap-8">
+		<FormatStats view={stats} />
+		{#if chartShown}
+			<Section title="Rating history" tabindex={-1} class="outline-none">
 				<RatingHistoryChart {series} linkMatches variant="tab" />
-				<RatingHistory
-					{history}
-					underTitle={!chartShown}
-					onpage={(offset) => void history.load(code, offset)}
-				/>
-			</div>
+			</Section>
+		{/if}
+		<Section title="What moved it">
+			{#if moved}
+				{@render moved({ history, onpage })}
+			{:else}
+				<RatingHistory {history} {onpage} underTitle />
+			{/if}
 		</Section>
 	{/snippet}
 </OwnCodeGate>

@@ -104,9 +104,13 @@ function rowFor(page: Page, code: string) {
 }
 
 test.describe('home', () => {
-	test('shows her code, then her ratings, then what needs her', async ({ page }) => {
+	test('shows her code, then her ratings and record, then what needs her', async ({ page }) => {
 		await expect(page).toHaveTitle('OPEN Pickleball');
-		await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Ratings', 'Needs you']);
+		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+			'Ratings',
+			'Record',
+			'Needs you'
+		]);
 		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
 		const order = await page.evaluate(() => {
 			const code = document.querySelector('[data-testid="my-code"]');
