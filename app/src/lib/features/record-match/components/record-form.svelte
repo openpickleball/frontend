@@ -36,7 +36,7 @@
 		SETTLE_SUBMIT_NOTE,
 		type QueueFn
 	} from '../form.svelte.js';
-	import { searchPlayers, type SearchFn } from '../search.js';
+	import { searchPlayers, type SearchFn } from '#lib/features/find-players/index.js';
 	import {
 		correctDisputedMatch,
 		correctMatch,

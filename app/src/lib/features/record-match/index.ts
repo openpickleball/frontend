@@ -55,4 +55,4 @@ export {
 	SETTLE_SUBMIT_NOTE
 } from './form.svelte.js';
 export { correctionDraft, type Draft } from './draft.js';
-export { waitText } from './search.js';
+export { waitText } from '#lib/features/find-players/index.js';

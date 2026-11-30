@@ -102,7 +102,7 @@ Docs:
 
 ## Steps
 
-- [ ] Shared search moved to find-players
+- [x] Shared search moved to find-players
 - [ ] Engine code lookup and messages
 - [ ] Players page
 - [ ] Nav: Players tab, Profile in the top bar, overflow fix

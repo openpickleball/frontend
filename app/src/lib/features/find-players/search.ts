@@ -1,8 +1,8 @@
 /**
- * Finding a player by display name, for the player slots of the record form.
+ * Finding a player by display name, for the Players page and the player slots of the record form.
  *
  * `searchPlayers` calls `GET /api/v1/players/search` and answers with a result, never a throw,
- * for every failure the form words itself: a bad query (422), too many searches (429, with the
+ * for every failure the caller words itself: a bad query (422), too many searches (429, with the
  * wait from `Retry-After`), a lapsed sign-in (401) and the rest. Only a cancelled request throws, so the caller can
  * tell "stale" from "failed". Names and codes in results come from the backend as is.
  */

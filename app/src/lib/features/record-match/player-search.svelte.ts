@@ -12,7 +12,7 @@ import {
 	waitText,
 	type PlayerHit,
 	type SearchFn
-} from './search.js';
+} from '#lib/features/find-players/index.js';
 
 export type SearchStatus = 'idle' | 'loading' | 'results' | 'empty' | 'throttled' | 'error';
 

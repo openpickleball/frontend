@@ -12,7 +12,7 @@
 		searchPlayers,
 		type PlayerHit,
 		type SearchFn
-	} from '../search.js';
+	} from '#lib/features/find-players/index.js';
 
 	let {
 		id,
