@@ -60,7 +60,7 @@
  *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a
  *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
  *   `PlayerProfile` takes an optional `section` (`ProfileSection`: `load(code)`, which never
- *   rejects, and `cancel()`) and a `children` snippet, given the profile, shown below the Stats
+ *   rejects, and `cancel()`) and a `children` snippet, given the profile, shown below the Partners
  *   section.
  *   The page loads the section with the ratings, waits for it, and loads it again on Try again.
  *   The route passes the match feed from `features/matches` this way, because that feature
@@ -154,6 +154,27 @@
  *   `FORMAT_ORDER`, and it opens where the chart would. The one `Segmented` switcher sits in Stats
  *   when Stats shows a format, else in the chart (`switcherIn`). Stats then drops the "Doubles
  *   breakdown" label, since the switcher names the format.
+ * - Partners and head-to-head (`partner-stats.ts`, backend#416, #368). `fetchPartnerStats(code)`
+ *   reads `GET players/{code}/stats/partners` (`list_player_partner_stats`): a record per
+ *   partner in counted doubles matches of every format, in the backend's order, with every
+ *   inactive partner merged into one "Private player" item with a null code, last.
+ *   `fetchHeadToHead(code, opponent)` reads `GET players/{code}/stats/head-to-head/{opponent_code}`
+ *   (`get_player_head_to_head`): `code`'s overall, singles and doubles record against `opponent`.
+ *   Both return `null` on their 404, which the backend sends alike for an unknown code, an
+ *   inactive account and a record the settings keep from the viewer. Nothing is added up.
+ *   `PartnerStatsView` and `HeadToHeadView` fit `ProfileSection`, drop late answers and have the
+ *   stats' states. `HeadToHeadView` asks its `viewer` for your code first and stays `idle`, with
+ *   no request, without one and on your own profile; it keeps the code it read for in `viewer`.
+ *   `PlayerProfile` takes them as `partners` and `headToHead`, loads them with the other sections,
+ *   and shows "Head-to-head" (`HeadToHead`) then "Partners" (`PartnerRecords`) after "Stats".
+ *   `HeadToHead` shows "You against {name}" (a Singles and a Doubles row, no Overall) and, once
+ *   the partner list has loaded, "You with {name} as partner": your item in that list, looked up
+ *   by your code. `PartnerRecords` links each partner to their profile (the private item is plain
+ *   text) and shows the first 5, then Show all partners, which moves focus to the 6th. Both use
+ *   `RecordFigures` (Wins, Losses, Played, which `RecordStrip` uses too) and fail with
+ *   `StatsAlert` and Try again, which puts focus on the section, or on the page title when the
+ *   retry comes back hidden. Neither carries a rating, so neither has a Demonstration label or a
+ *   reliability.
  * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing
  *   before that. If `me/player` answers a 404 or 405, it says the player can't change these in
@@ -182,7 +203,7 @@
  *   sent it with `saveDataExport`. A 404 is a used, expired or unknown link.
  *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
- * the rating history and the stats with the generated types.
+ * the rating history, the stats, the partners and the head-to-head with the generated types.
  */
 export { myCode } from './my-code.svelte.js';
 export { MyRatings } from './my-ratings.svelte.js';

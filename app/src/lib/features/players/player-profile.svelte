@@ -36,8 +36,8 @@
 		/** The calls to make. The real services by default. */
 		deps?: PlayerProfileDeps;
 		/**
-		 * A section another feature fills below the Stats section, such as the match feed. The page loads
-		 * it with the ratings and waits for it, and Try again loads it again.
+		 * A section another feature fills below the Partners section, such as the match feed. The
+		 * page loads it with the ratings and waits for it, and Try again loads it again.
 		 */
 		section?: ProfileSection;
 		/**

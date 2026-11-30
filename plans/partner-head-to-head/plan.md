@@ -67,7 +67,7 @@ Both are in `src/lib/api/generated/open.d.ts` already (checked against backend `
 - [x] `PlayerProfile` props and order, with browser tests that it waits for both, Try again reloads both, and own code shows no Head-to-head.
 - [x] Fixtures, mock handlers and their tests; route wiring.
 - [x] e2e on Oren's profile as Tamsin (both sections, links, Show all is absent with 3 partners or tested by component test), Nell's (Partners left out, no "private" wording), Tamsin's own profile (no Head-to-head), 320px, axe in both themes with the new sections loaded.
-- [ ] Docs, then the gate: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build`, `PUBLIC_API_MOCK=off pnpm build && pnpm check:build`, `pnpm e2e`.
+- [x] Docs, then the gate: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build`, `PUBLIC_API_MOCK=off pnpm build && pnpm check:build`, `pnpm e2e`.
 
 ## Risks
 
