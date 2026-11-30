@@ -57,7 +57,7 @@ export type CodeSearch = {
 	looksLike: (text: string) => boolean;
 	/** Find the player with this code: one item, or none. */
 	lookup: (code: PlayerCode, options?: SearchOptions) => Promise<SearchResult>;
-	/** Shown for part of a code. */
+	/** Shown for part of a code. A whole code with a wrong check character says so instead. */
 	partial: string;
 	/** Shown when no player has the code. */
 	notFound: string;
@@ -133,7 +133,10 @@ export class PlayerSearch {
 			if (this.#code.looksLike(trimmed)) {
 				const parsed = parsePlayerCode(trimmed);
 				if (!parsed.ok) {
-					this.#settle('hint', this.#code.partial, []);
+					// A whole code with a wrong check character is a typo, not part of a code.
+					const hint =
+						parsed.error.reason === 'bad_check' ? parsed.error.message : this.#code.partial;
+					this.#settle('hint', hint, []);
 					return;
 				}
 				request = { kind: 'code', code: parsed.value };
