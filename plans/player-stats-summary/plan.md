@@ -87,3 +87,7 @@ Made while building it:
 6. Oren's new doubles tile shows "48 matches" and "Last played", because the backend shares those on Singles and Doubles. The e2e that said the backend holds them back on a doubles category read his men's doubles tile, which the profile no longer shows.
 7. `app/AGENTS.md` is unchanged: no layout, spacing or tooling rule changed. The players feature doc in `features/players/index.ts` carries the profile's rules.
 8. No fixture player has both a Singles and a Doubles history, so no profile shows the chart's format switcher in the mocks. The live drive walked the switcher by keyboard on the Ratings tab (same component, every format), and `rating-history-chart-breakdown.svelte.test.ts` covers it with `breakdown={false}`. The stats failure in the live drive came from wrapping `fetch` in the page before load, so the mock itself never fails.
+
+Review round 1:
+
+9. The chart reads at most 500 changes. With the breakdown left out, when the latest 500 are all breakdown changes the profile says "No Singles or Doubles rating changes in the latest 500.", not "yet", because older Singles or Doubles changes may exist. Frozen test: `app/src/lib/features/players/rating-history-chart-truncated-breakdown.svelte.test.ts`.
