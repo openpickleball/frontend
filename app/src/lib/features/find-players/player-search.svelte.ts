@@ -189,23 +189,26 @@ export class PlayerSearch {
 	 * whole code typed without its prefix. A whole code with a wrong check character or the wrong
 	 * prefix gets the domain's message for it.
 	 *
-	 * The domain reads O as 0 and I or L as 1, so a code typed with those letters is a code too.
-	 * Only text with a digit counts, and only when it is prefixed or as long as a code, so a short
-	 * name such as "Jo3" stays a name. A code with no digit typed without "P-", such as
-	 * "PABCDEFGH", is searched as a name: it reads the same as a one-word name.
+	 * The domain reads O as 0 and I or L as 1, so a code typed with those letters is a code too:
+	 * text that starts with "P-" and has no space, or text with a digit that is prefixed or as
+	 * long as a code, so a short name such as "Jo3" stays a name. Such text is looked up when the
+	 * domain accepts it. Otherwise, unless it starts with "P-", it is a name, such as "Bill 2024".
+	 * A code with no digit typed without "P-", such as "PABCDEFGH", is searched as a name: it
+	 * reads the same as a one-word name.
 	 */
 	#readCode(text: string, code: CodeSearch): Request | { kind: 'hint'; message: string } {
 		const upper = text.toUpperCase();
 		const compact = upper.replaceAll(' ', '').replaceAll('-', '');
 		const prefixed = /^P[- ]/.test(upper);
+		// "P-" with no space is a code's shape, as `looksLikeCode` has it, even with look-alikes
+		// and no digit. "P " is not: "P Smith" is a name.
+		const dashed = upper.startsWith('P-') && !upper.includes(' ');
+		const mapped = code.looksLike(upper.replace(/[ILO]/g, (c) => (c === 'O' ? '0' : '1')));
 		const lookalike =
-			/\d/.test(text) &&
-			(prefixed || compact.length >= CODE_TYPES.player.length) &&
-			code.looksLike(upper.replace(/[ILO]/g, (c) => (c === 'O' ? '0' : '1')));
+			mapped &&
+			(dashed || (/\d/.test(text) && (prefixed || compact.length >= CODE_TYPES.player.length)));
 		const looks = code.looksLike(text);
 		if (!looks && !lookalike) return { kind: 'name', text };
-		// "P-" with no space is a code's shape, as `looksLikeCode` has it, even with look-alikes.
-		const dashed = upper.startsWith('P-') && !upper.includes(' ');
 		if ((looks || dashed) && prefixed && compact.length < PREFIXED_CODE_LENGTH) {
 			return { kind: 'hint', message: code.partial };
 		}
