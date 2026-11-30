@@ -202,12 +202,18 @@ export class PlayerSearch {
 			/\d/.test(text) &&
 			(prefixed || compact.length >= CODE_TYPES.player.length) &&
 			code.looksLike(upper.replace(/[ILO]/g, (c) => (c === 'O' ? '0' : '1')));
-		if (!code.looksLike(text) && !lookalike) return { kind: 'name', text };
-		if (prefixed && compact.length < PREFIXED_CODE_LENGTH) {
+		const looks = code.looksLike(text);
+		if (!looks && !lookalike) return { kind: 'name', text };
+		// "P-" with no space is a code's shape, as `looksLikeCode` has it, even with look-alikes.
+		const dashed = upper.startsWith('P-') && !upper.includes(' ');
+		if ((looks || dashed) && prefixed && compact.length < PREFIXED_CODE_LENGTH) {
 			return { kind: 'hint', message: code.partial };
 		}
 		const parsed = parsePlayerCode(text);
 		if (parsed.ok) return { kind: 'code', code: parsed.value };
+		// A code only through the look-alike letters, that the domain does not take, is a name,
+		// such as "Bill 2024".
+		if (!looks && !dashed) return { kind: 'name', text };
 		const { reason, message } = parsed.error;
 		return {
 			kind: 'hint',
