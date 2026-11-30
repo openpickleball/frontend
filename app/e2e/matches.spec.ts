@@ -108,7 +108,7 @@ test.describe('home', () => {
 		await expect(page).toHaveTitle('OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
 			'Ratings',
-			'Record',
+			'Your record',
 			'Needs you'
 		]);
 		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
@@ -179,7 +179,7 @@ test.describe('home', () => {
 		}) => {
 			await page.setViewportSize({ width, height: 900 });
 			await page.reload();
-			const record = page.getByRole('region', { name: 'Record' });
+			const record = page.getByRole('region', { name: 'Your record' });
 			const rows = record.getByTestId('record').getByRole('listitem');
 			// Made-up fixture stats. A tied mixed doubles match: 121 and 90 of 212.
 			await expect(rows).toHaveText([
@@ -193,7 +193,7 @@ test.describe('home', () => {
 			// Under the rating tiles, above Needs you.
 			await expect(page.getByRole('heading', { level: 2 })).toHaveText([
 				'Ratings',
-				'Record',
+				'Your record',
 				'Needs you'
 			]);
 			const scroll = await page.evaluate(

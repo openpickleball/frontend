@@ -221,7 +221,7 @@ describe('HomeView Needs you', () => {
 		]);
 		// Needs you is the section title. There is no In progress any more.
 		await expect.element(page.getByTestId('record')).toBeVisible();
-		expect(titles(screen.container)).toEqual(['Ratings', 'Record', 'Needs you']);
+		expect(titles(screen.container)).toEqual(['Ratings', 'Your record', 'Needs you']);
 	});
 
 	it('shows 3, then See all with the total in Matches, which opens the Needs you filter', async () => {
@@ -328,7 +328,7 @@ describe('HomeView order, code, ratings and the record', () => {
 		await expect.element(heading('Needs you')).toBeVisible();
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		await expect.element(page.getByTestId('record')).toBeVisible();
-		expect(titles(screen.container)).toEqual(['Ratings', 'Record', 'Needs you']);
+		expect(titles(screen.container)).toEqual(['Ratings', 'Your record', 'Needs you']);
 		const strip = page.getByTestId('my-code').element();
 		await expect.element(page.getByTestId('my-code')).toHaveTextContent(TAMSIN);
 		const [ratings] = screen.container.querySelectorAll('section');
@@ -361,7 +361,7 @@ describe('HomeView order, code, ratings and the record', () => {
 				.map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
 		).toEqual(['Doubles Wins 3 Losses 1 Played 5', 'Singles Wins 1 Losses 1 Played 2']);
 		await expect
-			.element(page.getByRole('region', { name: 'Record' }).getByText('Demonstration'))
+			.element(page.getByRole('region', { name: 'Your record' }).getByText('Demonstration'))
 			.toBeVisible();
 		expect(screen.container.textContent).not.toMatch(/total/i);
 		expect(fetchStats).toHaveBeenCalledWith(TAMSIN);
@@ -374,7 +374,7 @@ describe('HomeView order, code, ratings and the record', () => {
 		serve([needs, done], [needs]);
 		const screen = await render(HomeView, home());
 		await expect.element(needsList()).toBeVisible();
-		await expect.element(heading('Record')).not.toBeInTheDocument();
+		await expect.element(heading('Your record')).not.toBeInTheDocument();
 		expect(titles(screen.container)).toEqual(['Ratings', 'Needs you']);
 	});
 

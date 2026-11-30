@@ -13,7 +13,9 @@ const rows = () => page.getByTestId('record').getByRole('listitem');
 describe('RecordStrip', () => {
 	it('shows one row per format, in order, with Wins, Losses and Played as sent', async () => {
 		await render(RecordStrip, { view: await loadedStats(STATS) });
-		await expect.element(page.getByRole('heading', { level: 2, name: 'Record' })).toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Your record' }))
+			.toBeVisible();
 		expect(rows().elements().map(text)).toEqual([
 			'Doubles Wins 3 Losses 1 Played 5',
 			'Singles Wins 1 Losses 1 Played 2'
@@ -69,6 +71,11 @@ describe('RecordStrip', () => {
 	it('speaks about another player when given a name', async () => {
 		await render(RecordStrip, { view: await loadedStats('loading'), name: 'Oren Quill' });
 		await expect.element(page.getByRole('status')).toHaveTextContent('Loading the record…');
+	});
+
+	it('titles another player\'s record "Record"', async () => {
+		await render(RecordStrip, { view: await loadedStats(STATS), name: 'Oren Quill' });
+		await expect.element(page.getByRole('heading', { level: 2, name: 'Record' })).toBeVisible();
 	});
 
 	it("says another player's record failed without saying yours", async () => {

@@ -13,7 +13,7 @@
 	let {
 		view,
 		name,
-		title = 'Record'
+		title
 	}: {
 		/** The stats. The parent owns it and loads it. */
 		view: PlayerStatsView;
@@ -22,10 +22,14 @@
 		 * speak about that player's record, not "your" record.
 		 */
 		name?: string;
-		/** The section title. */
+		/**
+		 * The section title. "Your record" by default, or "Record" with a `name`. Not plain "Record"
+		 * for your own: the nav's Record tab records a match.
+		 */
 		title?: string;
 	} = $props();
 
+	const heading = $derived(title ?? (name ? 'Record' : 'Your record'));
 	const formats = $derived(view.stats?.formats ?? []);
 	const demonstration = $derived(
 		formats.length > 0 &&
@@ -38,7 +42,7 @@
 {/snippet}
 
 {#if view.status !== 'idle' && view.status !== 'hidden'}
-	<Section {title} aside={demonstration ? badge : undefined}>
+	<Section title={heading} aside={demonstration ? badge : undefined}>
 		{#if view.status === 'loading'}
 			<LoadingState label={name ? 'Loading the record…' : 'Loading your record…'} />
 		{:else if view.status === 'error'}
