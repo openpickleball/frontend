@@ -168,6 +168,7 @@ export {
 	viewerCode,
 	type PlayerProfileDeps
 } from './player-profile.svelte.js';
+export { initials } from './player-profile.svelte.js';
 export { RatingHistorySeries } from './rating-history-series.svelte.js';
 export { RatingHistoryView, type HistoryFetcher } from './rating-history.svelte.js';
 export {

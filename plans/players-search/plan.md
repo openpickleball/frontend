@@ -106,7 +106,7 @@ Docs:
 
 - [x] Shared search moved to find-players
 - [x] Engine code lookup and messages
-- [ ] Players page
+- [x] Players page
 - [ ] Nav: Players tab, Profile in the top bar, overflow fix
 - [ ] E2E
 - [ ] Docs

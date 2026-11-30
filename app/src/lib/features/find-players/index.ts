@@ -1,10 +1,10 @@
 /**
- * Find players: the name search that the Players page and Record a match share.
+ * Find players: the Players page, and the name search it shares with Record a match.
  *
  * - `searchPlayers(query, options?)` calls `GET /api/v1/players/search` and answers a
  *   `SearchResult`, never a throw, except for a cancelled request. `MIN_SEARCH_LENGTH` is the
  *   shortest text it sends.
- * - `looksLikeCode(text)`: text that looks like an OPEN Code, whole or part, is not a name.
+ * - `looksLikeCode(text)`: text that looks like an OPEN code, whole or part, is not a name.
  * - `parseRetryAfter(value)` reads a 429's `Retry-After`, and `waitText(seconds)` says the wait in
  *   a few plain words ("in a minute", "in 3 hours").
  * - `lookupPlayer(code, options?)` finds the player with a whole OPEN code through
@@ -12,6 +12,11 @@
  * - `PlayerSearch` is the search as the player types, built with runes: it waits for a pause,
  *   keeps only the newest answer and waits out a 429. `messages` sets its wording, and `code`
  *   looks up a whole OPEN code (and hints at part of one) instead of searching it as a name.
+ *
+ * - `PlayersSearch` is the Players page body at `ROUTES.players`: the title, the search field, a
+ *   polite status line (how many were found, or why nobody is shown) and the players as links to
+ *   their profiles, each with initials and the display name. Bind `query` to keep the text, as
+ *   the route's snapshot does for Back.
  *
  * Keep the order of the exports below. Players imports record-match, which extends
  * `PlayerSearch` as it loads, and this feature imports players (`lookup.ts`, the page). So the
@@ -41,3 +46,4 @@ export {
 	type SearchResult
 } from './search.js';
 export { lookupPlayer } from './lookup.js';
+export { default as PlayersSearch } from './players-search.svelte';
