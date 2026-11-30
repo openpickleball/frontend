@@ -17,15 +17,19 @@ The Privacy Policy has one section, "Cookies and browser storage" at `/privacy/#
 - What opening a Tally form does was checked too (see Proof), and the section says it: the form frame saves random IDs (`FORM_SESSION_<form>`, `RESPONDENT`) in tally.so's local storage, loads fonts from Google, and posts form view and drop-off events to Tally. The "Get involved" form (`Kp50eD`) also loads Google reCAPTCHA, which sets `_GRECAPTCHA` (google.com, HttpOnly, SameSite=None, about 6 months). The app's feedback form (`EqWB5B`) loaded no reCAPTCHA. Whether that Google cookie counts as strictly necessary, or should be turned off in the form's Tally settings, is the owner's call; the PR raises it as an open question.
 - A list per item, not a table. The page has no table styles, the rest of the policy uses lists, and a three-column table does not fit 320px.
 - Cookie lifetimes, from backend origin/main `0d4b31f`: session cookie follows the session's own expiry (`apps/accounts/sessions.py` `set_expiry`, 30 days or 7 days idle, 7 and 1 for organizer and club members, `config/settings.py:1530-1542`), and a signed-out session lasts `SESSION_COOKIE_AGE`, 14 days. CSRF cookie: `CSRF_COOKIE_AGE` is not set, so Django's default of 31449600 seconds (52 weeks) applies. Device marker: `SIGN_IN_DEVICE_COOKIE_DAYS`, 365 days. Production names: `__Host-sessionid`, `__Host-csrftoken`, `__Host-open_device` (`config/settings.py:1568`, `1885-1886`).
-- The app's sessionStorage also holds SvelteKit's own keys (`sveltekit:history-info` for scroll positions, `sveltekit:snapshot`), from `@sveltejs/kit` 3.4.0 `src/runtime/client/client.js`, and `sveltekit:navigation-snapshot`, written through `snapshot()` in `app/src/lib/features/matches/keep-scroll.svelte.ts`. They are listed as "Where you scrolled".
+- The app's sessionStorage also holds SvelteKit's own keys (`sveltekit:history-info` for scroll positions, `sveltekit:snapshot`), from `@sveltejs/kit` 3.4.0 `src/runtime/client/client.js`, and `sveltekit:navigation-snapshot`, defined in `src/runtime/client/constants.js` and written in `src/runtime/client/snapshots.js` when a page uses `snapshot()`, as `app/src/lib/features/matches/keep-scroll.svelte.ts` does. They are listed as "Where you scrolled".
 - The sign-in alert paragraph stays under "Player accounts", as its own h3 "Sign-in alerts", because it is about email, not storage.
 - Version: "Version 5 · Effective November 29, 2026". If the PR merges later, the reviewer updates the date. Backend `PRIVACY_POLICY_VERSION` is still 3 (`config/settings.py:1461`); backend#237 tracks moving it.
 - Issue #380 (stats) is separate and timed with the app, so it is not folded in.
 - Humanizer pass (2026-11-29) on every new sentence in the page, the footers and both AGENTS.md notes: no change was kept. The text is already plain and literal, and the short fragments ("Keeps you signed in.") match the rest of the policy. The page text is as written in Order of work.
 - Review round 1, 2026-11-29: (1) "Matches waiting to send" now lists everything kept (the match as entered, when it was recorded, the form, and OPEN's reasons if it was turned down), adds account deletion, and says the 30-day deletion runs the first time the app opens after 30 days (`purgeExpired` runs on app open, `app/src/routes/+layout.svelte:72`). (2) "A count of deleted matches" no longer repeats the 30 days, and says the app deletes matches that waited too long. (3) "A match you are recording" adds the game and scoring rules (`gameTarget`, `scoringType` in the draft) and clearing the form (`isBlank` clears the draft, `record-form.svelte:149`). (4) "The app's own files" adds the start page and fonts. (5) "Forms from Tally" says Tally saves one ID for the person and one per visit, that the form reports errors to a service Tally uses (Sentry), and that reCAPTCHA may save more in Google's storage. (6) "Clearing what is saved" covers only what OPEN saves, and says Tally's and Google's items are kept under tally.so and google.com.
-- Review round 1 found that a top-level load of the reCAPTCHA anchor in a clean Chrome context wrote no local or session storage. So only `_GRECAPTCHA` is confirmed, and the page says reCAPTCHA "may save more" instead of naming items.
+- The coordinator measured in review round 1 that a top-level load of the reCAPTCHA anchor in a clean Chrome context wrote no local or session storage. So only `_GRECAPTCHA` is confirmed, and the page says reCAPTCHA "may save more" instead of naming items.
 - Humanizer pass on the review round 1 sentences: no change was kept. The long list in "Matches waiting to send" stays as one sentence, because splitting it would reword the facts.
 - Review round 1 rewraps a few lines in the section so that each phrase the proof script checks sits on one line. The words are unchanged.
+- Review round 2, 2026-11-29: (1) "Forms from Tally" says Tally saves a random ID for the person, one for each form opened, and what is typed into the form, and may keep them until browser data is cleared (see the feedback form measurement in Proof). (2) "Clearing what is saved" says browsers file what Tally and Google save in different ways, so clear tally.so and google.com too, because Chrome, Firefox and Safari partition a cross-site frame's storage under the top-level site. (3) "A count of deleted matches" is also deleted with the account (`removeAccount` in `app/src/lib/features/offline/store.ts` deletes the expired row with the matches). (4) "Matches waiting to send" adds the game and scoring rules, and says an unsent match is deleted the next time the app opens or the player signs in after 30 days (`setAccount` also runs `purgeExpired`, `app/src/lib/features/offline/queue.svelte.ts:126`).
+- Review round 2 retires three round 1 proof checks as superseded, not edited to pass: present "the first time it opens more than 30 days after you recorded it", "a random ID for you and one for each visit" and "kept under tally.so and google.com". Round 2 showed that wording was wrong (one `FORM_SESSION` key per form, not per visit; browsers partition framed storage under the top-level site), so it replaced the wording on purpose. They are scratchpad proof checks, not repo tests.
+- Review round 2 makes the absent "you clear it there" check whitespace-tolerant (`tr -s ' \n' ' '` on the page before `grep`). A plain `grep` passed on 16f1b15 because the phrase wrapped across lines. The flattened check fails on 16f1b15's page and passes now.
+- Humanizer pass on the review round 2 sentences: no change was kept.
 
 ## Acceptance criteria
 
@@ -69,7 +73,7 @@ Keep the page's structure, classes and link pattern. Paste the text below as wri
    </p>
    ```
    (This replaces the existing alert paragraph too, so there is one.)
-6. **New h2**, after the "Services we use" section and before "Ages" (as it stands after review round 1):
+6. **New h2**, after the "Services we use" section and before "Ages" (as it stands after review round 2):
    ```html
    <h2 id="cookies">Cookies and browser storage</h2>
    <p>
@@ -136,17 +140,17 @@ Keep the page's structure, classes and link pattern. Paste the text below as wri
      <li>
        <strong>Matches waiting to send</strong>, in a database in your browser named <code>open-offline</code>. If you
        record a match with no connection, the app keeps it there until OPEN has it: the match as you entered it (the
-       format, the date, the scores and the players' OPEN Codes, yours included), when you recorded it, the form you
-       filled in, which can include players' names, and, if OPEN turned the match down, OPEN's reasons. It is filed
-       under a scrambled form of your email address (a SHA-256 hash), and the address itself is not saved. A match is
-       deleted when it is sent, when you delete it, when you sign out (the app warns you first),
-       or when you delete your account. If it still hasn't been sent, the app deletes it
-       the first time it opens more than 30 days after you recorded it. It stays if your session ends by itself.
+       format, the date, the game and scoring rules, the scores and the players' OPEN Codes, yours included), when you
+       recorded it, the form you filled in, which can include players' names, and, if OPEN turned the match down,
+       OPEN's reasons. It is filed under a scrambled form of your email address (a SHA-256 hash), and the address
+       itself is not saved. A match is deleted when it is sent, when you delete it, when you sign out (the app warns
+       you first), or when you delete your account. If it still hasn't been sent 30 days after you recorded it, the
+       app deletes it the next time it opens or you sign in. It stays if your session ends by itself.
      </li>
      <li>
        <strong>A count of deleted matches</strong>, in the same database. When the app deletes
        matches that waited too long, it keeps only how many, under the same scrambled email address, so it can tell
-       you. It holds no match details. It is deleted when you close the notice or sign out.
+       you. It holds no match details. It is deleted when you close the notice, sign out, or delete your account.
      </li>
      <li>
        <strong>The app's own files</strong>, in your browser's cache, so the app opens with no connection. They are the
@@ -158,8 +162,9 @@ Keep the page's structure, classes and link pattern. Paste the text below as wri
    <h3>Forms from Tally</h3>
    <p>
      Tally runs the "Get involved" form on openpb.org and the app's feedback form. Each form loads from tally.so only
-     when you open it. Then Tally saves a random ID for you and one for each visit to the form in its own storage in
-     your browser, until you clear your browser's data. The form loads fonts from Google and
+     when you open it. Then Tally saves, in its own storage in your browser, a random ID for you,
+     one for each form you open, and what you type into the form, so a half-filled form isn't lost. Tally may keep
+     these until you clear your browser's data. The form loads fonts from Google and
      reports errors to a service Tally uses, and Tally records that you opened the form and the question you stopped
      at. The "Get involved" form also uses Google's reCAPTCHA to check that you are not a bot. Google then sets a
      cookie named <code>_GRECAPTCHA</code>, which lasts about 6 months, and
@@ -174,8 +179,8 @@ Keep the page's structure, classes and link pattern. Paste the text below as wri
    <p>
      You can delete what OPEN saves in your browser's settings, by clearing the site data for openpb.org or
      app.openpb.org. In the app, that signs you out and deletes any matches still waiting to send. Your next sign-in
-     then counts as a new device. What Tally and Google save is kept under tally.so and google.com, and you clear it
-     there.
+     then counts as a new device. Browsers file what Tally and Google save in different ways. To be sure it is gone
+     too, also clear the site data for tally.so and google.com.
    </p>
    ```
 7. **Footers.** In `site/public/index.html`, `site/public/terms/index.html` and `site/public/privacy/index.html`, add after the Privacy link: `<a class="hover:text-secondary" href="/privacy/#cookies">Cookies</a>`.
@@ -192,8 +197,9 @@ Keep the page's structure, classes and link pattern. Paste the text below as wri
 
 ## Proof
 
-- Proof script, red on the unchanged tree and green after. Present in `site/public/privacy/index.html`: `id="cookies"`, "Version 5 · Effective November 29, 2026", "__Host-sessionid", "__Host-csrftoken", "__Host-open_device", "<code>theme</code>", "open-offline", "A count of deleted matches", "The app's own files", "Where you scrolled", "A match you are recording", "_GRECAPTCHA", "Forms from Tally", "Sign-in alerts", "OPEN uses no tracking or advertising cookies", "up to 10 scrambled account", "365 days after your last sign-in", "Your first sign-in sends no alert", "instead of\n cookies" (as "sends the same session and device marker as tokens"), "lasts about a year", "up to 14 days". Absent: "Cookies in the app", "In a web browser, the OPEN app sets three cookies". `href="/privacy/#cookies"` present once in each of the three site pages. Whole page: no U+2014, no whole word "user" or "users". Review round 1 adds, present: "the first time it opens more than 30 days after you recorded it", "OPEN's reasons", "or when you delete your account", "matches that waited too long", "the game and scoring rules", "when you clear the form", "start page, code, styles, fonts and icons", "a random ID for you and one for each visit", "reports errors to a service Tally uses", "may save more in Google's own storage", "You can delete what OPEN saves", "kept under tally.so and google.com"; absent: "or 30 days after you recorded it", "deleted after 30", "random IDs for your visit", "You can delete all of this".
+- Proof script, red on the unchanged tree and green after. Present in `site/public/privacy/index.html`: `id="cookies"`, "Version 5 · Effective November 29, 2026", "__Host-sessionid", "__Host-csrftoken", "__Host-open_device", "<code>theme</code>", "open-offline", "A count of deleted matches", "The app's own files", "Where you scrolled", "A match you are recording", "_GRECAPTCHA", "Forms from Tally", "Sign-in alerts", "OPEN uses no tracking or advertising cookies", "up to 10 scrambled account", "365 days after your last sign-in", "Your first sign-in sends no alert", "instead of\n cookies" (as "sends the same session and device marker as tokens"), "lasts about a year", "up to 14 days". Absent: "Cookies in the app", "In a web browser, the OPEN app sets three cookies". `href="/privacy/#cookies"` present once in each of the three site pages. Whole page: no U+2014, no whole word "user" or "users". Review round 1 adds, present: "the first time it opens more than 30 days after you recorded it", "OPEN's reasons", "or when you delete your account", "matches that waited too long", "the game and scoring rules", "when you clear the form", "start page, code, styles, fonts and icons", "a random ID for you and one for each visit", "reports errors to a service Tally uses", "may save more in Google's own storage", "You can delete what OPEN saves", "kept under tally.so and google.com"; absent: "or 30 days after you recorded it", "deleted after 30", "random IDs for your visit", "You can delete all of this". Review round 2 retires three of these (see Decisions) and adds, present: "one for each form you open", "what you type into the form", "also clear the site data for tally.so and google.com", "close the notice, sign out, or delete your account", "the game and scoring rules, the scores and the players'", "the next time it opens or you sign in"; absent: "one for each visit", "the first time it opens more than 30 days", and "you clear it there" on the page with whitespace joined.
 - App: the two footer tests in `app-shell.test.ts` fail before the footer change and pass after.
 - Measured on origin/main `a10bfb5` (2026-11-29): `grep -cF 'id="cookies"' site/public/privacy/index.html` 0; `grep -cF '/privacy/#cookies' site/public/index.html` 0; "Cookies in the app" 1. So the checks fail before the change.
 - Tally, measured 2026-11-29 in Chrome 158 with a clean profile against `site/public/` served locally: after load, `document.cookie` empty, local and session storage empty, no IndexedDB, no iframe; network: only `https://tally.so/widgets/embed.js` from Tally, with no `Set-Cookie`. After clicking "Get involved": frame `tally.so/popup/Kp50eD`; requests to tally.so, api.tally.so (`POST /forms/Kp50eD/events` with `FORM_VIEW`, `PAGE_VIEW`, `QUESTION_DROP_OFF`), fonts.googleapis.com, fonts.gstatic.com, Sentry, www.google.com/recaptcha (response `set-cookie: _GRECAPTCHA=...; Expires` 180 days ahead; `Path=/recaptcha; Secure; HttpOnly; SameSite=none`). Opened top-level in a clean context, the popup wrote local storage `FORM_SESSION_Kp50eD` and `RESPONDENT`; the feedback embed wrote `FORM_SESSION_EqWB5B` and loaded no reCAPTCHA. `curl -D -` on `https://www.openpb.org/` and `/privacy/`: no `Set-Cookie`.
+- Tally feedback form, measured by the coordinator 2026-11-29 in Chrome with a clean isolated context: `tally.so/embed/EqWB5B` opened top-level, text typed into its textarea. Tally wrote local storage `FORM_DATA_EqWB5B` holding the typed answer, beside `FORM_SESSION_EqWB5B` (a random UUID, one key per form) and `RESPONDENT`. Submitting was not tested, so whether Tally deletes `FORM_DATA` on submit is unknown; the page says Tally "may keep these".
 - Live drive: `/privacy/#cookies` in black and ivory, with reduced motion, at 320px (no horizontal scroll, heading visible under the header); the Cookies link in each site footer; the app footer link in a dev build.
