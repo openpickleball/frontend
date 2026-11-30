@@ -166,6 +166,17 @@ export function isMinor(year: number, month: number, now = new Date()): boolean 
 	return age >= 13 && age < 18;
 }
 
+/**
+ * The backend's `age_group` (`apps/players/age.py`, ADR 0080): the highest band the player has
+ * reached, or null under 18. Mock only: the app never works out an age or a band.
+ */
+export function ageGroup(year: number, month: number, now = new Date()): string | null {
+	const age = ageOn(year, month, now);
+	const bands = [65, 50, 35, 18] as const;
+	const band = bands.find((lower) => age >= lower);
+	return band === undefined ? null : `${band}+`;
+}
+
 /** Whole years old, from the last day of the birth month, on today's date at UTC-12. */
 function ageOn(year: number, month: number, now: Date): number {
 	const today = new Date(now.getTime() - 12 * 60 * 60 * 1000);
@@ -204,6 +215,8 @@ export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 	'stats_visibility',
 	'home_club_visibility',
 	'rating_visibility',
+	'gender_division_visibility',
+	'age_group_visibility',
 	'name_format'
 ];
 

@@ -1005,6 +1005,8 @@ describe('player profile endpoints', () => {
 			stats_visibility: 'private',
 			home_club_visibility: 'private',
 			rating_visibility: 'private',
+			gender_division_visibility: 'private',
+			age_group_visibility: 'private',
 			name_format: 'first_last_initial'
 		});
 		expect(made.display_name).toBe('Fern M.');
@@ -1255,7 +1257,30 @@ describe('player profile endpoints', () => {
 				display_name: tamsinFixture.displayName,
 				city: tamsinFixture.city,
 				region: tamsinFixture.region,
-				home_club: null
+				home_club: null,
+				gender_division: 'womens',
+				// Born April 1988, so 35 to 49 until 2038.
+				age_group: '35+'
+			});
+		});
+
+		it('hides the gender division and age group by their own settings, not from the owner', async () => {
+			const player = mockStore.playerByCode(tamsin);
+			if (player) {
+				player.privacy.gender_division_visibility = 'private';
+				player.privacy.age_group_visibility = 'private';
+			}
+			const other = await signedIn('oren@example.com');
+			expect((await profile(other)).data).toMatchObject({
+				city: tamsinFixture.city,
+				gender_division: null,
+				age_group: null
+			});
+			mockStore.logout();
+			const owner = await signedIn();
+			expect((await profile(owner)).data).toMatchObject({
+				gender_division: 'womens',
+				age_group: '35+'
 			});
 		});
 
@@ -1530,6 +1555,8 @@ describe('signup details held for the create (backend#124)', () => {
 		stats_visibility: 'signed_in',
 		home_club_visibility: 'signed_in',
 		rating_visibility: 'signed_in',
+		gender_division_visibility: 'signed_in',
+		age_group_visibility: 'signed_in',
 		name_format: 'full'
 	};
 	const PRIVATE = {

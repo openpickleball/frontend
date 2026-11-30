@@ -38,7 +38,10 @@ describe('fixtures', () => {
 			display_name: 'Idris Coldwell',
 			city: null,
 			region: null,
-			home_club: null
+			home_club: null,
+			gender_division: 'mens',
+			// Born January 1990, so 35 to 49 until 2040.
+			age_group: '35+'
 		});
 		// An adult's ratings are always shown to signed-in players. Idris has none yet.
 		expect(store.ratingsFor(idris.code, VERIFIED_EMAIL)?.ratings).toEqual({});

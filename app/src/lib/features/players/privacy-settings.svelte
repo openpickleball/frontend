@@ -2,7 +2,7 @@
 	import { Alert, AlertDescription } from '#lib/ui/alert/index.js';
 	import { Field, FieldDescription, FieldLabel } from '#lib/ui/field/index.js';
 	import { Switch } from '#lib/ui/switch/index.js';
-	import { PRIVACY_ROWS } from './settings.js';
+	import { PRIVACY_ROWS, privacyNote } from './settings.js';
 	import type { Privacy, PrivacyKey } from './types.js';
 
 	let {
@@ -63,11 +63,8 @@
 		</li>
 		{#each PRIVACY_ROWS as row (row.key)}
 			{@const shown = privacy[row.key] === 'signed_in'}
-			<!-- Match history says which matches others see, which the Matches page used to say. -->
-			{@const note =
-				shown && row.key === 'match_history'
-					? 'Other signed-in players see your confirmed matches.'
-					: null}
+			<!-- The name lock is the backend's own "13 to 17" answer, so the app never works out an age. -->
+			{@const note = privacyNote(row.key, shown, nameLocked)}
 			<li class="flex items-center justify-between gap-4 py-3">
 				<Field class="gap-0.5">
 					<FieldLabel for="privacy-{row.key}" class="font-semibold">{row.label}</FieldLabel>

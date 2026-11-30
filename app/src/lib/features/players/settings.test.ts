@@ -1,19 +1,60 @@
 import { describe, expect, it } from 'vitest';
-import { PRIVACY_ROWS, checkDetails } from './settings.js';
+import { PRIVACY_ROWS, checkDetails, privacyNote } from './settings.js';
 
 describe('PRIVACY_ROWS', () => {
-	it('lists each privacy setting once', () => {
+	it('lists each privacy setting once, the gender division and age group last', () => {
 		const keys = PRIVACY_ROWS.map((row) => row.key);
-		expect(new Set(keys).size).toBe(5);
-		expect(keys).toEqual(
-			expect.arrayContaining([
-				'match_history',
-				'stats',
-				'rating_history',
-				'home_club',
-				'city_region'
-			])
+		expect(new Set(keys).size).toBe(7);
+		expect(keys).toEqual([
+			'match_history',
+			'stats',
+			'rating_history',
+			'home_club',
+			'city_region',
+			'gender_division',
+			'age_group'
+		]);
+		expect(PRIVACY_ROWS.slice(-2).map((row) => row.label)).toEqual([
+			'Gender division',
+			'Age group'
+		]);
+	});
+});
+
+describe('privacyNote', () => {
+	const DIVISION = "Men's or women's. Hiding it doesn't hide a rating in men's or women's doubles.";
+	const BANDS = '18+, 35+, 50+ or 65+, never your exact age.';
+	const UNDER_18 = 'You have no age group until you turn 18. This choice applies from then.';
+
+	it('says which matches others see, only while match history is shown', () => {
+		expect(privacyNote('match_history', true, false)).toBe(
+			'Other signed-in players see your confirmed matches.'
 		);
+		expect(privacyNote('match_history', false, false)).toBeNull();
+	});
+
+	it("says the gender division doesn't hide a men's or women's doubles rating, either way", () => {
+		for (const shown of [true, false]) {
+			for (const locked of [true, false]) {
+				expect(privacyNote('gender_division', shown, locked)).toBe(DIVISION);
+			}
+		}
+	});
+
+	it('names the age groups, never the age, for a player whose name is not locked', () => {
+		expect(privacyNote('age_group', true, false)).toBe(BANDS);
+		expect(privacyNote('age_group', false, false)).toBe(BANDS);
+	});
+
+	it('says a player aged 13 to 17 has no age group yet, and the choice applies from 18', () => {
+		expect(privacyNote('age_group', true, true)).toBe(UNDER_18);
+		expect(privacyNote('age_group', false, true)).toBe(UNDER_18);
+	});
+
+	it('has no note for the other settings', () => {
+		for (const key of ['stats', 'rating_history', 'home_club', 'city_region'] as const) {
+			expect(privacyNote(key, true, false)).toBeNull();
+		}
 	});
 });
 
