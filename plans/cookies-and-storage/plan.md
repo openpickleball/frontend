@@ -21,6 +21,7 @@ The Privacy Policy has one section, "Cookies and browser storage" at `/privacy/#
 - The sign-in alert paragraph stays under "Player accounts", as its own h3 "Sign-in alerts", because it is about email, not storage.
 - Version: "Version 5 · Effective November 29, 2026". If the PR merges later, the reviewer updates the date. Backend `PRIVACY_POLICY_VERSION` is still 3 (`config/settings.py:1461`); backend#237 tracks moving it.
 - Issue #380 (stats) is separate and timed with the app, so it is not folded in.
+- Humanizer pass (2026-11-29) on every new sentence in the page, the footers and both AGENTS.md notes: no change was kept. The text is already plain and literal, and the short fragments ("Keeps you signed in.") match the rest of the policy. The page text is as written in Order of work.
 
 ## Acceptance criteria
 

@@ -65,7 +65,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 4 · Effective November 28, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 5 · Effective November 29, 2026</p>
 
       <div role="note" class="mt-8 max-w-2xl rounded-lg border border-line bg-surface p-5 leading-relaxed text-muted">
         <p>
@@ -104,10 +104,10 @@
           </li>
           <li><strong>Fonts.</strong> The fonts come from openpb.org itself, so no font service learns about your visit.</li>
           <li>
-            <strong>Theme.</strong> If you pick the black or the ivory theme, your browser saves that choice in
-            its local storage. It stays on your device. It is never sent to us.
+            <strong>Cookies and analytics.</strong> OPEN sets no cookies on this website and adds no analytics of its own. If
+            you pick the black or the ivory theme, your browser saves that choice. See
+            <a href="#cookies">Cookies and browser storage</a>.
           </li>
-          <li><strong>Cookies and analytics.</strong> OPEN sets no cookies on this website and adds no analytics of its own.</li>
           <li>
             <strong>The "Get involved" form.</strong> The home page loads a script from Tally, the service that runs our
             "Get involved" form. The script loads on every visit to the home page, so Tally receives your IP address and
@@ -172,7 +172,8 @@
           about you: no name, email address or OPEN Code. What you enter in the form goes to Tally and to us. We use it only
           to improve OPEN.
           <a href="https://tally.so/help/privacy-policy" target="_blank" rel="noopener">Tally's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
-          covers how Tally handles it.
+          covers how Tally handles it. For what the form saves in your browser, see
+          <a href="#cookies">Cookies and browser storage</a>.
         </p>
 
         <h3>What OPEN records</h3>
@@ -266,28 +267,12 @@
           </li>
         </ul>
 
-        <h3>Cookies in the app</h3>
-        <p>In a web browser, the OPEN app sets three cookies:</p>
-        <ul>
-          <li><strong>Sign-in session.</strong> Keeps you signed in. It lasts as long as your session.</li>
-          <li>
-            <strong>Security cookie.</strong> Stops other websites from sending forms to OPEN as you (a CSRF cookie).
-          </li>
-          <li>
-            <strong>Device marker</strong>, named <code>open_device</code>. It tells OPEN whether you signed in on this
-            browser before. It holds a signed list of up to 10 scrambled account IDs (keyed hashes). It holds no email
-            address, IP address or browser details, and OPEN keeps no copy of it. It lasts 365 days after your last sign-in
-            on that browser.
-          </li>
-        </ul>
+        <h3>Sign-in alerts</h3>
         <p>
-          An OPEN app installed on a phone sends the same session and device marker as tokens in its requests, instead of
-          cookies.
-        </p>
-        <p>
-          When you sign in from a browser or app that doesn't have the device marker, OPEN emails you a sign-in alert. It
-          says when you signed in, whether it was a web browser or the OPEN app, and links to your session list. Your first
-          sign-in sends no alert. Clearing your cookies or reinstalling the app counts as a new device.
+          When you sign in from a browser or app that doesn't have OPEN's device marker (see
+          <a href="#cookies">Cookies and browser storage</a>), OPEN emails you a sign-in alert. It says when you signed in,
+          whether it was a web browser or the OPEN app, and links to your session list. Your first sign-in sends no alert.
+          Clearing your cookies or reinstalling the app counts as a new device.
         </p>
 
         <h3>If you run events or act for a club</h3>
@@ -510,6 +495,108 @@
           covers the service.
         </p>
 
+        <h2 id="cookies">Cookies and browser storage</h2>
+        <p>
+          This is everything openpb.org and the OPEN app save in your browser, what each one is for, and how long it lasts.
+          OPEN uses no tracking or advertising cookies, and adds no analytics of its own.
+        </p>
+
+        <h3>On openpb.org</h3>
+        <p>This part applies today.</p>
+        <ul>
+          <li><strong>No cookies.</strong> OPEN sets no cookies on this website.</li>
+          <li>
+            <strong>Theme</strong>, named <code>theme</code>, in local storage. If you pick the black or the ivory theme, your
+            browser remembers it. If you never pick one, nothing is saved. It stays on your device until you clear your
+            browser's data for the site, and it is never sent to us.
+          </li>
+          <li>
+            <strong>Tally's script.</strong> The home page loads a script from Tally for the "Get involved" form. It sets no
+            cookies and saves nothing in your browser until you open the form. See "Forms from Tally" below.
+          </li>
+        </ul>
+
+        <h3>In the OPEN app</h3>
+        <p>This applies once the app opens at app.openpb.org.</p>
+        <p>In a web browser, OPEN sets three cookies:</p>
+        <ul>
+          <li>
+            <strong>Sign-in session</strong>, named <code>__Host-sessionid</code>. Keeps you signed in. The app itself can't
+            read it. It lasts until your session ends: at most 30 days after you sign in, or 7 days without use. If you act
+            for an organizer or are a club admin, those limits are 7 days and 1 day. Before you sign in, for example while you
+            sign up, it lasts up to 14 days.
+          </li>
+          <li>
+            <strong>Security cookie</strong>, named <code>__Host-csrftoken</code>. Stops other websites from sending forms to
+            OPEN as you (a CSRF cookie). It holds a random code and nothing about you. It lasts about a year.
+          </li>
+          <li>
+            <strong>Device marker</strong>, named <code>__Host-open_device</code>. It tells OPEN whether you signed in on this
+            browser before, so OPEN knows when to send a sign-in alert. It holds a signed list of up to 10 scrambled account
+            IDs (keyed hashes). It holds no email address, IP address or browser details, and OPEN keeps no copy of it. It
+            lasts 365 days after your last sign-in on that browser.
+          </li>
+        </ul>
+        <p>
+          An OPEN app installed on a phone sends the same session and device marker as tokens in its requests, instead of
+          cookies.
+        </p>
+        <p>The app also saves these in your browser:</p>
+        <ul>
+          <li>
+            <strong>Theme</strong>, named <code>theme</code>, in local storage. It works as on openpb.org, with its own copy
+            for the app.
+          </li>
+          <li>
+            <strong>A match you are recording</strong>, in session storage, under a name that ends in your OPEN Code. If you
+            reload while you record a match, the form keeps what you entered: the format, the date, the scores, and the OPEN
+            Codes and names of the players you picked. It is deleted when the match is recorded or saved to send later, or
+            when you close the tab.
+          </li>
+          <li>
+            <strong>Where you scrolled</strong>, in session storage, so the back button takes you to the same place on a
+            page. It is deleted when you close the tab.
+          </li>
+          <li>
+            <strong>Matches waiting to send</strong>, in a database in your browser named <code>open-offline</code>. If you
+            record a match with no connection, the app keeps it there until OPEN has it: the date, the scores, the players'
+            OPEN Codes, and the form you filled in, which can include players' names. It is filed under a scrambled form of
+            your email address (a SHA-256 hash), and the address itself is not saved. A match is deleted when it is sent, when
+            you delete it, when you sign out (the app warns you first), or 30 days after you recorded it. It stays if your
+            session ends by itself.
+          </li>
+          <li>
+            <strong>A count of deleted matches</strong>, in the same database. If matches waiting to send are deleted after 30
+            days, the app keeps only how many, under the same scrambled email address, so it can tell you. It holds no match
+            details. It is deleted when you close the notice or sign out.
+          </li>
+          <li>
+            <strong>The app's own files</strong>, in your browser's cache, so the app opens with no connection. They are the
+            app's code, styles and icons, the same for everyone. Nothing about you or your matches goes in this cache. A new
+            version of the app replaces them.
+          </li>
+        </ul>
+
+        <h3>Forms from Tally</h3>
+        <p>
+          Tally runs the "Get involved" form on openpb.org and the app's feedback form. Each form loads from tally.so only
+          when you open it. Then Tally saves random IDs for your visit to the form in its own storage in your browser, until
+          you clear your browser's data. The form loads fonts from Google, and Tally records that you opened the form and
+          the question you stopped at. The "Get involved" form also uses Google's reCAPTCHA to check that you are not a bot.
+          Google then sets a cookie named <code>_GRECAPTCHA</code>, which lasts about 6 months.
+          <a href="https://tally.so/help/privacy-policy" target="_blank" rel="noopener">Tally's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
+          and
+          <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
+          cover them.
+        </p>
+
+        <h3>Clearing what is saved</h3>
+        <p>
+          You can delete all of this in your browser's settings, by clearing the site data for openpb.org or app.openpb.org.
+          In the app, that signs you out and deletes any matches still waiting to send. Your next sign-in then counts as a
+          new device.
+        </p>
+
         <h2>Ages</h2>
         <p>This applies once player accounts open.</p>
         <ul>
@@ -729,6 +816,7 @@
           <a class="hover:text-secondary" href="https://opencollective.com/open-pickleball" target="_blank" rel="noopener">See every dollar in and out<span class="sr-only"> (opens in a new tab)</span></a>
           <a class="hover:text-secondary" href="/terms/">Terms</a>
           <a class="hover:text-secondary" href="/privacy/" aria-current="page">Privacy</a>
+          <a class="hover:text-secondary" href="/privacy/#cookies">Cookies</a>
         </div>
       </div>
     </footer>
