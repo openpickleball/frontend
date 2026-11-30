@@ -77,24 +77,26 @@
  *   once while it reads the current state. Pass the match as `POST matches/` returned it. The
  *   backend records the submitter's team confirmation with the match (Decision Q4).
  * - `matchCache`: matches by code, filled by every list page and every confirm or dispute
- *   response. The organizer disputes list and `resolveDispute` skip it when another account
- *   signed in while their answer was on its way. `matchCache.get(code)` is reactive. It empties by itself when the signed-in player
- *   changes.
+ *   response. Every list of the player's own matches, the organizer disputes list and
+ *   `resolveDispute` skip it when another account signed in while their answer was on its way.
+ *   `matchCache.get(code)` is reactive. It empties by itself when the signed-in player changes.
  * - `listMatches(player, offset)`, `countMatches(player)`, `listAwaitingConfirmation(offset)`,
- *   `listMyDisputes(offset)`, `listMyHolds(offset)`, `findHold(code)`, `getMatch(code)`,
- *   `confirmMatch(code)`, `disputeMatch(code)`, `withdrawDispute(code)`, `vouchForMatch(code)`,
- *   `listOrganizerDisputes(offset)`, `findOrganizerDispute(code)` and
- *   `resolveDispute(code, outcome, reason)` are the services, with `mayListOrganizerDisputes()`
- *   to say whether to ask for the disputes list at all. They throw an `AppError` when a call fails.
+ *   `listMyMatches(states, offset)`, `listMyDisputes(offset)`, `listMyHolds(offset)`,
+ *   `findHold(code)`, `getMatch(code)`, `confirmMatch(code)`, `disputeMatch(code)`,
+ *   `withdrawDispute(code)`, `vouchForMatch(code)`, `listOrganizerDisputes(offset)`,
+ *   `findOrganizerDispute(code)` and `resolveDispute(code, outcome, reason)` are the services, with
+ *   `mayListOrganizerDisputes()` to say whether to ask for the disputes list at all. They throw an
+ *   `AppError` when a call fails.
  * - `needsYou`: the matches that need the player (to confirm, or held and not vouched for by
  *   their side), oldest first. Home, the nav badge (`needsYou.count`) and the Needs you filter
- *   read it. The backend has no such list, so `needsYou.load()` reads the awaiting-confirmation
- *   and holds lists in full and merges them. The root layout loads it once the player's code is
- *   known, for the badge.
- * - `filter.ts` has the Matches filters (`MATCH_FILTERS`): All, Needs you, Disputed and On hold,
- *   in the address as `?show=`. `filterFromSearch` reads it, `matchesQuery(filter, page)` builds
- *   it, so Home can link straight to a filter. There is no "Waiting for the other team" filter
- *   until the backend serves that list.
+ *   read it. The backend's `show=needs-you` exists, but the app keeps its own merged list so the
+ *   badge, Home and the pill agree: `needsYou.load()` reads the awaiting-confirmation and holds
+ *   lists in full and merges them. Switching all three to the backend's list together is a
+ *   follow-up. The root layout loads it once the player's code is known, for the badge.
+ * - `filter.ts` has the Matches filters (`MATCH_FILTERS`): All, Needs you, Waiting, Disputed,
+ *   On hold, Confirmed and Voided, in the address as `?show=`. Besides All and Needs you, each
+ *   reads the backend's list of one state (`listMyMatches`). `filterFromSearch` reads it,
+ *   `matchesQuery(filter, page)` builds it, so Home can link straight to a filter.
  * - `format.ts` helpers (`scoreLine`, `teamNames`, `formatDate`, ...) are exported for other
  *   screens that show a match.
  * - Another player's matches, on their profile (`/players/{code}`). `listPlayerMatches(code,

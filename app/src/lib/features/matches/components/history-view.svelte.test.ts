@@ -11,10 +11,12 @@ import * as services from '../services.js';
 import type { MatchFilter } from '../filter.js';
 import { TAMSIN, viewerMatch } from '../testing.js';
 import HistoryView from './history-view.svelte';
+import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- the 320px test needs the app styles
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	listMatches: vi.fn(),
+	listMyMatches: vi.fn(),
 	listAwaitingConfirmation: vi.fn(),
 	listMyHolds: vi.fn()
 }));
@@ -212,12 +214,19 @@ describe('HistoryView filter', () => {
 		const group = page.getByRole('group', { name: 'Show' });
 		await expect.element(group).toBeVisible();
 		await expect.element(group.getByRole('radio', { name: 'All' })).toBeChecked();
-		// Two pills only: no Disputed or On hold, and no Waiting for the other team.
 		const names = group
 			.getByRole('radio')
 			.elements()
 			.map((radio) => radio.textContent?.trim());
-		expect(names).toEqual(['All', 'Needs you']);
+		expect(names).toEqual([
+			'All',
+			'Needs you',
+			'Waiting',
+			'Disputed',
+			'On hold',
+			'Confirmed',
+			'Voided'
+		]);
 	});
 
 	it('gives Needs you the same count as the nav badge, and none at 0', async () => {
@@ -237,5 +246,95 @@ describe('HistoryView filter', () => {
 		await expect.element(pill).toHaveAccessibleName('Needs you, 1');
 		await expect.element(pill.getByTestId('pill-count')).toHaveTextContent('1');
 		expect(needsYou.count).toBe(1);
+	});
+});
+
+describe('HistoryView state pills', () => {
+	// The 320px test narrows the page. Widen it again even when that test fails.
+	afterEach(async () => {
+		await page.viewport(1280, 800);
+	});
+
+	const disputed = (index: number) =>
+		viewerMatch(
+			{ a: true, decision: 'dispute' },
+			{
+				status: 'disputed',
+				code: buildCode('match', String(index + 1).padStart(11, '0')) as MatchCode,
+				playedOn: `2026-11-${String(index + 1).padStart(2, '0')}`
+			}
+		);
+
+	it('lists the backend list of its state, with paging, a label and a title', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [disputed(0)], count: 21 });
+		await renderView({ page: 2, show: 'disputed' });
+
+		await expect.element(page.getByTestId('range')).toHaveTextContent('21–21 of 21');
+		expect(mocked.listMyMatches).toHaveBeenCalledWith(['disputed'], 20, expect.anything());
+		expect(mocked.listMatches).not.toHaveBeenCalled();
+		await expect.element(page.getByRole('radio', { name: 'Disputed' })).toBeChecked();
+		await expect.element(page.getByRole('list', { name: 'Your matches, Disputed' })).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Newer' }))
+			.toHaveAttribute('href', '/matches?show=disputed');
+		await vi.waitFor(() =>
+			expect(document.title).toBe('Matches, Disputed, page 2 of 2 · OPEN Pickleball')
+		);
+	});
+
+	it('links to the next page of the same state', async () => {
+		mocked.listMyMatches.mockResolvedValue({
+			items: Array.from({ length: 20 }, (_, index) => disputed(index)),
+			count: 21
+		});
+		await renderView({ page: 1, show: 'on-hold' });
+
+		await expect.element(page.getByTestId('range')).toHaveTextContent('1–20 of 21');
+		expect(mocked.listMyMatches).toHaveBeenCalledWith(['on-hold'], 0, expect.anything());
+		await expect
+			.element(page.getByRole('link', { name: 'Older' }))
+			.toHaveAttribute('href', '/matches?show=on-hold&page=2');
+	});
+
+	it.each([
+		['waiting', 'No matches waiting on the other team'],
+		['disputed', 'No disputed matches'],
+		['on-hold', 'No matches on hold'],
+		['confirmed', 'No confirmed matches'],
+		['voided', 'No voided matches']
+	] as const)('names %s when it has no matches, with a way to all matches', async (show, title) => {
+		mocked.listMyMatches.mockResolvedValue({ items: [], count: 0 });
+		await renderView({ page: 1, show });
+
+		await expect.element(page.getByRole('heading', { name: title })).toBeVisible();
+		await expect
+			.element(page.getByRole('heading', { name: 'Nothing to confirm or vouch for' }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('link', { name: 'See all matches' }))
+			.toHaveAttribute('href', '/matches');
+	});
+
+	it('says when its list did not load', async () => {
+		mocked.listMyMatches.mockRejectedValue(new Error('down'));
+		await renderView({ page: 1, show: 'voided' });
+
+		await expect.element(page.getByText("Your matches didn't load.")).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
+	});
+
+	it('wraps the pills inside a 320px column', async () => {
+		await page.viewport(320, 640);
+		mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 1 });
+
+		const group = page.getByRole('radiogroup');
+		await expect.element(group).toBeVisible();
+		const track = group.element() as HTMLElement;
+		expect(track.scrollWidth).toBeLessThanOrEqual(track.clientWidth);
+		expect(track.getBoundingClientRect().right).toBeLessThanOrEqual(320);
+		for (const pill of page.getByRole('radio').elements()) {
+			expect(pill.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+		}
 	});
 });

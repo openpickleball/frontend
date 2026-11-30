@@ -56,10 +56,11 @@ async function readAll<T>(
  * oldest first. Home's "Needs you", the nav badge and the Matches "Needs you" filter all read this
  * one list, so their numbers agree.
  *
- * The backend has no such list, and the holds list can't say which holds the player's side has
- * vouched for. So `load()` reads `GET me/matches/awaiting-confirmation` and `GET me/matches/holds`
- * in full, page by page, and merges them here. Both lists are short by nature. A backend "needs
- * you" list would replace this.
+ * The backend's `GET me/matches?show=needs-you` exists, but it counts a few holds differently, so
+ * the app keeps its own merged list and the badge, Home and the pill agree. `load()` reads
+ * `GET me/matches/awaiting-confirmation` and `GET me/matches/holds` in full, page by page, and
+ * merges them here. Both lists are short by nature. Switching all three to the backend's list
+ * together is a follow-up.
  *
  * The lists put every match and hold in the cache, and `matches` reads them back from it. A
  * confirm or vouch on a match page updates the cache, so the match leaves the list at once. When

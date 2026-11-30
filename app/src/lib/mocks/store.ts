@@ -73,6 +73,7 @@ import { processResultsCsv } from './results-csv';
 
 type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
+type MyMatchState = Schemas['MyMatchState'];
 type MatchCreateIn = Schemas['MatchCreateIn'];
 type MyPlayerOut = Schemas['MyPlayerOut'];
 type DataExportOut = Schemas['DataExportOut'];
@@ -1878,6 +1879,58 @@ export function createMockStore() {
 						!m.decisions.some((d) => d.decision === 'confirm' && team.includes(d.player))
 					);
 				})
+				.sort(newestFirst);
+			return { items: all.slice(offset, offset + limit), count: all.length };
+		},
+
+		/**
+		 * `list_my_matches` (backend#407): the matches the signed-in account's player played in, in
+		 * any of `states`, newest first, each once. No states lists every match the player played
+		 * in. An account with no player gets an empty page.
+		 *
+		 * - `needs-you`: pending and no one on the player's team confirmed, or held, not voided,
+		 *   with no Event and no Club, and no one on the player's team vouched.
+		 * - `waiting`: pending and the player's team confirmed.
+		 * - `disputed`, `confirmed`, `voided`: the status.
+		 * - `on-hold`: held and not voided, whoever may vouch.
+		 */
+		listMyMatches(
+			viewerEmail: string,
+			states: readonly MyMatchState[],
+			limit: number,
+			offset: number
+		): { items: MockMatch[]; count: number } {
+			const own = playerOfAccount(viewerEmail);
+			if (!own) return { items: [], count: 0 };
+			const inState = (m: MockMatch, state: MyMatchState): boolean => {
+				const side = m.teamA.includes(own.code) ? 'A' : 'B';
+				const team = side === 'A' ? m.teamA : m.teamB;
+				const confirmed = m.decisions.some(
+					(d) => d.decision === 'confirm' && team.includes(d.player)
+				);
+				switch (state) {
+					case 'needs-you':
+						return (
+							(m.status === 'pending' && !confirmed) ||
+							(!!m.hold &&
+								m.status !== 'voided' &&
+								!m.event &&
+								!m.club &&
+								!m.hold.vouched.includes(side))
+						);
+					case 'waiting':
+						return m.status === 'pending' && confirmed;
+					case 'on-hold':
+						return !!m.hold && m.status !== 'voided';
+					case 'disputed':
+					case 'confirmed':
+					case 'voided':
+						return m.status === state;
+				}
+			};
+			const all = state.matches
+				.filter((m) => [...m.teamA, ...m.teamB].includes(own.code))
+				.filter((m) => states.length === 0 || states.some((s) => inState(m, s)))
 				.sort(newestFirst);
 			return { items: all.slice(offset, offset + limit), count: all.length };
 		},

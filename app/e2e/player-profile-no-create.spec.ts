@@ -12,6 +12,8 @@ const oren = PLAYERS.find((p) => p.key === 'oren')!;
  */
 async function signInQuietly(page: Page, email: string) {
 	await page.goto('/account/login');
+	// The form shows once the app's first session check has answered. Signing in before then races it.
+	await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
 	await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
 	const status = await page.evaluate(
 		async ({ email, password }) => {

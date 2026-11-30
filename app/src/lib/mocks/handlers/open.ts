@@ -24,7 +24,8 @@ import {
 	matchCreateIssues,
 	organizerReportIssues,
 	pageQuery,
-	resultsUploadIssues
+	resultsUploadIssues,
+	showQuery
 } from '../validation';
 
 type PlayerCreateIn = components['schemas']['PlayerCreateIn'];
@@ -504,6 +505,23 @@ export function createOpenHandlers(store: MockStore) {
 			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
 			if (!page.ok) return response.untyped(validationError(page.issues));
 			const result = store.listOrganizerDisputes(email, page.value.limit, page.value.offset);
+			return response(200).json({
+				items: result.items.map((match) => store.matchOut(match, email)),
+				count: result.count
+			});
+		}),
+
+		// `list_my_matches`: the `show` filter (422) comes before the page, as ninja reads the
+		// query schemas in the order the view declares them.
+		http.get('/api/v1/me/matches', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const url = new URL(request.url);
+			const show = showQuery(url.searchParams.getAll('show'));
+			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
+			const issues = [...(show.ok ? [] : show.issues), ...(page.ok ? [] : page.issues)];
+			if (!show.ok || !page.ok) return response.untyped(validationError(issues));
+			const result = store.listMyMatches(email, show.value, page.value.limit, page.value.offset);
 			return response(200).json({
 				items: result.items.map((match) => store.matchOut(match, email)),
 				count: result.count

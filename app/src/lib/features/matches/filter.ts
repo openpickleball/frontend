@@ -1,6 +1,6 @@
 import type { PageFetcher } from './list-view.svelte.js';
 import { needsYou } from './needs-you.svelte.js';
-import { listMatches } from './services.js';
+import { listMatches, listMyMatches } from './services.js';
 
 /**
  * The filters on Matches, in the order the pills show them. Each one shows a whole list, not
@@ -9,17 +9,23 @@ import { listMatches } from './services.js';
  * - `all` is every match the player is in, newest first.
  * - `needs-you` is the app's `needsYou` list: the matches to confirm and the held matches the
  *   player's side has not vouched for, oldest first. It is the same list as Home's "Needs you"
- *   and the nav badge. The backend has no such list, so the app reads the awaiting-confirmation
- *   and holds lists in full and pages through the merged list here.
+ *   and the nav badge, so it reads the awaiting-confirmation and holds lists in full and pages
+ *   through the merged list here. The backend's `show=needs-you` counts a few holds differently,
+ *   so it is not used yet.
+ * - The rest are the backend's list of one state (`GET me/matches?show=`, backend#407), newest
+ *   first. A match can be in more than one: a held confirmed match is in On hold and Confirmed.
  *
- * Disputed and On hold were filters too, until frontend#333: a player can't act on those from a
- * list, and every match is in All with its tags. Their old links (`?show=disputed`,
- * `?show=on-hold`) now land on All. A filter for every state waits on a backend list of each
- * (openpickleball/backend#338, frontend#335).
+ * Besides `all`, the values are the schema's `MyMatchState`, in its order, and a test pins them
+ * to it. The old links `?show=disputed` and `?show=on-hold` open their own pills.
  */
 export const MATCH_FILTERS = [
 	{ value: 'all', label: 'All' },
-	{ value: 'needs-you', label: 'Needs you' }
+	{ value: 'needs-you', label: 'Needs you' },
+	{ value: 'waiting', label: 'Waiting' },
+	{ value: 'disputed', label: 'Disputed' },
+	{ value: 'on-hold', label: 'On hold' },
+	{ value: 'confirmed', label: 'Confirmed' },
+	{ value: 'voided', label: 'Voided' }
 ] as const;
 
 export type MatchFilter = (typeof MATCH_FILTERS)[number]['value'];
@@ -47,6 +53,24 @@ export function matchesQuery(filter: MatchFilter, page = 1): string {
 	return query ? `?${query}` : '';
 }
 
+/** The empty state of a filter other than `all`, which has its own. */
+export function emptyTitle(filter: Exclude<MatchFilter, 'all'>): string {
+	switch (filter) {
+		case 'needs-you':
+			return 'Nothing to confirm or vouch for';
+		case 'waiting':
+			return 'No matches waiting on the other team';
+		case 'disputed':
+			return 'No disputed matches';
+		case 'on-hold':
+			return 'No matches on hold';
+		case 'confirmed':
+			return 'No confirmed matches';
+		case 'voided':
+			return 'No voided matches';
+	}
+}
+
 /** Fetches one page of the list a filter shows. */
 export function fetcherFor(filter: MatchFilter): PageFetcher {
 	switch (filter) {
@@ -60,5 +84,11 @@ export function fetcherFor(filter: MatchFilter): PageFetcher {
 			};
 		case 'all':
 			return (player, offset, options) => listMatches(player, offset, options);
+		case 'waiting':
+		case 'disputed':
+		case 'on-hold':
+		case 'confirmed':
+		case 'voided':
+			return (_player, offset, options) => listMyMatches([filter], offset, options);
 	}
 }
