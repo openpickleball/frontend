@@ -359,7 +359,7 @@ describe('HomeView order, code, ratings and the record', () => {
 				.getByRole('listitem')
 				.elements()
 				.map((row) => row.textContent?.replace(/\s+/g, ' ').trim())
-		).toEqual(['Doubles Wins 3 Losses 1 Played 5', 'Singles Wins 1 Losses 1 Played 2']);
+		).toEqual(['Singles Wins 1 Losses 1 Played 2', 'Doubles Wins 3 Losses 1 Played 5']);
 		await expect
 			.element(page.getByRole('region', { name: 'Your record' }).getByText('Demonstration'))
 			.toBeVisible();

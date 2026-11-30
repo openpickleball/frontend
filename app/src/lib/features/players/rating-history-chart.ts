@@ -3,17 +3,17 @@
  * oldest first, where the line breaks, and the y axis. Nothing here works out a rating: the
  * chart plots each change's `value` and shows its `delta` as the backend sent them.
  */
-import { CHANGE_KINDS, FORMAT_LABELS } from './ratings.js';
+import { CHANGE_KINDS, FORMAT_ORDER } from './ratings.js';
 import type { RatingChange, RatingFormat } from './types.js';
 
-const ORDER = Object.keys(FORMAT_LABELS) as RatingFormat[];
+const ORDER = FORMAT_ORDER;
 
 /** A live update or a recount is a point on the line. A removed rating is not. */
 export function isPlotted(change: RatingChange): boolean {
 	return change.kind !== 'removed';
 }
 
-/** The formats with at least one point to plot, in the profile's order. */
+/** The formats with at least one point to plot, in `FORMAT_ORDER`: Singles and Doubles first. */
 export function chartFormats(changes: readonly RatingChange[]): RatingFormat[] {
 	const plotted = new Set(changes.filter(isPlotted).map((change) => change.format));
 	return ORDER.filter((format) => plotted.has(format));

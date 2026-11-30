@@ -25,12 +25,12 @@ describe('FormatStats', () => {
 				.getByRole('heading', { level: 3 })
 				.elements()
 				.map((h) => text(h))
-		).toEqual(['Doubles', 'Singles']);
+		).toEqual(['Singles', 'Doubles']);
 	});
 
 	it('shows every figure as sent, with the reliability next to each mean rating', async () => {
 		await render(FormatStats, { view: await loadedStats(STATS) });
-		const [doubles] = blocks().elements();
+		const doubles = blocks().elements()[1];
 		expect(figures(doubles)).toEqual([
 			'Played: 5',
 			'Won: 3',
@@ -45,7 +45,7 @@ describe('FormatStats', () => {
 
 	it('shows singles with no partner or opponent mean', async () => {
 		await render(FormatStats, { view: await loadedStats(STATS) });
-		const singles = blocks().elements()[1];
+		const [singles] = blocks().elements();
 		expect(figures(singles)).toEqual([
 			'Played: 2',
 			'Won: 1',
@@ -155,5 +155,57 @@ describe('FormatStats', () => {
 		await expect.element(blocks().first()).toBeVisible();
 		const root = screen.container as HTMLElement;
 		expect(root.scrollWidth).toBeLessThanOrEqual(320);
+	});
+
+	describe('Singles and Doubles first, then the doubles breakdown', () => {
+		const ALL = {
+			demonstration: true,
+			formats: [
+				formatStats({ format: 'doubles_men' }),
+				formatStats({ format: 'doubles' }),
+				formatStats({ format: 'mixed_doubles' }),
+				formatStats({
+					format: 'singles',
+					averagePartnerRating: null,
+					averagePartnerReliability: null,
+					averageOpponentRating: null,
+					averageOpponentReliability: null
+				})
+			]
+		};
+		const h3s = () =>
+			page
+				.getByRole('heading', { level: 3 })
+				.elements()
+				.map((h) => text(h));
+
+		it('shows Singles and Doubles as groups, then the breakdown under one quieter label', async () => {
+			await render(FormatStats, { view: await loadedStats(ALL) });
+			await expect.element(blocks().first()).toBeVisible();
+			expect(h3s()).toEqual(['Singles', 'Doubles', 'Doubles breakdown']);
+			const breakdown = page.getByRole('group', { name: 'Doubles breakdown' });
+			const formats = breakdown
+				.getByTestId('breakdown-format')
+				.elements()
+				.map((name) => text(name));
+			expect(formats).toEqual(['Mixed doubles', "Men's doubles"]);
+			// Each breakdown block keeps its figures and its Demonstration label.
+			const [mixed] = breakdown.getByRole('listitem').elements();
+			expect(figures(mixed)[0]).toBe('Played: 5');
+			expect(text(mixed)).toContain('Demonstration');
+		});
+
+		it('has no breakdown label when the player has no breakdown format', async () => {
+			await render(FormatStats, { view: await loadedStats(STATS) });
+			await expect.element(blocks().first()).toBeVisible();
+			expect(h3s()).toEqual(['Singles', 'Doubles']);
+		});
+
+		it("leaves the breakdown out with breakdown off, as on another player's profile", async () => {
+			await render(FormatStats, { view: await loadedStats(ALL), breakdown: false });
+			await expect.element(blocks().first()).toBeVisible();
+			expect(h3s()).toEqual(['Singles', 'Doubles']);
+			await expect.element(page.getByText('Mixed doubles')).not.toBeInTheDocument();
+		});
 	});
 });

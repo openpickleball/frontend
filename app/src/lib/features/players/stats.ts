@@ -1,11 +1,11 @@
 import type { OpenComponents } from '#lib/api/index.js';
-import { FORMAT_LABELS } from './ratings.js';
+import { FORMAT_ORDER } from './ratings.js';
 import type { FormatStats, PlayerStats, RatingFormat } from './types.js';
 
 export type PlayerStatsOut = OpenComponents['schemas']['PlayerStatsOut'];
 export type FormatStatsOut = OpenComponents['schemas']['FormatStatsOut'];
 
-const ORDER = Object.keys(FORMAT_LABELS) as RatingFormat[];
+const ORDER = FORMAT_ORDER;
 
 function toFormatStats(format: RatingFormat, dto: FormatStatsOut): FormatStats {
 	return {
@@ -28,7 +28,7 @@ function toFormatStats(format: RatingFormat, dto: FormatStatsOut): FormatStats {
 }
 
 /**
- * The stats the backend sent, in the profile's format order. A format the app doesn't know is
+ * The stats the backend sent, in `FORMAT_ORDER` (Singles and Doubles first). A format the app doesn't know is
  * left out. Every figure stays as sent: nothing is added up, averaged or rounded here.
  */
 export function toPlayerStats(dto: PlayerStatsOut): PlayerStats {

@@ -456,14 +456,21 @@ test.describe('the Ratings tab', () => {
 			await page.goto('/ratings');
 			const stats = page.getByRole('region', { name: 'Stats' });
 			const blocks = stats.getByTestId('format-stats').getByRole('listitem');
-			// Made-up fixture stats, in the profile's format order.
+			// Made-up fixture stats: Singles and Doubles first, then the doubles breakdown under one
+			// group label, its formats plain names under it.
 			await expect(stats.getByRole('heading', { level: 3 })).toHaveText([
+				'Singles',
 				'Doubles',
-				'Mixed doubles',
-				"Women's doubles",
-				'Singles'
+				'Doubles breakdown'
 			]);
-			const mixed = blocks.nth(1);
+			const breakdown = stats.getByRole('group', { name: 'Doubles breakdown' });
+			await expect(breakdown.getByTestId('breakdown-format')).toHaveText([
+				'Mixed doubles',
+				"Women's doubles"
+			]);
+			// Singles has no partner or opponent mean.
+			await expect(blocks.nth(0)).not.toContainText(/Average (partner|opponent) rating/);
+			const mixed = blocks.nth(2);
 			await expect(mixed).toContainText(/Played\s*212/);
 			await expect(mixed).toContainText(/Won\s*121/);
 			await expect(mixed).toContainText(/Lost\s*90/);
@@ -471,10 +478,10 @@ test.describe('the Ratings tab', () => {
 				/Average partner rating\s*3\.60\s*Reliability: 75 out of 100/
 			);
 			await expect(mixed).toContainText('Demonstration');
-			// No partner rating counted in her women's doubles, so none shows, and singles has none.
-			await expect(blocks.nth(2)).not.toContainText('Average partner rating');
-			await expect(blocks.nth(2)).toContainText('Average opponent rating');
-			await expect(blocks.nth(3)).not.toContainText(/Average (partner|opponent) rating/);
+			// No partner rating counted in her women's doubles, so none shows.
+			await expect(blocks.nth(3)).not.toContainText('Average partner rating');
+			await expect(blocks.nth(3)).toContainText('Average opponent rating');
+			await expect(page.getByRole('main')).not.toContainText(/official/i);
 			await expect(page.getByRole('main')).not.toContainText(/OPEN rating/i);
 			const scroll = await page.evaluate(
 				() => document.documentElement.scrollWidth - document.documentElement.clientWidth

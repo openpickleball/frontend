@@ -181,12 +181,18 @@ test.describe('home', () => {
 			await page.reload();
 			const record = page.getByRole('region', { name: 'Your record' });
 			const rows = record.getByTestId('record').getByRole('listitem');
-			// Made-up fixture stats. A tied mixed doubles match: 121 and 90 of 212.
+			// Made-up fixture stats. Singles and Doubles first.
 			await expect(rows).toHaveText([
-				/^Doubles\s*Wins\s*122\s*Losses\s*90\s*Played\s*213$/,
+				/^Singles\s*Wins\s*1\s*Losses\s*1\s*Played\s*2$/,
+				/^Doubles\s*Wins\s*122\s*Losses\s*90\s*Played\s*213$/
+			]);
+			// Then the doubles breakdown, under its own group label. A tied mixed doubles match: 121
+			// and 90 of 212.
+			const breakdown = record.getByRole('group', { name: 'Doubles breakdown' });
+			await expect(breakdown.getByRole('heading', { level: 3 })).toHaveText('Doubles breakdown');
+			await expect(breakdown.getByTestId('record-breakdown').getByRole('listitem')).toHaveText([
 				/^Mixed doubles\s*Wins\s*121\s*Losses\s*90\s*Played\s*212$/,
-				/^Women's doubles\s*Wins\s*1\s*Losses\s*0\s*Played\s*1$/,
-				/^Singles\s*Wins\s*1\s*Losses\s*1\s*Played\s*2$/
+				/^Women's doubles\s*Wins\s*1\s*Losses\s*0\s*Played\s*1$/
 			]);
 			await expect(record.getByText('Demonstration', { exact: true })).toBeVisible();
 			await expect(record.getByRole('link')).toHaveCount(0);

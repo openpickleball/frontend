@@ -17,11 +17,11 @@ describe('RecordStrip', () => {
 			.element(page.getByRole('heading', { level: 2, name: 'Your record' }))
 			.toBeVisible();
 		expect(rows().elements().map(text)).toEqual([
-			'Doubles Wins 3 Losses 1 Played 5',
-			'Singles Wins 1 Losses 1 Played 2'
+			'Singles Wins 1 Losses 1 Played 2',
+			'Doubles Wins 3 Losses 1 Played 5'
 		]);
 		// A tied match counts as played and as neither: 3 and 1 of 5 is shown as it came.
-		const [doubles] = rows().elements();
+		const doubles = rows().elements()[1];
 		expect([...doubles.querySelectorAll('dt')].map(text)).toEqual(['Wins', 'Losses', 'Played']);
 		expect([...doubles.querySelectorAll('dd')].map(text)).toEqual(['3', '1', '5']);
 	});
@@ -99,5 +99,60 @@ describe('RecordStrip', () => {
 		await expect.element(rows().first()).toBeVisible();
 		const root = screen.container as HTMLElement;
 		expect(root.scrollWidth).toBeLessThanOrEqual(320);
+	});
+
+	describe('Singles and Doubles first, then the doubles breakdown', () => {
+		const ALL = {
+			demonstration: true,
+			formats: [
+				formatStats({ format: 'mixed_doubles', wins: 7 }),
+				formatStats({ format: 'doubles', wins: 9 }),
+				formatStats({ format: 'doubles_women', wins: 2 }),
+				formatStats({ format: 'singles', wins: 4 })
+			]
+		};
+		const names = (list: Element | undefined) =>
+			[...(list?.querySelectorAll(':scope > li') ?? [])].map(
+				(row) => row.querySelector('span')?.textContent
+			);
+
+		it('lists Singles and Doubles, then the breakdown under its own group label', async () => {
+			const screen = await render(RecordStrip, { view: await loadedStats(ALL) });
+			await expect.element(page.getByTestId('record')).toBeVisible();
+			expect(names(page.getByTestId('record').element())).toEqual(['Singles', 'Doubles']);
+			const label = page.getByRole('heading', { level: 3, name: 'Doubles breakdown' });
+			await expect.element(label).toBeVisible();
+			expect(label.element().className).toContain('text-base');
+			expect(names(page.getByTestId('record-breakdown').element())).toEqual([
+				'Mixed doubles',
+				"Women's doubles"
+			]);
+			// The label comes after the main rows.
+			const main = page.getByTestId('record').element();
+			expect(
+				main.compareDocumentPosition(label.element()) & Node.DOCUMENT_POSITION_FOLLOWING
+			).toBeTruthy();
+			expect(screen.container.querySelectorAll('h2')).toHaveLength(1);
+		});
+
+		it('has no breakdown label when the player has no breakdown format', async () => {
+			await render(RecordStrip, { view: await loadedStats(STATS) });
+			await expect.element(page.getByTestId('record')).toBeVisible();
+			await expect.element(page.getByText('Doubles breakdown')).not.toBeInTheDocument();
+		});
+
+		it("leaves the breakdown out with breakdown off, as on another player's profile", async () => {
+			await render(RecordStrip, { view: await loadedStats(ALL), breakdown: false });
+			await expect.element(page.getByTestId('record')).toBeVisible();
+			expect(names(page.getByTestId('record').element())).toEqual(['Singles', 'Doubles']);
+			await expect.element(page.getByText('Doubles breakdown')).not.toBeInTheDocument();
+			await expect.element(page.getByText('Mixed doubles')).not.toBeInTheDocument();
+		});
+
+		it('says no counted matches when only breakdown formats came and breakdown is off', async () => {
+			const only = { demonstration: true, formats: [formatStats({ format: 'mixed_doubles' })] };
+			await render(RecordStrip, { view: await loadedStats(only), breakdown: false });
+			await expect.element(page.getByText('No counted matches yet.')).toBeVisible();
+		});
 	});
 });

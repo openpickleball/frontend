@@ -59,11 +59,11 @@ describe('toPlayerStats', () => {
 		});
 	});
 
-	it('lists the formats in the profile order, whatever order they came in', () => {
+	it('lists Singles and Doubles first, then the breakdown, whatever order they came in', () => {
 		const found = toPlayerStats(
 			out({ singles: entry(), mixed_doubles: entry(), doubles: entry() })
 		);
-		expect(found.formats.map((f) => f.format)).toEqual(['doubles', 'mixed_doubles', 'singles']);
+		expect(found.formats.map((f) => f.format)).toEqual(['singles', 'doubles', 'mixed_doubles']);
 	});
 
 	it('leaves out a format the app does not know', () => {

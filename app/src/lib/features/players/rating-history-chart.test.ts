@@ -44,8 +44,8 @@ const NEWEST_FIRST: RatingChange[] = [
 ];
 
 describe('chartFormats', () => {
-	it('lists the formats with a point to plot, in the profile order', () => {
-		expect(chartFormats(NEWEST_FIRST)).toEqual(['mixed_doubles', 'singles']);
+	it('lists the formats with a point to plot, Singles and Doubles first', () => {
+		expect(chartFormats(NEWEST_FIRST)).toEqual(['singles', 'mixed_doubles']);
 	});
 
 	it('leaves out a format whose only changes were removed', () => {

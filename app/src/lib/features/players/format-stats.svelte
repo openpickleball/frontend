@@ -6,20 +6,29 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { FORMAT_LABELS, formatRating, formatReliability } from './ratings.js';
+	import {
+		BREAKDOWN_FORMATS,
+		FORMAT_LABELS,
+		MAIN_FORMATS,
+		formatRating,
+		formatReliability
+	} from './ratings.js';
 	import { formatAverage, formatPercentage } from './stats.js';
 	import type { PlayerStatsView } from './stats.svelte.js';
+	import type { FormatStats, RatingFormat } from './types.js';
 
 	/**
 	 * The stats per format, as the Ratings tab shows them: a block per format the backend sent,
 	 * with every figure as sent. A null figure is left out, never shown as 0. A mean rating of the
-	 * partners or opponents shows only with its reliability, as the OPEN standard requires. On a
-	 * 404 the section is left out, with no word about why.
+	 * partners or opponents shows only with its reliability, as the OPEN standard requires.
+	 * Singles and Doubles come first, each a group, then the doubles breakdown under one group
+	 * label, quieter. On a 404 the section is left out, with no word about why.
 	 */
 	let {
 		view,
 		name,
-		title = 'Stats'
+		title = 'Stats',
+		breakdown = true
 	}: {
 		/** The stats. The parent owns it and loads it. */
 		view: PlayerStatsView;
@@ -30,22 +39,74 @@
 		name?: string;
 		/** The section title. */
 		title?: string;
+		/**
+		 * Show the doubles breakdown (mixed, women's and men's doubles) after Singles and Doubles.
+		 * Off leaves it out, as another player's profile does.
+		 */
+		breakdown?: boolean;
 	} = $props();
 
-	const formats = $derived(view.stats?.formats ?? []);
+	const sent = $derived(view.stats?.formats ?? []);
+	const pick = (formats: readonly RatingFormat[]) =>
+		formats.flatMap((format) => sent.filter((entry) => entry.format === format));
+	const main = $derived(pick(MAIN_FORMATS));
+	const extra = $derived(breakdown ? pick(BREAKDOWN_FORMATS) : []);
+	const formats = $derived([...main, ...extra]);
+	const breakdownId = $props.id();
 	const subject = $derived(name ? 'These stats' : 'Your stats');
 </script>
 
-{#snippet figure(term: string, value: string, reliability?: number)}
+{#snippet figure(term: string, value: string, quiet: boolean, reliability?: number)}
 	<div class="grid content-start gap-1">
 		<dt class="text-sm text-muted">{term}</dt>
 		<dd class="grid gap-1">
-			<span class="text-xl font-semibold text-secondary tabular-nums">{value}</span>
+			<span class={['font-semibold text-secondary tabular-nums', quiet ? 'text-lg' : 'text-xl']}>
+				{value}
+			</span>
 			{#if reliability !== undefined}
 				<span class="text-sm text-muted">Reliability: {formatReliability(reliability)}</span>
 			{/if}
 		</dd>
 	</div>
+{/snippet}
+
+{#snippet demo(entry: FormatStats)}
+	{#if entry.demonstration}
+		<Badge variant="outline">Demonstration</Badge>
+	{/if}
+{/snippet}
+
+{#snippet figures(entry: FormatStats, quiet: boolean)}
+	<dl class="grid grid-cols-2 gap-4 @md:grid-cols-3">
+		{@render figure('Played', String(entry.matchesPlayed), quiet)}
+		{@render figure('Won', String(entry.wins), quiet)}
+		{@render figure('Lost', String(entry.losses), quiet)}
+		{#if entry.pointsWonPercentage !== null}
+			{@render figure('Points won', formatPercentage(entry.pointsWonPercentage), quiet)}
+		{/if}
+		{#if entry.averagePointsWonPerGame !== null}
+			{@render figure('Points won per game', formatAverage(entry.averagePointsWonPerGame), quiet)}
+		{/if}
+		{#if entry.averagePointsLostPerGame !== null}
+			{@render figure('Points lost per game', formatAverage(entry.averagePointsLostPerGame), quiet)}
+		{/if}
+		{#if entry.averagePartnerRating !== null && entry.averagePartnerReliability !== null}
+			{@render figure(
+				'Average partner rating',
+				formatRating(entry.averagePartnerRating),
+				quiet,
+				entry.averagePartnerReliability
+			)}
+		{/if}
+		{#if entry.averageOpponentRating !== null && entry.averageOpponentReliability !== null}
+			{@render figure(
+				'Average opponent rating',
+				formatRating(entry.averageOpponentRating),
+				quiet,
+				entry.averageOpponentReliability
+			)}
+		{/if}
+	</dl>
 {/snippet}
 
 {#if view.status !== 'idle' && view.status !== 'hidden'}
@@ -77,52 +138,45 @@
 			<p class="max-w-md text-muted">No counted matches yet.</p>
 		{:else}
 			<!-- A container, so the figures count columns by the width they have, not the window's. -->
-			<ul class="@container grid gap-8" data-testid="format-stats">
-				{#each formats as entry (entry.format)}
-					<li class="grid gap-4" data-format={entry.format}>
-						<div class="flex flex-wrap items-center gap-3">
-							<h3 class="text-base font-semibold text-secondary">{FORMAT_LABELS[entry.format]}</h3>
-							{#if entry.demonstration}
-								<Badge variant="outline">Demonstration</Badge>
-							{/if}
-						</div>
-						<dl class="grid grid-cols-2 gap-4 @md:grid-cols-3">
-							{@render figure('Played', String(entry.matchesPlayed))}
-							{@render figure('Won', String(entry.wins))}
-							{@render figure('Lost', String(entry.losses))}
-							{#if entry.pointsWonPercentage !== null}
-								{@render figure('Points won', formatPercentage(entry.pointsWonPercentage))}
-							{/if}
-							{#if entry.averagePointsWonPerGame !== null}
-								{@render figure(
-									'Points won per game',
-									formatAverage(entry.averagePointsWonPerGame)
-								)}
-							{/if}
-							{#if entry.averagePointsLostPerGame !== null}
-								{@render figure(
-									'Points lost per game',
-									formatAverage(entry.averagePointsLostPerGame)
-								)}
-							{/if}
-							{#if entry.averagePartnerRating !== null && entry.averagePartnerReliability !== null}
-								{@render figure(
-									'Average partner rating',
-									formatRating(entry.averagePartnerRating),
-									entry.averagePartnerReliability
-								)}
-							{/if}
-							{#if entry.averageOpponentRating !== null && entry.averageOpponentReliability !== null}
-								{@render figure(
-									'Average opponent rating',
-									formatRating(entry.averageOpponentRating),
-									entry.averageOpponentReliability
-								)}
-							{/if}
-						</dl>
-					</li>
-				{/each}
-			</ul>
+			<div class="@container grid gap-8" data-testid="format-stats">
+				{#if main.length > 0}
+					<ul class="grid gap-8">
+						{#each main as entry (entry.format)}
+							<li class="grid gap-4" data-format={entry.format}>
+								<div class="flex flex-wrap items-center gap-3">
+									<h3 class="text-base font-semibold text-secondary">
+										{FORMAT_LABELS[entry.format]}
+									</h3>
+									{@render demo(entry)}
+								</div>
+								{@render figures(entry, false)}
+							</li>
+						{/each}
+					</ul>
+				{/if}
+				{#if extra.length > 0}
+					<!-- A group label, not a section title: the breakdown reads as secondary, and its
+					     formats are plain names under it, not headings of their own. -->
+					<div class="grid gap-4" role="group" aria-labelledby={breakdownId}>
+						<h3 id={breakdownId} class="text-base font-semibold text-secondary">
+							Doubles breakdown
+						</h3>
+						<ul class="grid gap-8">
+							{#each extra as entry (entry.format)}
+								<li class="grid gap-2" data-format={entry.format}>
+									<div class="flex flex-wrap items-center gap-3">
+										<p class="text-secondary" data-testid="breakdown-format">
+											{FORMAT_LABELS[entry.format]}
+										</p>
+										{@render demo(entry)}
+									</div>
+									{@render figures(entry, true)}
+								</li>
+							{/each}
+						</ul>
+					</div>
+				{/if}
+			</div>
 		{/if}
 	</Section>
 {/if}

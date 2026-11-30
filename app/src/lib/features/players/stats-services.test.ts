@@ -29,16 +29,16 @@ beforeEach(async () => {
 describe('fetchPlayerStats', () => {
 	beforeEach(() => signIn(VERIFIED_EMAIL));
 
-	it('reads your own stats in every format, in the profile order, as sent', async () => {
+	it('reads your own stats in every format, Singles and Doubles first, as sent', async () => {
 		const found = await fetchPlayerStats(tamsin, { api });
 		expect(found?.demonstration).toBe(true);
 		expect(found?.formats.map((f) => f.format)).toEqual([
+			'singles',
 			'doubles',
 			'mixed_doubles',
-			'doubles_women',
-			'singles'
+			'doubles_women'
 		]);
-		const mixed = found?.formats[1];
+		const mixed = found?.formats[2];
 		// A tied match: played, but neither a win nor a loss.
 		expect(mixed?.matchesPlayed).toBe(212);
 		expect((mixed?.wins ?? 0) + (mixed?.losses ?? 0)).toBeLessThan(212);

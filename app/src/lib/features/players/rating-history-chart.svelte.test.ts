@@ -92,7 +92,7 @@ describe('RatingHistoryChart', () => {
 				.getByRole('radio')
 				.elements()
 				.map((radio) => radio.textContent?.trim())
-		).toEqual(['Mixed doubles', 'Singles']);
+		).toEqual(['Singles', 'Mixed doubles']);
 		await expect.element(page.getByRole('radio', { name: 'Mixed doubles' })).toBeChecked();
 		await expect
 			.element(page.getByTestId('rating-chart'))

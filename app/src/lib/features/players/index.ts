@@ -97,14 +97,19 @@
  *   finds `mine` with `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It
  *   never loads `myCode`, which could create a player just by viewing a profile.
  *
+ * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Singles and
+ *   Doubles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
+ *   the doubles breakdown (`BREAKDOWN_FORMATS`: mixed, women's and men's doubles, for the player).
+ *   The rating tiles, the chart's switcher and the stats follow it. No copy calls any of them
+ *   "official" or an OPEN rating.
  * - Stats (`stats.ts`, backend#359). `fetchPlayerStats(code)` reads `GET players/{code}/stats`
  *   (`get_player_stats`) and returns `null` on its 404 (an unknown code, an inactive account, or
  *   stats kept private by `stats_visibility`; the player always sees their own). `toPlayerStats`
- *   keeps every figure as sent, in `FORMAT_LABELS` order, and leaves out a format the app doesn't
- *   know. The app adds up, averages and rounds nothing: `formatPercentage` and `formatAverage`
- *   only format a figure for display. A tied match counts as played but as neither a win nor a
- *   loss, so nothing assumes wins and losses add up to played. `PlayerStatsView` loads them for
- *   one code, fits `ProfileSection`, drops late answers, and its `status` is `idle`, `loading`,
+ *   keeps every figure as sent, in `FORMAT_ORDER`, and leaves out a format the app doesn't know.
+ *   The app adds up, averages and rounds nothing: `formatPercentage` and `formatAverage` only
+ *   format a figure for display. A tied match counts as played but as neither a win nor a loss,
+ *   so nothing assumes wins and losses add up to played. `PlayerStatsView` loads them for one
+ *   code, fits `ProfileSection`, drops late answers, and its `status` is `idle`, `loading`,
  *   `ready`, `hidden` (a 404) or `error` with `errorKind`. `RecordStrip` is Home's "Your
  *   record" ("Record" with a `name`): a row per format with Wins, Losses and Played in three
  *   equal columns, no total across formats, and one Demonstration badge. It fails in one line.
@@ -112,8 +117,10 @@
  *   Played, Won, Lost, the share of points won and points per game won and lost, and for doubles
  *   the mean partner and opponent ratings, each with its reliability, when the backend sent
  *   them. A null figure is left out, never shown as 0. It fails with an alert and Try again.
- *   Both take `view` (the loader) and an optional `name` (another player's display name) for
- *   their copy, and both are left out on a 404.
+ *   Both show Singles and Doubles first, then the breakdown under a quieter "Doubles breakdown"
+ *   group label (no label when there is none), and `breakdown={false}` leaves the breakdown out,
+ *   for another player's profile. Both take `view` (the loader) and an optional `name` (another
+ *   player's display name) for their copy, and both are left out on a 404.
  * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing
  *   before that. If `me/player` answers a 404 or 405, it says the player can't change these in
@@ -156,7 +163,10 @@ export { RatingHistorySeries } from './rating-history-series.svelte.js';
 export { RatingHistoryView, type HistoryFetcher } from './rating-history.svelte.js';
 export {
 	CHANGE_KINDS,
+	BREAKDOWN_FORMATS,
 	FORMAT_LABELS,
+	FORMAT_ORDER,
+	MAIN_FORMATS,
 	formatRating,
 	formatRecordedAt,
 	formatReliability
