@@ -549,11 +549,12 @@
 			</div>
 		</div>
 	{:else if series.status === 'ready' && !own}
-		<!-- With the breakdown left out, a history of only breakdown changes is not an empty one.
+		<!-- With the breakdown left out, a history with nothing to plot in Singles or Doubles but
+		     points in the breakdown is not an empty one.
 		     When the read stopped at the latest 500, older Singles or Doubles changes may exist,
 		     so it never says "yet" then. -->
 		<p class="max-w-md text-muted">
-			{items.length === 0 && series.items.length > 0
+			{formats.length === 0 && chartFormats(series.items).length > 0
 				? series.truncated
 					? 'No Singles or Doubles rating changes in the latest 500.'
 					: 'No Singles or Doubles rating changes yet.'

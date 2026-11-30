@@ -91,3 +91,4 @@ Made while building it:
 Review round 1:
 
 9. The chart reads at most 500 changes. With the breakdown left out, when the latest 500 are all breakdown changes the profile says "No Singles or Doubles rating changes in the latest 500.", not "yet", because older Singles or Doubles changes may exist. Frozen test: `app/src/lib/features/players/rating-history-chart-truncated-breakdown.svelte.test.ts`.
+10. The Singles-or-Doubles empty line shows when the Singles and Doubles changes have nothing to plot and the whole history has points, not only when there are no Singles or Doubles changes at all. So a singles rating a recount removed, next to plotted mixed doubles, says "No Singles or Doubles rating changes yet." and not "No rating changes yet.". Frozen test: `app/src/lib/features/players/rating-history-chart-removed-breakdown.svelte.test.ts`.
