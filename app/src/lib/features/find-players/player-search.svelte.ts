@@ -175,6 +175,10 @@ export class PlayerSearch {
 			if (still.length !== this.items.length) this.items = still;
 			if (still.length === 0) this.status = 'loading';
 		}
+		// The Players page (the one with a code search) says it is searching at once, so an old
+		// hint or message is not left up while the new text waits. The record form keeps its own
+		// behavior: its slot words the wait itself.
+		if (this.#code && this.items.length === 0) this.#settle('loading', '', []);
 		this.pending = true;
 		this.#timer = setTimeout(() => void this.#run(request), this.#delay);
 	}
