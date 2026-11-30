@@ -1,0 +1,74 @@
+# Plan: Show the record on Home and rating stats on the Ratings tab (issue #334)
+
+**Status:** active
+
+Risk tier: High. Low, raised one tier each for stateful UI a unit test cannot fully exercise (several loads, paging, links), altering existing behavior (Home's match-count link goes, the Ratings tab's list becomes "What moved it"), async loads per row, and more than a few files. No auth, permission or migration change: the backend enforces `stats_visibility` (hard rule 6).
+
+Domain skills:
+
+- superpowers:test-driven-development: invoke.
+- dataviz: invoke for the stat tiles and the record strip (stat tile and KPI row guidance, both themes).
+- chrome-devtools-mcp:a11y-debugging: invoke for the live drive (keyboard, 320px, screen reader names).
+- frontend-design, impeccable: not applicable because the parts use the existing tokens, `Section` and type scale, with no new visual direction.
+- dataviz chart guidance: not applicable to the chart itself, which is reused as it is (#363).
+- django, django-allauth, django-ninja-api, django-celery: not applicable because the backend is only read.
+
+Part of epic #369. Uses openpickleball/backend#359 (backend PR #409). The stat parts are reused by #364.
+
+## Schema sync
+
+Measured on 2026-11-29: `src/lib/api/schema/open.json` (from backend 6faaa1a, PR #377, and refreshed again by #370) already has `get_player_stats` (`GET /api/v1/players/{code}/stats`, `PlayerStatsOut`, `FormatStatsOut`), the matches `show` filter, and `RatingHistoryItemOut.match` and `.delta`. Compared with backend `origin/main` (06c62c1) by `jq -S`: `FormatStatsOut`, `PlayerStatsOut`, `RatingHistoryItemOut` and the stats path are identical. Backend main adds only `stats/partners` and `stats/head-to-head/{opponent_code}` (backend#416, for other issues) and one description line. No regeneration in this PR.
+
+## Acceptance criteria
+
+1. `fetchPlayerStats(code)` in `features/players/services.ts` reads `GET players/{code}/stats` (`get_player_stats`) with the generated types and returns `null` on its 404. A mapper `toPlayerStats` (in `stats.ts`) keeps the backend's figures as sent, in `FORMAT_LABELS` order, and leaves out a format the app doesn't know. Nothing is added, averaged or rounded into a new figure; display formatting only (see Decisions for number formats).
+2. A loader `PlayerStatsView` (`stats.svelte.ts`) loads the stats for one code: `status` `idle`, `loading`, `ready`, `hidden` (404) or `error` with `errorKind`; late answers for an earlier code or after `cancel()` are dropped; `retry()` loads again. It fits `ProfileSection`, so #364 can pass it to `PlayerProfile`.
+3. `RecordStrip` (`record-strip.svelte`): one row per format the backend sent, in `FORMAT_LABELS` order, each with the format name and Wins, Losses and Played as sent (a `dl`, not links; a tied match counts as played but is neither a win nor a loss, so nothing assumes wins plus losses equal played). No total across formats. The Demonstration badge shows when the stats say `demonstration`. States: loading, failed (one line, no alert), hidden (left out), no counted match ("No counted matches yet.").
+4. Home: `RecordStrip` sits under the rating tiles. The `all-matches` match-count link next to "Needs you" is removed; "See all N in Matches" and the nav stay the ways to Matches. `HomeView` takes the stats loader as an optional prop, like `ratings`, so its tests pass a stand-in.
+5. `FormatStats` (`format-stats.svelte`): one block per format the backend sent, in `FORMAT_LABELS` order, each with the format name, the Demonstration badge, and: Played, Won, Lost, points won percentage, average points per game for and against, and, for doubles formats only when the backend sent them (not null), average partner rating and average opponent rating, each with its reliability next to it ("Reliability: N out of 100"), as the OPEN standard requires. Null figures are left out, never shown as 0. Takes an optional `name` so #364's copy can speak about another player. Same states as the strip, plus an `errorKind`-aware alert with Try again.
+6. Ratings tab: a "Stats" section with `FormatStats`, under "Current ratings" and above "Rating history".
+7. Ratings tab: the paged list under the chart becomes "What moved it", its own `Section` under "Rating history" (the chart stays in "Rating history"). Each `live_update` row with a `match` is one link to `/matches/{code}` and shows the match's format, the date it was played and the score from the player's side, then the change as sent (`formatDelta(delta)`, signed, real minus sign) and the rating after it with its reliability. Rows not caused by one match (`replay`, `removed`) are not links and keep the `CHANGE_KINDS` title and text that say why. Newer and Older paging stays as it is. The match details come from `getMatch` in `features/matches`, one read per listed match (up to 5 a page), and the list is built in `features/matches` and passed into `RatingsPage` by the route as a snippet, the way the profile takes the match feed; while a match loads the row shows the recorded date and change, and if it fails or 404s the row still shows the change, the recorded date and still links.
+8. Demonstration: every block built on ratings (the strip, each format block, each "What moved it" row) shows the Demonstration badge while the backend marks it `demonstration`. No copy says "OPEN rating" (hard rule 3).
+9. Privacy: a 404 from stats hides the strip and the Stats section, with no error. The app never decides visibility itself.
+10. Mocks: an msw handler for `get_player_stats` in `handlers/open.ts` with made-up fixture stats in `fixtures.ts` (a singles and a doubles format, one null average), following the same guard and 404 rules as ratings; schema-drift and fixture tests pass. Made-up players only (hard rule 1).
+11. Usable at 320px (no horizontal page scroll, figures wrap) and with a keyboard (every row link reachable in order with a visible focus ring, accessible names unique per row).
+12. #129: if `ratings-card.svelte` or `match-row.svelte` is touched, adopt Card or Item there in this PR and comment on #129. The plan does not touch either.
+13. `features/players/index.ts` doc comment and `app/AGENTS.md` (if any rule changes) describe the new parts.
+
+## Files that change
+
+- `app/src/lib/features/players/`: `services.ts` (fetch), new `stats.ts`, `stats.svelte.ts`, `record-strip.svelte`, `format-stats.svelte`, `ratings-page.svelte`, `rating-history.svelte` (its list moves to "What moved it"; the component stays only if still used), `types.ts`, `index.ts`, plus tests next to each.
+- `app/src/lib/features/matches/components/home-view.svelte` and its test; a new `features/matches/components/what-moved-it.svelte` (and a small loader for the per-row match reads) with tests; `app/src/routes/ratings/+page.svelte` passes it in.
+- `app/src/lib/mocks/handlers/open.ts`, `fixtures.ts`, `store.ts`, and the handler index test.
+- `app/e2e/players.spec.ts` or a new `ratings.spec.ts`: the Ratings tab and Home strip end to end.
+
+## Order of work
+
+1. Types, mapper and `fetchPlayerStats` with node tests (404, unknown format, nulls kept).
+2. Mock handler and fixtures; schema-drift test.
+3. `PlayerStatsView` with node tests (late answer, cancel, retry, hidden).
+4. `RecordStrip` and `FormatStats` with browser tests (every state, 320px, Demonstration badge, null averages left out, singles without averages).
+5. Home: strip in, count link out; update `home-view.svelte.test.ts`.
+6. Ratings tab: Stats section and "What moved it" with browser tests (links, keyboard order, replay rows not links, a failed match fetch).
+7. e2e on the mock build; docs; gate.
+
+## Risks
+
+- Removing the match-count link changes Home tests and e2e that click `all-matches`.
+- Per-row match reads (5 per page) can race paging: drop late answers per page.
+
+## Proof
+
+- Criteria 1, 2, 9: node tests on the mapper, service and loader with a cookie-jar client against the mock handlers.
+- Criteria 3 to 8, 11: browser tests per component and page; an e2e on the Ratings tab and Home at 320 and 1280.
+- Live drive: `pnpm dev` with mocks, Home and the Ratings tab in both themes at 320, 375 and 1280, keyboard only through "What moved it", reduced motion, and a stats 404 (another fixture player with stats kept private).
+
+## Decisions
+
+Answered by the maintainer on 2026-11-29, approving the plan:
+
+1. Home shows the record per format (each format the player has played). No totals worked out in the app, and no backend change for now.
+2. Wins, Losses and Played show as the backend sends them. A tied match counts as played but is neither a win nor a loss (the issue body now says so).
+3. "What moved it" reads each listed match (up to 5 a page) in the matches feature and shows the list on the Ratings tab. No backend change.
+4. A separate "Stats" section per format. No "last played" there: #370 put matches played and last played on the rating tiles.
+5. Points won percentage is shown.
