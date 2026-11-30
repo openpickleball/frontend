@@ -549,9 +549,9 @@
           </li>
           <li>
             <strong>A match you are recording</strong>, in session storage, under a name that ends in your OPEN Code. If you
-            reload while you record a match, the form keeps what you entered: the format, the date, the scores, and the OPEN
-            Codes and names of the players you picked. It is deleted when the match is recorded or saved to send later, or
-            when you close the tab.
+            reload while you record a match, the form keeps what you entered: the format, the date,
+            the game and scoring rules, the scores, and the OPEN Codes and names of the players you picked. It is deleted
+            when the match is recorded or saved to send later, when you clear the form, or when you close the tab.
           </li>
           <li>
             <strong>Where you scrolled</strong>, in session storage, so the back button takes you to the same place on a
@@ -559,31 +559,35 @@
           </li>
           <li>
             <strong>Matches waiting to send</strong>, in a database in your browser named <code>open-offline</code>. If you
-            record a match with no connection, the app keeps it there until OPEN has it: the date, the scores, the players'
-            OPEN Codes, and the form you filled in, which can include players' names. It is filed under a scrambled form of
-            your email address (a SHA-256 hash), and the address itself is not saved. A match is deleted when it is sent, when
-            you delete it, when you sign out (the app warns you first), or 30 days after you recorded it. It stays if your
-            session ends by itself.
+            record a match with no connection, the app keeps it there until OPEN has it: the match as you entered it (the
+            format, the date, the scores and the players' OPEN Codes, yours included), when you recorded it, the form you
+            filled in, which can include players' names, and, if OPEN turned the match down, OPEN's reasons. It is filed
+            under a scrambled form of your email address (a SHA-256 hash), and the address itself is not saved. A match is
+            deleted when it is sent, when you delete it, when you sign out (the app warns you first),
+            or when you delete your account. If it still hasn't been sent, the app deletes it
+            the first time it opens more than 30 days after you recorded it. It stays if your session ends by itself.
           </li>
           <li>
-            <strong>A count of deleted matches</strong>, in the same database. If matches waiting to send are deleted after 30
-            days, the app keeps only how many, under the same scrambled email address, so it can tell you. It holds no match
-            details. It is deleted when you close the notice or sign out.
+            <strong>A count of deleted matches</strong>, in the same database. When the app deletes
+            matches that waited too long, it keeps only how many, under the same scrambled email address, so it can tell
+            you. It holds no match details. It is deleted when you close the notice or sign out.
           </li>
           <li>
             <strong>The app's own files</strong>, in your browser's cache, so the app opens with no connection. They are the
-            app's code, styles and icons, the same for everyone. Nothing about you or your matches goes in this cache. A new
-            version of the app replaces them.
+            app's start page, code, styles, fonts and icons, the same for everyone. Nothing about you or your matches goes
+            in this cache. A new version of the app replaces them.
           </li>
         </ul>
 
         <h3>Forms from Tally</h3>
         <p>
           Tally runs the "Get involved" form on openpb.org and the app's feedback form. Each form loads from tally.so only
-          when you open it. Then Tally saves random IDs for your visit to the form in its own storage in your browser, until
-          you clear your browser's data. The form loads fonts from Google, and Tally records that you opened the form and
-          the question you stopped at. The "Get involved" form also uses Google's reCAPTCHA to check that you are not a bot.
-          Google then sets a cookie named <code>_GRECAPTCHA</code>, which lasts about 6 months.
+          when you open it. Then Tally saves a random ID for you and one for each visit to the form in its own storage in
+          your browser, until you clear your browser's data. The form loads fonts from Google and
+          reports errors to a service Tally uses, and Tally records that you opened the form and the question you stopped
+          at. The "Get involved" form also uses Google's reCAPTCHA to check that you are not a bot. Google then sets a
+          cookie named <code>_GRECAPTCHA</code>, which lasts about 6 months, and
+          reCAPTCHA may save more in Google's own storage in your browser.
           <a href="https://tally.so/help/privacy-policy" target="_blank" rel="noopener">Tally's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
           and
           <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
@@ -592,9 +596,10 @@
 
         <h3>Clearing what is saved</h3>
         <p>
-          You can delete all of this in your browser's settings, by clearing the site data for openpb.org or app.openpb.org.
-          In the app, that signs you out and deletes any matches still waiting to send. Your next sign-in then counts as a
-          new device.
+          You can delete what OPEN saves in your browser's settings, by clearing the site data for openpb.org or
+          app.openpb.org. In the app, that signs you out and deletes any matches still waiting to send. Your next sign-in
+          then counts as a new device. What Tally and Google save is kept under tally.so and google.com, and you clear it
+          there.
         </p>
 
         <h2>Ages</h2>
