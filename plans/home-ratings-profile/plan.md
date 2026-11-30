@@ -4,7 +4,7 @@
 
 ## Goal
 
-A player opens the app to see their code, their ratings and what needs them. Home shows those three, top to bottom. Ratings is a tab of its own, with the tiles and the full history. Profile is the settings page: the code on one line, then the settings. The player's numbers no longer sit between settings. Home and Matches show matches with one row, and every match is in All on Matches.
+A player opens the app to see what needs them, then their ratings and record. Home shows those, top to bottom. Their code is on Profile. Ratings is a tab of its own, with the tiles and the full history. Profile is the settings page: the code on one line, then the settings. The player's numbers no longer sit between settings. Home and Matches show matches with one row, and every match is in All on Matches.
 
 ## Steps
 
