@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { openFromNav, signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all. The player reaches Profile with the Profile link, not a full
 // load, so the pages mount in the order a player sees them. The "Confirm it's you" prompt must
@@ -9,7 +9,7 @@ import { signIn } from './helpers';
 
 async function openPrompt(page: Page) {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await page.getByRole('link', { name: 'Profile' }).filter({ visible: true }).click();
+	await openFromNav(page, 'Profile');
 	await expect(page).toHaveURL(/\/profile$/);
 	await page.getByRole('button', { name: /Delete your account/ }).click();
 

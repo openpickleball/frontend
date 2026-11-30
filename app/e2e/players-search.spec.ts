@@ -1,7 +1,7 @@
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
-import { signIn } from './helpers';
+import { expectNavCurrent, openFromNav, signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com. Every player here is a
 // made-up fixture player.
@@ -17,13 +17,11 @@ const EXTRA_KITS = [
 test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
 
 test('finds a player by name, opens the profile, and Back keeps the search', async ({ page }) => {
-	const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-	const players = tabBar.getByRole('link', { name: 'Players', exact: true });
-	await players.click();
+	await openFromNav(page, 'Players');
 	await expect(page).toHaveURL('/players');
 	await expect(page).toHaveTitle('Players · OPEN Pickleball');
 	await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
-	await expect(players).toHaveAttribute('aria-current', 'page');
+	await expectNavCurrent(page, 'Players');
 
 	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
 	await box.fill('ashd');
@@ -34,7 +32,7 @@ test('finds a player by name, opens the profile, and Back keeps the search', asy
 	await result.click();
 	await expect(page).toHaveURL(`/players/${kit.code}`);
 	await expect(page.getByRole('heading', { level: 1, name: kit.displayName })).toBeVisible();
-	await expect(players).toHaveAttribute('aria-current', 'page');
+	await expectNavCurrent(page, 'Players');
 
 	await page.goBack();
 	await expect(page).toHaveURL('/players');
