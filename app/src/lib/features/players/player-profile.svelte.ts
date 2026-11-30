@@ -144,3 +144,18 @@ export async function viewerCode(
 		return null;
 	}
 }
+
+/**
+ * The signed-in player's own code, for a record read from their side, such as the head-to-head.
+ * The code `myCode` already knows, or else a read of `GET me/player`. Null for an account with no
+ * player. Unlike `viewerCode`, a failed read throws, so the section can show the failure and Try
+ * again. Only reads: it never creates a player.
+ */
+export async function ownPlayerCode(
+	known: string | null,
+	read: typeof fetchMyPlayer = fetchMyPlayer
+): Promise<string | null> {
+	if (known !== null) return known;
+	const player = await read();
+	return player === 'none' ? null : player.code;
+}

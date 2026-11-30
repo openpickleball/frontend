@@ -1,12 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). Made-up players:
-// Oren shows where he plays, his ratings and his stats, Idris keeps where he plays to himself and
-// has no rating or counted match yet, Nell keeps her match history, rating history and stats
+// Oren shows where he plays, his ratings and his stats, and his partners and head-to-head records
+// come from the counted matches in the feed. Idris keeps where he plays to himself and has no
+// rating yet; his stats fixture has no counted match, while his partners and head-to-head come
+// from the matches in his feed. Nell keeps her match history, rating history and stats
 // private, and Saul's account is inactive. Every fixture
 // player is an adult, so none keeps the ratings private. The mock service worker answers API
 // calls before page.route could, so a ratings 404 with a found profile is covered by the browser
@@ -19,6 +22,7 @@ const idris = byKey('idris');
 const saul = byKey('saul');
 const nell = byKey('nell');
 const rosa = byKey('rosa');
+const kit = byKey('kit');
 
 test('a signed-out visit goes to sign in, then back to the profile', async ({ page }) => {
 	await page.goto(`/players/${oren.code}`);
@@ -275,12 +279,114 @@ test.describe('signed in', () => {
 		await expect(history.getByText('No rating changes yet.')).toBeVisible();
 	});
 
+	const figures = (row: Locator) => row.locator('dd').allTextContents();
+
+	for (const width of [320, 1280]) {
+		test(`shows your head-to-head and the player's partners at ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(`/players/${oren.code}`);
+			const h2h = page.getByRole('region', { name: 'Head-to-head' });
+			const partners = page.getByRole('region', { name: 'Partners' });
+			await expect(partners).toBeVisible();
+			// After the stats and the rating history, whose chart the Stats switcher drives, then the
+			// matches.
+			const order = await page
+				.locator(
+					'[data-testid="format-stats"], [data-testid="head-to-head"], [data-testid="partner-records"], [data-testid="player-rating-history"], [data-testid="player-matches"]'
+				)
+				.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
+			expect(order).toEqual([
+				'format-stats',
+				'player-rating-history',
+				'head-to-head',
+				'partner-records',
+				'player-matches'
+			]);
+			// From Tamsin's side, Singles and Doubles only, from the counted matches in his feed below:
+			// she won their singles match, and they won a doubles match each.
+			const against = h2h.getByRole('group', { name: 'You against Oren Quill' });
+			const rows = against.getByRole('listitem');
+			await expect(rows).toHaveCount(2);
+			await expect(rows.nth(0)).toContainText('Singles');
+			expect(await figures(rows.nth(0))).toEqual(['1', '0', '1']);
+			await expect(rows.nth(1)).toContainText('Doubles');
+			expect(await figures(rows.nth(1))).toEqual(['1', '1', '2']);
+			// Their held match together does not count yet.
+			const together = h2h.getByRole('group', { name: 'You with Oren Quill as partner' });
+			expect(await figures(together)).toEqual(['2', '0', '2']);
+			// His partners, most matches first, then most wins.
+			const items = partners.getByRole('listitem');
+			await expect(items).toHaveCount(2);
+			await expect(items.nth(0).getByRole('link', { name: 'Tamsin Vale' })).toBeVisible();
+			expect(await figures(items.nth(0))).toEqual(['2', '0', '2']);
+			await expect(items.nth(1).getByRole('link', { name: 'Nell Brightwater' })).toBeVisible();
+			expect(await figures(items.nth(1))).toEqual(['1', '1', '2']);
+			await expect(partners.getByRole('button', { name: 'Show all partners' })).toHaveCount(0);
+			for (const part of [h2h, partners]) {
+				await expect(part).not.toContainText(/Demonstration|Reliability|Overall|Mixed doubles/);
+			}
+			await expect(page.locator('main')).not.toContainText(/OPEN rating|official/i);
+			expect(
+				await page.evaluate(
+					() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+				)
+			).toBe(true);
+		});
+	}
+
+	test("opens a partner's profile from the list by keyboard", async ({ page }) => {
+		await page.goto(`/players/${idris.code}`);
+		const partners = page.getByRole('region', { name: 'Partners' });
+		// Saul's account is inactive, so he is the Private player item, last and not a link.
+		await expect(partners.getByRole('listitem').last()).toContainText('Private player');
+		await expect(partners.getByRole('listitem').last().getByRole('link')).toHaveCount(0);
+		await partners.getByRole('link', { name: 'Kit Ashdown' }).focus();
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(`/players/${kit.code}`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Kit Ashdown' })).toBeVisible();
+		const h2h = page.getByRole('region', { name: 'Head-to-head' });
+		const rows = h2h.getByRole('group', { name: 'You against Kit Ashdown' }).getByRole('listitem');
+		expect(await figures(rows.nth(0))).toEqual(['1', '0', '1']);
+		expect(await figures(rows.nth(1))).toEqual(['3', '0', '3']);
+		const together = h2h.getByRole('group', { name: 'You with Kit Ashdown as partner' });
+		expect(await figures(together)).toEqual(['1', '0', '1']);
+	});
+
+	test('leaves the partners out when they are kept private, and never says why', async ({
+		page
+	}) => {
+		await page.goto(`/players/${nell.code}`);
+		// Tamsin is one of the two, so she sees the head-to-head. Nell's partner list is hidden,
+		// so the partner group is left out too.
+		const h2h = page.getByRole('region', { name: 'Head-to-head' });
+		const rows = h2h
+			.getByRole('group', { name: 'You against Nell Brightwater' })
+			.getByRole('listitem');
+		await expect(rows).toHaveCount(2);
+		expect(await figures(rows.nth(0))).toEqual(['1', '0', '1']);
+		expect(await figures(rows.nth(1))).toEqual(['1', '1', '2']);
+		await expect(page.getByRole('region', { name: 'Partners' })).toHaveCount(0);
+		await expect(h2h).not.toContainText(/partner/i);
+		await expect(page.locator('main')).not.toContainText(/private|stats/i);
+	});
+
+	test('shows your own partners and no head-to-head on your own profile', async ({ page }) => {
+		await page.goto(`/players/${tamsin.code}`);
+		const partners = page.getByRole('region', { name: 'Partners' });
+		// Five partners: all of them show, with no Show all.
+		await expect(partners.getByRole('listitem')).toHaveCount(5);
+		await expect(partners.getByRole('button', { name: 'Show all partners' })).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Head-to-head' })).toHaveCount(0);
+	});
+
 	for (const scheme of ['light', 'dark'] as const) {
 		test(`a loaded profile has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto(`/players/${oren.code}`);
 			await expect(page.getByTestId('ratings')).toBeVisible();
 			await expect(page.getByTestId('format-stats')).toBeVisible();
+			await expect(page.getByTestId('head-to-head')).toBeVisible();
+			await expect(page.getByTestId('partner-records').getByRole('listitem')).toHaveCount(2);
 			await expect(page.getByTestId('feed-row').first()).toBeVisible();
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

@@ -8,12 +8,15 @@ import {
 } from '#lib/api/index.js';
 import { parsePlayerCode } from '#lib/domain/index.js';
 import { HISTORY_PAGE_SIZE, toPlayerRatings, toRatingHistoryPage } from './ratings.js';
+import { toHeadToHead, toPartnerStats } from './partner-stats.js';
 import { toPlayerStats } from './stats.js';
 import type {
+	HeadToHead,
 	MyPlayer,
 	MyProfile,
 	MySettings,
 	MySettingsChange,
+	PartnerStats,
 	PlaceChange,
 	PlayerProfile,
 	PlayerRatings,
@@ -311,6 +314,53 @@ export async function fetchPlayerStats(
 			api.open.GET('/api/v1/players/{code}/stats', { params: { path: { code } } })
 		);
 		return toPlayerStats(dto);
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
+}
+
+/**
+ * A player's record with each partner, from `GET players/{code}/stats/partners`
+ * (`list_player_partner_stats`), in the order sent. `null` on a 404, which the backend sends alike
+ * for an unknown code, an inactive account, and partners kept private by `stats_visibility` or
+ * `match_history_visibility`. The player always sees their own. Throws an `AppError` for anything
+ * else.
+ */
+export async function fetchPartnerStats(
+	code: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<PartnerStats | null> {
+	try {
+		const dto = await unwrap(
+			api.open.GET('/api/v1/players/{code}/stats/partners', { params: { path: { code } } })
+		);
+		return toPartnerStats(dto);
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
+}
+
+/**
+ * The record of `code` against `opponent`, from `code`'s side, from
+ * `GET players/{code}/stats/head-to-head/{opponent_code}` (`get_player_head_to_head`). `null` on a
+ * 404, which the backend sends alike for an unknown code, an inactive account, and a record that
+ * neither player's settings let the viewer see. Either of the two players always sees it. Throws
+ * an `AppError` for anything else.
+ */
+export async function fetchHeadToHead(
+	code: string,
+	opponent: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<HeadToHead | null> {
+	try {
+		const dto = await unwrap(
+			api.open.GET('/api/v1/players/{code}/stats/head-to-head/{opponent_code}', {
+				params: { path: { code, opponent_code: opponent } }
+			})
+		);
+		return toHeadToHead(dto);
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) return null;
 		throw error;

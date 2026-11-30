@@ -3,12 +3,15 @@
 	import { PlayerMatchFeed, PlayerMatches } from '#lib/features/matches/index.js';
 	import {
 		FormatChoice,
+		HeadToHeadView,
+		PartnerStatsView,
 		PlayerProfile,
 		PlayerRatingHistory,
 		PlayerStatsView,
 		RatingHistorySeries,
 		combineSections,
 		myCode,
+		ownPlayerCode,
 		viewerCode
 	} from '#lib/features/players/index.js';
 	import type { PageProps } from './$types';
@@ -29,6 +32,11 @@
 		() => series.items,
 		{ breakdown: false }
 	);
+	// The partners and your record with the player are the players feature's own too, read from
+	// your side with your code: the one already known, or else a read of your player. It never
+	// creates one, and a failed read shows in the section with Try again.
+	const partners = new PartnerStatsView();
+	const headToHead = new HeadToHeadView({ viewer: () => ownPlayerCode(myCode.code) });
 
 	// Your own profile links each point to its match, so the page needs your code: the one already
 	// known, or else a read of your player. It never creates one. Until it answers, nothing links.
@@ -47,9 +55,13 @@
 	});
 </script>
 
-<PlayerProfile code={params.code} {section} {stats} {choice}>
-	{#snippet children(profile)}
+<PlayerProfile code={params.code} {section} {stats} {choice} {partners} {headToHead}>
+	<!-- Right after Stats, whose format switcher drives the chart. Head-to-head and Partners come
+	     next, then the matches. -->
+	{#snippet history(profile)}
 		<PlayerRatingHistory {series} player={profile.code} {mine} {choice} />
+	{/snippet}
+	{#snippet children(profile)}
 		<PlayerMatches {feed} player={profile.code} name={profile.displayName} />
 	{/snippet}
 </PlayerProfile>

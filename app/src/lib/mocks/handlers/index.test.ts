@@ -16,7 +16,9 @@ describe('createMissingHandlers (PUBLIC_API_MOCK=missing)', () => {
 		['GET', `/api/v1/players/${tamsin}`],
 		['GET', `/api/v1/players/${tamsin}/ratings`],
 		['GET', `/api/v1/players/${tamsin}/rating-history`],
-		['GET', `/api/v1/players/${tamsin}/stats`]
+		['GET', `/api/v1/players/${tamsin}/stats`],
+		['GET', `/api/v1/players/${tamsin}/stats/partners`],
+		['GET', `/api/v1/players/${tamsin}/stats/head-to-head/${PLAYERS[1].code}`]
 	])('leaves %s %s to the real backend', async (method, path) => {
 		const request = new Request(`${BASE}${path}`, {
 			method,

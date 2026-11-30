@@ -8,6 +8,9 @@
 	import { NotFound } from '#lib/ui/not-found/index.js';
 	import type { FormatChoice } from './format-choice.svelte.js';
 	import FormatStats from './format-stats.svelte';
+	import HeadToHead from './head-to-head.svelte';
+	import PartnerRecords from './partner-records.svelte';
+	import type { HeadToHeadView, PartnerStatsView } from './partner-stats.svelte.js';
 	import {
 		PlayerProfileView,
 		combineSections,
@@ -24,6 +27,9 @@
 		section,
 		stats,
 		choice,
+		partners,
+		headToHead,
+		history,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -31,8 +37,9 @@
 		/** The calls to make. The real services by default. */
 		deps?: PlayerProfileDeps;
 		/**
-		 * A section another feature fills below the Stats section, such as the match feed. The page loads
-		 * it with the ratings and waits for it, and Try again loads it again.
+		 * A section another feature fills, such as the rating history and the match feed, shown in
+		 * `history` and `children`. The page loads it with the ratings and waits for it, and Try
+		 * again loads it again.
 		 */
 		section?: ProfileSection;
 		/**
@@ -42,17 +49,41 @@
 		 */
 		stats?: PlayerStatsView;
 		/**
-		 * One format at a time, shared with the Rating history chart the page shows below, so one
-		 * switcher picks the format for both (frontend#398).
+		 * One format at a time, shared with the Rating history chart the page shows in `history`,
+		 * right below Stats, so one switcher picks the format for both (frontend#398).
 		 */
 		choice?: FormatChoice;
-		/** What shows below the Stats section once the player is found, given the profile. */
+		/**
+		 * The player's partners, shown as "Partners" after the head-to-head. Loaded with the stats as
+		 * one more section, so the page waits for it and Try again loads it again. A 404 leaves it
+		 * out.
+		 */
+		partners?: PartnerStatsView;
+		/**
+		 * Your record with the player, shown as "Head-to-head" after Stats and `history`. Loaded as
+		 * one more section. Left out on your own profile and on a 404. Its partner group shows only
+		 * with `partners`.
+		 */
+		headToHead?: HeadToHeadView;
+		/**
+		 * What shows right after Stats once the player is found, given the profile, such as the
+		 * rating history, whose chart Stats' format switcher drives. Head-to-head and Partners come
+		 * after it, so nothing sits between the switcher and the chart.
+		 */
+		history?: Snippet<[PlayerProfile]>;
+		/**
+		 * What shows last once the player is found, given the profile: below the ratings and
+		 * whichever of Stats, `history`, Head-to-head and Partners are given.
+		 */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
 
-	// The stats load as one more section, so the page waits for them and Try again loads them.
+	// The stats, the head-to-head and the partners load as more sections, so the page waits for
+	// them and Try again loads them.
 	const view = untrack(() => {
-		const sections = [section, stats].filter((part): part is ProfileSection => !!part);
+		const sections = [section, stats, headToHead, partners].filter(
+			(part): part is ProfileSection => !!part
+		);
 		return new PlayerProfileView(deps, sections.length > 0 ? combineSections(...sections) : null);
 	});
 
@@ -131,6 +162,13 @@
 			reliability={false}
 			{choice}
 		/>
+	{/if}
+	{@render history?.(profile)}
+	{#if headToHead}
+		<HeadToHead view={headToHead} {partners} name={profile.displayName} />
+	{/if}
+	{#if partners}
+		<PartnerRecords view={partners} name={profile.displayName} />
 	{/if}
 	{@render children?.(profile)}
 {:else}
