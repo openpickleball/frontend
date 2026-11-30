@@ -1,10 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
-	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
-	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
@@ -17,6 +13,7 @@
 		formatReliability
 	} from './ratings.js';
 	import { formatAverage, formatPercentage } from './stats.js';
+	import StatsAlert from './stats-alert.svelte';
 	import type { PlayerStatsView } from './stats.svelte.js';
 	import type { FormatStats, RatingFormat } from './types.js';
 
@@ -153,26 +150,12 @@
 		{#if view.status === 'loading'}
 			<LoadingState label={name ? 'Loading stats…' : 'Loading your stats…'} />
 		{:else if view.status === 'error'}
-			<Alert variant={view.errorKind === 'network' ? 'default' : 'destructive'}>
-				{#if view.errorKind === 'network'}
-					<WifiOffIcon aria-hidden="true" />
-					<AlertTitle>You're offline.</AlertTitle>
-					<AlertDescription>
-						{subject} need a connection. Check it, then try again.
-					</AlertDescription>
-				{:else}
-					<CircleAlertIcon aria-hidden="true" />
-					<AlertTitle>{subject} didn't load.</AlertTitle>
-					<AlertDescription>
-						{view.errorKind === 'throttled'
-							? 'Too many requests in a short time. Wait a minute, then try again.'
-							: 'Something went wrong on our side. Wait a moment, then try again.'}
-					</AlertDescription>
-				{/if}
-				<AlertAction>
-					<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
-				</AlertAction>
-			</Alert>
+			<StatsAlert
+				kind={view.errorKind}
+				failed="{subject} didn't load."
+				offline="{subject} need a connection."
+				onretry={retry}
+			/>
 		{:else if formats.length === 0 && sent.length > 0}
 			<!-- Only breakdown formats, with the breakdown left out. -->
 			<p class="max-w-md text-muted">No counted Singles or Doubles matches yet.</p>
