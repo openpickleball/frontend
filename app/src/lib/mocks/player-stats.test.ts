@@ -5,7 +5,8 @@ import { cookieJarApi, useMockApi } from './node';
 import { mockStore } from './store';
 
 // The partner and head-to-head mock endpoints, after the backend's visibility rules
-// (`list_player_partner_stats`, `get_player_head_to_head`). Made-up players and records.
+// (`list_player_partner_stats`, `get_player_head_to_head`). The records come from the store's
+// counted matches, so they agree with the feed. Made-up players.
 
 useMockApi();
 
@@ -32,6 +33,18 @@ const headToHead = (player: string, opponent: string) =>
 		params: { path: { code: player, opponent_code: opponent } }
 	});
 
+/**
+ * The counted matches in a player's feed, as Tamsin sees it: confirmed, with no possible duplicate
+ * hold. The feed sends no hold, so the store says which are held.
+ */
+async function feedOf(player: string) {
+	const { data } = await api.open.GET('/api/v1/players/{code}/matches', {
+		params: { path: { code: player }, query: { limit: 100, offset: 0 } }
+	});
+	const held = new Set(mockStore.state.matches.filter((m) => m.hold).map((m) => m.code));
+	return (data?.items ?? []).filter((m) => m.status === 'confirmed' && !held.has(m.code));
+}
+
 beforeEach(async () => {
 	api = cookieJarApi();
 	await api.initCsrf();
@@ -45,32 +58,79 @@ describe('GET players/{code}/stats/partners', () => {
 	describe('signed in as Tamsin', () => {
 		beforeEach(() => signIn(VERIFIED_EMAIL));
 
-		it("lists another player's partners, most matches first, the private item last", async () => {
+		it("lists another player's partners from the counted matches, most matches first", async () => {
 			const { data, response } = await partnersOf(code('oren'));
 			expect(response.status).toBe(200);
+			// His two confirmed doubles matches with Tamsin count; the held one does not.
 			expect(data).toEqual({
 				code: code('oren'),
 				partners: [
 					{
-						partner: { code: code('kit'), display_name: 'Kit Ashdown' },
-						matches_played: 38,
-						wins: 24,
-						losses: 14
-					},
-					{
 						partner: { code: code('tamsin'), display_name: 'Tamsin Vale' },
-						matches_played: 8,
-						wins: 5,
-						losses: 3
+						matches_played: 2,
+						wins: 2,
+						losses: 0
 					},
 					{
-						partner: { code: null, display_name: 'Private player' },
+						partner: { code: code('nell'), display_name: 'Nell Brightwater' },
 						matches_played: 2,
 						wins: 1,
 						losses: 1
 					}
 				]
 			});
+		});
+
+		it('merges an inactive partner into one Private player item, last', async () => {
+			const { data } = await partnersOf(code('idris'));
+			expect(data?.partners).toEqual([
+				// The same matches and wins: by code.
+				{
+					partner: { code: code('rosa'), display_name: 'Rosa Fenwick' },
+					matches_played: 2,
+					wins: 0,
+					losses: 2
+				},
+				{
+					partner: { code: code('kit'), display_name: 'Kit Ashdown' },
+					matches_played: 2,
+					wins: 0,
+					losses: 2
+				},
+				{
+					partner: { code: null, display_name: 'Private player' },
+					matches_played: 1,
+					wins: 1,
+					losses: 0
+				}
+			]);
+		});
+
+		it('leaves out a match a possible duplicate hold keeps, until the hold ends', async () => {
+			const held = mockStore.state.matches.find(
+				(m) => m.hold && m.teamA.includes(code('tamsin')) && m.teamA.includes(code('oren'))
+			)!;
+			const before = (await partnersOf(code('oren'))).data?.partners[0];
+			delete held.hold;
+			const after = (await partnersOf(code('oren'))).data?.partners[0];
+			expect(after?.matches_played).toBe((before?.matches_played ?? 0) + 1);
+		});
+
+		it("agrees with your own feed's counted doubles matches", async () => {
+			const feed = await feedOf(code('tamsin'));
+			const { data } = await partnersOf(code('tamsin'));
+			for (const item of data?.partners ?? []) {
+				const together = feed.filter(
+					(m) =>
+						m.format !== 'singles' &&
+						[m.team_a, m.team_b].some(
+							(team) =>
+								team.some((p) => p.code === code('tamsin')) &&
+								team.some((p) => p.code === item.partner.code)
+						)
+				);
+				expect(item.matches_played, item.partner.display_name).toBe(together.length);
+			}
 		});
 
 		it('accepts the code in any case', async () => {
@@ -82,15 +142,21 @@ describe('GET players/{code}/stats/partners', () => {
 			privatize('tamsin', 'match_history_visibility');
 			const { data } = await partnersOf(code('tamsin'));
 			expect(data?.partners.map((item) => item.partner.display_name)).toEqual([
-				'Kit Ashdown',
+				'Rosa Fenwick',
 				'Oren Quill',
 				'Nell Brightwater',
-				'Private player'
+				'Bea Marlowe',
+				'Kit Ashdown'
 			]);
 		});
 
 		it('is an empty list for a player with no counted doubles match', async () => {
-			expect((await partnersOf(code('idris'))).data).toEqual({ code: code('idris'), partners: [] });
+			for (const match of mockStore.state.matches) {
+				if (match.format !== 'singles' && [...match.teamA, ...match.teamB].includes(code('bea'))) {
+					match.status = 'voided';
+				}
+			}
+			expect((await partnersOf(code('bea'))).data).toEqual({ code: code('bea'), partners: [] });
 		});
 
 		it.each([
@@ -122,26 +188,60 @@ describe('GET players/{code}/stats/head-to-head/{opponent_code}', () => {
 		it('reads your record against another player, from your side', async () => {
 			const { data, response } = await headToHead(code('tamsin'), code('oren'));
 			expect(response.status).toBe(200);
+			// Oren's feed: a singles match Tamsin won, and doubles one each.
 			expect(data).toEqual({
 				code: code('tamsin'),
 				opponent: { code: code('oren'), display_name: 'Oren Quill' },
-				overall: { matches_played: 12, wins: 7, losses: 5 },
-				singles: { matches_played: 0, wins: 0, losses: 0 },
-				doubles: { matches_played: 12, wins: 7, losses: 5 }
+				overall: { matches_played: 3, wins: 2, losses: 1 },
+				singles: { matches_played: 1, wins: 1, losses: 0 },
+				doubles: { matches_played: 2, wins: 1, losses: 1 }
 			});
 		});
 
 		it("reads the other player's side with wins and losses swapped", async () => {
 			const { data } = await headToHead(code('oren'), code('tamsin'));
-			expect(data?.doubles).toEqual({ matches_played: 12, wins: 5, losses: 7 });
+			expect(data?.singles).toEqual({ matches_played: 1, wins: 0, losses: 1 });
 			expect(data?.opponent).toEqual({ code: code('tamsin'), display_name: 'Tamsin Vale' });
 		});
 
-		it('is all zeros for two players who never played each other', async () => {
-			const { data } = await headToHead(code('tamsin'), code('idris'));
+		it('is zero records for the same code twice', async () => {
+			const { data, response } = await headToHead(code('tamsin'), code('tamsin').toLowerCase());
+			expect(response.status).toBe(200);
 			const zero = { matches_played: 0, wins: 0, losses: 0 };
 			expect(data).toMatchObject({ overall: zero, singles: zero, doubles: zero });
 		});
+
+		it.each(['oren', 'kit', 'nell', 'bea', 'rosa', 'idris'])(
+			"agrees with your own feed's counted matches against %s",
+			async (key) => {
+				const feed = await feedOf(code('tamsin'));
+				const against = feed.filter((m) => {
+					const mine = m.team_a.some((p) => p.code === code('tamsin')) ? m.team_a : m.team_b;
+					const theirs = mine === m.team_a ? m.team_b : m.team_a;
+					return theirs.some((p) => p.code === code(key));
+				});
+				const tally = (list: typeof against) => {
+					let wins = 0;
+					let losses = 0;
+					for (const m of list) {
+						const a = m.team_a.some((p) => p.code === code('tamsin'));
+						const won = m.games.filter((g) =>
+							a ? g.team_a > g.team_b : g.team_b > g.team_a
+						).length;
+						const lost = m.games.filter((g) =>
+							a ? g.team_b > g.team_a : g.team_a > g.team_b
+						).length;
+						if (won > lost) wins++;
+						if (won < lost) losses++;
+					}
+					return { matches_played: list.length, wins, losses };
+				};
+				const { data } = await headToHead(code('tamsin'), code(key));
+				expect(data?.overall).toEqual(tally(against));
+				expect(data?.singles).toEqual(tally(against.filter((m) => m.format === 'singles')));
+				expect(data?.doubles).toEqual(tally(against.filter((m) => m.format !== 'singles')));
+			}
+		);
 
 		it("shows it to either player whatever the other's settings", async () => {
 			const { response } = await headToHead(code('tamsin'), code('nell'));
@@ -166,8 +266,7 @@ describe('GET players/{code}/stats/head-to-head/{opponent_code}', () => {
 		it.each([
 			['an inactive opponent', () => [code('tamsin'), code('saul')]],
 			['an inactive player', () => [code('saul'), code('tamsin')]],
-			['an unknown opponent', () => [code('tamsin'), 'P-AAAA-AAAA']],
-			['a player against themselves', () => [code('tamsin'), code('tamsin')]]
+			['an unknown opponent', () => [code('tamsin'), 'P-AAAA-AAAA']]
 		])('is a 404 for %s', async (_, pair) => {
 			const [player, opponent] = pair();
 			expect((await headToHead(player, opponent)).response.status).toBe(404);
