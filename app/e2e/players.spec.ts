@@ -5,8 +5,9 @@ import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixture
 import { signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). Made-up players:
-// Oren shows where he plays and his ratings, Idris keeps where he plays to himself and has no
-// rating yet, Nell keeps her match and rating history private, and Saul's account is inactive. Every fixture
+// Oren shows where he plays, his ratings and his stats, Idris keeps where he plays to himself and
+// has no rating or counted match yet, Nell keeps her match history, rating history and stats
+// private, and Saul's account is inactive. Every fixture
 // player is an adult, so none keeps the ratings private. The mock service worker answers API
 // calls before page.route could, so a ratings 404 with a found profile is covered by the browser
 // tests of PlayerProfile instead.
@@ -37,13 +38,16 @@ test.describe('signed in', () => {
 		await expect(page.getByText(oren.code, { exact: true })).toBeVisible();
 		await expect(page.getByText('Zorvale, Quenmarch')).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Current ratings' })).toBeVisible();
+		// Only Singles and Doubles: his men's doubles rating is the player's own breakdown.
 		const tile = page.getByTestId('ratings').getByRole('listitem');
-		await expect(tile).toContainText("Men's doubles");
-		await expect(tile).toContainText('3.84');
-		await expect(tile).toContainText('Reliability: 91 out of 100');
-		// The backend holds matches played and last played back on a doubles category.
-		await expect(tile).not.toContainText(/matches?\b/);
-		await expect(tile).not.toContainText('Last played');
+		await expect(tile).toHaveCount(1);
+		await expect(tile).toContainText('Doubles');
+		await expect(tile).toContainText('3.79');
+		await expect(tile).toContainText('Reliability: 88 out of 100');
+		await expect(page.getByTestId('ratings')).not.toContainText(/Men's doubles|Doubles breakdown/);
+		// The backend shares matches played and last played on Singles and Doubles.
+		await expect(tile).toContainText('48 matches');
+		await expect(tile).toContainText('Last played 17 Nov 2026');
 		await expect(tile.getByText('Demonstration')).toBeVisible();
 		await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
 	});
@@ -76,6 +80,73 @@ test.describe('signed in', () => {
 		await expect(page.locator('main')).not.toContainText(/hidden|private(?! player)/i);
 	});
 
+	for (const width of [320, 1280]) {
+		test(`shows another player's Singles and Doubles stats at ${width}px`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(`/players/${oren.code}`);
+			const stats = page.getByRole('region', { name: 'Stats' });
+			await expect(stats).toBeVisible();
+			// Below the current ratings and above the rating history.
+			const order = await page
+				.locator(
+					'[data-testid="ratings"], [data-testid="format-stats"], [data-testid="player-rating-history"]'
+				)
+				.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
+			expect(order).toEqual(['ratings', 'format-stats', 'player-rating-history']);
+			const blocks = stats.getByRole('listitem');
+			await expect(blocks).toHaveCount(1);
+			await expect(blocks).toHaveAttribute('data-format', 'doubles');
+			await expect(blocks).toContainText('Played');
+			await expect(blocks).toContainText('48');
+			await expect(blocks).toContainText('Average partner rating');
+			await expect(blocks).toContainText('3.42');
+			await expect(blocks.getByText('Demonstration')).toBeVisible();
+			await expect(stats).not.toContainText(/Men's doubles|Doubles breakdown|Reliability/);
+			await expect(page.locator('main')).not.toContainText(/OPEN rating|official/i);
+			expect(
+				await page.evaluate(
+					() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
+				)
+			).toBe(true);
+		});
+	}
+
+	test('shows reliability only inside the rating tiles', async ({ page }) => {
+		await page.goto(`/players/${oren.code}`);
+		await expect(page.getByRole('region', { name: 'Stats' })).toBeVisible();
+		await expect(page.getByTestId('rating-chart')).toBeVisible();
+		await expect(page.getByTestId('feed-row').first()).toBeVisible();
+		const outside = await page.locator('main').evaluate((main) => {
+			const walker = document.createTreeWalker(main, NodeFilter.SHOW_TEXT);
+			const found: string[] = [];
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				const text = node.textContent ?? '';
+				if (
+					/Reliability/.test(text) &&
+					!node.parentElement?.closest('[data-testid="ratings"] li')
+				) {
+					found.push(text.trim());
+				}
+			}
+			return found;
+		});
+		expect(outside).toEqual([]);
+		await expect(page.getByTestId('ratings').getByRole('listitem')).toContainText('Reliability');
+	});
+
+	test('leaves the stats out when they are kept private, and never says why', async ({ page }) => {
+		await page.goto(`/players/${nell.code}`);
+		await expect(page.getByRole('heading', { level: 2, name: 'Current ratings' })).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Stats' })).toHaveCount(0);
+		await expect(page.locator('main')).not.toContainText(/private|stats/i);
+	});
+
+	test('says when another player has no counted match yet', async ({ page }) => {
+		await page.goto(`/players/${idris.code}`);
+		const stats = page.getByRole('region', { name: 'Stats' });
+		await expect(stats.getByText('No counted matches yet.')).toBeVisible();
+	});
+
 	test("shows the not-found page for an inactive player's code", async ({ page }) => {
 		await page.goto(`/players/${saul.code}`);
 		await expect(
@@ -100,7 +171,12 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 		await expect(page.getByText(tamsin.code, { exact: true })).toBeVisible();
 		await expect(page.getByText('Zorvale, Quenmarch')).toBeVisible();
-		await expect(page.getByTestId('ratings').getByRole('listitem')).toHaveCount(2);
+		// The profile shows only Singles and Doubles, your own too. Her mixed and women's doubles
+		// ratings are on her Ratings tab.
+		await expect(
+			page.getByText("Tamsin Vale doesn't have a Singles or Doubles rating yet.")
+		).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Stats' }).getByRole('listitem')).toHaveCount(2);
 	});
 
 	test("lists another player's confirmed matches from their side, linking who played", async ({
@@ -161,20 +237,21 @@ test.describe('signed in', () => {
 		await page.goto(`/players/${tamsin.code}`);
 		const history = page.getByRole('region', { name: 'Rating history' });
 		const chart = history.getByTestId('rating-chart');
-		// A recount removed her singles rating, so it opens on mixed doubles, which she still holds.
-		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
-		// Below the current ratings and above the matches.
+		// The profile charts only Singles and Doubles, your own too, so it opens on her singles,
+		// though a recount removed that rating.
+		await expect(chart).toHaveAttribute('data-format', 'singles');
+		// Below the stats and above the matches.
 		const order = await page
 			.locator(
-				'[data-testid="ratings"], [data-testid="player-rating-history"], [data-testid="player-matches"]'
+				'[data-testid="format-stats"], [data-testid="player-rating-history"], [data-testid="player-matches"]'
 			)
 			.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
-		expect(order).toEqual(['ratings', 'player-rating-history', 'player-matches']);
+		expect(order).toEqual(['format-stats', 'player-rating-history', 'player-matches']);
 		await expect(chart.getByRole('link')).toHaveCount(2);
-		// Her mixed doubles match with Oren on 15 Oct, confirmed later.
-		const match = buildCode('match', 'ZZZ00000004');
+		// Her singles match against Nell, the first filler match.
+		const match = buildCode('match', 'ZZZ00000001');
 		// The point takes the pointer through the plot, so press Enter on it, as a keyboard player does.
-		await chart.getByRole('link', { name: '17 Nov 2026: 3.42, +0.04' }).focus();
+		await chart.getByRole('link', { name: '9 Nov 2026: 2.95, −0.05' }).focus();
 		await page.keyboard.press('Enter');
 		await expect(page).toHaveURL(`/matches/${match}`);
 	});
@@ -200,6 +277,7 @@ test.describe('signed in', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto(`/players/${oren.code}`);
 			await expect(page.getByTestId('ratings')).toBeVisible();
+			await expect(page.getByTestId('format-stats')).toBeVisible();
 			await expect(page.getByTestId('feed-row').first()).toBeVisible();
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -209,21 +287,36 @@ test.describe('signed in', () => {
 	}
 });
 
-test("charts another player's rating history with no match links", async ({ page }) => {
+test("charts another player's Singles and Doubles history with no match links", async ({
+	page
+}) => {
 	await signIn(page, 'oren@example.com', MOCK_PASSWORD);
 	await page.goto(`/players/${tamsin.code}`);
-	const history = page.getByRole('region', { name: 'Rating history' });
+	const history = page.getByRole('region', { name: 'Rating history', exact: true });
 	const chart = history.getByTestId('rating-chart');
-	// It opens on a format she still holds a rating in, for another player too.
-	await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
+	// Her mixed and women's doubles are her own breakdown, so only her singles is charted, though a
+	// recount removed that rating.
+	await expect(chart).toHaveAttribute('data-format', 'singles');
+	await expect(history.getByRole('radio')).toHaveCount(0);
+	await expect(history.getByTestId('chart-format')).toHaveText('Singles');
+	await expect(history.getByTestId('chart-reliability')).toHaveText(
+		'All matches were counted again and this rating no longer applies.'
+	);
 	await expect(history.getByText('Demonstration', { exact: true })).toBeVisible();
 	await expect(chart.locator('a, [tabindex]')).toHaveCount(0);
 	// The backend names a singles match to others, but its page is only for its players.
-	await history.getByRole('radio', { name: "Women's doubles" }).click();
-	await expect(chart).toHaveAttribute('data-format', 'doubles_women');
 	await history.getByRole('button', { name: 'Show as table' }).click();
 	const table = history.getByRole('table');
-	await expect(table.getByRole('row')).toHaveCount(3);
+	await expect(table.getByRole('row')).toHaveCount(4);
 	await expect(table.getByRole('link')).toHaveCount(0);
-	await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
+	await expect(table.getByRole('columnheader', { name: 'Reliability' })).toHaveCount(0);
+	// The match feed below names each match's format, so look only at the ratings parts.
+	const ratings = page.getByRole('region', { name: 'Current ratings' });
+	await expect(
+		ratings.getByText("Tamsin Vale doesn't have a Singles or Doubles rating yet.")
+	).toBeVisible();
+	for (const part of [ratings, page.getByTestId('format-stats'), history]) {
+		await expect(part).not.toContainText(/Mixed doubles|Women's doubles|Doubles breakdown/);
+	}
+	await expect(page.locator('main')).not.toContainText(/OPEN rating|official/i);
 });

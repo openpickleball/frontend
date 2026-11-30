@@ -51,7 +51,7 @@ A signed-in player sees another player's stats on `/players/[code]`, as that pla
 - [x] `PlayerProfile`: tiles `breakdown={false}`, `stats` prop, browser tests for every stats state, waiting, retry, and breakdown left out even when sent.
 - [x] Reliability once (Decision 4): `reliability` on `FormatStats` and the chart, with browser tests.
 - [x] `FormatStats` retry focus, with a browser test.
-- [ ] Route and fixtures (Oren's doubles rating), e2e in `players.spec.ts`: stats on Oren's profile at 320 and 1280, Nell's hidden, Idris's empty, Tamsin's chart on Singles with no breakdown formats, axe in both themes.
+- [x] Route and fixtures (Oren's doubles rating), e2e in `players.spec.ts`: stats on Oren's profile at 320 and 1280, Nell's hidden, Idris's empty, Tamsin's chart on Singles with no breakdown formats, axe in both themes.
 - [ ] Docs, then the gate.
 
 ## Risks
@@ -80,3 +80,8 @@ Measured on `origin/main` (ec6bbb5): the profile's tiles and chart offer the bre
 Maintainer rule, 2026-11-29: reliability once, on the tiles.
 
 4. On another player's profile reliability shows once, next to each Singles and Doubles rating tile (`RatingsCard`, as before). The Stats section shows the mean partner and opponent ratings without their "Reliability" line, and the rating history chart shows no reliability (the line next to it, the external rating line, the tooltip line and the table column). A mean still shows only when the backend sent its reliability, so the rule that a mean never stands without one holds for the data; only the line is hidden. The match feed shows none, as before. The Ratings tab and Home are unchanged. The chart takes its own `reliability` prop rather than reading `variant` or `breakdown`: `variant="profile"` is also how the chart's own tests show reliability, and `breakdown` is about formats, so one switch per rule keeps each readable. The e2e asserts that "Reliability" appears on the profile only inside the rating tiles.
+
+Made while building it:
+
+5. Your own code at `/players/[code]` shows the same page, so it follows the same rules: only Singles and Doubles in the tiles, the stats and the chart, and reliability only on the tiles. Your full view, with the breakdown, stays on the Ratings tab and Home. So the e2e for Tamsin's own profile now expects "Tamsin Vale doesn't have a Singles or Doubles rating yet." (her current ratings are mixed and women's doubles), her two stats blocks, and the chart opening on her singles, where her singles match against Nell (`ZZZ00000001`) is the linked point.
+6. Oren's new doubles tile shows "48 matches" and "Last played", because the backend shares those on Singles and Doubles. The e2e that said the backend holds them back on a doubles category read his men's doubles tile, which the profile no longer shows.
