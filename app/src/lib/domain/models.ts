@@ -12,6 +12,21 @@ export type MatchFormat = (typeof MATCH_FORMATS)[number];
 export const MATCH_STATUSES = ['pending', 'confirmed', 'disputed', 'voided'] as const;
 export type MatchStatus = (typeof MATCH_STATUSES)[number];
 
+/**
+ * A match's one state from the signed-in player's side (`viewer_state`, backend#423), in the
+ * schema's `MyMatchState` order. The backend picks it: voided, then disputed, needs-you, on-hold,
+ * waiting, confirmed.
+ */
+export const VIEWER_STATES = [
+	'needs-you',
+	'waiting',
+	'disputed',
+	'on-hold',
+	'confirmed',
+	'voided'
+] as const;
+export type ViewerState = (typeof VIEWER_STATES)[number];
+
 export const SCORING_TYPES = ['side_out', 'rally'] as const;
 export type ScoringType = (typeof SCORING_TYPES)[number];
 
@@ -99,6 +114,8 @@ export type Match = {
 	event: MatchEvent | null;
 	/** The Club the match names, or null when it has none. */
 	club: MatchClub | null;
+	/** The match's one state from the signed-in player's side, or null when they did not play. */
+	viewerState: ViewerState | null;
 };
 
 /**

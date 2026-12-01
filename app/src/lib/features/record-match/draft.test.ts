@@ -145,6 +145,7 @@ describe('correctionDraft', () => {
 		createdAt: '2026-11-14T18:00:00Z',
 		event: null,
 		club: null,
+		viewerState: null,
 		...overrides
 	});
 

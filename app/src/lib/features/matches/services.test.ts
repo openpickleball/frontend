@@ -249,9 +249,11 @@ describe('listMyMatches', () => {
 	it('repeats show once per state', async () => {
 		const page = await listMyMatches(['waiting', 'on-hold'], 0, { cache, api });
 		expect(calls).toEqual(['GET /api/v1/me/matches?show=waiting&show=on-hold&limit=20&offset=0']);
+		// HELD needs a vouch, so its one state is needs-you, not on-hold.
 		expect(page.items.map((m) => m.code)).toEqual(
-			expect.arrayContaining([ALREADY_CONFIRMED, HELD, HELD_VOUCHED])
+			expect.arrayContaining([ALREADY_CONFIRMED, HELD_VOUCHED])
 		);
+		expect(page.items.map((m) => m.code)).not.toContain(HELD);
 	});
 
 	it('pages with limit and offset and a true count', async () => {

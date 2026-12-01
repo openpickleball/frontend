@@ -60,13 +60,16 @@ describe('matchBackTarget', () => {
 		}
 	});
 
-	it('keeps several status chips, in chip order', () => {
+	it('keeps several pills, in pill order', () => {
 		const target = matchBackTarget(
-			arrival('link', from('/matches', '/matches?show=on-hold&show=disputed&page=2')),
+			arrival(
+				'link',
+				from('/matches', '/matches?show=disputed&show=needs-you&show=on-hold&page=2')
+			),
 			paths,
 			nothing
 		);
-		expect(target.href).toBe('/matches?show=disputed&show=on-hold&page=2');
+		expect(target.href).toBe('/matches?show=needs-you&show=on-hold&show=disputed&page=2');
 	});
 
 	it('drops an unknown filter, a bad page and anything else in the query', () => {

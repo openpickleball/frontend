@@ -51,13 +51,16 @@ export function sampleMatch(overrides: Partial<Match> = {}): Match {
 		createdAt: '2026-11-14T18:00:00Z',
 		event: null,
 		club: null,
+		viewerState: null,
 		...overrides
 	};
 }
 
 /**
  * A pending doubles match as the API shows it to a player on side A (Tamsin). `a` and `b` say
- * whether a player on each team has confirmed. `decision` is Tamsin's own latest decision.
+ * whether a player on each team has confirmed. `decision` is Tamsin's own latest decision. Its
+ * `viewerState` is the backend's for a match with no hold: Needs you until her team confirmed,
+ * then Waiting, or the status once it is no longer pending.
  */
 export function viewerMatch(
 	{
@@ -67,10 +70,12 @@ export function viewerMatch(
 	}: { a?: boolean; b?: boolean; decision?: Match['viewerDecision'] } = {},
 	overrides: Partial<Match> = {}
 ): Match {
+	const status = overrides.status ?? 'pending';
 	return sampleMatch({
 		viewerSide: 'a',
 		viewerDecision: decision,
 		confirmedBySide: { a, b },
+		viewerState: status !== 'pending' ? status : a ? 'waiting' : 'needs-you',
 		...overrides
 	});
 }

@@ -1675,10 +1675,7 @@ export function createMockStore() {
 				games: match.games.map((g, i) => ({ number: i + 1, team_a: g.a, team_b: g.b })),
 				event: match.event ? { ...match.event } : null,
 				club: match.club ? { ...match.club } : null,
-				viewer_state:
-					own && (onA || onB)
-						? (VIEWER_STATE_PRIORITY.find((st) => inMyState(match, own.code, st)) ?? null)
-						: null
+				viewer_state: own && (onA || onB) ? viewerStateOf(match, own.code) : null
 			};
 		},
 
@@ -1942,15 +1939,14 @@ export function createMockStore() {
 		},
 
 		/**
-		 * `list_my_matches` (backend#407): the matches the signed-in account's player played in, in
-		 * any of `states`, newest first, each once. No states lists every match the player played
-		 * in. An account with no player gets an empty page.
+		 * `list_my_matches` (backend#407): the matches the signed-in account's player played in
+		 * whose one state (`viewer_state`, `viewerStateOf`) is any of `states`, newest first. No
+		 * states lists every match the player played in. An account with no player gets an empty
+		 * page.
 		 *
-		 * - `needs-you`: pending and no one on the player's team confirmed, or held, not voided,
-		 *   with no Event and no Club, and no one on the player's team vouched.
-		 * - `waiting`: pending and the player's team confirmed.
-		 * - `disputed`, `confirmed`, `voided`: the status.
-		 * - `on-hold`: held and not voided, whoever may vouch.
+		 * The backend still filters each state on its own today, so a held confirmed match is in
+		 * both On hold and Confirmed there. backend#445 changes `show` to this one-state rule, so
+		 * each Matches pill lists exactly the matches with its tag. The mocks follow backend#445.
 		 */
 		listMyMatches(
 			viewerEmail: string,
@@ -1960,10 +1956,9 @@ export function createMockStore() {
 		): { items: MockMatch[]; count: number } {
 			const own = playerOfAccount(viewerEmail);
 			if (!own) return { items: [], count: 0 };
-			const inState = (m: MockMatch, state: MyMatchState) => inMyState(m, own.code, state);
 			const all = state.matches
 				.filter((m) => [...m.teamA, ...m.teamB].includes(own.code))
-				.filter((m) => states.length === 0 || states.some((s) => inState(m, s)))
+				.filter((m) => states.length === 0 || states.includes(viewerStateOf(m, own.code)))
 				.sort(newestFirst);
 			return { items: all.slice(offset, offset + limit), count: all.length };
 		},
@@ -2437,6 +2432,15 @@ const VIEWER_STATE_PRIORITY: readonly MyMatchState[] = [
 	'waiting',
 	'confirmed'
 ];
+
+/**
+ * The one state of a match the player `ownCode` played in, from their side (`viewer_state`): the
+ * first of `VIEWER_STATE_PRIORITY` that holds. Every match is in at least Confirmed, Disputed,
+ * Voided or a pending state, so one always holds.
+ */
+function viewerStateOf(m: MockMatch, ownCode: string): MyMatchState {
+	return VIEWER_STATE_PRIORITY.find((st) => inMyState(m, ownCode, st))!;
+}
 
 /**
  * Whether a match the player `ownCode` played in is in `state`, from their side (backend#407,

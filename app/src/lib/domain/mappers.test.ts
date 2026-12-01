@@ -120,6 +120,11 @@ describe('toMatch', () => {
 		expect(toMatch(dto()).viewerSide).toBeNull();
 	});
 
+	it('keeps the viewer state, or null for someone who did not play', () => {
+		expect(toMatch(dto({ my_team: 'A', viewer_state: 'on-hold' })).viewerState).toBe('on-hold');
+		expect(toMatch(dto()).viewerState).toBeNull();
+	});
+
 	it('carries a withdrawn dispute through as withdraw', () => {
 		expect(toMatch(dto({ my_team: 'A', my_decision: 'withdraw' })).viewerDecision).toBe('withdraw');
 	});

@@ -8,7 +8,7 @@ import {
 	formatShortDate,
 	matchCountLabel,
 	matchHeadline,
-	matchTags,
+	matchTag,
 	matchTitle,
 	pageFromSearch,
 	pointsLabel,
@@ -154,13 +154,11 @@ describe('matchHeadline', () => {
 		);
 	});
 
-	it('reads the tags at the end, as the row shows them', () => {
-		const match = sampleMatch({ status: 'confirmed' });
-		expect(rowLabel(match, TAMSIN)).toMatch(/ Confirmed\.$/);
-		expect(rowLabel(match, TAMSIN, { vouched: true })).toMatch(/ Confirmed\. On hold\.$/);
-		expect(rowLabel(viewerMatch(), TAMSIN, { vouched: false })).toMatch(
-			/ Needs your confirmation\. Needs your vouch\.$/
-		);
+	it('reads the one tag at the end, as the row shows it', () => {
+		expect(rowLabel(sampleMatch({ status: 'confirmed' }), TAMSIN)).toMatch(/ Confirmed\.$/);
+		const held = sampleMatch({ status: 'confirmed', viewerSide: 'a', viewerState: 'on-hold' });
+		expect(rowLabel(held, TAMSIN)).toMatch(/ On hold\.$/);
+		expect(rowLabel(viewerMatch(), TAMSIN)).toMatch(/ Needs your confirmation\.$/);
 	});
 
 	it('says "played" while there is no winner', () => {
@@ -224,44 +222,41 @@ describe('formatShortDate', () => {
 	});
 });
 
-describe('matchTags', () => {
-	const labels = (...args: Parameters<typeof matchTags>) =>
-		matchTags(...args).map((tag) => `${tag.label}:${tag.tone}`);
+describe('matchTag', () => {
+	const tag = (overrides: Parameters<typeof sampleMatch>[0]) => {
+		const { label, tone } = matchTag(sampleMatch({ viewerSide: 'a', ...overrides }));
+		return `${label}:${tone}`;
+	};
 
-	it('is the plain status when nothing needs the player', () => {
-		expect(labels(sampleMatch())).toEqual(['Pending:pending']);
-		expect(labels(viewerMatch({ a: true }))).toEqual(['Pending:pending']);
-		expect(labels(sampleMatch({ status: 'confirmed' }))).toEqual(['Confirmed:confirmed']);
-		expect(labels(sampleMatch({ status: 'disputed' }))).toEqual(['Disputed:disputed']);
-		expect(labels(sampleMatch({ status: 'voided' }))).toEqual(['Voided:voided']);
+	it('asks for a confirmation on a pending match that needs the player', () => {
+		expect(tag({ viewerState: 'needs-you', confirmedBySide: { a: false, b: true } })).toBe(
+			'Needs your confirmation:action'
+		);
 	});
 
-	it('asks for a confirmation in place of Pending while her team has not confirmed', () => {
-		expect(labels(viewerMatch())).toEqual(['Needs your confirmation:action']);
-		expect(labels(viewerMatch({ b: true }))).toEqual(['Needs your confirmation:action']);
+	it('asks for a vouch on a held match that needs the player', () => {
+		expect(tag({ status: 'confirmed', viewerState: 'needs-you' })).toBe('Needs your vouch:action');
 	});
 
-	it('keeps the status of a held match and adds the hold', () => {
-		const confirmed = sampleMatch({ status: 'confirmed', viewerSide: 'a' });
-		expect(labels(confirmed, { vouched: false })).toEqual([
-			'Confirmed:confirmed',
-			'Needs your vouch:action'
-		]);
-		expect(labels(confirmed, { vouched: true })).toEqual(['Confirmed:confirmed', 'On hold:held']);
-		expect(labels(sampleMatch({ status: 'disputed' }), { vouched: true })).toEqual([
-			'Disputed:disputed',
-			'On hold:held'
-		]);
-		expect(labels(viewerMatch(), { vouched: false })).toEqual([
-			'Needs your confirmation:action',
-			'Needs your vouch:action'
-		]);
+	it('names each other state once', () => {
+		expect(tag({ viewerState: 'waiting', confirmedBySide: { a: true, b: false } })).toBe(
+			'Waiting for the other team:waiting'
+		);
+		expect(tag({ status: 'confirmed', viewerState: 'on-hold' })).toBe('On hold:held');
+		expect(tag({ status: 'disputed', viewerState: 'disputed' })).toBe('Disputed:disputed');
+		expect(tag({ status: 'confirmed', viewerState: 'confirmed' })).toBe('Confirmed:confirmed');
+		expect(tag({ status: 'voided', viewerState: 'voided' })).toBe('Voided:voided');
 	});
 
-	it('drops the hold of a voided match', () => {
-		expect(labels(sampleMatch({ status: 'voided' }), { vouched: false })).toEqual([
-			'Voided:voided'
-		]);
+	it('is the match status for someone who did not play', () => {
+		expect(tag({ viewerSide: null, viewerState: null })).toBe('Pending:pending');
+		expect(tag({ status: 'confirmed', viewerSide: null, viewerState: null })).toBe(
+			'Confirmed:confirmed'
+		);
+		expect(tag({ status: 'disputed', viewerSide: null, viewerState: null })).toBe(
+			'Disputed:disputed'
+		);
+		expect(tag({ status: 'voided', viewerSide: null, viewerState: null })).toBe('Voided:voided');
 	});
 });
 

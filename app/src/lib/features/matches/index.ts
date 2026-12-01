@@ -18,13 +18,15 @@
  *   The match stays disputed while another player's dispute is open. A withdrawn dispute still
  *   counts as the player's one dispute, so the page offers no Dispute after it.
  * - A possible duplicate hold keeps a match from counting when another match has the same teams
- *   and date with other scores. `MatchOut` has no hold field, and the other match is never named.
+ *   and date with other scores. `MatchOut` has no hold field, only the viewer's one state
+ *   (`viewer_state`), and the other match is never named.
  *   `GET me/matches/holds` lists the held matches the account may vouch for, with `vouched` for
  *   its own side: matches with no event it played in, and event matches of an organizer it is a
  *   member of. `GET matches/{code}` gives players only, so the match page falls back to the holds
  *   list on a 404, for an organizer who came from a hold email. `POST matches/{code}/vouch`
  *   can't be undone, and its answer doesn't say whether the hold ended, so the page reads the
- *   holds list again. The cache keeps each known hold (`holdOf`).
+ *   holds list again. The cache keeps each known hold (`holdOf`) for the match page's status
+ *   panel. The tags never read it: they come from `viewer_state`.
  * - A player corrects a pending or disputed match with no Event and no Club on its own page,
  *   `/matches/{code}/correct`, which the route builds from the record-match form (backend#267).
  *   The backend voids the old match and returns the correction, a new match with a new code.
@@ -67,9 +69,8 @@
  *
  * How to use it
  *
- * - Pages: `HomeView`, `HistoryView` (pass `page`, from 1, `show`, the list, and `states`, the
- *   chips that are on) and `MatchView` (pass the `code` from
- *   the address). Each waits for `myCode` and asks for it when needed. `SettleView` (pass the
+ * - Pages: `HomeView`, `HistoryView` (pass `page`, from 1, and `states`, the pills that are on)
+ *   and `MatchView` (pass the `code` from the address). Each waits for `myCode` and asks for it when needed. `SettleView` (pass the
  *   `code`) is the organizer's correction page, `/matches/{code}/settle`: it needs no `myCode`,
  *   only the memberships, and waits for them. `OrganizerDisputes` is the organizer area's
  *   "Disputes to settle" section, which waits for `myCode` for its rows.
@@ -94,16 +95,25 @@
  * - `needsYou`: the matches that need the player (to confirm, or held and not vouched for by
  *   their side), oldest first. Home, the nav badge (`needsYou.count`) and the Needs you filter
  *   read it. The backend's `show=needs-you` exists, but the app keeps its own merged list so the
- *   badge, Home and the Needs you option agree: `needsYou.load()` reads the awaiting-confirmation and holds
+ *   badge, Home and the Needs you pill agree: `needsYou.load()` reads the awaiting-confirmation and holds
  *   lists in full and merges them. Switching all three to the backend's list together is
  *   frontend#387. The root layout loads it once the player's code is known, for the badge.
- * - `filter.ts` has the Matches lists (`MATCH_FILTERS`): All matches and Needs you, the Show
- *   switch. Under All matches the status chips (`STATE_FILTERS`: Waiting, Disputed, On hold,
- *   Confirmed and Voided) narrow the list. Any number can be on, and the page reads the backend's
- *   list of those states (`listMyMatches(states)`). The address keeps both as repeated `?show=`:
- *   `filterFromSearch` and `statesFromSearch` read it, `matchesQuery(filter, page, states)`
- *   builds it, so Home can link straight to a list and an old `?show=disputed` link turns on one
- *   chip.
+ * - `filter.ts` has the Matches pills (`STATE_FILTERS`: Needs you, Waiting, On hold, Disputed,
+ *   Confirmed and Voided), one row of toggle buttons that wrap, any number on. There is no
+ *   "All matches" option: no pill on, or every pill on (`listsEveryMatch`), is every match, read
+ *   from the history. Needs you alone is the app's `needsYou` list, with its count, and any other
+ *   choice is the backend's list of those states (`listMyMatches(states)`). The address keeps
+ *   them as repeated `?show=`: `statesFromSearch` reads it, `matchesQuery(states, page)` builds
+ *   it, so Home's "See all" opens the Needs you pill and old `?show=needs-you`,
+ *   `?show=disputed` and `?show=on-hold` links turn on one pill.
+ * - Each match shows one tag (`matchTag`), in its row and at the top of its page, from the
+ *   backend's `viewer_state`: "Needs your confirmation" (pending, her team has not confirmed) or
+ *   "Needs your vouch" for `needs-you`, "Waiting for the other team", "On hold", "Disputed",
+ *   "Confirmed" and "Voided", and the match's own status when the viewer did not play. The
+ *   status panel on the match page keeps the full status and hold details. backend#445 makes
+ *   `show` filter on the same one state, so each pill lists exactly the matches with its tag.
+ *   Until it merges, the live backend tests each state on its own, so a held confirmed match is
+ *   listed under both On hold and Confirmed there. The mocks already follow backend#445.
  * - `format.ts` helpers (`scoreLine`, `teamNames`, `formatDate`, ...) are exported for other
  *   screens that show a match.
  * - Another player's matches, on their profile (`/players/{code}`). `listPlayerMatches(code,
@@ -183,15 +193,12 @@ export {
 	type StatusInfo
 } from './status.js';
 export {
-	MATCH_FILTERS,
 	STATE_FILTERS,
 	fetcherFor,
-	filterFromSearch,
-	filterLabel,
+	listsEveryMatch,
 	matchesQuery,
 	statesFromSearch,
 	statesLabel,
-	type MatchFilter,
 	type StateFilter
 } from './filter.js';
 export { MatchListView, type ListStatus, type PageFetcher } from './list-view.svelte.js';
@@ -212,7 +219,7 @@ export {
 	formatName,
 	matchCountLabel,
 	matchHeadline,
-	matchTags,
+	matchTag,
 	matchTitle,
 	pageFromSearch,
 	rangeLabel,
