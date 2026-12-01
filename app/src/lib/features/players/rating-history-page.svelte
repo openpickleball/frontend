@@ -6,7 +6,6 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { FormatHistory } from './format-history.svelte.js';
 	import { FormatPick } from './format-pick.svelte.js';
-	import FormatPicker from './format-picker.svelte';
 	import { myCode } from './my-code.svelte.js';
 	import OwnCodeGate from './own-code-gate.svelte';
 	import RatingHistory from './rating-history.svelte';
@@ -15,7 +14,7 @@
 
 	/**
 	 * The Rating history page (frontend#408): every change to the picked format's rating, newest
-	 * first, 5 a page, under the same picker as the Ratings tab, with a back link to it that keeps
+	 * first, 5 a page, with the format named under the title and no picker, with a back link to it that keeps
 	 * the pick.
 	 */
 	let {
@@ -63,7 +62,8 @@
 	</Button>
 	<div class="pt-4">
 		<h1 class="page-title">Rating history</h1>
-		<p class="mt-4 max-w-md text-muted">
+		<p class="mt-2 text-muted" data-testid="history-format">{FORMAT_LABELS[pick.format]}</p>
+		<p class="mt-2 max-w-md text-muted">
 			What changed your rating, newest first. Open a match to see it.
 		</p>
 	</div>
@@ -75,7 +75,6 @@
 	signedOut="Sign in to see your rating history."
 	errorText="We can't reach the server, so we can't load your rating history. Check your connection and try again."
 >
-	<FormatPicker {pick} />
 	<div class="mt-8 grid gap-4">
 		{#if list}
 			{@render list({ history, onpage, empty })}

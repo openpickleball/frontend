@@ -475,18 +475,20 @@ test.describe('the Ratings tab', () => {
 		await expect(picker.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(picker.getByRole('radio', { name: 'Overall' })).toBeChecked();
 
-		// Tamsin has no overall doubles rating, so the tile says so, under the boxed notice.
+		// Tamsin's overall doubles rating shows in the tile, under the boxed notice.
 		const current = page.getByRole('region', { name: 'Current rating' });
 		await expect(current.getByTestId('demonstration-notice')).toContainText(
 			'Demonstration numbers'
 		);
-		await expect(current.getByText("You don't have a Doubles rating yet.")).toBeVisible();
+		await expect(current.getByText("You don't have a Doubles rating yet.")).toHaveCount(0);
+		await expect(current.getByText('3.41', { exact: true })).toBeVisible();
 		// Her stats count every doubles match.
 		const stats = page.getByRole('region', { name: 'Stats' });
 		await expect(stats.getByRole('heading', { level: 3 })).toHaveText(/Doubles/);
 		await expect(stats.getByTestId('format-stats')).toContainText(/Played\s*213/);
 		const history = page.getByRole('region', { name: 'Rating history' });
-		await expect(history.getByText('No Doubles rating changes yet.')).toBeVisible();
+		await expect(history.getByText('No Doubles rating changes yet.')).toHaveCount(0);
+		await expect(history.getByTestId('rating-chart')).toHaveAttribute('data-format', 'doubles');
 		// No reliability line above the chart, and no Details link: this is the page it opens.
 		await expect(history.getByTestId('chart-reliability')).toHaveCount(0);
 		await expect(current.getByRole('link', { name: 'Details' })).toHaveCount(0);
@@ -638,16 +640,16 @@ test.describe('the Ratings tab', () => {
 		await expect(page).toHaveURL(/\/ratings\/history\?format=mixed_doubles$/);
 		await expect(page).toHaveTitle('Rating history · OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 1, name: 'Rating history' })).toBeVisible();
-		await expect(page.getByRole('radio', { name: 'Mixed' })).toBeChecked();
+		// The page names the format and has no picker.
+		await expect(page.getByTestId('history-format')).toHaveText('Mixed doubles');
+		await expect(page.getByRole('radio')).toHaveCount(0);
 
-		// A new pick on this page goes back to the tab too.
-		await pick(page, "Women's");
-		await expect(page).toHaveURL(/\/ratings\/history\?format=doubles_women$/);
+		// The back link keeps the pick.
 		const back = page.getByRole('main').getByRole('link', { name: 'Ratings', exact: true });
-		await expect(back).toHaveAttribute('href', '/ratings?format=doubles_women');
+		await expect(back).toHaveAttribute('href', '/ratings?format=mixed_doubles');
 		await back.click();
-		await expect(page).toHaveURL(/\/ratings\?format=doubles_women$/);
-		await expect(page.getByRole('radio', { name: "Women's" })).toBeChecked();
+		await expect(page).toHaveURL(/\/ratings\?format=mixed_doubles$/);
+		await expect(page.getByRole('radio', { name: 'Mixed' })).toBeChecked();
 	});
 
 	test('lists only the picked format on Rating history, newest first', async ({ page }) => {
@@ -674,20 +676,19 @@ test.describe('the Ratings tab', () => {
 		await expect(rows.nth(2)).toContainText('Played');
 		await expect(list.getByRole('button', { name: 'Older' })).toHaveCount(0);
 
+		await expect(page.getByTestId('history-format')).toHaveText('Mixed doubles');
+
 		// Singles: the rating a recount took away, then two live updates.
-		await pick(page, 'Singles');
+		await page.goto('/ratings/history?format=singles');
+		await expect(page.getByTestId('history-format')).toHaveText('Singles');
 		await expect(rows).toHaveCount(3);
 		await expect(rows.first()).toContainText(/^\s*Removed\s*Demonstration\s*16 Nov 2026/);
 		await expect(rows.first()).toContainText('this rating no longer applies');
 		await expect(rows.first().getByTestId('row-icon')).toHaveAttribute('data-kind', 'removed');
-		// Overall doubles has no change yet. Doubles comes back on Mixed, the doubles rating picked
-		// before.
-		await pick(page, 'Doubles');
-		await expect(page.getByRole('radio', { name: 'Mixed' })).toBeChecked();
-		await pick(page, 'Overall');
-		await expect(
-			page.getByText('Nothing has changed your Doubles rating yet.', { exact: true })
-		).toBeVisible();
+		// With no format it opens on Doubles: three recounts.
+		await page.goto('/ratings/history');
+		await expect(page.getByTestId('history-format')).toHaveText('Doubles');
+		await expect(rows).toHaveCount(3);
 		await expect(page.getByRole('main')).not.toContainText(/OPEN rating|replay|engine/i);
 	});
 
@@ -700,7 +701,7 @@ test.describe('the Ratings tab', () => {
 		await back.click();
 		await expect(page).toHaveURL(/\/ratings\/history\?format=mixed_doubles$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Rating history' })).toBeVisible();
-		await expect(page.getByRole('radio', { name: 'Mixed' })).toBeChecked();
+		await expect(page.getByTestId('history-format')).toHaveText('Mixed doubles');
 		// A plain click goes back in history, so there is no extra entry.
 		await page.goBack();
 		await expect(page).not.toHaveURL(/\/matches\/M-/);
@@ -903,7 +904,7 @@ test('signed out, Rating history sends the player to sign in and back, with the 
 	await expect(page.getByTestId('rating-history')).toHaveCount(0);
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(page).toHaveURL(/\/ratings\/history\?format=singles$/);
-	await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
+	await expect(page.getByTestId('history-format')).toHaveText('Singles');
 });
 
 test('signed out, the old rating history address goes to sign in too', async ({ page }) => {

@@ -944,6 +944,9 @@ function demo(
  */
 export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 	tamsin: {
+		// Every doubles match counts toward overall Doubles too, as the backend does, so her 213
+		// doubles matches in `STATS` give her a Doubles rating next to the mixed and women's ones.
+		doubles: demo(3.41, 66, '2026-11-17T09:00:00Z', 213, '2026-11-16', { provisional: true }),
 		mixed_doubles: demo(3.42, 65, '2026-11-17T09:00:00Z', 212, '2026-11-02', { provisional: true }),
 		doubles_women: demo(3.31, 40, '2026-11-16T09:00:00Z', 1, '2026-11-16', {
 			established: false,
@@ -1011,10 +1014,12 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 			match: buildCode('match', fillerRandom(4)),
 			delta: 0.04
 		}),
+		change('doubles', 'replay', 3.41, 66, '2026-11-17T09:00:00Z', { provisional: true }),
 		change('doubles_women', 'replay', 3.31, 40, '2026-11-16T09:00:00Z', {
 			established: false,
 			imported_reliability: 30
 		}),
+		change('doubles', 'replay', 3.37, 62, '2026-11-16T09:00:00Z'),
 		change('singles', 'removed', 2.95, 12, '2026-11-16T09:00:00Z', { established: false }),
 		change('mixed_doubles', 'replay', 3.38, 60, '2026-11-16T09:00:00Z'),
 		change('mixed_doubles', 'live_update', 3.4, 58, '2026-11-14T09:00:00Z', {
@@ -1022,6 +1027,7 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 			match: buildCode('match', fillerRandom(16)),
 			delta: 0.05
 		}),
+		change('doubles', 'replay', 3.35, 59, '2026-11-14T09:00:00Z', { provisional: true }),
 		change('doubles_women', 'replay', 3.28, 35, '2026-11-12T09:00:00Z', {
 			established: false,
 			imported_reliability: 30

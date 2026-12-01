@@ -99,7 +99,7 @@
  *   with no link). Its loaders and `pick` are optional props, for tests. `/profile/ratings` redirects
  *   there.
  * - `RatingHistoryPage` is the Rating history page at `/ratings/history`: a back link to Ratings
- *   with the pick, the title, the picker, then the picked format's changes, newest first, 5 a
+ *   with the pick, the title, the picked format's name (no picker, frontend#414), then its changes, newest first, 5 a
  *   page. The backend cannot filter its history by format, so `FormatHistory` reads the whole
  *   history the chart reads (`RatingHistorySeries`, the latest 500 at most, with a line saying so
  *   when there were more) and keeps the picked format's changes in the order sent; a new pick

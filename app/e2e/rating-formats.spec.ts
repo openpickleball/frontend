@@ -7,7 +7,7 @@ import { signIn } from './helpers';
 // One format picker at the top drives the tile, Stats and the Rating history chart (frontend#408).
 // It opens on Doubles > Overall. Runs against PUBLIC_API_MOCK=all. Made-up players: Tamsin
 // (player@example.com, women's division) has stats in Singles, Doubles, Mixed doubles and Women's
-// doubles, and rating changes in Mixed doubles, Women's doubles and Singles. Oren has only Doubles
+// doubles, and rating changes in Doubles, Mixed doubles, Women's doubles and Singles. Oren has only Doubles
 // to show another player.
 
 const byKey = (key: string) => PLAYERS.find((p) => p.key === key)!;
@@ -24,6 +24,11 @@ test.describe('the Ratings tab', () => {
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 		await page.goto('/ratings');
 		await expect(picker(page)).toBeVisible();
+	});
+
+	test('opens on a Doubles rating for a player with doubles matches', async ({ page }) => {
+		await expect(page.getByText("You don't have a Doubles rating yet.")).toHaveCount(0);
+		await expect(page.getByText('3.41', { exact: true })).toBeVisible();
 	});
 
 	test('moves Stats and the chart with the keyboard, row by row', async ({ page }) => {
@@ -89,7 +94,8 @@ test("another player's profile has row one only, on Doubles", async ({ page }) =
 	await expect(picker(page).getByRole('radio')).toHaveText(['Singles', 'Doubles']);
 	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
 	await expect(statsFormat(page)).toHaveAttribute('data-format', 'doubles');
-	await expect(history.getByText('No Doubles rating changes yet.')).toBeVisible();
+	await expect(history.getByText('No Doubles rating changes yet.')).toHaveCount(0);
+	await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
 	await picker(page).getByRole('radio', { name: 'Singles' }).click();
 	await expect(statsFormat(page)).toHaveAttribute('data-format', 'singles');
 	await expect(chart(page)).toHaveAttribute('data-format', 'singles');

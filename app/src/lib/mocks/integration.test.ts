@@ -1347,11 +1347,12 @@ describe('get_player_ratings', () => {
 			profile_url: `https://openpb.org/players/${tamsin}`,
 			demonstration: true,
 			ratings: {
+				doubles: { rating: 3.41, reliability: 66, provisional: true, demonstration: true },
 				mixed_doubles: { rating: 3.42, reliability: 65, provisional: true, demonstration: true },
 				doubles_women: { rating: 3.31, reliability: 40, imported_reliability: 30 }
 			}
 		});
-		expect(Object.keys(body.ratings)).toHaveLength(2);
+		expect(Object.keys(body.ratings)).toHaveLength(3);
 		expect(await unwrap(ratingsOf(api, code('kit')))).toMatchObject({ ratings: {} });
 	});
 
@@ -1394,7 +1395,7 @@ describe('list_player_rating_history', () => {
 	it('pages the changes newest first, each a demonstration with its reliability', async () => {
 		const api = await signedIn();
 		const first = await unwrap(historyOf(api, tamsin, { limit: 5 }));
-		expect(first.count).toBe(8);
+		expect(first.count).toBe(11);
 		expect(first.items).toHaveLength(5);
 		expect(first.items[0]).toMatchObject({
 			rating_format: 'mixed_doubles',
@@ -1407,8 +1408,8 @@ describe('list_player_rating_history', () => {
 		const times = first.items.map((item) => item.recorded_at);
 		expect([...times].sort().reverse()).toEqual(times);
 		const second = await unwrap(historyOf(api, tamsin, { limit: 5, offset: 5 }));
-		expect(second).toMatchObject({ count: 8 });
-		expect(second.items).toHaveLength(3);
+		expect(second).toMatchObject({ count: 11 });
+		expect(second.items).toHaveLength(5);
 		expect(await unwrap(historyOf(api, code('kit')))).toEqual({ items: [], count: 0 });
 	});
 
@@ -1441,7 +1442,7 @@ describe('list_player_rating_history', () => {
 
 		it('names a confirmed singles match while the opponent shows their ratings and history', async () => {
 			const items = await otherView();
-			expect(changeOn(items, '2026-11-09').match).toBe(RATING_HISTORY.tamsin![6].match);
+			expect(changeOn(items, '2026-11-09').match).toBe(RATING_HISTORY.tamsin!.at(-2)!.match);
 			// The change itself is the same for everyone.
 			expect(changeOn(items, '2026-11-09')).toMatchObject({ delta: -0.05 });
 		});
@@ -1463,20 +1464,22 @@ describe('list_player_rating_history', () => {
 		});
 
 		it('names no match once it is no longer confirmed', async () => {
-			const match = mockStore.matchByCode(RATING_HISTORY.tamsin![6].match!)!;
+			const match = mockStore.matchByCode(RATING_HISTORY.tamsin!.at(-2)!.match!)!;
 			match.status = 'disputed';
 			expect(changeOn(await otherView(), '2026-11-09').match).toBeNull();
 		});
 
 		it('still names the match while a hold is on it, as the backend does', async () => {
-			const match = mockStore.matchByCode(RATING_HISTORY.tamsin![6].match!)!;
+			const match = mockStore.matchByCode(RATING_HISTORY.tamsin!.at(-2)!.match!)!;
 			match.hold = { vouched: [], otherVouched: false };
-			expect(changeOn(await otherView(), '2026-11-09').match).toBe(RATING_HISTORY.tamsin![6].match);
+			expect(changeOn(await otherView(), '2026-11-09').match).toBe(
+				RATING_HISTORY.tamsin!.at(-2)!.match
+			);
 		});
 
 		it('names the match to the opponent, who played it', async () => {
 			const items = await otherView('nell@example.com');
-			expect(changeOn(items, '2026-11-07').match).toBe(RATING_HISTORY.tamsin![7].match);
+			expect(changeOn(items, '2026-11-07').match).toBe(RATING_HISTORY.tamsin!.at(-1)!.match);
 		});
 	});
 
