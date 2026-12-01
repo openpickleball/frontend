@@ -20,6 +20,7 @@ A player opens the app to see what needs them, then their ratings and record. Ho
 - [x] #370 Show matches played and last played on each full rating tile
 - [x] #399 Lead Home with Needs you and move the OPEN code to Profile
 - [x] #408 Pick one format at the top of the Ratings tab and a player's profile, and move "What moved it" to a Rating history page
+- [x] #414 Drop the format picker from Rating history and fix the mock Doubles rating
 
 ## Decisions
 
@@ -34,6 +35,8 @@ A player opens the app to see what needs them, then their ratings and record. Ho
 - #408, maintainer: the tile shows the picked format alone, at most `max-w-md` wide, titled "Current rating". The boxed demonstration notice stays while the player holds any rating. Stats shows the picked format's group alone. The chart has no format switcher and no reliability line above it. A "Show as" switcher (Chart | Table) replaces the "Show as table" button.
 - #408, maintainer: a player's profile has row one only (Singles | Doubles), on Doubles. The profile's address does not carry the pick.
 - #408: a match opened from the Rating history page has the back link "Rating history", and one from the Ratings tab "Ratings". Both keep the picked format (`matchBackTarget`, after #409).
+- #414, maintainer, approved from mocks (replaces the #408 decision that the Rating history page has the same picker): the page has no picker. It opens on the format in the address (`?format=`), Doubles > Overall with none, and names it under the title in a line of muted text, with the full name ("Mixed doubles", "Doubles"). The back link "Ratings" keeps the pick, so the tab is the only place a format is picked. The tab's picker, and a match's back link, are as in #408.
+- #414: the mock Tamsin has a Doubles rating (3.41, 213 matches) and Doubles changes: live updates on her doubles matches, mixed ones included, and one recount. The backend counts every doubles match toward overall Doubles (`LiveUpdate.summaries`), so the fixture test lets a Doubles update name a doubles match of any rating format.
 - #408: `Segmented` holds up to three short choices and never wraps. Each picker row fits a 320px phone on one line, in both divisions, which a browser test and the e2e tests check. The rule is in `app/AGENTS.md`.
 - #404: Profile > Privacy > Profile visibility has two more switches after City and region: Gender division and Age group (backend ADR 0080, `gender_division_visibility` and `age_group_visibility`). Each is "Signed-in players" or "Only me", and the app shows the stored value. Gender division always says "Men's or women's. Hiding it doesn't hide a rating in men's or women's doubles." Age group says "18+, 35+, 50+ or 65+, never your exact age." The wording follows the Privacy Policy (#402).
 - #404, maintainer: a player aged 13 to 17 has no age group, but gets the same working switch, because the backend lets a player change it at any age. The note then says "You have no age group until you turn 18. This choice applies from then." The app picks that note from the backend's `name_format_locked` (true while the player is 13 to 17), so it never works out an age. The notes live in `privacyNote` in `features/players/settings.ts`.

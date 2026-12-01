@@ -233,7 +233,8 @@ test.describe('signed in', () => {
 		const picker = page.getByTestId('format-picker');
 		await expect(picker.getByRole('radio')).toHaveText(['Singles', 'Doubles']);
 		await expect(picker.getByRole('group', { name: 'Division' })).toHaveCount(0);
-		await expect(page.getByText("Tamsin Vale doesn't have a Doubles rating yet.")).toBeVisible();
+		await expect(page.getByText("Tamsin Vale doesn't have a Doubles rating yet.")).toHaveCount(0);
+		await expect(page.getByTestId('ratings').getByText('3.41', { exact: true })).toBeVisible();
 		// One format at a time, from the picker.
 		const stats = page.getByRole('region', { name: 'Stats' });
 		await expect(stats.getByRole('radio')).toHaveCount(0);
@@ -300,8 +301,8 @@ test.describe('signed in', () => {
 		const history = page.getByRole('region', { name: 'Rating history' });
 		const chart = history.getByTestId('rating-chart');
 		// The profile charts only Singles and Doubles, your own too. It opens on Doubles, where she
-		// has no change, so pick her singles, though a recount removed that rating.
-		await expect(history.getByText('No Doubles rating changes yet.')).toBeVisible();
+		// has recounts, so pick her singles, whose rating a recount removed.
+		await expect(chart).toHaveAttribute('data-format', 'doubles');
 		await page.getByTestId('format-picker').getByRole('radio', { name: 'Singles' }).click();
 		await expect(chart).toHaveAttribute('data-format', 'singles');
 		// Below the stats and above the matches.

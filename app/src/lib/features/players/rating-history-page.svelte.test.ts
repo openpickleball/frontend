@@ -68,7 +68,7 @@ afterEach(() => {
 });
 
 describe('RatingHistoryPage (frontend#408)', () => {
-	it('has a back link to Ratings, the title, and the same picker, on Doubles > Overall', async () => {
+	it('has a back link to Ratings and the title, and names Doubles with no pick', async () => {
 		await render(RatingHistoryPage, parts());
 		await expect
 			.element(page.getByRole('link', { name: 'Ratings' }))
@@ -76,19 +76,42 @@ describe('RatingHistoryPage (frontend#408)', () => {
 		await expect
 			.element(page.getByRole('heading', { level: 1, name: 'Rating history' }))
 			.toBeVisible();
-		await expect.element(page.getByRole('radio', { name: 'Overall' })).toBeChecked();
+		await expect.element(page.getByTestId('history-format')).toHaveTextContent('Doubles');
 		await expect.element(range()).toHaveTextContent('1–5 of 7');
 	});
 
-	it("lists only the picked format's changes, and a new pick starts on its first page", async () => {
+	it('has no format picker', async () => {
 		await render(RatingHistoryPage, parts());
+		await expect.element(range()).toBeVisible();
+		await expect.element(page.getByRole('radio')).not.toBeInTheDocument();
+		await expect.element(page.getByText('Format', { exact: true })).not.toBeInTheDocument();
+	});
+
+	it.each([
+		['singles', 'Singles'],
+		['doubles', 'Doubles'],
+		['mixed_doubles', 'Mixed doubles'],
+		['doubles_women', "Women's doubles"],
+		['doubles_men', "Men's doubles"]
+	] as const)('names %s under the title', async (format, name) => {
+		const pick = new FormatPick({
+			format,
+			division: () => (format === 'doubles_men' || format === 'doubles_women' ? format : null)
+		});
+		await render(RatingHistoryPage, parts(pick));
+		await expect.element(page.getByTestId('history-format')).toHaveTextContent(name);
+	});
+
+	it("lists only the picked format's changes, newest first, five to a page", async () => {
+		await render(RatingHistoryPage, parts());
+		await expect.element(range()).toHaveTextContent('1–5 of 7');
 		await page.getByRole('button', { name: 'Older' }).click();
 		await expect.element(range()).toHaveTextContent('6–7 of 7');
-		await page.getByRole('radio', { name: 'Singles' }).click();
+	});
+
+	it('lists a singles pick alone', async () => {
+		await render(RatingHistoryPage, parts(new FormatPick({ format: 'singles' })));
 		await expect.poll(() => rows().elements()).toHaveLength(1);
-		await expect.element(page.getByRole('button', { name: 'Older' })).not.toBeInTheDocument();
-		await page.getByRole('radio', { name: 'Doubles' }).click();
-		await expect.element(range()).toHaveTextContent('1–5 of 7');
 	});
 
 	it('keeps the pick in the back link', async () => {
@@ -97,7 +120,6 @@ describe('RatingHistoryPage (frontend#408)', () => {
 		await expect
 			.element(page.getByRole('link', { name: 'Ratings' }))
 			.toHaveAttribute('href', '/ratings?format=doubles_women');
-		await expect.element(page.getByRole('radio', { name: "Women's" })).toBeChecked();
 		await expect.poll(() => rows().elements()).toHaveLength(1);
 		await expect.poll(() => rows().first().element().textContent).toContain('Removed');
 	});
