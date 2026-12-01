@@ -48,6 +48,7 @@ function dto(overrides: Partial<MatchDto> = {}): MatchDto {
 		],
 		event: null,
 		club: null,
+		viewer_state: null,
 		...overrides
 	};
 }

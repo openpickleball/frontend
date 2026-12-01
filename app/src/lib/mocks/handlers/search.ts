@@ -9,7 +9,11 @@ import type { FieldIssue, MockStore } from '../store';
  * - `q` is stripped, then 3 to 64 characters with no control characters; `limit` is 1 to 20,
  * - a name matches when it starts with `q`, or a word after a space or hyphen does, in any case,
  * - names that start with `q` come first, then by name, then by OPEN code,
- * - players whose account is inactive never appear,
+ * - players whose account is inactive never appear, nor do players whose `search_visibility` is
+ *   private, the viewer included,
+ * - each result has the city and region as the profile shows them to the viewer, and the current
+ *   ratings as the rating lookup does: singles and doubles for another player, every format for
+ *   the viewer's own result, and none when the player's rating setting hides them,
  * - 30 searches a minute for each account, then a 429 with `Retry-After`.
  *
  * A 422 never repeats the search text. Kept apart from `open.ts`: only `all` mode serves it,
@@ -20,6 +24,8 @@ const MIN_QUERY = 3;
 const MAX_QUERY = 64;
 const MAX_LIMIT = 20;
 const DEFAULT_LIMIT = 10;
+/** The rating formats a search result shows for another player. */
+const PUBLIC_FORMATS = ['singles', 'doubles'];
 
 export type SearchOptions = {
 	/** Searches allowed in a minute. */
@@ -123,6 +129,7 @@ export function createSearchHandlers(store: MockStore, options: SearchOptions = 
 			const active = new Set(store.state.accounts.filter((a) => a.active).map((a) => a.email));
 			const items = store.state.players
 				.filter((p) => p.accountEmail !== null && active.has(p.accountEmail))
+				.filter((p) => p.privacy.search_visibility === 'signed_in')
 				.filter((p) => matches(p.displayName.toUpperCase(), wanted))
 				.sort(
 					(a, b) =>
@@ -131,7 +138,22 @@ export function createSearchHandlers(store: MockStore, options: SearchOptions = 
 						a.code.localeCompare(b.code)
 				)
 				.slice(0, limit)
-				.map((p) => ({ code: p.code, display_name: p.displayName }));
+				.map((p) => {
+					const profile = store.publicProfile(p.code, account.email);
+					const ratings = store.ratingsFor(p.code, account.email)?.ratings ?? {};
+					const own = p.accountEmail === account.email;
+					return {
+						code: p.code,
+						display_name: p.displayName,
+						city: profile?.city ?? null,
+						region: profile?.region ?? null,
+						ratings: own
+							? ratings
+							: Object.fromEntries(
+									Object.entries(ratings).filter(([format]) => PUBLIC_FORMATS.includes(format))
+								)
+					};
+				});
 			return response(200).json({ items });
 		})
 	];

@@ -1007,6 +1007,10 @@ describe('player profile endpoints', () => {
 			rating_visibility: 'private',
 			gender_division_visibility: 'private',
 			age_group_visibility: 'private',
+			search_visibility: 'private',
+			ranking_visibility: 'private',
+			area_ranking_visibility: 'private',
+			division_ranking_visibility: 'private',
 			name_format: 'first_last_initial'
 		});
 		expect(made.display_name).toBe('Fern M.');
@@ -1323,6 +1327,53 @@ describe('player profile endpoints', () => {
 	});
 });
 
+describe('player search results', () => {
+	const search = (api: Api, q: string) =>
+		unwrap(api.open.GET('/api/v1/players/search', { params: { query: { q } } }));
+
+	async function signedIn(email = VERIFIED_EMAIL) {
+		const { api } = browser();
+		await api.initCsrf();
+		expect((await login(api, email)).response.status).toBe(200);
+		return api;
+	}
+
+	it('shows the place as the profile does, and singles and doubles for another player', async () => {
+		const api = await signedIn('kit@example.com');
+		const { items } = await search(api, 'Oren');
+		expect(items).toEqual([
+			expect.objectContaining({
+				code: code('oren'),
+				city: 'Zorvale',
+				region: 'Quenmarch'
+			})
+		]);
+		expect(Object.keys(items[0].ratings)).toEqual(['doubles']);
+	});
+
+	it("shows every format in the viewer's own result", async () => {
+		const api = await signedIn();
+		const { items } = await search(api, 'Tamsin');
+		expect(Object.keys(items[0].ratings).sort()).toEqual(['doubles_women', 'mixed_doubles']);
+	});
+
+	it("hides the place and ratings that the player's settings hide", async () => {
+		const player = mockStore.playerByCode(code('oren'))!;
+		player.privacy.city_region_visibility = 'private';
+		player.privacy.rating_visibility = 'private';
+		const api = await signedIn('kit@example.com');
+		const { items } = await search(api, 'Oren');
+		expect(items[0]).toMatchObject({ city: null, region: null, ratings: {} });
+	});
+
+	it('leaves out a player whose search setting is private, even from themselves', async () => {
+		mockStore.playerByCode(code('oren'))!.privacy.search_visibility = 'private';
+		expect((await search(await signedIn('kit@example.com'), 'Oren')).items).toEqual([]);
+		mockStore.logout();
+		expect((await search(await signedIn('oren@example.com'), 'Oren')).items).toEqual([]);
+	});
+});
+
 describe('get_player_ratings', () => {
 	const ratingsOf = (api: Api, player: string) =>
 		api.open.GET('/api/v1/players/{code}/ratings', { params: { path: { code: player } } });
@@ -1560,6 +1611,10 @@ describe('signup details held for the create (backend#124)', () => {
 		rating_visibility: 'signed_in',
 		gender_division_visibility: 'signed_in',
 		age_group_visibility: 'signed_in',
+		search_visibility: 'signed_in',
+		ranking_visibility: 'signed_in',
+		area_ranking_visibility: 'signed_in',
+		division_ranking_visibility: 'signed_in',
 		name_format: 'full'
 	};
 	const PRIVATE = {
