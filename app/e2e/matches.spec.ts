@@ -124,7 +124,10 @@ test.describe('home', () => {
 			'/ratings'
 		);
 		// Compact tiles: the format, the number and the badge. Reliability is on the Ratings tab.
-		await expect(ratings.getByText('Demonstration', { exact: true })).toHaveCount(3);
+		await expect(ratings.getByText('Demonstration', { exact: true })).toHaveCount(1);
+		// Only Singles and Doubles: the breakdown stays on the Ratings tab.
+		await expect(ratings.getByTestId('ratings').getByRole('listitem')).toHaveCount(1);
+		await expect(ratings.getByText(/Mixed doubles|Women's doubles|Men's doubles/)).toHaveCount(0);
 		await expect(ratings.getByText(/Reliability/)).toHaveCount(0);
 		await expect(ratings.getByRole('button', { name: /reliability/ })).toHaveCount(0);
 
@@ -204,7 +207,7 @@ test.describe('home', () => {
 		await page.setViewportSize({ width: 320, height: 740 });
 		await page.reload();
 		const tiles = page.getByTestId('ratings').getByRole('listitem');
-		await expect(tiles).toHaveCount(3);
+		await expect(tiles).toHaveCount(1);
 		const fits = await tiles.evaluateAll((items) =>
 			items.map((tile) => {
 				const box = tile.getBoundingClientRect();
@@ -214,7 +217,7 @@ test.describe('home', () => {
 				});
 			})
 		);
-		expect(fits).toEqual([true, true, true]);
+		expect(fits).toEqual([true]);
 	});
 
 	test('Details opens the Ratings tab', async ({ page }) => {

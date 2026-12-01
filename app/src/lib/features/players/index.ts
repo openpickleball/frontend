@@ -77,7 +77,7 @@
  *   route passes in `history` show the picked format, opening on Doubles (frontend#408). The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
  *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
- *   own code shows the same page; the breakdown stays on your Ratings tab and Home.
+ *   own code shows the same page; the breakdown stays on your Ratings tab.
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code, an inactive account, or history kept private by

@@ -155,6 +155,7 @@
 			<RatingsCard
 				details
 				compact
+				breakdown={false}
 				ratings={ratings.ratings}
 				loading={ratings.loading}
 				failed={ratings.failed}
