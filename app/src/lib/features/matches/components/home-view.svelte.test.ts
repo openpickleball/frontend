@@ -407,6 +407,38 @@ describe('HomeView order, ratings and the record', () => {
 		await expect.element(needsList()).toBeVisible();
 	});
 
+	it('shows only the Singles and Doubles ratings, with no breakdown tiles (frontend#415)', async () => {
+		const tile = (
+			format: 'singles' | 'doubles' | 'mixed_doubles' | 'doubles_women',
+			value: number
+		) => ({
+			...RATINGS.ratings[0],
+			format,
+			value
+		});
+		fetchRatings.mockResolvedValue({
+			demonstration: true,
+			ratings: [
+				tile('singles', 3.05),
+				tile('doubles', 3.41),
+				tile('mixed_doubles', 3.42),
+				tile('doubles_women', 3.31)
+			]
+		} as unknown as typeof RATINGS);
+		serve([done]);
+		await render(HomeView, home());
+		const ratings = page.getByTestId('ratings');
+		await expect.element(ratings.getByText('3.41')).toBeVisible();
+		await expect.element(ratings.getByText('3.05')).toBeVisible();
+		await expect.element(ratings.getByText('3.42')).not.toBeInTheDocument();
+		await expect.element(ratings.getByText('3.31')).not.toBeInTheDocument();
+		await expect.element(ratings.getByRole('listitem')).toHaveLength(2);
+		// Details still opens the Ratings tab, which has the breakdown.
+		await expect
+			.element(page.getByRole('link', { name: 'Details' }))
+			.toHaveAttribute('href', '/ratings');
+	});
+
 	it('shows the ratings with the demonstration sentence and a Details link to Ratings', async () => {
 		serve([done]);
 		await render(HomeView, home());
