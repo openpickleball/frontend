@@ -106,6 +106,13 @@ describe('the profile page', () => {
 		expect(button![0]).toContain('aria-haspopup="dialog"');
 	});
 
+	it('shows the feedback icon on the Send feedback row, not a chevron', () => {
+		const body = renderSignedIn();
+		const button = body.match(/<button[^>]*>(?:(?!<\/button>).)*Send feedback.*?<\/button>/s);
+		expect(button![0]).toContain('lucide-message-square-text');
+		expect(button![0]).not.toContain('lucide-chevron-right');
+	});
+
 	it('has a Delete your account row after Copy of your data that opens a dialog', () => {
 		const body = renderSignedIn();
 		const section = body.match(/<section[^>]*>(?:(?!<\/section>).)*Your data.*?<\/section>/s);
