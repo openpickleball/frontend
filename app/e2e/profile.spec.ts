@@ -558,6 +558,21 @@ test.describe('the Ratings tab', () => {
 		});
 	}
 
+	test('a match opened from What moved it links back to the Ratings tab', async ({ page }) => {
+		await page.goto('/ratings');
+		const moved = page.getByRole('region', { name: 'What moved it' });
+		await moved.getByTestId('rating-history').getByRole('link').first().click();
+		await expect(page).toHaveURL(/\/matches\/M-/);
+		const back = page.locator('#main').getByRole('link', { name: 'Ratings', exact: true });
+		await expect(back).toHaveAttribute('href', '/ratings');
+		await back.click();
+		await expect(page).toHaveURL(/\/ratings$/);
+		await expect(page.getByRole('heading', { level: 1, name: 'Ratings' })).toBeVisible();
+		// A plain click goes back in history, so there is no extra entry.
+		await page.goBack();
+		await expect(page).not.toHaveURL(/\/matches\/M-/);
+	});
+
 	test('takes What moved it by keyboard, each match row one link to its match', async ({
 		page
 	}) => {

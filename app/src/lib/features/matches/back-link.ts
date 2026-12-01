@@ -19,8 +19,8 @@ export type Arrival = {
 	} | null;
 };
 
-/** The resolved addresses of Home and Matches, so this file needs no `$app` import. */
-export type BackPaths = { home: string; matches: string };
+/** The resolved addresses of Home, Matches and Ratings, so this file needs no `$app` import. */
+export type BackPaths = { home: string; matches: string; ratings: string };
 
 // Navigations that add a history entry after the page they came from. `popstate` is back or
 // forward, so the page it came from may be after this one in history. `enter` has no page before.
@@ -31,6 +31,8 @@ const PUSHED = new Set(['link', 'goto', 'form']);
  *
  * - From Home: "Home".
  * - From Matches: "Matches", with its filter and page.
+ * - From the Ratings tab: "Ratings".
+ * - From another player's profile: "Back", to that profile.
  * - From another match, or from the correction page after a correction: where that match's back
  *   link went (`remembered`), as a plain link. Going back in history would open the old match or
  *   the correction form again.
@@ -58,6 +60,12 @@ export function matchBackTarget(
 			);
 			return { href: `${paths.matches}${query}`, label: 'Matches', back };
 		}
+		case '/ratings':
+			return { href: paths.ratings, label: 'Ratings', back };
+		// The label is "Back" because the profile's name would need a read of its own.
+		case '/players/[code]':
+			return { href: `${from.url.pathname}${from.url.search}`, label: 'Back', back };
+		// The Rating history page comes in #408, which adds its own case here.
 		case '/matches/[code]':
 		case '/matches/[code]/correct': {
 			const earlier = from.params?.code ? remembered(from.params.code) : undefined;
