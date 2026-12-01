@@ -169,6 +169,20 @@ test.describe('signed in', () => {
 		await expect(page.getByTestId('ratings').getByRole('listitem')).toContainText('Reliability');
 	});
 
+	test('a match opened from a profile links back to that profile', async ({ page }) => {
+		// Only your own profile has match links, in the rating history chart.
+		await page.goto(`/players/${tamsin.code}`);
+		const chart = page.getByRole('region', { name: 'Rating history' }).getByTestId('rating-chart');
+		await chart.getByRole('link', { name: '9 Nov 2026: 2.95, −0.05' }).focus();
+		await page.keyboard.press('Enter');
+		await expect(page).toHaveURL(/\/matches\/M-/);
+		const back = page.locator('#main').getByRole('link', { name: 'Back', exact: true });
+		await expect(back).toHaveAttribute('href', `/players/${tamsin.code}`);
+		await back.click();
+		await expect(page).toHaveURL(`/players/${tamsin.code}`);
+		await expect(chart).toBeVisible();
+	});
+
 	test('leaves the stats out when they are kept private, and never says why', async ({ page }) => {
 		await page.goto(`/players/${nell.code}`);
 		await expect(page.getByRole('heading', { level: 2, name: 'Current ratings' })).toBeVisible();

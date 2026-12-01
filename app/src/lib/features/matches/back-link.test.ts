@@ -7,7 +7,7 @@ import {
 	type BackTarget
 } from './back-link.js';
 
-const paths = { home: '/', matches: '/matches' };
+const paths = { home: '/', matches: '/matches', ratings: '/ratings' };
 const nothing = () => undefined;
 
 function from(routeId: string | null, address: string, params: Record<string, string> = {}) {
@@ -71,6 +71,39 @@ describe('matchBackTarget', () => {
 			nothing
 		);
 		expect(target).toEqual({ href: '/matches', label: 'Matches', back: true });
+	});
+
+	it('goes back to Ratings in history after a link from the Ratings tab', () => {
+		expect(matchBackTarget(arrival('link', from('/ratings', '/ratings')), paths, nothing)).toEqual({
+			href: '/ratings',
+			label: 'Ratings',
+			back: true
+		});
+	});
+
+	it('links to Ratings instead of going back after back or forward', () => {
+		expect(
+			matchBackTarget(arrival('popstate', from('/ratings', '/ratings')), paths, nothing).back
+		).toBe(false);
+	});
+
+	it("goes back to another player's profile, labelled Back", () => {
+		const target = matchBackTarget(
+			arrival('link', from('/players/[code]', '/players/P-ABC', { code: 'P-ABC' })),
+			paths,
+			nothing
+		);
+		expect(target).toEqual({ href: '/players/P-ABC', label: 'Back', back: true });
+	});
+
+	it('from a match opened from Ratings, a second match goes to Ratings as a plain link', () => {
+		const fromRatings: BackTarget = { href: '/ratings', label: 'Ratings', back: true };
+		const target = matchBackTarget(
+			arrival('link', from('/matches/[code]', '/matches/M-ONE', { code: 'M-ONE' })),
+			paths,
+			(code) => (code === 'M-ONE' ? fromRatings : undefined)
+		);
+		expect(target).toEqual({ href: '/ratings', label: 'Ratings', back: false });
 	});
 
 	it('links to Matches for a shared link, with no page before it', () => {
