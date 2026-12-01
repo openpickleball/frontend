@@ -1354,7 +1354,11 @@ describe('player search results', () => {
 	it("shows every format in the viewer's own result", async () => {
 		const api = await signedIn();
 		const { items } = await search(api, 'Tamsin');
-		expect(Object.keys(items[0].ratings).sort()).toEqual(['doubles_women', 'mixed_doubles']);
+		expect(Object.keys(items[0].ratings).sort()).toEqual([
+			'doubles',
+			'doubles_women',
+			'mixed_doubles'
+		]);
 	});
 
 	it("hides the place and ratings that the player's settings hide", async () => {
