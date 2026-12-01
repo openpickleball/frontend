@@ -3,6 +3,7 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
 	import MailIcon from '@lucide/svelte/icons/mail';
+	import MessageSquareTextIcon from '@lucide/svelte/icons/message-square-text';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { ProfileView } from '#lib/features/players/index.js';
 	import {
@@ -148,7 +149,7 @@
 											<ItemTitle>Send feedback</ItemTitle>
 											<ItemDescription>Tell us what works and what doesn't</ItemDescription>
 										</ItemContent>
-										<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
+										<ItemActions><MessageSquareTextIcon aria-hidden="true" /></ItemActions>
 									</button>
 								{/snippet}
 							</Item>

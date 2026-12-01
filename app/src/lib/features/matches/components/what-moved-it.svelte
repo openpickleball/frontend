@@ -76,7 +76,7 @@
 		{@const match = read.status === 'ready' ? read.match : null}
 		<a
 			href={resolve('/matches/[code]', { code: change.match })}
-			class="-mx-2 flex items-center gap-2 px-2 py-4 hover:bg-surface active:bg-surface"
+			class="-mx-2 flex items-center gap-2 rounded-lg px-2 py-4 hover:bg-surface active:bg-surface"
 			data-testid="moved-row"
 		>
 			<!-- The link's name is this sentence. The drawn row below repeats it for the eye. -->

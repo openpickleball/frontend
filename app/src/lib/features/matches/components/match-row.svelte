@@ -37,7 +37,7 @@
 
 <a
 	href={resolve('/matches/[code]', { code: match.code })}
-	class="group -mx-2 flex items-center gap-2 px-2 py-4 hover:bg-surface active:bg-surface"
+	class="group -mx-2 flex items-center gap-2 rounded-lg px-2 py-4 hover:bg-surface active:bg-surface"
 	data-testid="match-row"
 	data-status={match.status}
 >
