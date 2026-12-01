@@ -403,7 +403,7 @@ describe('fixtures', () => {
 		}
 	});
 
-	it('links each live update to a confirmed, unheld match of its format played by then', () => {
+	it('links each live update to a confirmed, unheld match it counts in, played by then', () => {
 		const division = (key: string) => PLAYERS.find((p) => p.key === key)!.genderDivision;
 		// The rating format a match counts in, from the players' divisions.
 		const formatOf = (m: (typeof MATCHES)[number]) => {
@@ -424,7 +424,14 @@ describe('fixtures', () => {
 				expect([...match!.teamA, ...match!.teamB]).toContain(key);
 				expect(match!.status, item.match).toBe('confirmed');
 				expect(match!.hold, item.match).toBeUndefined();
-				expect(formatOf(match!), item.match).toBe(item.rating_format);
+				// A category doubles match (mixed, men's or women's) also updates overall Doubles: the
+				// backend's `LiveUpdate.summaries` (apps/ratings/engine_adapter.py) holds "the Match's
+				// own format, plus overall doubles for a category doubles match whose parent update
+				// counted". So a Doubles update may name a doubles match of any rating format, and a
+				// category update must name a match of that format.
+				const matchFormat = formatOf(match!);
+				if (item.rating_format === 'doubles') expect(matchFormat, item.match).not.toBe('singles');
+				else expect(matchFormat, item.match).toBe(item.rating_format);
 				expect(match!.playedOn <= item.recorded_at.slice(0, 10), item.match).toBe(true);
 			}
 		}

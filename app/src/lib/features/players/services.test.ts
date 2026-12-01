@@ -712,7 +712,7 @@ describe('fetchRatingHistory', () => {
 	it('reads one page of 5, newest first, as the backend sent it', async () => {
 		const page = await fetchRatingHistory(tamsin.code, 0, { api });
 		expect(calls.map((c) => c.call)).toEqual([`GET /api/v1/players/${tamsin.code}/rating-history`]);
-		expect(page?.count).toBe(11);
+		expect(page?.count).toBe(13);
 		expect(page?.items).toHaveLength(5);
 		expect(page?.items[0]).toEqual({
 			format: 'mixed_doubles',

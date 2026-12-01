@@ -685,10 +685,16 @@ test.describe('the Ratings tab', () => {
 		await expect(rows.first()).toContainText(/^\s*Removed\s*Demonstration\s*16 Nov 2026/);
 		await expect(rows.first()).toContainText('this rating no longer applies');
 		await expect(rows.first().getByTestId('row-icon')).toHaveAttribute('data-kind', 'removed');
-		// With no format it opens on Doubles: three recounts.
+		// With no format it opens on Doubles: four live updates, each linking its match, and a
+		// recount.
 		await page.goto('/ratings/history');
 		await expect(page.getByTestId('history-format')).toHaveText('Doubles');
-		await expect(rows).toHaveCount(3);
+		await expect(rows).toHaveCount(5);
+		await expect(rows.first().getByRole('link')).toHaveAttribute(
+			'href',
+			`/matches/${buildCode('match', 'ZZZ00000004')}`
+		);
+		await expect(rows.nth(1)).toContainText(/^\s*Recounted/);
 		await expect(page.getByRole('main')).not.toContainText(/OPEN rating|replay|engine/i);
 	});
 

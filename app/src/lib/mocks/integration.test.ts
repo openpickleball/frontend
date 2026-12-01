@@ -1395,7 +1395,7 @@ describe('list_player_rating_history', () => {
 	it('pages the changes newest first, each a demonstration with its reliability', async () => {
 		const api = await signedIn();
 		const first = await unwrap(historyOf(api, tamsin, { limit: 5 }));
-		expect(first.count).toBe(11);
+		expect(first.count).toBe(13);
 		expect(first.items).toHaveLength(5);
 		expect(first.items[0]).toMatchObject({
 			rating_format: 'mixed_doubles',
@@ -1408,7 +1408,7 @@ describe('list_player_rating_history', () => {
 		const times = first.items.map((item) => item.recorded_at);
 		expect([...times].sort().reverse()).toEqual(times);
 		const second = await unwrap(historyOf(api, tamsin, { limit: 5, offset: 5 }));
-		expect(second).toMatchObject({ count: 11 });
+		expect(second).toMatchObject({ count: 13 });
 		expect(second.items).toHaveLength(5);
 		expect(await unwrap(historyOf(api, code('kit')))).toEqual({ items: [], count: 0 });
 	});
@@ -1428,7 +1428,7 @@ describe('list_player_rating_history', () => {
 	it('names every match to the player', async () => {
 		const own = await unwrap(historyOf(await signedIn(), tamsin, { limit: 100 }));
 		const live = own.items.filter((item) => item.kind === 'live_update');
-		expect(live).toHaveLength(4);
+		expect(live).toHaveLength(8);
 		for (const item of live) expect(item.match).not.toBeNull();
 	});
 

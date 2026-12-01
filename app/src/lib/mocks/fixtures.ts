@@ -1003,7 +1003,8 @@ function change(
  * with recounts (`replay`) and a singles rating a recount took away (`removed`, with the numbers
  * removed). Each of her live updates names the match that made it: one of her confirmed matches in
  * `MATCHES`, not held, of the change's format and played no later than the change was recorded.
- * Her mixed doubles matches are with Oren against Rosa and Idris. Her singles are against Nell,
+ * A mixed, men's or women's doubles match also counts toward overall Doubles in the backend, so
+ * her Doubles live updates name her doubles matches of any kind, her mixed ones included. Her mixed doubles matches are with Oren against Rosa and Idris. Her singles are against Nell,
  * who keeps her rating history private, and Oren, who shows his. A player left out has no
  * history yet.
  */
@@ -1014,7 +1015,11 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 			match: buildCode('match', fillerRandom(4)),
 			delta: 0.04
 		}),
-		change('doubles', 'replay', 3.41, 66, '2026-11-17T09:00:00Z', { provisional: true }),
+		change('doubles', 'live_update', 3.41, 66, '2026-11-17T09:00:00Z', {
+			provisional: true,
+			match: buildCode('match', fillerRandom(4)),
+			delta: 0.04
+		}),
 		change('doubles_women', 'replay', 3.31, 40, '2026-11-16T09:00:00Z', {
 			established: false,
 			imported_reliability: 30
@@ -1027,10 +1032,24 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 			match: buildCode('match', fillerRandom(16)),
 			delta: 0.05
 		}),
-		change('doubles', 'replay', 3.35, 59, '2026-11-14T09:00:00Z', { provisional: true }),
+		change('doubles', 'live_update', 3.35, 59, '2026-11-14T09:00:00Z', {
+			provisional: true,
+			match: buildCode('match', fillerRandom(16)),
+			delta: 0.02
+		}),
 		change('doubles_women', 'replay', 3.28, 35, '2026-11-12T09:00:00Z', {
 			established: false,
 			imported_reliability: 30
+		}),
+		change('doubles', 'live_update', 3.33, 56, '2026-11-11T09:00:00Z', {
+			provisional: true,
+			match: buildCode('match', 'N3QH7DFR5KZ'),
+			delta: 0.03
+		}),
+		change('doubles', 'live_update', 3.3, 54, '2026-11-10T09:00:00Z', {
+			provisional: true,
+			match: buildCode('match', 'D9PW5KXE7RM'),
+			delta: -0.03
 		}),
 		change('singles', 'live_update', 2.95, 12, '2026-11-09T09:00:00Z', {
 			established: false,
