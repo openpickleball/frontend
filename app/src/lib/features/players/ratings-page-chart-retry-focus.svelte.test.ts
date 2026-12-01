@@ -7,7 +7,6 @@ import { session } from '#lib/features/auth/index.js';
 import { myCode } from './my-code.svelte.js';
 import { MyRatings } from './my-ratings.svelte.js';
 import { RatingHistorySeries } from './rating-history-series.svelte.js';
-import { RatingHistoryView } from './rating-history.svelte.js';
 import RatingsPage from './ratings-page.svelte';
 import { STATS } from './stats-testing.js';
 import { PlayerStatsView } from './stats.svelte.js';
@@ -25,9 +24,9 @@ afterEach(() => {
 	session.reset();
 });
 
-it('puts focus on the page title when Try again on the chart finds nothing to plot', async () => {
-	// The first read of the chart fails. Try again lands with an empty history, so the Rating
-	// history section, and the Try again button in it, go away.
+it('keeps focus in Rating history when Try again on the chart finds nothing to plot', async () => {
+	// The first read of the chart fails. Try again lands with an empty history, so the chart and
+	// its Try again button give way to a sentence. Focus goes to the section, not the top.
 	let reads = 0;
 	const series = new RatingHistorySeries(async () => {
 		reads++;
@@ -38,12 +37,14 @@ it('puts focus on the page title when Try again on the chart finds nothing to pl
 	});
 	await render(RatingsPage, {
 		ratings: new MyRatings(async () => ({ demonstration: true, ratings: [] })),
-		history: new RatingHistoryView(async () => ({ items: [], count: 0 })),
 		series,
 		stats: new PlayerStatsView(async () => STATS)
 	});
 	const region = page.getByRole('region', { name: 'Rating history' });
 	await region.getByRole('button', { name: 'Try again' }).click();
-	await expect.element(region).not.toBeInTheDocument();
-	await expect.element(page.getByRole('heading', { level: 1, name: 'Ratings' })).toHaveFocus();
+	await expect.element(region.getByText(/^Nothing has changed your ratings yet\./)).toBeVisible();
+	await expect.element(region.getByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+	await expect
+		.poll(() => document.activeElement?.closest('section')?.getAttribute('aria-labelledby'))
+		.toBeTruthy();
 });

@@ -253,6 +253,47 @@ describe('RatingsCard', () => {
 		});
 	});
 
+	describe('with one picked format (frontend#408)', () => {
+		it("shows that format's tile alone, with its Demonstration badge", async () => {
+			const screen = await render(RatingsCard, { ratings: RATINGS, format: 'doubles_women' });
+			const tiles = screen.getByTestId('ratings').getByRole('listitem');
+			expect(tiles.elements()).toHaveLength(1);
+			expect(tiles.element().textContent).toContain("Women's doubles");
+			expect(tiles.element().textContent).toContain('3.31');
+			expect(tiles.element().textContent).toContain('Demonstration');
+			await expect.element(screen.getByText('Doubles breakdown')).not.toBeInTheDocument();
+		});
+
+		it('says so when there is no rating in it yet', async () => {
+			const screen = await render(RatingsCard, { ratings: RATINGS, format: 'singles' });
+			await expect.element(screen.getByText("You don't have a Singles rating yet.")).toBeVisible();
+			screen.unmount();
+			const theirs = await render(RatingsCard, {
+				ratings: RATINGS,
+				format: 'doubles',
+				name: 'Oren Quill'
+			});
+			await expect
+				.element(theirs.getByText("Oren Quill doesn't have a Doubles rating yet."))
+				.toBeVisible();
+		});
+
+		it('says where ratings come from when there is none in any format', async () => {
+			const screen = await render(RatingsCard, {
+				ratings: { demonstration: true, ratings: [] },
+				format: 'doubles',
+				name: 'Oren Quill'
+			});
+			await expect
+				.element(
+					screen.getByText(
+						"Oren Quill doesn't have a rating yet. Ratings come from confirmed matches."
+					)
+				)
+				.toBeVisible();
+		});
+	});
+
 	it.each([
 		['ratings', RATINGS],
 		['none', null]

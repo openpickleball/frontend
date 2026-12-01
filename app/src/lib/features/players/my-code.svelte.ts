@@ -6,7 +6,7 @@ import {
 	type CreateMyPlayerResult,
 	type PlayerCreateIn
 } from './services.js';
-import type { MyPlayer } from './types.js';
+import type { DivisionFormat, MyPlayer } from './types.js';
 
 /**
  * - `idle`: `load()` has not run.
@@ -78,6 +78,8 @@ export class MyCode {
 	status = $state<MyCodeStatus>('idle');
 	code = $state<PlayerCode | null>(null);
 	displayName = $state<string | null>(null);
+	/** The player's own doubles division, from the same read as the code. */
+	division = $state<DivisionFormat | null>(null);
 	/** With `needs-details`: the backend's message per form field after a submit. */
 	detailErrors = $state<Record<string, string>>({});
 	/** With `needs-details`: why the last submit failed, when no field explains it. */
@@ -167,6 +169,7 @@ export class MyCode {
 		this.detailProblem = null;
 		this.code = null;
 		this.displayName = null;
+		this.division = null;
 		this.status = 'idle';
 	}
 
@@ -218,12 +221,14 @@ export class MyCode {
 	#ready(player: MyPlayer): void {
 		this.code = player.code;
 		this.displayName = player.displayName;
+		this.division = player.division;
 		this.status = 'ready';
 	}
 
 	#clear(status: MyCodeStatus): void {
 		this.code = null;
 		this.displayName = null;
+		this.division = null;
 		this.status = status;
 	}
 }

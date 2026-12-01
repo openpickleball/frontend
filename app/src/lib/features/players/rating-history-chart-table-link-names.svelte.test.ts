@@ -26,7 +26,7 @@ it('gives each match link in the table its own name, even two on one day', async
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
 	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
-	await page.getByRole('button', { name: 'Show as table' }).click();
+	await page.getByRole('radio', { name: 'Table' }).click();
 	const links = page.getByRole('table').getByRole('link').elements();
 	expect(links).toHaveLength(2);
 	const names = links.map((link) => link.textContent?.replace(/\s+/g, ' ').trim());

@@ -78,8 +78,9 @@ describe('PlayerRatingHistory', () => {
 			CHANGE
 		]);
 		await render(PlayerRatingHistory, { series, player: OREN, mine: TAMSIN });
-		await expect.element(page.getByTestId('chart-format')).toHaveTextContent('Singles');
-		expect(page.getByRole('radio').elements()).toHaveLength(0);
+		await expect
+			.element(page.getByTestId('rating-chart'))
+			.toHaveAttribute('data-format', 'singles');
 		expect(page.getByText('Mixed doubles').elements()).toHaveLength(0);
 	});
 
@@ -87,7 +88,7 @@ describe('PlayerRatingHistory', () => {
 		const series = await loaded([CHANGE]);
 		const screen = await render(PlayerRatingHistory, { series, player: OREN, mine: OREN });
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		await page.getByRole('button', { name: 'Show as table' }).click();
+		await page.getByRole('radio', { name: 'Table' }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
 		expect(screen.container.textContent).not.toMatch(/Reliability|out of 100/);
 	});

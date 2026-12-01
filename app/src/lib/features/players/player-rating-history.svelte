@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { parsePlayerCode } from '#lib/domain/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import type { FormatChoice } from './format-choice.svelte.js';
 	import RatingHistoryChart from './rating-history-chart.svelte';
 	import type { RatingHistorySeries } from './rating-history-series.svelte.js';
+	import type { RatingFormat } from './types.js';
 
 	/**
 	 * The "Rating history" section of a player's profile, below the current ratings. The profile
@@ -16,7 +16,7 @@
 		series,
 		player,
 		mine,
-		choice
+		format
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -24,8 +24,8 @@
 		player: string;
 		/** The signed-in player's own code, or null while it is not known. */
 		mine: string | null;
-		/** The format shared with Stats above, so one switcher picks it for both (frontend#398). */
-		choice?: FormatChoice;
+		/** The format the profile's picker shows, Singles or Doubles (frontend#408). */
+		format?: RatingFormat;
 	} = $props();
 
 	// The backend shows a match page only to its players, so only your own points link to it.
@@ -48,7 +48,7 @@
 			variant="profile"
 			breakdown={false}
 			reliability={false}
-			{choice}
+			{format}
 		/>
 	</Section>
 {/if}

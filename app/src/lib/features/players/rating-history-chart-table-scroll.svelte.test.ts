@@ -30,12 +30,12 @@ it('lets the keyboard reach and scroll a table wider than a 320px column', async
 	}));
 	await series.load(buildCode('player', '9HJD3XK'));
 	await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
-	await page.getByRole('button', { name: 'Show as table' }).click();
+	await page.getByRole('radio', { name: 'Table' }).click();
 	const box = page.getByRole('region', { name: 'Singles rating history table' });
 	await expect.element(box).toBeVisible();
 	const element = box.element() as HTMLElement;
 	expect(element.scrollWidth).toBeGreaterThan(element.clientWidth);
-	// The table sits above the toggle, so Shift+Tab goes back to it.
-	await userEvent.tab({ shift: true });
+	// The table sits below Chart | Table, so Tab goes on to it.
+	await userEvent.tab();
 	await expect.element(box).toHaveFocus();
 });

@@ -7,7 +7,12 @@ import {
 	type BackTarget
 } from './back-link.js';
 
-const paths = { home: '/', matches: '/matches', ratings: '/ratings' };
+const paths = {
+	home: '/',
+	matches: '/matches',
+	ratings: '/ratings',
+	ratingHistory: '/ratings/history'
+};
 const nothing = () => undefined;
 
 function from(routeId: string | null, address: string, params: Record<string, string> = {}) {
@@ -85,6 +90,32 @@ describe('matchBackTarget', () => {
 		expect(
 			matchBackTarget(arrival('popstate', from('/ratings', '/ratings')), paths, nothing).back
 		).toBe(false);
+	});
+
+	it('keeps the format picked on Ratings, and only that', () => {
+		const target = matchBackTarget(
+			arrival('link', from('/ratings', '/ratings?format=mixed_doubles&x=1')),
+			paths,
+			nothing
+		);
+		expect(target.href).toBe('/ratings?format=mixed_doubles');
+	});
+
+	it('goes back to Rating history, with its picked format (frontend#408)', () => {
+		expect(
+			matchBackTarget(
+				arrival('link', from('/ratings/history', '/ratings/history?format=singles')),
+				paths,
+				nothing
+			)
+		).toEqual({ href: '/ratings/history?format=singles', label: 'Rating history', back: true });
+		expect(
+			matchBackTarget(
+				arrival('popstate', from('/ratings/history', '/ratings/history')),
+				paths,
+				nothing
+			)
+		).toEqual({ href: '/ratings/history', label: 'Rating history', back: false });
 	});
 
 	it("goes back to another player's profile, labelled Back", () => {

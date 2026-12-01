@@ -2,13 +2,18 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { AppError, type AppErrorKind } from '#lib/api/index.js';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
+import { FormatHistory } from './format-history.svelte.js';
 import RatingHistory from './rating-history.svelte';
-import { RatingHistoryView, type HistoryFetcher } from './rating-history.svelte.js';
-import type { RatingChange, RatingHistoryPage } from './types.js';
+import { RatingHistorySeries, type SeriesFetcher } from './rating-history-series.svelte.js';
+import type { RatingChange } from './types.js';
 
 const CODE = buildCode('player', '4RWN8TQ') as PlayerCode;
 
+let made = 0;
+
+/** A made-up singles change, each on its own minute so none is taken for a repeat. */
 function change(more: Partial<RatingChange>): RatingChange {
+	made++;
 	return {
 		format: 'singles',
 		kind: 'live_update',
@@ -18,40 +23,43 @@ function change(more: Partial<RatingChange>): RatingChange {
 		established: true,
 		provisional: false,
 		demonstration: true,
-		recordedAt: '2026-11-15T12:00:00Z',
+		recordedAt: `2026-11-15T12:${String(60 - made).padStart(2, '0')}:00Z`,
 		match: null,
 		delta: null,
 		...more
 	};
 }
 
+// Newest first: a live update with no match the viewer can open, a recount, a removal, more.
 const CHANGES: RatingChange[] = [
-	change({ format: 'mixed_doubles', value: 3.42, reliability: 65.4 }),
-	change({ format: 'doubles_women', kind: 'replay', value: 3.31, importedReliability: 30 }),
-	change({ kind: 'removed', value: 2.95, reliability: 12, recordedAt: '2026-11-16T12:00:00Z' }),
-	change({ format: 'mixed_doubles', value: 3.38 }),
-	change({ format: 'mixed_doubles', value: 3.4 }),
-	change({ format: 'doubles_women', value: 3.28 }),
+	change({ value: 3.42, reliability: 65.4 }),
+	change({ kind: 'replay', value: 3.31, importedReliability: 30 }),
+	change({ kind: 'removed', value: 2.95, reliability: 12, recordedAt: '2026-11-14T12:00:00Z' }),
+	change({ value: 3.38 }),
+	change({ value: 3.4 }),
+	change({ value: 3.28 }),
 	change({ value: 2.9 })
 ];
 
-/** A fetcher over `changes`, five to a page, like the backend. */
-function pages(changes: RatingChange[]): HistoryFetcher {
-	return async (_code, offset) => ({
-		items: changes.slice(offset, offset + 5),
+/** The whole history over `changes`, as the backend pages it. */
+function pages(changes: RatingChange[]): SeriesFetcher {
+	return async (_code, offset, limit) => ({
+		items: changes.slice(offset, offset + limit),
 		count: changes.length
 	});
 }
 
-async function shown(fetch: HistoryFetcher, offset = 0) {
-	const history = new RatingHistoryView(fetch);
-	await history.load(CODE, offset);
-	const onpage = vi.fn((next: number) => void history.load(CODE, next));
-	const screen = await render(RatingHistory, { history, onpage });
+async function shown(fetch: SeriesFetcher, offset = 0, empty?: string) {
+	const series = new RatingHistorySeries(fetch);
+	await series.load(CODE);
+	const history = new FormatHistory(series, () => 'singles');
+	history.show(offset);
+	const onpage = vi.fn((next: number) => history.show(next));
+	const screen = await render(RatingHistory, { history, onpage, empty });
 	return { screen, history, onpage };
 }
 
-function failing(kind: AppErrorKind): HistoryFetcher {
+function failing(kind: AppErrorKind): SeriesFetcher {
 	return async () => {
 		throw new AppError({ kind, status: 500, code: kind, message: 'Failed.', fields: {} });
 	};
@@ -63,16 +71,14 @@ function textOf(element: Element): string {
 }
 
 describe('RatingHistory', () => {
-	it('lists each change with its format, value, reliability, day and a demonstration label', async () => {
+	it('lists each change with what happened, the day, why, the numbers and a demonstration label', async () => {
 		const { screen } = await shown(pages(CHANGES));
 		const list = screen.getByTestId('rating-history');
 		await expect.element(list).toBeVisible();
 		expect(list.getByRole('listitem').elements()).toHaveLength(5);
 		const first = textOf(list.getByRole('listitem').first().element());
-		expect(first).toContain('Mixed doubles');
-		expect(first).toContain('3.42');
-		expect(first).toContain('Reliability: 65 out of 100');
-		expect(first).toContain('After a match, 15 Nov 2026');
+		expect(first).toMatch(/^After a match Demonstration 15 Nov 2026/);
+		expect(first).toContain('Rating after: 3.42 · Reliability: 65 out of 100');
 		expect(list.getByText('Demonstration', { exact: true }).elements()).toHaveLength(5);
 		await expect
 			.element(screen.getByText('Reliability from an external rating: 30 out of 100'))
@@ -80,27 +86,38 @@ describe('RatingHistory', () => {
 		expect(screen.container.textContent).not.toMatch(/OPEN rating|replay|engine/i);
 	});
 
+	it('names no format: the page picked it', async () => {
+		const { screen } = await shown(pages(CHANGES));
+		await expect.element(screen.getByTestId('rating-history')).toBeVisible();
+		expect(screen.container.textContent).not.toContain('Singles');
+	});
+
 	it('keeps its top line on its own, and drops it right under a section title', async () => {
 		const { screen } = await shown(pages(CHANGES));
 		expect(screen.getByTestId('rating-history').element().classList).toContain('border-t');
 		screen.unmount();
-		const history = new RatingHistoryView(pages(CHANGES));
-		await history.load(CODE);
+		const series = new RatingHistorySeries(pages(CHANGES));
+		await series.load(CODE);
+		const history = new FormatHistory(series, () => 'singles');
 		const under = await render(RatingHistory, { history, onpage: () => {}, underTitle: true });
 		expect(under.getByTestId('rating-history').element().classList).not.toContain('border-t');
 	});
 
-	it('says in plain words what a recount and a removal mean', async () => {
+	it('titles a recount and a removal with what happened, says why, and ends each in its icon', async () => {
 		const { screen } = await shown(pages(CHANGES));
-		await expect.element(screen.getByText('Recounted', { exact: true })).toBeVisible();
-		await expect
-			.element(screen.getByText(/All matches were counted again, for example/))
-			.toBeVisible();
-		await expect.element(screen.getByText('Removed', { exact: true })).toBeVisible();
-		await expect.element(screen.getByText(/These are the numbers that were removed/)).toBeVisible();
-		const removed = textOf(screen.getByRole('listitem').nth(2).element());
-		expect(removed).toContain('2.95');
-		expect(removed).toContain('Removed, 16 Nov 2026');
+		const recount = screen.getByRole('listitem').nth(1).element();
+		const removal = screen.getByRole('listitem').nth(2).element();
+		expect(textOf(recount)).toMatch(
+			/^Recounted Demonstration 15 Nov 2026 All matches were counted again, for example after a match was changed or recorded late\. Rating after: 3\.31/
+		);
+		expect(textOf(removal)).toBe(
+			'Removed Demonstration 14 Nov 2026 All matches were counted again and this rating no longer applies. Rating removed: 2.95 · Reliability: 12 out of 100'
+		);
+		const icon = (row: Element) =>
+			row.querySelector('[data-testid="row-icon"]')?.getAttribute('data-kind');
+		expect(icon(recount)).toBe('replay');
+		expect(icon(removal)).toBe('removed');
+		expect(icon(screen.getByRole('listitem').first().element())).toBeUndefined();
 	});
 
 	it('pages with Newer and Older', async () => {
@@ -125,9 +142,14 @@ describe('RatingHistory', () => {
 		await expect.element(screen.getByRole('button', { name: 'Older' })).not.toBeInTheDocument();
 	});
 
-	it('says so when nothing has changed the ratings yet', async () => {
+	it('says so when nothing has changed the ratings yet, in the words it is given', async () => {
 		const { screen } = await shown(pages([]));
 		await expect.element(screen.getByText(/Nothing has changed your ratings yet/)).toBeVisible();
+		screen.unmount();
+		const again = await shown(pages([]), 0, 'Nothing has changed your Singles rating yet.');
+		await expect
+			.element(again.screen.getByText('Nothing has changed your Singles rating yet.'))
+			.toBeVisible();
 	});
 
 	it('reads plainly, not as an error, when the history is not there to show (404)', async () => {
@@ -137,20 +159,17 @@ describe('RatingHistory', () => {
 	});
 
 	it('offers to go back to the newest from a page past the end', async () => {
-		const { screen, onpage } = await shown(
-			async (): Promise<RatingHistoryPage> => ({ items: [], count: 3 }),
-			10
-		);
+		const { screen, onpage } = await shown(pages(CHANGES.slice(0, 3)), 10);
 		await screen.getByRole('button', { name: 'Back to the newest' }).click();
 		expect(onpage).toHaveBeenLastCalledWith(0);
 	});
 
 	it('offers Try again when the history fails to load', async () => {
 		let calls = 0;
-		const fetch: HistoryFetcher = async (code, offset) => {
+		const fetch: SeriesFetcher = async (code, offset, limit) => {
 			calls++;
-			if (calls === 1) return failing('server')(code, offset);
-			return pages(CHANGES)(code, offset);
+			if (calls === 1) return failing('server')(code, offset, limit);
+			return pages(CHANGES)(code, offset, limit);
 		};
 		const { screen } = await shown(fetch);
 		await expect.element(screen.getByText("Your rating history didn't load.")).toBeVisible();

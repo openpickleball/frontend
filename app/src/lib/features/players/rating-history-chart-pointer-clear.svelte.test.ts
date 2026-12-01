@@ -58,7 +58,7 @@ describe('the chart lets go of its point', () => {
 		svg.dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerType: 'touch' }));
 		svg.dispatchEvent(new PointerEvent('pointerleave', { ...at, pointerType: 'touch' }));
 		await expect.element(tooltip()).toBeVisible();
-		const outside = page.getByRole('button', { name: 'Show as table' }).element();
+		const outside = page.getByRole('radio', { name: 'Chart' }).element();
 		outside.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
 		await expect.element(tooltip()).not.toBeInTheDocument();
 	});

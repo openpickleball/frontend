@@ -42,7 +42,7 @@ async function loaded(items: RatingChange[]): Promise<RatingHistorySeries> {
 }
 
 describe('RatingHistoryChart with reliability={false}', () => {
-	it('shows no reliability line, tooltip line or table column', async () => {
+	it('shows no reliability in the tooltip or the table', async () => {
 		const series = await loaded(CHANGES);
 		const screen = await render(RatingHistoryChart, {
 			series,
@@ -51,11 +51,11 @@ describe('RatingHistoryChart with reliability={false}', () => {
 			reliability: false
 		});
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		await expect.element(page.getByTestId('chart-reliability')).not.toBeInTheDocument();
+		await expect.element(page.getByTestId('chart-removed')).not.toBeInTheDocument();
 		await userEvent.hover(page.getByTestId('chart-point').nth(0));
 		await expect.element(page.getByTestId('chart-tooltip')).toBeVisible();
 		expect(page.getByTestId('chart-tooltip').element().textContent).not.toMatch(/Reliability/);
-		await page.getByRole('button', { name: 'Show as table' }).click();
+		await page.getByRole('radio', { name: 'Table' }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
 		expect(page.getByRole('columnheader', { name: 'Reliability' }).elements()).toHaveLength(0);
 		expect(screen.container.textContent).not.toMatch(/Reliability|out of 100/);
@@ -90,22 +90,20 @@ describe('RatingHistoryChart with reliability={false}', () => {
 			reliability: false
 		});
 		await expect
-			.element(page.getByTestId('chart-reliability'))
+			.element(page.getByTestId('chart-removed'))
 			.toHaveTextContent('All matches were counted again and this rating no longer applies.');
 	});
 
-	it('shows every reliability by default, as the Ratings tab does', async () => {
+	it('shows reliability in the tooltip and the table by default, as the Ratings tab does', async () => {
 		const series = await loaded(CHANGES);
 		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'tab' });
-		const line = page.getByTestId('chart-reliability');
-		await expect.element(line).toBeVisible();
-		const text = (line.element().textContent ?? '').replace(/\s+/g, ' ');
-		expect(text).toContain('Reliability: 72 out of 100');
-		expect(text).toContain('Reliability from an external rating: 30 out of 100');
+		// Not next to the chart: the tile above shows it (frontend#408).
+		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
+		await expect.element(page.getByTestId('chart-removed')).not.toBeInTheDocument();
 		await userEvent.hover(page.getByTestId('chart-point').nth(0));
 		await expect.element(page.getByTestId('chart-tooltip')).toBeVisible();
 		expect(page.getByTestId('chart-tooltip').element().textContent).toContain('Reliability');
-		await page.getByRole('button', { name: 'Show as table' }).click();
+		await page.getByRole('radio', { name: 'Table' }).click();
 		await expect.element(page.getByRole('columnheader', { name: 'Reliability' })).toBeVisible();
 	});
 });

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import CircleMinusIcon from '@lucide/svelte/icons/circle-minus';
+	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
@@ -8,31 +10,33 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import {
 		CHANGE_KINDS,
-		FORMAT_LABELS,
 		HISTORY_PAGE_SIZE,
 		formatRating,
 		formatRecordedAt,
 		formatReliability,
 		historyRangeLabel
 	} from './ratings.js';
-	import type { RatingHistoryView } from './rating-history.svelte.js';
+	import type { HistoryPage } from './format-history.svelte.js';
 	import type { RatingChange } from './types.js';
 
 	let {
 		history,
 		onpage,
 		underTitle = false,
+		empty = 'Nothing has changed your ratings yet. They change after your confirmed matches.',
 		row
 	}: {
-		/** The page to show. The parent owns it and loads the first page. */
-		history: RatingHistoryView;
+		/** The page to show. The parent owns it and loads it. */
+		history: HistoryPage;
 		/** Load the page at this offset. */
 		onpage: (offset: number) => void;
 		/** The list sits right under a section title, whose line is above it, so it drops its own. */
 		underTitle?: boolean;
+		/** What to say when there is no change at all, such as none in the picked format. */
+		empty?: string;
 		/**
 		 * Draws a row in place of the plain one, given the change and the plain row (`plain`) to
-		 * fall back on. The Ratings tab's "What moved it" (in `features/matches`) links each match.
+		 * fall back on. The Rating history page (in `features/matches`) links each match.
 		 */
 		row?: Snippet<[change: RatingChange, plain: Snippet]>;
 	} = $props();
@@ -69,9 +73,7 @@
 	{:else if history.status === 'hidden'}
 		<p class="max-w-md text-muted">There is no rating history to show.</p>
 	{:else if history.status === 'ready' && history.count === 0}
-		<p class="max-w-md text-muted">
-			Nothing has changed your ratings yet. They change after your confirmed matches.
-		</p>
+		<p class="max-w-md text-muted">{empty}</p>
 	{:else if history.status === 'ready' && history.items.length === 0}
 		<!-- An offset past the end, such as after the history got shorter. -->
 		<div class="grid justify-items-start gap-4">
@@ -101,30 +103,49 @@
 	{/if}
 </div>
 
+<!-- A change no one match made, such as a recount, or a match the viewer cannot open: the title
+     says what happened, the date is below it, then a line on why and the numbers. The page names
+     the format. A recount or a removal ends in its icon where a match row has its chevron. -->
 {#snippet plainRow(change: RatingChange)}
-	<div class="grid gap-1 py-4">
-		<span class="flex items-baseline justify-between gap-4">
+	<div class="flex items-center gap-2 py-4" data-testid="history-plain-row">
+		<div class="grid min-w-0 flex-1 gap-1">
 			<span class="flex flex-wrap items-center gap-3">
-				<span class="font-medium text-secondary">{FORMAT_LABELS[change.format]}</span>
+				<span class="font-medium text-secondary">{CHANGE_KINDS[change.kind].title}</span>
 				{#if change.demonstration}
 					<Badge variant="outline">Demonstration</Badge>
 				{/if}
 			</span>
-			<span class="text-secondary tabular-nums">{formatRating(change.value)}</span>
-		</span>
-		<span class="grid gap-1 text-sm text-muted">
-			<span>
-				<span class="font-medium text-secondary">{CHANGE_KINDS[change.kind].title}</span>,
+			<span class="grid gap-1 text-sm text-muted">
 				<time datetime={change.recordedAt}>{formatRecordedAt(change.recordedAt)}</time>
-			</span>
-			<span class="max-w-md">{CHANGE_KINDS[change.kind].text}</span>
-			<span>Reliability: {formatReliability(change.reliability)}</span>
-			{#if change.importedReliability !== null}
+				<span class="max-w-md">{CHANGE_KINDS[change.kind].text}</span>
 				<span>
-					Reliability from an external rating: {formatReliability(change.importedReliability)}
+					{change.kind === 'removed' ? 'Rating removed' : 'Rating after'}:
+					<span class="tabular-nums">{formatRating(change.value)}</span>
+					<span aria-hidden="true">·</span>
+					Reliability: {formatReliability(change.reliability)}
 				</span>
-			{/if}
-		</span>
+				{#if change.importedReliability !== null}
+					<span>
+						Reliability from an external rating: {formatReliability(change.importedReliability)}
+					</span>
+				{/if}
+			</span>
+		</div>
+		{#if change.kind === 'replay'}
+			<RefreshCwIcon
+				class="size-4 flex-none text-muted"
+				aria-hidden="true"
+				data-testid="row-icon"
+				data-kind="replay"
+			/>
+		{:else if change.kind === 'removed'}
+			<CircleMinusIcon
+				class="size-4 flex-none text-muted"
+				aria-hidden="true"
+				data-testid="row-icon"
+				data-kind="removed"
+			/>
+		{/if}
 	</div>
 {/snippet}
 

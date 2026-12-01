@@ -6,7 +6,8 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
-	import type { FormatChoice } from './format-choice.svelte.js';
+	import type { FormatPick } from './format-pick.svelte.js';
+	import FormatPicker from './format-picker.svelte';
 	import FormatStats from './format-stats.svelte';
 	import HeadToHead from './head-to-head.svelte';
 	import PartnerRecords from './partner-records.svelte';
@@ -27,7 +28,7 @@
 		deps,
 		section,
 		stats,
-		choice,
+		pick,
 		partners,
 		headToHead,
 		history,
@@ -50,10 +51,10 @@
 		 */
 		stats?: PlayerStatsView;
 		/**
-		 * One format at a time, shared with the Rating history chart the page shows in `history`,
-		 * right below Stats, so one switcher picks the format for both (frontend#398).
+		 * The format picker's state, row one only (Singles or Doubles), shown above the ratings. It
+		 * drives the tile, Stats and the chart the page shows in `history` (frontend#408).
 		 */
-		choice?: FormatChoice;
+		pick?: FormatPick;
 		/**
 		 * The player's partners, shown as "Partners" after the head-to-head. Loaded with the stats as
 		 * one more section, so the page waits for it and Try again loads it again. A 404 leaves it
@@ -68,8 +69,8 @@
 		headToHead?: HeadToHeadView;
 		/**
 		 * What shows right after Stats once the player is found, given the profile, such as the
-		 * rating history, whose chart Stats' format switcher drives. Head-to-head and Partners come
-		 * after it, so nothing sits between the switcher and the chart.
+		 * rating history, whose chart the picker drives. Head-to-head and Partners come after it, so
+		 * the parts the picker drives stay together.
 		 */
 		history?: Snippet<[PlayerProfile]>;
 		/**
@@ -147,9 +148,13 @@
 		<span class="label">OPEN code</span>
 		<span class="open-code text-xl break-all text-secondary">{profile.code}</span>
 	</p>
+	{#if pick && (showRatings || (stats && stats.status !== 'hidden'))}
+		<FormatPicker {pick} />
+	{/if}
 	{#if showRatings}
 		<RatingsCard
-			title="Current ratings"
+			title={pick ? 'Current rating' : 'Current ratings'}
+			format={pick?.format}
 			prominent
 			name={profile.displayName}
 			ratings={view.ratings}
@@ -166,7 +171,7 @@
 			name={profile.displayName}
 			breakdown={false}
 			reliability={false}
-			{choice}
+			format={pick?.format}
 		/>
 	{/if}
 	{@render history?.(profile)}

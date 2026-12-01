@@ -1,16 +1,20 @@
 <script lang="ts">
-	import { WhatMovedIt } from '#lib/features/matches/index.js';
+	import { untrack } from 'svelte';
+	import { addressPick } from './address-pick.svelte.js';
 	import { RatingsPage } from '#lib/features/players/index.js';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	// The pick opens on the format in the address and keeps it there (frontend#408).
+	const pick = addressPick(
+		'/ratings',
+		untrack(() => data.format)
+	);
 </script>
 
 <svelte:head>
 	<title>Ratings · OPEN Pickleball</title>
 </svelte:head>
 
-<!-- "What moved it" links each match, so it comes from the matches feature, which already uses
-     players: the page puts the two together. -->
-<RatingsPage>
-	{#snippet moved({ history, onpage })}
-		<WhatMovedIt {history} {onpage} />
-	{/snippet}
-</RatingsPage>
+<RatingsPage {pick} />

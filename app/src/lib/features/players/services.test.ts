@@ -81,11 +81,12 @@ beforeEach(async () => {
 });
 
 describe('fetchMyPlayer', () => {
-	it('reads the code and display name from me/player with the client it is given', async () => {
+	it('reads the code, display name and division from me/player with the client it is given', async () => {
 		await signIn(VERIFIED_EMAIL);
 		expect(await fetchMyPlayer({ api })).toEqual({
 			code: tamsin.code,
-			displayName: tamsin.displayName
+			displayName: tamsin.displayName,
+			division: 'doubles_women'
 		});
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
 	});
@@ -378,7 +379,11 @@ describe('createMyPlayer', () => {
 		const result = await createMyPlayer(undefined, { api });
 		expect(result).toEqual({
 			kind: 'created',
-			player: { code: mockStore.playerOfAccount(FRESH)?.code, displayName: 'Fern Mock' }
+			player: {
+				code: mockStore.playerOfAccount(FRESH)?.code,
+				displayName: 'Fern Mock',
+				division: 'doubles_women'
+			}
 		});
 		expect(calls).toEqual([{ call: 'POST /api/v1/me/player', body: {} }]);
 	});

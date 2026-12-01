@@ -3,7 +3,11 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import { buildCode, type Match, type MatchCode } from '#lib/domain/index.js';
-import { RatingHistoryView, type RatingChange } from '#lib/features/players/index.js';
+import {
+	FormatHistory,
+	RatingHistorySeries,
+	type RatingChange
+} from '#lib/features/players/index.js';
 import { MovedMatches, type MovedMatchFetch } from '../moved-matches.svelte.js';
 import { TAMSIN, games, sampleMatch } from '../testing.js';
 import WhatMovedIt from './what-moved-it.svelte';
@@ -30,14 +34,17 @@ function change(more: Partial<RatingChange>): RatingChange {
 	};
 }
 
-// Made up, newest first: two matches, a recount and a removal, then two more matches on page 2.
+// Made up, newest first. In mixed doubles: two matches, a recount and a removal, then two more
+// matches, the last on page 2. A singles change between them is in another format, so it is left
+// out.
 const CHANGES: RatingChange[] = [
 	change({ match: NEWEST, delta: 0.04 }),
-	change({ kind: 'replay', format: 'doubles_women', value: 3.31, reliability: 40 }),
+	change({ kind: 'replay', value: 3.31, reliability: 40, recordedAt: '2026-11-16T09:00:00Z' }),
+	change({ match: OLDEST, format: 'singles', delta: 0.03, value: 2.9 }),
 	change({ match: OLDER, delta: -0.05, value: 3.38, reliability: 60 }),
-	change({ kind: 'removed', format: 'singles', value: 2.95, reliability: 12 }),
-	change({ match: NEWEST, format: 'doubles', delta: 0.02, value: 3.5 }),
-	change({ match: OLDEST, format: 'singles', delta: 0.01, value: 3.0, reliability: 8 })
+	change({ kind: 'removed', value: 2.95, reliability: 12, recordedAt: '2026-11-15T09:00:00Z' }),
+	change({ match: NEWEST, delta: 0.02, value: 3.5 }),
+	change({ match: OLDEST, delta: 0.01, value: 3.0, reliability: 8 })
 ];
 
 // Tamsin played on side B in the newest, so her points come second as recorded.
@@ -69,12 +76,13 @@ const MATCHES: Record<string, Match> = {
 const serveMatches: MovedMatchFetch = async (asked) => MATCHES[asked];
 
 async function shown(fetch: MovedMatchFetch = serveMatches) {
-	const history = new RatingHistoryView(async (_code, offset) => ({
-		items: CHANGES.slice(offset, offset + 5),
+	const series = new RatingHistorySeries(async (_code, offset, limit) => ({
+		items: CHANGES.slice(offset, offset + limit),
 		count: CHANGES.length
 	}));
-	await history.load(TAMSIN);
-	const onpage = vi.fn((next: number) => void history.load(TAMSIN, next));
+	await series.load(TAMSIN);
+	const history = new FormatHistory(series, () => 'mixed_doubles');
+	const onpage = vi.fn((next: number) => history.show(next));
 	const reads = new MovedMatches(fetch);
 	const screen = await render(WhatMovedIt, { history, onpage, reads });
 	return { screen, history, onpage };
@@ -117,16 +125,43 @@ describe('WhatMovedIt', () => {
 			.toMatch(/−0\.05/);
 	});
 
-	it('keeps a recount and a removal as plain rows that say why, not links', async () => {
+	it('lists only the format it is given', async () => {
+		await shown();
+		await expect.poll(() => rowLinks().elements()).toHaveLength(3);
+		expect(list().element().textContent).not.toContain('Singles');
+		expect(list().getByRole('listitem').elements()).toHaveLength(5);
+	});
+
+	it('keeps a recount and a removal as plain rows that say what happened and why', async () => {
 		await shown();
 		await expect.poll(() => rowLinks().elements()).toHaveLength(3);
 		const items = list().getByRole('listitem').elements();
 		expect(items).toHaveLength(5);
-		expect(items[1].querySelector('a')).toBeNull();
-		expect(items[1].textContent).toContain('Recounted');
-		expect(items[1].textContent).toContain('All matches were counted again');
-		expect(items[3].querySelector('a')).toBeNull();
-		expect(items[3].textContent).toContain('Removed');
+		const [recount, removal] = [items[1], items[3]];
+		for (const item of [recount, removal]) {
+			expect(item.querySelector('a')).toBeNull();
+			// The page names the format, so the row does not, and a recount has no score.
+			expect(item.textContent).not.toContain('Mixed doubles');
+			expect(item.textContent).not.toMatch(/\d+-\d+/);
+			// Its icon takes the chevron's place: the row draws one icon.
+			expect(item.querySelectorAll('svg')).toHaveLength(1);
+		}
+		const text = (item: Element) => item.textContent?.replace(/\s+/g, ' ').trim();
+		expect(text(recount)).toMatch(
+			/^Recounted Demonstration 16 Nov 2026 All matches were counted again/
+		);
+		expect(text(recount)).toContain('Rating after: 3.31 · Reliability: 40 out of 100');
+		expect(recount.querySelector('[data-testid="row-icon"]')?.getAttribute('data-kind')).toBe(
+			'replay'
+		);
+		expect(text(removal)).toMatch(
+			/^Removed Demonstration 15 Nov 2026 All matches were counted again/
+		);
+		expect(text(removal)).toContain('this rating no longer applies.');
+		expect(text(removal)).toContain('Rating removed: 2.95 · Reliability: 12 out of 100');
+		expect(removal.querySelector('[data-testid="row-icon"]')?.getAttribute('data-kind')).toBe(
+			'removed'
+		);
 	});
 
 	it('shows the recorded day and the change, still linked, while a match loads', async () => {
@@ -162,7 +197,7 @@ describe('WhatMovedIt', () => {
 		await page.getByRole('button', { name: 'Older' }).click();
 		expect(onpage).toHaveBeenCalledWith(5);
 		await expect
-			.element(page.getByRole('link', { name: /^Singles, played 7 Nov 2026, 11-9\./ }))
+			.element(page.getByRole('link', { name: /^Mixed doubles, played 7 Nov 2026, 11-9\./ }))
 			.toBeVisible();
 		expect(asked).toEqual([NEWEST, OLDER, OLDEST]);
 		await page.getByRole('button', { name: 'Newer' }).click();
@@ -171,9 +206,7 @@ describe('WhatMovedIt', () => {
 
 	it('takes each link in order by keyboard, each with a name of its own', async () => {
 		await shown();
-		await expect
-			.element(page.getByRole('link', { name: /^Doubles, played 14 Nov 2026/ }))
-			.toBeVisible();
+		await expect.element(page.getByRole('link', { name: /Change \+0\.02/ })).toBeVisible();
 		const names = rowLinks()
 			.elements()
 			.map((link) => link.getAttribute('aria-label') ?? link.textContent);
