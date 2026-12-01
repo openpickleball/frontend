@@ -319,6 +319,13 @@
 						"title": "Mfa Methods",
 						"type": "array"
 					},
+					"notifications": {
+						"items": {
+							"$ref": "#/components/schemas/ExportNotificationOut"
+						},
+						"title": "Notifications",
+						"type": "array"
+					},
 					"oauth": {
 						"items": {
 							"$ref": "#/components/schemas/ExportOAuthRecordOut"
@@ -354,6 +361,13 @@
 						"title": "Partner Applications",
 						"type": "array"
 					},
+					"platform_player_links": {
+						"items": {
+							"$ref": "#/components/schemas/ExportPlatformPlayerLinkOut"
+						},
+						"title": "Platform Player Links",
+						"type": "array"
+					},
 					"profile": {
 						"anyOf": [
 							{
@@ -363,6 +377,13 @@
 								"type": "null"
 							}
 						]
+					},
+					"push_subscriptions": {
+						"items": {
+							"$ref": "#/components/schemas/ExportPushSubscriptionOut"
+						},
+						"title": "Push Subscriptions",
+						"type": "array"
 					},
 					"rating_history": {
 						"items": {
@@ -431,7 +452,10 @@
 					"organizer_reports",
 					"organizer_verification_requests",
 					"partner_applications",
+					"platform_player_links",
 					"oauth",
+					"notifications",
+					"push_subscriptions",
 					"audit_events"
 				],
 				"title": "DataExportOut",
@@ -1080,6 +1104,17 @@
 						},
 						"title": "Team B",
 						"type": "array"
+					},
+					"viewer_state": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MyMatchState"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. The values mean what they mean in list_my_matches' show filter."
 					}
 				},
 				"required": [
@@ -1099,6 +1134,7 @@
 					"event",
 					"club",
 					"created_at",
+					"viewer_state",
 					"match_type",
 					"location",
 					"played_at",
@@ -1108,6 +1144,47 @@
 					"corrects"
 				],
 				"title": "ExportMatchOut",
+				"type": "object"
+			},
+			"ExportNotificationOut": {
+				"description": "One in-app notification (ADR 0075).",
+				"properties": {
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"kind": {
+						"title": "Kind",
+						"type": "string"
+					},
+					"match": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The Match's OPEN Code, or null for a data export notice.",
+						"title": "Match"
+					},
+					"read_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Read At"
+					}
+				},
+				"required": ["kind", "match", "created_at", "read_at"],
+				"title": "ExportNotificationOut",
 				"type": "object"
 			},
 			"ExportOAuthRecordOut": {
@@ -1235,7 +1312,7 @@
 				"type": "object"
 			},
 			"ExportPartnerApplicationOut": {
-				"description": "A Partner Application the Account owns, never its secret or who\napproved it.",
+				"description": "A Partner Application the Account owns, never its secret or who\nreviewed it (#29).",
 				"properties": {
 					"algorithm": {
 						"title": "Algorithm",
@@ -1298,13 +1375,67 @@
 						"title": "Post Logout Redirect Uris",
 						"type": "string"
 					},
+					"purpose": {
+						"title": "Purpose",
+						"type": "string"
+					},
 					"redirect_uris": {
 						"title": "Redirect Uris",
 						"type": "string"
 					},
+					"requested_scope_set": {
+						"description": "The Scope Set the application asked for, or empty.",
+						"title": "Requested Scope Set",
+						"type": "string"
+					},
+					"revoked_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Revoked At"
+					},
+					"scope_set": {
+						"description": "The Scope Set it holds while approved, or empty.",
+						"title": "Scope Set",
+						"type": "string"
+					},
+					"security_contact_email": {
+						"title": "Security Contact Email",
+						"type": "string"
+					},
+					"sharing_rules_accepted_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Sharing Rules Accepted At"
+					},
 					"skip_authorization": {
 						"title": "Skip Authorization",
 						"type": "boolean"
+					},
+					"suspended_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Suspended At"
 					},
 					"updated": {
 						"format": "date-time",
@@ -1324,11 +1455,97 @@
 					"skip_authorization",
 					"algorithm",
 					"is_sandbox",
+					"purpose",
+					"security_contact_email",
+					"requested_scope_set",
+					"scope_set",
+					"sharing_rules_accepted_at",
 					"approved_at",
+					"suspended_at",
+					"revoked_at",
 					"created",
 					"updated"
 				],
 				"title": "ExportPartnerApplicationOut",
+				"type": "object"
+			},
+			"ExportPlatformPlayerLinkOut": {
+				"description": "A Partner Application's own player ID for the Account's Player\n(#82): confirmed or not, and who made it, as an Organizer's OPEN Code.\nNever the Account that confirmed it.",
+				"properties": {
+					"application": {
+						"description": "The application's client_id.",
+						"title": "Application",
+						"type": "string"
+					},
+					"confirmed_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Confirmed At"
+					},
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"organizer": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The OPEN Code of the Organizer that made the link.",
+						"title": "Organizer"
+					},
+					"platform_player_id": {
+						"title": "Platform Player Id",
+						"type": "string"
+					},
+					"source": {
+						"title": "Source",
+						"type": "string"
+					}
+				},
+				"required": [
+					"application",
+					"platform_player_id",
+					"source",
+					"organizer",
+					"confirmed_at",
+					"created_at"
+				],
+				"title": "ExportPlatformPlayerLinkOut",
+				"type": "object"
+			},
+			"ExportPushSubscriptionOut": {
+				"description": "One device's push subscription (ADR 0075): only its push service's\nhost and its times, never the endpoint or the keys.",
+				"properties": {
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"last_used_at": {
+						"format": "date-time",
+						"title": "Last Used At",
+						"type": "string"
+					},
+					"service_host": {
+						"title": "Service Host",
+						"type": "string"
+					}
+				},
+				"required": ["service_host", "created_at", "last_used_at"],
+				"title": "ExportPushSubscriptionOut",
 				"type": "object"
 			},
 			"ExportRatingHistoryItemOut": {
@@ -1373,7 +1590,7 @@
 						"type": "string"
 					},
 					"established": {
-						"description": "True once the rating rests on enough matches to be established.",
+						"description": "True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.",
 						"title": "Established",
 						"type": "boolean"
 					},
@@ -1441,7 +1658,7 @@
 						"title": "Params Version"
 					},
 					"provisional": {
-						"description": "True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.",
+						"description": "True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.",
 						"title": "Provisional",
 						"type": "boolean"
 					},
@@ -1464,7 +1681,7 @@
 						"type": "string"
 					},
 					"reliability": {
-						"description": "OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it.",
+						"description": "OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. Show a rating that is not established labeled as provisional, next to its reliability.",
 						"title": "Reliability",
 						"type": "number"
 					},
@@ -1530,7 +1747,7 @@
 						"type": "string"
 					},
 					"established": {
-						"description": "True once the rating rests on enough matches to be established.",
+						"description": "True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.",
 						"title": "Established",
 						"type": "boolean"
 					},
@@ -1583,7 +1800,7 @@
 						"title": "Params Version"
 					},
 					"provisional": {
-						"description": "True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.",
+						"description": "True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.",
 						"title": "Provisional",
 						"type": "boolean"
 					},
@@ -1597,7 +1814,7 @@
 						"type": "number"
 					},
 					"reliability": {
-						"description": "OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it.",
+						"description": "OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. Show a rating that is not established labeled as provisional, next to its reliability.",
 						"title": "Reliability",
 						"type": "number"
 					},
@@ -2241,6 +2458,12 @@
 				"type": "object"
 			},
 			"JsonValue": {},
+			"LinkSource": {
+				"description": "How a link was made.",
+				"enum": ["organizer_confirmed", "oauth_linked"],
+				"title": "LinkSource",
+				"type": "string"
+			},
 			"LiveOut": {
 				"properties": {
 					"status": {
@@ -2251,6 +2474,18 @@
 				},
 				"required": ["status"],
 				"title": "LiveOut",
+				"type": "object"
+			},
+			"MarkedReadOut": {
+				"description": "How many notifications were marked read.",
+				"properties": {
+					"marked": {
+						"title": "Marked",
+						"type": "integer"
+					}
+				},
+				"required": ["marked"],
+				"title": "MarkedReadOut",
 				"type": "object"
 			},
 			"MatchClubOut": {
@@ -2436,7 +2671,7 @@
 				"type": "string"
 			},
 			"MatchOut": {
-				"description": "A match, its teams, and its games, as the signed-in Account sees it.\n\n``my_team`` is the viewer's own team, null when the viewer's Player did\nnot play in the match. ``my_decision`` is the latest confirm, dispute,\nor withdraw this player recorded on the match, ``none`` when they\nrecorded none or did not play. A repeated decision is not recorded\nagain, so confirming again after a dispute that the Event's verified\norganizer resolved still shows ``dispute``. An organizer's confirmation is not a player\ndecision: a player who confirms as a member of the match's Event\nOrganizer still shows ``none``. For a participant, ``confirmed_by_team``\nsays whether a player on each team recorded a confirmation (a dispute is\nnot a confirmation); it is null for anyone else. A confirmation still\nshows in ``confirmed_by_team`` after the same player disputes, and\nafter they withdraw that dispute, since a recorded decision is never\nremoved: a player who confirmed, disputed, then withdrew shows\n``withdraw`` while their confirmation stays in ``confirmed_by_team``.\nIt counts player confirmations only: a match confirmed by an organizer,\nor a correction, can be confirmed with both false, so\nread ``status`` for whether the match is confirmed. ``created_at`` is when the match was submitted.\n``event`` is the Event the match was recorded under, null for a match\nwith none, and ``club`` the match's own Club, null for a match with\nnone.",
+				"description": "A match, its teams, and its games, as the signed-in Account sees it.\n\n``my_team`` is the viewer's own team, null when the viewer's Player did\nnot play in the match. ``my_decision`` is the latest confirm, dispute,\nor withdraw this player recorded on the match, ``none`` when they\nrecorded none or did not play. A repeated decision is not recorded\nagain, so confirming again after a dispute that the Event's verified\norganizer resolved still shows ``dispute``. An organizer's confirmation is not a player\ndecision: a player who confirms as a member of the match's Event\nOrganizer still shows ``none``. For a participant, ``confirmed_by_team``\nsays whether a player on each team recorded a confirmation (a dispute is\nnot a confirmation); it is null for anyone else. A confirmation still\nshows in ``confirmed_by_team`` after the same player disputes, and\nafter they withdraw that dispute, since a recorded decision is never\nremoved: a player who confirmed, disputed, then withdrew shows\n``withdraw`` while their confirmation stays in ``confirmed_by_team``.\nIt counts player confirmations only: a match confirmed by an organizer,\nor a correction, can be confirmed with both false, so\nread ``status`` for whether the match is confirmed. ``created_at`` is when the match was submitted.\n``event`` is the Event the match was recorded under, null for a match\nwith none, and ``club`` the match's own Club, null for a match with\nnone. ``viewer_state`` is the match's one state from the viewer's\nside, null when the viewer's Player did not play in it.",
 				"properties": {
 					"best_of": {
 						"$ref": "#/components/schemas/BestOf"
@@ -2530,6 +2765,17 @@
 						},
 						"title": "Team B",
 						"type": "array"
+					},
+					"viewer_state": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MyMatchState"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. The values mean what they mean in list_my_matches' show filter."
 					}
 				},
 				"required": [
@@ -2548,7 +2794,8 @@
 					"confirmed_by_team",
 					"event",
 					"club",
-					"created_at"
+					"created_at",
+					"viewer_state"
 				],
 				"title": "MatchOut",
 				"type": "object"
@@ -2760,7 +3007,7 @@
 						"type": "string"
 					},
 					"name_format_locked": {
-						"description": "True while the player is 13 to 17: privacy.name_format cannot be changed to full. Judged at the time of the request, so the app never works out an age.",
+						"description": "True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility and privacy.search_visibility cannot be changed to signed_in. Judged at the time of the request, so the app never works out an age.",
 						"title": "Name Format Locked",
 						"type": "boolean"
 					},
@@ -2795,6 +3042,110 @@
 				"enum": ["full", "first_last_initial"],
 				"title": "NameFormat",
 				"type": "string"
+			},
+			"NotificationKind": {
+				"description": "What a notification is about. The app words each one.",
+				"enum": [
+					"match_confirmation_requested",
+					"match_disputed",
+					"match_held",
+					"match_recorded",
+					"data_export_ready"
+				],
+				"title": "NotificationKind",
+				"type": "string"
+			},
+			"NotificationListIn": {
+				"description": "Limit and offset paging, newest first.",
+				"properties": {
+					"limit": {
+						"default": 20,
+						"maximum": 100,
+						"minimum": 1,
+						"title": "Limit",
+						"type": "integer"
+					},
+					"offset": {
+						"default": 0,
+						"maximum": 9223372036854775807,
+						"minimum": 0,
+						"title": "Offset",
+						"type": "integer"
+					}
+				},
+				"title": "NotificationListIn",
+				"type": "object"
+			},
+			"NotificationListOut": {
+				"description": "A page of the Account's notifications, newest first.",
+				"properties": {
+					"count": {
+						"description": "How many notifications the Account has.",
+						"title": "Count",
+						"type": "integer"
+					},
+					"items": {
+						"items": {
+							"$ref": "#/components/schemas/NotificationOut"
+						},
+						"title": "Items",
+						"type": "array"
+					},
+					"unread_count": {
+						"description": "How many of them are unread.",
+						"title": "Unread Count",
+						"type": "integer"
+					}
+				},
+				"required": ["items", "count", "unread_count"],
+				"title": "NotificationListOut",
+				"type": "object"
+			},
+			"NotificationOut": {
+				"description": "One notification. The app builds the wording from ``kind``.",
+				"properties": {
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"handle": {
+						"description": "The notification's handle, for marking it read.",
+						"title": "Handle",
+						"type": "string"
+					},
+					"kind": {
+						"$ref": "#/components/schemas/NotificationKind"
+					},
+					"match": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The OPEN Code of the Match it is about, or null for `data_export_ready`. Read the Match through the match API.",
+						"title": "Match"
+					},
+					"read_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Null while unread.",
+						"title": "Read At"
+					}
+				},
+				"required": ["handle", "kind", "match", "created_at", "read_at"],
+				"title": "NotificationOut",
+				"type": "object"
 			},
 			"OAuthRecordKind": {
 				"description": "Which kind of OAuth record an entry describes.",
@@ -3386,6 +3737,119 @@
 				"title": "PartnerRecordOut",
 				"type": "object"
 			},
+			"PlatformPlayerLinkConfirmIn": {
+				"description": "Names one of the Organizer's links to confirm: the application's\n``client_id`` and the platform player ID the member checked. The\nPlayer is in the path. A link with another ID is not confirmed.",
+				"properties": {
+					"application": {
+						"maxLength": 100,
+						"minLength": 1,
+						"title": "Application",
+						"type": "string"
+					},
+					"platform_player_id": {
+						"maxLength": 128,
+						"minLength": 1,
+						"title": "Platform Player Id",
+						"type": "string"
+					}
+				},
+				"required": ["application", "platform_player_id"],
+				"title": "PlatformPlayerLinkConfirmIn",
+				"type": "object"
+			},
+			"PlatformPlayerLinkIn": {
+				"description": "A new link: the application's ``client_id``, its own ID for the\nplayer, and the Player's OPEN Code.",
+				"properties": {
+					"application": {
+						"maxLength": 100,
+						"minLength": 1,
+						"title": "Application",
+						"type": "string"
+					},
+					"platform_player_id": {
+						"maxLength": 128,
+						"minLength": 1,
+						"title": "Platform Player Id",
+						"type": "string"
+					},
+					"player": {
+						"maxLength": 64,
+						"title": "Player",
+						"type": "string"
+					}
+				},
+				"required": ["application", "platform_player_id", "player"],
+				"title": "PlatformPlayerLinkIn",
+				"type": "object"
+			},
+			"PlatformPlayerLinkOut": {
+				"description": "One of the Organizer's links. It counts for a submission only once\n``confirmed`` is true.",
+				"properties": {
+					"application": {
+						"description": "The application's client_id.",
+						"title": "Application",
+						"type": "string"
+					},
+					"confirmed": {
+						"title": "Confirmed",
+						"type": "boolean"
+					},
+					"confirmed_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Confirmed At"
+					},
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"platform_player_id": {
+						"title": "Platform Player Id",
+						"type": "string"
+					},
+					"player": {
+						"description": "The Player's OPEN Code.",
+						"title": "Player",
+						"type": "string"
+					},
+					"source": {
+						"$ref": "#/components/schemas/LinkSource"
+					}
+				},
+				"required": [
+					"application",
+					"player",
+					"platform_player_id",
+					"source",
+					"confirmed",
+					"confirmed_at",
+					"created_at"
+				],
+				"title": "PlatformPlayerLinkOut",
+				"type": "object"
+			},
+			"PlatformPlayerLinkRefIn": {
+				"description": "Names one of the Organizer's links, by the application's\n``client_id``; the Player is in the path.",
+				"properties": {
+					"application": {
+						"maxLength": 100,
+						"minLength": 1,
+						"title": "Application",
+						"type": "string"
+					}
+				},
+				"required": ["application"],
+				"title": "PlatformPlayerLinkRefIn",
+				"type": "object"
+			},
 			"PlayerCreateIn": {
 				"additionalProperties": false,
 				"description": "A new Player for the signed-in Account.\n\n``birth_year`` and ``birth_month`` take JSON integers only: a boolean,\na numeric string, or a float is refused, as ``Player.clean_fields``\nrefuses them.\n\nThe body is read only when the session holds no details from signup\n(ADR 0017, ADR 0019, ADR 0022): ``first_name``, ``last_name``,\n``birth_year``, ``birth_month``, and ``gender_division`` are then\nrequired, and the names get the same checks as at signup. Held details\nare used instead of every field here. Either way the legal name is\n\"First Last\", and the display name is built from the names: \"First\nLast\" for an adult, \"First L.\" for a player aged 13 to 17 (ADR 0062).\n``gender_division`` is ``mens`` or ``womens``. Optional text fields\nleft out or null are empty. Unknown keys are refused, ``display_name``\nand ``legal_name`` included.\n\n``home_club`` is not a signup detail, so it is read from the body\nwhether or not the session holds details (issue #157). Left out or\nnull, the new Player has no home club.",
@@ -3652,7 +4116,7 @@
 				"type": "object"
 			},
 			"PlayerRefOut": {
-				"description": "A player in a submitted match.\n\n``code`` is the player's OPEN Code, null when the player is hidden\n(#32 decides which players, such as players aged 13 to 17 or one whose\nAccount is inactive). ``platform_player_id`` is the application's own\nID for the player when it has a confirmed mapping (#82), else null.",
+				"description": "A player in a submitted match.\n\n``code`` is the player's OPEN Code, null when the player is hidden\n(#32 decides which players, such as players aged 13 to 17 or one whose\nAccount is inactive). ``platform_player_id`` is the application's own\nID for the player when it has a confirmed link (#82) and may be\nshared (``shared_platform_player_ids``), else null.",
 				"properties": {
 					"code": {
 						"anyOf": [
@@ -3719,8 +4183,20 @@
 				"type": "object"
 			},
 			"PlayerSearchResult": {
-				"description": "One player found: their OPEN Code and display name, nothing else.",
+				"description": "One player found, with what a result row shows.\n\nThe city and region, and the current Ratings, follow the player's own\nsettings for them exactly as the profile and the rating lookup do.",
 				"properties": {
+					"city": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Null when the player's city and region setting hides it from you, or when the player gave none.",
+						"title": "City"
+					},
 					"code": {
 						"title": "Code",
 						"type": "string"
@@ -3728,9 +4204,32 @@
 					"display_name": {
 						"title": "Display Name",
 						"type": "string"
+					},
+					"ratings": {
+						"additionalProperties": {
+							"$ref": "#/components/schemas/RatingOut"
+						},
+						"description": "The player's current singles and doubles ratings keyed by rating format, as the rating lookup gives them, each with its reliability. Your own result also has your mixed, men's, and women's doubles ratings. Empty when the player's rating setting hides them from you, or the player has none.",
+						"propertyNames": {
+							"$ref": "#/components/schemas/RatingFormat"
+						},
+						"title": "Ratings",
+						"type": "object"
+					},
+					"region": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Null when the player's city and region setting hides it from you, or when the player gave none.",
+						"title": "Region"
 					}
 				},
-				"required": ["code", "display_name"],
+				"required": ["code", "display_name", "city", "region", "ratings"],
 				"title": "PlayerSearchResult",
 				"type": "object"
 			},
@@ -3831,6 +4330,17 @@
 						],
 						"description": "Who may see the player's age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. The age group is never shown before 19, whatever this setting, and the age itself never is."
 					},
+					"area_ranking_visibility": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Visibility"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the rating lookup still follows rating_visibility. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, at any age; a player aged 13 to 17 appears in no ranking anyway, since rating_visibility keeps their current ratings private."
+					},
 					"city_region_visibility": {
 						"anyOf": [
 							{
@@ -3839,7 +4349,19 @@
 							{
 								"type": "null"
 							}
-						]
+						],
+						"description": "Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city."
+					},
+					"division_ranking_visibility": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Visibility"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Whether the player appears in the men's and women's doubles rankings (doubles_men and doubles_women), which show each listed player's gender division: signed_in to be listed, private to be left out of them while staying in the singles, doubles, and mixed doubles rankings. Has no effect while ranking_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the rating lookup still follows rating_visibility. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, at any age; a player aged 13 to 17 appears in no ranking anyway, since rating_visibility keeps their current ratings private."
 					},
 					"gender_division_visibility": {
 						"anyOf": [
@@ -3850,7 +4372,7 @@
 								"type": "null"
 							}
 						],
-						"description": "Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Private hides only this profile field. While the player's ratings are shown to signed-in players, a current rating in doubles_men or doubles_women still shows the division."
+						"description": "Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Private hides only this profile field. While the player's ratings are shown to signed-in players, a current rating in doubles_men or doubles_women still shows the division, and so do the men's and women's doubles rankings, which division_ranking_visibility leaves."
 					},
 					"home_club_visibility": {
 						"anyOf": [
@@ -3884,6 +4406,17 @@
 						],
 						"description": "How the display name shows the last name: full (\"First Last\") or first_last_initial (\"First L.\"), built from the first and last name given at signup. An adult starts with full, a player aged 13 to 17 with first_last_initial. Changing it rebuilds the display name. Only the player can change it, and not to full while name_format_locked is true (the player is 13 to 17). Nothing changes it at 18. Sending the stored value is always accepted."
 					},
+					"ranking_visibility": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Visibility"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility and division_ranking_visibility say. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the rating lookup still follows rating_visibility. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, at any age; a player aged 13 to 17 appears in no ranking anyway, since rating_visibility keeps their current ratings private."
+					},
 					"rating_history_visibility": {
 						"anyOf": [
 							{
@@ -3904,6 +4437,17 @@
 							}
 						],
 						"description": "Who may see the player's current ratings. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; only the player can change it to signed_in, and only from age 18. An adult's is always signed_in: current ratings cannot be hidden. Sending the stored value is always accepted."
+					},
+					"search_visibility": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Visibility"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted."
 					},
 					"stats_visibility": {
 						"anyOf": [
@@ -3926,12 +4470,21 @@
 						"$ref": "#/components/schemas/Visibility",
 						"description": "Who may see the player's age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. The age group is never shown before 19, whatever this setting, and the age itself never is."
 					},
+					"area_ranking_visibility": {
+						"$ref": "#/components/schemas/Visibility",
+						"description": "Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the rating lookup still follows rating_visibility. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, at any age; a player aged 13 to 17 appears in no ranking anyway, since rating_visibility keeps their current ratings private."
+					},
 					"city_region_visibility": {
-						"$ref": "#/components/schemas/Visibility"
+						"$ref": "#/components/schemas/Visibility",
+						"description": "Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city."
+					},
+					"division_ranking_visibility": {
+						"$ref": "#/components/schemas/Visibility",
+						"description": "Whether the player appears in the men's and women's doubles rankings (doubles_men and doubles_women), which show each listed player's gender division: signed_in to be listed, private to be left out of them while staying in the singles, doubles, and mixed doubles rankings. Has no effect while ranking_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the rating lookup still follows rating_visibility. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, at any age; a player aged 13 to 17 appears in no ranking anyway, since rating_visibility keeps their current ratings private."
 					},
 					"gender_division_visibility": {
 						"$ref": "#/components/schemas/Visibility",
-						"description": "Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Private hides only this profile field. While the player's ratings are shown to signed-in players, a current rating in doubles_men or doubles_women still shows the division."
+						"description": "Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Private hides only this profile field. While the player's ratings are shown to signed-in players, a current rating in doubles_men or doubles_women still shows the division, and so do the men's and women's doubles rankings, which division_ranking_visibility leaves."
 					},
 					"home_club_visibility": {
 						"$ref": "#/components/schemas/Visibility",
@@ -3944,12 +4497,20 @@
 						"$ref": "#/components/schemas/NameFormat",
 						"description": "How the display name shows the last name: full (\"First Last\") or first_last_initial (\"First L.\"), built from the first and last name given at signup. An adult starts with full, a player aged 13 to 17 with first_last_initial. Changing it rebuilds the display name. Only the player can change it, and not to full while name_format_locked is true (the player is 13 to 17). Nothing changes it at 18. Sending the stored value is always accepted."
 					},
+					"ranking_visibility": {
+						"$ref": "#/components/schemas/Visibility",
+						"description": "Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility and division_ranking_visibility say. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the rating lookup still follows rating_visibility. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, at any age; a player aged 13 to 17 appears in no ranking anyway, since rating_visibility keeps their current ratings private."
+					},
 					"rating_history_visibility": {
 						"$ref": "#/components/schemas/Visibility"
 					},
 					"rating_visibility": {
 						"$ref": "#/components/schemas/Visibility",
 						"description": "Who may see the player's current ratings. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; only the player can change it to signed_in, and only from age 18. An adult's is always signed_in: current ratings cannot be hidden. Sending the stored value is always accepted."
+					},
+					"search_visibility": {
+						"$ref": "#/components/schemas/Visibility",
+						"description": "Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted."
 					},
 					"stats_visibility": {
 						"$ref": "#/components/schemas/Visibility"
@@ -3964,9 +4525,306 @@
 					"rating_visibility",
 					"gender_division_visibility",
 					"age_group_visibility",
+					"search_visibility",
+					"ranking_visibility",
+					"area_ranking_visibility",
+					"division_ranking_visibility",
 					"name_format"
 				],
 				"title": "PrivacyOut",
+				"type": "object"
+			},
+			"PushConfigOut": {
+				"description": "Whether push is on, and the key the browser subscribes with.",
+				"properties": {
+					"enabled": {
+						"title": "Enabled",
+						"type": "boolean"
+					},
+					"public_key": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The VAPID public key, an uncompressed P-256 point in urlsafe base64 without padding: the `applicationServerKey` for `PushManager.subscribe()`. Null while push is off.",
+						"title": "Public Key"
+					}
+				},
+				"required": ["enabled", "public_key"],
+				"title": "PushConfigOut",
+				"type": "object"
+			},
+			"PushKeysIn": {
+				"description": "The browser's keys for the subscription (RFC 8291).",
+				"properties": {
+					"auth": {
+						"title": "Auth",
+						"type": "string"
+					},
+					"p256dh": {
+						"title": "P256Dh",
+						"type": "string"
+					}
+				},
+				"required": ["p256dh", "auth"],
+				"title": "PushKeysIn",
+				"type": "object"
+			},
+			"PushSubscriptionIn": {
+				"description": "The browser's ``PushSubscription.toJSON()``.",
+				"properties": {
+					"endpoint": {
+						"title": "Endpoint",
+						"type": "string"
+					},
+					"expirationTime": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Sent by the browser and ignored.",
+						"title": "Expirationtime"
+					},
+					"keys": {
+						"$ref": "#/components/schemas/PushKeysIn"
+					}
+				},
+				"required": ["endpoint", "keys"],
+				"title": "PushSubscriptionIn",
+				"type": "object"
+			},
+			"PushSubscriptionRemoveIn": {
+				"description": "The endpoint of the subscription to remove.",
+				"properties": {
+					"endpoint": {
+						"title": "Endpoint",
+						"type": "string"
+					}
+				},
+				"required": ["endpoint"],
+				"title": "PushSubscriptionRemoveIn",
+				"type": "object"
+			},
+			"RankingEntryOut": {
+				"description": "One player's place in a ranking, with the rating and its reliability.",
+				"properties": {
+					"code": {
+						"description": "The player's OPEN Code.",
+						"title": "Code",
+						"type": "string"
+					},
+					"demonstration": {
+						"const": true,
+						"description": "Always true: every rating is a demonstration rating while the rating engine is a demonstration package.",
+						"title": "Demonstration",
+						"type": "boolean"
+					},
+					"display_name": {
+						"description": "The player's display name.",
+						"title": "Display Name",
+						"type": "string"
+					},
+					"established": {
+						"description": "True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.",
+						"title": "Established",
+						"type": "boolean"
+					},
+					"imported_reliability": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The reliability carried from an external rating, 0 to 100, shown apart from the OPEN-earned reliability. Null when there is none.",
+						"title": "Imported Reliability"
+					},
+					"provisional": {
+						"description": "True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.",
+						"title": "Provisional",
+						"type": "boolean"
+					},
+					"rank": {
+						"description": "The player's place among the players this ranking may show, not among all rated players. Exactly equal ratings share a rank (1, 2, 2, 4).",
+						"title": "Rank",
+						"type": "integer"
+					},
+					"rating": {
+						"description": "The rating, as the engine gave it.",
+						"title": "Rating",
+						"type": "number"
+					},
+					"reliability": {
+						"description": "OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. Show a rating that is not established labeled as provisional, next to its reliability.",
+						"title": "Reliability",
+						"type": "number"
+					}
+				},
+				"required": [
+					"rank",
+					"code",
+					"display_name",
+					"rating",
+					"reliability",
+					"imported_reliability",
+					"established",
+					"provisional",
+					"demonstration"
+				],
+				"title": "RankingEntryOut",
+				"type": "object"
+			},
+			"RankingOut": {
+				"description": "One page of a ranking: the established ratings in one rating format,\nbest first, optionally in one area. There is no total count.",
+				"properties": {
+					"area_too_small": {
+						"description": "True when the area has too few players to list (fewer than 5 by default): entries is then empty. Always false with no area.",
+						"title": "Area Too Small",
+						"type": "boolean"
+					},
+					"as_of": {
+						"anyOf": [
+							{
+								"format": "date",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The date the latest replay of the ledger rated as of; null before any replay. Ratings are provisional between replays of the ledger: each entry's provisional says whether its rating holds live updates not yet replayed, and a page can shift while live updates and replays land. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Every rating is a demonstration rating while the rating engine is a demonstration package.",
+						"title": "As Of"
+					},
+					"city": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The city filter as given, spaces at each end removed, or null.",
+						"title": "City"
+					},
+					"demonstration": {
+						"const": true,
+						"description": "Always true: every rating is a demonstration rating while the rating engine is a demonstration package.",
+						"title": "Demonstration",
+						"type": "boolean"
+					},
+					"entries": {
+						"items": {
+							"$ref": "#/components/schemas/RankingEntryOut"
+						},
+						"title": "Entries",
+						"type": "array"
+					},
+					"has_more": {
+						"description": "True when more entries follow this page within the ranking's depth.",
+						"title": "Has More",
+						"type": "boolean"
+					},
+					"rating_format": {
+						"$ref": "#/components/schemas/RatingFormat"
+					},
+					"region": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The region filter as given, spaces at each end removed, or null.",
+						"title": "Region"
+					}
+				},
+				"required": [
+					"rating_format",
+					"region",
+					"city",
+					"demonstration",
+					"as_of",
+					"area_too_small",
+					"has_more",
+					"entries"
+				],
+				"title": "RankingOut",
+				"type": "object"
+			},
+			"RankingQuery": {
+				"description": "Which ranking, which area, and which page.",
+				"properties": {
+					"city": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Only players whose city is this too, matched like the region. Needs region.",
+						"maxLength": 100,
+						"minLength": 1,
+						"title": "City"
+					},
+					"limit": {
+						"anyOf": [
+							{
+								"minimum": 1,
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "How many entries to return: 1 to the page size (25 by default), which is also what leaving it out gives.",
+						"title": "Limit"
+					},
+					"offset": {
+						"default": 0,
+						"description": "How many entries to skip. offset plus limit may not pass the ranking's depth (100 by default): no ranking lists more.",
+						"minimum": 0,
+						"title": "Offset",
+						"type": "integer"
+					},
+					"rating_format": {
+						"$ref": "#/components/schemas/RatingFormat",
+						"description": "The rating format to rank. Ratings in different formats are not compared."
+					},
+					"region": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Only players whose region is this, ignoring case and spaces at each end, and who show their city and region to signed-in players. Leave it out for the ranking with no area.",
+						"maxLength": 100,
+						"minLength": 1,
+						"title": "Region"
+					}
+				},
+				"required": ["rating_format"],
+				"title": "RankingQuery",
 				"type": "object"
 			},
 			"RatingChangeKind": {
@@ -4003,7 +4861,7 @@
 						"type": "boolean"
 					},
 					"established": {
-						"description": "True once the rating rests on enough matches to be established.",
+						"description": "True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.",
 						"title": "Established",
 						"type": "boolean"
 					},
@@ -4035,7 +4893,7 @@
 						"title": "Match"
 					},
 					"provisional": {
-						"description": "True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.",
+						"description": "True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.",
 						"title": "Provisional",
 						"type": "boolean"
 					},
@@ -4054,7 +4912,7 @@
 						"type": "string"
 					},
 					"reliability": {
-						"description": "OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it.",
+						"description": "OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. Show a rating that is not established labeled as provisional, next to its reliability.",
 						"title": "Reliability",
 						"type": "number"
 					},
@@ -4091,7 +4949,7 @@
 						"type": "boolean"
 					},
 					"established": {
-						"description": "True once the rating rests on enough matches to be established.",
+						"description": "True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.",
 						"title": "Established",
 						"type": "boolean"
 					},
@@ -4133,7 +4991,7 @@
 						"title": "Matches Played"
 					},
 					"provisional": {
-						"description": "True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.",
+						"description": "True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.",
 						"title": "Provisional",
 						"type": "boolean"
 					},
@@ -4143,7 +5001,7 @@
 						"type": "number"
 					},
 					"reliability": {
-						"description": "OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it.",
+						"description": "OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. Show a rating that is not established labeled as provisional, next to its reliability.",
 						"title": "Reliability",
 						"type": "number"
 					},
@@ -7790,6 +8648,268 @@
 				"tags": ["matches"]
 			}
 		},
+		"/api/v1/me/notifications": {
+			"get": {
+				"description": "List your notifications, newest first, with how many are unread.\n\nEach names its kind and, for a match kind, the Match's OPEN Code; the\napp builds the wording from the kind and reads the Match through the\nmatch API. Notifications are kept 90 days, at most the newest 500.",
+				"operationId": "list_my_notifications",
+				"parameters": [
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"default": 20,
+							"maximum": 100,
+							"minimum": 1,
+							"title": "Limit",
+							"type": "integer"
+						}
+					},
+					{
+						"in": "query",
+						"name": "offset",
+						"required": false,
+						"schema": {
+							"default": 0,
+							"maximum": 9223372036854775807,
+							"minimum": 0,
+							"title": "Offset",
+							"type": "integer"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/NotificationListOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "List My Notifications",
+				"tags": ["notifications"]
+			}
+		},
+		"/api/v1/me/notifications/read-all": {
+			"post": {
+				"description": "Mark every unread notification of yours read. Returns how many.",
+				"operationId": "mark_all_notifications_read",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MarkedReadOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Mark All Notifications Read",
+				"tags": ["notifications"]
+			}
+		},
+		"/api/v1/me/notifications/{handle}/read": {
+			"post": {
+				"description": "Mark one of your notifications read, by its handle.\n\nMarking it again changes nothing. An unknown handle, and another\nAccount's, get the same 404.",
+				"operationId": "mark_notification_read",
+				"parameters": [
+					{
+						"in": "path",
+						"name": "handle",
+						"required": true,
+						"schema": {
+							"title": "Handle",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "No Content"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Mark Notification Read",
+				"tags": ["notifications"]
+			}
+		},
 		"/api/v1/me/player": {
 			"get": {
 				"description": "The signed-in Account's own Player, with every profile field and\nprivacy setting. 404 when the Account has no Player.",
@@ -8058,6 +9178,186 @@
 				],
 				"summary": "Create My Player",
 				"tags": ["players"]
+			}
+		},
+		"/api/v1/me/push-subscriptions": {
+			"delete": {
+				"description": "Turn off push notifications on this device.\n\nSend the endpoint the browser subscribed with. Answers 204 whether or\nnot this Account had a subscription for it.",
+				"operationId": "remove_push_subscription",
+				"parameters": [],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/PushSubscriptionRemoveIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"204": {
+						"description": "No Content"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Remove Push Subscription",
+				"tags": ["notifications"]
+			},
+			"post": {
+				"description": "Turn on push notifications on this device.\n\nSend the browser's `PushSubscription.toJSON()` after the player\nallowed notifications, and again each time the app opens signed in,\nwhich keeps the subscription from expiring (it is deleted after 60\ndays without one). The same browser registering again updates its\nsubscription; signing out of this device, or ending this session from\nthe session list, deletes it. An Account keeps at most 10; one more\ndeletes the least recently registered. The endpoint must be an https\nURL of a known push service: anything else gets 400 with fixed text.\n409 while push is off (`get_push_config` says so).",
+				"operationId": "register_push_subscription",
+				"parameters": [],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/PushSubscriptionIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"204": {
+						"description": "No Content"
+					},
+					"400": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Bad Request"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Conflict"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Register Push Subscription",
+				"tags": ["notifications"]
 			}
 		},
 		"/api/v1/organizer/events": {
@@ -9673,6 +10973,500 @@
 				"tags": ["organizers"]
 			}
 		},
+		"/api/v1/organizer/organizers/{code}/platform-player-links": {
+			"get": {
+				"description": "The Organizer's platform player ID links, oldest first.\n\nFor a member (either role) with two-factor authentication.",
+				"operationId": "list_platform_player_links",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a organizer. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "G-7K3M-QX9Q"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a organizer. Any case, with or without hyphens and the prefix.",
+							"examples": ["G-7K3M-QX9Q"],
+							"title": "Code",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"items": {
+										"$ref": "#/components/schemas/PlatformPlayerLinkOut"
+									},
+									"title": "Response",
+									"type": "array"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "List Platform Player Links",
+				"tags": ["platform player links"]
+			},
+			"post": {
+				"description": "Link an application's own player ID to an OPEN Player, unconfirmed.\n\nFor a member (either role) of a verified Organizer, with two-factor\nauthentication, for an application the Organizer owns or granted. The\nlink counts only once confirmed. 409 when this Organizer already\nlinks this platform player ID or this Player for the application.",
+				"operationId": "create_platform_player_link",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a organizer. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "G-7K3M-QX9Q"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a organizer. Any case, with or without hyphens and the prefix.",
+							"examples": ["G-7K3M-QX9Q"],
+							"title": "Code",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/PlatformPlayerLinkIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlatformPlayerLinkOut"
+								}
+							}
+						},
+						"description": "Created"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Conflict"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Create Platform Player Link",
+				"tags": ["platform player links"]
+			}
+		},
+		"/api/v1/organizer/organizers/{code}/platform-player-links/{player}": {
+			"delete": {
+				"description": "Remove the Organizer's link for the application (``application``,\nits client_id) and Player. Past matches do not change.\n\nFor a member (either role) with two-factor authentication, verified or\nnot.",
+				"operationId": "remove_platform_player_link",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a organizer. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "G-7K3M-QX9Q"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a organizer. Any case, with or without hyphens and the prefix.",
+							"examples": ["G-7K3M-QX9Q"],
+							"title": "Code",
+							"type": "string"
+						}
+					},
+					{
+						"description": "An OPEN Code for a player. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "P-7K3M-QX9H"
+							}
+						},
+						"in": "path",
+						"name": "player",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a player. Any case, with or without hyphens and the prefix.",
+							"examples": ["P-7K3M-QX9H"],
+							"title": "Player",
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "application",
+						"required": true,
+						"schema": {
+							"maxLength": 100,
+							"minLength": 1,
+							"title": "Application",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "No Content"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Remove Platform Player Link",
+				"tags": ["platform player links"]
+			}
+		},
+		"/api/v1/organizer/organizers/{code}/platform-player-links/{player}/confirm": {
+			"post": {
+				"description": "Confirm the Organizer's link for the application and Player, so it\nresolves in submissions for the Organizer's Events.\n\nThe body names the platform player ID you checked: a link with\nanother ID gets 404, so a link removed and made again meanwhile is\nnever confirmed by mistake. By the same rule as create. Confirming a\nconfirmed link changes nothing. A two-factor step older than a few minutes gets 403\n`reauthentication_required`: confirm your two-factor method again,\nthen retry.",
+				"operationId": "confirm_platform_player_link",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a organizer. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "G-7K3M-QX9Q"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a organizer. Any case, with or without hyphens and the prefix.",
+							"examples": ["G-7K3M-QX9Q"],
+							"title": "Code",
+							"type": "string"
+						}
+					},
+					{
+						"description": "An OPEN Code for a player. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "P-7K3M-QX9H"
+							}
+						},
+						"in": "path",
+						"name": "player",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a player. Any case, with or without hyphens and the prefix.",
+							"examples": ["P-7K3M-QX9H"],
+							"title": "Player",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/PlatformPlayerLinkConfirmIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlatformPlayerLinkOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Confirm Platform Player Link",
+				"tags": ["platform player links"]
+			}
+		},
 		"/api/v1/organizer/organizers/{code}/verification-request": {
 			"get": {
 				"description": "The open verification request's domain token and automated check\nstates. For an admin member with MFA.\n\nTo show OPEN moderators that the Organizer controls its website's\ndomain, publish `expected_value` as a DNS TXT record named\n`dns_record_name` in front of the website's host, or as a line of the\nfile at `well_known_path` on that host, then ask for the checks again\nwith `check_organizer_verification_request`. A passed domain check\nlets a moderator accept strong evidence; nothing is verified\nautomatically. 404 when no request is open.",
@@ -10367,7 +12161,7 @@
 		},
 		"/api/v1/players/search": {
 			"get": {
-				"description": "Find players by the start of a word in their display name.\n\nFor picking an opponent or partner. Players whose Account is inactive\nnever appear. Limited per Account to 30 searches a minute and 300 a\nday; past that the answer is 429 with a Retry-After header.",
+				"description": "Find players by the start of a word in their display name.\n\nFor picking an opponent or partner. Players whose Account is inactive\nnever appear, nor does a player whose privacy.search_visibility is\nprivate, to anyone, the player included. Every player aged 13 to 17\nstarts private. A player left out can still be named in a match by\nOPEN Code. Limited per Account to 30 searches a minute and 300 a\nday; past that the answer is 429 with a Retry-After header.\n\nEach result carries the player's city and region and current singles\nand doubles ratings only while the player's own settings show them to\nyou, exactly as their profile and rating lookup do (your own result\nalso has your doubles category ratings). A player who joined at 13 to 17\nshows neither, at 18 too, until they change those settings. Each\nrating comes with its reliability: the OPEN standard requires any app\nthat shows an OPEN rating to show its reliability next to it. A rating\nthat is not established is shown as provisional. Confirmed\nself-reported matches count, but less than matches from an organized\nevent. Every\nrating is a demonstration rating while the engine is a demonstration\npackage.",
 				"operationId": "search_players",
 				"parameters": [
 					{
@@ -10707,7 +12501,7 @@
 		},
 		"/api/v1/players/{code}/rating-history": {
 			"get": {
-				"description": "Every change to a player's ratings, in every rating format, newest\nfirst.\n\nEach change comes with its reliability: the OPEN standard requires any\napp that shows an OPEN rating to show its reliability next to it.\nEvery rating is a demonstration rating while the engine is a\ndemonstration package. The player always sees their own history.\nAnyone else signed in sees it only when the player's rating history\nsetting is signed-in players, and gets 404, as for an unknown code,\nwhen it is private or the player's Account is inactive.\n\nA live update names the match behind it and the change it made. The\nplayer always sees the match code. Anyone else sees it only for a\nlive update from a singles match that is confirmed now, while the\nplayer's match history is shown to them and the opponent's current\nratings and rating history are both shown to them too; otherwise it\nis null. A doubles match's\ncode is never shown to anyone else, since its rating format names the\nplayers' gender divisions. A replay or removed row names neither.",
+				"description": "Every change to a player's ratings, in every rating format, newest\nfirst.\n\nEach change comes with its reliability: the OPEN standard requires any\napp that shows an OPEN rating to show its reliability next to it.\nA rating that is not established is shown as provisional. Confirmed\nself-reported matches count, but less than matches from an organized\nevent. Every rating is a demonstration rating while the engine is a\ndemonstration package. The player always sees their own history.\nAnyone else signed in sees it only when the player's rating history\nsetting is signed-in players, and gets 404, as for an unknown code,\nwhen it is private or the player's Account is inactive.\n\nA live update names the match behind it and the change it made. The\nplayer always sees the match code. Anyone else sees it only for a\nlive update from a singles match that is confirmed now, while the\nplayer's match history is shown to them and the opponent's current\nratings and rating history are both shown to them too; otherwise it\nis null. A doubles match's\ncode is never shown to anyone else, since its rating format names the\nplayers' gender divisions. A replay or removed row names neither.",
 				"operationId": "list_player_rating_history",
 				"parameters": [
 					{
@@ -10837,7 +12631,7 @@
 		},
 		"/api/v1/players/{code}/ratings": {
 			"get": {
-				"description": "A player's current Ratings, one per rating format the player has.\n\nThe player always sees their own. Anyone else signed in sees them only\nwhen the player's rating visibility is signed-in players: always for\nan adult; a player who joined at 13 to 17 stays hidden, at 18 too,\nuntil they change it. Each rating comes with its reliability: the OPEN\nstandard requires any app that shows an OPEN rating to show its\nreliability next to it. Every rating is a demonstration rating while\nthe engine is a demonstration package. Each rating also gives how many\nmatches it rests on and the date of the latest one: the player always\nsees both; anyone else sees them only on the singles and doubles\nratings, and gets null on mixed, men's, and women's doubles. An\nunknown or malformed code, a hidden player, and a player whose Account\nis inactive get the same 404.",
+				"description": "A player's current Ratings, one per rating format the player has.\n\nThe player always sees their own. Anyone else signed in sees them only\nwhen the player's rating visibility is signed-in players: always for\nan adult; a player who joined at 13 to 17 stays hidden, at 18 too,\nuntil they change it. Each rating comes with its reliability: the OPEN\nstandard requires any app that shows an OPEN rating to show its\nreliability next to it. A rating that is not established is shown as\nprovisional. Confirmed self-reported matches count, but less than\nmatches from an organized event. Every rating is a demonstration rating while\nthe engine is a demonstration package. Each rating also gives how many\nmatches it rests on and the date of the latest one: the player always\nsees both; anyone else sees them only on the singles and doubles\nratings, and gets null on mixed, men's, and women's doubles. An\nunknown or malformed code, a hidden player, and a player whose Account\nis inactive get the same 404.",
 				"operationId": "get_player_ratings",
 				"parameters": [
 					{
@@ -11274,6 +13068,237 @@
 				],
 				"summary": "List Player Partner Stats",
 				"tags": ["ratings"]
+			}
+		},
+		"/api/v1/push/config": {
+			"get": {
+				"description": "Whether push notifications are on, and the key to subscribe with.\n\nPass `public_key` as the `applicationServerKey` to\n`PushManager.subscribe()` with `userVisibleOnly: true`, then send the\nsubscription to `register_push_subscription`.\n\nEach push is a JSON object encrypted for the device (RFC 8291,\n`aes128gcm`) with two fields and nothing else, so a locked screen\nnever shows a name, a score, or another person's text:\n\n- `kind`: `match_confirmation_requested`, `match_disputed`,\n  `match_held`, `match_recorded`, or `data_export_ready` when the\n  push is about one notification, or `notifications` when it groups\n  several (one push per device per event, however many matches).\n- `url`: the app path to open: `/matches/{OPEN Code}` for a match\n  kind, or `/notifications` for `data_export_ready` and for a\n  grouped push.\n\nShow fixed wording for the kind. A push expires after a day, and a\nlater push with the same `Topic` replaces one not yet delivered.",
+				"operationId": "get_push_config",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PushConfigOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Get Push Config",
+				"tags": ["notifications"]
+			}
+		},
+		"/api/v1/rankings": {
+			"get": {
+				"description": "The established ratings in one rating format, best first.\n\nOptionally only players in one region, or one city in a region, who\nshow their city and region to signed-in players. A player appears only\nwhile their current ratings are shown to signed-in players, their\nAccount is active, they have not left rankings (privacy\nranking_visibility, and area_ranking_visibility for an area,\ndivision_ranking_visibility for men's and women's doubles), and the\nengine labels their rating established. Players aged 13 to 17 never\nappear, and turning 18 adds no one: a player appears only once they\nchoose to show their current ratings. The viewer's own entry follows\nthe same rules. Ordered by rating, then reliability, then OPEN Code;\nexactly equal ratings share a rank, and ranks count only the players\nshown. No total count. An area with too few players lists no one.\n\nRatings are provisional between replays: each entry says whether its\nrating holds live updates not yet replayed. The OPEN standard requires\nany app that shows an OPEN rating to show its reliability next to it.\nConfirmed self-reported matches count, but less than matches from an\norganized event, and never make a rating established on their own.\nEvery rating is a demonstration rating while the engine is a\ndemonstration package. Limited per Account (30 a minute and 300 a day\nby default); past that the answer is 429 with a Retry-After header.\nNot stored by clients: the answer is sent with Cache-Control: no-store.",
+				"operationId": "list_rankings",
+				"parameters": [
+					{
+						"description": "The rating pool a Match counts in (ADR 0024).\n\nThe values are ``open_engine.RatingFormat``'s. ``record_match`` stores\none per Match from the players' gender divisions when the match is\nrecorded (``apps.matches.services.derive_rating_format``), and it never\nchanges afterward. A singles match is ``singles``; a doubles match is\none of the four doubles values.",
+						"in": "query",
+						"name": "rating_format",
+						"required": true,
+						"schema": {
+							"description": "The rating pool a Match counts in (ADR 0024).\n\nThe values are ``open_engine.RatingFormat``'s. ``record_match`` stores\none per Match from the players' gender divisions when the match is\nrecorded (``apps.matches.services.derive_rating_format``), and it never\nchanges afterward. A singles match is ``singles``; a doubles match is\none of the four doubles values.",
+							"enum": ["singles", "doubles", "mixed_doubles", "doubles_men", "doubles_women"],
+							"title": "RatingFormat",
+							"type": "string"
+						}
+					},
+					{
+						"description": "Only players whose region is this, ignoring case and spaces at each end, and who show their city and region to signed-in players. Leave it out for the ranking with no area.",
+						"in": "query",
+						"name": "region",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "null"
+								}
+							],
+							"description": "Only players whose region is this, ignoring case and spaces at each end, and who show their city and region to signed-in players. Leave it out for the ranking with no area.",
+							"maxLength": 100,
+							"minLength": 1,
+							"title": "Region"
+						}
+					},
+					{
+						"description": "Only players whose city is this too, matched like the region. Needs region.",
+						"in": "query",
+						"name": "city",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"type": "string"
+								},
+								{
+									"type": "null"
+								}
+							],
+							"description": "Only players whose city is this too, matched like the region. Needs region.",
+							"maxLength": 100,
+							"minLength": 1,
+							"title": "City"
+						}
+					},
+					{
+						"description": "How many entries to return: 1 to the page size (25 by default), which is also what leaving it out gives.",
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"minimum": 1,
+									"type": "integer"
+								},
+								{
+									"type": "null"
+								}
+							],
+							"description": "How many entries to return: 1 to the page size (25 by default), which is also what leaving it out gives.",
+							"title": "Limit"
+						}
+					},
+					{
+						"description": "How many entries to skip. offset plus limit may not pass the ranking's depth (100 by default): no ranking lists more.",
+						"in": "query",
+						"name": "offset",
+						"required": false,
+						"schema": {
+							"default": 0,
+							"description": "How many entries to skip. offset plus limit may not pass the ranking's depth (100 by default): no ranking lists more.",
+							"minimum": 0,
+							"title": "Offset",
+							"type": "integer"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RankingOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it."
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "List Rankings",
+				"tags": ["rankings"]
 			}
 		},
 		"/api/v1/status/ratings": {

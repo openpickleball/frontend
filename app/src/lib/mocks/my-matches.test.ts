@@ -1,7 +1,8 @@
 /**
  * The mock of `GET me/matches` (`list_my_matches`, backend#407): the signed-in account's player's
- * matches, filtered by `show`. Several values combine as "any of", each match is listed once,
- * newest first, and an unknown or empty value is a 422 that does not echo it.
+ * matches, filtered by `show` on each match's one state (`viewer_state`), as backend#445 will.
+ * Several values combine as "any of", newest first, and an unknown or empty value is a 422 that
+ * does not echo it.
  */
 import { describe, expect, it } from 'vitest';
 import { allauthParams, type Api } from '../api';
@@ -66,15 +67,42 @@ describe('list_my_matches', () => {
 		expect(all).toHaveLength(mine().length);
 	});
 
-	it('lists the disputed, confirmed and voided matches by status', async () => {
-		for (const status of ['disputed', 'confirmed', 'voided'] as const) {
+	it('lists the disputed and voided matches by status, and confirmed ones with no hold', async () => {
+		for (const status of ['disputed', 'voided'] as const) {
 			const expected = mine()
 				.filter((m) => m.status === status)
 				.map((m) => m.code);
-			const got = await codes([status]);
-			expect([...got].sort()).toEqual([...expected].sort());
+			expect([...(await codes([status]))].sort()).toEqual([...expected].sort());
 		}
+		const confirmed = mine()
+			.filter((m) => m.status === 'confirmed' && !m.hold)
+			.map((m) => m.code);
+		expect([...(await codes(['confirmed']))].sort()).toEqual([...confirmed].sort());
 		expect(await codes(['voided'])).toContain(VOIDED);
+	});
+
+	it("lists each match under exactly one state, the match's viewer_state", async () => {
+		const api = await signedIn();
+		const states: MyMatchState[] = [
+			'needs-you',
+			'waiting',
+			'on-hold',
+			'disputed',
+			'confirmed',
+			'voided'
+		];
+		const seen: string[] = [];
+		for (const state of states) {
+			const { data } = await list(api, [state], { limit: 100 });
+			for (const item of data!.items) expect(item.viewer_state, item.code).toBe(state);
+			seen.push(...data!.items.map((m) => m.code));
+		}
+		expect(new Set(seen).size).toBe(seen.length);
+		expect([...seen].sort()).toEqual(
+			mine()
+				.map((m) => m.code)
+				.sort()
+		);
 	});
 
 	it("lists the pending matches the player's team confirmed as waiting", async () => {
@@ -94,13 +122,18 @@ describe('list_my_matches', () => {
 		expect(got).not.toContain(HELD_VOUCHED);
 	});
 
-	it('lists every held match that is not voided as on-hold, whoever may vouch', async () => {
+	it('lists a held match as needs-you until its side vouches, then on-hold, never confirmed', async () => {
 		const club = mockStore.state.matches.find((m) => m.code === match(CLUB_MATCH))!;
+		club.status = 'confirmed';
 		club.hold = { vouched: [], otherVouched: false };
 		const got = await codes(['on-hold']);
-		expect([...got].sort()).toEqual([HELD, HELD_VOUCHED, match(CLUB_MATCH)].sort());
+		expect([...got].sort()).toEqual([HELD_VOUCHED, match(CLUB_MATCH)].sort());
+		expect(await codes(['needs-you'])).toContain(HELD);
 		// Nobody vouches for a Club-only match as a player, so it is not the player's to do.
 		expect(await codes(['needs-you'])).not.toContain(match(CLUB_MATCH));
+		const confirmed = await codes(['confirmed']);
+		for (const held of [HELD, HELD_VOUCHED, match(CLUB_MATCH)])
+			expect(confirmed).not.toContain(held);
 	});
 
 	it('leaves a held match out of on-hold and needs-you once it is voided', async () => {
@@ -110,11 +143,18 @@ describe('list_my_matches', () => {
 		expect(await codes(['needs-you'])).not.toContain(HELD);
 	});
 
-	it('combines several values as any of, listing each match once', async () => {
+	it('lists a disputed match as disputed even while it is held', async () => {
+		const club = mockStore.state.matches.find((m) => m.code === match(CLUB_MATCH))!;
+		club.hold = { vouched: [], otherVouched: false };
+		expect(await codes(['disputed'])).toContain(match(CLUB_MATCH));
+		expect(await codes(['on-hold'])).not.toContain(match(CLUB_MATCH));
+	});
+
+	it('combines several values as any of', async () => {
 		const both = await codes(['on-hold', 'confirmed']);
+		const held = await codes(['on-hold']);
 		const confirmed = await codes(['confirmed']);
-		expect(new Set(both).size).toBe(both.length);
-		expect([...both].sort()).toEqual([...confirmed].sort());
+		expect([...both].sort()).toEqual([...held, ...confirmed].sort());
 		// A repeat of one value changes nothing.
 		expect(await codes(['disputed', 'disputed'])).toEqual(await codes(['disputed']));
 	});

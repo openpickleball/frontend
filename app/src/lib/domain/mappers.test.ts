@@ -48,6 +48,7 @@ function dto(overrides: Partial<MatchDto> = {}): MatchDto {
 		],
 		event: null,
 		club: null,
+		viewer_state: null,
 		...overrides
 	};
 }
@@ -117,6 +118,11 @@ describe('toMatch', () => {
 			createdAt: '2026-11-14T18:00:00Z'
 		});
 		expect(toMatch(dto()).viewerSide).toBeNull();
+	});
+
+	it('keeps the viewer state, or null for someone who did not play', () => {
+		expect(toMatch(dto({ my_team: 'A', viewer_state: 'on-hold' })).viewerState).toBe('on-hold');
+		expect(toMatch(dto()).viewerState).toBeNull();
 	});
 
 	it('carries a withdrawn dispute through as withdraw', () => {

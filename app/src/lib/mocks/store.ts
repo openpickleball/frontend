@@ -662,7 +662,11 @@ function startingPrivacy(minor: boolean, nameLocked: boolean): PrivacyOut {
 		home_club_visibility: visibility,
 		rating_visibility: visibility,
 		gender_division_visibility: visibility,
-		age_group_visibility: visibility
+		age_group_visibility: visibility,
+		search_visibility: visibility,
+		ranking_visibility: visibility,
+		area_ranking_visibility: visibility,
+		division_ranking_visibility: visibility
 	};
 }
 
@@ -685,6 +689,7 @@ function isMockPlayer(value: unknown): boolean {
 		player.privacy !== null &&
 		'rating_visibility' in player.privacy &&
 		'name_format' in player.privacy &&
+		'search_visibility' in player.privacy &&
 		!('homeClub' in player)
 	);
 }
@@ -1330,11 +1335,14 @@ export function createMockStore() {
 				confirmations: [],
 				matches: [],
 				mfa_methods: [],
+				notifications: [],
 				oauth: [],
 				organizer_memberships: structuredClone(account.organizers ?? []),
 				organizer_reports: [],
 				organizer_verification_requests: [],
 				partner_applications: [],
+				platform_player_links: [],
+				push_subscriptions: [],
 				rating_history: [],
 				ratings: {},
 				sessions: [],
@@ -1666,7 +1674,8 @@ export function createMockStore() {
 				team_b: match.teamB.map(participant),
 				games: match.games.map((g, i) => ({ number: i + 1, team_a: g.a, team_b: g.b })),
 				event: match.event ? { ...match.event } : null,
-				club: match.club ? { ...match.club } : null
+				club: match.club ? { ...match.club } : null,
+				viewer_state: own && (onA || onB) ? viewerStateOf(match, own.code) : null
 			};
 		},
 
@@ -1930,15 +1939,14 @@ export function createMockStore() {
 		},
 
 		/**
-		 * `list_my_matches` (backend#407): the matches the signed-in account's player played in, in
-		 * any of `states`, newest first, each once. No states lists every match the player played
-		 * in. An account with no player gets an empty page.
+		 * `list_my_matches` (backend#407): the matches the signed-in account's player played in
+		 * whose one state (`viewer_state`, `viewerStateOf`) is any of `states`, newest first. No
+		 * states lists every match the player played in. An account with no player gets an empty
+		 * page.
 		 *
-		 * - `needs-you`: pending and no one on the player's team confirmed, or held, not voided,
-		 *   with no Event and no Club, and no one on the player's team vouched.
-		 * - `waiting`: pending and the player's team confirmed.
-		 * - `disputed`, `confirmed`, `voided`: the status.
-		 * - `on-hold`: held and not voided, whoever may vouch.
+		 * The backend still filters each state on its own today, so a held confirmed match is in
+		 * both On hold and Confirmed there. backend#445 changes `show` to this one-state rule, so
+		 * each Matches pill lists exactly the matches with its tag. The mocks follow backend#445.
 		 */
 		listMyMatches(
 			viewerEmail: string,
@@ -1948,35 +1956,9 @@ export function createMockStore() {
 		): { items: MockMatch[]; count: number } {
 			const own = playerOfAccount(viewerEmail);
 			if (!own) return { items: [], count: 0 };
-			const inState = (m: MockMatch, state: MyMatchState): boolean => {
-				const side = m.teamA.includes(own.code) ? 'A' : 'B';
-				const team = side === 'A' ? m.teamA : m.teamB;
-				const confirmed = m.decisions.some(
-					(d) => d.decision === 'confirm' && team.includes(d.player)
-				);
-				switch (state) {
-					case 'needs-you':
-						return (
-							(m.status === 'pending' && !confirmed) ||
-							(!!m.hold &&
-								m.status !== 'voided' &&
-								!m.event &&
-								!m.club &&
-								!m.hold.vouched.includes(side))
-						);
-					case 'waiting':
-						return m.status === 'pending' && confirmed;
-					case 'on-hold':
-						return !!m.hold && m.status !== 'voided';
-					case 'disputed':
-					case 'confirmed':
-					case 'voided':
-						return m.status === state;
-				}
-			};
 			const all = state.matches
 				.filter((m) => [...m.teamA, ...m.teamB].includes(own.code))
-				.filter((m) => states.length === 0 || states.some((s) => inState(m, s)))
+				.filter((m) => states.length === 0 || states.includes(viewerStateOf(m, own.code)))
 				.sort(newestFirst);
 			return { items: all.slice(offset, offset + limit), count: all.length };
 		},
@@ -2436,6 +2418,59 @@ export function createMockStore() {
 			);
 		}
 	};
+}
+
+/**
+ * The order `viewer_state` picks one state in when a match is in several (backend#423,
+ * `VIEWER_STATE_PRIORITY` in apps/matches/workflow.py): the first that holds wins.
+ */
+const VIEWER_STATE_PRIORITY: readonly MyMatchState[] = [
+	'voided',
+	'disputed',
+	'needs-you',
+	'on-hold',
+	'waiting',
+	'confirmed'
+];
+
+/**
+ * The one state of a match the player `ownCode` played in, from their side (`viewer_state`): the
+ * first of `VIEWER_STATE_PRIORITY` that holds. Every match is in at least Confirmed, Disputed,
+ * Voided or a pending state, so one always holds.
+ */
+function viewerStateOf(m: MockMatch, ownCode: string): MyMatchState {
+	return VIEWER_STATE_PRIORITY.find((st) => inMyState(m, ownCode, st))!;
+}
+
+/**
+ * Whether a match the player `ownCode` played in is in `state`, from their side (backend#407,
+ * `_state_filter`): the rules of `list_my_matches`' `show` filter and of `viewer_state`.
+ *
+ * - `needs-you`: pending and no one on the player's team confirmed, or held, not voided, with no
+ *   Event and no Club, and no one on the player's team vouched.
+ * - `waiting`: pending and the player's team confirmed.
+ * - `disputed`, `confirmed`, `voided`: the status.
+ * - `on-hold`: held and not voided, whoever may vouch.
+ */
+function inMyState(m: MockMatch, ownCode: string, state: MyMatchState): boolean {
+	const side = m.teamA.includes(ownCode) ? 'A' : 'B';
+	const team = side === 'A' ? m.teamA : m.teamB;
+	const confirmed = m.decisions.some((d) => d.decision === 'confirm' && team.includes(d.player));
+	switch (state) {
+		case 'needs-you':
+			return (
+				(m.status === 'pending' && !confirmed) ||
+				(!!m.hold && m.status !== 'voided' && !m.event && !m.club && !m.hold.vouched.includes(side))
+			);
+		case 'waiting':
+			return m.status === 'pending' && confirmed;
+		case 'on-hold':
+			return !!m.hold && m.status !== 'voided';
+		case 'disputed':
+		case 'confirmed':
+		case 'voided':
+			return m.status === state;
+	}
 }
 
 /** The history order: newest played date first, then the latest submitted. */

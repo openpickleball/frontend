@@ -57,7 +57,7 @@ async function readAll<T>(
  * one list, so their numbers agree.
  *
  * The backend's `GET me/matches?show=needs-you` exists, but it counts a few holds differently, so
- * the app keeps its own merged list and the badge, Home and the Needs you option agree. `load()`
+ * the app keeps its own merged list and the badge, Home and the Needs you pill agree. `load()`
  * reads `GET me/matches/awaiting-confirmation` and `GET me/matches/holds` in full, page by page,
  * and merges them here. Both lists are short by nature. Switching all three to the backend's list
  * together is frontend#387.

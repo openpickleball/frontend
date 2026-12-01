@@ -1,4 +1,4 @@
-# Plan: State pills on Matches (issue #335, Part 1)
+# Plan: State pills on Matches (issue #335, Parts 1 and 2)
 
 **Status:** done
 
@@ -11,7 +11,7 @@ Domain skills:
 - frontend-design, impeccable: not applicable because the pills reuse `Segmented`, the tokens and the type scale.
 - django, django-allauth, django-ninja-api, django-celery: not applicable because the backend is only read.
 
-Part 1 only. Part 2 (one state tag per match) waits on `viewer_state` (backend#338) and is not built here. The PR says "Refs #335", because the issue stays open.
+Part 1 was built first, and its PR said "Refs #335". Part 2 (one state tag per match) waited on `viewer_state` (backend#423, merged in backend#433) and is now built too, in the PR that closes #335. See "Part 2" below.
 
 ## Goal
 
@@ -75,7 +75,7 @@ Maintainer answers, 2026-11-29, approving this High-risk plan:
 4. PR #377 merged (`226db39`), so `main` already has `list_my_matches` in the schema and this PR does not regenerate it. Step 1 of the order of work is skipped and the schema files do not change.
 5. Review finding, fixed here: a page of the player's own matches that lands after A signed out and B signed in was cached under B, and a match page shows the cached copy first. Every own-match list now compares `session.email` before and after the request, as `listOrganizerDisputes` already did. `findHold` also ends a hold in the cache only when the account is unchanged (`find-hold-account-changed.test.ts`).
 6. The On hold pill can list a held Event or Club match whose row shows no hold tag. `MatchOut` has no hold field, and the only hold source for a player (`list_my_holds`) leaves those matches out. Inferring a hold into the cache would also feed `match-view.svelte`'s status panel, so this waits for Part 2 (`viewer_state`).
-7. Maintainer decision after reviewing mocks, 2026-11-30: the states are multi-select chips, not single pills. Seven pills in one radio group read as one choice among equals, but Needs you is a different kind of list from the five states, and a player often wants more than one state at once (for example Disputed and On hold, the matches that don't count yet).
+7. Replaced by Decision 8. Maintainer decision after reviewing mocks, 2026-11-30: the states are multi-select chips, not single pills. Seven pills in one radio group read as one choice among equals, but Needs you is a different kind of list from the five states, and a player often wants more than one state at once (for example Disputed and On hold, the matches that don't count yet).
    - The Show switch has two options, "All matches" and "Needs you N" (option A). The chips show only under All matches. The other option, a "N matches need you" link row above the chips, was turned down: Needs you would disappear at 0, and going back to every match is less obvious.
    - The chips are Waiting, Disputed, On hold, Confirmed and Voided, in that order. Any number can be on, and a match in any of them is listed once: the backend's repeatable `show` ("any of"). No chip on is every match, read from the history as before.
    - Each chip is a button with `aria-pressed`, from Bits UI's ToggleGroup via shadcn-svelte's toggle-group. The arrow keys move between chips, and Space or Enter presses one. A chip that is on is filled and shows a check, so the state never rests on color alone. Chips are 44px tall and wrap.
@@ -84,6 +84,22 @@ Maintainer answers, 2026-11-29, approving this High-risk plan:
    - One chip keeps its #385 empty state ("No disputed matches"). Several say "No matches with these statuses". The title and list name join the chips with "or", such as "Matches, Disputed or On hold".
    - Needs you stays the app's own list (Decision 1). frontend#387 moves it, the nav badge and Home to the backend's `show=needs-you` together.
    - The shadcn-svelte CLI downgraded `tailwind-variants` and added `@internationalized/date`. Both were reverted: toggle-group needs neither. Its spacing variant, sizes and `style` attribute were dropped, because the chips use one size and the content security policy allows no `style` attributes.
+
+8. Maintainer decision after reviewing Part 2 mocks, 2026-11-30, replacing Decision 7: one row of multi-select pills, and one tag per match.
+   - The "All matches / Needs you" switch is gone. The pills are Needs you (with its count), Waiting, On hold, Disputed, Confirmed and Voided, in that order, one ToggleGroup named Show. They wrap, each 44px tall. No pill on, or every pill on, lists every match from the history.
+   - There is one Needs you pill, not two: confirmation and vouch are not split (backend#444 was closed). Needs you alone still reads the app's own `needsYou` list, so the pill, the nav badge and Home agree (Decision 1). frontend#387 moves all three to the backend. Needs you with any other pill is the backend's list of those states.
+   - Home's "See all" opens Matches with the Needs you pill on (`?show=needs-you`). Old `?show=` links keep working: each known value turns on its pill.
+   - Each match shows one tag, from `MatchOut.viewer_state`, in its row (Matches and Home's Needs you) and at the top of its page: "Needs your confirmation" (needs-you on a pending match her team has not confirmed), "Needs your vouch" (any other needs-you), "Waiting for the other team", "On hold", "Disputed", "Confirmed", "Voided", and the match's own status when `viewer_state` is null. The status panel on the match page keeps the full status and hold details. Rows no longer read the holds list, so Decision 6 no longer applies.
+   - backend#445 will make `show` filter on each match's one `viewer_state`, in the backend order (voided, disputed, needs-you, on-hold, waiting, confirmed), so each pill lists exactly the matches with its tag. The app keeps sending `show=` as it does, so nothing changes in the app when it lands. Until then the live backend tests each state on its own, and a held confirmed match is listed under both On hold and Confirmed. The mock store already uses the one state, so the mocks, tests and e2e show the intended behavior.
+
+## Part 2
+
+- [x] Schema refresh from backend `origin/main` (`766f60d`) with `viewer_state`, and the mock fixes it needed (new privacy settings, data export lists, search result city, region and ratings), in its own commit.
+- [x] `Match.viewerState`, `matchTag` with one tag per state, rows and the match page.
+- [x] One row of six pills on Matches, Needs you with its count, Clear, the address, paging and the back link.
+- [x] Mock store `show` filter on the one `viewer_state`, as backend#445 will be.
+- [x] Tests: `matchTag` per state, the pills (order, count, wrap at 320px, every pill lists every match, Clear), Home's link, the mock's single-state filter, and e2e on Matches (axe in both themes, keyboard, 320px and 375px with no sideways scroll).
+- [x] Feature docs in `features/matches/index.ts`.
 
 ## Proof
 

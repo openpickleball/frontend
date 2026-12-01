@@ -4,7 +4,7 @@ import { page } from 'vitest/browser';
 import { afterNavigate } from '$app/navigation';
 import { toast } from 'svelte-sonner';
 import { AppError, type AppErrorFields } from '#lib/api/index.js';
-import { buildCode, type MatchCode } from '#lib/domain/index.js';
+import { buildCode, type Match, type MatchCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import { resetOrigins } from '../back-link.svelte.js';
@@ -861,13 +861,15 @@ describe('MatchView withdraw', () => {
 });
 
 describe('MatchView vouch', () => {
-	const confirmed = () =>
-		viewerMatch({ a: true, b: true, decision: 'confirm' }, { status: 'confirmed' });
+	// A held match is Needs you until the player's team vouches, then On hold, and Confirmed once
+	// the hold ends (`viewer_state`).
+	const confirmed = (viewerState: Match['viewerState'] = 'needs-you') =>
+		viewerMatch({ a: true, b: true, decision: 'confirm' }, { status: 'confirmed', viewerState });
 
 	/** What the holds list says, as `findHold` puts it in the cache. */
 	function holdsSay(
 		vouched: boolean | null,
-		match: () => ReturnType<typeof confirmed> = confirmed
+		match: () => ReturnType<typeof confirmed> = () => confirmed(vouched ? 'on-hold' : 'needs-you')
 	) {
 		mocked.findHold.mockImplementation(async (code) => {
 			if (vouched === null) {
@@ -898,15 +900,12 @@ describe('MatchView vouch', () => {
 		await dialog.getByRole('button', { name: 'Vouch for match' }).click();
 	}
 
-	it('says a held match is on hold, with its tags, before the score', async () => {
+	it('says a held match is on hold, with its one tag, before the score', async () => {
 		openHeld();
 		const screen = await render(MatchView, { code: code() });
 		await expect.element(page.getByRole('heading', { name: 'On hold' })).toBeVisible();
 		const badges = [...screen.container.querySelectorAll('[data-slot="badge"]')];
-		expect(badges.map((badge) => badge.textContent?.trim())).toEqual([
-			'Confirmed',
-			'Needs your vouch'
-		]);
+		expect(badges.map((badge) => badge.textContent?.trim())).toEqual(['Needs your vouch']);
 		const panel = screen.container.querySelector('[data-testid="status-panel"]')!;
 		const board = screen.getByRole('region', { name: 'Score' }).element();
 		expect(panel.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -949,7 +948,7 @@ describe('MatchView vouch', () => {
 	it('vouches after the dialog, then says the hold waits on the others', async () => {
 		openHeld();
 		mocked.vouchForMatch.mockImplementation(async () => {
-			const found = confirmed();
+			const found = confirmed('on-hold');
 			matchCache.remember(found);
 			matchCache.markVouched(found.code);
 			return found;
@@ -976,7 +975,7 @@ describe('MatchView vouch', () => {
 	it('says the hold ended when the vouch was the last one', async () => {
 		openHeld();
 		mocked.vouchForMatch.mockImplementation(async () => {
-			const found = confirmed();
+			const found = confirmed('confirmed');
 			matchCache.remember(found);
 			return found;
 		});

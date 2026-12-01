@@ -235,6 +235,10 @@ const signedIn: PrivacyOut = {
 	rating_visibility: 'signed_in',
 	gender_division_visibility: 'signed_in',
 	age_group_visibility: 'signed_in',
+	search_visibility: 'signed_in',
+	ranking_visibility: 'signed_in',
+	area_ranking_visibility: 'signed_in',
+	division_ranking_visibility: 'signed_in',
 	name_format: 'full'
 };
 

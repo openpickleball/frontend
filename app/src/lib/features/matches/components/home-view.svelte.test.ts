@@ -11,6 +11,7 @@ import {
 	type PlayerStats
 } from '#lib/features/players/index.js';
 import { matchCache } from '../cache.svelte.js';
+import { statesFromSearch } from '../filter.js';
 import { needsYou } from '../needs-you.svelte.js';
 import * as services from '../services.js';
 import { TAMSIN, viewerMatch } from '../testing.js';
@@ -111,11 +112,11 @@ const myDispute = viewerMatch(
 // Held. Tamsin's side has not vouched for the first, and has for the second.
 const held = viewerMatch(
 	{ a: true, b: true, decision: 'confirm' },
-	{ code: HELD, status: 'confirmed', playedOn: '2026-11-07' }
+	{ code: HELD, status: 'confirmed', playedOn: '2026-11-07', viewerState: 'needs-you' }
 );
 const heldToo = viewerMatch(
 	{ a: true, decision: 'confirm' },
-	{ code: HELD_TOO, playedOn: '2026-10-27' }
+	{ code: HELD_TOO, playedOn: '2026-10-27', viewerState: 'needs-you' }
 );
 
 /** A paged list: each call answers with the slice its offset and limit ask for. */
@@ -202,7 +203,7 @@ const rowTags = () =>
 		);
 
 describe('HomeView Needs you', () => {
-	it('lists what to confirm and what to vouch for, oldest first, each with its tags', async () => {
+	it('lists what to confirm and what to vouch for, oldest first, each with its tag', async () => {
 		serve([needs, needsToo, waiting, done], [needs, needsToo]);
 		serveHolds([{ match: held, vouched: false }]);
 		const screen = await render(HomeView, home());
@@ -215,7 +216,7 @@ describe('HomeView Needs you', () => {
 			`/matches/${NEEDS}`
 		]);
 		expect(rowTags()).toEqual([
-			'Confirmed, Needs your vouch',
+			'Needs your vouch',
 			'Needs your confirmation',
 			'Needs your confirmation'
 		]);
@@ -224,15 +225,19 @@ describe('HomeView Needs you', () => {
 		expect(titles(screen.container)).toEqual(['Needs you', 'Ratings', 'Your record']);
 	});
 
-	it('shows 3, then See all with the total in Matches, which opens the Needs you filter', async () => {
+	it('shows 3, then See all with the total in Matches, which opens the Needs you pill', async () => {
 		serve([done], manyToConfirm(5));
 		serveHolds([{ match: heldToo, vouched: false }]);
 		await render(HomeView, home());
 
 		await expect.poll(() => needsList().getByTestId('match-row').elements()).toHaveLength(3);
-		await expect
-			.element(page.getByRole('link', { name: 'See all 6 in Matches' }))
-			.toHaveAttribute('href', '/matches?show=needs-you');
+		const seeAll = page.getByRole('link', { name: 'See all 6 in Matches' });
+		await expect.element(seeAll).toHaveAttribute('href', '/matches?show=needs-you');
+		// Matches reads it as the Needs you pill alone.
+		const href = seeAll.element().getAttribute('href') ?? '';
+		expect(statesFromSearch(new URL(href, 'https://example.org').searchParams)).toEqual([
+			'needs-you'
+		]);
 		// The oldest first: the held match played on 27 October.
 		await expect
 			.element(needsList().getByTestId('match-row').first())

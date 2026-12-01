@@ -30,8 +30,7 @@ function tags(): string[] {
 	);
 }
 
-async function renderRow(match: Match, hold?: { vouched: boolean }) {
-	if (hold) matchCache.rememberHolds([{ match, ...hold }]);
+async function renderRow(match: Match) {
 	await render(MatchRow, { match, you: TAMSIN });
 	await expect.element(page.getByTestId('match-row')).toBeVisible();
 }
@@ -100,8 +99,8 @@ describe('MatchRow for someone who did not play', () => {
 	});
 });
 
-describe('MatchRow tags', () => {
-	it('asks for a confirmation in place of Pending', async () => {
+describe('MatchRow tag', () => {
+	it('asks for a confirmation on a pending match that needs her', async () => {
 		const match = viewerMatch({ b: true });
 		await renderRow(match);
 		expect(tags()).toEqual(['Needs your confirmation:action']);
@@ -109,52 +108,52 @@ describe('MatchRow tags', () => {
 		expect(rowLabel(match, TAMSIN)).toMatch(/ Needs your confirmation\.$/);
 	});
 
-	it('shows Pending when her team has confirmed', async () => {
+	it('says Waiting for the other team once her team has confirmed', async () => {
 		await renderRow(viewerMatch({ a: true, decision: 'confirm' }));
-		expect(tags()).toEqual(['Pending:pending']);
+		expect(tags()).toEqual(['Waiting for the other team:waiting']);
 	});
 
-	it('asks for both when a match to confirm is held and not vouched for', async () => {
-		const match = viewerMatch({ b: true });
-		await renderRow(match, { vouched: false });
-		expect(tags()).toEqual(['Needs your confirmation:action', 'Needs your vouch:action']);
-		await expect
-			.element(page.getByRole('link', { name: rowLabel(match, TAMSIN, { vouched: false }) }))
-			.toBeVisible();
+	it('shows only Needs your vouch on a held match that needs her', async () => {
+		const match = viewerMatch({}, { status: 'confirmed', viewerState: 'needs-you' });
+		await renderRow(match);
+		expect(tags()).toEqual(['Needs your vouch:action']);
+		await expect.element(page.getByRole('link', { name: rowLabel(match, TAMSIN) })).toBeVisible();
 	});
 
-	it('keeps Confirmed on a held match and adds Needs your vouch', async () => {
-		await renderRow(viewerMatch({}, { status: 'confirmed' }), { vouched: false });
-		expect(tags()).toEqual(['Confirmed:confirmed', 'Needs your vouch:action']);
+	it('shows only On hold once her team has vouched', async () => {
+		await renderRow(viewerMatch({}, { status: 'confirmed', viewerState: 'on-hold' }));
+		expect(tags()).toEqual(['On hold:held']);
 	});
 
-	it('shows On hold once her team has vouched', async () => {
-		await renderRow(viewerMatch({}, { status: 'confirmed' }), { vouched: true });
-		expect(tags()).toEqual(['Confirmed:confirmed', 'On hold:held']);
+	it('shows Disputed, Confirmed and Voided on their own', async () => {
+		for (const status of ['disputed', 'confirmed', 'voided'] as const) {
+			const { unmount } = await render(MatchRow, {
+				match: viewerMatch({}, { status }),
+				you: TAMSIN
+			});
+			const label = status[0].toUpperCase() + status.slice(1);
+			expect(tags()).toEqual([`${label}:${status}`]);
+			unmount();
+		}
 	});
 
-	it('keeps Disputed on a held disputed match', async () => {
-		await renderRow(viewerMatch({ decision: 'dispute' }, { status: 'disputed' }), {
-			vouched: false
-		});
-		expect(tags()).toEqual(['Disputed:disputed', 'Needs your vouch:action']);
-	});
-
-	it('shows only Confirmed for a confirmed match that is not held', async () => {
-		await renderRow(viewerMatch({}, { status: 'confirmed' }));
+	it('reads the tag from viewer_state, not the holds list', async () => {
+		const match = viewerMatch({}, { status: 'confirmed' });
+		matchCache.rememberHolds([{ match, vouched: false }]);
+		await renderRow(match);
 		expect(tags()).toEqual(['Confirmed:confirmed']);
 	});
 
-	it('shows Voided, with no hold, on a voided match', async () => {
-		await renderRow(viewerMatch({}, { status: 'voided' }), { vouched: false });
-		expect(tags()).toEqual(['Voided:voided']);
+	it('shows the status to someone who did not play', async () => {
+		await renderRow(sampleMatch({ status: 'disputed', viewerSide: null, viewerState: null }));
+		expect(tags()).toEqual(['Disputed:disputed']);
 	});
 
-	it('draws the action tags in the warning color and the statuses in their own', async () => {
-		await renderRow(viewerMatch({ b: true }), { vouched: false });
+	it('draws an action tag in the warning color', async () => {
+		await renderRow(viewerMatch({ b: true }));
 		const badges = page.getByTestId('match-tags').element().querySelectorAll('[data-slot="badge"]');
-		expect(badges).toHaveLength(2);
-		for (const badge of badges) expect(badge.className).toContain('text-warning');
+		expect(badges).toHaveLength(1);
+		expect(badges[0].className).toContain('text-warning');
 	});
 
 	it('draws a status tag in its status color, not the warning color', async () => {

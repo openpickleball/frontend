@@ -109,7 +109,8 @@ export function toMatch(dto: MatchDto): Match {
 			dto.event === null
 				? null
 				: { code: dto.event.code, name: dto.event.name, organizer: dto.event.organizer },
-		club: dto.club === null ? null : { code: dto.club.code, name: dto.club.name }
+		club: dto.club === null ? null : { code: dto.club.code, name: dto.club.name },
+		viewerState: dto.viewer_state
 	};
 }
 

@@ -5,14 +5,13 @@
 	import {
 		formatName,
 		formatShortDate,
-		matchTags,
+		matchTag,
 		resultWord,
 		rowLabel,
 		rowPlayers,
 		scoreLine,
 		viewpoint
 	} from '../format.js';
-	import { matchCache } from '../cache.svelte.js';
 	import MatchTags from './match-tags.svelte';
 
 	/**
@@ -29,9 +28,8 @@
 		you: PlayerCode;
 	} = $props();
 
-	// Known from the holds list only: `MatchOut` has no hold field.
-	const hold = $derived(match.status === 'voided' ? undefined : matchCache.holdOf(match.code));
-	const tags = $derived(matchTags(match, hold));
+	// One tag, from the backend's `viewer_state`.
+	const tags = $derived([matchTag(match)]);
 	const result = $derived(resultWord(match));
 </script>
 
@@ -42,7 +40,7 @@
 	data-status={match.status}
 >
 	<!-- The link's name is this sentence. The drawn row below repeats it for the eye. -->
-	<span class="sr-only">{rowLabel(match, you, hold)}</span>
+	<span class="sr-only">{rowLabel(match, you)}</span>
 	<div class="min-w-0 flex-1" aria-hidden="true">
 		<div class="flex items-start justify-between gap-4">
 			<div class="min-w-0">

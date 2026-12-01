@@ -82,7 +82,7 @@
 	// A confirm or vouch on a match page updates the cache, so the match leaves the list at once.
 	const needs = $derived(needsYou.matches);
 	const needsShown = $derived(needs.slice(0, SHOWN));
-	const needsAllHref = `${resolve(ROUTES.matches)}${matchesQuery('needs-you')}`;
+	const needsAllHref = `${resolve(ROUTES.matches)}${matchesQuery(['needs-you'])}`;
 </script>
 
 <h1 class="page-title">{greeting}</h1>

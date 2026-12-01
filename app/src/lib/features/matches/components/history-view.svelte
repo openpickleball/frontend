@@ -8,82 +8,56 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
-	import { Segmented } from '#lib/ui/segmented/index.js';
 	import { ToggleGroup, ToggleGroupItem } from '#lib/ui/toggle-group/index.js';
 	import { matchCache } from '../cache.svelte.js';
 	import { keepScroll } from '../keep-scroll.svelte.js';
 	import {
-		MATCH_FILTERS,
 		STATE_FILTERS,
 		emptyTitle,
 		fetcherFor,
-		filterLabel,
+		listsEveryMatch,
 		matchesQuery,
 		statesLabel,
-		type MatchFilter,
 		type StateFilter
 	} from '../filter.js';
 	import { rangeLabel } from '../format.js';
 	import { MatchListView } from '../list-view.svelte.js';
 	import { needsYou } from '../needs-you.svelte.js';
-	import { PAGE_SIZE, listMyHolds } from '../services.js';
+	import { PAGE_SIZE } from '../services.js';
 	import CodeGate from './code-gate.svelte';
 	import EmptyMatches from './empty-matches.svelte';
 	import LoadError from './load-error.svelte';
 	import MatchList from './match-list.svelte';
 
 	/**
-	 * `page` is 1 for the newest matches, 2 for the next 20, and so on. `show` is the list, All
-	 * matches or Needs you, and `states` the status chips that are on under All matches, both from
-	 * `?show=` in the address. Paging stays within them. The paging range ("1–20 of 26") gives the
-	 * count, so the page has no count line of its own.
+	 * `page` is 1 for the newest matches, 2 for the next 20, and so on. `states` are the pills that
+	 * are on, from `?show=` in the address. Paging stays within them. The paging range ("1–20 of 26")
+	 * gives the count, so the page has no count line of its own.
 	 */
-	let {
-		page = 1,
-		show = 'all',
-		states = []
-	}: { page?: number; show?: MatchFilter; states?: StateFilter[] } = $props();
+	let { page = 1, states = [] }: { page?: number; states?: StateFilter[] } = $props();
 
-	// One list per Show option. Switching keeps this component, so each list keeps its own
-	// late-answer guard. All matches reads the chips at each fetch, so a newer choice of chips wins
-	// over an older answer.
-	const views: Record<MatchFilter, MatchListView> = {
-		all: new MatchListView(
-			matchCache,
-			fetcherFor('all', () => states)
-		),
-		'needs-you': new MatchListView(matchCache, fetcherFor('needs-you'))
-	};
-	const view = $derived(views[show]);
-	onDestroy(() => Object.values(views).forEach((list) => list.cancel()));
+	// One list that reads the pills at each fetch, so a newer choice of pills wins over an older
+	// answer.
+	const view = new MatchListView(
+		matchCache,
+		fetcherFor(() => states)
+	);
+	onDestroy(() => view.cancel());
 	// Back on Matches, the page is back where the player left it once the list has loaded.
 	keepScroll('matches', () => view.status !== 'loading');
 
-	// Loads again when the player, the page, the list or the chips change.
+	// Loads again when the player, the page or the pills change.
 	const statesKey = $derived(states.join(','));
 	$effect(() => {
 		const code = myCode.code;
 		const offset = (page - 1) * PAGE_SIZE;
-		const list = view;
 		void statesKey;
-		if (myCode.status === 'ready' && code) untrack(() => void list.load(code, offset));
+		if (myCode.status === 'ready' && code) untrack(() => void view.load(code, offset));
 	});
 
-	// The rows say when a match is on hold, which only the holds list knows. One large page covers
-	// almost every player. The rows just leave the hold tag out when it fails.
-	$effect(() => {
-		if (myCode.status === 'ready' && myCode.code) {
-			untrack(() => void listMyHolds(0, { limit: 100 }).catch(() => {}));
-		}
-	});
-
-	/** The address of a page, keeping the list and its chips unless told otherwise. */
-	function href(
-		target: number,
-		filter: MatchFilter = show,
-		chosen: readonly StateFilter[] = states
-	): string {
-		return `${resolve(ROUTES.matches)}${matchesQuery(filter, target, chosen)}`;
+	/** The address of a page, keeping the pills unless told otherwise. */
+	function href(target: number, chosen: readonly StateFilter[] = states): string {
+		return `${resolve(ROUTES.matches)}${matchesQuery(chosen, target)}`;
 	}
 
 	function go(address: string) {
@@ -92,44 +66,29 @@
 		void goto(address, { reset: false });
 	}
 
-	// The checked Show option. It follows the address, and moves at once when one is chosen, before
-	// the navigation lands.
-	let chosen = $derived<string>(show);
-
-	// Each choice changes the address, so a reload or a shared link keeps it. It starts again at
-	// the first page. The page stays, so focus stays on what was chosen.
-	function choose(value: string) {
-		chosen = value;
-		go(href(1, value as MatchFilter, []));
-	}
-
-	// The chips that are on. They follow the address, and change at once when one is pressed.
+	// The pills that are on. They follow the address, and change at once when one is pressed. Each
+	// choice changes the address, so a reload or a shared link keeps it, and starts again at page 1.
 	let chips = $derived<string[]>([...states]);
 	let chipGroup = $state<HTMLElement | null>(null);
 
 	function chooseStates(next: string[]) {
 		chips = next;
-		go(href(1, 'all', next as StateFilter[]));
+		go(href(1, next as StateFilter[]));
 	}
 
-	// Clear goes away once no chip is on, so focus moves to the first chip rather than the page.
+	// Clear goes away once no pill is on, so focus moves to the first pill rather than the page.
 	async function clearStates() {
 		chooseStates([]);
 		await tick();
 		chipGroup?.querySelector<HTMLElement>('[data-slot="toggle-group-item"]')?.focus();
 	}
 
-	// The Needs you option carries its count, the same list and number as the nav badge, which the
+	// The Needs you pill carries its count, the same list and number as the nav badge, which the
 	// layout loads. Like the badge, it shows from 1, and not while the list has failed.
 	const needsCount = $derived(needsYou.status === 'error' ? 0 : needsYou.count);
-	const pills = $derived(
-		MATCH_FILTERS.map((option) =>
-			option.value === 'needs-you' && needsCount > 0 ? { ...option, count: needsCount } : option
-		)
-	);
 
 	// What the list holds, in words: "Needs you", "Disputed or On hold", or nothing for every match.
-	const narrowedTo = $derived(show === 'needs-you' ? filterLabel(show) : statesLabel(states));
+	const narrowedTo = $derived(listsEveryMatch(states) ? '' : statesLabel(states));
 
 	// The title changes with the page, so a screen reader hears that a new page loaded. The total is
 	// known once a page with matches has loaded. A page past the end has no matches, so it never
@@ -161,37 +120,38 @@
 
 <CodeGate>
 	{#snippet children(you)}
-		<div class="mt-4">
-			<Segmented name="show" label="Show" options={pills} bind:value={() => chosen, choose} />
-		</div>
-
-		{#if show === 'all'}
-			<!-- The status chips narrow All matches. Needs you is the app's own list, so it has none. -->
-			<div class="mt-4 grid gap-2">
-				<!-- min-h-8 is Clear's height, so the chips don't move when it comes and goes. -->
-				<div class="flex min-h-8 items-center justify-between gap-3">
-					<span id="match-states-label" class="text-base font-semibold text-secondary">Status</span>
-					{#if chips.length > 0}
-						<Button variant="link" size="sm" onclick={clearStates}>
-							Clear <span class="sr-only">status filters</span>
-						</Button>
-					{/if}
-				</div>
-				<ToggleGroup
-					type="multiple"
-					bind:ref={chipGroup}
-					bind:value={() => chips, chooseStates}
-					aria-labelledby="match-states-label"
-				>
-					{#each STATE_FILTERS as option (option.value)}
-						<ToggleGroupItem value={option.value}>
-							<CheckIcon class="hidden group-data-[state=on]/toggle:block" aria-hidden="true" />
-							{option.label}
-						</ToggleGroupItem>
-					{/each}
-				</ToggleGroup>
+		<!-- One row of filter pills. None on, or all on, is every match. -->
+		<div class="mt-4 grid gap-2">
+			<!-- min-h-8 is Clear's height, so the pills don't move when it comes and goes. -->
+			<div class="flex min-h-8 items-center justify-between gap-3">
+				<span id="match-states-label" class="text-base font-semibold text-secondary">Show</span>
+				{#if chips.length > 0}
+					<Button variant="link" size="sm" onclick={clearStates}>
+						Clear <span class="sr-only">filters</span>
+					</Button>
+				{/if}
 			</div>
-		{/if}
+			<ToggleGroup
+				type="multiple"
+				bind:ref={chipGroup}
+				bind:value={() => chips, chooseStates}
+				aria-labelledby="match-states-label"
+			>
+				{#each STATE_FILTERS as option (option.value)}
+					{@const count = option.value === 'needs-you' && needsCount > 0 ? needsCount : undefined}
+					<ToggleGroupItem
+						value={option.value}
+						aria-label={count === undefined ? undefined : `${option.label}, ${count}`}
+					>
+						<CheckIcon class="hidden group-data-[state=on]/toggle:block" aria-hidden="true" />
+						{option.label}
+						{#if count !== undefined}
+							<span class="font-normal tabular-nums" data-testid="pill-count">{count}</span>
+						{/if}
+					</ToggleGroupItem>
+				{/each}
+			</ToggleGroup>
+		</div>
 
 		{#if view.status === 'error'}
 			<div class="mt-8">
@@ -199,13 +159,13 @@
 			</div>
 		{:else if view.status === 'loading'}
 			<LoadingState label="Loading your matches…" variant="list" class="mt-8" />
-		{:else if view.count === 0 && (show === 'needs-you' || states.length > 0)}
+		{:else if view.count === 0 && !listsEveryMatch(states)}
 			<Empty class="mt-8">
 				<EmptyHeader>
-					<EmptyTitle>{emptyTitle(show === 'needs-you' ? show : states)}</EmptyTitle>
+					<EmptyTitle>{emptyTitle(states)}</EmptyTitle>
 				</EmptyHeader>
 				<EmptyContent>
-					<Button href={href(1, 'all', [])} variant="outline">See all matches</Button>
+					<Button href={href(1, [])} variant="outline">See all matches</Button>
 				</EmptyContent>
 			</Empty>
 		{:else if view.count === 0}

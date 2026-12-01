@@ -27,13 +27,7 @@
 	import { matchBackTarget } from '../back-link.js';
 	import { backLink, rememberedOrigin } from '../back-link.svelte.js';
 	import { matchCache, type HoldState, type MatchAction } from '../cache.svelte.js';
-	import {
-		formatDayMonth,
-		formatName,
-		formatShortDate,
-		matchTags,
-		scoringName
-	} from '../format.js';
+	import { formatDayMonth, formatName, formatShortDate, matchTag, scoringName } from '../format.js';
 	import {
 		confirmMatch,
 		disputeMatch,
@@ -489,7 +483,7 @@
 		<h1 id="match-title" tabindex="-1" class="page-title outline-none">
 			{formatName(match.format)} · {formatShortDate(match.playedOn)}
 		</h1>
-		<MatchTags tags={matchTags(match, hold)} />
+		<MatchTags tags={[matchTag(match)]} />
 	</div>
 
 	<!-- The status panel always comes first, so it is in the same place for every state and viewer.
