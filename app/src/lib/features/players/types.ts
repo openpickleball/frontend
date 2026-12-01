@@ -5,7 +5,15 @@ import type { PlayerCode } from '#lib/domain/index.js';
 export type MyPlayer = {
 	code: PlayerCode;
 	displayName: string;
+	/**
+	 * The player's own doubles division from their details, `doubles_women` or `doubles_men`, or
+	 * null when none is set. The Ratings tab offers it after Overall and Mixed (frontend#408).
+	 */
+	division: DivisionFormat | null;
 };
+
+/** A gender division as the rating format it rates. */
+export type DivisionFormat = 'doubles_women' | 'doubles_men';
 
 /**
  * Another player as the signed-in player sees them, from `GET players/{code}` (`get_player`).

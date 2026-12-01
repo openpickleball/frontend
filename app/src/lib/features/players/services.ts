@@ -11,6 +11,7 @@ import { HISTORY_PAGE_SIZE, toPlayerRatings, toRatingHistoryPage } from './ratin
 import { toHeadToHead, toPartnerStats } from './partner-stats.js';
 import { toPlayerStats } from './stats.js';
 import type {
+	DivisionFormat,
 	HeadToHead,
 	MyPlayer,
 	MyProfile,
@@ -47,7 +48,18 @@ export const AGE_REFUSAL_MESSAGE = "This birth year and month can't be used.";
 function toMyPlayer(dto: MyPlayerOut): MyPlayer {
 	const code = parsePlayerCode(dto.code);
 	if (!code.ok) throw toAppError(new Error(`me/player sent a code that does not parse`));
-	return { code: code.value, displayName: dto.display_name };
+	return {
+		code: code.value,
+		displayName: dto.display_name,
+		division: divisionFormat(dto.gender_division)
+	};
+}
+
+/** `womens` or `mens` from the player's details as the format it rates, else null. */
+export function divisionFormat(division: string): DivisionFormat | null {
+	if (division === 'womens') return 'doubles_women';
+	if (division === 'mens') return 'doubles_men';
+	return null;
 }
 
 /**

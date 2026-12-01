@@ -45,8 +45,9 @@ it('is one tab stop, with the arrow keys, Home and End moving between the points
 	expect(name()).toBe('20 Nov 2026: 3.12, +0.01');
 	// The point you left is the one Tab comes back to.
 	expect(links.filter((link) => link.tabIndex === 0)).toHaveLength(1);
-	await userEvent.tab();
-	await expect.element(page.getByRole('button', { name: 'Show as table' })).toHaveFocus();
+	// Chart | Table comes before the plot.
 	await userEvent.tab({ shift: true });
+	await expect.element(page.getByRole('radio', { name: 'Chart' })).toHaveFocus();
+	await userEvent.tab();
 	expect(name()).toBe('20 Nov 2026: 3.12, +0.01');
 });

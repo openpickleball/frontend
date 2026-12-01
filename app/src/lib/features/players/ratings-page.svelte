@@ -1,76 +1,71 @@
 <script lang="ts">
-	import { untrack, type Snippet } from 'svelte';
+	import { untrack } from 'svelte';
+	import { resolve } from '$app/paths';
+	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
+	import { ROUTES } from '#lib/domain/index.js';
+	import { Button } from '#lib/ui/button/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { FormatChoice } from './format-choice.svelte.js';
+	import { FormatPick } from './format-pick.svelte.js';
+	import FormatPicker from './format-picker.svelte';
 	import FormatStats from './format-stats.svelte';
 	import { myCode } from './my-code.svelte.js';
 	import { MyRatings } from './my-ratings.svelte.js';
 	import OwnCodeGate from './own-code-gate.svelte';
-	import RatingHistory from './rating-history.svelte';
 	import RatingHistoryChart from './rating-history-chart.svelte';
 	import { chartFormats } from './rating-history-chart.js';
 	import { RatingHistorySeries } from './rating-history-series.svelte.js';
-	import { RatingHistoryView } from './rating-history.svelte.js';
 	import RatingsCard from './ratings-card.svelte';
 	import { PlayerStatsView } from './stats.svelte.js';
 
 	let {
+		pick = new FormatPick({ division: () => myCode.division }),
 		ratings = new MyRatings(),
-		history = new RatingHistoryView(),
 		series = new RatingHistorySeries(),
-		stats = new PlayerStatsView(),
-		moved
+		stats = new PlayerStatsView()
 	}: {
+		/**
+		 * The format the page shows, picked at the top (frontend#408). The route passes one that
+		 * opens on the format in the address, so the pick survives a visit to Rating history.
+		 */
+		pick?: FormatPick;
 		/** The current ratings. For tests: the page loads the real ones. */
 		ratings?: MyRatings;
-		/** The page of changes "What moved it" lists. For tests, as `ratings`. */
-		history?: RatingHistoryView;
-		/** The whole history for the chart, read apart from the list's pages of 5. For tests. */
+		/** The whole history for the chart. For tests, as `ratings`. */
 		series?: RatingHistorySeries;
 		/** The stats per format. For tests, as `ratings`. */
 		stats?: PlayerStatsView;
-		/**
-		 * Draws "What moved it", given the page and how to load another. The route passes the
-		 * matches feature's list, which links each match: that feature imports this one, never the
-		 * other way. Without it, the plain list shows.
-		 */
-		moved?: Snippet<[{ history: RatingHistoryView; onpage: (offset: number) => void }]>;
 	} = $props();
 
-	// The chart shows nothing when there is nothing to plot, and "What moved it" says so. Then the
-	// Rating history section is left out, so its title never stands over nothing.
-	const chartShown = $derived(
-		series.status === 'loading' ||
-			series.status === 'error' ||
-			(series.status === 'ready' && chartFormats(series.items).length > 0)
-	);
-
-	// One format at a time for Stats and the chart, picked with one switcher (frontend#398).
-	const choice = new FormatChoice(
-		() => stats.stats?.formats ?? null,
-		() => series.items
-	);
+	// With nothing to plot in any format, the section says so in place of the chart and the link.
+	const nothingYet = $derived(series.status === 'ready' && chartFormats(series.items).length === 0);
+	// A 404 (never for your own history) leaves the section out.
+	const historyShown = $derived(series.status !== 'idle' && series.status !== 'hidden');
 
 	$effect(() => {
 		const code = myCode.code;
 		untrack(() => {
 			void ratings.load(code);
-			void history.load(code);
 			void series.load(code);
 			void stats.load(code);
 		});
 		return () => {
 			ratings.cancel();
-			history.cancel();
 			series.cancel();
 			stats.cancel();
 		};
 	});
 </script>
 
+{#snippet historyLink()}
+	<!-- Every change in the picked format, on a page of its own. -->
+	<Button href={`${resolve(ROUTES.ratingHistory)}${pick.query}`} variant="link">
+		See what changed each rating
+		<ArrowRightIcon aria-hidden="true" />
+	</Button>
+{/snippet}
+
 <div class="pt-4">
-	<!-- Takes focus when what had it goes away, such as the chart's Try again once there is nothing
-	     left to plot and its section is left out. -->
+	<!-- Takes focus when what had it goes away. -->
 	<h1 tabindex="-1" class="page-title outline-none">Ratings</h1>
 </div>
 
@@ -81,27 +76,31 @@
 	signedOut="Sign in to see your ratings."
 	errorText="We can't reach the server, so we can't load your ratings. Check your connection and try again."
 >
-	{#snippet children(code)}
-		{@const onpage = (offset: number) => void history.load(code, offset)}
-		<RatingsCard
-			title="Current ratings"
-			prominent
-			ratings={ratings.ratings}
-			loading={ratings.loading}
-			failed={ratings.failed}
-		/>
-		<FormatStats view={stats} {choice} />
-		{#if chartShown}
-			<Section title="Rating history" tabindex={-1} class="outline-none">
-				<RatingHistoryChart {series} linkMatches variant="tab" {choice} />
-			</Section>
-		{/if}
-		<Section title="What moved it">
-			{#if moved}
-				{@render moved({ history, onpage })}
+	<!-- One picker drives the tile, Stats and the chart. -->
+	<FormatPicker {pick} />
+	<RatingsCard
+		title="Current rating"
+		prominent
+		format={pick.format}
+		ratings={ratings.ratings}
+		loading={ratings.loading}
+		failed={ratings.failed}
+	/>
+	<FormatStats view={stats} format={pick.format} />
+	{#if historyShown}
+		<Section
+			title="Rating history"
+			tabindex={-1}
+			class="outline-none"
+			aside={nothingYet ? undefined : historyLink}
+		>
+			{#if nothingYet}
+				<p class="max-w-md text-muted">
+					Nothing has changed your ratings yet. They change after your confirmed matches.
+				</p>
 			{:else}
-				<RatingHistory {history} {onpage} underTitle />
+				<RatingHistoryChart {series} linkMatches variant="tab" format={pick.format} />
 			{/if}
 		</Section>
-	{/snippet}
+	{/if}
 </OwnCodeGate>

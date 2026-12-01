@@ -26,7 +26,7 @@ it('has no Match column when no change in the format names a match', async () =>
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
 	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
-	await page.getByRole('button', { name: 'Show as table' }).click();
+	await page.getByRole('radio', { name: 'Table' }).click();
 	const headers = page
 		.getByRole('columnheader')
 		.elements()

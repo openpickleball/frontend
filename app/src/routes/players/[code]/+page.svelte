@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import { PlayerMatchFeed, PlayerMatches } from '#lib/features/matches/index.js';
 	import {
-		FormatChoice,
+		FormatPick,
 		HeadToHeadView,
 		PartnerStatsView,
 		PlayerProfile,
@@ -26,12 +26,9 @@
 	const section = combineSections(series, feed);
 	// The stats are the players feature's own, so the profile loads and waits for them itself.
 	const stats = new PlayerStatsView();
-	// One format at a time for Stats and the chart, Singles and Doubles only (frontend#398).
-	const choice = new FormatChoice(
-		() => stats.stats?.formats ?? null,
-		() => series.items,
-		{ breakdown: false }
-	);
+	// One picker for the tile, Stats and the chart: Singles or Doubles, opening on Doubles
+	// (frontend#408).
+	const pick = new FormatPick({ breakdown: false });
 	// The partners and your record with the player are the players feature's own too, read from
 	// your side with your code: the one already known, or else a read of your player. It never
 	// creates one, and a failed read shows in the section with Try again.
@@ -55,11 +52,11 @@
 	});
 </script>
 
-<PlayerProfile code={params.code} {section} {stats} {choice} {partners} {headToHead}>
-	<!-- Right after Stats, whose format switcher drives the chart. Head-to-head and Partners come
-	     next, then the matches. -->
+<PlayerProfile code={params.code} {section} {stats} {pick} {partners} {headToHead}>
+	<!-- Right after Stats. The picker drives both. Head-to-head and Partners come next, then the
+	     matches. -->
 	{#snippet history(profile)}
-		<PlayerRatingHistory {series} player={profile.code} {mine} {choice} />
+		<PlayerRatingHistory {series} player={profile.code} {mine} format={pick.format} />
 	{/snippet}
 	{#snippet children(profile)}
 		<PlayerMatches {feed} player={profile.code} name={profile.displayName} />

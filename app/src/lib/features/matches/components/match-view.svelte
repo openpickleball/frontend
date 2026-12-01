@@ -66,13 +66,13 @@
 	const parsed = $derived(parseMatchCode(raw));
 	const code = $derived(parsed.ok ? parsed.value : null);
 
-	// Back to where the player came from: Home, Ratings, a player's profile, or Matches with its
-	// filter and page. A shared link
-	// has no page before it, so it goes to Matches.
+	// Back to where the player came from: Home, Ratings, Rating history, a player's profile, or
+	// Matches with its filter and page. A shared link has no page before it, so it goes to Matches.
 	const paths = {
 		home: resolve(ROUTES.home),
 		matches: resolve(ROUTES.matches),
-		ratings: resolve(ROUTES.ratings)
+		ratings: resolve(ROUTES.ratings),
+		ratingHistory: resolve(ROUTES.ratingHistory)
 	};
 	const back = backLink(
 		() => ({ href: paths.matches, label: 'Matches', back: false }),

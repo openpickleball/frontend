@@ -11,15 +11,15 @@
 		formatRating,
 		formatRecordedAt,
 		formatReliability,
-		type RatingChange,
-		type RatingHistoryView
+		type HistoryPage,
+		type RatingChange
 	} from '#lib/features/players/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { formatDate, scoreLine, viewpoint } from '../format.js';
 	import { MovedMatches } from '../moved-matches.svelte.js';
 
 	/**
-	 * "What moved it" on the Ratings tab: the rating history list, five changes a page, where each
+	 * "What moved it" on the Rating history page: one format's changes, five a page, where each
 	 * change one match caused is one link to that match, with the format, the day it was played,
 	 * the score from the player's side, the change as sent and the rating after it with its
 	 * reliability. It reads each listed match with `getMatch`. While one loads, or if it fails or
@@ -29,12 +29,15 @@
 	let {
 		history,
 		onpage,
+		empty,
 		reads = new MovedMatches()
 	}: {
-		/** The page to show. The parent owns it and loads the first page. */
-		history: RatingHistoryView;
+		/** The page to show. The parent owns it and loads it. */
+		history: HistoryPage;
 		/** Load the page at this offset. */
 		onpage: (offset: number) => void;
+		/** What to say when there is no change, such as "Nothing has changed your Singles rating yet." */
+		empty?: string;
 		/** The matches behind the page. For tests: the page reads the real ones. */
 		reads?: MovedMatches;
 	} = $props();
@@ -127,4 +130,4 @@
 	{/if}
 {/snippet}
 
-<RatingHistory {history} {onpage} underTitle {row} />
+<RatingHistory {history} {onpage} {empty} {row} />

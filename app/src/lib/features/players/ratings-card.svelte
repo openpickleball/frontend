@@ -31,7 +31,8 @@
 		compact = false,
 		prominent = false,
 		name,
-		breakdown = true
+		breakdown = true,
+		format
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
 		ratings?: PlayerRatings | null;
@@ -62,6 +63,11 @@
 		 * Off leaves it out, as a profile at `/players/[code]` does.
 		 */
 		breakdown?: boolean;
+		/**
+		 * The one format a page's picker shows (frontend#408): its tile alone, at most `max-w-md`
+		 * wide, or a line saying there is none yet. Left out, every format shows, as on Home.
+		 */
+		format?: RatingFormat;
 	} = $props();
 
 	// Singles and Doubles are the main tiles. The doubles breakdown follows under its own group
@@ -70,16 +76,22 @@
 	const sent = $derived(ratings?.ratings ?? []);
 	const pick = (formats: readonly RatingFormat[]) =>
 		formats.flatMap((format) => sent.filter((rating) => rating.format === format));
-	const main = $derived(pick(MAIN_FORMATS));
-	const extra = $derived(breakdown ? pick(BREAKDOWN_FORMATS) : []);
+	const main = $derived(pick(format ? [format] : MAIN_FORMATS));
+	const extra = $derived(breakdown && !format ? pick(BREAKDOWN_FORMATS) : []);
 	const list = $derived([...main, ...extra]);
 	const breakdownId = $props.id();
 	// One column below 320px of room (a 320px phone), where a Demonstration badge is wider than
-	// half the row. Two from there, three from sm.
-	const grid = 'grid grid-cols-1 gap-4 @xs:grid-cols-2 sm:grid-cols-3';
+	// half the row. Two from there, three from sm. One picked format is one tile, no wider than a
+	// paragraph.
+	const grid = $derived(
+		format ? 'grid max-w-md gap-4' : 'grid grid-cols-1 gap-4 @xs:grid-cols-2 sm:grid-cols-3'
+	);
 	const demonstration = $derived(
 		ratings !== null && (ratings.demonstration || list.some((rating) => rating.demonstration))
 	);
+	// With a picked format, the notice stays while the player holds any rating, even none in the
+	// picked one, since the stats and chart below are demonstration numbers too.
+	const notice = $derived(demonstration && (format ? sent.length : list.length) > 0);
 	// One popover for the section, not one per tile. It explains the lines the tiles show.
 	const terms = $derived<InfoTerm[]>([
 		RATING_TERMS.reliability,
@@ -149,7 +161,7 @@
 	{/snippet}
 	<!-- A container, so the tiles count columns by the width they have, not the window's. -->
 	<div class="@container grid gap-4">
-		{#if list.length > 0 && demonstration}
+		{#if notice}
 			{#if prominent}
 				<Alert data-testid="demonstration-notice">
 					<InfoIcon aria-hidden="true" />
@@ -172,6 +184,12 @@
 			</p>
 		{:else if !ratings}
 			<p class="max-w-md text-muted">There are no ratings to show.</p>
+		{:else if format && list.length === 0 && sent.length > 0}
+			<!-- Ratings in other formats, not the picked one. With none at all, the line below says
+			     where ratings come from. -->
+			<p class="max-w-md text-muted wrap-anywhere">
+				{name ? `${name} doesn't` : "You don't"} have a {FORMAT_LABELS[format]} rating yet.
+			</p>
 		{:else if list.length === 0 && sent.length > 0}
 			<!-- Only breakdown ratings, with the breakdown left out: the player has ratings, just not
 			     these. -->

@@ -68,29 +68,49 @@
  *   and Partners it was given. The page loads the section with the ratings, waits for it, and
  *   loads it again on Try again. The route passes the rating history and the match feed from
  *   `features/matches` this way, because that feature already imports this one: the rating
- *   history in `history`, so the chart sits right below the Stats format switcher that drives it
- *   (frontend#398), and the matches in `children`. It also takes an optional `stats` (`PlayerStatsView`), loaded as one
- *   more section, so the page waits for it and Try again loads it again, and shows it as "Stats"
- *   (`FormatStats`) below "Current ratings", above `history`, the head-to-head, the partners and
- *   `children`, whichever are given. A stats 404 leaves
- *   it out. The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
+ *   history in `history`, so the chart sits right below Stats, and the matches in `children`.
+ *   It also takes an optional `stats` (`PlayerStatsView`), loaded as one more section, so the
+ *   page waits for it and Try again loads it again, and shows it as "Stats" (`FormatStats`)
+ *   below the rating, above `history`, the head-to-head, the partners and `children`, whichever
+ *   are given. A stats 404 leaves it out. With `pick` (a `FormatPick` with the breakdown off),
+ *   the format picker's row one sits above the rating, and the tile, Stats and the chart the
+ *   route passes in `history` show the picked format, opening on Doubles (frontend#408). The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
  *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
  *   own code shows the same page; the breakdown stays on your Ratings tab and Home.
- * - Rating history: `fetchRatingHistory(code, offset)` reads one page of 5 from
+ * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code, an inactive account, or history kept private by
- *   `rating_history_visibility`; the player always sees their own). `RatingHistoryView` holds the
- *   page and drops late answers, and `RatingHistory` lists it with Newer and Older. Its optional
- *   `row` snippet draws a row in place of the plain one, given the change and the plain row.
- *   `RatingsPage` is the Ratings tab at `ROUTES.ratings`: "Current ratings" (the tiles with the
- *   demonstration notice in a box), "Stats" (`FormatStats`), "Rating history" (the chart, left
- *   out when there is nothing to plot), then "What moved it" (the list). The route passes the
- *   list from `features/matches` as the `moved` snippet, given the page and `onpage`, because it
- *   links each match and that feature imports this one. Without it the plain list shows. Its
- *   loaders are optional props, for tests. `/profile/ratings` redirects there.
- *   Each change shows its format, the value, its reliability, the day and what caused it
- *   (`CHANGE_KINDS`: after a match, a recount, or removed by a recount). A live update also
+ *   `rating_history_visibility`; the player always sees their own).
+ * - One format picker (frontend#408). `FormatPick` holds the one format the Ratings tab, the
+ *   Rating history page and a player's profile show: row one Singles or Doubles, and with Doubles
+ *   and the breakdown on, row two Overall (the Doubles rating), Mixed or the player's own
+ *   division (`division`, read from `myCode.division`, the gender division in their details).
+ *   It opens on Doubles > Overall. A division that is not the player's own falls back to Overall.
+ *   `FormatPicker` draws it as one `Segmented` per row, "Format" and "Division", each of at most
+ *   three short choices so neither wraps. `query` keeps the pick in the address (`?format=`,
+ *   empty for Doubles > Overall). `addressPick(path)` in `routes/ratings/`, for the two routes, opens on the
+ *   address's format and replaces the address on each pick, so the link between the pages, a
+ *   back link from a match and a reload keep it.
+ * - `RatingsPage` is the Ratings tab at `ROUTES.ratings`: the picker, "Current rating" (the
+ *   picked format's tile, `max-w-md`, with the demonstration notice in a box), "Stats" (that
+ *   format's `FormatStats`), and "Rating history" (that format's chart, whose title row links to
+ *   the Rating history page with the pick, or a line saying nothing has changed the ratings yet,
+ *   with no link). Its loaders and `pick` are optional props, for tests. `/profile/ratings` redirects
+ *   there.
+ * - `RatingHistoryPage` is the Rating history page at `/ratings/history`: a back link to Ratings
+ *   with the pick, the title, the picker, then the picked format's changes, newest first, 5 a
+ *   page. The backend cannot filter its history by format, so `FormatHistory` reads the whole
+ *   history the chart reads (`RatingHistorySeries`, the latest 500 at most, with a line saying so
+ *   when there were more) and keeps the picked format's changes in the order sent; a new pick
+ *   starts on its first page. It fits `HistoryPage`, which `RatingHistory` lists with Newer and
+ *   Older. `RatingHistory`'s optional `row` snippet draws a row in place of the plain one, given
+ *   the change and the plain row. The route passes the list from `features/matches`
+ *   (`WhatMovedIt`) as the `list` snippet, because it links each match and that feature imports
+ *   this one. A plain row (a recount, a removal, or a match the viewer cannot open) has what
+ *   happened as its title (`CHANGE_KINDS`: after a match, a recount, or removed by a recount),
+ *   the date below it, a line on why, the numbers, and for a recount or a removal its Lucide
+ *   icon (`refresh-cw`, `circle-minus`) where a match row has its chevron. A live update also
  *   carries its match's code (`match`) and its change (`delta`), as the backend sent them. The
  *   app works no change out.
  * - Rating history chart. `RatingHistorySeries` reads the whole history for a code: pages of 100
@@ -100,22 +120,22 @@
  *   `loading`, `ready`, `hidden` (a 404) or `error` with `errorKind`. `rating-history-chart.ts`
  *   holds the pure helpers: the formats with a point to plot, one format's changes oldest first,
  *   the runs a `removed` change breaks the line into, the y axis (a drawing scale) and the signed
- *   change text. `RatingHistoryChart` is our own SVG line chart: one format at a time with the
- *   `Segmented` switcher, the Demonstration label, the newest reliability (or, when a recount
- *   removed the rating, a line saying so), a tooltip on hover and focus, and "Show as table" (the
- *   shadcn `Table`, newest first, removed rows included, a Match column only when a row has a
- *   match). A point links to `/matches/{code}` only with `linkMatches` and a code, because the
+ *   change text. `RatingHistoryChart` is our own SVG line chart: the page's picked format
+ *   (`format`; left out, the format of the newest change), the Demonstration label, a line when a
+ *   recount removed the rating, a tooltip on hover and focus, and a Chart | Table `Segmented`
+ *   switcher ("Show as") for the shadcn `Table` (newest first, removed rows included, a Match
+ *   column only when a row has a match). A picked format with nothing to plot says "No Doubles
+ *   rating changes yet." and so on. A point links to `/matches/{code}` only with `linkMatches` and a code, because the
  *   backend shows a match page only to its players. Linked points share one roving tab stop
  *   (arrow keys, Home and End), focus keeps its ring whatever the pointer does, and a click on the
  *   plot opens the match the tooltip shows. Unlinked points are not tab stops. `variant="tab"` leaves
  *   the empty and hidden words to the list below it on the Ratings tab, and `"profile"` says
  *   "No rating changes yet.". `breakdown={false}` charts only Singles and Doubles
- *   (`mainFormatChanges`): the switcher, the format it opens on, the table, the reliability line
- *   and the Demonstration label read only those, and a history with nothing to plot there but
+ *   (`mainFormatChanges`): the format it opens on, the table and the Demonstration label read
+ *   only those, and a history with nothing to plot there but
  *   points in the breakdown says "No Singles or Doubles rating changes yet." (or "in the latest
- *   500." when the read stopped there). `reliability={false}` shows no reliability: no
- *   line next to the chart, none in the tooltip and no table column; the line that says a recount
- *   removed the rating stays. `PlayerRatingHistory` is the profile's "Rating history" section,
+ *   500." when the read stopped there). `reliability={false}` shows no reliability: none in
+ *   the tooltip and no table column. `PlayerRatingHistory` is the profile's "Rating history" section,
  *   left out on a 404, linking points when `player` is your own code (`mine`), with
  *   `breakdown={false}` and `reliability={false}`. The profile route joins the series and the
  *   match feed with `combineSections`, so the page waits for both, and finds `mine` with
@@ -125,7 +145,7 @@
  * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Singles and
  *   Doubles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
  *   the doubles breakdown (`BREAKDOWN_FORMATS`: mixed, women's and men's doubles, for the player).
- *   The rating tiles, the chart's switcher and the stats follow it. The chart opens
+ *   The rating tiles and the stats follow it. Without a picked format, the chart opens
  *   (`defaultChartFormat`) on a format the player still holds a rating in, among the formats it
  *   offers, one whose newest change did not remove it: Singles or Doubles when one is current,
  *   else the current format with the newest change, and only when every rating was removed, the
@@ -143,7 +163,8 @@
  *   `ready`, `hidden` (a 404) or `error` with `errorKind`. `RecordStrip` is Home's "Your
  *   record" ("Record" with a `name`): a row per format with Wins, Losses and Played in three
  *   equal columns, no total across formats, and one Demonstration badge. It fails in one line.
- *   `FormatStats` is the Ratings tab's "Stats": a block per format with its Demonstration label,
+ *   `FormatStats` is "Stats": with `format`, that one format's block, or "No counted Mixed doubles
+ *   matches yet." and so on, as the Ratings tab and a profile show it; without, a block per format with its Demonstration label,
  *   Played, Won, Lost, the share of points won and points per game won and lost, and for doubles
  *   the mean partner and opponent ratings, each with its reliability, when the backend sent
  *   them. A null figure is left out, never shown as 0. It fails with an alert and Try again,
@@ -154,12 +175,6 @@
  *   for a profile at `/players/[code]` (with only breakdown formats, they say "No counted
  *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`
  *   (another player's display name) for their copy, and both are left out on a 404.
- * - One format at a time (frontend#398). `FormatChoice` holds one format pick that `FormatStats`
- *   and `RatingHistoryChart` share (`choice` prop), on the Ratings tab and a player's profile
- *   (`breakdown: false` there). Its options are the formats with stats or a plotted change, in
- *   `FORMAT_ORDER`, and it opens where the chart would. The one `Segmented` switcher sits in Stats
- *   when Stats shows a format, else in the chart (`switcherIn`). Stats then drops the "Doubles
- *   breakdown" label, since the switcher names the format.
  * - Partners and head-to-head (`partner-stats.ts`, backend#416, #368). `fetchPartnerStats(code)`
  *   reads `GET players/{code}/stats/partners` (`list_player_partner_stats`): a record per
  *   partner in counted doubles matches of every format, in the backend's order, with every
@@ -226,7 +241,7 @@ export {
 } from './player-profile.svelte.js';
 export { initials } from './player-profile.svelte.js';
 export { RatingHistorySeries } from './rating-history-series.svelte.js';
-export { RatingHistoryView, type HistoryFetcher } from './rating-history.svelte.js';
+export { FormatHistory, type HistoryPage } from './format-history.svelte.js';
 export {
 	CHANGE_KINDS,
 	BREAKDOWN_FORMATS,
@@ -264,7 +279,8 @@ export { default as YourData } from './your-data.svelte';
 export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
-export { FormatChoice } from './format-choice.svelte.js';
+export { FORMAT_PARAM, FormatPick, parseFormat } from './format-pick.svelte.js';
+export { default as RatingHistoryPage } from './rating-history-page.svelte';
 export type {
 	HeadToHead,
 	MySettings,

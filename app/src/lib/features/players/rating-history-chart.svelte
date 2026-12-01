@@ -26,7 +26,6 @@
 		scaleLinear,
 		valueAxis
 	} from './rating-history-chart.js';
-	import type { FormatChoice } from './format-choice.svelte.js';
 	import type { RatingHistorySeries } from './rating-history-series.svelte.js';
 	import {
 		CHANGE_KINDS,
@@ -48,7 +47,7 @@
 		variant,
 		breakdown = true,
 		reliability = true,
-		choice
+		format: picked
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -69,44 +68,34 @@
 		 */
 		breakdown?: boolean;
 		/**
-		 * Show reliability: the newest one next to the chart, in the tooltip and as a table column.
-		 * Off shows none, as a profile at `/players/[code]` does, which shows it once, on the tiles.
-		 * The line that says a recount removed the rating stays.
+		 * Show reliability in the tooltip and as a table column. Off shows none, as a profile at
+		 * `/players/[code]` does, which shows it once, on the tiles. The line that says a recount
+		 * removed the rating shows either way.
 		 */
 		reliability?: boolean;
 		/**
-		 * The format the page shares with Stats (frontend#398). The chart then shows that format,
-		 * and carries the one switcher only when the choice says so (`switcherIn`). Without it the
-		 * chart has its own switcher.
+		 * The format the page's picker shows (frontend#408), which also drives the tile and Stats.
+		 * Left out, the chart shows the format of the newest change.
 		 */
-		choice?: FormatChoice;
+		format?: RatingFormat;
 	} = $props();
 
 	const items = $derived(breakdown ? series.items : mainFormatChanges(series.items));
 	const formats = $derived(chartFormats(items));
-	let chosen = $state<RatingFormat | null>(null);
 	const format = $derived(
-		choice
-			? choice.format !== null && formats.includes(choice.format)
-				? choice.format
-				: null
-			: chosen !== null && formats.includes(chosen)
-				? chosen
-				: defaultChartFormat(items)
+		picked ? (formats.includes(picked) ? picked : null) : defaultChartFormat(items)
 	);
 	const shown = $derived(format ? chartSeries(items, format) : { rows: [], segments: [] });
 	const newest = $derived(shown.rows.at(-1) ?? null);
 	// The table's Match column, only when some row in the format links to its match.
 	const matchColumn = $derived(shown.rows.some((row) => linkedMatch(row) !== null));
 	const demonstration = $derived(items.some((change) => change.demonstration));
-	const options = $derived(formats.map((value) => ({ value, label: FORMAT_LABELS[value] })));
 
-	// The switcher, here or in Stats. Its options can include a format with stats but no change.
-	const ownSwitcher = $derived(choice ? choice.switcherIn === 'chart' : formats.length > 1);
-	const switcherOptions = $derived(
-		choice ? choice.options.map((value) => ({ value, label: FORMAT_LABELS[value] })) : options
-	);
-
+	// Chart or Table, one segmented switcher (frontend#408).
+	const VIEWS = [
+		{ value: 'chart', label: 'Chart' },
+		{ value: 'table', label: 'Table' }
+	];
 	let asTable = $state(false);
 	// Keyboard focus and the pointer each keep their own point. Focus wins, so moving the mouse
 	// never takes the ring or the tooltip off the point a keyboard player is on.
@@ -177,7 +166,7 @@
 		anchors[next]?.focus();
 	}
 
-	// A pick in Stats changes the format too, so a point kept from the last format never shows.
+	// A new pick changes the format, so a point kept from the last format never shows.
 	$effect.pre(() => {
 		void format;
 		untrack(() => {
@@ -186,14 +175,6 @@
 			rover = null;
 		});
 	});
-
-	function choose(value: string) {
-		if (choice) choice.chosen = value as RatingFormat;
-		else chosen = value as RatingFormat;
-		focused = null;
-		hovered = null;
-		rover = null;
-	}
 
 	/** The match a row links to: only when the viewer can open it, and the row names one. */
 	function linkedMatch(row: RatingChange): string | null {
@@ -310,22 +291,12 @@
 		     width as their smallest size, so the chart could never narrow after it was drawn wide. -->
 		<div class="grid min-w-0 gap-4" data-testid="rating-history-chart">
 			<div class="flex flex-wrap items-end justify-between gap-4">
-				{#if ownSwitcher && switcherOptions.length > 1}
-					<Segmented
-						name="{uid}-format"
-						label="Format"
-						options={switcherOptions}
-						class="flex-wrap"
-						bind:value={() => format ?? '', choose}
-					/>
-				{:else}
-					<p class="grid max-w-md gap-1">
-						<span class="label">Format</span>
-						<span class="font-medium text-secondary" data-testid="chart-format">
-							{FORMAT_LABELS[format]}
-						</span>
-					</p>
-				{/if}
+				<Segmented
+					name="{uid}-view"
+					label="Show as"
+					options={VIEWS}
+					bind:value={() => (asTable ? 'table' : 'chart'), (value) => (asTable = value === 'table')}
+				/>
 				{#if demonstration}
 					<Badge variant="outline">Demonstration</Badge>
 				{/if}
@@ -333,17 +304,8 @@
 
 			{#if newest?.kind === 'removed'}
 				<!-- A recount took this rating away, so there is no current reliability to show. -->
-				<p class="max-w-md text-sm text-muted" data-testid="chart-reliability">
-					{CHANGE_KINDS.removed.text.split('. ')[0]}.
-				</p>
-			{:else if newest && reliability}
-				<p class="grid max-w-md gap-1 text-sm text-muted" data-testid="chart-reliability">
-					<span>Reliability: {formatReliability(newest.reliability)}</span>
-					{#if newest.importedReliability !== null}
-						<span>
-							Reliability from an external rating: {formatReliability(newest.importedReliability)}
-						</span>
-					{/if}
+				<p class="max-w-md text-sm text-muted" data-testid="chart-removed">
+					{CHANGE_KINDS.removed.text}
 				</p>
 			{/if}
 
@@ -403,7 +365,7 @@
 				>
 					<figcaption class="sr-only">
 						{FORMAT_LABELS[format]} rating over time, {plotted.length}
-						{plotted.length === 1 ? 'change' : 'changes'}. Show as table lists each one.
+						{plotted.length === 1 ? 'change' : 'changes'}. Show as Table lists each one.
 					</figcaption>
 					{#if width > 0 && axis}
 						<svg
@@ -567,21 +529,10 @@
 			{#if series.truncated}
 				<p class="max-w-md text-sm text-muted">Showing the latest 500 changes.</p>
 			{/if}
-
-			<div>
-				<Button
-					variant="outline"
-					size="sm"
-					aria-pressed={asTable}
-					onclick={() => (asTable = !asTable)}
-				>
-					Show as table
-				</Button>
-			</div>
 		</div>
-	{:else if series.status === 'ready' && choice?.format && formats.length > 0}
-		<!-- Picked in Stats: a format with counted matches but no rating change in the chart. -->
-		<p class="max-w-md text-muted">No {FORMAT_LABELS[choice.format]} rating changes yet.</p>
+	{:else if series.status === 'ready' && picked && formats.length > 0}
+		<!-- A picked format with no rating change in the chart. -->
+		<p class="max-w-md text-muted">No {FORMAT_LABELS[picked]} rating changes yet.</p>
 	{:else if series.status === 'ready' && !own}
 		<!-- With the breakdown left out, a history with nothing to plot in Singles or Doubles but
 		     points in the breakdown is not an empty one.

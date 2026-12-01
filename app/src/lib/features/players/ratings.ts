@@ -172,7 +172,7 @@ export const CHANGE_KINDS: Readonly<Record<RatingChangeKind, { title: string; te
 	},
 	removed: {
 		title: 'Removed',
-		text: 'All matches were counted again and this rating no longer applies. These are the numbers that were removed.'
+		text: 'All matches were counted again and this rating no longer applies.'
 	}
 };
 

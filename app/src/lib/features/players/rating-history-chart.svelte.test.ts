@@ -76,9 +76,8 @@ async function textOf(locator: ReturnType<typeof page.getByTestId>): Promise<str
 	return (locator.element().textContent ?? '').replace(/\s+/g, ' ').trim();
 }
 
-/** Show mixed doubles in the chart, whichever format it opened on. */
+/** Wait for mixed doubles, which these changes open on. */
 async function showMixed() {
-	await page.getByRole('radio', { name: 'Mixed doubles' }).click();
 	await expect
 		.element(page.getByTestId('rating-chart'))
 		.toHaveAttribute('data-format', 'mixed_doubles');
@@ -93,43 +92,43 @@ describe('RatingHistoryChart', () => {
 	it('opens on mixed doubles, still rated, when a recount removed the singles rating', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
-		const group = page.getByRole('group', { name: 'Format' });
-		await expect.element(group).toBeVisible();
-		expect(
-			group
-				.getByRole('radio')
-				.elements()
-				.map((radio) => radio.textContent?.trim())
-		).toEqual(['Singles', 'Mixed doubles']);
-		await expect.element(page.getByRole('radio', { name: 'Mixed doubles' })).toBeChecked();
 		await expect
 			.element(page.getByTestId('rating-chart'))
 			.toHaveAttribute('data-format', 'mixed_doubles');
 		expect(page.getByTestId('chart-point').elements()).toHaveLength(3);
+		// The page's picker names the format: the chart has no format switcher of its own.
+		await expect.element(page.getByRole('group', { name: 'Format' })).not.toBeInTheDocument();
 	});
 
-	it('switches the line to another format', async () => {
+	it('shows the format the page picked', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
-		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
-		await showMixed();
-		expect(page.getByTestId('chart-point').elements()).toHaveLength(3);
-		await page.getByRole('radio', { name: 'Singles' }).click();
+		await render(RatingHistoryChart, {
+			series,
+			linkMatches: false,
+			variant: 'profile',
+			format: 'singles'
+		});
 		await expect
 			.element(page.getByTestId('rating-chart'))
 			.toHaveAttribute('data-format', 'singles');
 		// The removed singles rating is not plotted.
 		expect(page.getByTestId('chart-point').elements()).toHaveLength(1);
-		// The newest singles change is a removal, so there is no current reliability.
-		expect(await textOf(page.getByTestId('chart-reliability'))).toBe(
+		// The newest singles change is a removal, and a line says so.
+		expect(await textOf(page.getByTestId('chart-removed'))).toBe(
 			'All matches were counted again and this rating no longer applies.'
 		);
 	});
 
-	it('names a single format in text, with no switcher', async () => {
-		const series = await loaded([change({ format: 'doubles_men', value: 3.84, reliability: 91 })]);
-		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
-		expect(page.getByRole('radio').elements()).toHaveLength(0);
-		await expect.element(page.getByTestId('chart-format')).toHaveTextContent("Men's doubles");
+	it('says so when the picked format has no change to plot', async () => {
+		const series = await loaded(MIXED_AND_SINGLES);
+		await render(RatingHistoryChart, {
+			series,
+			linkMatches: false,
+			variant: 'tab',
+			format: 'doubles'
+		});
+		await expect.element(page.getByText('No Doubles rating changes yet.')).toBeVisible();
+		await expect.element(page.getByTestId('rating-chart')).not.toBeInTheDocument();
 	});
 
 	it('labels a demonstration, and never calls it an OPEN rating', async () => {
@@ -150,14 +149,12 @@ describe('RatingHistoryChart', () => {
 		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
 	});
 
-	it('shows the newest reliability of the shown format next to the chart', async () => {
+	it('shows no reliability line next to the chart', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
 		await showMixed();
-		expect(await textOf(page.getByTestId('chart-reliability'))).toContain(
-			'Reliability: 65 out of 100'
-		);
-		expect(await textOf(page.getByTestId('chart-reliability'))).not.toContain('external');
+		await expect.element(page.getByTestId('chart-removed')).not.toBeInTheDocument();
+		expect(page.getByText(/^Reliability:/).elements()).toHaveLength(0);
 	});
 
 	it('links a point to its match only when told to, and only with a match code', async () => {
@@ -207,13 +204,16 @@ describe('RatingHistoryChart', () => {
 
 	it('swaps the chart for a table of every change, newest first, removed ones included', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
-		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
-		await page.getByRole('radio', { name: 'Singles' }).click();
-		const toggle = page.getByRole('button', { name: 'Show as table' });
-		await expect.element(toggle).toHaveAttribute('aria-pressed', 'false');
-		await toggle.click();
-		await expect.element(toggle).toHaveAttribute('aria-pressed', 'true');
-		await expect.element(page.getByRole('button', { name: 'Show as table' })).toBeVisible();
+		await render(RatingHistoryChart, {
+			series,
+			linkMatches: false,
+			variant: 'profile',
+			format: 'singles'
+		});
+		const view = page.getByRole('group', { name: 'Show as' });
+		await expect.element(view.getByRole('radio', { name: 'Chart' })).toBeChecked();
+		await view.getByRole('radio', { name: 'Table' }).click();
+		await expect.element(view.getByRole('radio', { name: 'Table' })).toBeChecked();
 		expect(page.getByTestId('rating-chart').elements()).toHaveLength(0);
 		const table = page.getByRole('table');
 		const rows = table.getByRole('row').elements().slice(1);
@@ -222,7 +222,7 @@ describe('RatingHistoryChart', () => {
 			'9 Nov 2026 2.95 +0.10 12 out of 100'
 		]);
 		expect(table.getByRole('link').elements()).toHaveLength(0);
-		await toggle.click();
+		await view.getByRole('radio', { name: 'Chart' }).click();
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
 	});
 
@@ -230,7 +230,7 @@ describe('RatingHistoryChart', () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
 		await showMixed();
-		await page.getByRole('button', { name: 'Show as table' }).click();
+		await page.getByRole('radio', { name: 'Table' }).click();
 		const links = page.getByRole('table').getByRole('link');
 		expect(links.elements().map((link) => link.getAttribute('href'))).toEqual([
 			`/matches/${MATCH_A}`,
@@ -272,7 +272,7 @@ describe('RatingHistoryChart', () => {
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
 			document.documentElement.clientWidth
 		);
-		await page.getByRole('button', { name: 'Show as table' }).click();
+		await page.getByRole('radio', { name: 'Table' }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
 			document.documentElement.clientWidth

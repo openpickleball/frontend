@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page, userEvent } from 'vitest/browser';
+import { page } from 'vitest/browser';
 import { buildCode } from '#lib/domain/index.js';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import RatingHistoryChart from './rating-history-chart.svelte';
@@ -41,15 +41,8 @@ async function loaded(items: RatingChange[]): Promise<RatingHistorySeries> {
 	return series;
 }
 
-const radios = () =>
-	page
-		.getByRole('group', { name: 'Format' })
-		.getByRole('radio')
-		.elements()
-		.map((radio) => radio.textContent?.trim());
-
 describe('RatingHistoryChart with breakdown={false}', () => {
-	it('offers only Singles and Doubles, and opens on one of them', async () => {
+	it('opens on Singles or Doubles, never on the newer breakdown change', async () => {
 		const series = await loaded(MIXED_NEWEST);
 		await render(RatingHistoryChart, {
 			series,
@@ -57,15 +50,22 @@ describe('RatingHistoryChart with breakdown={false}', () => {
 			variant: 'profile',
 			breakdown: false
 		});
-		await expect.element(page.getByRole('group', { name: 'Format' })).toBeVisible();
-		expect(radios()).toEqual(['Singles', 'Doubles']);
-		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect
 			.element(page.getByTestId('rating-chart'))
 			.toHaveAttribute('data-format', 'doubles');
-		await expect
-			.element(page.getByTestId('chart-reliability'))
-			.toHaveTextContent('Reliability: 44 out of 100');
+	});
+
+	it('shows no breakdown format, even when the page picks one', async () => {
+		const series = await loaded(MIXED_NEWEST);
+		await render(RatingHistoryChart, {
+			series,
+			linkMatches: false,
+			variant: 'profile',
+			breakdown: false,
+			format: 'mixed_doubles'
+		});
+		await expect.element(page.getByText('No Mixed doubles rating changes yet.')).toBeVisible();
+		await expect.element(page.getByTestId('rating-chart')).not.toBeInTheDocument();
 	});
 
 	it('takes the Demonstration label and the table from Singles and Doubles only', async () => {
@@ -79,27 +79,9 @@ describe('RatingHistoryChart with breakdown={false}', () => {
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
 		// Only the mixed doubles change is a demonstration, and it is left out.
 		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
-		await page.getByRole('button', { name: 'Show as table' }).click();
+		await page.getByRole('radio', { name: 'Table' }).click();
 		await expect.element(page.getByRole('table')).toBeVisible();
 		expect(screen.container.textContent).not.toMatch(/Mixed doubles|3\.42/);
-	});
-
-	it('moves between Singles and Doubles by keyboard', async () => {
-		const series = await loaded(MIXED_NEWEST);
-		await render(RatingHistoryChart, {
-			series,
-			linkMatches: false,
-			variant: 'profile',
-			breakdown: false
-		});
-		const doubles = page.getByRole('radio', { name: 'Doubles' });
-		await expect.element(doubles).toBeChecked();
-		(doubles.element() as HTMLElement).focus();
-		await userEvent.keyboard('{ArrowLeft}');
-		await expect.element(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
-		await expect
-			.element(page.getByTestId('rating-chart'))
-			.toHaveAttribute('data-format', 'singles');
 	});
 
 	it('says so when the history has only breakdown changes', async () => {
@@ -131,8 +113,14 @@ describe('RatingHistoryChart with breakdown={false}', () => {
 
 	it('keeps every format by default', async () => {
 		const series = await loaded(MIXED_NEWEST);
-		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
-		await expect.element(page.getByRole('group', { name: 'Format' })).toBeVisible();
-		expect(radios()).toEqual(['Singles', 'Doubles', 'Mixed doubles']);
+		await render(RatingHistoryChart, {
+			series,
+			linkMatches: false,
+			variant: 'profile',
+			format: 'mixed_doubles'
+		});
+		await expect
+			.element(page.getByTestId('rating-chart'))
+			.toHaveAttribute('data-format', 'mixed_doubles');
 	});
 });

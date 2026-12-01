@@ -234,4 +234,29 @@ describe('FormatStats', () => {
 			await expect.element(page.getByText('Mixed doubles')).not.toBeInTheDocument();
 		});
 	});
+
+	describe('with one picked format (frontend#408)', () => {
+		it("shows that format's block alone, titled with its format and labelled Demonstration", async () => {
+			await render(FormatStats, { view: await loadedStats(STATS), format: 'singles' });
+			await expect.element(blocks().first()).toBeVisible();
+			expect(blocks().elements()).toHaveLength(1);
+			expect(blocks().element().getAttribute('data-format')).toBe('singles');
+			expect(text(page.getByRole('heading', { level: 3 }).element())).toBe('Singles');
+			await expect.element(page.getByText('Demonstration', { exact: true })).toBeVisible();
+		});
+
+		it('says so when no match in it counted yet', async () => {
+			await render(FormatStats, { view: await loadedStats(STATS), format: 'mixed_doubles' });
+			await expect.element(page.getByText('No counted Mixed doubles matches yet.')).toBeVisible();
+			await expect.element(page.getByTestId('format-stats')).not.toBeInTheDocument();
+		});
+
+		it('says no match has counted yet when none has in any format', async () => {
+			await render(FormatStats, {
+				view: await loadedStats({ demonstration: true, formats: [] }),
+				format: 'doubles'
+			});
+			await expect.element(page.getByText('No counted matches yet.')).toBeVisible();
+		});
+	});
 });

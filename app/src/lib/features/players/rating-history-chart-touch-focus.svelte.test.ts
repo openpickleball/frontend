@@ -26,7 +26,7 @@ it('leaves focus where it was when a finger touches the chart', async () => {
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
 	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
-	const toggle = page.getByRole('button', { name: 'Show as table' }).element() as HTMLElement;
+	const toggle = page.getByRole('radio', { name: 'Chart' }).element() as HTMLElement;
 	toggle.focus();
 	const svg = page.getByTestId('rating-chart').element().querySelector('svg')!;
 	const dot = svg.querySelector('circle[r="4"]')!.getBoundingClientRect();

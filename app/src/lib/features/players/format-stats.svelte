@@ -3,8 +3,6 @@
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { Segmented } from '#lib/ui/segmented/index.js';
-	import type { FormatChoice } from './format-choice.svelte.js';
 	import {
 		BREAKDOWN_FORMATS,
 		FORMAT_LABELS,
@@ -25,9 +23,8 @@
 	 * and Doubles come first, each a group, then the doubles breakdown under one group label,
 	 * quieter. On a 404 the section is left out, with no word about why.
 	 *
-	 * With `choice` it shows one format at a time instead: the one the page's format switcher
-	 * picked, as a plain group with no breakdown label, since the switcher names it. The switcher
-	 * sits here, under the title, when the choice says Stats shows first (`switcherIn`).
+	 * With `format` it shows that one format instead: the one the page's picker shows
+	 * (frontend#408), as a plain group with no breakdown label.
 	 */
 	let {
 		view,
@@ -35,7 +32,7 @@
 		title = 'Stats',
 		breakdown = true,
 		reliability = true,
-		choice
+		format
 	}: {
 		/** The stats. The parent owns it and loads it. */
 		view: PlayerStatsView;
@@ -57,11 +54,8 @@
 		 * rating tiles. A mean still shows only when the backend sent its reliability too.
 		 */
 		reliability?: boolean;
-		/**
-		 * One format at a time, shared with the Rating history chart, so one switcher picks the
-		 * format for both. Its `breakdown` must match this one.
-		 */
-		choice?: FormatChoice;
+		/** The one format to show, picked at the top of the page. */
+		format?: RatingFormat;
 	} = $props();
 
 	const sent = $derived(view.stats?.formats ?? []);
@@ -70,13 +64,8 @@
 	const main = $derived(pick(MAIN_FORMATS));
 	const extra = $derived(breakdown ? pick(BREAKDOWN_FORMATS) : []);
 	const formats = $derived([...main, ...extra]);
-	// With a choice: the chosen format's stats, or null when the chart has it but no match counted.
-	const chosen = $derived(
-		choice ? (formats.find((entry) => entry.format === choice.format) ?? null) : null
-	);
-	const options = $derived(
-		(choice?.options ?? []).map((value) => ({ value, label: FORMAT_LABELS[value] }))
-	);
+	// With a format: its stats, or null when no match in it counted yet.
+	const chosen = $derived(format ? (sent.find((entry) => entry.format === format) ?? null) : null);
 	const breakdownId = $props.id();
 	const subject = $derived(name ? 'These stats' : 'Your stats');
 
@@ -156,45 +145,30 @@
 				offline="{subject} need a connection."
 				onretry={retry}
 			/>
-		{:else if formats.length === 0 && sent.length > 0}
+		{:else if sent.length === 0}
+			<p class="max-w-md text-muted">No counted matches yet.</p>
+		{:else if format && !chosen}
+			<p class="max-w-md text-muted">No counted {FORMAT_LABELS[format]} matches yet.</p>
+		{:else if !format && formats.length === 0}
 			<!-- Only breakdown formats, with the breakdown left out. -->
 			<p class="max-w-md text-muted">No counted Singles or Doubles matches yet.</p>
-		{:else if formats.length === 0}
-			<p class="max-w-md text-muted">No counted matches yet.</p>
 		{:else}
 			<!-- A container, so the figures count columns by the width they have, not the window's. -->
 			<div class="@container grid gap-8" data-testid="format-stats">
-				{#if choice}
-					{#if choice.switcherIn === 'stats' && options.length > 1}
-						<Segmented
-							name="{breakdownId}-format"
-							label="Format"
-							{options}
-							class="flex-wrap"
-							bind:value={
-								() => choice.format ?? '', (value) => (choice.chosen = value as RatingFormat)
-							}
-						/>
-					{/if}
-					{#if chosen}
-						<!-- A list of one, like the stacked view, with no breakdown label: the switcher names
-						     the format. -->
-						<ul class="grid gap-8">
-							<li class="grid gap-4" data-format={chosen.format}>
-								<div class="flex flex-wrap items-center gap-3">
-									<h3 class="text-base font-semibold text-secondary">
-										{FORMAT_LABELS[chosen.format]}
-									</h3>
-									{@render demo(chosen)}
-								</div>
-								{@render figures(chosen, false)}
-							</li>
-						</ul>
-					{:else if choice.format}
-						<p class="max-w-md text-muted">
-							No counted {FORMAT_LABELS[choice.format]} matches yet.
-						</p>
-					{/if}
+				{#if chosen}
+					<!-- A list of one, like the stacked view, with no breakdown label: the picker names
+					     the format. -->
+					<ul class="grid gap-8">
+						<li class="grid gap-4" data-format={chosen.format}>
+							<div class="flex flex-wrap items-center gap-3">
+								<h3 class="text-base font-semibold text-secondary">
+									{FORMAT_LABELS[chosen.format]}
+								</h3>
+								{@render demo(chosen)}
+							</div>
+							{@render figures(chosen, false)}
+						</li>
+					</ul>
 				{:else}
 					{#if main.length > 0}
 						<ul class="grid gap-8">

@@ -19,19 +19,29 @@ export type Arrival = {
 	} | null;
 };
 
-/** The resolved addresses of Home, Matches and Ratings, so this file needs no `$app` import. */
-export type BackPaths = { home: string; matches: string; ratings: string };
+/**
+ * The resolved addresses of Home, Matches, Ratings and Rating history, so this file needs no
+ * `$app` import.
+ */
+export type BackPaths = { home: string; matches: string; ratings: string; ratingHistory: string };
 
 // Navigations that add a history entry after the page they came from. `popstate` is back or
 // forward, so the page it came from may be after this one in history. `enter` has no page before.
 const PUSHED = new Set(['link', 'goto', 'form']);
+
+/** The format picked on Ratings or Rating history (frontend#408), so the way back keeps it. */
+function formatQuery(url: URL): string {
+	const format = url.searchParams.get('format');
+	return format ? `?format=${encodeURIComponent(format)}` : '';
+}
 
 /**
  * Where a match page's back link goes.
  *
  * - From Home: "Home".
  * - From Matches: "Matches", with its filter and page.
- * - From the Ratings tab: "Ratings".
+ * - From the Ratings tab: "Ratings". From the Rating history page: "Rating history". Both keep
+ *   the picked format.
  * - From another player's profile: "Back", to that profile.
  * - From another match, or from the correction page after a correction: where that match's back
  *   link went (`remembered`), as a plain link. Going back in history would open the old match or
@@ -61,11 +71,16 @@ export function matchBackTarget(
 			return { href: `${paths.matches}${query}`, label: 'Matches', back };
 		}
 		case '/ratings':
-			return { href: paths.ratings, label: 'Ratings', back };
+			return { href: `${paths.ratings}${formatQuery(from.url)}`, label: 'Ratings', back };
+		case '/ratings/history':
+			return {
+				href: `${paths.ratingHistory}${formatQuery(from.url)}`,
+				label: 'Rating history',
+				back
+			};
 		// The label is "Back" because the profile's name would need a read of its own.
 		case '/players/[code]':
 			return { href: `${from.url.pathname}${from.url.search}`, label: 'Back', back };
-		// The Rating history page comes in #408, which adds its own case here.
 		case '/matches/[code]':
 		case '/matches/[code]/correct': {
 			const earlier = from.params?.code ? remembered(from.params.code) : undefined;

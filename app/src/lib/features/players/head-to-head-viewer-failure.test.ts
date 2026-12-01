@@ -94,7 +94,11 @@ describe('ownPlayerCode', () => {
 
 	it('reads your player when no code is known', async () => {
 		await expect(
-			ownPlayerCode(null, async () => ({ code: viewerCode, displayName: 'Tamsin Vale' }))
+			ownPlayerCode(null, async () => ({
+				code: viewerCode,
+				displayName: 'Tamsin Vale',
+				division: null
+			}))
 		).resolves.toBe(VIEWER);
 	});
 

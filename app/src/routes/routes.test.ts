@@ -30,6 +30,7 @@ const expected: Record<string, string> = {
 	'./profile/security/+page.svelte': 'Password and security',
 	'./profile/data/+page.svelte': 'Copy of your data',
 	'./ratings/+page.svelte': 'Ratings',
+	'./ratings/history/+page.svelte': 'Rating history',
 	'./players/+page.svelte': 'Players',
 	'./players/[code]/+page.svelte': 'Player',
 	'./organizer/+page.svelte': 'Events',
@@ -48,6 +49,9 @@ const expected: Record<string, string> = {
 const MATCH_CODE = buildCode('match', '7QK2H9WD3NF');
 const PLAYER_CODE = buildCode('player', '9HJD3XK');
 const propsFor = (path: string): Record<string, unknown> => {
+	if (path === './ratings/+page.svelte' || path === './ratings/history/+page.svelte') {
+		return { data: { format: null } };
+	}
 	if (path === './matches/+page.svelte' || path === './organizer/+page.svelte') {
 		return { data: { page: 1 } };
 	}

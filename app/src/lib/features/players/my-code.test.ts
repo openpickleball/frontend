@@ -12,7 +12,7 @@ function appError(kind: AppError['kind'], status: number | null): AppError {
 	return new AppError({ kind, status, code: 'x', message: 'x', fields: {} });
 }
 
-const SERVER_PLAYER: MyPlayer = { code: CODE_A, displayName: 'Sample Player' };
+const SERVER_PLAYER: MyPlayer = { code: CODE_A, displayName: 'Sample Player', division: null };
 
 describe('myCode.showName', () => {
 	it("shows the name the backend returned for this player's code", async () => {
@@ -58,7 +58,7 @@ describe('myCode reset', () => {
 		expect(mine.code).toBeNull();
 		expect(mine.displayName).toBeNull();
 
-		player = { code: CODE_B, displayName: 'Other Player' };
+		player = { code: CODE_B, displayName: 'Other Player', division: null };
 		await mine.load();
 		expect(mine.code).toBe(CODE_B);
 	});
@@ -130,7 +130,7 @@ describe('myCode when me/player fails', () => {
 				calls += 1;
 				return calls === 1
 					? new Promise<MyPlayer>((resolve) => (release = resolve))
-					: Promise.resolve({ code: CODE_B, displayName: 'Second' });
+					: Promise.resolve({ code: CODE_B, displayName: 'Second', division: null });
 			}
 		});
 		const first = mine.load();
@@ -469,7 +469,7 @@ describe('myCode creates the player when there is none (backend#124)', () => {
 	it('never lets a late create overwrite a newer load', async () => {
 		let release: (result: CreateMyPlayerResult) => void = () => {};
 		let calls = 0;
-		const mine = make(['none', { code: CODE_B, displayName: 'Second' }], (body) => {
+		const mine = make(['none', { code: CODE_B, displayName: 'Second', division: null }], (body) => {
 			calls += 1;
 			void body;
 			return new Promise<CreateMyPlayerResult>((resolve) => (release = resolve));
