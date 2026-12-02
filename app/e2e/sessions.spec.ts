@@ -26,14 +26,14 @@ test('the link from the new sign-in email signs in, then ends one session and th
 	await expect(page).toHaveTitle('Signed-in devices · OPEN Pickleball');
 	await expect(page.getByRole('heading', { level: 1, name: 'Signed-in devices' })).toBeVisible();
 
-	// A settings page: the nav and the back link to Profile.
+	// A settings page: the nav and the back link to Settings.
 	await expect(
 		page.getByRole('navigation', { name: 'Main' }).filter({ visible: true })
 	).toBeVisible();
-	const back = page.getByRole('main').getByRole('link', { name: 'Profile' });
-	await expect(back).toHaveAttribute('href', '/profile');
-	// The nav marks Profile as the current page, as on the other settings pages.
-	await expectNavCurrent(page, 'Profile');
+	const back = page.getByRole('main').getByRole('link', { name: 'Settings' });
+	await expect(back).toHaveAttribute('href', '/settings');
+	// The nav marks Settings as the current page, as on the other settings pages.
+	await expectNavCurrent(page, 'Settings');
 
 	const rows = page.getByTestId('session-row');
 	await expect(rows).toHaveCount(3);

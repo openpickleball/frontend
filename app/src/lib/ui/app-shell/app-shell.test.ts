@@ -21,7 +21,7 @@ function navs(body: string): string[] {
 }
 
 describe('isCurrent', () => {
-	const [home, record, matches, ratings, players, profile] = NAV_ITEMS;
+	const [home, record, matches, ratings, players, profile, settings] = NAV_ITEMS;
 
 	it('matches Home only on /', () => {
 		expect(isCurrent(home, '/')).toBe(true);
@@ -48,20 +48,47 @@ describe('isCurrent', () => {
 		for (const item of NAV_ITEMS) expect(isCurrent(item, '/account/login')).toBe(false);
 	});
 
-	it('marks Profile on the signed-in devices page, a settings page under it', () => {
-		expect(isCurrent(profile, '/account/sessions')).toBe(true);
-		for (const item of [home, record, matches, ratings, players]) {
-			expect(isCurrent(item, '/account/sessions')).toBe(false);
+	it('marks Settings on /settings and on the settings pages under Profile and Account', () => {
+		for (const path of [
+			'/settings',
+			'/profile/security',
+			'/profile/two-factor',
+			'/profile/privacy',
+			'/profile/data',
+			'/account/sessions'
+		]) {
+			expect(isCurrent(settings, path), path).toBe(true);
+			expect(isCurrent(profile, path), path).toBe(false);
+			for (const item of [home, record, matches, ratings, players]) {
+				expect(isCurrent(item, path), `${item.href} on ${path}`).toBe(false);
+			}
+		}
+		expect(isCurrent(settings, '/account/sessionsx')).toBe(false);
+		expect(isCurrent(settings, '/settingsx')).toBe(false);
+	});
+
+	it('marks Profile on /profile and on Profile details, and not Settings', () => {
+		for (const path of ['/profile', '/profile/details']) {
+			expect(isCurrent(profile, path), path).toBe(true);
+			expect(isCurrent(settings, path), path).toBe(false);
 		}
 		expect(isCurrent(profile, '/account/sessionsx')).toBe(false);
 	});
 });
 
 describe('AppShell', () => {
-	it('lists every page in the side nav: Home, Record, Matches, Ratings, Players, Profile', () => {
+	it('lists every page in the side nav: Home, Record, Matches, Ratings, Players, Profile, Settings', () => {
 		const [side] = navs(shell('/'));
 		const hrefs = [...side.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-		expect(hrefs).toEqual(['/', '/record', '/matches', '/ratings', '/players', '/profile']);
+		expect(hrefs).toEqual([
+			'/',
+			'/record',
+			'/matches',
+			'/ratings',
+			'/players',
+			'/profile',
+			'/settings'
+		]);
 		expect(side).toContain('Record a match');
 		expect(side).toContain('Players');
 	});
@@ -296,7 +323,7 @@ describe('the Events entry, for organizer members only', () => {
 		}
 	});
 
-	it('is in the side nav for a member, before Profile, and never in the tab bar', () => {
+	it('is in the side nav for a member, before Profile and Settings, and never in the tab bar', () => {
 		const [side, tabs] = navs(shell('/', true));
 		expect(hrefsOf(side)).toEqual([
 			'/',
@@ -305,7 +332,8 @@ describe('the Events entry, for organizer members only', () => {
 			'/ratings',
 			'/players',
 			'/organizer',
-			'/profile'
+			'/profile',
+			'/settings'
 		]);
 		expect(hrefsOf(tabs)).toEqual(['/', '/record', '/matches', '/ratings']);
 		expect(tabs).toContain('grid-cols-5');
@@ -326,7 +354,8 @@ describe('the Events entry, for organizer members only', () => {
 			'/ratings',
 			'/players',
 			'/organizer',
-			'/profile'
+			'/profile',
+			'/settings'
 		]);
 	});
 });
@@ -338,11 +367,16 @@ describe('the phone Menu', () => {
 
 	it('splits the nav: four tabs, and the rest in the menu in side nav order', () => {
 		expect(TAB_ITEMS.map((item) => item.href)).toEqual(['/', '/record', '/matches', '/ratings']);
-		expect(menuItems(false).map((item) => item.href)).toEqual(['/players', '/profile']);
+		expect(menuItems(false).map((item) => item.href)).toEqual([
+			'/players',
+			'/profile',
+			'/settings'
+		]);
 		expect(menuItems(true).map((item) => item.href)).toEqual([
 			'/players',
 			'/organizer',
-			'/profile'
+			'/profile',
+			'/settings'
 		]);
 		for (const organizer of [false, true]) {
 			const split = [...TAB_ITEMS, ...menuItems(organizer)].map((item) => item.href);
@@ -356,6 +390,8 @@ describe('the phone Menu', () => {
 			['/players/P-9HJD-3XKB', false],
 			['/profile', false],
 			['/profile/security', false],
+			['/profile/details', false],
+			['/settings', false],
 			['/account/sessions', false],
 			['/organizer', true],
 			['/organizer/events/E-1234', true]

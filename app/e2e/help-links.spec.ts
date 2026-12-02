@@ -13,11 +13,11 @@ const ORGANIZERS = [
 ] as const;
 const PARTNERS = ['Help for partners', 'mailto:info@openpb.org?subject=Partner%20help'] as const;
 
-/** Sign in on a 320px screen and open Profile. */
-async function openProfile(page: Page, email: string) {
+/** Sign in on a 320px screen and open Settings. */
+async function openSettings(page: Page, email: string) {
 	await page.setViewportSize({ width: 320, height: 640 });
 	await signIn(page, email, MOCK_PASSWORD);
-	await page.goto('/profile');
+	await page.goto('/settings');
 	await expect(page.getByRole('heading', { level: 2, name: 'Help and about' })).toBeVisible();
 }
 
@@ -52,7 +52,7 @@ async function expectTabOrder(page: Page, links: readonly (readonly [string, str
 }
 
 test.describe('Help links in Settings for a player', () => {
-	test.beforeEach(async ({ page }) => openProfile(page, VERIFIED_EMAIL));
+	test.beforeEach(async ({ page }) => openSettings(page, VERIFIED_EMAIL));
 
 	test('fit a 320px screen and each writes an email in the same tab', async ({ page }) => {
 		await expectHelpLinks(page, [PLAYERS, PARTNERS]);
@@ -77,7 +77,7 @@ test.describe('Help links in Settings for a player', () => {
 
 test.describe('Help links in Settings for an organizer member', () => {
 	test.beforeEach(async ({ page }) => {
-		await openProfile(page, ORGANIZER_EMAIL);
+		await openSettings(page, ORGANIZER_EMAIL);
 		// The memberships load after sign-in. The prompt shows once they have.
 		await expect(page.getByText('Organizer actions need two-factor authentication.')).toBeVisible();
 	});

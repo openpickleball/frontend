@@ -16,6 +16,7 @@ describe('isGuardedPath', () => {
 			'/profile/details',
 			'/profile/privacy',
 			'/profile/data',
+			'/settings',
 			'/organizer',
 			'/account/export/abc123',
 			'/account/export',
@@ -36,6 +37,7 @@ describe('isGuardedPath', () => {
 			'/account/sessionsx',
 			'/recording',
 			'/profiles',
+			'/settingsx',
 			'/ratingsx',
 			'/organizers',
 			'/x'
@@ -156,6 +158,12 @@ describe('redirectFor', () => {
 			'/account/login?next=%2Fmatches%2FM-7QK2-H9WD-3NFA'
 		);
 		expect(redirectFor(at('/'), false)).toBe('/account/login');
+	});
+
+	it('sends a signed-out player from Settings to sign in, then back to it', () => {
+		expect(redirectFor(at('/settings'), false)).toBe('/account/login?next=%2Fsettings');
+		expect(safeNext('/settings')).toBe('/settings');
+		expect(redirectFor(at('/settings'), true)).toBeNull();
 	});
 
 	it('sends a signed-out player from a data export link to sign in, then back to it', () => {

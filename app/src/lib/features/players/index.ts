@@ -26,10 +26,14 @@
  *   Matches, record and profile all use it, so loading, error and retry behavior lives in one
  *   place.
  * - `CodeStrip` is the player's code on one line with Copy code, at the top of Home and Profile.
- * - `ProfileView` is the profile page, which is the settings page: the title, the code strip,
- *   then the settings groups the route passes as children (Account, Privacy, Your data, Help and
- *   about, then Sign out). The player's numbers are on Home and the Ratings page, not here.
- * - `SettingsPage` is a settings page under Profile: a back link to Profile, then the title.
+ * - `ProfileView` is the profile page: the title, the code strip, then what the route passes
+ *   as children, which is "About you" (Profile details and View your profile). The settings are
+ *   on the Settings page (`/settings`), not here, and the player's numbers are on Home and the
+ *   Ratings page.
+ * - `SettingsPage` is a page under Profile or Settings: a back link, then the title. The back
+ *   link goes to Profile by default (Profile details) and to Settings with `back="settings"`
+ *   (Password and security, two-factor, Profile visibility, Copy of your data, and the
+ *   signed-in devices page).
  * - `myCode.status === 'signed-out'` means nobody is signed in. The route guard owns that.
  * - Ratings: `fetchRatings(code)` reads `GET players/{code}/ratings` (backend#53) and returns
  *   `null` on its 404. `RatingsCard` shows what the backend sent: every rating with its
@@ -200,7 +204,7 @@
  *   `StatsAlert` and Try again, which puts focus on the section, or on the page title when the
  *   retry comes back hidden. Neither carries a rating, so neither has a Demonstration label or a
  *   reliability.
- * - `VisibilitySettings` (Profile > Profile visibility) reads `GET me/player` and saves with
+ * - `VisibilitySettings` (Settings > Profile visibility, at `/profile/privacy`) reads `GET me/player` and saves with
  *   `PATCH me/player` (backend#124). It reads it once `myCode` is ready, and shows nothing
  *   before that. If `me/player` answers a 404 or 405, it says the player can't change these in
  *   the app yet. The backend checks every change and decides who may make it.
@@ -219,7 +223,7 @@
  *   plays is the one form: sign-up's `LocationField`, saved with `PATCH me/player` sending only
  *   `city` and `region`. An answer that lands after a sign-out or an account switch changes
  *   nothing. The backend refuses a change to the fixed details (ADR 0062).
- * - Data export (`data-export.ts`, backend ADR 0051). `YourData` (Profile > Copy of your data)
+ * - Data export (`data-export.ts`, backend ADR 0051). `YourData` (Settings > Copy of your data, at `/profile/data`)
  *   asks for a copy with `requestDataExport` (`POST me/export`) through `withReauth`, so the
  *   "Confirm it's you" prompt opens when the backend wants a recent reauthentication. The
  *   backend then emails the login address a link to `/account/export/{key}` that works once and

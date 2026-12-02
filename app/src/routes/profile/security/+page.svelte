@@ -44,7 +44,7 @@
 	</li>
 {/snippet}
 
-<SettingsPage title="Password and security">
+<SettingsPage title="Password and security" back="settings">
 	{#if session.isSignedIn}
 		<ChangePasswordForm />
 

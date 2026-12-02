@@ -3,14 +3,14 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { openFromNav, signIn } from './helpers';
 
-// Runs against PUBLIC_API_MOCK=all. The player reaches Profile with the Profile link, not a full
+// Runs against PUBLIC_API_MOCK=all. The player reaches Settings with the Settings link, not a full
 // load, so the pages mount in the order a player sees them. The "Confirm it's you" prompt must
 // still open on top of the delete dialog and take a mouse click.
 
 async function openPrompt(page: Page) {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await openFromNav(page, 'Profile');
-	await expect(page).toHaveURL(/\/profile$/);
+	await openFromNav(page, 'Settings');
+	await expect(page).toHaveURL(/\/settings$/);
 	await page.getByRole('button', { name: /Delete your account/ }).click();
 
 	const dialog = page.getByRole('alertdialog', { name: 'Delete your account?' });
@@ -23,7 +23,7 @@ async function openPrompt(page: Page) {
 	return { dialog, prompt };
 }
 
-test('confirms the prompt with the mouse after reaching Profile by its link', async ({ page }) => {
+test('confirms the prompt with the mouse after reaching Settings by its link', async ({ page }) => {
 	const { prompt } = await openPrompt(page);
 	await prompt.getByLabel('Password', { exact: true }).fill(MOCK_PASSWORD);
 	await prompt.getByRole('button', { name: 'Confirm' }).click({ timeout: 5000 });
@@ -38,5 +38,5 @@ test('cancels the prompt with the mouse and keeps the delete dialog open', async
 
 	await expect(prompt).toBeHidden();
 	await expect(dialog).toBeVisible();
-	await expect(page).toHaveURL(/\/profile$/);
+	await expect(page).toHaveURL(/\/settings$/);
 });

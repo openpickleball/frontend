@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
 import { session } from '#lib/features/auth/index.js';
+import SettingsPage from '../settings/+page.svelte';
 import ProfilePage from './+page.svelte';
 import SecurityPage from './security/+page.svelte';
 import TwoFactorPage from './two-factor/+page.svelte';
@@ -17,14 +18,21 @@ const MEMBERSHIP = {
 } as const;
 
 const pages: [string, Component][] = [
-	['the profile page', ProfilePage],
+	['the settings page', SettingsPage],
 	['the Password and security page', SecurityPage],
 	['the two-factor page', TwoFactorPage]
 ];
 
 afterEach(() => session.reset());
 
-describe('organizer wording on the profile, security and two-factor pages', () => {
+describe('organizer wording on the profile, settings, security and two-factor pages', () => {
+	it('says nothing about organizers on the profile page to a member, who is prompted in Settings', () => {
+		session.apply({ status: 'signed_in', email: 'organizer@example.com' });
+		session.organizers = [{ ...MEMBERSHIP }];
+		session.mfaEnrolled = false;
+		expect(render(ProfilePage).body).not.toMatch(/organizer/i);
+	});
+
 	it.each(pages)('says nothing about organizers on %s to a non-member', (_, page) => {
 		session.apply({ status: 'signed_in', email: 'player@example.com' });
 		session.organizers = [];

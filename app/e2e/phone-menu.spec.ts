@@ -5,7 +5,7 @@ import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks
 import { expectNavCurrent, mainNav, signIn } from './helpers';
 
 // Below 1024px the tab bar has Home, Record, Matches, Ratings and Menu. Menu opens a sheet from
-// the bottom with the pages that have no tab (Players, Events, Profile) and the help links
+// the bottom with the pages that have no tab (Players, Events, Profile, Settings) and the help links
 // (frontend#386).
 
 const menu = (page: Page) => mainNav(page).getByRole('button', { name: 'Menu' });
@@ -37,11 +37,13 @@ for (const [who, email] of [
 	});
 }
 
-test('the menu lists Players, Profile and the help links for a player', async ({ page }) => {
+test('the menu lists Players, Profile, Settings and the help links for a player', async ({
+	page
+}) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
 	const more = sheet(page).getByRole('navigation', { name: 'More' });
-	await expect(more.getByRole('link')).toHaveText(['Players', 'Profile']);
+	await expect(more.getByRole('link')).toHaveText(['Players', 'Profile', 'Settings']);
 	await expect(sheet(page).getByRole('heading', { level: 3, name: 'Help' })).toBeVisible();
 	await expect(sheet(page).getByRole('button', { name: 'Send feedback' })).toBeVisible();
 	await expect(sheet(page).getByRole('link', { name: /^Help for/ })).toHaveText([
@@ -56,7 +58,7 @@ test('the menu lists Events between Players and Profile, and organizer help, for
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
 	const more = sheet(page).getByRole('navigation', { name: 'More' });
-	await expect(more.getByRole('link')).toHaveText(['Players', 'Events', 'Profile']);
+	await expect(more.getByRole('link')).toHaveText(['Players', 'Events', 'Profile', 'Settings']);
 	await expect(sheet(page).getByRole('link', { name: /^Help for/ })).toHaveText([
 		'Help for players',
 		'Help for organizers',
@@ -112,7 +114,7 @@ test('choosing a page in the menu goes there and closes the sheet', async ({ pag
 	await expect(sheet(page)).toHaveCount(0);
 });
 
-test('Menu looks current on Players, Profile and its settings pages, and not on a tab page', async ({
+test('Menu looks current on Players, Profile, Settings and its pages, and not on a tab page', async ({
 	page
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
@@ -122,10 +124,51 @@ test('Menu looks current on Players, Profile and its settings pages, and not on 
 	await expectNavCurrent(page, 'Profile');
 	// The tab bar marks no tab as the current page.
 	await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(0);
-	await page.goto('/profile/security');
+	await page.goto('/profile/details');
 	await expectNavCurrent(page, 'Profile');
+	await page.goto('/settings');
+	await expectNavCurrent(page, 'Settings');
+	await page.goto('/profile/security');
+	await expectNavCurrent(page, 'Settings');
+	await page.goto('/account/sessions');
+	await expectNavCurrent(page, 'Settings');
 	await page.goto('/players');
 	await expectNavCurrent(page, 'Players');
+});
+
+test('the player reaches Settings from the menu at 320px, with no sideways scroll', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await menu(page).click();
+	await sheet(page).getByRole('link', { name: 'Settings' }).click();
+	await expect(page).toHaveURL(/\/settings$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+	await expect(sheet(page)).toHaveCount(0);
+	await expectNavCurrent(page, 'Settings');
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+	).toBeLessThanOrEqual(0);
+});
+
+test('the player reaches Profile at 320px with no sideways scroll', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await page.goto('/profile');
+	await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+	expect(
+		await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+	).toBeLessThanOrEqual(0);
+});
+
+test('from 1024px the side nav reaches Settings, next to Profile', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await mainNav(page).getByRole('link', { name: 'Settings', exact: true }).click();
+	await expect(page).toHaveURL(/\/settings$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+	await expectNavCurrent(page, 'Settings');
 });
 
 test('Menu looks current on Events for an organizer member', async ({ page }) => {
@@ -148,7 +191,7 @@ test('at 320px the open sheet has 44px targets and no sideways scroll', async ({
 				return { name: item.textContent?.trim(), width: box.width, height: box.height };
 			})
 		);
-	expect(targets.length).toBe(8);
+	expect(targets.length).toBe(9);
 	for (const target of targets) {
 		expect(target.height, target.name).toBeGreaterThanOrEqual(44);
 		expect(target.width, target.name).toBeGreaterThanOrEqual(44);
@@ -207,6 +250,7 @@ test('from 1024px there is no Menu, and the side nav lists every page', async ({
 		'Ratings',
 		'Players',
 		'Events',
-		'Profile'
+		'Profile',
+		'Settings'
 	]);
 });

@@ -93,7 +93,7 @@ function isPhone(page: Page) {
 }
 
 /**
- * The page links that are not tabs (Players, Profile, and Events for an organizer member). Below 1024px
+ * The page links that are not tabs (Players, Profile, Settings, and Events for an organizer member). Below 1024px
  * they are in the Menu sheet, so this opens it first. From 1024px they are in the side nav.
  */
 export async function navLinks(page: Page) {
@@ -102,8 +102,8 @@ export async function navLinks(page: Page) {
 	return page.getByRole('dialog', { name: 'Menu' }).getByRole('navigation', { name: 'More' });
 }
 
-/** Go to a nav page that has no tab (Players, Profile or Events), through the Menu sheet on a phone. */
-export async function openFromNav(page: Page, name: 'Players' | 'Profile' | 'Events') {
+/** Go to a nav page that has no tab (Players, Profile, Settings or Events), through the Menu sheet on a phone. */
+export async function openFromNav(page: Page, name: 'Players' | 'Profile' | 'Settings' | 'Events') {
 	await (await navLinks(page)).getByRole('link', { name, exact: true }).click();
 }
 
@@ -111,7 +111,10 @@ export async function openFromNav(page: Page, name: 'Players' | 'Profile' | 'Eve
  * Check that the nav marks `name` as the current page: in the Menu sheet below 1024px, with
  * Menu drawn as current, then close the sheet again.
  */
-export async function expectNavCurrent(page: Page, name: 'Players' | 'Profile' | 'Events') {
+export async function expectNavCurrent(
+	page: Page,
+	name: 'Players' | 'Profile' | 'Settings' | 'Events'
+) {
 	const phone = isPhone(page);
 	if (phone) {
 		await expect(mainNav(page).getByRole('button', { name: 'Menu' })).toHaveAttribute(
@@ -133,7 +136,7 @@ export async function expectNavCurrent(page: Page, name: 'Players' | 'Profile' |
 
 /** Sign out from the profile page (the top bar has no Sign out), then wait for the sign-in page. */
 export async function signOut(page: Page) {
-	await openFromNav(page, 'Profile');
+	await openFromNav(page, 'Settings');
 	await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).first().click();
 	await expect(page).toHaveURL(/\/account\/login$/);
 }

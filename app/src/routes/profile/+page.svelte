@@ -1,20 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
-	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
-	import MailIcon from '@lucide/svelte/icons/mail';
-	import MessageSquareTextIcon from '@lucide/svelte/icons/message-square-text';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { ProfileView } from '#lib/features/players/index.js';
-	import {
-		DeleteAccountDialog,
-		OrganizerMfaPrompt,
-		SignOutButton,
-		session
-	} from '#lib/features/auth/index.js';
-	import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
-	import { FeedbackButton } from '#lib/ui/feedback/index.js';
-	import { HELP_EMAIL, HELP_LINKS, type HelpLink } from '#lib/ui/help.js';
+	import { ProfileView, myCode } from '#lib/features/players/index.js';
+	import { session } from '#lib/features/auth/index.js';
 	import {
 		Item,
 		ItemActions,
@@ -23,161 +12,47 @@
 		ItemGroup,
 		ItemTitle
 	} from '#lib/ui/item/index.js';
-	import { NEW_TAB, PRIVACY_URL, TERMS_URL } from '#lib/ui/legal.js';
-	import { Section, sectionClass } from '#lib/ui/section/index.js';
-
-	/** The settings pages under Profile. */
-	type SettingsPath = (typeof ROUTES)[
-		'profileDetails' | 'security' | 'profilePrivacy' | 'profileData'];
+	import { Section } from '#lib/ui/section/index.js';
 </script>
 
 <svelte:head>
 	<title>Profile · OPEN Pickleball</title>
 </svelte:head>
 
-<!-- A row that opens a settings page, with a chevron. -->
-{#snippet pageRow(path: SettingsPath, title: string, description: string | null)}
-	<li>
-		<Item>
-			{#snippet child({ props })}
-				<a href={resolve(path)} {...props}>
-					<ItemContent>
-						<ItemTitle>{title}</ItemTitle>
-						{#if description}<ItemDescription>{description}</ItemDescription>{/if}
-					</ItemContent>
-					<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
-				</a>
-			{/snippet}
-		</Item>
-	</li>
-{/snippet}
-
-<!-- A row that opens an openpb.org page in a new tab, as the footer links do. -->
-{#snippet externalRow(href: string, title: string)}
-	<li>
-		<Item>
-			{#snippet child({ props })}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- off-site openpb.org pages, resolve() is for app routes -->
-				<a {href} target="_blank" rel="noopener" {...props}>
-					<ItemContent>
-						<ItemTitle>{title}<span class="sr-only">{NEW_TAB}</span></ItemTitle>
-					</ItemContent>
-					<ItemActions><ExternalLinkIcon aria-hidden="true" /></ItemActions>
-				</a>
-			{/snippet}
-		</Item>
-	</li>
-{/snippet}
-
-<!-- A row that writes an email for help. A mailto link opens the mail app, so no new tab. -->
-{#snippet helpRow({ href, title }: HelpLink)}
-	<li>
-		<Item>
-			{#snippet child({ props })}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- an email address, resolve() is for app routes -->
-				<a {href} {...props}>
-					<ItemContent>
-						<ItemTitle>{title}</ItemTitle>
-						<ItemDescription>Email {HELP_EMAIL}</ItemDescription>
-					</ItemContent>
-					<ItemActions><MailIcon aria-hidden="true" /></ItemActions>
-				</a>
-			{/snippet}
-		</Item>
-	</li>
-{/snippet}
-
-<!-- The settings page: the code line, then Account, Privacy, Your data, Help and about, Sign out. -->
+<!-- The profile page: the code line, then what describes the player. Settings has the rest. -->
 <ProfileView>
 	{#if session.isSignedIn}
-		<Section title="Account">
-			<!-- The organizer callout sits above the rows. Password and security has the two-factor row. -->
-			<OrganizerMfaPrompt class="mb-8" />
+		<Section title="About you">
 			<ItemGroup>
-				{@render pageRow(ROUTES.profileDetails, 'Profile details', 'Name, email, city and region')}
-				{@render pageRow(
-					ROUTES.security,
-					'Password and security',
-					'Password, two-factor and signed-in devices'
-				)}
-			</ItemGroup>
-		</Section>
-
-		<Section title="Privacy">
-			<ItemGroup>
-				{@render pageRow(ROUTES.profilePrivacy, 'Profile visibility', 'What other players can see')}
-			</ItemGroup>
-		</Section>
-
-		<Section title="Your data">
-			<ItemGroup>
-				{@render pageRow(
-					ROUTES.profileData,
-					'Copy of your data',
-					'How to get a copy of what OPEN holds'
-				)}
-				<li>
-					<DeleteAccountDialog>
-						{#snippet trigger({ props })}
-							<Item class="cursor-pointer">
-								{#snippet child({ props: rowProps })}
-									<button {...props} {...rowProps}>
-										<ItemContent>
-											<ItemTitle>Delete your account</ItemTitle>
-											<ItemDescription>What goes, what stays, and how to confirm</ItemDescription>
-										</ItemContent>
-										<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
-									</button>
-								{/snippet}
-							</Item>
-						{/snippet}
-					</DeleteAccountDialog>
-				</li>
-			</ItemGroup>
-		</Section>
-
-		<Section title="Help and about">
-			<ItemGroup>
-				<li>
-					<!-- From 1024px the side nav foot has Send feedback too. -->
-					<FeedbackButton>
-						{#snippet trigger({ props })}
-							<Item class="cursor-pointer">
-								{#snippet child({ props: rowProps })}
-									<button {...props} {...rowProps}>
-										<ItemContent>
-											<ItemTitle>Send feedback</ItemTitle>
-											<ItemDescription>Tell us what works and what doesn't</ItemDescription>
-										</ItemContent>
-										<ItemActions><MessageSquareTextIcon aria-hidden="true" /></ItemActions>
-									</button>
-								{/snippet}
-							</Item>
-						{/snippet}
-					</FeedbackButton>
-				</li>
-				<!-- Organizer help shows to members only. It hides a link, it is not a security check. -->
-				{#each HELP_LINKS.filter((link) => session.isOrganizer || !link.organizersOnly) as link (link.href)}
-					{@render helpRow(link)}
-				{/each}
-				{@render externalRow(TERMS_URL, 'Terms of Service')}
-				{@render externalRow(PRIVACY_URL, 'Privacy Policy')}
 				<li>
 					<Item>
-						<ItemContent>
-							<ItemTitle>App version</ItemTitle>
-						</ItemContent>
-						<ItemActions class="text-base" data-testid="app-version">
-							{versionLabel(APP_VERSION, APP_COMMIT)}
-						</ItemActions>
+						{#snippet child({ props })}
+							<a href={resolve(ROUTES.profileDetails)} {...props}>
+								<ItemContent>
+									<ItemTitle>Profile details</ItemTitle>
+									<ItemDescription>Name, email, city and region</ItemDescription>
+								</ItemContent>
+								<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
+							</a>
+						{/snippet}
 					</Item>
 				</li>
+				{#if myCode.status === 'ready' && myCode.code}
+					<li>
+						<Item>
+							{#snippet child({ props })}
+								<a href={resolve(ROUTES.player, { code: myCode.code! })} {...props}>
+									<ItemContent>
+										<ItemTitle>View your profile</ItemTitle>
+										<ItemDescription>See your page as other players do</ItemDescription>
+									</ItemContent>
+									<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
+								</a>
+							{/snippet}
+						</Item>
+					</li>
+				{/if}
 			</ItemGroup>
 		</Section>
-
-		<!-- From 1024px the side nav foot has Sign out, so it is not shown twice. -->
-		<div class={[sectionClass, 'lg:hidden']}>
-			<SignOutButton />
-		</div>
 	{/if}
 </ProfileView>

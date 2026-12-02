@@ -57,12 +57,49 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.goto('/profile');
 	});
 
-	test('is the settings page: the code on one line, then the settings groups, with no numbers', async ({
+	test('is the profile page: the code on one line, then Profile details and View your profile', async ({
 		page
 	}) => {
+		await expect(page).toHaveTitle('Profile · OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
 		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
 		await expect(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2 })).toHaveText(['About you']);
+		const main = page.getByRole('main');
+		await expect(main.getByRole('link', { name: /^Profile details/ })).toHaveAttribute(
+			'href',
+			'/profile/details'
+		);
+		await expect(main.getByRole('link', { name: /^View your profile/ })).toHaveAttribute(
+			'href',
+			`/players/${tamsin.code}`
+		);
+		// The settings are on Settings, and the name is on Profile details.
+		for (const name of ['Password and security', 'Profile visibility', 'Copy of your data']) {
+			await expect(main.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveCount(0);
+		}
+		await expect(main.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+		await expect(main.getByTestId('app-version')).toHaveCount(0);
+		await expect(main.getByTestId('profile-name')).toHaveCount(0);
+		await expect(page.getByRole('switch')).toHaveCount(0);
+		await expect(page.getByRole('textbox')).toHaveCount(0);
+		// The match count and the ratings are on Home and the Ratings tab.
+		await expect(page.getByTestId('match-count')).toHaveCount(0);
+		await expect(page.getByTestId('ratings')).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Ratings' })).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Matches' })).toHaveCount(0);
+	});
+
+	test('View your profile opens your own page', async ({ page }) => {
+		await page.getByRole('link', { name: /^View your profile/ }).click();
+		await expect(page).toHaveURL(`/players/${tamsin.code}`);
+		await expect(page.getByRole('heading', { level: 1, name: tamsin.displayName })).toBeVisible();
+	});
+
+	test('Settings has the groups, then Sign out, and no code or numbers', async ({ page }) => {
+		await page.goto('/settings');
+		await expect(page).toHaveTitle('Settings · OPEN Pickleball');
+		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
 			'Account',
 			'Privacy',
@@ -71,7 +108,6 @@ test.describe('an account that has a player (me/player exists)', () => {
 		]);
 		const main = page.getByRole('main');
 		for (const [name, href] of [
-			['Profile details', '/profile/details'],
 			['Password and security', '/profile/security'],
 			['Profile visibility', '/profile/privacy'],
 			['Copy of your data', '/profile/data']
@@ -81,6 +117,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 				href
 			);
 		}
+		await expect(main.getByRole('link', { name: /^Profile details/ })).toHaveCount(0);
 		await expect(main.getByRole('link', { name: /^Terms of Service/ })).toHaveAttribute(
 			'target',
 			'_blank'
@@ -92,18 +129,9 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(main.getByRole('button', { name: /^Send feedback/ })).toBeVisible();
 		await expect(main.getByTestId('app-version')).toHaveText(/^\d+\.\d+\.\d+( \([0-9a-f]{7}\))?$/);
 		await expect(main.getByRole('button', { name: 'Sign out' })).toBeVisible();
-
-		// The name and the other profile details are on Profile details, not here.
-		await expect(main.getByTestId('profile-name')).toHaveCount(0);
-		await expect(main.getByRole('link', { name: /Display name/ })).toHaveCount(0);
-		// The settings themselves are on their own pages.
+		await expect(main.getByTestId('my-code')).toHaveCount(0);
 		await expect(page.getByRole('switch')).toHaveCount(0);
 		await expect(page.getByRole('textbox')).toHaveCount(0);
-		// The match count and the ratings are on Home and the Ratings tab.
-		await expect(page.getByTestId('match-count')).toHaveCount(0);
-		await expect(page.getByTestId('ratings')).toHaveCount(0);
-		await expect(page.getByRole('region', { name: 'Ratings' })).toHaveCount(0);
-		await expect(page.getByRole('region', { name: 'Matches' })).toHaveCount(0);
 	});
 
 	test('reads me/player once, for the code', async ({ page }) => {
@@ -118,7 +146,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		});
 		await page.reload();
 		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
-		await expect(page.getByRole('heading', { level: 2, name: 'Account' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 2, name: 'About you' })).toBeVisible();
 		expect(reads).toHaveLength(1);
 	});
 
@@ -153,6 +181,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 	}) => {
 		const [first, last] = tamsin.displayName.split(' ');
 		const initial = `${first} ${last[0]}.`;
+		await page.goto('/settings');
 		await page.getByRole('link', { name: /^Profile visibility/ }).click();
 		const name = page.getByRole('switch', { name: 'Show my last name as an initial' });
 		await expect(name).not.toBeChecked();
@@ -162,7 +191,9 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await name.click();
 		await expect(name).toBeChecked();
 		await expect(name).toHaveAccessibleDescription(`Shown as ${initial}`);
-		await page.getByRole('main').getByRole('link', { name: 'Profile' }).click();
+		await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+		await page.goto('/profile');
 		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText(initial);
 
@@ -174,7 +205,9 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await name.click();
 		await expect(name).not.toBeChecked();
 		await expect(name).toHaveAccessibleDescription(`Shown as ${tamsin.displayName}`);
-		await page.getByRole('main').getByRole('link', { name: 'Profile' }).click();
+		await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+		await page.goto('/profile');
 		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText(tamsin.displayName);
 	});
@@ -281,6 +314,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 	}
 
 	test('changes who can see a detail, and keeps it after a reload', async ({ page }) => {
+		await page.goto('/settings');
 		await page.getByRole('link', { name: /^Profile visibility/ }).click();
 		await expect(page).toHaveURL(/\/profile\/privacy$/);
 		await expect(page).toHaveTitle('Profile visibility · OPEN Pickleball');
@@ -429,6 +463,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 	});
 
 	test('says how to get a copy of your data', async ({ page }) => {
+		await page.goto('/settings');
 		await page.getByRole('link', { name: /^Copy of your data/ }).click();
 		await expect(page).toHaveURL(/\/profile\/data$/);
 		await expect(page.getByRole('button', { name: 'Email me a download link' })).toBeVisible();
@@ -436,9 +471,16 @@ test.describe('an account that has a player (me/player exists)', () => {
 	});
 
 	for (const scheme of ['dark', 'light'] as const) {
-		test(`has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+		test(`Profile has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await expect(page.getByTestId('my-code')).toBeVisible();
+			await expect(page.getByRole('link', { name: /^View your profile/ })).toBeVisible();
+			await expectNoAxeViolations(page);
+		});
+
+		test(`Settings has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.goto('/settings');
 			await expect(page.getByTestId('app-version')).toBeVisible();
 			await expectNoAxeViolations(page);
 		});
@@ -456,7 +498,9 @@ test.describe('an account that has a player (me/player exists)', () => {
 	}
 });
 
-test('signs in, opens Profile and a settings page, goes back, and signs out', async ({ page }) => {
+test('signs in, opens Profile and Settings and a page under each, goes back, and signs out', async ({
+	page
+}) => {
 	await page.goto('/account/login');
 	await page.getByLabel('Email').fill(VERIFIED_EMAIL);
 	await page.getByLabel('Password').fill(MOCK_PASSWORD);
@@ -467,10 +511,17 @@ test('signs in, opens Profile and a settings page, goes back, and signs out', as
 	await expect(page).toHaveURL(/\/profile$/);
 	await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
 
+	await page.getByRole('link', { name: /^Profile details/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Profile details' })).toBeVisible();
+	await page.getByRole('main').getByRole('link', { name: 'Profile', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+
+	await openFromNav(page, 'Settings');
+	await expect(page).toHaveURL(/\/settings$/);
 	await page.getByRole('link', { name: /^Profile visibility/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Profile visibility' })).toBeVisible();
-	await page.getByRole('main').getByRole('link', { name: 'Profile' }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+	await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 
 	await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
 	await expect(page).toHaveURL(/\/account\/login$/);
@@ -942,7 +993,7 @@ test('signed out, the profile sends the player to sign in and back', async ({ pa
 	await expect(page.getByTestId('my-code')).toHaveCount(0);
 });
 
-for (const path of ['/profile/details', '/profile/privacy', '/profile/data']) {
+for (const path of ['/settings', '/profile/details', '/profile/privacy', '/profile/data']) {
 	test(`signed out, ${path} sends the player to sign in and back`, async ({ page }) => {
 		await page.goto(path);
 		await expect(page).toHaveURL(`/account/login?next=${encodeURIComponent(path)}`);

@@ -11,7 +11,7 @@ import TwoFactorPage from './two-factor/+page.svelte';
 describe('the two-factor page top', () => {
 	it('starts the back link 24px down, as the match page does', async () => {
 		const screen = await render(TwoFactorPage);
-		const back = screen.getByRole('link', { name: 'Profile' });
+		const back = screen.getByRole('link', { name: 'Settings' });
 		await expect.element(back).toBeVisible();
 		const gap =
 			back.element().getBoundingClientRect().top - screen.container.getBoundingClientRect().top;

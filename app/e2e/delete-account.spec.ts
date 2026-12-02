@@ -9,7 +9,7 @@ test('deletes the account after the typed word and the password, then it cannot 
 	page
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await page.goto('/profile');
+	await page.goto('/settings');
 	await page.getByRole('button', { name: /Delete your account/ }).click();
 
 	const dialog = page.getByRole('alertdialog', { name: 'Delete your account?' });
