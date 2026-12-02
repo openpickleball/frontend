@@ -135,6 +135,7 @@ describe('fetchMySettings', () => {
 		if (player) {
 			player.privacy.stats_visibility = 'private';
 			player.privacy.age_group_visibility = 'private';
+			player.privacy.search_visibility = 'private';
 		}
 		expect(await fetchMySettings({ api })).toEqual({
 			displayName: tamsin.displayName,
@@ -147,6 +148,7 @@ describe('fetchMySettings', () => {
 				city_region: 'signed_in',
 				gender_division: 'signed_in',
 				age_group: 'private',
+				search: 'private',
 				rating: 'signed_in',
 				name: 'full'
 			}
@@ -210,6 +212,15 @@ describe('updateMySettings', () => {
 			gender_division_visibility: 'private',
 			age_group_visibility: 'private'
 		});
+	});
+
+	it('sends player search as search_visibility, and saves it', async () => {
+		const saved = await updateMySettings({ privacy: { search: 'private' } }, { api });
+		expect(calls).toEqual([
+			{ call: 'PATCH /api/v1/me/player', body: { privacy: { search_visibility: 'private' } } }
+		]);
+		expect(saved.privacy.search).toBe('private');
+		expect(mockStore.playerByCode(tamsin.code)?.privacy.search_visibility).toBe('private');
 	});
 
 	it("sends current ratings as rating_visibility, and keeps the backend's refusal", async () => {

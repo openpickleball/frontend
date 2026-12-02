@@ -78,6 +78,7 @@
 				<Switch
 					id="privacy-{row.key}"
 					checked={shown}
+					disabled={row.key === 'search' && nameLocked && !shown}
 					aria-describedby={note
 						? `privacy-${row.key}-state privacy-${row.key}-note`
 						: `privacy-${row.key}-state`}

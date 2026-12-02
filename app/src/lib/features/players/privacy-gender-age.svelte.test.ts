@@ -31,6 +31,7 @@ function settings(
 			city_region: fallback,
 			gender_division: division,
 			age_group: age,
+			search: fallback,
 			rating: fallback,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
@@ -149,7 +150,11 @@ describe('the age group switch', () => {
 			.getByRole('switch')
 			.elements()
 			.map((element) => element.id);
-		expect(names.slice(-2)).toEqual(['privacy-gender_division', 'privacy-age_group']);
+		expect(names.slice(-3)).toEqual([
+			'privacy-gender_division',
+			'privacy-age_group',
+			'privacy-search'
+		]);
 		const rating = screen.getByTestId('privacy-rating-fixed').element();
 		const age = screen.getByRole('switch', { name: 'Age group' }).element();
 		expect(age.compareDocumentPosition(rating) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
