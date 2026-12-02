@@ -157,6 +157,7 @@ function toMySettings(dto: MyPlayerOut): MySettings {
 			city_region: p.city_region_visibility,
 			gender_division: p.gender_division_visibility,
 			age_group: p.age_group_visibility,
+			search: p.search_visibility,
 			rating: p.rating_visibility,
 			name: p.name_format
 		}

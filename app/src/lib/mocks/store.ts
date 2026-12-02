@@ -66,6 +66,7 @@ import {
 	privacyNullIssues,
 	profileIssues,
 	ratingVisibilityIssues,
+	searchVisibilityIssues,
 	signupNameIssues,
 	type NameFormat,
 	type PlayerCreateIn,
@@ -1476,6 +1477,12 @@ export function createMockStore() {
 				privacy
 			);
 			if (formatIssues.length > 0) return formatIssues;
+			const searchIssues = searchVisibilityIssues(
+				player.privacy.search_visibility,
+				isNameFormatLocked(player.birthYear, player.birthMonth),
+				privacy
+			);
+			if (searchIssues.length > 0) return searchIssues;
 			const privacyIssues = privacyNullIssues(privacy);
 			if (privacyIssues.length > 0) return privacyIssues;
 			if (clean.city != null) player.city = clean.city;

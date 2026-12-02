@@ -1175,6 +1175,50 @@ describe('player profile endpoints', () => {
 		]);
 	});
 
+	it("accepts the player's stored search_visibility, and narrowing it", async () => {
+		const api = await signedIn();
+		const before = await unwrap(api.open.GET('/api/v1/me/player'));
+		expect(before.privacy.search_visibility).toBe('signed_in');
+		const same = await unwrap(
+			api.open.PATCH('/api/v1/me/player', { body: { privacy: { search_visibility: 'signed_in' } } })
+		);
+		expect(same).toEqual(before);
+		const narrowed = await unwrap(
+			api.open.PATCH('/api/v1/me/player', { body: { privacy: { search_visibility: 'private' } } })
+		);
+		expect(narrowed.privacy.search_visibility).toBe('private');
+		const widened = await unwrap(
+			api.open.PATCH('/api/v1/me/player', { body: { privacy: { search_visibility: 'signed_in' } } })
+		);
+		expect(widened.privacy.search_visibility).toBe('signed_in');
+	});
+
+	it('refuses to widen player search for a player aged 13 to 17, and lets them narrow it', async () => {
+		const api = await freshAccount();
+		await unwrap(
+			api.open.POST('/api/v1/me/player', {
+				body: { ...adult, birth_year: new Date().getFullYear() - 15, birth_month: 1 }
+			})
+		);
+		const refused = await api.open.PATCH('/api/v1/me/player', {
+			body: { privacy: { search_visibility: 'signed_in' } }
+		});
+		expect(refused.response.status).toBe(422);
+		expect(refused.error?.errors).toEqual([
+			{
+				field: 'body.privacy.search_visibility',
+				code: 'invalid',
+				message: 'You can be found in player search only from age 18.'
+			}
+		]);
+		const stored = await unwrap(api.open.GET('/api/v1/me/player'));
+		expect(stored.privacy.search_visibility).toBe('private');
+		const same = await unwrap(
+			api.open.PATCH('/api/v1/me/player', { body: { privacy: { search_visibility: 'private' } } })
+		);
+		expect(same.privacy.search_visibility).toBe('private');
+	});
+
 	it('clears the city and region with null', async () => {
 		const api = await signedIn();
 		const patched = await unwrap(

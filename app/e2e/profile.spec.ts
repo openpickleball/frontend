@@ -286,7 +286,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page).toHaveTitle('Profile visibility · OPEN Pickleball');
 		const matches = page.getByRole('switch', { name: 'Match history' });
 		await expect(matches).toBeChecked();
-		await expect(page.getByRole('switch')).toHaveCount(8);
+		await expect(page.getByRole('switch')).toHaveCount(9);
 		// An adult's current ratings are always shown, so there is no switch for them.
 		await expect(page.getByTestId('privacy-rating-fixed')).toBeVisible();
 		await expect(page.getByRole('switch', { name: 'Current ratings' })).toHaveCount(0);
@@ -357,10 +357,55 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page.getByRole('switch', { name: 'Age group' })).toBeChecked();
 	});
 
+	test('leaves and rejoins player search, and keeps it after a reload', async ({ page }) => {
+		await page.goto('/profile/privacy');
+		const search = page.getByRole('switch', { name: 'Player search' });
+		// An adult starts in search.
+		await expect(search).toBeChecked();
+		await expect(search).toHaveAccessibleDescription(
+			'Signed-in players Other players can still add you to a match by your OPEN Code, and your profile still opens by code.'
+		);
+		await search.click();
+		await expect(search).not.toBeChecked();
+		await expect(page.locator('#privacy-search-state')).toHaveText('Only me');
+		await expect(search).toHaveAccessibleDescription(
+			'Only me Other players can still add you to a match by your OPEN Code.'
+		);
+
+		await page.reload();
+		await expect(page.getByRole('switch', { name: 'Player search' })).not.toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Age group' })).toBeChecked();
+
+		await page.getByRole('switch', { name: 'Player search' }).click();
+		await expect(page.getByRole('switch', { name: 'Player search' })).toBeChecked();
+		await page.reload();
+		await expect(page.getByRole('switch', { name: 'Player search' })).toBeChecked();
+	});
+
+	test('changes player search with the keyboard', async ({ page }) => {
+		await page.goto('/profile/privacy');
+		const age = page.getByRole('switch', { name: 'Age group' });
+		const search = page.getByRole('switch', { name: 'Player search' });
+		await expect(search).toBeChecked();
+		// Tab order follows the rows: the age group, then player search.
+		await age.focus();
+		await page.keyboard.press('Tab');
+		await expect(search).toBeFocused();
+		await page.keyboard.press('Space');
+		await expect(search).not.toBeChecked();
+		await page.keyboard.press('Enter');
+		await expect(search).toBeChecked();
+		await page.keyboard.press('Space');
+		await expect(search).not.toBeChecked();
+		await page.reload();
+		await expect(page.getByRole('switch', { name: 'Player search' })).not.toBeChecked();
+	});
+
 	test('fits the Profile visibility page at 320px with no sideways scroll', async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 900 });
 		await page.goto('/profile/privacy');
 		await expect(page.getByRole('switch', { name: 'Age group' })).toBeVisible();
+		await expect(page.getByRole('switch', { name: 'Player search' })).toBeVisible();
 		const scroll = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 		);
@@ -405,6 +450,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 			await page.goto('/profile/privacy');
 			await expect(page.getByRole('switch', { name: 'Match history' })).toBeVisible();
 			await expect(page.getByRole('switch', { name: 'Age group' })).toBeVisible();
+			await expect(page.getByRole('switch', { name: 'Player search' })).toBeVisible();
 			await expectNoAxeViolations(page);
 		});
 	}
@@ -863,6 +909,13 @@ test.describe('an account with no player and no signup details held', () => {
 		await expect(age).toBeChecked();
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Age group' })).toBeChecked();
+		// Out of player search until 18: the switch is off and can't be turned on.
+		const search = page.getByRole('switch', { name: 'Player search' });
+		await expect(search).not.toBeChecked();
+		await expect(search).toBeDisabled();
+		await expect(search).toHaveAccessibleDescription(
+			'Only me You stay out of search until you turn 18. Other players can still add you to a match by your OPEN Code.'
+		);
 		await expectNoAxeViolations(page);
 	});
 

@@ -11,6 +11,7 @@ const OPEN: Privacy = {
 	city_region: 'signed_in',
 	gender_division: 'signed_in',
 	age_group: 'signed_in',
+	search: 'signed_in',
 	rating: 'signed_in',
 	name: 'full'
 };

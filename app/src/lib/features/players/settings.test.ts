@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { PRIVACY_ROWS, checkDetails, privacyNote } from './settings.js';
 
 describe('PRIVACY_ROWS', () => {
-	it('lists each privacy setting once, the gender division and age group last', () => {
+	it('lists each privacy setting once, player search last', () => {
 		const keys = PRIVACY_ROWS.map((row) => row.key);
-		expect(new Set(keys).size).toBe(7);
+		expect(new Set(keys).size).toBe(8);
 		expect(keys).toEqual([
 			'match_history',
 			'stats',
@@ -12,11 +12,13 @@ describe('PRIVACY_ROWS', () => {
 			'home_club',
 			'city_region',
 			'gender_division',
-			'age_group'
+			'age_group',
+			'search'
 		]);
-		expect(PRIVACY_ROWS.slice(-2).map((row) => row.label)).toEqual([
+		expect(PRIVACY_ROWS.slice(-3).map((row) => row.label)).toEqual([
 			'Gender division',
-			'Age group'
+			'Age group',
+			'Player search'
 		]);
 	});
 });
@@ -49,6 +51,21 @@ describe('privacyNote', () => {
 	it('says a player aged 13 to 17 has no age group yet, and the choice applies from 18', () => {
 		expect(privacyNote('age_group', true, true)).toBe(UNDER_18);
 		expect(privacyNote('age_group', false, true)).toBe(UNDER_18);
+	});
+
+	it('says a player can still be added by code, and that the profile opens by code when in search', () => {
+		expect(privacyNote('search', true, false)).toBe(
+			'Other players can still add you to a match by your OPEN Code, and your profile still opens by code.'
+		);
+		expect(privacyNote('search', false, false)).toBe(
+			'Other players can still add you to a match by your OPEN Code.'
+		);
+	});
+
+	it('says a player aged 13 to 17 stays out of search until 18', () => {
+		expect(privacyNote('search', false, true)).toBe(
+			'You stay out of search until you turn 18. Other players can still add you to a match by your OPEN Code.'
+		);
 	});
 
 	it('has no note for the other settings', () => {

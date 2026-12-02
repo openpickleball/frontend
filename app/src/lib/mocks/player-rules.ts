@@ -217,6 +217,7 @@ export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 	'rating_visibility',
 	'gender_division_visibility',
 	'age_group_visibility',
+	'search_visibility',
 	'name_format'
 ];
 
@@ -356,6 +357,24 @@ export function nameFormatIssues(
 	const value = privacy.name_format;
 	if (value === stored || value !== 'full' || !locked) return [];
 	return [issue('body.privacy.name_format', 'invalid', FULL_NAME_FROM_18)];
+}
+
+/** The backend's message for widening `search_visibility` while the player is 13 to 17. */
+export const SEARCH_FROM_18 = 'You can be found in player search only from age 18.';
+
+/**
+ * The backend's rule for `search_visibility`: the stored value is always accepted, narrowing to
+ * private always works, and `signed_in` is refused while the player is 13 to 17 (locked).
+ */
+export function searchVisibilityIssues(
+	stored: PrivacyOut['search_visibility'],
+	locked: boolean,
+	privacy: unknown
+): FieldIssue[] {
+	if (!isObject(privacy) || !Object.hasOwn(privacy, 'search_visibility')) return [];
+	const value = privacy.search_visibility;
+	if (value === stored || value !== 'signed_in' || !locked) return [];
+	return [issue('body.privacy.search_visibility', 'invalid', SEARCH_FROM_18)];
 }
 
 /** The privacy model's check: a setting sent as null is refused, like any non-null column. */

@@ -12,7 +12,8 @@ export const PRIVACY_ROWS: readonly { key: SwitchKey; label: string }[] = [
 	{ key: 'home_club', label: 'Home club' },
 	{ key: 'city_region', label: 'City and region' },
 	{ key: 'gender_division', label: 'Gender division' },
-	{ key: 'age_group', label: 'Age group' }
+	{ key: 'age_group', label: 'Age group' },
+	{ key: 'search', label: 'Player search' }
 ];
 
 /**
@@ -32,6 +33,13 @@ export function privacyNote(key: SwitchKey, shown: boolean, nameLocked: boolean)
 			return nameLocked
 				? 'You have no age group until you turn 18. This choice applies from then.'
 				: '18+, 35+, 50+ or 65+, never your exact age.';
+		case 'search':
+			if (!shown) {
+				return nameLocked
+					? 'You stay out of search until you turn 18. Other players can still add you to a match by your OPEN Code.'
+					: 'Other players can still add you to a match by your OPEN Code.';
+			}
+			return 'Other players can still add you to a match by your OPEN Code, and your profile still opens by code.';
 		default:
 			return null;
 	}
