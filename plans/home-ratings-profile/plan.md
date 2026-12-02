@@ -9,6 +9,7 @@ A player opens the app to see what needs them, then their ratings and record. Ho
 ## Steps
 
 - [x] #307 Move the code and ratings to Home, add a Ratings tab, and make Profile the settings page
+- [x] #390 Give Settings its own page at `/settings`, and keep the code and the details on Profile
 - [x] #271 Turn Profile into the settings groups (Account, Privacy, Your data, Help and about, Sign out) with Item rows
 - [x] #276 Add the player search switch to Profile > Privacy. The name choice is #328 (`plans/name-from-signup/`) and the gender division and age group choices are #404. The search choice needed backend#323 (backend#435).
 - [x] #404 Add the gender division and age group switches to Profile > Privacy
@@ -95,3 +96,5 @@ A player opens the app to see what needs them, then their ratings and record. Ho
 - #271: `FeedbackButton` takes a `trigger` snippet, so Profile's row is the dialog's opener. The side nav keeps its button.
 - #271: Sign out stays hidden on Profile from `lg`, as before, because the side nav foot has it. So there is one Sign out on screen at every width.
 - #271: the App version is `version` from `package.json` and the short commit, set by the `open-app-version` plugin in `vite.config.ts` (`__APP_VERSION__`, `__APP_COMMIT__`). The commit is `APP_COMMIT` when the host sets it, otherwise git's `HEAD`, otherwise left out, and the row then shows the version alone. Only a hex hash is used. The values are plain text in the bundle, so the content security policy is unchanged.
+- #390, maintainer, approved from mocks: the settings groups moved from Profile to their own page, `/settings`, after Profile in the menu and the side nav. Profile keeps the title, the OPEN code with Copy code, and an "About you" section with two rows: Profile details and View your profile (the player's own `/players/{code}` page). Settings has Account (Password and security, with the organizer two-factor callout above it), Privacy (Profile visibility), Your data (Copy of your data, Delete your account), Help and about, and Sign out (phones only, as before). Profile details is only on Profile, and Profile visibility is only in Settings.
+- #390: the pages under Profile stay at `/profile/security`, `/profile/two-factor`, `/profile/privacy`, `/profile/data` and `/account/sessions`, so no address changed and no redirect was needed. `/settings` is a guarded page: signed out, the player goes to sign in and comes back. `SettingsPage` takes `back="settings"` for the pages that belong to Settings, so their back link says "Settings". Profile details keeps "Profile". The Privacy Policy's "Cookies and browser storage" section lists storage and third-party scripts, not pages, so it needed no change.
