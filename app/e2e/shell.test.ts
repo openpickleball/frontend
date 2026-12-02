@@ -156,7 +156,8 @@ test("an organizer member's tab bar fits a 320px phone with each item current in
 	for (const [name, path] of [
 		['Players', '/players'],
 		['Events', '/organizer'],
-		['Profile', '/profile']
+		['Profile', '/profile'],
+		['Settings', '/settings']
 	] as const) {
 		await openFromNav(page, name);
 		await expect(page).toHaveURL(path);

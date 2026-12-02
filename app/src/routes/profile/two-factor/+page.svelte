@@ -7,7 +7,7 @@
 	<title>Two-factor authentication · OPEN Pickleball</title>
 </svelte:head>
 
-<SettingsPage title="Two-factor authentication">
+<SettingsPage title="Two-factor authentication" back="settings">
 	{#if session.isSignedIn}
 		<OrganizerMfaPrompt class="mt-8" />
 		<TwoFactorSettings />

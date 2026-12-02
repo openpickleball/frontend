@@ -214,7 +214,7 @@ test('leaving the report to sign out stops the reads', async ({ page }) => {
 	page.on('request', (request) => {
 		if (request.url().includes('/api/v1/organizer/results-files')) reads.push(request.url());
 	});
-	await openFromNav(page, 'Profile');
+	await openFromNav(page, 'Settings');
 	await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).first().click();
 	await expect(page).toHaveURL(/\/account\/login$/);
 	const after = reads.length;

@@ -13,7 +13,7 @@
 </script>
 
 <!-- Mobile only: from 1024px the side nav takes over. Four tabs and Menu, for every player. The
-     rest of the nav (Players, Events for an organizer member, Profile) is in the Menu sheet. The
+     rest of the nav (Players, Events for an organizer member, Profile, Settings) is in the Menu sheet. The
      current tab is semibold and drops the letter spacing, like Menu. -->
 <nav
 	aria-label="Main"

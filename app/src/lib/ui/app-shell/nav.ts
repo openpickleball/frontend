@@ -1,5 +1,5 @@
 export type NavIconName =
-	'home' | 'record' | 'matches' | 'ratings' | 'players' | 'events' | 'profile';
+	'home' | 'record' | 'matches' | 'ratings' | 'players' | 'events' | 'profile' | 'settings';
 
 export interface NavItem {
 	icon: NavIconName;
@@ -7,15 +7,31 @@ export interface NavItem {
 	label: string;
 	/** The label in the side nav, where there is room for more words. */
 	sideLabel: string;
-	href: '/' | '/record' | '/matches' | '/ratings' | '/players' | '/organizer' | '/profile';
+	href:
+		| '/'
+		| '/record'
+		| '/matches'
+		| '/ratings'
+		| '/players'
+		| '/organizer'
+		| '/profile'
+		| '/settings';
 }
 
-/** Profile: last in the side nav, and last in the Menu sheet below 1024px. */
+/** Profile: second to last in the side nav and in the Menu sheet below 1024px. */
 export const PROFILE_ITEM: NavItem = {
 	icon: 'profile',
 	label: 'Profile',
 	sideLabel: 'Profile',
 	href: '/profile'
+};
+
+/** Settings: after Profile in the side nav and in the Menu sheet. */
+export const SETTINGS_ITEM: NavItem = {
+	icon: 'settings',
+	label: 'Settings',
+	sideLabel: 'Settings',
+	href: '/settings'
 };
 
 /** The side nav's entries. Below 1024px they are split into `TAB_ITEMS` and `menuItems`. */
@@ -25,7 +41,8 @@ export const NAV_ITEMS: readonly NavItem[] = [
 	{ icon: 'matches', label: 'Matches', sideLabel: 'Matches', href: '/matches' },
 	{ icon: 'ratings', label: 'Ratings', sideLabel: 'Ratings', href: '/ratings' },
 	{ icon: 'players', label: 'Players', sideLabel: 'Players', href: '/players' },
-	PROFILE_ITEM
+	PROFILE_ITEM,
+	SETTINGS_ITEM
 ];
 
 /** The organizer area. Only an organizer member sees it (display only: the backend decides). */
@@ -60,21 +77,30 @@ export function menuItems(organizer: boolean): readonly NavItem[] {
 }
 
 /**
- * Settings pages under Profile whose path is elsewhere: the signed-in devices page is at
- * /account/sessions because the new sign-in email links there.
+ * Pages that belong to Settings although their path is not under /settings: the settings pages
+ * that stayed under /profile, and the signed-in devices page at /account/sessions (the new
+ * sign-in email links there).
  */
-const PROFILE_PAGES: readonly string[] = ['/account/sessions'];
+const SETTINGS_PAGES: readonly string[] = [
+	'/profile/security',
+	'/profile/two-factor',
+	'/profile/privacy',
+	'/profile/data',
+	'/account/sessions'
+];
 
 const under = (pathname: string, base: string) =>
 	pathname === base || pathname.startsWith(`${base}/`);
 
 /**
- * True when `pathname` is the item's page or a page under it. Home matches only `/`, and
- * Profile also matches its settings pages that live elsewhere.
+ * True when `pathname` is the item's page or a page under it. Home matches only `/`. Settings
+ * also matches its pages that live under /profile or /account, and Profile does not match them.
  */
 export function isCurrent(item: NavItem, pathname: string): boolean {
 	if (item.href === '/') return pathname === '/';
-	if (item.href === '/profile' && PROFILE_PAGES.some((page) => under(pathname, page))) return true;
+	const inSettings = SETTINGS_PAGES.some((page) => under(pathname, page));
+	if (item.href === '/settings') return inSettings || under(pathname, item.href);
+	if (item.href === '/profile' && inSettings) return false;
 	return under(pathname, item.href);
 }
 

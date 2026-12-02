@@ -99,7 +99,7 @@ test('turns two-factor on as an organizer member, then may act for the organizer
 	// Without two-factor the backend refuses an Event.
 	expect((await callApi(page, 'POST', '/api/v1/organizer/events', event)).status).toBe(403);
 
-	await page.goto('/profile');
+	await page.goto('/settings');
 	await expect(page.getByText('Organizer actions need two-factor authentication.')).toBeVisible();
 	// The two-factor row is on Password and security, which shows the callout again.
 	await page.getByRole('link', { name: /^Password and security/ }).click();
@@ -218,11 +218,12 @@ test('mfa_required shows no setup toast on the two-factor page, and does on othe
 
 test('says nothing about organizers to a player who is not a member', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	for (const path of ['/profile', '/profile/security', '/profile/two-factor']) {
+	for (const path of ['/profile', '/settings', '/profile/security', '/profile/two-factor']) {
 		await page.goto(path);
 		await expect(
 			page
 				.getByRole('link', { name: /^Password and security/ })
+				.or(page.getByRole('link', { name: /^Profile details/ }))
 				.or(page.getByRole('link', { name: /^Two-factor authentication/ }))
 				.or(page.getByRole('button', { name: 'Turn on' }))
 		).toBeVisible();

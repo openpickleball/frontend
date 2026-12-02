@@ -9,6 +9,7 @@ export const ROUTES = {
 	record: '/record',
 	matches: '/matches',
 	profile: '/profile',
+	settings: '/settings',
 	security: '/profile/security',
 	twoFactor: '/profile/two-factor',
 	profileDetails: '/profile/details',

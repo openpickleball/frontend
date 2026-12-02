@@ -11,7 +11,7 @@
 	<title>Signed-in devices · OPEN Pickleball</title>
 </svelte:head>
 
-<SettingsPage title="Signed-in devices">
+<SettingsPage title="Signed-in devices" back="settings">
 	{#if session.isSignedIn}
 		<SignedInSessions />
 	{/if}

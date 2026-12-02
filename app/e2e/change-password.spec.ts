@@ -45,11 +45,11 @@ async function submitChange(page: Page, current: string, next: string, confirm: 
 	await page.keyboard.press('Enter');
 }
 
-test('changes the password from Profile with the keyboard, then signs in with the new one', async ({
+test('changes the password from Settings with the keyboard, then signs in with the new one', async ({
 	page
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await page.goto('/profile');
+	await page.goto('/settings');
 	const row = page.getByRole('main').getByRole('link', { name: /^Password and security/ });
 	await tabTo(page, row);
 	await page.keyboard.press('Enter');
@@ -59,11 +59,11 @@ test('changes the password from Profile with the keyboard, then signs in with th
 	await expect(
 		page.getByRole('heading', { level: 1, name: 'Password and security' })
 	).toBeVisible();
-	await expect(page.getByRole('main').getByRole('link', { name: 'Profile' })).toHaveAttribute(
+	await expect(page.getByRole('main').getByRole('link', { name: 'Settings' })).toHaveAttribute(
 		'href',
-		'/profile'
+		'/settings'
 	);
-	await expectNavCurrent(page, 'Profile');
+	await expectNavCurrent(page, 'Settings');
 	const main = page.getByRole('main');
 	await expect(main.getByRole('link', { name: /^Two-factor authentication/ })).toHaveAttribute(
 		'href',

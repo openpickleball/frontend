@@ -66,10 +66,10 @@ async function openAndClose(page: Page, asked: string[]) {
 }
 
 test.describe('Send feedback', () => {
-	test('opens and closes from Profile on a phone', async ({ page }) => {
+	test('opens and closes from Settings on a phone', async ({ page }) => {
 		const asked = await standInForTally(page);
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-		await page.goto('/profile');
+		await page.goto('/settings');
 		await expect(page.getByRole('heading', { level: 2, name: 'Help and about' })).toBeVisible();
 		await openAndClose(page, asked);
 	});
@@ -86,7 +86,7 @@ test.describe('Send feedback', () => {
 	test('the dialog is centered on a phone, with room either side', async ({ page }) => {
 		await standInForTally(page);
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-		await page.goto('/profile');
+		await page.goto('/settings');
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 		const box = await page.getByRole('dialog').boundingBox();
 		const viewport = page.viewportSize();
@@ -100,7 +100,7 @@ test.describe('Send feedback', () => {
 	test('offers the form in a new tab when the device is offline', async ({ page, context }) => {
 		const asked = await standInForTally(page);
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-		await page.goto('/profile');
+		await page.goto('/settings');
 		await expect(page.getByRole('heading', { level: 2, name: 'Help and about' })).toBeVisible();
 		await context.setOffline(true);
 		// The page learns it is offline a moment after this call returns. Opening the form before
@@ -118,7 +118,7 @@ test.describe('Send feedback', () => {
 		await page.emulateMedia({ colorScheme: 'dark' });
 		await standInForTally(page);
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-		await page.goto('/profile');
+		await page.goto('/settings');
 		await page.getByRole('button', { name: 'Send feedback' }).click();
 		const dialog = page.getByRole('dialog', { name: 'Send feedback' });
 		await expect(dialog).toHaveCSS('background-color', 'rgb(255, 255, 255)');
@@ -147,7 +147,7 @@ test.describe('Send feedback', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await standInForTally(page);
 			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-			await page.goto('/profile');
+			await page.goto('/settings');
 			await expect(page.getByRole('heading', { level: 2, name: 'Help and about' })).toBeVisible();
 			await context.setOffline(true);
 			await page.getByRole('button', { name: 'Send feedback' }).click();
@@ -160,7 +160,7 @@ test.describe('Send feedback', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await standInForTally(page);
 			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-			await page.goto('/profile');
+			await page.goto('/settings');
 			await page.getByRole('button', { name: 'Send feedback' }).click();
 			await expect(
 				page.frameLocator('iframe[title="Feedback form"]').getByLabel('Feedback')

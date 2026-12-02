@@ -15,7 +15,7 @@ describe('PhoneMenu', () => {
 	const menu = () => page.getByRole('button', { name: 'Menu' });
 	const sheet = () => page.getByRole('dialog', { name: 'Menu' });
 
-	it('opens a sheet with Players, Profile and the help links for a player', async () => {
+	it('opens a sheet with Players, Profile, Settings and the help links for a player', async () => {
 		render(PhoneMenu, { pathname: '/' });
 		await expect.element(menu()).toHaveAttribute('aria-expanded', 'false');
 		await menu().click();
@@ -24,7 +24,8 @@ describe('PhoneMenu', () => {
 		const links = sheet().getByRole('navigation', { name: 'More' }).getByRole('link');
 		expect(links.elements().map((link) => link.textContent?.trim())).toEqual([
 			'Players',
-			'Profile'
+			'Profile',
+			'Settings'
 		]);
 		await expect.element(sheet().getByRole('heading', { level: 3, name: 'Help' })).toBeVisible();
 		await expect.element(sheet().getByRole('button', { name: 'Send feedback' })).toBeVisible();
@@ -43,7 +44,8 @@ describe('PhoneMenu', () => {
 		expect(links.elements().map((link) => link.getAttribute('href'))).toEqual([
 			'/players',
 			'/organizer',
-			'/profile'
+			'/profile',
+			'/settings'
 		]);
 		await expect.element(sheet().getByRole('link', { name: 'Help for organizers' })).toBeVisible();
 	});
@@ -90,6 +92,25 @@ describe('PhoneMenu', () => {
 		await expect
 			.element(sheet().getByRole('link', { name: 'Profile' }))
 			.not.toHaveAttribute('aria-current');
+	});
+
+	it('marks Settings, not Profile, on a settings page, and Menu looks current', async () => {
+		render(PhoneMenu, { pathname: '/profile/privacy' });
+		await expect.element(menu()).toHaveAttribute('data-current');
+		await menu().click();
+		await expect
+			.element(sheet().getByRole('link', { name: 'Settings' }))
+			.toHaveAttribute('aria-current', 'page');
+		await expect
+			.element(sheet().getByRole('link', { name: 'Profile' }))
+			.not.toHaveAttribute('aria-current');
+	});
+
+	it('closes when Settings is chosen', async () => {
+		render(PhoneMenu, { pathname: '/' });
+		await menu().click();
+		await sheet().getByRole('link', { name: 'Settings' }).click();
+		await expect.element(sheet()).not.toBeInTheDocument();
 	});
 
 	it('does not look current on a tab page', async () => {
