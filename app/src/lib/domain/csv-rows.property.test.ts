@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
-import { countMatchRows, csvRecords } from './csv-rows';
+import { countMatchRows, csvRecords, isBlank } from './csv-rows';
 
 /**
  * One character, often one CSV gives a meaning to (a quote, a comma, a line break, a byte order
@@ -33,7 +33,18 @@ function writeCsv(rows: readonly string[][], { eol, bom, trailingEol }: Layout):
 	return (bom ? '\uFEFF' : '') + body;
 }
 
-const isBlank = (row: readonly string[]): boolean => row.every((value) => !value.trim());
+/**
+ * The characters the backend treats as blank: what Python's `str.strip()` removes in
+ * `_is_blank` (`apps/matches/csv_format.py`), listed by code point. Not JavaScript's `trim()`:
+ * it adds \x1c to \x1f and \x85 and leaves out the byte order mark (\uFEFF).
+ */
+const BACKEND_BLANK = new Set(
+	[
+		...[0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x1c, 0x1d, 0x1e, 0x1f, 0x20, 0x85, 0xa0, 0x1680],
+		...Array.from({ length: 11 }, (_, i) => 0x2000 + i),
+		...[0x2028, 0x2029, 0x202f, 0x205f, 0x3000]
+	].map((code) => String.fromCharCode(code))
+);
 
 describe('csvRecords', () => {
 	it('never throws for any text', () => {
@@ -73,6 +84,42 @@ describe('countMatchRows', () => {
 				const filled = rows.filter((row) => !isBlank(row)).length;
 				expect(countMatchRows(writeCsv(rows, how))).toBe(Math.max(0, filled - 1));
 			})
+		);
+	});
+});
+
+describe('isBlank', () => {
+	it('treats exactly the backend blank characters as blank, one character at a time', () => {
+		for (let code = 0; code <= 0xffff; code++) {
+			const char = String.fromCharCode(code);
+			expect(isBlank([char]), `U+${code.toString(16).padStart(4, '0')}`).toBe(
+				BACKEND_BLANK.has(char)
+			);
+		}
+	});
+
+	it('is blank for any cells made only of backend blank characters', () => {
+		const blankCell = fc.string({ unit: fc.constantFrom(...BACKEND_BLANK) });
+		fc.assert(
+			fc.property(fc.array(blankCell), (cells) => {
+				expect(isBlank(cells)).toBe(true);
+			})
+		);
+	});
+
+	it('is not blank when any cell holds another character', () => {
+		const blankCell = fc.string({ unit: fc.constantFrom(...BACKEND_BLANK) });
+		fc.assert(
+			fc.property(
+				blankCell,
+				fc
+					.string({ unit: csvChar, minLength: 1 })
+					.filter((text) => ![...text].every((c) => BACKEND_BLANK.has(c))),
+				blankCell,
+				(before, text, after) => {
+					expect(isBlank([before, `${before}${text}${after}`])).toBe(false);
+				}
+			)
 		);
 	});
 });

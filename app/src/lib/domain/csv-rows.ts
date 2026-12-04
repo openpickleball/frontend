@@ -55,7 +55,24 @@ export function csvRecords(text: string): string[][] {
 	return records;
 }
 
-const isBlank = (record: readonly string[]): boolean => record.every((cell) => !cell.trim());
+/**
+ * The characters the backend's `_is_blank` (`apps/matches/csv_format.py`) strips: Python's
+ * `str.strip()`, which removes `str.isspace()` characters. That is not JavaScript's `trim()`:
+ * Python also strips \x1c to \x1f and \x85, and does not strip a byte order mark (\uFEFF).
+ */
+const BLANK_CHARS = [
+	'\t\n\v\f\r',
+	'\x1c\x1d\x1e\x1f',
+	' \x85\xa0\u1680',
+	'\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a',
+	'\u2028\u2029\u202f\u205f\u3000'
+].join('');
+
+const blankCell = new RegExp(`^[${BLANK_CHARS}]*$`);
+
+/** True when every cell holds only blank characters, as the backend's `_is_blank` decides. */
+export const isBlank = (record: readonly string[]): boolean =>
+	record.every((cell) => blankCell.test(cell));
 
 /** The match rows of a results file: the records that are not blank, after the header. */
 export function countMatchRows(text: string): number {
