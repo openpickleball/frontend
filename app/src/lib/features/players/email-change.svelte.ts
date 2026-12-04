@@ -1,0 +1,212 @@
+import { reauthFlowsOf, toAppError, type AppError } from '#lib/api/index.js';
+import { canonicalEmailSchema } from '#lib/domain/index.js';
+import {
+	REAUTH_FAILED_CODE,
+	ReauthCancelled,
+	cancelEmailChange,
+	fetchPendingEmail,
+	requestEmailChange,
+	resendEmailChange,
+	session,
+	withReauth
+} from '#lib/features/auth/index.js';
+import { waitText } from '#lib/features/record-match/index.js';
+
+/** The id of the Change email button, so focus can return to it. */
+export const CHANGE_EMAIL_ID = 'change-email';
+
+export type EmailChangeDeps = {
+	fetchPending: () => Promise<string | null>;
+	request: (email: string) => Promise<string>;
+	resend: (email: string) => Promise<boolean>;
+	cancel: (email: string) => Promise<void>;
+	/** Run a call, asking the player to confirm it is them when the backend says so. */
+	reauth: <T>(call: () => Promise<T>) => Promise<T>;
+	/** The account signed in now, or `null` when nobody is. */
+	account: () => string | null;
+	/** This session has ended: send the player to sign in. */
+	onEnded: () => void;
+};
+
+/** What the backend sends for an account with two-factor, which cannot change its login email. */
+const BLOCKED_CODE = 'add_email_blocked';
+
+export const SAME_ADDRESS = "That's the address you sign in with now. Enter a different one.";
+const BLOCKED = "You can't change your email while two-factor sign-in is on.";
+
+function signedInAccount(): string | null {
+	return session.isSignedIn ? session.email : null;
+}
+
+/**
+ * Changing the login email from Profile details. The backend sends a link to the new address, and
+ * the login stays as it is until the player opens it (`account/email`, with allauth's
+ * `ACCOUNT_CHANGE_EMAIL`). It asks for a recent reauthentication, which `withReauth` handles.
+ * This only asks: the backend checks the address and decides who may change it.
+ *
+ * Each call notes the account signed in when it is sent. An answer that comes back after a
+ * sign-out, or after another account signed in, changes nothing.
+ */
+export class EmailChangeStore {
+	/** The new address waiting for its link, or null. */
+	pending = $state<string | null>(null);
+	/** True once the pending address is known, so the page does not offer a change too early. */
+	loaded = $state(false);
+	/** Is the form open? */
+	open = $state(false);
+	busy = $state<'send' | 'resend' | 'cancel' | null>(null);
+	/** A message for the address field. */
+	fieldError = $state('');
+	/** Why something failed, when it is not about the field. */
+	problem = $state('');
+	/** What just happened, for a polite status: the link sent again, the change cancelled. */
+	notice = $state('');
+
+	#deps: EmailChangeDeps;
+	#run = 0;
+
+	constructor(deps: Partial<EmailChangeDeps> = {}) {
+		this.#deps = {
+			fetchPending: deps.fetchPending ?? (() => fetchPendingEmail()),
+			request: deps.request ?? ((email) => requestEmailChange(email)),
+			resend: deps.resend ?? ((email) => resendEmailChange(email)),
+			cancel: deps.cancel ?? ((email) => cancelEmailChange(email)),
+			reauth: deps.reauth ?? withReauth,
+			account: deps.account ?? signedInAccount,
+			onEnded: deps.onEnded ?? (() => {})
+		};
+	}
+
+	#changed(sentBy: string | null): boolean {
+		const now = this.#deps.account();
+		return now === null || now !== sentBy;
+	}
+
+	/** Read the pending address. A failed read leaves it unknown and says nothing. */
+	async load(): Promise<void> {
+		const run = ++this.#run;
+		const sentBy = this.#deps.account();
+		try {
+			const pending = await this.#deps.fetchPending();
+			if (run !== this.#run || this.#changed(sentBy)) return;
+			this.pending = pending;
+		} catch {
+			if (run !== this.#run || this.#changed(sentBy)) return;
+		}
+		this.loaded = true;
+	}
+
+	show(): void {
+		this.open = true;
+		this.clearMessages();
+		this.notice = '';
+	}
+
+	hide(): void {
+		this.open = false;
+		this.clearMessages();
+	}
+
+	clearMessages(): void {
+		this.fieldError = '';
+		this.problem = '';
+	}
+
+	/** Say what a refused call means. `field` is true when the address field is the one asked. */
+	#explain(cause: unknown, field: boolean): void {
+		const error: AppError = toAppError(cause);
+		if (error.status === 401 && error.code !== REAUTH_FAILED_CODE && !reauthFlowsOf(error)) {
+			this.#deps.onEnded();
+			return;
+		}
+		if (error.code === BLOCKED || error.fieldCodes?.email?.includes(BLOCKED_CODE)) {
+			this.problem = BLOCKED;
+		} else if (error.kind === 'throttled') {
+			this.problem = `Too many tries. Try again ${waitText(error.retryAfter ?? null)}.`;
+		} else if (field && error.fields.email?.[0]) {
+			this.fieldError = error.fields.email[0];
+		} else {
+			this.problem = error.message;
+		}
+	}
+
+	/** Ask for the change. True when the backend sent the link, so the caller can say so. */
+	async send(raw: string): Promise<boolean> {
+		if (this.busy) return false;
+		const sentBy = this.#deps.account();
+		if (sentBy === null) return false;
+		this.clearMessages();
+		this.notice = '';
+		const parsed = canonicalEmailSchema.safeParse(raw);
+		if (!parsed.success) {
+			this.fieldError = parsed.error.issues[0]?.message ?? '';
+			return false;
+		}
+		if (parsed.data === sentBy.toLowerCase()) {
+			this.fieldError = SAME_ADDRESS;
+			return false;
+		}
+		this.busy = 'send';
+		try {
+			const pending = await this.#deps.reauth(() => this.#deps.request(parsed.data));
+			if (this.#changed(sentBy)) return false;
+			this.pending = pending;
+			this.open = false;
+			return true;
+		} catch (cause) {
+			if (this.#changed(sentBy) || cause instanceof ReauthCancelled) return false;
+			this.#explain(cause, true);
+			return false;
+		} finally {
+			this.busy = null;
+		}
+	}
+
+	/** Send the link again. It needs no reauthentication. */
+	async resend(): Promise<boolean> {
+		const address = this.pending;
+		const sentBy = this.#deps.account();
+		if (this.busy || !address || sentBy === null) return false;
+		this.clearMessages();
+		this.notice = '';
+		this.busy = 'resend';
+		try {
+			const sent = await this.#deps.resend(address);
+			if (this.#changed(sentBy)) return false;
+			if (sent) {
+				this.notice = `We sent the link again to ${address}.`;
+			} else {
+				this.problem = "We couldn't send the link again. Wait a minute and try again.";
+			}
+			return sent;
+		} catch (cause) {
+			if (!this.#changed(sentBy)) this.#explain(cause, false);
+			return false;
+		} finally {
+			this.busy = null;
+		}
+	}
+
+	/** Cancel the change. */
+	async cancel(): Promise<boolean> {
+		const address = this.pending;
+		const sentBy = this.#deps.account();
+		if (this.busy || !address || sentBy === null) return false;
+		this.clearMessages();
+		this.notice = '';
+		this.busy = 'cancel';
+		try {
+			await this.#deps.reauth(() => this.#deps.cancel(address));
+			if (this.#changed(sentBy)) return false;
+			this.pending = null;
+			this.notice = 'Change cancelled. You still sign in with the same address.';
+			return true;
+		} catch (cause) {
+			if (this.#changed(sentBy) || cause instanceof ReauthCancelled) return false;
+			this.#explain(cause, false);
+			return false;
+		} finally {
+			this.busy = null;
+		}
+	}
+}

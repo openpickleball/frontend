@@ -20,15 +20,15 @@
 	/** The key from the link in the email. */
 	let { key }: { key: string } = $props();
 
-	let phase = $state<'working' | 'confirmed' | 'invalid' | 'failed'>('working');
+	let phase = $state<'working' | 'confirmed' | 'changed' | 'invalid' | 'failed'>('working');
 	let failure = $state('');
 	let heading = $state<HTMLElement | null>(null);
 
 	async function confirm() {
 		phase = 'working';
 		try {
-			await verifyEmail(key);
-			phase = 'confirmed';
+			// Signed in here: the link finished a change of login email.
+			phase = (await verifyEmail(key)) === 'signed_in' ? 'changed' : 'confirmed';
 		} catch (cause) {
 			const error = asAppError(cause);
 			// A bad key shows up as a 400 on `key`. Anything else (no network) can be tried again.
@@ -54,6 +54,7 @@
 		{
 			working: 'Verify your email',
 			confirmed: 'Email verified',
+			changed: 'Email changed',
 			invalid: "This link doesn't work anymore",
 			failed: "We couldn't verify your email"
 		}[phase]
@@ -81,6 +82,16 @@
 		</CardHeader>
 		<CardFooter>
 			<Button href={resolve(ROUTES.login)} class="w-full">Sign in</Button>
+		</CardFooter>
+	{:else if phase === 'changed'}
+		<CardHeader>
+			<CardTitle level="h1" id="verify-title" bind:ref={heading} tabindex={-1} class="outline-none">
+				Your email is changed
+			</CardTitle>
+			<CardDescription>You now sign in with this address.</CardDescription>
+		</CardHeader>
+		<CardFooter>
+			<Button href={resolve(ROUTES.home)} class="w-full">Go to Home</Button>
 		</CardFooter>
 	{:else if phase === 'invalid'}
 		<CardHeader>

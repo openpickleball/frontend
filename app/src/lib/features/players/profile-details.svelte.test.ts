@@ -63,6 +63,7 @@ async function setup(
 	const places = new PlaceSearch({ search, delay: 0 });
 	const screen = await render(ProfileDetails, {
 		deps: { fetchMyProfile: async () => profile, ...deps, updateMyPlace },
+		emailDeps: { fetchPending: async () => null },
 		places
 	});
 	const city = screen.getByRole('combobox', { name: 'City' });
@@ -104,9 +105,7 @@ describe('ProfileDetails: your details', () => {
 			);
 		await expect
 			.element(row('Email'))
-			.toHaveTextContent(
-				"Email fern@example.com You sign in with this address. It can't be changed in the app."
-			);
+			.toHaveTextContent('Email fern@example.com You sign in with this address. Change email');
 		await expect
 			.element(row('Birth month and year'))
 			.toHaveTextContent(

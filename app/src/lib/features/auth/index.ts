@@ -83,8 +83,12 @@ export {
 	watchSessionExpiry,
 	onSignOut,
 	setSignOutWarning,
+	cancelEmailChange,
 	changePassword,
 	deleteAccount,
+	fetchPendingEmail,
+	requestEmailChange,
+	resendEmailChange,
 	endDeletedAccount,
 	setUnsentMatchesSource,
 	unsentMatches
@@ -105,7 +109,13 @@ export { default as OrganizerMfaPrompt } from './components/organizer-mfa-prompt
 export { default as SignedInSessions } from './components/signed-in-sessions.svelte';
 export { default as ChangePasswordForm } from './components/change-password-form.svelte';
 export { default as LocationField } from './components/location-field.svelte';
-export { ReauthCancelled, reauthPrompt, requestReauth, withReauth } from './reauth.svelte.js';
+export {
+	REAUTH_FAILED_CODE,
+	ReauthCancelled,
+	reauthPrompt,
+	requestReauth,
+	withReauth
+} from './reauth.svelte.js';
 
 /**
  * Read the session once (and set up CSRF), then redirect if this visit isn't allowed:

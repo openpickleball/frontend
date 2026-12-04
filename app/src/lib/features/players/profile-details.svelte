@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick, untrack, type Snippet } from 'svelte';
 	import { toast } from 'svelte-sonner';
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES, citySchema, type CityInput, type PlayerCode } from '#lib/domain/index.js';
@@ -14,6 +15,13 @@
 	import { Section, sectionClass } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { cn } from '#lib/ui/utils.js';
+	import EmailChangeForm from './email-change-form.svelte';
+	import EmailChangePending from './email-change-pending.svelte';
+	import {
+		CHANGE_EMAIL_ID,
+		EmailChangeStore,
+		type EmailChangeDeps
+	} from './email-change.svelte.js';
 	import { myCode } from './my-code.svelte.js';
 	import { NOT_SET, birthText, genderText, placeInput } from './profile-copy.js';
 	import { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
@@ -26,15 +34,31 @@
 	 */
 	let {
 		deps = {},
+		emailDeps = {},
 		places
 	}: {
 		/** For tests. The page uses the real services. */
 		deps?: Partial<ProfileDeps>;
+		/** For tests: the email change's calls. */
+		emailDeps?: Partial<EmailChangeDeps>;
 		/** The city suggestions. Tests pass one with a stand-in search. */
 		places?: PlaceSearch;
 	} = $props();
 
 	const store = untrack(() => new ProfileStore(deps));
+	const emailChange = untrack(
+		() =>
+			new EmailChangeStore({
+				// A 401 that is not a request to reauthenticate: this session has ended. Mark this device
+				// signed out and run the guard again, which sends the player to sign in.
+				onEnded: () => {
+					if (session.isSignedIn) session.expire();
+					void invalidateAll();
+				},
+				...emailDeps
+			})
+	);
+	let pendingView = $state<ReturnType<typeof EmailChangePending> | null>(null);
 
 	// Load once the gate has the player's code, and again only for a different code, as the
 	// Privacy page does.
@@ -47,6 +71,7 @@
 			if (code === loadedFor) return;
 			loadedFor = code;
 			void store.load();
+			void emailChange.load();
 		});
 	});
 
@@ -152,8 +177,20 @@
 	From your sign-up. It can't be changed. If it's wrong, {@render deleteLink()} and sign up again.
 {/snippet}
 
+<!-- Offered while nothing is pending and the form is closed: a pending change has its own buttons. -->
 {#snippet emailLine()}
-	You sign in with this address. It can't be changed in the app.
+	You sign in with this address.
+	{#if emailChange.loaded && !emailChange.pending && !emailChange.open}
+		<Button
+			id={CHANGE_EMAIL_ID}
+			variant="link"
+			size="inline"
+			class="text-sm"
+			onclick={() => emailChange.show()}
+		>
+			Change email
+		</Button>
+	{/if}
 {/snippet}
 
 {#snippet setOnceLine()}
@@ -176,7 +213,10 @@
 					)}
 					{@render detail('Gender division', genderText(profile.genderDivision), setOnceLine)}
 				</ItemGroup>
+				<EmailChangePending bind:this={pendingView} store={emailChange} />
 			</Section>
+
+			<EmailChangeForm store={emailChange} onsent={() => pendingView?.focusStatus()} />
 
 			<form method="post" onsubmit={submit} novalidate aria-busy={store.saving}>
 				<!-- The section line runs the full column, as every section's does. Only the field is limited. -->
