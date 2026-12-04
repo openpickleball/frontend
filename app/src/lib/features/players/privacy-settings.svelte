@@ -132,11 +132,15 @@
 		-->
 		<ul class="mt-4 grid divide-y divide-line border-b border-line">
 			{#each RANKING_ROWS as row (row.key)}
-				{@const listed =
-					privacy[row.key] === 'signed_in' &&
-					(row.key === 'ranking' || privacy.ranking === 'signed_in')}
+				{@const saved = privacy[row.key] === 'signed_in'}
 				{@const inheritsOff = row.key !== 'ranking' && privacy.ranking === 'private'}
 				{@const areaNeedsPlace = row.key === 'area_ranking' && privacy.city_region === 'private'}
+				<!--
+					The status says whether the backend lists the player, so it is "Left out" whenever the
+					player is in no such ranking: the main switch is off, City and region is private for an
+					area ranking, or the player is 13 to 17. The switch keeps the saved setting.
+				-->
+				{@const listed = saved && !inheritsOff && !areaNeedsPlace && !nameLocked}
 				<li class="flex items-center justify-between gap-4 py-3">
 					<Field class="gap-0.5">
 						<FieldLabel for="privacy-{row.key}" class="font-semibold">{row.label}</FieldLabel>
@@ -160,7 +164,7 @@
 					</Field>
 					<Switch
 						id="privacy-{row.key}"
-						checked={listed}
+						checked={saved}
 						disabled={inheritsOff}
 						aria-describedby={row.key === 'ranking' && nameLocked
 							? 'privacy-ranking-state privacy-ranking-note privacy-ranking-minor'

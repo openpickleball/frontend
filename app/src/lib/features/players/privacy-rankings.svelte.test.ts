@@ -108,9 +108,26 @@ describe('the ranking switches', () => {
 
 	it('ask for City and region when it is private', async () => {
 		const { screen } = await renderWith(settings('signed_in', { cityRegion: 'private' }));
+		const area = screen.getByRole('switch', { name: AREA });
+		// The backend never lists the player in an area ranking now, so the status says so. The
+		// switch still shows the saved setting.
+		await expect.element(area).toBeChecked();
 		await expect
-			.element(screen.getByRole('switch', { name: AREA }))
-			.toHaveAccessibleDescription('Listed Turn on City and region above to appear in these.');
+			.element(area)
+			.toHaveAccessibleDescription('Left out Turn on City and region above to appear in these.');
+	});
+
+	it('say Left out for a player aged 13 to 17 even with the settings on, and keep the switches', async () => {
+		const start = settings('signed_in', { nameLocked: true });
+		const { screen } = await renderWith(start);
+		for (const name of [MAIN, AREA, DIVISION]) {
+			const row = screen.getByRole('switch', { name });
+			await expect.element(row).toBeChecked();
+			await expect.element(row).toHaveAccessibleDescription(/^Left out /);
+		}
+		await expect
+			.element(screen.getByRole('switch', { name: MAIN }))
+			.toHaveAccessibleDescription(/You are in no ranking until you turn 18/);
 	});
 
 	it('tell a player aged 13 to 17 they are in no ranking yet, and still let them choose', async () => {
