@@ -218,6 +218,9 @@ export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 	'gender_division_visibility',
 	'age_group_visibility',
 	'search_visibility',
+	'ranking_visibility',
+	'area_ranking_visibility',
+	'division_ranking_visibility',
 	'name_format'
 ];
 

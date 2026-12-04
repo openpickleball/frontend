@@ -31,6 +31,9 @@ function settings(
 			gender_division: fallback,
 			age_group: fallback,
 			search,
+			ranking: fallback,
+			area_ranking: fallback,
+			division_ranking: fallback,
 			rating: fallback,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
