@@ -201,6 +201,7 @@ export {
 	statesLabel,
 	type StateFilter
 } from './filter.js';
+export { backLink } from './back-link.svelte.js';
 export { MatchListView, type ListStatus, type PageFetcher } from './list-view.svelte.js';
 export { PlayerMatchFeed, type FeedStatus, type PlayerPageFetcher } from './player-feed.svelte.js';
 export {
