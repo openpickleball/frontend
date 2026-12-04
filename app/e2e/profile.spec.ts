@@ -283,7 +283,9 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(dialog).toHaveCount(0);
 		await expect(removes.first()).toBeFocused();
 
-		// Past the other two lines to the City field.
+		// Past Change email and the other two lines to the City field.
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'Change email' })).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(removes.nth(1)).toBeFocused();
 		await page.keyboard.press('Tab');

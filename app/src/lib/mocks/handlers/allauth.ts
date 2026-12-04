@@ -231,6 +231,15 @@ export function createAllauthHandlers(store: MockStore) {
 		return reauthenticationRequired(store, store.state.session?.email ?? '', guard.flows);
 	}
 
+	/** allauth's 401 for a change that needs a recent reauthentication. */
+	function emailReauthentication(account: MockAccount): Response {
+		return reauthenticationRequired(
+			store,
+			account.email,
+			account.totp ? ['reauthenticate', 'mfa_reauthenticate'] : ['reauthenticate']
+		);
+	}
+
 	return [
 		http.get('/_allauth/{client}/v1/config', ({ response }) =>
 			response.untyped(
@@ -570,6 +579,73 @@ export function createAllauthHandlers(store: MockStore) {
 			}
 		),
 
+		// allauth's `ManageEmailView` with `ACCOUNT_CHANGE_EMAIL` and the backend's reauthentication
+		// rule (backend ADR 0084). The order is allauth's: signed in, the `manage_email` limit
+		// (10 a minute, 429, refused calls count), the input (400), then the reauthentication
+		// (401, `meta.is_authenticated` still true). `GET` and `PUT` need none.
+		http.get('/_allauth/{client}/v1/account/email', ({ response }) => {
+			const account = store.currentAccount();
+			if (!account) return response.untyped(unauthenticated(store));
+			if (store.emailRateLimited()) return response.untyped(allauthStatus(store, 429));
+			return response.untyped(
+				allauthJson(store, 200, { status: 200, data: store.emailAddresses(account) })
+			);
+		}),
+
+		http.post('/_allauth/{client}/v1/account/email', async ({ request, cookies, response }) => {
+			if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
+			const account = store.currentAccount();
+			if (!account) return response.untyped(unauthenticated(store));
+			if (store.emailRateLimited()) return response.untyped(allauthStatus(store, 429));
+			const email = text(readObject(await readJson(request)).email);
+			const issues = email
+				? store.emailAddIssues(account, email).map((issue) => ({ ...issue, param: 'email' }))
+				: [required('email')];
+			if (issues.length > 0 || !email) return response.untyped(allauthErrors(store, issues));
+			if (!store.recentlyReauthenticated()) return response.untyped(emailReauthentication(account));
+			store.addEmail(account, email);
+			return response.untyped(
+				allauthJson(store, 200, { status: 200, data: store.emailAddresses(account) })
+			);
+		}),
+
+		http.put('/_allauth/{client}/v1/account/email', async ({ request, cookies, response }) => {
+			if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
+			const account = store.currentAccount();
+			if (!account) return response.untyped(unauthenticated(store));
+			if (store.emailRateLimited()) return response.untyped(allauthStatus(store, 429));
+			const email = text(readObject(await readJson(request)).email);
+			if (!email) return response.untyped(allauthErrors(store, [required('email')]));
+			// allauth answers 403 when no link was sent.
+			return response.untyped(allauthStatus(store, store.resendEmail(account, email) ? 200 : 403));
+		}),
+
+		http.delete('/_allauth/{client}/v1/account/email', async ({ request, cookies, response }) => {
+			if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
+			const account = store.currentAccount();
+			if (!account) return response.untyped(unauthenticated(store));
+			if (store.emailRateLimited()) return response.untyped(allauthStatus(store, 429));
+			const email = text(readObject(await readJson(request)).email);
+			if (!email) return response.untyped(allauthErrors(store, [required('email')]));
+			const isPending = account.pendingEmail === email.toLowerCase();
+			if (!isPending) {
+				return response.untyped(
+					allauthErrors(store, [
+						{
+							code: 'cannot_remove_primary_email',
+							message: 'Your primary email address cannot be removed.',
+							param: 'email'
+						}
+					])
+				);
+			}
+			if (!store.recentlyReauthenticated()) return response.untyped(emailReauthentication(account));
+			store.removeEmail(account, email);
+			return response.untyped(
+				allauthJson(store, 200, { status: 200, data: store.emailAddresses(account) })
+			);
+		}),
+
 		http.get('/_allauth/{client}/v1/auth/email/verify', ({ request, response }) => {
 			const key = request.headers.get('X-Email-Verification-Key') ?? '';
 			const token = store.tokenFor(key, 'verify_email');
@@ -587,10 +663,16 @@ export function createAllauthHandlers(store: MockStore) {
 			if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
 			const key = text(readObject(await readJson(request)).key);
 			if (!key) return response.untyped(allauthErrors(store, [required('key')]));
-			if (!store.verifyEmail(key)) {
+			const verified = store.verifyEmail(key);
+			if (!verified) {
 				return response.untyped(allauthErrors(store, [INVALID_VERIFY_KEY]));
 			}
-			// Verifying does not sign anyone in: the player logs in next.
+			// A new login address confirmed in the browser that is signed in answers 200 (allauth
+			// answers the session). Otherwise verifying does not sign anyone in: the player logs in next.
+			const account = store.currentAccount();
+			if (verified.changedLogin && account?.email === verified.email) {
+				return response.untyped(authenticated(store, account.email, store.state.session?.at ?? 0));
+			}
 			return response.untyped(unauthenticated(store));
 		}),
 

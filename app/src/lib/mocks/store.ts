@@ -125,6 +125,11 @@ export type MockAccount = {
 	mfaRequired?: boolean;
 	/** A staff account: `DELETE accounts/me` answers 409. */
 	staff?: boolean;
+	/**
+	 * A new login address waiting for its link (`account/email`): the unverified, non-primary
+	 * address of allauth's `ACCOUNT_CHANGE_EMAIL`. The login stays `email` until it is confirmed.
+	 */
+	pendingEmail?: string;
 };
 
 /**
@@ -306,7 +311,7 @@ export type MockToken = { key: string; kind: 'verify_email' | 'reset_password'; 
 
 /** A message the backend would have emailed. Read it with `store.state.outbox`. */
 export type MockMail = {
-	kind: 'verify_email' | 'reset_password' | 'account_exists' | 'data_export';
+	kind: 'verify_email' | 'reset_password' | 'account_exists' | 'data_export' | 'email_changed';
 	to: string;
 	/** The key in the link, when the mail has one. */
 	key: string | null;
@@ -364,6 +369,8 @@ export type MockState = {
 	notifications?: MockNotification[];
 	/** Counts the notifications made after the seed, for their handles. */
 	notificationCounter?: number;
+	/** When `account/email` calls were made, as epoch seconds, for its limit. Older snapshots have none. */
+	emailCalls?: number[];
 	/** Reports of organizers to OPEN Moderators, all open. Older snapshots have none. */
 	organizerReports?: MockOrganizerReport[];
 	/** Organizer report requests each account made, by email. Older snapshots have none. */
@@ -767,7 +774,8 @@ export function createMockStore() {
 
 	function sendMail(kind: Exclude<MockMail['kind'], 'data_export'>, to: string): string | null {
 		let key: string | null = null;
-		if (kind !== 'account_exists') {
+		// The notice to the old address names no address and has no link, so it has no key.
+		if (kind !== 'account_exists' && kind !== 'email_changed') {
 			key = `mock-${kind === 'verify_email' ? 'verify' : 'reset'}-${nextCounter()}`;
 			state.tokens.push({ key, kind, email: to });
 		}
@@ -1263,15 +1271,123 @@ export function createMockStore() {
 			return state.tokens.find((t) => t.key === key && t.kind === kind);
 		},
 
-		/** Verify the address a key was sent for. The session stays signed out: the backend does not log in on verification. */
-		verifyEmail(key: string): { email: string; wasPending: boolean } | undefined {
+		/**
+		 * Verify the address a key was sent for. The session stays signed out: the backend does not
+		 * log in on verification. A key for an account's pending new login address changes the
+		 * login (`changedLogin`): the other sessions stay signed in (backend ADR 0081) and the old
+		 * address gets the change notice.
+		 */
+		verifyEmail(
+			key: string
+		): { email: string; wasPending: boolean; changedLogin: boolean } | undefined {
 			const token = this.tokenFor(key, 'verify_email');
-			const account = token ? accountByEmail(token.email) : undefined;
-			if (!token || !account) return undefined;
+			if (!token) return undefined;
+			const changing = state.accounts.find((a) => a.pendingEmail === token.email);
+			if (changing) {
+				const old = changing.email;
+				changing.email = token.email;
+				changing.verified = true;
+				delete changing.pendingEmail;
+				for (const player of state.players) {
+					if (player.accountEmail === old) player.accountEmail = token.email;
+				}
+				for (const other of state.otherSessions ?? []) {
+					if (other.email === old) other.email = token.email;
+				}
+				// The notifications belong to the account, so they follow its new login.
+				for (const notification of state.notifications ?? []) {
+					if (notification.email === old) notification.email = token.email;
+				}
+				if (state.session?.email === old) state.session.email = token.email;
+				state.tokens = state.tokens.filter((t) => t.key !== key);
+				sendMail('email_changed', old);
+				return { email: token.email, wasPending: false, changedLogin: true };
+			}
+			const account = accountByEmail(token.email);
+			if (!account) return undefined;
 			account.verified = true;
 			const wasPending = state.pendingEmail === token.email;
 			state.pendingEmail = null;
-			return { email: token.email, wasPending };
+			return { email: token.email, wasPending, changedLogin: false };
+		},
+
+		// `account/email` (allauth's manage email view, `ACCOUNT_CHANGE_EMAIL`)
+
+		/** Count a call and say whether it is over `manage_email`'s 10 a minute (a 429). */
+		emailRateLimited(): boolean {
+			const t = now();
+			const calls = (state.emailCalls ?? []).filter((at) => t - at < 60);
+			const limited = calls.length >= 10;
+			if (!limited) calls.push(t);
+			state.emailCalls = calls;
+			return limited;
+		},
+
+		/** `GET account/email`: the login, and the pending new address when there is one. */
+		emailAddresses(account: MockAccount): { email: string; primary: boolean; verified: boolean }[] {
+			const list = [{ email: account.email, primary: true, verified: true }];
+			if (account.pendingEmail) {
+				list.push({ email: account.pendingEmail, primary: false, verified: false });
+			}
+			return list;
+		},
+
+		/**
+		 * The 400s of `POST account/email`, before any reauthentication (allauth checks the input
+		 * first): a bad address, the address this account has already (`duplicate_email`), and
+		 * two-factor (`add_email_blocked`). Another account's address is not refused: the backend
+		 * prevents enumeration.
+		 */
+		emailAddIssues(account: MockAccount, email: string): { code: string; message: string }[] {
+			const issues = this.emailIssues(email);
+			if (issues.length > 0) return issues;
+			if (normalizeEmail(email) === account.email.toLowerCase()) {
+				return [
+					{
+						code: 'duplicate_email',
+						message: 'This email address is already associated with this account.'
+					}
+				];
+			}
+			if (account.totp) {
+				return [
+					{
+						code: 'add_email_blocked',
+						message:
+							'You cannot add an email address to an account protected by two-factor authentication.'
+					}
+				];
+			}
+			return [];
+		},
+
+		/** `POST account/email`: a new pending address, and a link sent to it. It replaces an earlier one. */
+		addEmail(account: MockAccount, email: string): void {
+			const address = normalizeEmail(email);
+			if (account.pendingEmail) {
+				const earlier = account.pendingEmail;
+				state.tokens = state.tokens.filter((t) => t.email !== earlier);
+			}
+			account.pendingEmail = address;
+			sendMail('verify_email', address);
+		},
+
+		/** `PUT account/email`: send the link again. False when there is no such pending address. */
+		resendEmail(account: MockAccount, email: string): boolean {
+			if (!account.pendingEmail || account.pendingEmail !== normalizeEmail(email)) return false;
+			const address = account.pendingEmail;
+			state.tokens = state.tokens.filter((t) => t.email !== address);
+			sendMail('verify_email', address);
+			return true;
+		},
+
+		/** `DELETE account/email`: drop the pending address, which cancels the change. */
+		removeEmail(account: MockAccount, email: string): boolean {
+			if (!account.pendingEmail || account.pendingEmail !== normalizeEmail(email)) return false;
+			const address = account.pendingEmail;
+			state.tokens = state.tokens.filter((t) => t.email !== address);
+			delete account.pendingEmail;
+			return true;
 		},
 
 		requestPasswordReset(email: string): void {
