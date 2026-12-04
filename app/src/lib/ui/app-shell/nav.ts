@@ -115,15 +115,16 @@ export function menuItems(organizer: boolean): readonly NavItem[] {
 
 /**
  * Pages that belong to Settings although their path is not under /settings: the settings pages
- * that stayed under /profile, and the signed-in devices page at /account/sessions (the new
- * sign-in email links there).
+ * that stayed under /profile, the signed-in devices page at /account/sessions (the new sign-in
+ * email links there), and "Become an organizer" at /organizer/new.
  */
 const SETTINGS_PAGES: readonly string[] = [
 	'/profile/security',
 	'/profile/two-factor',
 	'/profile/privacy',
 	'/profile/data',
-	'/account/sessions'
+	'/account/sessions',
+	'/organizer/new'
 ];
 
 const under = (pathname: string, base: string) =>
@@ -131,13 +132,13 @@ const under = (pathname: string, base: string) =>
 
 /**
  * True when `pathname` is the item's page or a page under it. Home matches only `/`. Settings
- * also matches its pages that live under /profile or /account, and Profile does not match them.
+ * also matches its pages that live elsewhere, and Profile and Events do not match them.
  */
 export function isCurrent(item: NavItem, pathname: string): boolean {
 	if (item.href === '/') return pathname === '/';
 	const inSettings = SETTINGS_PAGES.some((page) => under(pathname, page));
 	if (item.href === '/settings') return inSettings || under(pathname, item.href);
-	if (item.href === '/profile' && inSettings) return false;
+	if (inSettings) return false;
 	return under(pathname, item.href);
 }
 

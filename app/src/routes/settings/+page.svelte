@@ -11,6 +11,7 @@
 		SignOutButton,
 		session
 	} from '#lib/features/auth/index.js';
+	import { BECOME_ORGANIZER, BECOME_ORGANIZER_HINT } from '#lib/features/organizer/index.js';
 	import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
 	import { FeedbackButton } from '#lib/ui/feedback/index.js';
 	import { HELP_EMAIL, HELP_LINKS, type HelpLink } from '#lib/ui/help.js';
@@ -26,7 +27,8 @@
 	import { Section, sectionClass } from '#lib/ui/section/index.js';
 
 	/** The settings pages under Profile. */
-	type SettingsPath = (typeof ROUTES)['security' | 'profilePrivacy' | 'profileData'];
+	type SettingsPath = (typeof ROUTES)[
+		'security' | 'profilePrivacy' | 'profileData' | 'organizerNew'];
 </script>
 
 <svelte:head>
@@ -157,6 +159,8 @@
 						{/snippet}
 					</FeedbackButton>
 				</li>
+				<!-- For every player, members too: an account may create more than one organizer. -->
+				{@render pageRow(ROUTES.organizerNew, BECOME_ORGANIZER, BECOME_ORGANIZER_HINT)}
 				<!-- Organizer help shows to members only. It hides a link, it is not a security check. -->
 				{#each HELP_LINKS.filter((link) => session.isOrganizer || !link.organizersOnly) as link (link.href)}
 					{@render helpRow(link)}

@@ -209,3 +209,25 @@ export const fileErrorCopy = (code: string | null): string =>
 /** The fields of the upload form, in the order it shows them, keyed as the backend's 422. */
 export const UPLOAD_FIELDS = ['file', 'game_target', 'location', 'players_13_or_older'] as const;
 export type UploadField = (typeof UPLOAD_FIELDS)[number];
+
+// Creating an organizer (#424): `/organizer/new`, from "Become an organizer" in Settings.
+
+export const BECOME_ORGANIZER = 'Become an organizer';
+export const BECOME_ORGANIZER_HINT = 'Run events and send their results to OPEN';
+/** What the create page says before the form. It promises nothing about verification. */
+export const CREATE_ORGANIZER_NOTES = [
+	'An organizer runs events, such as a league, a ladder or a tournament, and sends their results to OPEN.',
+	'You create it here and become its admin. Its matches count only after an OPEN moderator verifies it.'
+] as const;
+export const ORGANIZER_NAME_LABEL = 'Organizer name';
+export const ORGANIZER_NAME_HINT = 'The name of your league, club or group.';
+/** The longest name the backend takes (`OrganizerCreateIn`). */
+export const ORGANIZER_NAME_MAX = 200;
+export const CREATE_ORGANIZER = 'Create organizer';
+export const ORGANIZER_CREATED = 'Organizer created';
+export const ENTER_ORGANIZER_NAME = 'Enter a name for the organizer.';
+export const CREATE_EMAIL_UNVERIFIED = 'Verify your email address before you create an organizer.';
+export const CREATE_LIMIT =
+	"You're already an admin of as many organizers as one account can create.";
+export const CREATE_FAILED = 'The organizer could not be created. Try again.';
+export const tooManyRequests = (wait: string) => `Too many requests. Try again ${wait}.`;

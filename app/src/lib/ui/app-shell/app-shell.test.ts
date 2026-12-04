@@ -84,6 +84,15 @@ describe('isCurrent', () => {
 		}
 		expect(isCurrent(profile, '/account/sessionsx')).toBe(false);
 	});
+
+	it('marks Settings, not Events, on "Become an organizer", and Events on its own pages', () => {
+		const events = { href: '/organizer', label: 'Events' } as (typeof NAV_ITEMS)[number];
+		expect(isCurrent(settings, '/organizer/new')).toBe(true);
+		expect(isCurrent(events, '/organizer/new')).toBe(false);
+		expect(isCurrent(events, '/organizer')).toBe(true);
+		expect(isCurrent(events, '/organizer/events/E-SEED-0001')).toBe(true);
+		expect(isCurrent(settings, '/organizer')).toBe(false);
+	});
 });
 
 describe('AppShell', () => {

@@ -416,3 +416,48 @@ export function resultsUploadIssues(
 	if (issues.length > 0) return { ok: false, issues };
 	return { ok: true, value: { file: file as File, players13OrOlder, gameTarget, location } };
 }
+
+/** Shared with the backend's `apps/clubs/schemas.py`: fixed texts, never the value sent. */
+const NAME_REQUIRED = 'Enter a name.';
+export const ORGANIZER_NAME_MAX_LENGTH = 200;
+const NAME_TOO_LONG = `Keep the name to ${ORGANIZER_NAME_MAX_LENGTH} characters or fewer.`;
+const CONTROL_CHARACTER = 'Remove control or invalid characters.';
+
+/** Control characters and lone surrogates (`Cc`, `Cs`), which the backend refuses in a name. */
+// eslint-disable-next-line no-control-regex
+const REFUSED = /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/;
+
+/** `OrganizerCreateIn`: `name`, 1 to 200 characters after trimming, no control characters. */
+export function organizerCreateIssues(body: unknown): FieldIssue[] {
+	if (!isObject(body)) {
+		return [
+			{
+				field: 'body',
+				code: 'model_attributes_type',
+				message: 'Input should be a valid dictionary or object to extract fields from'
+			}
+		];
+	}
+	const issues: FieldIssue[] = [];
+	for (const key of Object.keys(body)) {
+		if (key !== 'name') {
+			issues.push({
+				field: `body.${key}`,
+				code: 'extra_forbidden',
+				message: 'Extra inputs are not permitted'
+			});
+		}
+	}
+	const name = body.name;
+	const field = 'body.name';
+	if (name === undefined) issues.push(missing(field));
+	else if (typeof name !== 'string') {
+		issues.push({ field, code: 'string_type', message: 'Enter text.' });
+	} else if (!name.trim()) issues.push({ field, code: 'required', message: NAME_REQUIRED });
+	else if (name.trim().length > ORGANIZER_NAME_MAX_LENGTH) {
+		issues.push({ field, code: 'too_long', message: NAME_TOO_LONG });
+	} else if (REFUSED.test(name.trim())) {
+		issues.push({ field, code: 'invalid_characters', message: CONTROL_CHARACTER });
+	}
+	return issues;
+}

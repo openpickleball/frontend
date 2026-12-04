@@ -238,6 +238,13 @@ export type MockOrganizerReport = {
 export type OrganizerReportResult =
 	{ ok: true; report: MockOrganizerReport } | { ok: false; kind: 'not_found' | 'conflict' };
 
+/** Organizers an account may be an admin of and still create one (`ORGANIZER_CREATE_LIMIT_PER_ACCOUNT`). */
+export const ORGANIZER_CREATE_LIMIT = 5;
+
+/** `create_organizer`: the new membership, or why there is none. */
+export type OrganizerCreateResult =
+	{ ok: true; membership: FixtureMembership } | { ok: false; kind: 'unverified' | 'conflict' };
+
 /** The authenticator types this backend supports (`MFA_SUPPORTED_TYPES`). */
 export const MFA_TYPES = ['totp', 'recovery_codes'] as const;
 
@@ -384,6 +391,8 @@ export type MockState = {
 	resultsFiles?: MockResultsFile[];
 	/** Counts the results files and the matches they recorded, for their made-up codes. */
 	resultsCounter?: number;
+	/** Counts the organizers created here (`create_organizer`), for their made-up codes. */
+	organizerCounter?: number;
 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
@@ -2370,6 +2379,32 @@ export function createMockStore() {
 			};
 			reports.push(report);
 			return { ok: true, report };
+		},
+
+		// Organizer self-service (`create_organizer`, backend ADR 0054)
+
+		/**
+		 * A new, unverified organizer with the account as its only admin, after the body passed the
+		 * schema. 403 for an account whose login address is not verified, 409 once it is an admin of
+		 * `ORGANIZER_CREATE_LIMIT` organizers. No two-factor needed. The code is made up.
+		 */
+		createOrganizer(email: string, name: string): OrganizerCreateResult {
+			const account = accountByEmail(email);
+			if (!account?.verified) return { ok: false, kind: 'unverified' };
+			const admin = (account.organizers ?? []).filter((m) => m.role === 'admin').length;
+			if (admin >= ORGANIZER_CREATE_LIMIT) return { ok: false, kind: 'conflict' };
+			const count = (state.organizerCounter = (state.organizerCounter ?? 0) + 1);
+			const membership: FixtureMembership = {
+				organizer: `G-MOCK-${String(count).padStart(4, '0')}`,
+				name: name.trim(),
+				role: 'admin',
+				verified: false,
+				verification_requested: false,
+				in_trial: false,
+				trial: null
+			};
+			(account.organizers ??= []).push(membership);
+			return { ok: true, membership: structuredClone(membership) };
 		},
 
 		// Organizer Events (`apps/events/api.py`)
