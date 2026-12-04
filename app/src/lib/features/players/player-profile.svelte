@@ -32,6 +32,8 @@
 		partners,
 		headToHead,
 		history,
+		note,
+		loadingDelay = 0,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -73,6 +75,13 @@
 		 * the parts the picker drives stay together.
 		 */
 		history?: Snippet<[PlayerProfile]>;
+		/** What shows right under the name and place, once the player is found. */
+		note?: Snippet<[PlayerProfile]>;
+		/**
+		 * Milliseconds to wait before the loading skeleton shows, so a fast load goes straight to the
+		 * profile. Screen readers hear the loading status at once.
+		 */
+		loadingDelay?: number;
 		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
 		 * whichever of Stats, `history`, Head-to-head and Partners are given.
@@ -144,6 +153,7 @@
 			{/if}
 		</div>
 	</div>
+	{@render note?.(profile)}
 	<p class="mt-8 grid gap-1 border-t border-line pt-4">
 		<span class="label">OPEN code</span>
 		<span class="open-code text-xl break-all text-secondary">{profile.code}</span>
@@ -197,7 +207,7 @@
 				</AlertAction>
 			</Alert>
 		{:else}
-			<LoadingState label="Loading this player…" variant="detail" />
+			<LoadingState label="Loading this player…" variant="detail" delay={loadingDelay} />
 		{/if}
 	</div>
 {/if}

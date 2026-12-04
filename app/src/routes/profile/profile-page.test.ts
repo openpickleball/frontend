@@ -52,7 +52,7 @@ describe('the profile page', () => {
 		const rows = [...section![0].matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map((m) => textOf(m[1]));
 		expect(rows).toEqual([
 			'Profile details Name, email, city and region',
-			'View your profile See your page as other players do'
+			'View your profile Your profile page, as you see it'
 		]);
 		expect(body).toContain('href="/profile/details"');
 		expect(body).toContain(`href="/players/${myCode.code}"`);

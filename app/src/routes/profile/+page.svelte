@@ -44,7 +44,7 @@
 								<a href={resolve(ROUTES.player, { code: myCode.code! })} {...props}>
 									<ItemContent>
 										<ItemTitle>View your profile</ItemTitle>
-										<ItemDescription>See your page as other players do</ItemDescription>
+										<ItemDescription>Your profile page, as you see it</ItemDescription>
 									</ItemContent>
 									<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
 								</a>

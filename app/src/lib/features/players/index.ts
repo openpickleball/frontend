@@ -234,6 +234,7 @@
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
  * the rating history, the stats, the partners and the head-to-head with the generated types.
  */
+export { playerBackTarget } from './player-back-link.js';
 export { myCode } from './my-code.svelte.js';
 export { MyRatings } from './my-ratings.svelte.js';
 export {

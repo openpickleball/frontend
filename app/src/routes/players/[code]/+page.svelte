@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { PlayerMatchFeed, PlayerMatches } from '#lib/features/matches/index.js';
+	import { resolve } from '$app/paths';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { ROUTES } from '#lib/domain/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { PlayerMatchFeed, PlayerMatches, backLink } from '#lib/features/matches/index.js';
 	import {
 		FormatPick,
 		HeadToHeadView,
@@ -12,6 +16,7 @@
 		combineSections,
 		myCode,
 		ownPlayerCode,
+		playerBackTarget,
 		viewerCode
 	} from '#lib/features/players/index.js';
 	import type { PageProps } from './$types';
@@ -35,6 +40,14 @@
 	const partners = new PartnerStatsView();
 	const headToHead = new HeadToHeadView({ viewer: () => ownPlayerCode(myCode.code) });
 
+	// Back to where the player came from: Profile, Players, a match or another profile. It shows
+	// while the page loads and when the load fails, so it lives here, not in the profile.
+	const paths = () => ({ profile: resolve(ROUTES.profile), players: resolve(ROUTES.players) });
+	const back = backLink(
+		() => ({ href: paths().players, label: 'Players', back: false }),
+		(arrival) => playerBackTarget(arrival, paths())
+	);
+
 	// Your own profile links each point to its match, so the page needs your code: the one already
 	// known, or else a read of your player. It never creates one. Until it answers, nothing links.
 	let mine = $state<string | null>(null);
@@ -52,7 +65,37 @@
 	});
 </script>
 
-<PlayerProfile code={params.code} {section} {stats} {pick} {partners} {headToHead}>
+<div class="pt-4">
+	<Button
+		variant="link"
+		href={back.current.href}
+		onclick={back.follow}
+		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
+	>
+		<ArrowLeftIcon class="size-4" aria-hidden="true" />{back.current.label}
+	</Button>
+</div>
+
+<PlayerProfile
+	code={params.code}
+	{section}
+	{stats}
+	{pick}
+	{partners}
+	{headToHead}
+	loadingDelay={250}
+>
+	<!-- On your own page only, and only a note: the page hides nothing by your settings. -->
+	{#snippet note(profile)}
+		{#if mine && mine === profile.code}
+			<p class="mt-8 max-w-md text-muted" data-testid="own-profile-note">
+				You see everything here. Others see what your privacy settings allow.
+				<a href={resolve(ROUTES.profilePrivacy)} class="text-secondary underline">
+					Privacy settings
+				</a>
+			</p>
+		{/if}
+	{/snippet}
 	<!-- Right after Stats. The picker drives both. Head-to-head and Partners come next, then the
 	     matches. -->
 	{#snippet history(profile)}
