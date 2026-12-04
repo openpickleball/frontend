@@ -18,6 +18,7 @@
 		watchSessionExpiry
 	} from '#lib/features/auth/index.js';
 	import { matchCache, needsYou, ownerKey, rememberMatch } from '#lib/features/matches/index.js';
+	import { notifications } from '#lib/features/notifications/index.js';
 	import {
 		QueueNotice,
 		offlineQueue,
@@ -49,6 +50,7 @@
 				myCode.reset();
 				matchCache.reset();
 				needsYou.reset();
+				notifications.reset();
 			});
 		}
 		lastAccount = account;
@@ -60,6 +62,11 @@
 		if (session.isSignedIn && myCode.status === 'ready' && myCode.code) {
 			untrack(() => void needsYou.load());
 		}
+	});
+
+	// The nav's unread dot. The Notifications page reads the list again when it opens.
+	$effect(() => {
+		if (session.isSignedIn) untrack(() => void notifications.load());
 	});
 
 	// The offline queue belongs to the signed-in account, and sends when it is set (frontend#33).
@@ -79,6 +86,7 @@
 		onSignOut((email) => {
 			myCode.reset();
 			needsYou.reset();
+			notifications.reset();
 			void (email ? offlineQueue.forgetEmail(email) : offlineQueue.forget());
 		})
 	);
@@ -166,6 +174,7 @@
 	bare={isAccountPath(page.url.pathname)}
 	account={session.isSignedIn ? signOut : undefined}
 	needsYou={session.isSignedIn ? needsYou.count : 0}
+	unread={session.isSignedIn && notifications.unread}
 	organizer={session.isSignedIn && session.isOrganizer}
 >
 	{#if session.isSignedIn && !isAccountPath(page.url.pathname)}

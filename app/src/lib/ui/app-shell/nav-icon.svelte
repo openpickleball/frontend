@@ -1,4 +1,5 @@
 <script lang="ts">
+	import BellIcon from '@lucide/svelte/icons/bell';
 	import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
 	import ChartLineIcon from '@lucide/svelte/icons/chart-line';
 	import CirclePlusIcon from '@lucide/svelte/icons/circle-plus';
@@ -14,6 +15,8 @@
 
 {#if name === 'home'}
 	<HouseIcon class={className} aria-hidden="true" />
+{:else if name === 'notifications'}
+	<BellIcon class={className} aria-hidden="true" />
 {:else if name === 'record'}
 	<CirclePlusIcon class={className} aria-hidden="true" />
 {:else if name === 'matches'}

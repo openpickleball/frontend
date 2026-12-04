@@ -245,6 +245,7 @@ test('from 1024px there is no Menu, and the side nav lists every page', async ({
 	await expect(menu(page)).toHaveCount(0);
 	await expect(mainNav(page).getByRole('link')).toHaveText([
 		/^\s*Home/,
+		/^\s*Notifications/,
 		'Record a match',
 		'Matches',
 		'Ratings',

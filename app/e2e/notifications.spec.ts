@@ -1,0 +1,96 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
+import { expect, test } from './fixtures';
+import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { signIn } from './helpers';
+
+// In-app notifications (frontend#340). The bell in the top bar below 1024px and Notifications in
+// the side nav from 1024px show a dot while one is unread, never a number. Home's "Needs you"
+// stays the only count. The made-up player has three unread and three read.
+
+const bell = (page: Page) => page.getByTestId('notifications-bell');
+const rows = (page: Page) => page.getByTestId('notification-row');
+
+test.describe('a player with unread notifications', () => {
+	test.beforeEach(async ({ page }) => {
+		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	});
+
+	test('sees a dot on the bell, next to the Needs you count, and opens the list', async ({
+		page
+	}) => {
+		await expect(bell(page)).toHaveAccessibleName('Notifications, unread');
+		await expect(bell(page).getByTestId('unread-dot')).toBeVisible();
+		// No second number: the tab bar keeps the one Needs you badge.
+		await expect(page.getByTestId('needs-you-badge').filter({ visible: true })).toHaveCount(1);
+
+		await bell(page).click();
+		await expect(page).toHaveURL('/notifications');
+		await expect(page.getByRole('heading', { level: 1, name: 'Notifications' })).toBeVisible();
+		await expect(page.getByTestId('unread-count')).toHaveText('3 unread');
+		await expect(rows(page)).toHaveCount(6);
+		await expect(rows(page).first()).toHaveAccessibleName(
+			/^Unread\. A match needs your confirmation/
+		);
+		await expect(page.getByRole('link', { name: /^Your data export is ready/ })).toHaveAttribute(
+			'href',
+			'/profile/data'
+		);
+		const results = await new AxeBuilder({ page }).analyze();
+		expect(results.violations).toEqual([]);
+	});
+
+	test('opening one marks it read and goes to its match', async ({ page }) => {
+		await page.goto('/notifications');
+		const first = rows(page).first();
+		const href = await first.getAttribute('href');
+		expect(href).toMatch(/^\/matches\/M-/);
+		await first.click();
+		await expect(page).toHaveURL(href!);
+
+		await page.goBack();
+		await expect(page.getByTestId('unread-count')).toHaveText('2 unread');
+		await expect(rows(page).first()).toHaveAttribute('data-unread', 'false');
+		// Read again from the backend, it stays read.
+		await page.reload();
+		await expect(page.getByTestId('unread-count')).toHaveText('2 unread');
+	});
+
+	test('Mark all as read clears the dot', async ({ page }) => {
+		await page.goto('/notifications');
+		await page.getByRole('button', { name: 'Mark all as read' }).click();
+		await expect(page.getByTestId('unread-count')).toHaveText('All read');
+		await expect(bell(page)).toHaveAccessibleName('Notifications');
+		await expect(page.getByTestId('unread-dot')).toHaveCount(0);
+		await page.reload();
+		await expect(page.getByTestId('unread-count')).toHaveText('All read');
+		await expect(page.getByTestId('unread-dot')).toHaveCount(0);
+	});
+
+	test('from 1024px, Notifications is in the side nav after Home, with the dot', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1280, height: 800 });
+		const side = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
+		const link = side.getByRole('link', { name: 'Notifications, unread', exact: true });
+		await expect(link).toBeVisible();
+		await expect(link.getByTestId('unread-dot')).toBeVisible();
+		await expect(bell(page)).toBeHidden();
+		await link.click();
+		await expect(page).toHaveURL('/notifications');
+		await expect(link).toHaveAttribute('aria-current', 'page');
+	});
+});
+
+test('a player with no notifications sees the empty state and no dot', async ({ page }) => {
+	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
+	await expect(bell(page)).toHaveAccessibleName('Notifications');
+	await expect(page.getByTestId('unread-dot')).toHaveCount(0);
+	await bell(page).click();
+	await expect(page.getByRole('heading', { name: 'No notifications' })).toBeVisible();
+});
+
+test('the Notifications page needs a sign-in', async ({ page }) => {
+	await page.goto('/notifications');
+	await expect(page).toHaveURL(/\/account\/login/);
+});

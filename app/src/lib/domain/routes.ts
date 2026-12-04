@@ -8,6 +8,7 @@ export const ROUTES = {
 	home: '/',
 	record: '/record',
 	matches: '/matches',
+	notifications: '/notifications',
 	profile: '/profile',
 	settings: '/settings',
 	security: '/profile/security',
