@@ -55,7 +55,9 @@ describe('lookupPlayer', () => {
 		const kit = PLAYERS.find((p) => p.key === 'kit')!;
 		expect(await lookupPlayer(codeOf('kit'), { api })).toEqual({
 			ok: true,
-			items: [{ code: codeOf('kit'), name: kit.displayName }]
+			items: [
+				{ code: codeOf('kit'), name: kit.displayName, city: 'Plinthaven', region: 'Ostrevain' }
+			]
 		});
 	});
 

@@ -12,7 +12,7 @@
 import { isAppError } from '#lib/api/index.js';
 import { parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 import { fetchPlayerProfile } from '#lib/features/players/index.js';
-import type { SearchOptions, SearchResult } from './search.js';
+import type { PlayerHit, SearchOptions, SearchResult } from './search.js';
 
 export async function lookupPlayer(
 	code: PlayerCode,
@@ -38,8 +38,9 @@ export async function lookupPlayer(
 	// A player with no name to show is left out, as the name search leaves them out.
 	if (profile === null || profile.displayName.trim() === '') return { ok: true, items: [] };
 	const sent = parsePlayerCode(profile.code);
-	return {
-		ok: true,
-		items: [{ code: sent.ok ? sent.value : code, name: profile.displayName }]
-	};
+	// The profile has a place but no ratings, and no extra request is made for them.
+	const hit: PlayerHit = { code: sent.ok ? sent.value : code, name: profile.displayName };
+	if (profile.city) hit.city = profile.city;
+	if (profile.region) hit.region = profile.region;
+	return { ok: true, items: [hit] };
 }

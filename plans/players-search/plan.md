@@ -8,7 +8,7 @@ Domain skills: frontend-design: not applicable because the layout reuses existin
 
 ## Goal
 
-A signed-in player can open Players, type a name or an OPEN Code, see matching players as they type, and open a player's profile. Rows show names only for now (initials and display name). Location, ratings and the location filter come later with backend#383 and backend#384, so #347 stays open (the PR says `Refs #347`).
+A signed-in player can open Players, type a name or an OPEN Code, see matching players as they type, and open a player's profile. The first part showed names only (initials and display name). Backend#437 (closes backend#383) then added city, region and ratings to each result, and rows show them (see Decisions). The location filter (backend#384) is not part of this plan.
 
 ## Acceptance criteria
 
@@ -116,7 +116,7 @@ Docs:
 
 - Placement, by the maintainer on #347 after the measurement above: below `lg`, Players is a tab after Ratings and Profile moves to an icon link in the top bar next to the theme toggle. Players get 5 tabs, organizer members 6 (Events where Profile was). From `lg` the side nav keeps Profile and adds Players after Ratings. This replaces the earlier top-bar "Find players" button and the phone menu plan (#386). The High tier comes from this agreed scope, so the plan counts as approved.
 - The top bar Profile link shows the Lucide user icon, not initials: the shell does not have the player's name, and loading it there would add a request on every page.
-- Rows show initials and the display name only, not the code, until backend#383 adds location and ratings.
+- Rows show initials and the display name only, not the code, until backend#383 adds location and ratings. That landed in backend#437, so rows now also show "City, Region" when the backend sends one, and one line per rating the backend sent: format label, number and "Reliability: N out of 100". One Demonstration badge sits once under the ratings of a row (maintainer decision), not one per rating. Every format the backend sends is shown: another player's row has singles and doubles, your own has all of yours. No privacy filtering in the app. A lookup by whole OPEN code uses the profile, which has a place but no ratings, so that row shows the place and no ratings, and no extra request is made.
 - When ratings come to the rows (backend#383), each row shows Singles and Doubles only, the two official ratings (maintainer rule). Mixed and gendered doubles are for the player's own information, not search rows. The `Item` row leaves room for two ratings beside the name; nothing is built for them now.
 - The overflow fix drops the letter spacing on the current tab only, and keeps the semibold weight and the type size.
 - `lookupPlayer` lives in its own file, `lookup.ts`, exported last from `find-players/index.ts`. players imports record-match (for `waitText`), and record-match's `PlayerSearch` extends the engine as it loads, so when find-players loads first the engine must be evaluated before players is. With the lookup in `search.ts`, loading find-players first failed with "Class extends value undefined". `load-order.test.ts` guards the order. Changing `profile-store.svelte.ts` to import `waitText` from find-players would take record-match out of the cycle, but it edits players, which #334 is changing; worth a follow-up.
