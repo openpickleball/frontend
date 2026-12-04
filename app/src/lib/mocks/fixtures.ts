@@ -426,6 +426,75 @@ export const OTHER_SESSIONS: readonly FixtureSession[] = [
 	}
 ];
 
+/**
+ * A made-up in-app notification (backend ADR 0075). `match` is the 11 random characters of a
+ * match in `MATCHES`, or null for `data_export_ready`. `ageSeconds` is how long before the mock
+ * started it was made, and `read` whether it was read by then.
+ */
+export type FixtureNotification = {
+	email: string;
+	handle: string;
+	kind: components['schemas']['NotificationKind'];
+	match: string | null;
+	ageSeconds: number;
+	read: boolean;
+};
+
+/**
+ * `player@example.com`'s notifications, newest first: three unread (a match to confirm, a
+ * dispute, a hold to vouch for), then three read. The other accounts have none.
+ */
+export const NOTIFICATIONS: readonly FixtureNotification[] = [
+	{
+		email: VERIFIED_EMAIL,
+		handle: 'mock-notice-6',
+		kind: 'match_confirmation_requested',
+		match: '7QK2H9WD3NF',
+		ageSeconds: 12 * 60,
+		read: false
+	},
+	{
+		email: VERIFIED_EMAIL,
+		handle: 'mock-notice-5',
+		kind: 'match_disputed',
+		match: 'R5GK9WBD2XF',
+		ageSeconds: 2 * 3600,
+		read: false
+	},
+	{
+		email: VERIFIED_EMAIL,
+		handle: 'mock-notice-4',
+		kind: 'match_held',
+		match: 'H2ZA6TQN4CJ',
+		ageSeconds: 26 * 3600,
+		read: false
+	},
+	{
+		email: VERIFIED_EMAIL,
+		handle: 'mock-notice-3',
+		kind: 'data_export_ready',
+		match: null,
+		ageSeconds: 4 * 24 * 3600,
+		read: true
+	},
+	{
+		email: VERIFIED_EMAIL,
+		handle: 'mock-notice-2',
+		kind: 'match_recorded',
+		match: 'D9PW5KXE7RM',
+		ageSeconds: 7 * 24 * 3600,
+		read: true
+	},
+	{
+		email: VERIFIED_EMAIL,
+		handle: 'mock-notice-1',
+		kind: 'match_confirmation_requested',
+		match: '3FTB8ZRMK6P',
+		ageSeconds: 10 * 24 * 3600,
+		read: true
+	}
+];
+
 export type FixtureDecision = { player: PlayerKey; decision: 'confirm' | 'dispute' | 'withdraw' };
 
 export type FixtureMatch = {

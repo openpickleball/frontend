@@ -341,6 +341,38 @@ export function createOpenHandlers(store: MockStore) {
 			);
 		}),
 
+		// `list_my_notifications` (ADR 0075): newest first, with the unread count.
+		http.get('/api/v1/me/notifications', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const url = new URL(request.url);
+			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
+			if (!page.ok) return response.untyped(validationError(page.issues));
+			return response(200).json(
+				store.listNotifications(email, page.value.limit, page.value.offset)
+			);
+		}),
+
+		// `mark_all_notifications_read`: how many it marked.
+		http.post('/api/v1/me/notifications/read-all', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			return response(200).json({ marked: store.markAllNotificationsRead(email) });
+		}),
+
+		// `mark_notification_read`: an unknown handle and another account's get the same 404.
+		http.post(
+			'/api/v1/me/notifications/{handle}/read',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				if (!store.markNotificationRead(email, params.handle)) {
+					return response.untyped(notFound());
+				}
+				return response(204).empty();
+			}
+		),
+
 		http.post('/api/v1/matches/', async ({ request, cookies, response }) => {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);

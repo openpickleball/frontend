@@ -1,5 +1,13 @@
 export type NavIconName =
-	'home' | 'record' | 'matches' | 'ratings' | 'players' | 'events' | 'profile' | 'settings';
+	| 'home'
+	| 'notifications'
+	| 'record'
+	| 'matches'
+	| 'ratings'
+	| 'players'
+	| 'events'
+	| 'profile'
+	| 'settings';
 
 export interface NavItem {
 	icon: NavIconName;
@@ -11,6 +19,7 @@ export interface NavItem {
 		| '/'
 		| '/record'
 		| '/matches'
+		| '/notifications'
 		| '/ratings'
 		| '/players'
 		| '/organizer'
@@ -34,7 +43,10 @@ export const SETTINGS_ITEM: NavItem = {
 	href: '/settings'
 };
 
-/** The side nav's entries. Below 1024px they are split into `TAB_ITEMS` and `menuItems`. */
+/**
+ * The nav's pages. Below 1024px they are split into `TAB_ITEMS` and `menuItems`. The side nav adds
+ * Notifications (`sideNavItems`).
+ */
 export const NAV_ITEMS: readonly NavItem[] = [
 	{ icon: 'home', label: 'Home', sideLabel: 'Home', href: '/' },
 	{ icon: 'record', label: 'Record', sideLabel: 'Record a match', href: '/record' },
@@ -58,6 +70,31 @@ export function navItems(organizer: boolean): readonly NavItem[] {
 	if (!organizer) return NAV_ITEMS;
 	const profile = NAV_ITEMS.indexOf(PROFILE_ITEM);
 	return [...NAV_ITEMS.slice(0, profile), ORGANIZER_ITEM, ...NAV_ITEMS.slice(profile)];
+}
+
+/**
+ * Notifications. Below 1024px it is the bell in the top bar, so it is in neither the tab bar
+ * nor the Menu sheet. From 1024px it is in the side nav, right after Home (`sideNavItems`).
+ */
+export const NOTIFICATIONS_ITEM: NavItem = {
+	icon: 'notifications',
+	label: 'Notifications',
+	sideLabel: 'Notifications',
+	href: '/notifications'
+};
+
+/** The side nav's entries: `navItems`, with Notifications right after Home. */
+export function sideNavItems(organizer: boolean): readonly NavItem[] {
+	const [home, ...rest] = navItems(organizer);
+	return [home, NOTIFICATIONS_ITEM, ...rest];
+}
+
+/**
+ * The name of the Notifications link: "Notifications, unread" while any notification is unread.
+ * The nav shows a dot for it, never a number, so the only count in the nav is Home's "Needs you".
+ */
+export function notificationsName(unread: boolean): string {
+	return unread ? 'Notifications, unread' : 'Notifications';
 }
 
 /** The pages the tab bar keeps below 1024px, for every player. The rest go in the Menu sheet. */

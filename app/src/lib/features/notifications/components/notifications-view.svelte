@@ -1,0 +1,178 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import { resolve } from '$app/paths';
+	import BellIcon from '@lucide/svelte/icons/bell';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
+	import { toast } from 'svelte-sonner';
+	import type { AppErrorKind } from '#lib/api/index.js';
+	import { ROUTES } from '#lib/domain/index.js';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import {
+		Empty,
+		EmptyDescription,
+		EmptyHeader,
+		EmptyMedia,
+		EmptyTitle
+	} from '#lib/ui/empty/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import {
+		notifications as appNotifications,
+		type NotificationsView
+	} from '../notifications.svelte.js';
+	import { notificationCopy, notificationTarget, rowName, whenLabel } from '../wording.js';
+
+	/**
+	 * The Notifications page: the newest first, each opening its match or "Copy of your data" and
+	 * marked read on the way, with "Mark all as read". The number of unread ones is here only: the
+	 * nav shows a dot.
+	 */
+	let { view = appNotifications }: { view?: NotificationsView } = $props();
+
+	onMount(() => void view.load());
+
+	// The times are worked out at render. A page left open keeps them until it reloads.
+	const now = new Date();
+
+	async function markAll() {
+		if (!(await view.markAllRead())) {
+			toast("Your notifications weren't marked read.", {
+				description: 'Check your connection, then try again.'
+			});
+		}
+	}
+
+	const unreadLabel = $derived(view.unreadCount === 0 ? 'All read' : `${view.unreadCount} unread`);
+</script>
+
+<svelte:head>
+	<title>Notifications · OPEN Pickleball</title>
+</svelte:head>
+
+<h1 class="page-title">Notifications</h1>
+
+{#snippet loadError(kind: AppErrorKind | null, what: string, retry: () => void)}
+	{#if kind === 'network'}
+		<Alert>
+			<WifiOffIcon aria-hidden="true" />
+			<AlertTitle>You're offline.</AlertTitle>
+			<AlertDescription>{what} need a connection. Check it, then try again.</AlertDescription>
+			<AlertAction>
+				<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
+			</AlertAction>
+		</Alert>
+	{:else if kind === 'unauthenticated'}
+		<Alert variant="destructive">
+			<CircleAlertIcon aria-hidden="true" />
+			<AlertTitle>You're not signed in.</AlertTitle>
+			<AlertDescription>
+				<Button variant="link" size="inline" href={resolve(ROUTES.login)}>Sign in</Button> to see your
+				notifications.
+			</AlertDescription>
+		</Alert>
+	{:else}
+		<Alert variant="destructive">
+			<CircleAlertIcon aria-hidden="true" />
+			<AlertTitle>{what} didn't load.</AlertTitle>
+			<AlertDescription>
+				{kind === 'throttled'
+					? 'Too many requests in a short time. Wait a minute, then try again.'
+					: 'Something went wrong on our side. Wait a moment, then try again.'}
+			</AlertDescription>
+			<AlertAction>
+				<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
+			</AlertAction>
+		</Alert>
+	{/if}
+{/snippet}
+
+{#if view.status === 'error'}
+	<div class="mt-8">
+		{@render loadError(view.errorKind, 'Your notifications', () => void view.load())}
+	</div>
+{:else if view.status === 'loading'}
+	<LoadingState label="Loading your notifications…" variant="list" class="mt-8" />
+{:else if view.count === 0}
+	<section class="mt-8 border-t border-line pt-8" aria-labelledby="empty-title">
+		<Empty>
+			<EmptyHeader>
+				<EmptyMedia variant="icon"><BellIcon aria-hidden="true" /></EmptyMedia>
+				<EmptyTitle id="empty-title">No notifications</EmptyTitle>
+				<EmptyDescription>
+					<p>
+						When a match needs you, is disputed or put on hold, or your data export is ready, you'll
+						see it here.
+					</p>
+				</EmptyDescription>
+			</EmptyHeader>
+		</Empty>
+	</section>
+{:else}
+	<!-- min-h-8 is the button's height, so the line doesn't move when the button goes. -->
+	<div class="mt-4 flex min-h-8 items-center justify-between gap-3">
+		<p class="text-base text-muted" data-testid="unread-count" aria-live="polite">
+			{unreadLabel}
+		</p>
+		{#if view.unreadCount > 0}
+			<Button variant="link" size="sm" onclick={markAll} disabled={view.markingAll}>
+				Mark all as read
+			</Button>
+		{/if}
+	</div>
+	<ul class="mt-8 grid border-b border-line" aria-label="Notifications">
+		{#each view.items as notification (notification.handle)}
+			{@const copy = notificationCopy(notification.kind)}
+			{@const unread = notification.readAt === null}
+			{@const target = notificationTarget(notification)}
+			<li class="border-t border-line">
+				<a
+					href={target.route === '/matches/[code]'
+						? resolve(target.route, { code: target.code })
+						: resolve(target.route)}
+					onclick={() => void view.markRead(notification.handle)}
+					class="group -mx-2 flex items-start gap-3 rounded-lg px-2 py-4 hover:bg-surface active:bg-surface"
+					data-testid="notification-row"
+					data-unread={unread}
+				>
+					<!-- The link's name is this sentence. The drawn row below repeats it for the eye. -->
+					<span class="sr-only">{rowName(notification, now)}</span>
+					<span
+						class={['mt-2 size-2 flex-none rounded-full', unread && 'bg-secondary']}
+						aria-hidden="true"
+					></span>
+					<div class="min-w-0 flex-1" aria-hidden="true">
+						<div class="flex items-start justify-between gap-4">
+							<p class={unread ? 'font-semibold text-secondary' : 'text-muted'}>{copy.title}</p>
+							<time class="flex-none text-sm text-faint" datetime={notification.createdAt}>
+								{whenLabel(notification.createdAt, now)}
+							</time>
+						</div>
+						<p class="mt-1 text-sm text-muted">{copy.text}</p>
+					</div>
+					<ChevronRight
+						class="size-4 flex-none self-center text-faint group-hover:text-secondary motion-safe:transition motion-safe:group-hover:translate-x-0.5"
+						aria-hidden="true"
+					/>
+				</a>
+			</li>
+		{/each}
+	</ul>
+	{#if view.moreErrorKind}
+		<div class="mt-4">
+			{@render loadError(view.moreErrorKind, 'Older notifications', () => void view.loadMore())}
+		</div>
+	{:else if view.hasMore}
+		<div class="mt-4 flex justify-center">
+			<Button
+				variant="outline"
+				size="sm"
+				onclick={() => void view.loadMore()}
+				disabled={view.loadingMore}
+			>
+				Show older
+			</Button>
+		</div>
+	{/if}
+{/if}

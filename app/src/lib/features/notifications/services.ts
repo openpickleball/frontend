@@ -1,0 +1,72 @@
+import { api as appApi, unwrap, type ApiOption, type OpenComponents } from '#lib/api/index.js';
+
+/** What a notification is about. The app words each one (`notificationCopy`). */
+export type NotificationKind = OpenComponents['schemas']['NotificationKind'];
+
+/**
+ * One in-app notification (backend ADR 0075). It holds no text and no names: only its kind and,
+ * for a match kind, the match's OPEN Code. Named so it never shadows the browser's
+ * `Notification`.
+ */
+export interface AppNotification {
+	/** For marking it read. */
+	handle: string;
+	kind: NotificationKind;
+	/** The match's OPEN Code, or null for `data_export_ready`. */
+	match: string | null;
+	createdAt: string;
+	/** Null while unread. */
+	readAt: string | null;
+}
+
+/** A page of notifications, newest first, with how many there are and how many are unread. */
+export interface NotificationPage {
+	items: AppNotification[];
+	count: number;
+	unreadCount: number;
+}
+
+/** The time to show as `readAt` when the app marks a notification read, before the next read. */
+export function readStamp(): string {
+	return new Date().toISOString();
+}
+
+/** Notifications per page, the API's default. */
+export const NOTIFICATIONS_PAGE_SIZE = 20;
+
+/** One page of the signed-in account's notifications, newest first. */
+export async function listNotifications(
+	offset = 0,
+	{ limit = NOTIFICATIONS_PAGE_SIZE, api = appApi }: { limit?: number } & ApiOption = {}
+): Promise<NotificationPage> {
+	const dto = await unwrap(
+		api.open.GET('/api/v1/me/notifications', { params: { query: { limit, offset } } })
+	);
+	return {
+		items: dto.items.map((item) => ({
+			handle: item.handle,
+			kind: item.kind,
+			match: item.match,
+			createdAt: item.created_at,
+			readAt: item.read_at
+		})),
+		count: dto.count,
+		unreadCount: dto.unread_count
+	};
+}
+
+/** Mark one notification read. Marking it again changes nothing. A 404 is an `AppError`. */
+export async function markNotificationRead(
+	handle: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<void> {
+	await unwrap(
+		api.open.POST('/api/v1/me/notifications/{handle}/read', { params: { path: { handle } } })
+	);
+}
+
+/** Mark every unread notification read. Resolves with how many it marked. */
+export async function markAllNotificationsRead({ api = appApi }: ApiOption = {}): Promise<number> {
+	const { marked } = await unwrap(api.open.POST('/api/v1/me/notifications/read-all'));
+	return marked;
+}

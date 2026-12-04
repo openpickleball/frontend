@@ -39,6 +39,7 @@ import {
 	MOCK_RECOVERY_CODES,
 	MOCK_TOTP_CODE,
 	MOCK_TOTP_SECRET,
+	NOTIFICATIONS,
 	ORGANIZERS,
 	OTHER_SESSIONS,
 	PLAYERS,
@@ -175,6 +176,19 @@ export type MockOtherSession = {
 	userAgent: string;
 	ip: string;
 	createdAt: number;
+};
+
+/**
+ * An in-app notification (backend ADR 0075). `match` is a match's OPEN Code, or null for
+ * `data_export_ready`. Times are in seconds since the epoch, and `readAt` is null while unread.
+ */
+export type MockNotification = {
+	email: string;
+	handle: string;
+	kind: components['schemas']['NotificationKind'];
+	match: string | null;
+	createdAt: number;
+	readAt: number | null;
 };
 
 /** One row of `GET auth/sessions`, as the backend's `SessionsResponse` builds it. */
@@ -346,6 +360,10 @@ export type MockState = {
 	dataExportRequests?: Record<string, number>;
 	/** Each account's sessions on other devices. Older snapshots have none. */
 	otherSessions?: MockOtherSession[];
+	/** In-app notifications of every account, newest last. Older snapshots have none. */
+	notifications?: MockNotification[];
+	/** Counts the notifications made after the seed, for their handles. */
+	notificationCounter?: number;
 	/** Reports of organizers to OPEN Moderators, all open. Older snapshots have none. */
 	organizerReports?: MockOrganizerReport[];
 	/** Organizer report requests each account made, by email. Older snapshots have none. */
@@ -520,7 +538,17 @@ function seed(): MockState {
 		otherSessions: OTHER_SESSIONS.map(({ ageSeconds, ...rest }) => ({
 			...rest,
 			createdAt: Math.floor(now() - ageSeconds)
-		}))
+		})),
+		// Fixtures list newest first; the state keeps them oldest first, as new ones are pushed.
+		notifications: NOTIFICATIONS.map(({ ageSeconds, read, match, ...rest }) => {
+			const createdAt = Math.floor(now() - ageSeconds);
+			return {
+				...rest,
+				match: match === null ? null : buildCode('match', match),
+				createdAt,
+				readAt: read ? createdAt + 60 : null
+			};
+		}).reverse()
 	};
 }
 
@@ -1175,6 +1203,7 @@ export function createMockStore() {
 			state.outbox = state.outbox.filter((m) => m.to !== email);
 			state.dataExports = (state.dataExports ?? []).filter((e) => e.email !== email);
 			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== email);
+			state.notifications = (state.notifications ?? []).filter((n) => n.email !== email);
 			if (state.session?.email === email) state.session = null;
 			if (state.pendingEmail === email) state.pendingEmail = null;
 			if (state.signupHold?.email === email) state.signupHold = null;
@@ -1301,7 +1330,72 @@ export function createMockStore() {
 			exports.push({ email, key: MOCK_KEYS.dataExport });
 			state.dataExports = exports;
 			state.outbox.push({ kind: 'data_export', to: email, key: MOCK_KEYS.dataExport });
+			this.notify(email, 'data_export_ready', null);
 			return new Date().toISOString();
+		},
+
+		/** Make an unread notification for the account, as the backend's `notify()` does. */
+		notify(email: string, kind: MockNotification['kind'], match: string | null): MockNotification {
+			const counter = (state.notificationCounter ?? 0) + 1;
+			state.notificationCounter = counter;
+			const notification: MockNotification = {
+				email,
+				handle: `mock-notice-new-${counter}`,
+				kind,
+				match,
+				createdAt: Math.floor(now()),
+				readAt: null
+			};
+			(state.notifications ??= []).push(notification);
+			return notification;
+		},
+
+		/**
+		 * `list_my_notifications`: the account's notifications, newest first, a page of them, with
+		 * how many there are and how many are unread.
+		 */
+		listNotifications(
+			email: string,
+			limit: number,
+			offset: number
+		): components['schemas']['NotificationListOut'] {
+			const mine = (state.notifications ?? []).filter((n) => n.email === email).reverse();
+			return {
+				items: mine.slice(offset, offset + limit).map((n) => ({
+					handle: n.handle,
+					kind: n.kind,
+					match: n.match,
+					created_at: new Date(n.createdAt * 1000).toISOString(),
+					read_at: n.readAt === null ? null : new Date(n.readAt * 1000).toISOString()
+				})),
+				count: mine.length,
+				unread_count: mine.filter((n) => n.readAt === null).length
+			};
+		},
+
+		/**
+		 * `mark_notification_read`: false for an unknown handle and for another account's, which
+		 * the backend answers with the same 404. Marking it again changes nothing.
+		 */
+		markNotificationRead(email: string, handle: string): boolean {
+			const notification = (state.notifications ?? []).find(
+				(n) => n.email === email && n.handle === handle
+			);
+			if (!notification) return false;
+			notification.readAt ??= Math.floor(now());
+			return true;
+		},
+
+		/** `mark_all_notifications_read`: how many of the account's unread ones it marked. */
+		markAllNotificationsRead(email: string): number {
+			let marked = 0;
+			for (const n of state.notifications ?? []) {
+				if (n.email === email && n.readAt === null) {
+					n.readAt = Math.floor(now());
+					marked++;
+				}
+			}
+			return marked;
 		},
 
 		/**

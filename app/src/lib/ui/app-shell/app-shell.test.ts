@@ -2,7 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import AppShell from './app-shell.svelte';
-import { NAV_ITEMS, TAB_ITEMS, isCurrent, menuItems, navItems, needsYouName } from './nav.js';
+import {
+	NAV_ITEMS,
+	NOTIFICATIONS_ITEM,
+	TAB_ITEMS,
+	isCurrent,
+	menuItems,
+	navItems,
+	needsYouName,
+	notificationsName,
+	sideNavItems
+} from './nav.js';
 
 const children = createRawSnippet(() => ({ render: () => '<h1>Stub</h1>' }));
 
@@ -77,11 +87,12 @@ describe('isCurrent', () => {
 });
 
 describe('AppShell', () => {
-	it('lists every page in the side nav: Home, Record, Matches, Ratings, Players, Profile, Settings', () => {
+	it('lists every page in the side nav: Home, Notifications, Record, Matches, Ratings, Players, Profile, Settings', () => {
 		const [side] = navs(shell('/'));
 		const hrefs = [...side.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
 		expect(hrefs).toEqual([
 			'/',
+			'/notifications',
 			'/record',
 			'/matches',
 			'/ratings',
@@ -171,7 +182,7 @@ describe('AppShell', () => {
 		const body = shell('/matches');
 		expect(body).toMatch(/<header[^>]*>\s*(<!--[^>]*-->)*<div data-slot="sidebar"/);
 		expect(side).toContain('data-slot="sidebar-menu"');
-		expect(side.match(/data-slot="sidebar-menu-button"/g)).toHaveLength(NAV_ITEMS.length);
+		expect(side.match(/data-slot="sidebar-menu-button"/g)).toHaveLength(sideNavItems(false).length);
 		expect(side.match(/data-active=/g)).toHaveLength(1);
 		expect(side).toMatch(/data-active="true"[^>]*href="\/matches"/);
 	});
@@ -327,6 +338,7 @@ describe('the Events entry, for organizer members only', () => {
 		const [side, tabs] = navs(shell('/', true));
 		expect(hrefsOf(side)).toEqual([
 			'/',
+			'/notifications',
 			'/record',
 			'/matches',
 			'/ratings',
@@ -409,5 +421,65 @@ describe('the phone Menu', () => {
 
 	it('drops the letter spacing when current, like a tab', () => {
 		expect(menuButton(shell('/'))).toContain('data-current:tracking-normal');
+	});
+});
+
+describe('Notifications in the shell', () => {
+	function withUnread(unread: boolean, pathname = '/') {
+		return render(AppShell, { props: { pathname, children, unread, needsYou: 2 } }).body;
+	}
+
+	it('puts Notifications right after Home in the side nav only', () => {
+		expect(sideNavItems(false).map((item) => item.href)).toEqual([
+			'/',
+			'/notifications',
+			...navItems(false)
+				.slice(1)
+				.map((item) => item.href)
+		]);
+		expect(sideNavItems(true)[1]).toBe(NOTIFICATIONS_ITEM);
+		expect(TAB_ITEMS).not.toContain(NOTIFICATIONS_ITEM);
+		expect(menuItems(true)).not.toContain(NOTIFICATIONS_ITEM);
+		expect(isCurrent(NOTIFICATIONS_ITEM, '/notifications')).toBe(true);
+		expect(isCurrent(NOTIFICATIONS_ITEM, '/')).toBe(false);
+	});
+
+	it('names the link "Notifications, unread" while one is unread', () => {
+		expect(notificationsName(true)).toBe('Notifications, unread');
+		expect(notificationsName(false)).toBe('Notifications');
+	});
+
+	it('shows a dot on the bell and on the side nav item, and never a second number', () => {
+		const body = withUnread(true);
+		const bar = topBar(body);
+		expect(bar).toMatch(/href="\/notifications"/);
+		expect(bar).toContain('aria-label="Notifications, unread"');
+		expect(bar).toContain('data-testid="unread-dot"');
+		const [side, tabs] = navs(body);
+		expect(side.match(/data-testid="unread-dot"/g)).toHaveLength(1);
+		expect(side).toContain('Notifications, unread');
+		// The one number is Home's "Needs you", once in each nav.
+		expect(side.match(/data-testid="needs-you-badge"/g)).toHaveLength(1);
+		expect(tabs.match(/data-testid="needs-you-badge"/g)).toHaveLength(1);
+		expect(tabs).not.toContain('/notifications');
+		expect(tabs).not.toContain('unread-dot');
+	});
+
+	it('shows no dot when nothing is unread', () => {
+		const body = withUnread(false);
+		expect(body).not.toContain('unread-dot');
+		expect(topBar(body)).toContain('aria-label="Notifications"');
+	});
+
+	it('marks the bell current on the Notifications page', () => {
+		expect(topBar(withUnread(false, '/notifications'))).toContain('aria-current="page"');
+		expect(topBar(withUnread(false, '/'))).not.toContain('aria-current="page"');
+	});
+
+	it('has no bell on the account pages', () => {
+		const body = render(AppShell, {
+			props: { pathname: '/account/login', children, bare: true, unread: true }
+		}).body;
+		expect(body).not.toContain('/notifications');
 	});
 });
