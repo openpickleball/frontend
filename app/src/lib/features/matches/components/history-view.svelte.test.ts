@@ -194,7 +194,7 @@ describe('HistoryView Needs you pill', () => {
 			.toHaveAttribute('href', '/matches');
 	});
 
-	it('gives Needs you the same count as the nav badge, and none at 0', async () => {
+	it('gives Needs you the same count as the nav badge, once it has loaded', async () => {
 		matchCache.setOwnerSource(() => myCode.code);
 		mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 		const toConfirm = [viewerMatch({ b: true })];
@@ -205,7 +205,7 @@ describe('HistoryView Needs you pill', () => {
 		await renderView({ page: 1 });
 		const needs = pill(/^Needs you/);
 		await expect.element(needs).toHaveAccessibleName('Needs you');
-		await expect.element(needs.getByTestId('pill-count')).not.toBeInTheDocument();
+		await expect.element(needs.getByTestId('pill-count')).toHaveTextContent('');
 
 		// The layout loads the list for the badge.
 		await needsYou.load();
@@ -435,4 +435,54 @@ describe('HistoryView pills', () => {
 		const rows = new Set(pills.map((control) => Math.round(control.getBoundingClientRect().top)));
 		expect(rows.size).toBeGreaterThan(1);
 	});
+
+	// Each pill's box, by name, at the current viewport.
+	function boxes(): Map<string, { x: number; y: number; width: number; height: number }> {
+		const group = page.getByRole('group', { name: 'Show' }).element();
+		return new Map(
+			[...group.querySelectorAll<HTMLElement>('[data-slot="toggle-group-item"]')].map((item) => {
+				const { x, y, width, height } = item.getBoundingClientRect();
+				return [item.getAttribute('data-value') ?? '', { x, y, width, height }];
+			})
+		);
+	}
+
+	for (const width of [320, 375, 1280]) {
+		it(`keeps every pill's size and place when any pill is turned on or off at ${width}px`, async () => {
+			await page.viewport(width, 800);
+			matchCache.setOwnerSource(() => myCode.code);
+			mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+			mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+			mocked.listAwaitingConfirmation.mockResolvedValue({ items: [], count: 0 });
+			await renderView({ page: 1 });
+			const group = page.getByRole('group', { name: 'Show' });
+			await expect.element(group).toBeVisible();
+			const names = group.getByRole('button').elements().length;
+			const before = boxes();
+
+			// The count arriving after load changes nothing.
+			await needsYou.load();
+			await expect
+				.element(group.getByRole('button', { name: 'Needs you, 0', exact: true }))
+				.toBeVisible();
+			expect(boxes()).toEqual(before);
+
+			// Each pill on, then off, then all on, with nothing else moving.
+			for (let i = 0; i < names; i++) {
+				const control = group.getByRole('button').nth(i);
+				await control.click();
+				await expect.element(control).toHaveAttribute('aria-pressed', 'true');
+				expect(boxes()).toEqual(before);
+				await control.click();
+				await expect.element(control).toHaveAttribute('aria-pressed', 'false');
+				expect(boxes()).toEqual(before);
+			}
+
+			// Every pill on, then every pill off again.
+			for (let i = 0; i < names; i++) await group.getByRole('button').nth(i).click();
+			expect(boxes()).toEqual(before);
+			for (let i = 0; i < names; i++) await group.getByRole('button').nth(i).click();
+			expect(boxes()).toEqual(before);
+		});
+	}
 });

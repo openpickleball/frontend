@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import CheckIcon from '@lucide/svelte/icons/check';
+	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
@@ -84,8 +85,9 @@
 	}
 
 	// The Needs you pill carries its count, the same list and number as the nav badge, which the
-	// layout loads. Like the badge, it shows from 1, and not while the list has failed.
-	const needsCount = $derived(needsYou.status === 'error' ? 0 : needsYou.count);
+	// layout loads. It shows 0 too, so the pill keeps its width. Until the list has loaded, or if it
+	// failed, the count's room stays empty.
+	const needsCount = $derived(needsYou.status === 'ready' ? needsYou.count : undefined);
 
 	// What the list holds, in words: "Needs you", "Disputed or On hold", or nothing for every match.
 	const narrowedTo = $derived(listsEveryMatch(states) ? '' : statesLabel(states));
@@ -122,8 +124,8 @@
 	{#snippet children(you)}
 		<!-- One row of filter pills. None on, or all on, is every match. -->
 		<div class="mt-4 grid gap-2">
-			<!-- min-h-8 is Clear's height, so the pills don't move when it comes and goes. -->
-			<div class="flex min-h-8 items-center justify-between gap-3">
+			<!-- A fixed h-8, so Clear coming and going (it is a little taller) never moves the pills. -->
+			<div class="flex h-8 items-center justify-between gap-3">
 				<span id="match-states-label" class="text-base font-semibold text-secondary">Show</span>
 				{#if chips.length > 0}
 					<Button variant="link" size="sm" onclick={clearStates}>
@@ -138,15 +140,21 @@
 				aria-labelledby="match-states-label"
 			>
 				{#each STATE_FILTERS as option (option.value)}
-					{@const count = option.value === 'needs-you' && needsCount > 0 ? needsCount : undefined}
+					{@const count = option.value === 'needs-you' ? needsCount : undefined}
 					<ToggleGroupItem
 						value={option.value}
 						aria-label={count === undefined ? undefined : `${option.label}, ${count}`}
 					>
+						<!-- Plus off, check on, in the same slot, so a pill never changes size. -->
+						<PlusIcon class="group-data-[state=on]/toggle:hidden" aria-hidden="true" />
 						<CheckIcon class="hidden group-data-[state=on]/toggle:block" aria-hidden="true" />
 						{option.label}
-						{#if count !== undefined}
-							<span class="font-normal tabular-nums" data-testid="pill-count">{count}</span>
+						{#if option.value === 'needs-you'}
+							<!-- The count's room (two digits) is always there, so the count arriving after
+							load, or changing, never changes the pill's width. -->
+							<span class="min-w-5 text-left font-normal tabular-nums" data-testid="pill-count">
+								{count ?? ''}
+							</span>
 						{/if}
 					</ToggleGroupItem>
 				{/each}
