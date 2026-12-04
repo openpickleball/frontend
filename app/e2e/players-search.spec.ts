@@ -28,6 +28,8 @@ test('finds a player by name, opens the profile, and Back keeps the search', asy
 	const result = page.getByRole('main').getByRole('link', { name: kit.displayName });
 	await expect(result).toHaveAttribute('href', `/players/${kit.code}`);
 	await expect(page.getByRole('status').filter({ hasText: 'found' })).toHaveText('1 player found');
+	// The row shows where the player plays, as the backend sent it.
+	await expect(result).toContainText('Plinthaven, Ostrevain');
 
 	await result.click();
 	await expect(page).toHaveURL(`/players/${kit.code}`);
@@ -100,7 +102,7 @@ test('works with the keyboard alone, through each result', async ({ page }) => {
 	await expect(results).toHaveCount(3);
 	await expect(page.getByRole('status').filter({ hasText: 'found' })).toHaveText('3 players found');
 	// Tab reaches each result in turn, whatever order the mock lists them in. Each link's
-	// accessible name is the player's name alone: the avatar's initials stay out of it.
+	// accessible name starts with the player's name: the avatar's initials stay out of it.
 	const expected = ['Kit Ashby', kit.displayName, 'Kit Asher'];
 	const reached: string[] = [];
 	for (let i = 0; i < 3; i++) {
@@ -109,7 +111,7 @@ test('works with the keyboard alone, through each result', async ({ page }) => {
 		const text = (await results.nth(i).textContent()) ?? '';
 		const name = expected.find((n) => text.includes(n));
 		expect(name, text).toBeDefined();
-		await expect(page.locator(':focus')).toHaveAccessibleName(name!);
+		await expect(page.locator(':focus')).toHaveAccessibleName(new RegExp(`^${name}( |$)`));
 		reached.push(name!);
 	}
 	expect([...reached].sort()).toEqual([...expected].sort());

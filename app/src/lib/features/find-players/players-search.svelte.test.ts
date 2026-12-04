@@ -37,6 +37,36 @@ async function setup(
 }
 
 describe('PlayersSearch', () => {
+	it('shows the place, every rating the backend sent and one Demonstration badge', async () => {
+		const { screen, box } = await setup({
+			ok: true,
+			items: [
+				{
+					code: BEA,
+					name: 'Bea Marlowe',
+					city: 'Plinthaven',
+					region: 'Ostrevain',
+					ratings: [
+						{ format: 'singles', value: 3.05, reliability: 72, demonstration: true },
+						{ format: 'doubles', value: 3.4, reliability: 66, demonstration: true },
+						{ format: 'mixed_doubles', value: 3.42, reliability: 65, demonstration: true }
+					]
+				},
+				{ code: ROSA, name: 'Rosa Fenwick' }
+			]
+		});
+		await box.fill('mar');
+		await expect.element(screen.getByText('Plinthaven, Ostrevain')).toBeVisible();
+		await expect.element(screen.getByText('Singles')).toBeVisible();
+		await expect.element(screen.getByText('3.05')).toBeVisible();
+		await expect.element(screen.getByText('Mixed doubles')).toBeVisible();
+		await expect.element(screen.getByText('Reliability: 72 out of 100')).toBeVisible();
+		expect(screen.getByText('Demonstration').elements()).toHaveLength(1);
+		// A player with nothing to show has just the name.
+		const rosa = screen.getByRole('link', { name: 'Rosa Fenwick' });
+		await expect.element(rosa).not.toHaveTextContent('Reliability');
+	});
+
 	it('starts with the title, a short intro and an empty search field', async () => {
 		const { screen, box, search } = await setup();
 		await expect.element(screen.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();

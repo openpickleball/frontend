@@ -3,7 +3,13 @@
 	import { onDestroy, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ROUTES, type PlayerCode } from '#lib/domain/index.js';
-	import { initials } from '#lib/features/players/index.js';
+	import {
+		FORMAT_LABELS,
+		formatRating,
+		formatReliability,
+		initials
+	} from '#lib/features/players/index.js';
+	import { Badge } from '#lib/ui/badge/index.js';
 	import { Avatar, AvatarFallback } from '#lib/ui/avatar/index.js';
 	import { Field, FieldLabel } from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
@@ -109,6 +115,29 @@
 							</Avatar>
 							<ItemContent>
 								<ItemTitle>{hit.name}</ItemTitle>
+								{#if hit.city || hit.region}
+									<p class="text-sm text-muted">
+										{[hit.city, hit.region].filter(Boolean).join(', ')}
+									</p>
+								{/if}
+								{#if hit.ratings}
+									<ul aria-label="Ratings" class="grid gap-1 text-sm text-muted">
+										{#each hit.ratings as rating (rating.format)}
+											<li class="flex flex-wrap items-baseline gap-x-2">
+												<span class="font-medium text-secondary">
+													{FORMAT_LABELS[rating.format as keyof typeof FORMAT_LABELS]}
+												</span>
+												<span class="text-lg font-semibold text-secondary tabular-nums">
+													{formatRating(rating.value)}
+												</span>
+												<span>Reliability: {formatReliability(rating.reliability)}</span>
+											</li>
+										{/each}
+									</ul>
+									{#if hit.ratings.some((rating) => rating.demonstration)}
+										<span><Badge variant="outline">Demonstration</Badge></span>
+									{/if}
+								{/if}
 							</ItemContent>
 							<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
 						</a>

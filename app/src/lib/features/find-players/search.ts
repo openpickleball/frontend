@@ -15,8 +15,31 @@ export const MIN_SEARCH_LENGTH = 3;
 /** The most results a search asks for. */
 export const SEARCH_LIMIT = 10;
 
-/** A player found by name or by OPEN code. Nothing else about them is shown. */
-export type PlayerHit = { code: PlayerCode; name: string };
+/** One current rating on a result row, as the backend sent it. */
+export type HitRating = {
+	/** `singles`, `doubles` or one of the doubles breakdown formats. */
+	format: string;
+	value: number;
+	/** 0 to 100. */
+	reliability: number;
+	demonstration: boolean;
+};
+
+/**
+ * A player found by name or by OPEN code, with what a result row shows. `city`, `region` and
+ * `ratings` are set only when the backend sent them: it leaves out what the player hides, and a
+ * lookup by code has a place but no ratings.
+ */
+export type PlayerHit = {
+	code: PlayerCode;
+	name: string;
+	city?: string;
+	region?: string;
+	ratings?: HitRating[];
+};
+
+/** The order a row lists formats in, as everywhere else: the main two first. */
+const FORMAT_ORDER = ['singles', 'doubles', 'mixed_doubles', 'doubles_women', 'doubles_men'];
 
 export type SearchFailure = 'invalid' | 'throttled' | 'signed-out' | 'offline' | 'other';
 
@@ -76,7 +99,23 @@ export const searchPlayers: SearchFn = async (query, options = {}) => {
 	for (const item of result.data?.items ?? []) {
 		const code = parsePlayerCode(item.code);
 		if (code.ok && item.display_name.trim() !== '') {
-			items.push({ code: code.value, name: item.display_name });
+			const hit: PlayerHit = { code: code.value, name: item.display_name };
+			if (item.city) hit.city = item.city;
+			if (item.region) hit.region = item.region;
+			const ratings: HitRating[] = [];
+			for (const format of FORMAT_ORDER) {
+				const entry = (item.ratings ?? {})[format];
+				if (entry) {
+					ratings.push({
+						format,
+						value: entry.rating,
+						reliability: entry.reliability,
+						demonstration: entry.demonstration
+					});
+				}
+			}
+			if (ratings.length > 0) hit.ratings = ratings;
+			items.push(hit);
 		}
 	}
 	return { ok: true, items };

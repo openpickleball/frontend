@@ -4,7 +4,7 @@ import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { createSearchHandlers } from '#lib/mocks/handlers/search.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
-import { looksLikeCode, parseRetryAfter, searchPlayers, waitText } from './search';
+import { looksLikeCode, parseRetryAfter, searchPlayers, waitText, type PlayerHit } from './search';
 
 useMockApi();
 
@@ -39,8 +39,37 @@ describe('searchPlayers', () => {
 		const result = await searchPlayers('  ASH ', { api });
 		expect(result).toEqual({
 			ok: true,
-			items: [{ code: codeOf('kit'), name: 'Kit Ashdown' }]
+			items: [{ code: codeOf('kit'), name: 'Kit Ashdown', city: 'Plinthaven', region: 'Ostrevain' }]
 		});
+	});
+
+	it("gives another player's singles and doubles only, in order, with their reliability", async () => {
+		const api = await signedIn();
+		const result = await searchPlayers('oren', { api });
+		expect(result).toMatchObject({ ok: true });
+		const [oren] = (result as { items: PlayerHit[] }).items;
+		expect(oren.ratings?.map((r) => [r.format, r.value, r.reliability, r.demonstration])).toEqual([
+			['doubles', 3.79, 88, true]
+		]);
+	});
+
+	it('gives your own result every format the backend sends', async () => {
+		const api = await signedIn();
+		const result = await searchPlayers('tamsin', { api });
+		const [tamsin] = (result as { items: PlayerHit[] }).items;
+		expect(tamsin.ratings?.map((r) => r.format)).toEqual([
+			'doubles',
+			'mixed_doubles',
+			'doubles_women'
+		]);
+	});
+
+	it('leaves out a place and ratings a player has none of', async () => {
+		const api = await signedIn();
+		const result = await searchPlayers('bea', { api });
+		const [bea] = (result as { items: PlayerHit[] }).items;
+		expect(bea.ratings?.map((r) => r.format)).toEqual(['singles']);
+		expect(Object.keys(bea)).not.toContain('city');
 	});
 
 	it('answers with an empty list when nobody matches', async () => {
