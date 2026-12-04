@@ -145,8 +145,13 @@ describe('confirming the new address', () => {
 		const others = (mockStore.state.otherSessions ?? []).filter((s) => s.email === VERIFIED_EMAIL);
 		expect(others.length).toBeGreaterThan(0);
 		const key = lastLink()?.key as string;
+		const notices = (mockStore.state.notifications ?? []).filter((n) => n.email === VERIFIED_EMAIL);
 
 		expect(await verifyEmail(key, { api })).toBe('signed_in');
+		// The account's notifications follow its new login.
+		expect((mockStore.state.notifications ?? []).filter((n) => n.email === NEW)).toHaveLength(
+			notices.length
+		);
 
 		expect(mockStore.accountByEmail(NEW)).toBeDefined();
 		expect(mockStore.accountByEmail(VERIFIED_EMAIL)).toBeUndefined();
