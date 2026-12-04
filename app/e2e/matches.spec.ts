@@ -291,9 +291,9 @@ test.describe('home needs you count', () => {
 		await expect(page.getByText('Nothing to confirm or vouch for.')).toHaveCount(0);
 		await expect(page.getByRole('list', { name: 'Needs you' })).toHaveCount(0);
 
-		// The Needs you pill drops its count with the badge.
+		// The Needs you pill drops to 0 with the badge, and keeps its room.
 		await page.goto('/matches');
-		await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you');
+		await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you, 0');
 	});
 
 	test('shows 3, then See all with the total, which opens the Needs you filter', async ({
