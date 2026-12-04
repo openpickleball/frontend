@@ -32,6 +32,12 @@ vi.mock('#lib/features/offline/send.js', async (importOriginal) => ({
 	sendQueued: vi.fn(async () => ({ kind: 'retry', offline: true }))
 }));
 
+// The notifications list is not under test. Stop the layout's own read from reaching the network.
+vi.mock('#lib/features/notifications/services.js', async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	listNotifications: vi.fn(async () => ({ items: [], count: 0, unreadCount: 0 }))
+}));
+
 const children = createRawSnippet(() => ({ render: () => '<p>page</p>' }));
 const props = { children, params: {}, data: {} };
 

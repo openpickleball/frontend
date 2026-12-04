@@ -22,7 +22,12 @@ const items: RatingChange[] = [3, 2, 1].map((i) => ({
 	delta: 0.1
 }));
 
-type Seen = { type: string; href: string | null; trusted: boolean; ctrl: boolean };
+type Seen = { type: string; href: string | null; trusted: boolean; newTab: boolean };
+
+// The click that opens a link in a new tab is Cmd on a Mac and Ctrl elsewhere. On a Mac, Ctrl-click
+// is a right-click: the browser sends a context menu and no click at all.
+const isMac = /Mac/.test(navigator.platform);
+const newTabModifier = isMac ? 'Meta' : 'Control';
 
 it('gives the pointer a real link for the point it shows, for every way of opening it', async () => {
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
@@ -42,7 +47,7 @@ it('gives the pointer a real link for the point it shows, for every way of openi
 				type: event.type,
 				href: anchor.getAttribute('href'),
 				trusted: event.isTrusted,
-				ctrl: event.ctrlKey
+				newTab: isMac ? event.metaKey : event.ctrlKey
 			});
 		}
 		event.preventDefault();
@@ -63,12 +68,12 @@ it('gives the pointer a real link for the point it shows, for every way of openi
 	await userEvent.hover(group, { position });
 	const href = `/matches/${buildCode('match', 'NTVE0000002')}`;
 
-	// Ctrl-click: the browser's own click on a link, so it may open a tab.
-	await userEvent.click(group, { position, modifiers: ['Control'] });
-	expect(seen).toEqual([{ type: 'click', href, trusted: true, ctrl: true }]);
+	// Cmd-click (Ctrl-click off a Mac): the browser's own click on a link, so it may open a tab.
+	await userEvent.click(group, { position, modifiers: [newTabModifier] });
+	expect(seen).toEqual([{ type: 'click', href, trusted: true, newTab: true }]);
 
 	// Middle-click: the browser's own auxclick on the same link.
 	seen.length = 0;
 	await userEvent.click(group, { position, button: 'middle' });
-	expect(seen).toContainEqual({ type: 'auxclick', href, trusted: true, ctrl: false });
+	expect(seen).toContainEqual({ type: 'auxclick', href, trusted: true, newTab: false });
 });
