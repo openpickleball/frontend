@@ -10,7 +10,7 @@ import {
 	session,
 	withReauth
 } from '#lib/features/auth/index.js';
-import { waitText } from '#lib/features/record-match/index.js';
+import { waitText } from '#lib/features/find-players/index.js';
 
 /** The id of the Change email button, so focus can return to it. */
 export const CHANGE_EMAIL_ID = 'change-email';
@@ -119,7 +119,7 @@ export class EmailChangeStore {
 			this.#deps.onEnded();
 			return;
 		}
-		if (error.code === BLOCKED || error.fieldCodes?.email?.includes(BLOCKED_CODE)) {
+		if (error.code === BLOCKED_CODE || error.fieldCodes?.email?.includes(BLOCKED_CODE)) {
 			this.problem = BLOCKED;
 		} else if (error.kind === 'throttled') {
 			this.problem = `Too many tries. Try again ${waitText(error.retryAfter ?? null)}.`;

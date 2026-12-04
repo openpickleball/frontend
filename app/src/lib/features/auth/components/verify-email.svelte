@@ -78,7 +78,7 @@
 			<CardTitle level="h1" id="verify-title" bind:ref={heading} tabindex={-1} class="outline-none">
 				Email verified
 			</CardTitle>
-			<CardDescription>Sign in to record your first match.</CardDescription>
+			<CardDescription>Sign in with this address to continue.</CardDescription>
 		</CardHeader>
 		<CardFooter>
 			<Button href={resolve(ROUTES.login)} class="w-full">Sign in</Button>

@@ -130,6 +130,16 @@ describe('EmailChangeStore send', () => {
 		expect(store.fieldError).toBe('');
 	});
 
+	it('says two-factor blocks it when add_email_blocked is the top-level code', async () => {
+		const { store } = setup({
+			request: async () => {
+				throw appError({ code: 'add_email_blocked' });
+			}
+		});
+		await store.send(NEW);
+		expect(store.problem).toBe("You can't change your email while two-factor sign-in is on.");
+	});
+
 	it('says to wait after a 429', async () => {
 		const { store } = setup({
 			request: async () => {
