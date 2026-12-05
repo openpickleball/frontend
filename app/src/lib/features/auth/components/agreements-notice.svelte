@@ -49,8 +49,28 @@
 		void tick().then(() => {
 			if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
 			heading?.focus();
+			keepThroughNavigation();
 		});
 	});
+
+	// A hold can start while a navigation is still running. The router then blurs the heading and
+	// resets focus to the page body. If focus ends up on the body within a moment, take it back.
+	// Focus the player moved to something else stays there.
+	function keepThroughNavigation() {
+		const target = heading;
+		if (!target) return;
+		const until = Date.now() + 2000;
+		target.addEventListener(
+			'focusout',
+			() => {
+				setTimeout(() => {
+					const lost = !document.activeElement || document.activeElement === document.body;
+					if (lost && Date.now() < until && target.isConnected) target.focus();
+				});
+			},
+			{ once: true }
+		);
+	}
 
 	// After an accept the notice goes away and focus would fall to the page body. Move it to the
 	// page's heading (or the main region) and say the accept worked, politely. Focus the player
