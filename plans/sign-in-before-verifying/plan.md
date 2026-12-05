@@ -77,8 +77,10 @@ Reset done step, a `CardContent` paragraph (`text-sm text-muted`) after the desc
 - Criterion 7 (sign-up looks the same): existing e2e "signing up with an address that has an account looks the same" stays green.
 - Live drive: `pnpm build` with `PUBLIC_API_MOCK=all` and `pnpm preview`, or `pnpm e2e` on the new spec, at Pixel 7 and 320px widths: two sign-ins as `unverified@example.com`, then a wrong password, then reset done screen via `/account/password/reset/key/mock-reset-key`.
 - Measured on `origin/main` for the "phrase absent" test: the current alert reads "Signing in again with the same email sends a new link." (`login-form.svelte` line 84), which suggests a link on every attempt; no current text matches `/sent you a new link|we sent a new link/i`, so the absence test guards the new copy rather than relying on old text.
+- Rewritten test (matcher and stylesheet import only) re-proved red on the merge base: `login-verify-email.svelte.test.ts` run there gave `Tests 6 failed (6)`, each with `Cannot find element with locator: page.getByRole('status', { name: ... })` for "Your email isn't verified yet" (five tests) or "Check your email" (the no-attempt test, which has no accessible name before this change). Missing copy and naming, not a harness error.
 
 ## Decisions
 
 - Keep the sign-in form on screen rather than a separate "Check your email" screen, so a player with another account can still sign in (the existing design), and so the form is where the next attempt happens.
 - The reset note goes on the done screen, not the reset request screen, because the done screen is only reached with a working link and says the same for every account.
+- The frozen test `login-verify-email.svelte.test.ts` was rewritten for two harness reasons only, with no assertion changed: `toHaveTextContent` is an exact match in `@vitest/browser` 5.1.2, so the paragraph checks use `toMatchTextContent` with the same strings, and the 320px check imports `src/routes/layout.css` as the other layout tests do (without it Tailwind is not loaded and `wrap-anywhere` does nothing).

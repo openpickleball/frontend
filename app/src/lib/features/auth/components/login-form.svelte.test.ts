@@ -292,7 +292,7 @@ describe('LoginForm', () => {
 			.not.toHaveAttribute('aria-invalid', 'true');
 	});
 
-	it('shows a check your email notice above the form when the account needs verifying', async () => {
+	it('shows a not verified notice above the form when the account needs verifying', async () => {
 		mockedLogin.mockImplementation(async ({ email }) => {
 			session.apply({ status: 'pending_verification' }, email);
 			return { status: 'pending_verification' };
@@ -302,7 +302,7 @@ describe('LoginForm', () => {
 		await fill(screen, 'unverified@example.com', 'a-password');
 		await screen.getByRole('button', { name: 'Sign in' }).click();
 
-		await expect.element(screen.getByText('Check your email')).toBeVisible();
+		await expect.element(screen.getByText("Your email isn't verified yet")).toBeVisible();
 		await expect.element(screen.getByText('unverified@example.com')).toBeVisible();
 		await expect.element(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
 		await expect.element(screen.getByLabelText('Email')).toBeVisible();

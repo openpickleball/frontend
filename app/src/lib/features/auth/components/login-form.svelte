@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import MailIcon from '@lucide/svelte/icons/mail';
@@ -29,6 +30,9 @@
 	let email = $state('');
 	let password = $state('');
 	const form = createAuthForm('login', ['email', 'password']);
+	// Sign-in attempts in a row on this form that ended waiting on the email link. Not stored.
+	let verifyAttempts = $state(0);
+	let verifyAlert = $state<HTMLElement | null>(null);
 
 	function submit(event: SubmitEvent) {
 		return form.submit(event, {
@@ -37,8 +41,15 @@
 				const state = await login(data);
 				if (state.status === 'signed_in') onsuccess();
 				// Pending verification or two-factor: the store now says so, and the next view shows.
+				if (state.status === 'pending_verification') {
+					// Draw the notice again and move focus to it, so every attempt shows something happened.
+					verifyAttempts += 1;
+					await tick();
+					verifyAlert?.focus();
+				}
 			},
 			onError: (error, fields) => {
+				verifyAttempts = 0;
 				if (error.code === 'email_password_mismatch') {
 					form.problem = {
 						title: "That email and password don't match.",
@@ -62,6 +73,14 @@
 	}
 </script>
 
+{#snippet address()}
+	{#if session.email}
+		<strong class="font-semibold wrap-anywhere">{session.email}</strong>
+	{:else}
+		your email address
+	{/if}
+{/snippet}
+
 {#if session.status === 'pending_mfa'}
 	<!-- The password was right and the account has two-factor: the code comes next. -->
 	<MfaCodeForm {onsuccess} />
@@ -76,22 +95,53 @@
 				<!-- When the session could not be read, say so instead of a bare form that looks signed out. -->
 				<SessionCheck onsignedin={onsuccess} />
 				{#if session.status === 'pending_verification'}
-					<!-- A sign-up is waiting on its link. The form stays, for a player with another account. -->
-					<Alert>
-						<MailIcon aria-hidden="true" />
-						<AlertTitle>Check your email</AlertTitle>
-						<AlertDescription>
-							{#if session.email}
-								We sent a link to <strong class="font-semibold wrap-anywhere">
-									{session.email}
-								</strong>.
-							{:else}
-								We sent a link to your email address.
-							{/if}
-							Open it to verify your email, then sign in below. Signing in again with the same email sends
-							a new link.
-						</AlertDescription>
-					</Alert>
+					<!--
+						A sign-up is waiting on its link. The form stays, for a player with another account.
+						Keyed on the attempts, so each one draws the notice again for focus to land on.
+					-->
+					{#key verifyAttempts}
+						<Alert
+							bind:ref={verifyAlert}
+							tabindex={-1}
+							class="animate-fade-in"
+							aria-labelledby="login-verify-title"
+							aria-describedby="login-verify-detail"
+						>
+							<MailIcon aria-hidden="true" />
+							<AlertTitle id="login-verify-title">
+								{#if verifyAttempts === 0}
+									Check your email
+								{:else if verifyAttempts === 1}
+									Your email isn't verified yet
+								{:else}
+									Your email still isn't verified
+								{/if}
+							</AlertTitle>
+							<AlertDescription id="login-verify-detail" class="grid gap-2">
+								{#if verifyAttempts === 0}
+									<p>
+										We sent a link to {@render address()}. Open it to verify your email, then sign
+										in below. Signing in again with the same email sends a new link, at most once
+										every 3 minutes. Check your spam folder too.
+									</p>
+								{:else}
+									<p>
+										Your password is right, but you need to verify {@render address()} before you can
+										sign in.
+									</p>
+									<p>
+										Signing in emails you a new link, at most once every 3 minutes. If you tried in
+										the last few minutes, use the link from then, and wait 3 minutes before you try
+										again.
+									</p>
+									<p>
+										Not in your inbox? Check your spam folder. Open the link, then sign in again
+										here. Opening it doesn't sign you in.
+									</p>
+								{/if}
+							</AlertDescription>
+						</Alert>
+					{/key}
 				{/if}
 				{#if session.mfaTimedOut}
 					<Alert variant="destructive">
