@@ -101,3 +101,7 @@ export function settleProblem(cause: unknown, action: 'resolve' | 'correct'): Se
 	if (cause.kind === 'unauthenticated') return other('Your session ended. Sign in again.');
 	return other(FAILED);
 }
+
+/** Above the disputes list while an organizer is in its trial, which the list leaves out (backend#376). */
+export const DISPUTES_TRIAL_NOTE =
+	"Matches recorded during your trial aren't listed here. Only their players can settle a dispute on them, by withdrawing it. Once the trial ends, you can settle disputes on matches recorded after it.";
