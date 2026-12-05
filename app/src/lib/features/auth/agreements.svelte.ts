@@ -76,6 +76,14 @@ export class AgreementsStore {
 	 * and the notice now shows the new one. Cleared by the next accept, a new hold and reset.
 	 */
 	listChanged = $state(false);
+	/**
+	 * Moves on when a hold that refused a read ends, so the layout mounts the page again and a
+	 * screen that loads its own data loads it again. A hold that refused only changes leaves it,
+	 * so what the player typed stays.
+	 */
+	revision = $state(0);
+	/** The hold refused a read (GET or HEAD). */
+	#blockedRead = false;
 	/** True while an accept is being sent. */
 	submitting = $state(false);
 	/** Why the last read or accept failed, when no field explains it. */
@@ -101,8 +109,9 @@ export class AgreementsStore {
 	}
 
 	/** A refusal for `email`. Reads the list unless it is known or being read. */
-	refused(email: string): Promise<void> {
+	refused(email: string, method = 'GET'): Promise<void> {
 		if (this.#account !== null && this.#account !== email) this.reset();
+		if (method === 'GET' || method === 'HEAD') this.#blockedRead = true;
 		if (this.status === 'held') return Promise.resolve();
 		if (this.#reading) return this.#reading;
 		return this.#read(email);
@@ -169,6 +178,7 @@ export class AgreementsStore {
 		this.#clearedFor = null;
 		this.ticked = {};
 		this.listChanged = false;
+		this.#blockedRead = false;
 		this.status = 'clear';
 		this.pending = [];
 		this.fieldErrors = {};
@@ -234,6 +244,8 @@ export class AgreementsStore {
 			this.ticked = {};
 			this.#account = null;
 			this.#clearedFor = email;
+			if (this.#blockedRead) this.revision++;
+			this.#blockedRead = false;
 			this.#onAccepted();
 			return;
 		}
@@ -260,9 +272,9 @@ export function watchAgreementsRequired(
 	{ api = appApi }: ApiOption = {}
 ): () => void {
 	agreements.configure(api, onAccepted);
-	return api.onAgreementsRequired(() => {
+	return api.onAgreementsRequired(({ method }) => {
 		const email = session.isSignedIn ? session.email : null;
 		if (!email) return;
-		void agreements.refused(email);
+		void agreements.refused(email, method);
 	});
 }

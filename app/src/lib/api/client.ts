@@ -40,6 +40,9 @@ export const ALLAUTH_CLIENT = 'browser' as const;
 /** Pass as `params` on every allauth call: `allauth.GET(path, { params: allauthParams })`. */
 export const allauthParams = { path: { client: ALLAUTH_CLIENT } } as const;
 
+/** A call the agreements hold refused: its HTTP method, so a read can be told from a change. */
+export type AgreementsRefusal = { method: string };
+
 export type Api = {
 	/** The first-party API, `/api/v1`. */
 	open: Client<OpenPaths>;
@@ -72,9 +75,10 @@ export type Api = {
 	/**
 	 * Call `listener` whenever `open` or `upload` answers 403 with code `agreements_required`:
 	 * the account must accept the current Terms of Service or Privacy Policy first (backend ADR
-	 * 0082). The caller still gets the response. Returns a function that stops listening.
+	 * 0082). It gets the refused call's method. The caller still gets the response. Returns a
+	 * function that stops listening.
 	 */
-	onAgreementsRequired: (listener: () => void) => () => void;
+	onAgreementsRequired: (listener: (refusal: AgreementsRefusal) => void) => () => void;
 };
 
 /** The `code` of an OPEN API error body, read from a copy so the caller can still read it. */
@@ -117,7 +121,7 @@ export function createApi(options: CreateApiOptions = {}): Api {
 
 	const listeners = new Set<() => void>();
 	const mfaListeners = new Set<() => void>();
-	const agreementListeners = new Set<() => void>();
+	const agreementListeners = new Set<(refusal: AgreementsRefusal) => void>();
 	for (const client of [open, upload]) {
 		client.use({
 			onResponse({ response }) {
@@ -126,17 +130,14 @@ export function createApi(options: CreateApiOptions = {}): Api {
 			}
 		});
 		client.use({
-			async onResponse({ response }) {
+			async onResponse({ request, response }) {
 				if (response.status !== 403) return;
 				if (mfaListeners.size === 0 && agreementListeners.size === 0) return;
 				const code = await errorCode(response);
-				const targets =
-					code === MFA_REQUIRED
-						? mfaListeners
-						: code === AGREEMENTS_REQUIRED
-							? agreementListeners
-							: null;
-				for (const listener of targets ?? []) listener();
+				if (code === MFA_REQUIRED) for (const listener of mfaListeners) listener();
+				if (code === AGREEMENTS_REQUIRED) {
+					for (const listener of agreementListeners) listener({ method: request.method });
+				}
 			}
 		});
 	}
@@ -148,7 +149,7 @@ export function createApi(options: CreateApiOptions = {}): Api {
 		mfaListeners.add(listener);
 		return () => mfaListeners.delete(listener);
 	}
-	function onAgreementsRequired(listener: () => void): () => void {
+	function onAgreementsRequired(listener: (refusal: AgreementsRefusal) => void): () => void {
 		agreementListeners.add(listener);
 		return () => agreementListeners.delete(listener);
 	}

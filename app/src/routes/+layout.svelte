@@ -216,7 +216,8 @@
 	{#if session.isSignedIn && !isAccountPath(page.url.pathname)}
 		<QueueNotice onfix={fix} />
 	{/if}
-	{@render children()}
+	<!-- A new key after an accept that ended a hold on a read, so the page loads again. -->
+	{#key agreements.revision}{@render children()}{/key}
 </AppShell>
 <Toaster />
 <!-- One prompt for every call that needs a recent password or code (withReauth). -->
