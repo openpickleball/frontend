@@ -59,6 +59,12 @@ export class AgreementsStore {
 	pending = $state<AgreementName[]>([]);
 	/** The message on each box, from an unticked box or a 422. */
 	fieldErrors = $state<Partial<Record<AgreementName, string>>>({});
+	/**
+	 * The boxes the player ticked, for the list on screen. Cleared when a hold starts, when the
+	 * list changes and on reset, so a box is never ticked for the player. Kept through a failed
+	 * accept of the same list.
+	 */
+	ticked = $state<Partial<Record<AgreementName, boolean>>>({});
 	/** True while an accept is being sent. */
 	submitting = $state(false);
 	/** Why the last read or accept failed, when no field explains it. */
@@ -103,7 +109,7 @@ export class AgreementsStore {
 	 * gets its message and nothing is sent. A 422 lands on its fields. Any other failure keeps the
 	 * notice with `failure` set, so the player can try again.
 	 */
-	async accept(ticked: Partial<Record<AgreementName, boolean>>): Promise<void> {
+	async accept(ticked: Partial<Record<AgreementName, boolean>> = this.ticked): Promise<void> {
 		if (this.status !== 'held' || this.submitting) return;
 		const errors: Partial<Record<AgreementName, string>> = {};
 		for (const name of this.pending) {
@@ -146,6 +152,7 @@ export class AgreementsStore {
 		this.#account = null;
 		this.#reading = null;
 		this.#clearedFor = null;
+		this.ticked = {};
 		this.status = 'clear';
 		this.pending = [];
 		this.fieldErrors = {};
@@ -195,12 +202,15 @@ export class AgreementsStore {
 		if (pending.length === 0) {
 			this.status = 'clear';
 			this.pending = [];
+			this.ticked = {};
 			this.#account = null;
 			this.#clearedFor = email;
 			this.#onAccepted();
 			return;
 		}
 		this.#clearedFor = null;
+		// A new hold, or a list that changed, starts with every box unticked.
+		if (this.status !== 'held' || pending.join() !== this.pending.join()) this.ticked = {};
 		// A version can move while the player accepts: show the new list, never resend by itself.
 		this.pending = pending;
 		this.status = 'held';

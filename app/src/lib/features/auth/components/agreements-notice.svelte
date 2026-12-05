@@ -35,8 +35,6 @@
 			: 'We updated our terms'
 	);
 
-	/** The boxes. Kept through a failure, so the player can try again without ticking again. */
-	let ticked = $state<Partial<Record<AgreementName, boolean>>>({});
 	let heading = $state<HTMLElement | null>(null);
 
 	// A hold that starts after the page loaded takes focus once, so the player hears about it. Never
@@ -55,7 +53,7 @@
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
-		void store.accept({ ...ticked });
+		void store.accept({ ...store.ticked });
 	}
 </script>
 
@@ -88,7 +86,7 @@
 										{id}
 										type="checkbox"
 										{name}
-										bind:checked={ticked[name]}
+										bind:checked={store.ticked[name]}
 										{...a11y.attrs}
 										class="size-5 shrink-0 accent-secondary"
 									/>
