@@ -191,15 +191,21 @@
 		});
 	});
 
+	/** The account signed in now, to tell whether it is still the one an action started for. */
+	const signedInAs = () => (session.isSignedIn ? session.email : null);
+
 	/** Run a change. Cancel in the reauthentication prompt leaves everything as it was. */
 	async function act(change: () => Promise<void>, onField?: (message: string) => boolean) {
 		if (busy) return;
 		busy = true;
 		problem = null;
+		const startedAs = signedInAs();
 		try {
 			await change();
 		} catch (cause) {
 			if (cause instanceof ReauthCancelled) return;
+			// Another account is signed in now: its page gets no alert or code error (review I1).
+			if (signedInAs() !== startedAs) return;
 			const error = asAppError(cause);
 			const message = isAppError(error) ? error.fields.code?.[0] : undefined;
 			if (!(message && onField?.(message))) problem = error.message;
@@ -207,9 +213,6 @@
 			busy = false;
 		}
 	}
-
-	/** The account signed in now, to tell whether it is still the one an action started for. */
-	const signedInAs = () => (session.isSignedIn ? session.email : null);
 
 	function turnOn(event: SubmitEvent) {
 		event.preventDefault();
