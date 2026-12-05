@@ -65,7 +65,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 8 · Effective December 4, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 9 · Effective December 5, 2026</p>
 
       <div role="note" class="mt-8 max-w-2xl rounded-lg border border-line bg-surface p-5 leading-relaxed text-muted">
         <p>
@@ -301,14 +301,31 @@
             deletes their account.
           </li>
           <li>
-            <strong>A request to verify an organizer.</strong> An organizer's admin can ask OPEN Moderators to verify it, on a
-            form. The form holds a website and links to its public event listings, past or upcoming (public links, which may
-            name a person), the platform the organizer uses, how many events and matches it expects, how it will send in
-            results, the clubs it names, three promises the admin makes, and a note of up to 1000 characters. Older
-            requests hold a written statement instead. OPEN Moderators see the request, except any moderator who acts for
-            that organizer. The organizer's other people see only that a request is open, and its admins also see the
-            results of OPEN's automatic checks. The admin who sent it gets it in their copy of their data, without an
-            older written statement. It is kept with the organizer.
+            <strong>A request to verify an organizer.</strong> An organizer's admin can ask OPEN Moderators to verify
+            it, on a form. The form holds a website and links to its public event listings, past or upcoming (public
+            links, which may name a person), the platform the organizer uses, how many events and matches it expects,
+            how it will send in results, the clubs it names, three promises the admin makes, and a note of up to 1000
+            characters. Older requests hold a written statement instead. OPEN Moderators see the request, except any
+            moderator who acts for that organizer. With it, they see whether the sending admin's sign-in email address
+            is confirmed and on the website's domain (only yes or no, never the address). They also see which other
+            organizers, by OPEN Code, share that domain or a member, past or present, and were turned down, unverified
+            or reported. The organizer's other people see only that a request is open. Its admins also see the results
+            of OPEN's automatic checks and any open question from a moderator.
+          </li>
+          <li>
+            <strong>A moderator's question.</strong> While a request is open, a moderator may ask the organizer one
+            question at a time, in up to 1000 characters. Each admin of the organizer gets an email that a question was
+            asked, with the date and time to answer by, but not the question itself. They read it in the app. An admin
+            answers by changing the request's form, and moderators see the new answers. A new website or new event links
+            start the automatic checks again. If nobody answers within 14 days, the request closes and each admin gets
+            an email saying so. A request no moderator asked about never closes on its own. The question is kept with
+            the request, and is not in anyone's copy of their data.
+          </li>
+          <li>
+            <strong>Your copy of a request.</strong> The admin who sent a request gets it in their copy of their data,
+            without an older written statement. It shows the request as it is now, so it includes changes another admin
+            made to answer a question. The admin who made those changes doesn't get the request in their own copy. A
+            request is kept with the organizer.
           </li>
           <li>
             <strong>CSV results files.</strong> If you upload a results file for an event, it holds the names and IDs of the
@@ -357,10 +374,11 @@
             A notice when a match you played in, or one from an event you act for, is disputed or held as a possible repeat.
           </li>
           <li>
-            If you are an admin of an organizer or a club, a notice when someone is added or removed or a role changes, when a
-            club allows an organizer to name it or stops, when a partner app is allowed to act for an organizer or stops,
-            when its verification changes, or when someone who acts for it removes their last two-factor method. If someone
-            else removes you, or makes you no longer an admin, you get a notice too.
+            If you are an admin of an organizer or a club, a notice when someone is added or removed or a role changes,
+            when a club allows an organizer to name it or stops, when a partner app is allowed to act for an organizer
+            or stops, when its verification changes, when a moderator asks a question about its verification request,
+            when that request closes because nobody answered in time, or when someone who acts for it removes their last
+            two-factor method. If someone else removes you, or makes you no longer an admin, you get a notice too.
           </li>
           <li>The link to your copy of your data, when you ask for one.</li>
           <li>An invite, sent once to the address an admin entered.</li>
@@ -735,9 +753,9 @@
             account stays, with your email address, password and last sign-in date removed. The date you joined stays.
           </li>
           <li>
-            <strong>Organizers:</strong> if you are the only person who acts for an organizer, it is renamed
-            "Removed organizer" and the text and links in its verification requests are blanked. Its events stay as they
-            are. An organizer that other people act for keeps its name.
+            <strong>Organizers:</strong> if you are the only person who acts for an organizer, it is renamed "Removed
+            organizer" and the text and links in its verification requests, and moderators' questions about them, are
+            blanked. Its events stay as they are. An organizer that other people act for keeps its name.
           </li>
           <li>
             <strong>Signing up again:</strong> you can sign up again with the same email address, as a new player. Your old
