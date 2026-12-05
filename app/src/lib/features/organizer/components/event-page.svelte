@@ -4,7 +4,7 @@
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { EVENT_KIND_LABELS, ROUTES, type OrganizerEvent } from '#lib/domain/index.js';
-	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, isAppError } from '#lib/api/index.js';
 	import { OrganizerMfaPrompt, failedOnHold, session } from '#lib/features/auth/index.js';
 	import { formatDate } from '#lib/features/matches/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
@@ -33,7 +33,7 @@
 		| { kind: 'loading' }
 		| { kind: 'found'; event: OrganizerEvent }
 		| { kind: 'missing' }
-		| { kind: 'error' };
+		| { kind: 'error'; code: string | null };
 	let view = $state<View>({ kind: 'loading' });
 	let run = 0;
 	onDestroy(() => run++);
@@ -48,7 +48,10 @@
 			if (mine !== run) return;
 			// An answer for an account that is gone is dropped. The effect below looks the Event up
 			// again once the account signed in now is known, so the page does not stay loading.
-			view = error instanceof AccountChanged ? { kind: 'loading' } : { kind: 'error' };
+			view =
+				error instanceof AccountChanged
+					? { kind: 'loading' }
+					: { kind: 'error', code: isAppError(error) ? error.code : null };
 		}
 	}
 
@@ -112,7 +115,7 @@
 	<Alert variant="destructive" class="mt-8">
 		<CircleAlertIcon aria-hidden="true" />
 		<AlertTitle>{EVENT_LOAD_ERROR}</AlertTitle>
-		{#if failedOnHold()}
+		{#if failedOnHold(null, view.code)}
 			<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
 		{/if}
 		<AlertAction>

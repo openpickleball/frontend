@@ -50,7 +50,7 @@
 		| { kind: 'form' }
 		| { kind: 'request'; request: VerificationRequest }
 		| { kind: 'two-factor' }
-		| { kind: 'error' };
+		| { kind: 'error'; code: string | null };
 	let view = $state<View>({ kind: 'loading' });
 	let answering = $state(false);
 	let run = 0;
@@ -76,7 +76,7 @@
 			if (error instanceof AccountChanged) view = { kind: 'loading' };
 			else if (isAppError(error) && error.status === 403 && error.code === MFA_REQUIRED) {
 				view = { kind: 'two-factor' };
-			} else view = { kind: 'error' };
+			} else view = { kind: 'error', code: isAppError(error) ? error.code : null };
 		}
 	}
 
@@ -182,7 +182,7 @@
 	<Alert variant="destructive" class="mt-8">
 		<CircleAlertIcon aria-hidden="true" />
 		<AlertTitle>{REQUEST_LOAD_ERROR}</AlertTitle>
-		{#if failedOnHold()}
+		{#if failedOnHold(null, view.code)}
 			<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
 		{/if}
 		<AlertAction>

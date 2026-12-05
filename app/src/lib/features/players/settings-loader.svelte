@@ -59,7 +59,7 @@
 			</p>
 		{:else if settings.status === 'error'}
 			<p class="max-w-md text-base text-muted">
-				{failedOnHold()
+				{failedOnHold(null, settings.errorCode)
 					? AGREEMENTS_REQUIRED_MESSAGE
 					: "We can't load your settings right now. Check your connection and try again."}
 			</p>

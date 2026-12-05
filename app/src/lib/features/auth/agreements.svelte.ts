@@ -5,6 +5,7 @@
  * once, and `AgreementsNotice` asks the player to accept them. Nothing is kept in the browser.
  */
 import {
+	AGREEMENTS_REQUIRED,
 	api as appApi,
 	isAppError,
 	toAppError,
@@ -48,6 +49,9 @@ function unknownPending(list: AgreementStatusOut[]): boolean {
 /** When the API keeps refusing, but its list gives nothing the player can accept. */
 const STUCK =
 	"We couldn't finish the update. Wait a moment, then try again. You can still sign out.";
+
+/** When an accept was refused and the list it was for has not changed. */
+const ACCEPT_FAILED = "We couldn't accept the update. Wait a moment, then try again.";
 
 /** True when a refusal names an agreement field, any of them, so the list may be out of date. */
 function namesOtherAgreement(fields: Record<string, string[]>): boolean {
@@ -195,13 +199,21 @@ export class AgreementsStore {
 		return this.#account === email && session.isSignedIn && session.email === email;
 	}
 
-	/** Reads the list again during an accept, keeping the notice on screen. */
+	/**
+	 * Reads the list again during an accept, keeping the notice on screen. A list with nothing
+	 * pending (another tab accepted) ends the hold as an accept does. A new list says it changed.
+	 * The same list again means the refusal was about something else: a plain failure, once.
+	 */
 	async #reread(email: string, run: number): Promise<void> {
+		const before = this.pending.join();
 		try {
 			const answer = await unwrap(this.#api.open.GET('/api/v1/accounts/me/agreements'));
 			if (run !== this.#run || !this.#current(email)) return;
 			this.#apply(email, answer.agreements);
-			if (this.status === 'held') this.listChanged = true;
+			const status = this.status as AgreementsStatus;
+			if (status === 'clear') this.accepted++;
+			else if (status === 'held' && this.pending.join() !== before) this.listChanged = true;
+			else if (status === 'held') this.failure = ACCEPT_FAILED;
 		} catch (error) {
 			if (run !== this.#run || !this.#current(email)) return;
 			this.failure = (isAppError(error) ? error : toAppError(error)).message;
@@ -285,12 +297,14 @@ export function watchAgreementsRequired(
 }
 
 /**
- * Did a screen fail because of the agreements hold? True while the hold is on and the failure is
- * a refusal (`forbidden`), or of a kind the screen does not keep (`kind` left out). The screen
- * then shows `AGREEMENTS_REQUIRED_MESSAGE`, never a server or connection problem. A screen that
- * has the error itself can ask `isAgreementsRequired(error)` instead.
+ * Did a screen fail because of the agreements hold? Decided from the screen's own error: its
+ * `code` when the screen keeps it (`agreements_required`), otherwise its `kind` (`forbidden`).
+ * Only while the notice asks the player to accept (`held`): not while the hold is being read or
+ * could not be read. The screen then shows `AGREEMENTS_REQUIRED_MESSAGE`, never a server or
+ * connection problem.
  */
-export function failedOnHold(kind?: AppErrorKind | null): boolean {
-	if (agreements.status === 'clear') return false;
-	return kind === undefined || kind === 'forbidden';
+export function failedOnHold(kind: AppErrorKind | null | undefined, code?: string | null): boolean {
+	if (agreements.status !== 'held') return false;
+	if (code !== undefined && code !== null) return code === AGREEMENTS_REQUIRED;
+	return kind === 'forbidden';
 }

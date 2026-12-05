@@ -1,3 +1,4 @@
+import { isAppError } from '#lib/api/index.js';
 import { fetchMyPlayer, fetchPlayerProfile, fetchRatings } from './services.js';
 import type { PlayerProfile, PlayerRatings, ProfileSection } from './types.js';
 
@@ -19,6 +20,8 @@ export type PlayerProfileDeps = {
 export class PlayerProfileView {
 	/** `'not-found'` is a 404 on the profile. `'error'` is any other failure. */
 	status = $state<'idle' | 'loading' | 'ready' | 'not-found' | 'error'>('idle');
+	/** The failed profile read's error code, such as `agreements_required`. Null otherwise. */
+	errorCode = $state<string | null>(null);
 	profile = $state<PlayerProfile | null>(null);
 	/** `null` while loading, after a failure, or when the backend has none to show (a 404). */
 	ratings = $state<PlayerRatings | null>(null);
@@ -49,6 +52,7 @@ export class PlayerProfileView {
 		const current = () => run === this.#run;
 		this.#code = code;
 		this.status = 'loading';
+		this.errorCode = null;
 		this.profile = null;
 		this.ratings = null;
 		this.ratingsFailed = false;
@@ -70,8 +74,11 @@ export class PlayerProfileView {
 		let found: PlayerProfile | null;
 		try {
 			found = await this.#deps.fetchProfile(code);
-		} catch {
-			if (current()) this.status = 'error';
+		} catch (error) {
+			if (current()) {
+				this.status = 'error';
+				this.errorCode = isAppError(error) ? error.code : null;
+			}
 			return current();
 		}
 		if (!current()) return false;

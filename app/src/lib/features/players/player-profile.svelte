@@ -204,7 +204,9 @@
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>This player didn't load.</AlertTitle>
 				<AlertDescription>
-					{failedOnHold() ? AGREEMENTS_REQUIRED_MESSAGE : 'Wait a moment, then try again.'}
+					{failedOnHold(null, view.errorCode)
+						? AGREEMENTS_REQUIRED_MESSAGE
+						: 'Wait a moment, then try again.'}
 				</AlertDescription>
 				<AlertAction>
 					<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
