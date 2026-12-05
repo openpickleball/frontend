@@ -31,10 +31,11 @@ test('a player creates an organizer from Settings, by keyboard', async ({ page }
 
 	await page.keyboard.type('Saltmarsh Open Play');
 	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(/\/organizer$/);
-	await expect(page.getByRole('heading', { level: 1, name: 'Events' })).toBeVisible();
+	// The new organizer is unverified, so the next step is its application. A player without
+	// two-factor is asked to turn it on first.
+	await expect(page).toHaveURL(/\/organizer\/verification\/G-MOCK-0001$/);
 	await expect(
-		page.getByText('Saltmarsh Open Play is waiting for verification.', { exact: false })
+		page.getByRole('heading', { level: 1, name: 'Apply for verification' })
 	).toBeVisible();
 	await expect((await navLinks(page)).getByRole('link', { name: 'Events' })).toBeVisible();
 });

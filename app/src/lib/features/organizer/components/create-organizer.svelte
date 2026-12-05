@@ -4,7 +4,6 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { TextField } from '#lib/ui/field/index.js';
@@ -28,7 +27,8 @@
 		const outcome = await form.submit();
 		if (outcome.kind === 'created') {
 			toast(ORGANIZER_CREATED, { description: outcome.organizer.name });
-			await goto(resolve(ROUTES.organizer));
+			// The new organizer is unverified: the next step is its application.
+			await goto(resolve('/organizer/verification/[code]', { code: outcome.organizer.organizer }));
 			return;
 		}
 		if (outcome.kind !== 'invalid' && outcome.kind !== 'failed') return;
