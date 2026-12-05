@@ -486,6 +486,22 @@ describe('RankingsPage', () => {
 			}
 		);
 
+		it('titles a failed place read with the picked format', async () => {
+			await render(RankingsPage, {
+				feed: new RankingFeed(recording().fetch),
+				format: 'singles',
+				area: 'city',
+				readPlace: async () => {
+					throw failure('network');
+				}
+			});
+			await expect.element(page.getByText("You're offline.")).toBeVisible();
+			await expect.element(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
+			await expect
+				.element(page.getByRole('heading', { level: 2, name: 'Singles rankings' }))
+				.toBeVisible();
+		});
+
 		it('says an area with too few players, and goes back to everywhere by keyboard', async () => {
 			const { asked, fetch } = recording(true);
 			await show(fetch, { area: 'city', place: { region: 'Ohio', city: 'Reno' } });
