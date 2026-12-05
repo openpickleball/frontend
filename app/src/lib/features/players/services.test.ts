@@ -602,6 +602,7 @@ describe('myCode over these services', () => {
 	const myCodeOver = () =>
 		createMyCode({
 			fetchMyPlayer: () => fetchMyPlayer({ api }),
+			fetchMySignupDetails: () => fetchMySignupDetails({ api }),
 			createMyPlayer: (body) => createMyPlayer(body, { api })
 		});
 
@@ -619,15 +620,31 @@ describe('myCode over these services', () => {
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
 	});
 
-	it.each([404, 405])('shows the error state when the create answers %i', async (status) => {
+	it('asks for the details, without posting, when none wait', async () => {
 		await signInFresh();
-		server.use(
-			http.post('*/api/v1/me/player', () => new HttpResponse(null, { status }), { once: true })
-		);
 		const mine = myCodeOver();
 		await mine.load();
-		expect(mine.status).toBe('error');
-		expect(mine.code).toBeNull();
+		expect(mine.status).toBe('needs-details');
+		expect(calls.map((c) => c.call)).toEqual([
+			'GET /api/v1/me/player',
+			'GET /api/v1/me/signup-details'
+		]);
+	});
+
+	it('shows the waiting details, then confirms them with {}', async () => {
+		await signIn(WAITING_EMAIL);
+		const mine = myCodeOver();
+		await mine.load();
+		expect(mine.status).toBe('confirm-details');
+		expect(mine.signupDetails?.firstName).toBe('Odile');
+		await mine.confirmDetails();
+		expect(mine.status).toBe('ready');
+		expect(mine.displayName).toBe('Odile Varnum');
+		expect(calls).toEqual([
+			{ call: 'GET /api/v1/me/player', body: undefined },
+			{ call: 'GET /api/v1/me/signup-details', body: undefined },
+			{ call: 'POST /api/v1/me/player', body: {} }
+		]);
 	});
 });
 

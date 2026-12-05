@@ -93,7 +93,7 @@ describe('OwnCodeGate', () => {
 			myCode.status = 'needs-details';
 		});
 
-		it('shows the details form', async () => {
+		it('shows the empty details form, and says why it needs them', async () => {
 			await render(OwnCodeGate, { children, signedOut: 'x' });
 			await expect
 				.element(page.getByRole('heading', { name: 'Finish your player profile' }))
@@ -101,12 +101,14 @@ describe('OwnCodeGate', () => {
 			await expect
 				.element(
 					page.getByText(
-						'We need your birth month and year, gender and your first and last name again. This can happen if you confirmed your email on another device.'
+						'We need your first and last name, birth month and year and gender to create your player profile.'
 					)
 				)
 				.toBeVisible();
-			await expect.element(page.getByLabelText('First name')).toBeVisible();
-			await expect.element(page.getByLabelText('Last name')).toBeVisible();
+			await expect.element(page.getByText(/another device/)).not.toBeInTheDocument();
+			await expect.element(page.getByLabelText('First name')).toHaveValue('');
+			await expect.element(page.getByLabelText('Last name')).toHaveValue('');
+			await expect.element(page.getByLabelText('Month')).not.toHaveFocus();
 		});
 
 		it('sends the details through myCode', async () => {
@@ -153,14 +155,5 @@ describe('OwnCodeGate', () => {
 		await expect.element(page.getByText(/email address is not verified yet/)).toBeVisible();
 		await page.getByRole('button', { name: 'Try again' }).click();
 		expect(load).toHaveBeenCalledTimes(1);
-	});
-
-	it('says the player profile could not be created, with no form or prompt', async () => {
-		myCode.status = 'not-created';
-		await render(OwnCodeGate, { children, signedOut: 'x' });
-		await expect
-			.element(page.getByText("We can't create your player profile from your signup details."))
-			.toBeVisible();
-		await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
 	});
 });

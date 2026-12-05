@@ -6,13 +6,16 @@
  *
  * - `myCode` is the app-wide store. Call `myCode.load()` when a signed-in screen opens, except a
  *   player's profile, which only reads (`viewerCode`) so viewing one never creates a player. It asks
- *   `GET me/player`, and when the account has no player yet it creates one with
- *   `POST me/player` from the details the backend holds from sign-up (backend#124). Read
- *   `myCode.status` and `myCode.code`. `status === 'ready'` means `code` is set.
- *   `'needs-details'` means the backend needs the details again: `OwnCodeGate` shows its
- *   details form, which calls `myCode.submitDetails()`. `'refused'` is the age refusal,
- *   `'unverified'` an email that is not verified yet, and `'not-created'` a create refused for
- *   the values held from sign-up. `'mfa-required'` is a 403 `mfa_required`: the account needs
+ *   `GET me/player`. The backend usually creates the player when the email is verified (backend
+ *   ADR 0094). When the account has none yet, it asks `GET me/signup-details` and never creates
+ *   one by itself. Read `myCode.status` and `myCode.code`. `status === 'ready'` means `code` is
+ *   set. `'confirm-details'` means details from sign-up wait for the player to check
+ *   (`myCode.signupDetails`): `OwnCodeGate` shows them with "These are my details"
+ *   (`myCode.confirmDetails()`, `POST me/player` with `{}`) and "Change details"
+ *   (`myCode.changeDetails()`). `'needs-details'` means the backend needs the details: the gate
+ *   shows its details form, filled in after Change details and empty otherwise, which calls
+ *   `myCode.submitDetails()`. `'refused'` is the age refusal, and `'unverified'` an email that
+ *   is not verified yet. `'mfa-required'` is a 403 `mfa_required`: the account needs
  *   two-factor, or this session has not passed it. The gate shows each of them, and for
  *   `'mfa-required'` offers the code prompt when two-factor is on, and the two-factor settings
  *   otherwise: when it is off, and while it is unknown or could not be read again.
@@ -24,7 +27,7 @@
  *   previous one's code. The root layout does, when the account changes and on sign out.
  * - `OwnCodeGate` finds the code and renders its `children` snippet with it, or the right
  *   fallback: loading, signed out with a Sign in button, an error with Try again, the details
- *   form, the refusal, the unverified email with Try again, or the two-factor explanation. Props set each page's copy.
+ *   to check, the details form, the refusal, the unverified email with Try again, or the two-factor explanation. Props set each page's copy.
  *   Matches, record and profile all use it, so loading, error and retry behavior lives in one
  *   place.
  * - `CodeStrip` is the player's code on one line with Copy code, at the top of Home and Profile.
