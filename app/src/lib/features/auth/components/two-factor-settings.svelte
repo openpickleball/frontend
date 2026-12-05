@@ -152,6 +152,27 @@
 
 	onMount(() => void load());
 
+	/**
+	 * This tab's session left the account the page shows (a sign out, an expiry or another
+	 * account): its codes go now, and the page is read in full once an account is signed in
+	 * again, so the setup key and the codes are that account's (review G1).
+	 */
+	let reloadOnSignIn = $state(false);
+	onMount(() =>
+		session.onLeaveSignedIn(() => {
+			shownCodes = null;
+			codesProblem = null;
+			reloadOnSignIn = true;
+		})
+	);
+	$effect(() => {
+		if (!reloadOnSignIn || !session.isSignedIn) return;
+		untrack(() => {
+			reloadOnSignIn = false;
+			void load();
+		});
+	});
+
 	// A passkey added or removed elsewhere, such as from the offer above the page, while this page
 	// is open: read it again so the list, the state and the codes match (review C15).
 	$effect(() => {
