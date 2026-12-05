@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import { failedOnHold } from '#lib/features/auth/index.js';
 	import type { Snippet } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleMinusIcon from '@lucide/svelte/icons/circle-minus';
@@ -59,9 +61,11 @@
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>Your rating history didn't load.</AlertTitle>
 				<AlertDescription>
-					{history.errorKind === 'throttled'
-						? 'Too many requests in a short time. Wait a minute, then try again.'
-						: 'Something went wrong on our side. Wait a moment, then try again.'}
+					{failedOnHold(history.errorKind)
+						? AGREEMENTS_REQUIRED_MESSAGE
+						: history.errorKind === 'throttled'
+							? 'Too many requests in a short time. Wait a minute, then try again.'
+							: 'Something went wrong on our side. Wait a moment, then try again.'}
 				</AlertDescription>
 			{/if}
 			<AlertAction>

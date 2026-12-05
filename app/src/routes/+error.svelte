@@ -11,8 +11,11 @@
 		EmptyTitle
 	} from '#lib/ui/empty/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/features/auth/index.js';
 
 	const notFound = $derived(page.status === 404);
+	// A members-only page the agreements hold kept from loading: the notice above says what to do.
+	const held = $derived(page.status === 403 && page.error?.message === AGREEMENTS_REQUIRED_MESSAGE);
 </script>
 
 <svelte:head>
@@ -31,7 +34,11 @@
 			</EmptyMedia>
 			<EmptyTitle level="h1">Something went wrong</EmptyTitle>
 			<EmptyDescription>
-				<p>This page didn't load. Wait a moment and try again, or go back home.</p>
+				<p>
+					{held
+						? AGREEMENTS_REQUIRED_MESSAGE
+						: "This page didn't load. Wait a moment and try again, or go back home."}
+				</p>
 			</EmptyDescription>
 		</EmptyHeader>
 		<EmptyContent>

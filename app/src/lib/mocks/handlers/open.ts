@@ -5,6 +5,7 @@ import { csrfValid, openHttp as http, readJson, readObject } from '../http';
 import { createSchemaIssues, updateSchemaIssues } from '../player-rules';
 import { rankingPage, rankingQuery } from '../rankings';
 import {
+	agreementsRequired,
 	cannotSubmit,
 	csrfFailed,
 	duplicateMatch,
@@ -51,9 +52,6 @@ const AGE_CONFIRMATION_REQUIRED = 'Confirm that every player in the file is 13 o
 const FILE_TOO_LARGE = 'The file is too large.';
 const STEP_UP = 'Confirm your two-factor method again, then retry.';
 const STEP_UP_NO_MFA = 'Confirm your password or a two-factor code again, then retry.';
-
-/** Fixed text, as `config/auth.py` has it. */
-const AGREEMENTS_REQUIRED = 'Accept the current Terms of Service and Privacy Policy to continue.';
 
 /**
  * The operations `account_auth_unheld` protects (`config/auth.py`, ADR 0082): they work while an
@@ -188,7 +186,7 @@ export function createOpenHandlers(store: MockStore) {
 		anyHttp.all('*/api/v1/*', ({ request, cookies }) => {
 			if (!store.agreementsPendingNow() || isUnheld(request)) return undefined;
 			if (!csrfValid(request, cookies, store)) return csrfFailed();
-			return ninjaError(403, 'agreements_required', AGREEMENTS_REQUIRED);
+			return agreementsRequired();
 		}),
 
 		// `get_agreements`: works while held.

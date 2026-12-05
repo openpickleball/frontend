@@ -186,6 +186,7 @@ async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void>
 	// A failed read leaves no memberships, the safe answer, and marks them to be read again.
 	// A read the agreements hold refused keeps the list the app had, so a held organizer keeps
 	// the organizer area. The accept reads it again.
+	if (read === accountReads) session.organizersHeld = memberships === 'held';
 	if (read === accountReads && memberships !== 'held') {
 		session.organizers = memberships ?? [];
 		session.organizersFailed = memberships === null;

@@ -1,5 +1,4 @@
-import { error } from '@sveltejs/kit';
-import { organizerMemberships } from '#lib/features/auth/index.js';
+import { noMembership, organizerMemberships } from '#lib/features/auth/index.js';
 import { pageFromSearch } from '#lib/features/organizer/index.js';
 import type { PageLoad } from './$types';
 
@@ -8,6 +7,6 @@ import type { PageLoad } from './$types';
 // the Event operations. Display only: the backend refuses them to non-members anyway.
 export const load: PageLoad = async ({ url }) => {
 	const memberships = await organizerMemberships(url);
-	if (memberships.length === 0) error(404, 'Not Found');
+	if (memberships.length === 0) noMembership();
 	return { page: pageFromSearch(url.searchParams) };
 };

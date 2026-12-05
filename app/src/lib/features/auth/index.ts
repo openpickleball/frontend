@@ -52,6 +52,10 @@
  *   `agreements`, and `AgreementsNotice` (above every page, the account pages too) asks the player
  *   to accept them. After the accept it calls `onAccepted`, so the layout runs the loads again and
  *   sends queued matches. Call `agreements.reset()` when the account changes. Nothing is stored.
+ *   `agreements.revision` moves when a hold that refused a read ends: the layout mounts the page
+ *   again under it, so screens that load their own data load it again.
+ * - `failedOnHold(kind)`: did a screen's failure come from the hold? It then shows
+ *   `AGREEMENTS_REQUIRED_MESSAGE`, never a server or connection problem.
  * - `session.isMemberOf(code)`: is the account a member of that organizer? Display only.
  * - `organizerMemberships(url)`: for a `load` that depends on the memberships. Like
  *   `requireSession`, then waits until the memberships are known. Empty for a non-member.
@@ -68,9 +72,9 @@
  *
  * The routes use the rest: the forms and the layout guard.
  */
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import { loginUrl, redirectFor } from './guard.js';
-import type { ApiOption } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED_MESSAGE, type ApiOption } from '#lib/api/index.js';
 import { session, type OrganizerMembership } from './session.svelte.js';
 import { bootstrap, settledMemberships } from './services.js';
 
@@ -98,8 +102,11 @@ export {
 	setUnsentMatchesSource,
 	unsentMatches
 } from './services.js';
+/** What a screen the hold refused says, for the routes, which may not import the API. */
+export { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
 export {
 	agreements,
+	failedOnHold,
 	watchAgreementsRequired,
 	type AgreementName,
 	type AgreementsStatus
@@ -161,6 +168,18 @@ export async function requireSession(
  * they are known (it waits for the read sign-in started). Empty for a non-member and when the
  * read failed. Display only: the backend decides what a member may do.
  */
+/**
+ * For a members-only page that found no memberships. While the agreements hold kept them from
+ * being read, a 403 whose message points to the notice: the error page shows it, and the accept
+ * runs the load again. Otherwise the same 404 as an unknown address.
+ */
+export function noMembership(): never {
+	if (session.organizers === null && session.organizersHeld) {
+		error(403, AGREEMENTS_REQUIRED_MESSAGE);
+	}
+	error(404, 'Not Found');
+}
+
 export async function organizerMemberships(
 	url: Pick<URL, 'pathname' | 'search'>,
 	options: ApiOption = {}

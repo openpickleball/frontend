@@ -10,6 +10,7 @@ import {
 	toAppError,
 	unwrap,
 	type ApiOption,
+	type AppErrorKind,
 	type OpenComponents
 } from '#lib/api/index.js';
 import { session } from './session.svelte.js';
@@ -277,4 +278,15 @@ export function watchAgreementsRequired(
 		if (!email) return;
 		void agreements.refused(email, method);
 	});
+}
+
+/**
+ * Did a screen fail because of the agreements hold? True while the hold is on and the failure is
+ * a refusal (`forbidden`), or of a kind the screen does not keep (`kind` left out). The screen
+ * then shows `AGREEMENTS_REQUIRED_MESSAGE`, never a server or connection problem. A screen that
+ * has the error itself can ask `isAgreementsRequired(error)` instead.
+ */
+export function failedOnHold(kind?: AppErrorKind | null): boolean {
+	if (agreements.status === 'clear') return false;
+	return kind === undefined || kind === 'forbidden';
 }

@@ -4,9 +4,10 @@
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { EVENT_KIND_LABELS, ROUTES, type OrganizerEvent } from '#lib/domain/index.js';
-	import { OrganizerMfaPrompt, session } from '#lib/features/auth/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import { OrganizerMfaPrompt, failedOnHold, session } from '#lib/features/auth/index.js';
 	import { formatDate } from '#lib/features/matches/index.js';
-	import { Alert, AlertAction, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import {
@@ -111,6 +112,9 @@
 	<Alert variant="destructive" class="mt-8">
 		<CircleAlertIcon aria-hidden="true" />
 		<AlertTitle>{EVENT_LOAD_ERROR}</AlertTitle>
+		{#if failedOnHold()}
+			<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
+		{/if}
 		<AlertAction>
 			<Button variant="outline" size="sm" onclick={() => load(code)}>{TRY_AGAIN}</Button>
 		</AlertAction>

@@ -3,7 +3,8 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { ROUTES } from '#lib/domain/index.js';
-	import type { AppErrorKind } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, type AppErrorKind } from '#lib/api/index.js';
+	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 
@@ -47,6 +48,13 @@
 		<AlertDescription>
 			Too many requests in a short time. Wait a minute, then try again.
 		</AlertDescription>
+		{@render retry()}
+	</Alert>
+{:else if failedOnHold(kind)}
+	<Alert variant="destructive">
+		<CircleAlertIcon aria-hidden="true" />
+		<AlertTitle>{matches} didn't load.</AlertTitle>
+		<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
 		{@render retry()}
 	</Alert>
 {:else if kind === 'unauthenticated'}

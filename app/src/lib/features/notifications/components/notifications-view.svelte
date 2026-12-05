@@ -6,7 +6,8 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { toast } from 'svelte-sonner';
-	import type { AppErrorKind } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, type AppErrorKind } from '#lib/api/index.js';
+	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -77,9 +78,11 @@
 			<CircleAlertIcon aria-hidden="true" />
 			<AlertTitle>{what} didn't load.</AlertTitle>
 			<AlertDescription>
-				{kind === 'throttled'
-					? 'Too many requests in a short time. Wait a minute, then try again.'
-					: 'Something went wrong on our side. Wait a moment, then try again.'}
+				{failedOnHold(kind)
+					? AGREEMENTS_REQUIRED_MESSAGE
+					: kind === 'throttled'
+						? 'Too many requests in a short time. Wait a minute, then try again.'
+						: 'Something went wrong on our side. Wait a moment, then try again.'}
 			</AlertDescription>
 			<AlertAction>
 				<Button variant="outline" size="sm" onclick={retry}>Try again</Button>

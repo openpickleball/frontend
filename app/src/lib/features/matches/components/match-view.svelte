@@ -7,7 +7,7 @@
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import { resolve } from '$app/paths';
-	import { isAppError } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, isAgreementsRequired, isAppError } from '#lib/api/index.js';
 	import { ROUTES, parseMatchCode, type Match, type MatchCode } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import { ReportOrganizer } from '#lib/features/organizer-reports/index.js';
@@ -90,6 +90,7 @@
 	// When the read failed: was it the connection, or a problem on our side?
 	let offline = $state(false);
 	let throttled = $state(false);
+	let held = $state(false);
 	const mine = $derived(result.code === code);
 	const lookup = $derived(mine ? result.state : 'loading');
 	// Settle controls show only for a match the backend listed for this viewer to settle.
@@ -269,6 +270,7 @@
 			} else {
 				offline = isAppError(cause) && cause.kind === 'network';
 				throttled = isAppError(cause) && cause.kind === 'throttled';
+				held = isAgreementsRequired(cause);
 				result = { code, state: 'error', fetched: result.fetched, listed: result.listed };
 			}
 		}
@@ -599,6 +601,8 @@
 			<AlertDescription>
 				{#if offline}
 					It needs a connection. Check it, then try again.
+				{:else if held}
+					{AGREEMENTS_REQUIRED_MESSAGE}
 				{:else if throttled}
 					Too many requests in a short time. Wait a minute, then try again.
 				{:else}

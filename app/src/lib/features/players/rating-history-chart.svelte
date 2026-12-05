@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
@@ -275,9 +277,11 @@
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>{subject} didn't load.</AlertTitle>
 				<AlertDescription>
-					{series.errorKind === 'throttled'
-						? 'Too many requests in a short time. Wait a minute, then try again.'
-						: 'Something went wrong on our side. Wait a moment, then try again.'}
+					{failedOnHold(series.errorKind)
+						? AGREEMENTS_REQUIRED_MESSAGE
+						: series.errorKind === 'throttled'
+							? 'Too many requests in a short time. Wait a minute, then try again.'
+							: 'Something went wrong on our side. Wait a moment, then try again.'}
 				</AlertDescription>
 			{/if}
 			<AlertAction>

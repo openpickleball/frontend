@@ -1,5 +1,5 @@
 import { openHttp as http } from '../http';
-import { throttled, unauthorized, validationError } from '../responses';
+import { agreementsRequired, throttled, unauthorized, validationError } from '../responses';
 import type { FieldIssue, MockStore } from '../store';
 
 /**
@@ -103,6 +103,8 @@ export function createSearchHandlers(store: MockStore, options: SearchOptions = 
 		http.get('/api/v1/players/search', ({ request, response }) => {
 			const account = store.currentAccount();
 			if (!account) return response.untyped(unauthorized());
+			// The agreements hold refuses the search too (backend ADR 0082).
+			if (store.agreementsPendingNow()) return response.untyped(agreementsRequired());
 
 			const at = now();
 			let slot = windows.get(account.email);
