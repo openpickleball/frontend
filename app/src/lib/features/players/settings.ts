@@ -17,6 +17,28 @@ export const PRIVACY_ROWS: readonly { key: SwitchKey; label: string }[] = [
 ];
 
 /**
+ * The ranking switches, in order. The first is the main one: while it is off, the backend lists
+ * the player in no ranking, whatever the other two say (backend ADR 0077).
+ */
+export const RANKING_ROWS: readonly { key: SwitchKey; label: string; note: string }[] = [
+	{
+		key: 'ranking',
+		label: 'Appear in rankings',
+		note: 'Rankings list players by rating, with their name and OPEN Code.'
+	},
+	{
+		key: 'area_ranking',
+		label: 'Appear in rankings for my area',
+		note: 'Rankings for a region or city. They also need City and region shown.'
+	},
+	{
+		key: 'division_ranking',
+		label: "Appear in men's and women's doubles rankings",
+		note: 'These rankings show your gender division.'
+	}
+];
+
+/**
  * The line under a privacy switch's state, or `null` for none. Match history says which matches
  * others see. The gender division says what it doesn't hide, since a men's or women's doubles
  * rating shows the division (backend ADR 0080). The age group says it is a band, never the age.

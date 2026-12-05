@@ -158,6 +158,9 @@ function toMySettings(dto: MyPlayerOut): MySettings {
 			gender_division: p.gender_division_visibility,
 			age_group: p.age_group_visibility,
 			search: p.search_visibility,
+			ranking: p.ranking_visibility,
+			area_ranking: p.area_ranking_visibility,
+			division_ranking: p.division_ranking_visibility,
 			rating: p.rating_visibility,
 			name: p.name_format
 		}

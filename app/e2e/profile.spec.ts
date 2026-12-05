@@ -322,7 +322,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page).toHaveTitle('Profile visibility · OPEN Pickleball');
 		const matches = page.getByRole('switch', { name: 'Match history' });
 		await expect(matches).toBeChecked();
-		await expect(page.getByRole('switch')).toHaveCount(9);
+		await expect(page.getByRole('switch')).toHaveCount(12);
 		// An adult's current ratings are always shown, so there is no switch for them.
 		await expect(page.getByTestId('privacy-rating-fixed')).toBeVisible();
 		await expect(page.getByRole('switch', { name: 'Current ratings' })).toHaveCount(0);
@@ -391,6 +391,25 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Gender division' })).not.toBeChecked();
 		await expect(page.getByRole('switch', { name: 'Age group' })).toBeChecked();
+	});
+
+	test('leaves rankings, keeps it after a reload, and rejoins', async ({ page }) => {
+		await page.goto('/profile/privacy');
+		const main = page.getByRole('switch', { name: 'Appear in rankings', exact: true });
+		const area = page.getByRole('switch', { name: 'Appear in rankings for my area' });
+		// An adult starts in every ranking.
+		await expect(main).toBeChecked();
+		await expect(area).toBeChecked();
+		await main.click();
+		await expect(main).not.toBeChecked();
+		// The main switch rules the other two.
+		await expect(area).toBeDisabled();
+		await page.reload();
+		await expect(main).not.toBeChecked();
+		await expect(area).toBeDisabled();
+		await main.click();
+		await expect(main).toBeChecked();
+		await expect(area).toBeEnabled();
 	});
 
 	test('leaves and rejoins player search, and keeps it after a reload', async ({ page }) => {
