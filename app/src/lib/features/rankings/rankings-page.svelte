@@ -1,0 +1,273 @@
+<script lang="ts">
+	import { tick, untrack } from 'svelte';
+	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import InfoIcon from '@lucide/svelte/icons/info';
+	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
+	import { resolve } from '$app/paths';
+	import { ROUTES } from '#lib/domain/index.js';
+	import { FORMAT_LABELS, formatRating, formatReliability } from '#lib/features/players/index.js';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '#lib/ui/item/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { Section } from '#lib/ui/section/index.js';
+	import { Segmented } from '#lib/ui/segmented/index.js';
+	import AreaForm from './area-form.svelte';
+	import { RankingFeed } from './ranking-feed.svelte.js';
+	import {
+		RANKING_DEPTH,
+		areaQuery,
+		formatUpdated,
+		hasArea,
+		type RankingArea,
+		type RankingFormat
+	} from './rankings.js';
+
+	/**
+	 * The Rankings page: Singles or Doubles, everywhere or in an area, best first, as the backend
+	 * sends it. The app ranks, sorts, filters and dedupes nothing, and never finds the viewer's
+	 * place. Every figure is a demonstration figure and the page says so.
+	 */
+	let {
+		format: initialFormat = 'doubles',
+		area: initialArea = { region: '', city: '' },
+		feed = new RankingFeed(),
+		onpick
+	}: {
+		/** The format to open on, from the address. */
+		format?: RankingFormat;
+		/** The area to open on, from the address. */
+		area?: RankingArea;
+		/** The list. For tests: the page reads the real one. */
+		feed?: RankingFeed;
+		/** Called with each pick, so the route can keep it in the address. */
+		onpick?: (format: RankingFormat, area: RankingArea) => void;
+	} = $props();
+
+	const uid = $props.id();
+	const FORMATS = [
+		{ value: 'singles', label: FORMAT_LABELS.singles },
+		{ value: 'doubles', label: FORMAT_LABELS.doubles }
+	];
+
+	let format = $state<RankingFormat>(untrack(() => initialFormat));
+	let area = $state.raw<RankingArea>(untrack(() => areaQuery(initialArea)));
+	let section = $state<HTMLElement | null>(null);
+
+	// Each pick loads its first page. A newer pick wins, and leaving the page drops what is out.
+	$effect(() => {
+		const picked = { format, area };
+		untrack(() => {
+			onpick?.(picked.format, picked.area);
+			void feed.load(picked.format, picked.area);
+		});
+		return () => feed.cancel();
+	});
+
+	const label = $derived(FORMAT_LABELS[feed.format]);
+	const listed = $derived(hasArea(feed.area));
+	const title = $derived.by(() => {
+		if (!listed) return `${label} everywhere`;
+		const { region, city } = feed.area;
+		return `${label} in ${city ? `${city}, ${region}` : region}`;
+	});
+	const updated = $derived(formatUpdated(feed.asOf));
+	const busy = $derived(feed.moreStatus === 'loading');
+	const rowId = (index: number) => `${uid}-row-${index}`;
+
+	// Try again is gone while the page loads again, so put focus on the section once it settles.
+	async function retry() {
+		if (!(await feed.retry())) return;
+		await tick();
+		section?.focus();
+	}
+
+	// Focus moves to the first new row, so a keyboard or screen reader player reads on from there.
+	async function more() {
+		const first = await feed.more();
+		await tick();
+		if (first !== null) {
+			document.getElementById(rowId(first))?.focus();
+		} else if (!feed.hasMore && feed.moreStatus === 'idle' && feed.status === 'ready') {
+			// The list ended between two reads and the button is gone: keep focus in the section.
+			section?.focus();
+		}
+	}
+</script>
+
+{#snippet retryAction()}
+	<AlertAction>
+		<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
+	</AlertAction>
+{/snippet}
+
+<div class="pt-4">
+	<!-- Takes focus when what had it goes away. -->
+	<h1 tabindex="-1" class="page-title outline-none">Rankings</h1>
+	{#if updated}
+		<p class="mt-2 text-muted" data-testid="rankings-updated">{updated}</p>
+	{/if}
+</div>
+
+<div class="mt-8">
+	<Segmented
+		name="{uid}-format"
+		label="Format"
+		options={FORMATS}
+		bind:value={() => format, (value) => (format = value as RankingFormat)}
+	/>
+</div>
+
+<AreaForm {area} onshow={(next) => (area = next)} />
+
+<Section {title} bind:ref={section} tabindex={-1} class="outline-none" data-testid="rankings">
+	{#if feed.status === 'error'}
+		{#if feed.errorKind === 'network'}
+			<Alert>
+				<WifiOffIcon aria-hidden="true" />
+				<AlertTitle>You're offline.</AlertTitle>
+				<AlertDescription>Rankings need a connection. Check it, then try again.</AlertDescription>
+				{@render retryAction()}
+			</Alert>
+		{:else if feed.errorKind === 'unauthenticated'}
+			<Alert variant="destructive">
+				<CircleAlertIcon aria-hidden="true" />
+				<AlertTitle>You're not signed in.</AlertTitle>
+				<AlertDescription>
+					<Button variant="link" size="inline" href={resolve(ROUTES.login)}>Sign in</Button> to see rankings.
+				</AlertDescription>
+			</Alert>
+		{:else}
+			<Alert variant="destructive">
+				<CircleAlertIcon aria-hidden="true" />
+				<AlertTitle>Rankings didn't load.</AlertTitle>
+				<AlertDescription>
+					{feed.errorKind === 'throttled'
+						? 'Too many requests in a short time. Wait a minute, then try again.'
+						: 'Something went wrong on our side. Wait a moment, then try again.'}
+				</AlertDescription>
+				{@render retryAction()}
+			</Alert>
+		{/if}
+	{:else if feed.status === 'loading' || feed.status === 'idle'}
+		<LoadingState label="Loading rankings…" variant="list" />
+	{:else if feed.areaTooSmall}
+		<p role="status" class="max-w-md text-muted">
+			Too few players in this area to rank them. Try a larger area, or show everywhere.
+		</p>
+	{:else if feed.entries.length === 0}
+		<p role="status" class="max-w-md text-muted">
+			{listed ? 'No one is ranked in this area yet.' : `No one is ranked in ${label} yet.`}
+		</p>
+	{:else}
+		<div class="grid gap-8">
+			<Alert data-testid="demonstration-notice">
+				<InfoIcon aria-hidden="true" />
+				<AlertTitle>Demonstration figures</AlertTitle>
+				<AlertDescription>
+					These ranks and ratings are demonstration figures while the rating method is being built.
+				</AlertDescription>
+			</Alert>
+			<div>
+				<ItemGroup aria-label="{label} rankings">
+					<!-- Keyed by place in the list: a player repeated across two pages shows twice. -->
+					{#each feed.entries as entry, index (index)}
+						<li>
+							<Item>
+								{#snippet child({ props })}
+									<a
+										id={rowId(index)}
+										href={resolve(ROUTES.player, { code: entry.code })}
+										{...props}
+									>
+										<span
+											class="w-10 shrink-0 text-right text-lg font-semibold tabular-nums"
+											data-testid="rank"
+										>
+											{entry.rank}
+										</span>
+										<ItemContent>
+											<ItemTitle>{entry.displayName}</ItemTitle>
+											<span class="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
+												<span class="text-lg font-semibold text-secondary tabular-nums">
+													{formatRating(entry.rating)}
+												</span>
+												<span>Reliability {formatReliability(entry.reliability)}</span>
+											</span>
+											{#if entry.importedReliability !== null}
+												<span class="text-sm text-muted">
+													Reliability from an external rating {formatReliability(
+														entry.importedReliability
+													)}
+												</span>
+											{/if}
+											{#if entry.provisional}
+												<span class="text-sm text-muted">May still change</span>
+											{/if}
+										</ItemContent>
+										<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
+									</a>
+								{/snippet}
+							</Item>
+						</li>
+					{/each}
+				</ItemGroup>
+				{#if feed.moreStatus === 'error'}
+					<Alert
+						class="mt-4"
+						variant={feed.moreErrorKind === 'network' ? 'default' : 'destructive'}
+					>
+						{#if feed.moreErrorKind === 'network'}
+							<WifiOffIcon aria-hidden="true" />
+							<AlertTitle>You're offline.</AlertTitle>
+							<AlertDescription>
+								More players need a connection. Check it, then choose Show more again.
+							</AlertDescription>
+						{:else if feed.moreErrorKind === 'unauthenticated'}
+							<CircleAlertIcon aria-hidden="true" />
+							<AlertTitle>You're not signed in.</AlertTitle>
+							<AlertDescription>
+								<Button variant="link" size="inline" href={resolve(ROUTES.login)}>Sign in</Button> to
+								see more players.
+							</AlertDescription>
+						{:else}
+							<CircleAlertIcon aria-hidden="true" />
+							<AlertTitle>More players didn't load.</AlertTitle>
+							<AlertDescription>
+								{feed.moreErrorKind === 'throttled'
+									? 'Too many requests in a short time. Wait a minute, then choose Show more again.'
+									: 'Something went wrong on our side. Wait a moment, then choose Show more again.'}
+							</AlertDescription>
+						{/if}
+					</Alert>
+				{/if}
+				<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
+					<p class="text-base text-muted">
+						Rankings list at most the top {RANKING_DEPTH} players.
+					</p>
+					{#if feed.hasMore}
+						<Button
+							variant="outline"
+							size="sm"
+							aria-disabled={busy}
+							aria-busy={busy}
+							onclick={() => {
+								if (!busy) void more();
+							}}
+						>
+							Show more
+						</Button>
+					{/if}
+				</div>
+			</div>
+		</div>
+	{/if}
+</Section>
+
+<p class="mt-8 max-w-md text-muted">
+	You choose whether you appear in rankings in
+	<Button variant="link" size="inline" href={resolve(ROUTES.profilePrivacy)}>
+		Privacy settings
+	</Button>.
+</p>
