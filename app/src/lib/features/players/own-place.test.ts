@@ -24,8 +24,11 @@ describe('ownPlace', () => {
 		expect(read).toHaveBeenCalledTimes(1);
 	});
 
-	it('is no place for an account with no player, or when the read fails', async () => {
+	it('is no place for an account with no player', async () => {
 		expect(await ownPlace(null, async () => 'none')).toEqual({ region: '', city: '' });
+	});
+
+	it('rejects with the failure when the read fails, so it never reads as no place', async () => {
 		const failed = new AppError({
 			kind: 'network',
 			status: 0,
@@ -33,10 +36,10 @@ describe('ownPlace', () => {
 			message: 'x',
 			fields: {}
 		});
-		expect(
-			await ownPlace(null, async () => {
+		await expect(
+			ownPlace(null, async () => {
 				throw failed;
 			})
-		).toEqual({ region: '', city: '' });
+		).rejects.toBe(failed);
 	});
 });

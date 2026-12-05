@@ -243,6 +243,35 @@ test.describe('signed in', () => {
 		]);
 	});
 
+	test('keeps the area in the address when her place cannot be read, and Try again finds it', async ({
+		page
+	}) => {
+		// A fresh load leaves her player unread, so Rankings reads the place itself each time it
+		// opens. Opening it once first loads its code, so it can open again offline.
+		await page.goto('/rankings');
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await openFromNav(page, 'Players');
+		await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
+		await page.context().setOffline(true);
+		// A client-side link, as SvelteKit follows any link on the page, so the page itself loads
+		// while the mocks fail every API call.
+		await page.evaluate(() => {
+			const link = document.createElement('a');
+			link.href = '/rankings?format=singles&area=city';
+			document.body.append(link);
+			link.click();
+		});
+		await expect(page.getByText("You're offline.")).toBeVisible();
+		await expect(page).toHaveURL(/\/rankings\?format=singles&area=city$/);
+		await expect(page.getByTestId('area-picker')).toHaveCount(0);
+
+		await page.context().setOffline(false);
+		await page.getByRole('button', { name: 'Try again' }).click();
+		await expect(areaPicker(page)).toHaveValue('city');
+		await expect(title(page, 'Singles', 'Zorvale')).toBeVisible();
+		await expect(page).toHaveURL(/\/rankings\?format=singles&area=city$/);
+	});
+
 	test('an old link with an area shows the format everywhere', async ({ page }) => {
 		await page.goto('/rankings?format=singles&region=Quenmarch&city=Zorvale');
 		await expect(page).toHaveURL(/\/rankings\?format=singles$/);

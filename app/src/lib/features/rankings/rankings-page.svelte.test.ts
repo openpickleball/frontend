@@ -443,6 +443,49 @@ describe('RankingsPage', () => {
 			expect(asked).toEqual([{ region: 'Ohio', city: '' }]);
 		});
 
+		it.each([
+			['network', "You're offline.", 'Rankings need a connection. Check it, then try again.'],
+			['server', "Rankings didn't load.", 'Something went wrong on our side.']
+		] as const)(
+			'keeps the address area when the place cannot be read (%s), and Try again reads it again',
+			async (kind, title, text) => {
+				const { asked, fetch } = recording();
+				const onpick = vi.fn();
+				let reads = 0;
+				const feed = new RankingFeed(fetch);
+				await render(RankingsPage, {
+					feed,
+					format: 'singles',
+					area: 'city',
+					onpick,
+					readPlace: async () => {
+						reads++;
+						if (reads === 1) throw failure(kind);
+						return { region: 'Ohio', city: 'Reno' };
+					}
+				});
+				await expect.element(page.getByText(title)).toBeVisible();
+				await expect.element(page.getByText(text, { exact: false })).toBeVisible();
+				// Not read as no place: no list everywhere, and the address keeps its area.
+				expect(asked).toEqual([]);
+				expect(onpick).not.toHaveBeenCalled();
+				expect(page.getByTestId('area-picker').elements()).toHaveLength(0);
+
+				const again = page.getByRole('button', { name: 'Try again' });
+				(again.element() as HTMLElement).focus();
+				await userEvent.keyboard('{Enter}');
+				await expect.element(page.getByRole('radio', { name: 'Reno' })).toBeChecked();
+				await expect
+					.element(page.getByRole('heading', { level: 2, name: 'Singles rankings in Reno' }))
+					.toBeVisible();
+				expect(reads).toBe(2);
+				expect(asked).toEqual([{ region: 'Ohio', city: 'Reno' }]);
+				expect(onpick).toHaveBeenCalledTimes(1);
+				expect(onpick).toHaveBeenLastCalledWith('singles', 'city');
+				expect(document.activeElement?.tagName).toBe('SECTION');
+			}
+		);
+
 		it('says an area with too few players, and goes back to everywhere by keyboard', async () => {
 			const { asked, fetch } = recording(true);
 			await show(fetch, { area: 'city', place: { region: 'Ohio', city: 'Reno' } });
