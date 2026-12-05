@@ -65,7 +65,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 8 · Effective December 4, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 9 · Effective December 5, 2026</p>
 
       <div role="note" class="mt-8 max-w-2xl rounded-lg border border-line bg-surface p-5 leading-relaxed text-muted">
         <p>
@@ -155,12 +155,12 @@
           </li>
         </ul>
 
-        <h3>Location search at signup</h3>
+        <h3>Location search</h3>
         <p>
-          When you type your location at signup, the app sends what you type to Photon, as you type, even if you don't pick
-          a place. OPEN never receives what you type. Photon is a public place search service built on OpenStreetMap and run
-          by komoot. It suggests places to pick from. Like any web server, it may also receive your IP address and browser
-          or device details. Photon is not run for OPEN, and
+          When you type your location, at signup or in Profile details, the app sends what you type to Photon, as you
+          type, even if you don't pick a place. OPEN never receives what you type. Photon is a public place search
+          service built on OpenStreetMap and run by komoot. It suggests places to pick from. Like any web server, it may
+          also receive your IP address and browser or device details. Photon is not run for OPEN, and
           <a href="https://www.komoot.com/privacy" target="_blank" rel="noopener">komoot's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
           covers it. We store only the city and region you pick.
         </p>
@@ -301,14 +301,32 @@
             deletes their account.
           </li>
           <li>
-            <strong>A request to verify an organizer.</strong> An organizer's admin can ask OPEN Moderators to verify it, on a
-            form. The form holds a website and links to its public event listings, past or upcoming (public links, which may
-            name a person), the platform the organizer uses, how many events and matches it expects, how it will send in
-            results, the clubs it names, three promises the admin makes, and a note of up to 1000 characters. Older
-            requests hold a written statement instead. OPEN Moderators see the request, except any moderator who acts for
-            that organizer. The organizer's other people see only that a request is open, and its admins also see the
-            results of OPEN's automatic checks. The admin who sent it gets it in their copy of their data, without an
-            older written statement. It is kept with the organizer.
+            <strong>A request to verify an organizer.</strong> An organizer's admin can ask OPEN Moderators to verify
+            it, on a form. The form holds a website and links to its public event listings, past or upcoming (public
+            links, which may name a person), the platform the organizer uses, how many events and matches it expects,
+            how it will send in results, the clubs it names, three promises the admin makes, and a note of up to 1000
+            characters. Older requests hold a written statement instead. OPEN Moderators see the request, except any
+            moderator who acts for that organizer. With it, moderators see whether the sending admin's sign-in email
+            address is confirmed and on the website's domain, but never the address itself. They see other organizers,
+            by OPEN Code, that were turned down, had their verification removed or were reported, if they share the
+            website's domain or someone who acts or acted for both. For each club the request names, they see whether
+            the club allowed the organizer to name it, and whether one of the club's admins also acts for the organizer.
+            The organizer's other people see only that a request is open. Its admins also see the results of OPEN's
+            automatic checks and any open question from a moderator. A request is kept with the organizer.
+          </li>
+          <li>
+            <strong>A moderator's question.</strong> While a request is open, a moderator may ask the organizer one
+            question at a time, in up to 1000 characters. Each admin of the organizer gets an email that a question was
+            asked, with the date and time to answer by, but not the question itself. They read it in the app. An admin
+            answers by changing the request's form, and moderators see the new answers. After each answer, OPEN runs the
+            automatic checks again. A new website or new event links clear the earlier results first. If nobody answers
+            within 14 days, the request closes and each admin gets an email saying so. Otherwise a request never closes
+            on its own. The question is kept with the request, and is not in anyone's copy of their data.
+          </li>
+          <li>
+            <strong>Your copy of a request.</strong> The admin who sent a request gets it in their copy of their data,
+            without an older written statement. It shows the request as it is now, so it includes changes another admin
+            made to answer a question. The admin who made those changes doesn't get the request in their own copy.
           </li>
           <li>
             <strong>CSV results files.</strong> If you upload a results file for an event, it holds the names and IDs of the
@@ -357,10 +375,11 @@
             A notice when a match you played in, or one from an event you act for, is disputed or held as a possible repeat.
           </li>
           <li>
-            If you are an admin of an organizer or a club, a notice when someone is added or removed or a role changes, when a
-            club allows an organizer to name it or stops, when a partner app is allowed to act for an organizer or stops,
-            when its verification changes, or when someone who acts for it removes their last two-factor method. If someone
-            else removes you, or makes you no longer an admin, you get a notice too.
+            If you are an admin of an organizer or a club, a notice when someone is added or removed or a role changes,
+            when a club allows an organizer to name it or stops, when a partner app is allowed to act for an organizer
+            or stops, when its verification changes, when a moderator asks a question about its verification request,
+            when that request closes because nobody answered in time, or when someone who acts for it removes their last
+            two-factor method. If someone else removes you, or makes you no longer an admin, you get a notice too.
           </li>
           <li>The link to your copy of your data, when you ask for one.</li>
           <li>An invite, sent once to the address an admin entered.</li>
@@ -470,14 +489,14 @@
             history and your opponent's ratings and rating history are visible to them.
           </li>
           <li>
-            <strong>Rankings:</strong> no ranking is published yet. Once OPEN publishes rankings, every signed-in player
-            can see them, and OPEN marks them as a demonstration. A ranking lists players by rating, with each player's
-            display name, OPEN Code, rating and reliability, at most the top 100. You appear in a ranking only while
-            your current ratings are shown to signed-in players, your ranking settings allow it and your account is
-            active. A ranking for a region or city lists the players who live there, without showing a city or region
-            next to a name, and only while your city and region setting also allows it. An area with fewer than five
-            players lists nobody. The men's and women's doubles rankings show your gender division. Leaving a ranking
-            doesn't change your rating or hide your matches.
+            <strong>Rankings:</strong> every signed-in player can see rankings on the Rankings page in the app. Every
+            rating there is one of OPEN's test ratings, and the app marks each rating and rank as a demonstration. A
+            ranking lists players by rating, with each player's display name, OPEN Code, rating and reliability, at most
+            the top 100. You appear in a ranking only while your current ratings are shown to signed-in players, your
+            ranking settings allow it and your account is active. A ranking for a region or city lists the players who
+            live there, without showing a city or region next to a name, and only while your city and region setting
+            also allows it. An area with fewer than five players lists nobody. The men's and women's doubles rankings
+            show your gender division. Leaving a ranking doesn't change your rating or hide your matches.
           </li>
           <li>
             <strong>Stats:</strong> you see all of yours, in every format. Other signed-in players see them while your stats
@@ -527,8 +546,8 @@
         </ul>
         <p>These companies may handle your data in the United States, or in other countries where they run their services.</p>
         <p>
-          Photon, the place search at signup, is not on this list. It is a public service that komoot runs under its own
-          privacy policy, not a company that handles data for us. See "Location search at signup" above.
+          Photon, the place search at signup and in Profile details, is not on this list. It is a public service that
+          komoot runs under its own privacy policy, not a company that handles data for us. See "Location search" above.
         </p>
         <p>
           Pwned Passwords is not on the list either. When you choose a password, OPEN's server checks that it hasn't shown up
@@ -735,9 +754,9 @@
             account stays, with your email address, password and last sign-in date removed. The date you joined stays.
           </li>
           <li>
-            <strong>Organizers:</strong> if you are the only person who acts for an organizer, it is renamed
-            "Removed organizer" and the text and links in its verification requests are blanked. Its events stay as they
-            are. An organizer that other people act for keeps its name.
+            <strong>Organizers:</strong> if you are the only person who acts for an organizer, it is renamed "Removed
+            organizer" and the text and links in its verification requests, and moderators' questions about them, are
+            blanked. Its events stay as they are. An organizer that other people act for keeps its name.
           </li>
           <li>
             <strong>Signing up again:</strong> you can sign up again with the same email address, as a new player. Your old
@@ -831,11 +850,11 @@
             Code.
           </li>
           <li>
-            Three settings cover rankings, once OPEN publishes them: whether you appear in any ranking, in rankings for a
-            region or city, and in the men's and women's doubles rankings. Turning off the first leaves you out of all
-            of them. Adults start in. Players aged 13 to 17 start out, and appear in no ranking anyway, because their current
-            ratings are hidden. Players whose accounts existed before these settings did started out, and choose whether to
-            join. Leaving a ranking doesn't change your rating or hide your matches.
+            Three settings cover rankings: whether you appear in any ranking, in rankings for a region or city, and in
+            the men's and women's doubles rankings. Turning off the first leaves you out of all of them. Adults start
+            in. Players aged 13 to 17 start out, and appear in no ranking anyway, because their current ratings are
+            hidden. Players whose accounts existed before these settings did started out, and choose whether to join.
+            Leaving a ranking doesn't change your rating or hide your matches.
           </li>
           <li>
             From 18, you can choose whether your display name shows your last name in full or as an initial. Players aged 13
