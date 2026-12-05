@@ -110,6 +110,67 @@ test.describe('signed in', () => {
 		await expect(list(page, 'Doubles').getByRole('link', { name: /Oren Quill/ })).toBeVisible();
 	});
 
+	test('Back from a profile keeps a pick made on the page', async ({ page }) => {
+		await page.goto('/rankings');
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+
+		// Singles, picked on the page.
+		await page.getByRole('radio', { name: 'Singles' }).click();
+		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
+		await rows(page, 'Singles').first().getByRole('link').click();
+		await expect(page).toHaveURL(/\/players\//);
+		await page.goBack();
+		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
+		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
+		await expect(page.getByRole('heading', { level: 2, name: 'Singles everywhere' })).toBeVisible();
+
+		// Doubles in an area, set through the form.
+		await page.getByRole('radio', { name: 'Doubles' }).click();
+		await region(page).fill('Quenmarch');
+		await show(page).click();
+		await expect(page).toHaveURL(/\/rankings\?region=Quenmarch$/);
+		await list(page, 'Doubles')
+			.getByRole('link', { name: /Oren Quill/ })
+			.click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
+		await page.goBack();
+		await expect(page).toHaveURL(/\/rankings\?region=Quenmarch$/);
+		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
+		await expect(region(page)).toHaveValue('Quenmarch');
+		await expect(
+			page.getByRole('heading', { level: 2, name: 'Doubles in Quenmarch' })
+		).toBeVisible();
+		await expect(list(page, 'Doubles').getByRole('link', { name: /Oren Quill/ })).toBeVisible();
+	});
+
+	test('follows the address when the nav opens Rankings again', async ({ page }) => {
+		await page.goto('/rankings');
+		await page.getByRole('radio', { name: 'Singles' }).click();
+		await region(page).fill('Quenmarch');
+		await show(page).click();
+		await expect(page).toHaveURL(/format=singles&region=Quenmarch$/);
+
+		await openFromNav(page, 'Rankings');
+		await expect(page).toHaveURL(/\/rankings$/);
+		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
+		await expect(region(page)).toHaveValue('');
+		await expect(page.getByRole('heading', { level: 2, name: 'Doubles everywhere' })).toBeVisible();
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+
+		// Back and Forward move the page with the address.
+		await page.goBack();
+		await expect(page).toHaveURL(/format=singles&region=Quenmarch$/);
+		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
+		await expect(region(page)).toHaveValue('Quenmarch');
+		await expect(
+			page.getByRole('heading', { level: 2, name: 'Singles in Quenmarch' })
+		).toBeVisible();
+		await page.goForward();
+		await expect(page).toHaveURL(/\/rankings$/);
+		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
+		await expect(region(page)).toHaveValue('');
+	});
+
 	test('reloads on the pick in the address', async ({ page }) => {
 		await page.goto('/rankings');
 		await page.getByRole('radio', { name: 'Singles' }).click();
@@ -160,6 +221,20 @@ test.describe('at 320px', () => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
 			320
 		);
+	});
+});
+
+test.describe('at 1280px', () => {
+	test.use({ viewport: { width: 1280, height: 800 } });
+	test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
+
+	test('the side nav link opens Doubles everywhere from a pick', async ({ page }) => {
+		await page.goto('/rankings?format=singles');
+		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
+		await openFromNav(page, 'Rankings');
+		await expect(page).toHaveURL(/\/rankings$/);
+		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
+		await expect(page.getByRole('heading', { level: 2, name: 'Doubles everywhere' })).toBeVisible();
 	});
 });
 
