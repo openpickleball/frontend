@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+	AGREEMENTS_REQUIRED,
+	AGREEMENTS_REQUIRED_MESSAGE,
 	AppError,
 	isAppError,
 	networkError,
@@ -620,5 +622,21 @@ describe('toAppError: fieldCodes', () => {
 		expect(
 			isAppError({ kind: 'validation', status: 400, code: 'x', message: 'm', fields: {} })
 		).toBe(true);
+	});
+});
+
+describe('toAppError: agreements_required', () => {
+	it('points to the notice and keeps its code', () => {
+		const error = toAppError(
+			{
+				code: 'agreements_required',
+				message: 'Accept the current Terms of Service and Privacy Policy to continue.',
+				errors: []
+			},
+			res(403)
+		);
+		expect(error).toMatchObject({ kind: 'forbidden', status: 403, code: AGREEMENTS_REQUIRED });
+		expect(error.message).toBe(AGREEMENTS_REQUIRED_MESSAGE);
+		expect(error.message).toBe('Accept the updated terms at the top of the page, then try again.');
 	});
 });

@@ -119,9 +119,20 @@ export const REAUTHENTICATION_REQUIRED = 'reauthentication_required';
 export const MFA_REQUIRED_MESSAGE =
 	'This needs two-factor authentication. Set it up or confirm with a code, then try again.';
 
+/**
+ * The OPEN API's 403 code for an account held until the player accepts the current Terms of
+ * Service or Privacy Policy (backend ADR 0082). The app shows a notice above every page for it.
+ */
+export const AGREEMENTS_REQUIRED = 'agreements_required';
+
+/** What a player reads for a 403 `agreements_required`, wherever it shows. */
+export const AGREEMENTS_REQUIRED_MESSAGE =
+	'Accept the updated terms at the top of the page, then try again.';
+
 /** Our own text for the 403 codes that are not a match permission refusal. */
 const FORBIDDEN_MESSAGES: Record<string, string> = {
 	[MFA_REQUIRED]: MFA_REQUIRED_MESSAGE,
+	[AGREEMENTS_REQUIRED]: AGREEMENTS_REQUIRED_MESSAGE,
 	[REAUTHENTICATION_REQUIRED]: "Confirm it's you, then try again."
 };
 

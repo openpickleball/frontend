@@ -1,6 +1,12 @@
 import createClient, { type Client } from 'openapi-fetch';
 import { CSRF_BOOTSTRAP_PATH, createCsrfMiddleware, readCsrfToken } from './csrf';
-import { MFA_REQUIRED, isAbortError, networkError, timeoutError } from './errors';
+import {
+	AGREEMENTS_REQUIRED,
+	MFA_REQUIRED,
+	isAbortError,
+	networkError,
+	timeoutError
+} from './errors';
 import type { paths as OpenPaths } from './generated/open';
 import type { paths as AllauthPaths } from './generated/allauth';
 
@@ -38,8 +44,8 @@ export type Api = {
 	/** The first-party API, `/api/v1`. */
 	open: Client<OpenPaths>;
 	/**
-	 * The first-party API again, for file uploads only: the same middleware (CSRF, the 401 and
-	 * `mfa_required` listeners), with the longer `uploadTimeoutMs`.
+	 * The first-party API again, for file uploads only: the same middleware (CSRF, the 401,
+	 * `mfa_required` and `agreements_required` listeners), with the longer `uploadTimeoutMs`.
 	 */
 	upload: Client<OpenPaths>;
 	/**
@@ -63,6 +69,12 @@ export type Api = {
 	 * Returns a function that stops listening.
 	 */
 	onMfaRequired: (listener: () => void) => () => void;
+	/**
+	 * Call `listener` whenever `open` or `upload` answers 403 with code `agreements_required`:
+	 * the account must accept the current Terms of Service or Privacy Policy first (backend ADR
+	 * 0082). The caller still gets the response. Returns a function that stops listening.
+	 */
+	onAgreementsRequired: (listener: () => void) => () => void;
 };
 
 /** The `code` of an OPEN API error body, read from a copy so the caller can still read it. */
@@ -105,6 +117,7 @@ export function createApi(options: CreateApiOptions = {}): Api {
 
 	const listeners = new Set<() => void>();
 	const mfaListeners = new Set<() => void>();
+	const agreementListeners = new Set<() => void>();
 	for (const client of [open, upload]) {
 		client.use({
 			onResponse({ response }) {
@@ -114,9 +127,16 @@ export function createApi(options: CreateApiOptions = {}): Api {
 		});
 		client.use({
 			async onResponse({ response }) {
-				if (response.status !== 403 || mfaListeners.size === 0) return;
-				if ((await errorCode(response)) !== MFA_REQUIRED) return;
-				for (const listener of mfaListeners) listener();
+				if (response.status !== 403) return;
+				if (mfaListeners.size === 0 && agreementListeners.size === 0) return;
+				const code = await errorCode(response);
+				const targets =
+					code === MFA_REQUIRED
+						? mfaListeners
+						: code === AGREEMENTS_REQUIRED
+							? agreementListeners
+							: null;
+				for (const listener of targets ?? []) listener();
 			}
 		});
 	}
@@ -128,6 +148,10 @@ export function createApi(options: CreateApiOptions = {}): Api {
 		mfaListeners.add(listener);
 		return () => mfaListeners.delete(listener);
 	}
+	function onAgreementsRequired(listener: () => void): () => void {
+		agreementListeners.add(listener);
+		return () => agreementListeners.delete(listener);
+	}
 
 	return {
 		open,
@@ -136,7 +160,8 @@ export function createApi(options: CreateApiOptions = {}): Api {
 		allauth,
 		initCsrf: async () => (getToken() ? undefined : refresh()),
 		onUnauthenticated,
-		onMfaRequired
+		onMfaRequired,
+		onAgreementsRequired
 	};
 }
 
