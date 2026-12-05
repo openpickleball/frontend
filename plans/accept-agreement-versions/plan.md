@@ -57,7 +57,7 @@ Not changed: `site/` and the Privacy Policy (no new storage, script or origin), 
 - [x] 1. Commit the schema sync with the `signup_hold` mock fix alone.
 - [x] 2. Red then green: `errors.ts` and `client.ts` listener, with `client.test.ts` and an errors test.
 - [x] 3. Red then green: mock state, catch-all and the two handlers, with mock tests (exempt list, CSRF order, MFA first, 422 shape, accept only pending, one pending and both).
-- [ ] 4. Red then green: `agreements.svelte.ts` store tests (held, one read for many refusals, nothing pending clears, accept ok, 422, server and network failure, account switch drops the answer, reset).
+- [x] 4. Red then green: `agreements.svelte.ts` store tests (held, one read for many refusals, nothing pending clears, accept ok, 422, server and network failure, account switch drops the answer, reset).
 - [ ] 5. Red then green: `agreements-notice.svelte` component tests (both pending, one pending, links and new tab text, unticked box error, 422 errors with `aria-invalid` and `aria-describedby`, failure line, Sign out present, focus on mid-session hold, no horizontal overflow at 320px, keyboard order).
 - [ ] 6. Layout wiring, with a root layout test that a hold shows the notice and an accept reruns the loads.
 - [ ] 7. Red then green: my-code status, offline outcome and copy, record form and action problem messages.

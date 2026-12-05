@@ -1,0 +1,203 @@
+/**
+ * The agreements hold (backend ADR 0082). When the Terms of Service or the Privacy Policy gets a
+ * new version, the API answers 403 `agreements_required` to almost every call until the player
+ * accepts it. `watchAgreementsRequired` hears every such refusal, reads which agreements changed
+ * once, and `AgreementsNotice` asks the player to accept them. Nothing is kept in the browser.
+ */
+import {
+	api as appApi,
+	isAppError,
+	toAppError,
+	unwrap,
+	type ApiOption,
+	type OpenComponents
+} from '#lib/api/index.js';
+import { session } from './session.svelte.js';
+
+/** An agreement a player accepts, as the API names it. */
+export type AgreementName = OpenComponents['schemas']['Agreement'];
+
+type AgreementStatusOut = OpenComponents['schemas']['AgreementStatusOut'];
+
+/**
+ * - `clear`: nothing to accept, or nothing known yet. No notice.
+ * - `loading`: a refusal came, and the list of changed agreements is being read.
+ * - `held`: `pending` lists what the player must accept. Show the notice.
+ * - `error`: the list could not be read. `failure` says why, and `retry()` reads it again.
+ */
+export type AgreementsStatus = 'clear' | 'loading' | 'held' | 'error';
+
+/** Each agreement's field in `accept_agreements` and the backend's message for it. */
+const FIELDS: Record<
+	AgreementName,
+	{ field: 'accepted_terms' | 'accepted_privacy'; message: string }
+> = {
+	terms_of_service: { field: 'accepted_terms', message: 'Accept the Terms of Service.' },
+	privacy_policy: { field: 'accepted_privacy', message: 'Accept the Privacy Policy.' }
+};
+
+/** Terms first, as the API lists them. */
+const ORDER: readonly AgreementName[] = ['terms_of_service', 'privacy_policy'];
+
+function pendingOf(list: AgreementStatusOut[]): AgreementName[] {
+	return ORDER.filter((name) => list.some((a) => a.agreement === name && a.pending));
+}
+
+class AgreementsStore {
+	status = $state<AgreementsStatus>('clear');
+	/** With `held`: the agreements to accept, Terms first. */
+	pending = $state<AgreementName[]>([]);
+	/** The message on each box, from an unticked box or a 422. */
+	fieldErrors = $state<Partial<Record<AgreementName, string>>>({});
+	/** True while an accept is being sent. */
+	submitting = $state(false);
+	/** Why the last read or accept failed, when no field explains it. */
+	failure = $state<string | null>(null);
+
+	/** The account the hold belongs to. An answer for any other is dropped. */
+	#account: string | null = null;
+	/** Tells one hold from the next, so a late answer can't change a newer one. */
+	#run = 0;
+	#reading: Promise<void> | null = null;
+	#api = appApi;
+	#onAccepted: () => void = () => {};
+
+	/** Set by `watchAgreementsRequired`. */
+	configure(api: typeof appApi, onAccepted: () => void): void {
+		this.#api = api;
+		this.#onAccepted = onAccepted;
+	}
+
+	/** A refusal for `email`. Reads the list unless it is known or being read. */
+	refused(email: string): Promise<void> {
+		if (this.#account !== null && this.#account !== email) this.reset();
+		if (this.status === 'held') return Promise.resolve();
+		if (this.#reading) return this.#reading;
+		return this.#read(email);
+	}
+
+	/** Read the list again after it failed. */
+	retry(): Promise<void> {
+		const email = this.#account;
+		if (this.status !== 'error' || !email || !this.#current(email)) return Promise.resolve();
+		return this.#read(email);
+	}
+
+	/**
+	 * Accept the pending agreements. `ticked` says which boxes are ticked. An unticked pending one
+	 * gets its message and nothing is sent. A 422 lands on its fields. Any other failure keeps the
+	 * notice with `failure` set, so the player can try again.
+	 */
+	async accept(ticked: Partial<Record<AgreementName, boolean>>): Promise<void> {
+		const email = this.#account;
+		if (this.status !== 'held' || this.submitting || !email) return;
+		const errors: Partial<Record<AgreementName, string>> = {};
+		for (const name of this.pending) {
+			if (ticked[name] !== true) errors[name] = FIELDS[name].message;
+		}
+		this.fieldErrors = errors;
+		this.failure = null;
+		if (Object.keys(errors).length > 0) return;
+
+		const body: Partial<Record<'accepted_terms' | 'accepted_privacy', boolean>> = {};
+		for (const name of this.pending) body[FIELDS[name].field] = true;
+		const run = this.#run;
+		this.submitting = true;
+		try {
+			const answer = await unwrap(this.#api.open.POST('/api/v1/accounts/me/agreements', { body }));
+			if (run !== this.#run || !this.#current(email)) return;
+			this.#apply(answer.agreements);
+		} catch (error) {
+			if (run !== this.#run || !this.#current(email)) return;
+			const appError = isAppError(error) ? error : toAppError(error);
+			const onFields: Partial<Record<AgreementName, string>> = {};
+			for (const name of this.pending) {
+				const message = appError.fields[FIELDS[name].field]?.[0];
+				if (message) onFields[name] = message;
+			}
+			if (appError.kind === 'validation' && Object.keys(onFields).length > 0) {
+				this.fieldErrors = onFields;
+			} else {
+				this.failure = appError.message;
+			}
+		} finally {
+			if (run === this.#run) this.submitting = false;
+		}
+	}
+
+	/** Forget the hold: on sign-out and on an account change. Answers still on the way are dropped. */
+	reset(): void {
+		this.#run++;
+		this.#account = null;
+		this.#reading = null;
+		this.status = 'clear';
+		this.pending = [];
+		this.fieldErrors = {};
+		this.submitting = false;
+		this.failure = null;
+	}
+
+	#current(email: string): boolean {
+		return this.#account === email && session.isSignedIn && session.email === email;
+	}
+
+	#read(email: string): Promise<void> {
+		const run = this.#run;
+		this.#account = email;
+		this.status = 'loading';
+		this.failure = null;
+		const reading = (async () => {
+			try {
+				const answer = await unwrap(this.#api.open.GET('/api/v1/accounts/me/agreements'));
+				if (run !== this.#run || !this.#current(email)) return;
+				this.#apply(answer.agreements);
+			} catch (error) {
+				if (run !== this.#run || !this.#current(email)) return;
+				this.status = 'error';
+				this.failure = (isAppError(error) ? error : toAppError(error)).message;
+			} finally {
+				if (run === this.#run) this.#reading = null;
+			}
+		})();
+		this.#reading = reading;
+		return reading;
+	}
+
+	/** Show what the API listed. Nothing pending ends the hold and runs what it blocked again. */
+	#apply(list: AgreementStatusOut[]): void {
+		const pending = pendingOf(list);
+		this.fieldErrors = {};
+		this.failure = null;
+		if (pending.length === 0) {
+			this.status = 'clear';
+			this.pending = [];
+			this.#account = null;
+			this.#onAccepted();
+			return;
+		}
+		// A version can move while the player accepts: show the new list, never resend by itself.
+		this.pending = pending;
+		this.status = 'held';
+	}
+}
+
+/** The app-wide store. `AgreementsNotice` shows it. */
+export const agreements = new AgreementsStore();
+
+/**
+ * Notice every 403 `agreements_required` from the API, so one notice can ask the player to accept
+ * the changed agreements. A refusal while nobody is signed in is ignored. `onAccepted` runs once
+ * the hold is over, so the caller can run what it blocked again. The root layout calls it once.
+ * Returns a function that stops watching.
+ */
+export function watchAgreementsRequired(
+	onAccepted: () => void,
+	{ api = appApi }: ApiOption = {}
+): () => void {
+	agreements.configure(api, onAccepted);
+	return api.onAgreementsRequired(() => {
+		const email = session.isSignedIn ? session.email : null;
+		if (!email) return;
+		void agreements.refused(email);
+	});
+}
