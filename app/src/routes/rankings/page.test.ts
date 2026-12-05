@@ -20,15 +20,12 @@ describe('/rankings load', () => {
 		);
 	});
 
-	it('reads the format and area from the address', async () => {
-		expect(await run('?format=singles&region=Quen+march&city=Zorvale')).toEqual({
-			format: 'singles',
-			area: { region: 'Quen march', city: 'Zorvale' }
-		});
+	it('reads the format from the address, and nothing else', async () => {
+		expect(await run('?format=singles&region=Quenmarch')).toEqual({ format: 'singles' });
 	});
 
 	it('opens on Doubles everywhere, and reads any other format as Doubles', async () => {
-		expect(await run('')).toEqual({ format: 'doubles', area: { region: '', city: '' } });
-		expect(await run('?format=mixed_doubles')).toMatchObject({ format: 'doubles' });
+		expect(await run('')).toEqual({ format: 'doubles' });
+		expect(await run('?format=mixed_doubles')).toEqual({ format: 'doubles' });
 	});
 });

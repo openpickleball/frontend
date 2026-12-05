@@ -3,7 +3,7 @@ import { AppError, allauthParams, type Api } from '#lib/api/index.js';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { cookieJarApi, useMockApi } from '#lib/mocks/node.js';
 import { RANKING_DEPTH as MOCK_DEPTH, RANKING_PAGE_SIZE } from '#lib/mocks/rankings.js';
-import { EVERYWHERE, RANKING_DEPTH } from './rankings.js';
+import { RANKING_DEPTH } from './rankings.js';
 import { listRankings } from './services.js';
 
 useMockApi();
@@ -29,14 +29,14 @@ describe('listRankings', () => {
 	});
 
 	it('throws an AppError when signed out', async () => {
-		await expect(listRankings('doubles', EVERYWHERE, 0, { api })).rejects.toBeInstanceOf(AppError);
+		await expect(listRankings('doubles', 0, { api })).rejects.toBeInstanceOf(AppError);
 	});
 
 	describe('signed in', () => {
 		beforeEach(signIn);
 
 		it('reads the first page with the backend page size', async () => {
-			const page = await listRankings('doubles', EVERYWHERE, 0, { api });
+			const page = await listRankings('doubles', 0, { api });
 			expect(page.entries).toHaveLength(RANKING_PAGE_SIZE);
 			expect(page.hasMore).toBe(true);
 			expect(page.asOf).toBe('2026-12-02');
@@ -44,18 +44,10 @@ describe('listRankings', () => {
 		});
 
 		it('reads a later page at the offset', async () => {
-			const first = await listRankings('doubles', EVERYWHERE, 0, { api });
-			const last = await listRankings('doubles', EVERYWHERE, 75, { api });
+			const first = await listRankings('doubles', 0, { api });
+			const last = await listRankings('doubles', 75, { api });
 			expect(last.hasMore).toBe(false);
 			expect(last.entries[0].code).not.toBe(first.entries[0].code);
-		});
-
-		it('sends the area trimmed, and keeps area_too_small', async () => {
-			const page = await listRankings('doubles', { region: ' Quenmarch ', city: ' Zorvale ' }, 0, {
-				api
-			});
-			expect(page.areaTooSmall).toBe(true);
-			expect(page.entries).toEqual([]);
 		});
 	});
 });

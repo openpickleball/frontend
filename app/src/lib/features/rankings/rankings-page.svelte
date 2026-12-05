@@ -14,37 +14,25 @@
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
-	import AreaForm from './area-form.svelte';
 	import { RankingFeed } from './ranking-feed.svelte.js';
-	import {
-		RANKING_DEPTH,
-		areaQuery,
-		formatUpdated,
-		hasArea,
-		rankingAddress,
-		type RankingArea,
-		type RankingFormat
-	} from './rankings.js';
+	import { RANKING_DEPTH, formatUpdated, type RankingFormat } from './rankings.js';
 
 	/**
-	 * The Rankings page: Singles or Doubles, everywhere or in an area, best first, as the backend
+	 * The Rankings page: Singles or Doubles, everywhere, best first, as the backend
 	 * sends it. The app ranks, sorts, filters and dedupes nothing, and never finds the viewer's
 	 * place. Every figure is a demonstration figure and the page says so.
 	 */
 	let {
 		format: initialFormat = 'doubles',
-		area: initialArea = { region: '', city: '' },
 		feed = new RankingFeed(),
 		onpick
 	}: {
 		/** The format to open on, from the address. */
 		format?: RankingFormat;
-		/** The area to open on, from the address. */
-		area?: RankingArea;
 		/** The list. For tests: the page reads the real one. */
 		feed?: RankingFeed;
 		/** Called with each pick, so the route can keep it in the address. */
-		onpick?: (format: RankingFormat, area: RankingArea) => void;
+		onpick?: (format: RankingFormat) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -53,34 +41,23 @@
 		{ value: 'doubles', label: FORMAT_LABELS.doubles }
 	];
 
-	// The pick follows the props, which follow the address, and a pick on the page overrides it
-	// until the address catches up. The area is rebuilt only when its text changes, so an equal
-	// area from a new navigation does not reset the fields or load again.
+	// The pick follows the prop, which follows the address, and a pick on the page overrides it
+	// until the address catches up.
 	let format = $derived<RankingFormat>(initialFormat);
-	const openRegion = $derived(initialArea.region);
-	const openCity = $derived(initialArea.city);
-	let area = $derived<RankingArea>(areaQuery({ region: openRegion, city: openCity }));
-	const address = $derived(rankingAddress(format, area));
 	let section = $state<HTMLElement | null>(null);
 
 	// Each pick loads its first page. A newer pick wins, and leaving the page drops what is out.
 	$effect(() => {
-		void address;
+		const picked = format;
 		untrack(() => {
-			const picked = { format, area };
-			onpick?.(picked.format, picked.area);
-			void feed.load(picked.format, picked.area);
+			onpick?.(picked);
+			void feed.load(picked);
 		});
 		return () => feed.cancel();
 	});
 
 	const label = $derived(FORMAT_LABELS[feed.format]);
-	const listed = $derived(hasArea(feed.area));
-	const title = $derived.by(() => {
-		if (!listed) return `${label} everywhere`;
-		const { region, city } = feed.area;
-		return `${label} in ${city ? `${city}, ${region}` : region}`;
-	});
+	const title = $derived(`${label} rankings`);
 	const updated = $derived(formatUpdated(feed.asOf));
 	const busy = $derived(feed.moreStatus === 'loading');
 	const rowId = (index: number) => `${uid}-row-${index}`;
@@ -130,8 +107,6 @@
 	/>
 </div>
 
-<AreaForm {area} onshow={(next) => (area = next)} />
-
 <Section {title} bind:ref={section} tabindex={-1} class="outline-none" data-testid="rankings">
 	{#if feed.status === 'error'}
 		{#if feed.errorKind === 'network'}
@@ -163,14 +138,8 @@
 		{/if}
 	{:else if feed.status === 'loading' || feed.status === 'idle'}
 		<LoadingState label="Loading rankings…" variant="list" />
-	{:else if feed.areaTooSmall}
-		<p role="status" class="max-w-md text-muted">
-			Too few players in this area to rank them. Try a larger area, or show everywhere.
-		</p>
 	{:else if feed.entries.length === 0}
-		<p role="status" class="max-w-md text-muted">
-			{listed ? 'No one is ranked in this area yet.' : `No one is ranked in ${label} yet.`}
-		</p>
+		<p role="status" class="max-w-md text-muted">No one is ranked in {label} yet.</p>
 	{:else}
 		<div class="grid gap-8">
 			<Alert data-testid="demonstration-notice">

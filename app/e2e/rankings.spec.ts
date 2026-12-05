@@ -6,28 +6,29 @@ import { openFromNav, signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). The rankings
 // are made-up players from the mock fixtures: Doubles runs past the depth of 100, Singles has a
-// few, Quenmarch has enough players to rank and its city Zorvale too few. Oren Quill is in
-// Quenmarch with a profile of his own.
+// few. Rankings are everywhere only, with no area to pick (owner decision).
 
 const list = (page: Page, format: 'Singles' | 'Doubles') =>
 	page.getByRole('list', { name: `${format} rankings` });
 const rows = (page: Page, format: 'Singles' | 'Doubles') =>
 	list(page, format).getByRole('listitem');
-const region = (page: Page) => page.getByRole('textbox', { name: 'Region' });
-const city = (page: Page) => page.getByRole('textbox', { name: 'City' });
-const show = (page: Page) => page.getByRole('button', { name: 'Show', exact: true });
+const title = (page: Page, format: 'Singles' | 'Doubles') =>
+	page.getByRole('heading', { level: 2, name: `${format} rankings` });
 
 test.describe('signed in', () => {
 	test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
 
-	test('opens from the Menu on Doubles everywhere, as demonstration figures', async ({ page }) => {
+	test('opens from the Menu on Doubles, as demonstration figures', async ({ page }) => {
 		await openFromNav(page, 'Rankings');
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(page).toHaveTitle('Rankings · OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 1, name: 'Rankings' })).toBeVisible();
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
+		await expect(title(page, 'Doubles')).toBeVisible();
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 		await expect(rows(page, 'Doubles').first()).toContainText(/^\s*1\b/);
+		// Everywhere only: no area to pick.
+		await expect(page.locator('main').getByRole('textbox')).toHaveCount(0);
 		await expect(page.getByText('Updated 2 Dec 2026')).toBeVisible();
 		await expect(page.getByTestId('demonstration-notice')).toContainText('Demonstration figures');
 		await expect(page.locator('main')).not.toContainText(/OPEN (ranking|rating)/i);
@@ -37,47 +38,17 @@ test.describe('signed in', () => {
 		);
 	});
 
-	test('switches to Singles, sets an area, and handles a small area and a city alone', async ({
-		page
-	}) => {
+	test('switches to Singles and back, keeping the format in the address', async ({ page }) => {
 		await page.goto('/rankings');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
-
 		await page.getByRole('radio', { name: 'Singles' }).click();
+		await expect(title(page, 'Singles')).toBeVisible();
 		await expect(rows(page, 'Singles').first()).toBeVisible();
 		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
+		await expect(page.getByRole('radio', { name: 'Singles' })).toBeFocused();
 		await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
-
 		await page.getByRole('radio', { name: 'Doubles' }).click();
-		await region(page).fill('Quenmarch');
-		await show(page).click();
-		await expect(page).toHaveURL(/\/rankings\?region=Quenmarch$/);
-		await expect(
-			page.getByRole('heading', { level: 2, name: 'Doubles in Quenmarch' })
-		).toBeVisible();
-		await expect(list(page, 'Doubles').getByRole('link', { name: /Oren Quill/ })).toBeVisible();
-
-		await city(page).fill('Zorvale');
-		await show(page).click();
-		await expect(
-			page.getByText(
-				'Too few players in this area to rank them. Try a larger area, or show everywhere.'
-			)
-		).toBeVisible();
-		await expect(list(page, 'Doubles')).toHaveCount(0);
-
-		await region(page).fill('');
-		await show(page).click();
-		await expect(page.getByText('Enter the region this city is in.')).toBeVisible();
-		await expect(region(page)).toBeFocused();
-		await expect(city(page)).toHaveAttribute('aria-invalid', 'true');
-		// Nothing was sent: the address still has the last area shown.
-		await expect(page).toHaveURL(/region=Quenmarch&city=Zorvale$/);
-
-		await page.getByRole('button', { name: 'Show everywhere' }).click();
 		await expect(page).toHaveURL(/\/rankings$/);
-		await expect(region(page)).toHaveValue('');
-		await expect(city(page)).toHaveValue('');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 	});
 
@@ -97,24 +68,9 @@ test.describe('signed in', () => {
 		await expect(page.getByText('Rankings list at most the top 100 players.')).toBeVisible();
 	});
 
-	test('opens a profile, and Back keeps the format and area', async ({ page }) => {
-		await page.goto('/rankings?region=Quenmarch');
-		await expect(region(page)).toHaveValue('Quenmarch');
-		await list(page, 'Doubles')
-			.getByRole('link', { name: /Oren Quill/ })
-			.click();
-		await expect(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
-		await page.goBack();
-		await expect(page).toHaveURL(/\/rankings\?region=Quenmarch$/);
-		await expect(region(page)).toHaveValue('Quenmarch');
-		await expect(list(page, 'Doubles').getByRole('link', { name: /Oren Quill/ })).toBeVisible();
-	});
-
 	test('Back from a profile keeps a pick made on the page', async ({ page }) => {
 		await page.goto('/rankings');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
-
-		// Singles, picked on the page.
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
 		await rows(page, 'Singles').first().getByRole('link').click();
@@ -122,79 +78,57 @@ test.describe('signed in', () => {
 		await page.goBack();
 		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
-		await expect(page.getByRole('heading', { level: 2, name: 'Singles everywhere' })).toBeVisible();
-
-		// Doubles in an area, set through the form.
-		await page.getByRole('radio', { name: 'Doubles' }).click();
-		await region(page).fill('Quenmarch');
-		await show(page).click();
-		await expect(page).toHaveURL(/\/rankings\?region=Quenmarch$/);
-		await list(page, 'Doubles')
-			.getByRole('link', { name: /Oren Quill/ })
-			.click();
-		await expect(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
-		await page.goBack();
-		await expect(page).toHaveURL(/\/rankings\?region=Quenmarch$/);
-		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
-		await expect(region(page)).toHaveValue('Quenmarch');
-		await expect(
-			page.getByRole('heading', { level: 2, name: 'Doubles in Quenmarch' })
-		).toBeVisible();
-		await expect(list(page, 'Doubles').getByRole('link', { name: /Oren Quill/ })).toBeVisible();
+		await expect(title(page, 'Singles')).toBeVisible();
 	});
 
-	test("the profile's back link returns to the ranking picked", async ({ page }) => {
+	test("the profile's back link returns to the format picked", async ({ page }) => {
 		await page.goto('/rankings');
-		await region(page).fill('Quenmarch');
-		await show(page).click();
-		await expect(page).toHaveURL(/\/rankings\?region=Quenmarch$/);
-		await list(page, 'Doubles')
-			.getByRole('link', { name: /Oren Quill/ })
-			.click();
-		await expect(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
+		await page.getByRole('radio', { name: 'Singles' }).click();
+		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
+		await rows(page, 'Singles').first().getByRole('link').click();
+		await expect(page).toHaveURL(/\/players\//);
 		const back = page.locator('main').getByRole('link', { name: 'Rankings', exact: true });
-		await expect(back).toHaveAttribute('href', '/rankings?region=Quenmarch');
+		await expect(back).toHaveAttribute('href', '/rankings?format=singles');
 		await back.click();
-		await expect(page).toHaveURL(/\/rankings\?region=Quenmarch$/);
-		await expect(region(page)).toHaveValue('Quenmarch');
-		await expect(
-			page.getByRole('heading', { level: 2, name: 'Doubles in Quenmarch' })
-		).toBeVisible();
+		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
+		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
+		await expect(title(page, 'Singles')).toBeVisible();
+	});
+
+	test('opens a profile from Doubles, and Back keeps the list', async ({ page }) => {
+		await page.goto('/rankings');
+		await rows(page, 'Doubles').first().getByRole('link').click();
+		await expect(page).toHaveURL(/\/players\//);
+		await page.goBack();
+		await expect(page).toHaveURL(/\/rankings$/);
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
 	});
 
 	test('follows the address when the nav opens Rankings again', async ({ page }) => {
 		await page.goto('/rankings');
 		await page.getByRole('radio', { name: 'Singles' }).click();
-		await region(page).fill('Quenmarch');
-		await show(page).click();
-		await expect(page).toHaveURL(/format=singles&region=Quenmarch$/);
+		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
 
 		await openFromNav(page, 'Rankings');
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
-		await expect(region(page)).toHaveValue('');
-		await expect(page.getByRole('heading', { level: 2, name: 'Doubles everywhere' })).toBeVisible();
+		await expect(title(page, 'Doubles')).toBeVisible();
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 
 		// Back and Forward move the page with the address.
 		await page.goBack();
-		await expect(page).toHaveURL(/format=singles&region=Quenmarch$/);
+		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
-		await expect(region(page)).toHaveValue('Quenmarch');
-		await expect(
-			page.getByRole('heading', { level: 2, name: 'Singles in Quenmarch' })
-		).toBeVisible();
+		await expect(title(page, 'Singles')).toBeVisible();
 		await page.goForward();
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
-		await expect(region(page)).toHaveValue('');
 	});
 
-	test('an area too long for the backend in the address shows everywhere', async ({ page }) => {
-		await page.goto(`/rankings?format=singles&region=${'Q'.repeat(101)}`);
+	test('an old link with an area shows the format everywhere', async ({ page }) => {
+		await page.goto('/rankings?format=singles&region=Quenmarch&city=Zorvale');
 		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
-		await expect(region(page)).toHaveValue('');
-		await expect(page.getByRole('heading', { level: 2, name: 'Singles everywhere' })).toBeVisible();
+		await expect(title(page, 'Singles')).toBeVisible();
 		await expect(rows(page, 'Singles').first()).toBeVisible();
 	});
 
@@ -208,7 +142,7 @@ test.describe('signed in', () => {
 	});
 
 	for (const scheme of ['dark', 'light'] as const) {
-		test(`the loaded list and a small area have no WCAG 2.1 AA violations (${scheme})`, async ({
+		test(`the Doubles and Singles lists have no WCAG 2.1 AA violations (${scheme})`, async ({
 			page
 		}) => {
 			await page.emulateMedia({ colorScheme: scheme });
@@ -217,8 +151,8 @@ test.describe('signed in', () => {
 			const axe = () =>
 				new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
 			expect((await axe()).violations).toEqual([]);
-			await page.goto('/rankings?region=Quenmarch&city=Zorvale');
-			await expect(page.getByText('Too few players in this area', { exact: false })).toBeVisible();
+			await page.goto('/rankings?format=singles');
+			await expect(rows(page, 'Singles').first()).toBeVisible();
 			expect((await axe()).violations).toEqual([]);
 		});
 	}
@@ -255,13 +189,13 @@ test.describe('at 1280px', () => {
 	test.use({ viewport: { width: 1280, height: 800 } });
 	test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
 
-	test('the side nav link opens Doubles everywhere from a pick', async ({ page }) => {
+	test('the side nav link opens Doubles from a pick', async ({ page }) => {
 		await page.goto('/rankings?format=singles');
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await openFromNav(page, 'Rankings');
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
-		await expect(page.getByRole('heading', { level: 2, name: 'Doubles everywhere' })).toBeVisible();
+		await expect(title(page, 'Doubles')).toBeVisible();
 	});
 });
 

@@ -1,12 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { OpenComponents } from '#lib/api/index.js';
 import {
-	EVERYWHERE,
 	RANKING_DEPTH,
 	RANKING_FORMATS,
-	areaQuery,
 	formatUpdated,
-	hasArea,
 	parseRankingAddress,
 	rankingAddress,
 	rankingQuery,
@@ -55,7 +52,6 @@ describe('toRankingPage', () => {
 		expect(page.entries.map((e) => e.code)).toEqual(sent.map((e) => e.code));
 		expect(page.hasMore).toBe(true);
 		expect(page.asOf).toBe('2026-12-02');
-		expect(page.areaTooSmall).toBe(false);
 	});
 
 	it('maps each entry field', () => {
@@ -85,77 +81,34 @@ describe('toRankingPage', () => {
 		});
 	});
 
-	it('keeps area_too_small and a null as_of', () => {
-		const page = toRankingPage(dto({ area_too_small: true, as_of: null }));
-		expect(page.areaTooSmall).toBe(true);
+	it('keeps a null as_of', () => {
+		const page = toRankingPage(dto({ as_of: null }));
 		expect(page.asOf).toBeNull();
 		expect(page.entries).toEqual([]);
 	});
 });
 
 describe('rankingQuery', () => {
-	it('sends only the format for the first page everywhere', () => {
-		expect(rankingQuery('doubles', EVERYWHERE, 0)).toEqual({ rating_format: 'doubles' });
+	it('sends only the format for the first page, everywhere', () => {
+		expect(rankingQuery('doubles', 0)).toEqual({ rating_format: 'doubles' });
 	});
 
 	it('sends the offset after the first page, and never a limit', () => {
-		expect(rankingQuery('singles', EVERYWHERE, 25)).toEqual({
-			rating_format: 'singles',
-			offset: 25
-		});
-	});
-
-	it('trims the region and city', () => {
-		expect(rankingQuery('doubles', { region: '  Quenmarch ', city: ' Zorvale ' }, 0)).toEqual({
-			rating_format: 'doubles',
-			region: 'Quenmarch',
-			city: 'Zorvale'
-		});
-	});
-
-	it('leaves out an empty city, and a city with no region', () => {
-		expect(rankingQuery('doubles', { region: 'Quenmarch', city: '   ' }, 0)).toEqual({
-			rating_format: 'doubles',
-			region: 'Quenmarch'
-		});
-		expect(rankingQuery('doubles', { region: ' ', city: 'Zorvale' }, 0)).toEqual({
-			rating_format: 'doubles'
-		});
-	});
-});
-
-describe('areaQuery and hasArea', () => {
-	it('trims both and drops a city with no region', () => {
-		expect(areaQuery({ region: ' Quenmarch ', city: ' Zorvale ' })).toEqual({
-			region: 'Quenmarch',
-			city: 'Zorvale'
-		});
-		expect(areaQuery({ region: '', city: 'Zorvale' })).toEqual(EVERYWHERE);
-	});
-
-	it('is false only for everywhere', () => {
-		expect(hasArea(EVERYWHERE)).toBe(false);
-		expect(hasArea({ region: '  ', city: '' })).toBe(false);
-		expect(hasArea({ region: 'Quenmarch', city: '' })).toBe(true);
+		expect(rankingQuery('singles', 25)).toEqual({ rating_format: 'singles', offset: 25 });
 	});
 });
 
 describe('the address', () => {
-	it('is empty for Doubles everywhere', () => {
-		expect(rankingAddress('doubles', EVERYWHERE)).toBe('');
-	});
-
-	it('keeps the format, region and city', () => {
-		expect(rankingAddress('singles', { region: 'Quen march', city: 'Zorvale' })).toBe(
-			'?format=singles&region=Quen+march&city=Zorvale'
-		);
-		expect(rankingAddress('doubles', { region: 'Quenmarch', city: '' })).toBe('?region=Quenmarch');
+	it('is empty for Doubles and names Singles', () => {
+		expect(rankingAddress('doubles')).toBe('');
+		expect(rankingAddress('singles')).toBe('?format=singles');
 	});
 
 	it('reads back what it wrote', () => {
-		const area = { region: 'Quen march', city: 'Zorvale' };
-		const read = parseRankingAddress(new URLSearchParams(rankingAddress('singles', area).slice(1)));
-		expect(read).toEqual({ format: 'singles', area });
+		for (const format of RANKING_FORMATS) {
+			const read = parseRankingAddress(new URLSearchParams(rankingAddress(format).slice(1)));
+			expect(read).toEqual({ format });
+		}
 	});
 
 	it('reads an unknown or missing format as Doubles', () => {
@@ -165,26 +118,10 @@ describe('the address', () => {
 		expect(parseRankingAddress(new URLSearchParams()).format).toBe('doubles');
 	});
 
-	it('reads a city with no region as everywhere', () => {
-		expect(parseRankingAddress(new URLSearchParams({ city: 'Zorvale' })).area).toEqual(EVERYWHERE);
-	});
-
-	it('reads a region or city past the backend limit of 100 characters as everywhere', () => {
-		const read = (region: string, city = '') =>
-			parseRankingAddress(new URLSearchParams({ region, city })).area;
-		// Counted in characters (code points), as the backend counts them, not UTF-16 units.
-		const wide = '\u{1D538}';
-		expect(read('Q'.repeat(100))).toEqual({ region: 'Q'.repeat(100), city: '' });
-		expect(read(wide.repeat(100))).toEqual({ region: wide.repeat(100), city: '' });
-		expect(read('Q'.repeat(101))).toEqual(EVERYWHERE);
-		expect(read(wide.repeat(101))).toEqual(EVERYWHERE);
-		expect(read('Quenmarch', 'Z'.repeat(100))).toEqual({
-			region: 'Quenmarch',
-			city: 'Z'.repeat(100)
-		});
-		expect(read('Quenmarch', 'Z'.repeat(101))).toEqual(EVERYWHERE);
-		// Spaces at each end are not sent, so they do not count.
-		expect(read(` ${'Q'.repeat(100)} `)).toEqual({ region: 'Q'.repeat(100), city: '' });
+	it('reads only the format, so an old area link shows everywhere', () => {
+		expect(
+			parseRankingAddress(new URLSearchParams({ format: 'singles', region: 'Quenmarch' }))
+		).toEqual({ format: 'singles' });
 	});
 });
 

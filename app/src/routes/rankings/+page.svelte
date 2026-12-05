@@ -6,7 +6,6 @@
 	import {
 		RankingsPage,
 		rankingAddress,
-		type RankingArea,
 		type RankingFormat
 	} from '#lib/features/rankings/index.js';
 	import type { PageProps } from './$types';
@@ -15,11 +14,11 @@
 
 	// The address is the pick. Each pick on the page replaces it with a real navigation, so
 	// `page.url` and `data` follow, and Back from a profile, a reload or the nav link all open on
-	// what the address says. Focus stays on the control the player used.
+	// the format the address says. Focus stays on the control the player used.
 	let wanted: string | null = null;
 
-	async function keep(format: RankingFormat, area: RankingArea) {
-		const query = rankingAddress(format, area);
+	async function keep(format: RankingFormat) {
+		const query = rankingAddress(format);
 		// A pick still on its way counts, so a quick second pick is never skipped.
 		if (query === (wanted ?? page.url.search)) return;
 		wanted = query;
@@ -36,4 +35,4 @@
 	<title>Rankings · OPEN Pickleball</title>
 </svelte:head>
 
-<RankingsPage format={data.format} area={data.area} onpick={keep} />
+<RankingsPage format={data.format} onpick={keep} />
