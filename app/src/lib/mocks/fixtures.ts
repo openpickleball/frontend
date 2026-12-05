@@ -157,7 +157,11 @@ export const ORGANIZERS: readonly FixtureOrganizer[] = [
 	}
 ];
 
-function membership(code: string, role: FixtureMembership['role']): FixtureMembership {
+function membership(
+	code: string,
+	role: FixtureMembership['role'],
+	trial: FixtureMembership['trial'] = null
+): FixtureMembership {
 	const organizer = ORGANIZERS.find((o) => o.code === code) as FixtureOrganizer;
 	return {
 		organizer: organizer.code,
@@ -165,8 +169,8 @@ function membership(code: string, role: FixtureMembership['role']): FixtureMembe
 		role,
 		verified: organizer.verified,
 		verification_requested: organizer.request !== undefined,
-		in_trial: false,
-		trial: null
+		in_trial: trial !== null,
+		trial
 	};
 }
 
@@ -392,7 +396,15 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
 		verified: true,
 		active: true,
 		twoFactor: true,
-		organizers: [membership(LARKSPUR, 'match_manager'), membership(THISTLE_BAY, 'admin')]
+		organizers: [
+			// In its trial, with 3 of 10 matches confirmed, so the Events page has that state to show.
+			membership(LARKSPUR, 'match_manager', {
+				confirmed_matches: 3,
+				matches_required: 10,
+				earliest_end: '2026-12-28'
+			}),
+			membership(THISTLE_BAY, 'admin')
+		]
 	},
 	{
 		email: TWO_FACTOR_EMAIL,

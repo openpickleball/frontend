@@ -29,8 +29,12 @@
 		LIST_LABEL,
 		NEW_EVENT,
 		PAST_THE_END_TITLE,
+		TRIAL_TEXT,
 		TWO_FACTOR_LINK,
 		UPLOAD_RESULTS,
+		trialEnd,
+		trialProgressLabel,
+		trialTitle,
 		uploadResultsFor,
 		waitingForVerification
 	} from '../copy.js';
@@ -89,6 +93,7 @@
 
 	const memberships = $derived(session.organizers ?? []);
 	const waiting = $derived(memberships.filter((m) => !m.verified));
+	const inTrial = $derived(memberships.filter((m) => m.in_trial && m.trial !== null));
 	const canCreate = $derived(memberships.some((m) => m.verified));
 	const organizerName = (code: string) =>
 		memberships.find((m) => m.organizer === code)?.name ?? code;
@@ -149,7 +154,7 @@
 	}
 </script>
 
-{#if waiting.length > 0 || session.mfaEnrolled === false}
+{#if waiting.length > 0 || inTrial.length > 0 || session.mfaEnrolled === false}
 	<div class="mt-8 grid gap-4">
 		{#each waiting as membership (membership.organizer)}
 			<Alert>
@@ -174,6 +179,26 @@
 						</Button>
 					</AlertDescription>
 				{/if}
+			</Alert>
+		{/each}
+		{#each inTrial as membership (membership.organizer)}
+			{@const trial = membership.trial!}
+			<Alert>
+				<ClockIcon aria-hidden="true" />
+				<AlertTitle>{trialTitle(membership.name)}</AlertTitle>
+				<AlertDescription class="grid gap-2">
+					<p>{TRIAL_TEXT}</p>
+					<p class="text-secondary">
+						<strong>{trial.confirmed_matches} of {trial.matches_required}</strong> matches confirmed.
+					</p>
+					<progress
+						class="h-1 w-full appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-secondary [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-secondary"
+						aria-label={trialProgressLabel(membership.name)}
+						value={trial.confirmed_matches}
+						max={trial.matches_required}
+					></progress>
+					<p>{trialEnd(formatDate(trial.earliest_end), trial.matches_required)}</p>
+				</AlertDescription>
 			</Alert>
 		{/each}
 		{#if session.mfaEnrolled === false}

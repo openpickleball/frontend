@@ -5,7 +5,15 @@ import { AppError } from '#lib/api/index.js';
 import type { OrganizerEvent } from '#lib/domain/index.js';
 import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
-import { DELETE_PROTECTED, LIST_EMPTY_TITLE, LIST_ERROR, waitingForVerification } from '../copy.js';
+import {
+	DELETE_PROTECTED,
+	LIST_EMPTY_TITLE,
+	LIST_ERROR,
+	TRIAL_TEXT,
+	trialEnd,
+	trialTitle,
+	waitingForVerification
+} from '../copy.js';
 import { APPLY, notVerifiedYet } from '../verification-copy.js';
 import OrganizerEvents from './organizer-events.svelte';
 
@@ -133,6 +141,33 @@ describe('OrganizerEvents list', () => {
 });
 
 describe('OrganizerEvents callouts', () => {
+	it('shows the trial, its progress and its earliest end for a membership in trial', async () => {
+		session.organizers = [
+			{
+				...LARKSPUR,
+				in_trial: true,
+				trial: { confirmed_matches: 3, matches_required: 10, earliest_end: '2026-12-28' }
+			}
+		];
+		mocked.listOrganizerEvents.mockResolvedValue({ items: [event()], count: 1 });
+		await render(OrganizerEvents, { page: 1 });
+		await expect.element(page.getByText(trialTitle('Larkspur Paddle League'))).toBeVisible();
+		await expect.element(page.getByText(TRIAL_TEXT)).toBeVisible();
+		await expect.element(page.getByText('3 of 10')).toBeVisible();
+		const bar = page.getByRole('progressbar', { name: /Larkspur Paddle League/ });
+		await expect.element(bar).toHaveAttribute('max', '10');
+		await expect.element(bar).toHaveAttribute('value', '3');
+		await expect.element(page.getByText(trialEnd('28 Dec 2026', 10))).toBeVisible();
+		await expect.element(list()).toBeVisible();
+	});
+
+	it('shows no trial callout once the trial has ended', async () => {
+		mocked.listOrganizerEvents.mockResolvedValue({ items: [event()], count: 1 });
+		await render(OrganizerEvents, { page: 1 });
+		await expect.element(list()).toBeVisible();
+		expect(document.body.textContent).not.toContain('in its trial');
+	});
+
 	it('says which organizer waits for verification, and still shows the list', async () => {
 		session.organizers = [LARKSPUR, THISTLE];
 		mocked.listOrganizerEvents.mockResolvedValue({ items: [event()], count: 1 });

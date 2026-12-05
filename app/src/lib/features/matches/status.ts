@@ -34,12 +34,12 @@ export const DISPUTE_ENDS =
 	"A dispute ends when every player who disputed the score withdraws. If no one settles it in time, the match is voided and doesn't count.";
 
 /**
- * How a dispute ends on a match with an Event: its players withdraw, or the Event's organizer
- * settles it. The app can't tell whether that organizer is still verified, so this says the
- * normal case and the backend decides.
+ * How a dispute ends on a match with an Event: its players withdraw, and for some matches the
+ * Event's organizer can settle it too. `MatchOut` doesn't say whether the match was recorded
+ * during the organizer's trial, when only a withdrawal ends it, so this is true either way.
  */
 export const DISPUTE_ENDS_EVENT =
-	"A dispute ends when every player who disputed the score withdraws, or when the event's organizer settles it. If no one settles it in time, the match is voided and doesn't count.";
+	"A dispute ends when every player who disputed the score withdraws. For some event matches, the event's organizer can also settle it. If no one settles it in time, the match is voided and doesn't count.";
 
 /**
  * What a voided match may have become. `MatchOut` doesn't link a match to its correction, so
