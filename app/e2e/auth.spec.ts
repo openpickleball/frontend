@@ -66,7 +66,7 @@ test('sign up, verify the email from the link, sign in, then sign out', async ({
 	await expect(page).toHaveURL(/\/$/);
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
-	// The app made the player from the signup details: /record has the code.
+	// Verifying made the player from the signup details: /record has the code.
 	await page.goto('/record');
 	await expect(page.getByTestId('chip')).toHaveText(/^P-/);
 
