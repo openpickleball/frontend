@@ -1,6 +1,6 @@
 # Tell players what happens when they sign in before verifying (issue #446)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. It changes what sign-in and the password reset show to players with an unverified email, a p1 from production, and it moves focus on sign-in. Forced High because it is in the auth flow. No auth, verification or session check changes: the backend still decides every answer, and the frontend only explains it. Nothing new is stored on the device.
 
@@ -35,7 +35,7 @@ Pending alert, after at least one attempt on this form ended pending (`attempts 
 
 - Title, first attempt: "Your email isn't verified yet"
 - Title, second and later attempt in a row: "Your email still isn't verified"
-- Description (three short paragraphs, `{email}` is `session.email` in `<strong class="font-semibold wrap-anywhere">`, or "your email address" when null):
+- Description (three short paragraphs, `{email}` is the address of the attempt (`noticeEmail`: the one saved at submit while a sign-in waits, then the run's canonical address, else `session.email`) in `<strong class="font-semibold wrap-anywhere">`, or "your email address" when null):
   1. "Your password is right, but you need to verify {email} before you can sign in."
   2. "Signing in emails you a new link, at most once every 3 minutes. If you tried in the last few minutes, use the link from then, and wait 3 minutes before you try again."
   3. "Not in your inbox? Check your spam folder. Open the link, then sign in again here. Opening it doesn't sign you in."
