@@ -23,6 +23,7 @@ openpb.org has a Terms of Service page and a Privacy Policy page, each with a ve
 - The policy also covers organizer data (an organizer's name, organizer and club roles, events, verification, a partner app's owner account), since the inventory lists it.
 - Photon is presented apart from the companies that handle data for OPEN: komoot runs it as a public service under its own privacy policy.
 - The Terms and the Privacy Policy cover openpb.org and the OPEN app (it will be at app.openpb.org). Sections about accounts start with a line saying they apply once player accounts open.
+- Version 8 (2026-12-04, frontend#272, backend#436 and ADR 0077): the policy covers the three ranking settings and player search, and says rankings are not published yet. The backend's `PRIVACY_POLICY_VERSION` (ADR 0026) must go to 8 in the same release, which holds every account until it accepts (ADR 0082).
 - No motion. The pages use no `.reveal` or scroll animation, so reduced motion has nothing to turn off.
 
 ## Acceptance criteria
