@@ -138,6 +138,27 @@ async function forThisAccount<T>(call: (changed: () => boolean) => Promise<T>): 
 	}
 }
 
+/** The account's membership of an organizer, as `create_organizer` and the memberships list give it. */
+export type OrganizerMembershipOut = OpenComponents['schemas']['OrganizerMembershipOut'];
+
+/**
+ * `create_organizer`: a new, unverified organizer with the signed-in account as its only admin.
+ * The backend decides who may create one (a verified email, and a limit per account). On success
+ * the memberships are read again, so the nav and the Events page know about it. Throws
+ * `AccountChanged` when another account signed in before the answer came back.
+ */
+export async function createOrganizer(
+	name: string,
+	options: ApiOption = {}
+): Promise<OrganizerMembershipOut> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		const created = await unwrap(api.open.POST('/api/v1/organizer/organizers', { body: { name } }));
+		if (!changed()) await loadAccountState(options);
+		return created;
+	});
+}
+
 /** The Event lookup reads pages this size, at most this many, as `findOrganizerDispute` does. */
 const LOOKUP_PAGE = 100;
 const LOOKUP_MAX_PAGES = 10;

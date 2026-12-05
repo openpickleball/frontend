@@ -1,0 +1,26 @@
+# Become an organizer and apply for verification (issue #424)
+
+**Status:** active
+
+## Goal
+
+A player can create an organizer in the app and, as its admin, apply for verification, read the automated checks and answer a moderator's question. Today the app lists a player's organizers and says an unverified one is waiting, but there is no way in the app to create one or to apply (backend ADR 0054, ADR 0064).
+
+A moderator decides. No copy promises verification or a time frame. The backend enforces every limit (hard rule 6): the app only shows what it answered.
+
+## Steps
+
+- [x] Mocks of every screen and state, approved by the maintainer before building.
+- [x] PR 1 (`Part of #424`): the "Become an organizer" row in Settings > Help and about, for every signed-in player, and `/organizer/new` with the create form (`create_organizer`). Mock handler, unit, component and e2e tests.
+- [ ] PR 2 (`Closes #424`): `/organizer/verification/[code]` with the application form (`request_organizer_verification`), the request with its checks and Check again (`get_organizer_verification_request`, `check_organizer_verification_request`), the moderator's question with its answer-by date, and the answer (`update_organizer_verification_request`). Admin-only Apply and See request buttons on the Events callouts. Two-factor prompts, 409 and 429.
+
+## Decisions
+
+- 2026-12-04, maintainer: the entry point is a "Become an organizer" row in Settings > Help and about, as #270 lists, for every signed-in player, members too (an account may create more than one organizer). It opens `/organizer/new`, which belongs to Settings in the nav.
+- 2026-12-04, maintainer: the application lives at `/organizer/verification/[code]`, beside `/organizer/events/[code]` and `/organizer/results-files/[code]`. It shows the form when no request is open, and the request when one is.
+- 2026-12-04, maintainer: the Events page's callout for an unverified organizer gets an Apply or See request button for an admin only. Hiding it is display only.
+- 2026-12-04, maintainer: the form's intro says OPEN checks the links to help the moderator, and a moderator decides. It never says nothing is checked.
+- 2026-12-04, maintainer: 409s are mapped by operation, since their texts carry no code. After Check again the app reads the request again shortly after, because the checks run in the background.
+- 2026-12-04: creating needs no two-factor (the backend's rule), so the create page has no two-factor prompt. Every admin action on the organizer does.
+- 2026-12-04: after a create, the app reads the memberships again and goes to Events, where the new organizer shows as waiting. PR 2 sends it to the application instead.
+- Backend gaps (no endpoint returns the submitted form, so answering means retyping it; the request does not say whether it has a website) and the Privacy Policy wording are tracked in separate issues by the maintainer.

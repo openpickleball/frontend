@@ -21,6 +21,7 @@ export const ROUTES = {
 	players: '/players',
 	player: '/players/[code]',
 	organizer: '/organizer',
+	organizerNew: '/organizer/new',
 	account: '/account',
 	login: '/account/login',
 	signup: '/account/signup',

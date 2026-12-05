@@ -22,6 +22,7 @@ import {
 	disputeCorrectionIssues,
 	disputeResolutionIssues,
 	matchCreateIssues,
+	organizerCreateIssues,
 	organizerReportIssues,
 	pageQuery,
 	resultsUploadIssues,
@@ -33,6 +34,7 @@ type EventCreateIn = components['schemas']['EventCreateIn'];
 type EventUpdateIn = components['schemas']['EventUpdateIn'];
 type PlayerUpdateIn = components['schemas']['PlayerUpdateIn'];
 type OrganizerReportIn = components['schemas']['OrganizerReportIn'];
+type OrganizerCreateIn = components['schemas']['OrganizerCreateIn'];
 type DisputeResolutionIn = components['schemas']['DisputeResolutionIn'];
 type DisputeCorrectionIn = components['schemas']['DisputeCorrectionIn'];
 
@@ -46,6 +48,11 @@ const AGE_CONFIRMATION_REQUIRED = 'Confirm that every player in the file is 13 o
 const FILE_TOO_LARGE = 'The file is too large.';
 const STEP_UP = 'Confirm your two-factor method again, then retry.';
 const STEP_UP_NO_MFA = 'Confirm your password or a two-factor code again, then retry.';
+
+/** Fixed texts, as `apps/clubs/self_service.py` has them. */
+const ORGANIZER_ADDRESS_NOT_VERIFIED = 'Verify your email address before creating an organizer.';
+const ORGANIZER_CREATE_LIMIT_REACHED =
+	'This account is already an admin of as many organizers as it may create.';
 
 /**
  * The OPEN API. Every operation uses `account_auth`: no session is a 401 (before
@@ -122,6 +129,25 @@ export function createOpenHandlers(store: MockStore) {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);
 			return response(200).json(structuredClone(store.accountByEmail(email)?.organizers ?? []));
+		}),
+
+		// `create_organizer`: the schema (422), then a verified login address (403), then the limit
+		// per account (409). No two-factor needed. 201 with the account's new admin membership.
+		http.post('/api/v1/organizer/organizers', async ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const body = await readJson(request);
+			const shape = organizerCreateIssues(body);
+			if (shape.length > 0) return response.untyped(validationError(shape));
+			const result = store.createOrganizer(email, (body as OrganizerCreateIn).name);
+			if (!result.ok) {
+				return response.untyped(
+					result.kind === 'unverified'
+						? ninjaError(403, 'forbidden', ORGANIZER_ADDRESS_NOT_VERIFIED)
+						: ninjaError(409, 'conflict', ORGANIZER_CREATE_LIMIT_REACHED)
+				);
+			}
+			return response(201).json(result.membership);
 		}),
 
 		// `list_organizer_events`: every Event of every organizer the account is a member of,
