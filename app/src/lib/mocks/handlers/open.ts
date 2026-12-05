@@ -22,17 +22,21 @@ import {
 	disputeCorrectionIssues,
 	disputeResolutionIssues,
 	matchCreateIssues,
+	organizerCreateIssues,
 	organizerReportIssues,
 	pageQuery,
 	resultsUploadIssues,
 	showQuery
 } from '../validation';
+import { verificationRequestIssues } from '../verification-validation';
 
 type PlayerCreateIn = components['schemas']['PlayerCreateIn'];
 type EventCreateIn = components['schemas']['EventCreateIn'];
 type EventUpdateIn = components['schemas']['EventUpdateIn'];
 type PlayerUpdateIn = components['schemas']['PlayerUpdateIn'];
 type OrganizerReportIn = components['schemas']['OrganizerReportIn'];
+type OrganizerVerificationRequestIn = components['schemas']['OrganizerVerificationRequestIn'];
+type OrganizerCreateIn = components['schemas']['OrganizerCreateIn'];
 type DisputeResolutionIn = components['schemas']['DisputeResolutionIn'];
 type DisputeCorrectionIn = components['schemas']['DisputeCorrectionIn'];
 
@@ -46,6 +50,44 @@ const AGE_CONFIRMATION_REQUIRED = 'Confirm that every player in the file is 13 o
 const FILE_TOO_LARGE = 'The file is too large.';
 const STEP_UP = 'Confirm your two-factor method again, then retry.';
 const STEP_UP_NO_MFA = 'Confirm your password or a two-factor code again, then retry.';
+
+/** Fixed texts, as `apps/clubs/self_service.py` has them. */
+const ORGANIZER_ADDRESS_NOT_VERIFIED = 'Verify your email address before creating an organizer.';
+const ORGANIZER_CREATE_LIMIT_REACHED =
+	'This account is already an admin of as many organizers as it may create.';
+
+/** A refused verification operation, as the backend sends it. */
+function verificationRefusal(
+	kind: 'mfa_required' | 'not_found' | 'conflict' | 'throttled' | 'validation'
+): Response {
+	switch (kind) {
+		case 'mfa_required':
+			return ninjaError(403, 'mfa_required', 'Two-factor authentication is required.');
+		case 'not_found':
+			return notFound();
+		case 'conflict':
+			return ninjaError(409, 'conflict', 'This request cannot change in its current state.');
+		case 'throttled': {
+			const refusal = throttled();
+			refusal.headers.set('Retry-After', '1800');
+			return refusal;
+		}
+		case 'validation':
+			return validationError([
+				{
+					field: 'body.clubs',
+					code: 'unknown_club',
+					message: "We couldn't find a club with one of these codes."
+				}
+			]);
+	}
+}
+
+/** A two-factor step older than a few minutes: 403 `reauthentication_required`. */
+function stepUpRefusal(store: MockStore, email: string): Response {
+	const enrolled = Boolean(store.accountByEmail(email)?.totp);
+	return ninjaError(403, 'reauthentication_required', enrolled ? STEP_UP : STEP_UP_NO_MFA);
+}
 
 /**
  * The OPEN API. Every operation uses `account_auth`: no session is a 401 (before
@@ -123,6 +165,110 @@ export function createOpenHandlers(store: MockStore) {
 			if (typeof email !== 'string') return response.untyped(email);
 			return response(200).json(structuredClone(store.accountByEmail(email)?.organizers ?? []));
 		}),
+
+		// `create_organizer`: the schema (422), then a verified login address (403), then the limit
+		// per account (409). No two-factor needed. 201 with the account's new admin membership.
+		http.post('/api/v1/organizer/organizers', async ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const body = await readJson(request);
+			const shape = organizerCreateIssues(body);
+			if (shape.length > 0) return response.untyped(validationError(shape));
+			const result = store.createOrganizer(email, (body as OrganizerCreateIn).name);
+			if (!result.ok) {
+				return response.untyped(
+					result.kind === 'unverified'
+						? ninjaError(403, 'forbidden', ORGANIZER_ADDRESS_NOT_VERIFIED)
+						: ninjaError(409, 'conflict', ORGANIZER_CREATE_LIMIT_REACHED)
+				);
+			}
+			return response(201).json(result.membership);
+		}),
+
+		// `get_club`: any signed-in account reads a club's public profile.
+		http.get('/api/v1/clubs/{code}', ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const club = store.club(params.code);
+			if (!club) return response.untyped(notFound());
+			return response(200).json(club);
+		}),
+
+		// `get_organizer_verification_request`: an admin member with two-factor. 404 when none is open.
+		http.get(
+			'/api/v1/organizer/organizers/{code}/verification-request',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const admin = store.verificationAdmin(email, params.code);
+				if (!admin.ok) return response.untyped(verificationRefusal(admin.kind));
+				const open = store.verificationRequestOf(admin.value.organizer);
+				if (!open) return response.untyped(notFound());
+				return response(200).json(store.verificationChecksOut(admin.value.organizer, open));
+			}
+		),
+
+		// `request_organizer_verification`: two-factor, a recent two-factor step, the form (422), then
+		// 409 when the organizer is verified or already has an open request.
+		http.post(
+			'/api/v1/organizer/organizers/{code}/verification-request',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const admin = store.verificationAdmin(email, params.code);
+				if (!admin.ok) return response.untyped(verificationRefusal(admin.kind));
+				if (!store.steppedUp()) return response.untyped(stepUpRefusal(store, email));
+				const body = await readJson(request);
+				const shape = verificationRequestIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const result = store.createVerificationRequest(
+					email,
+					params.code,
+					body as OrganizerVerificationRequestIn
+				);
+				if (!result.ok) return response.untyped(verificationRefusal(result.kind));
+				return response(201).json(result.value);
+			}
+		),
+
+		// `update_organizer_verification_request`: the same guards, then 409 unless a question is open.
+		http.patch(
+			'/api/v1/organizer/organizers/{code}/verification-request',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const admin = store.verificationAdmin(email, params.code);
+				if (!admin.ok) return response.untyped(verificationRefusal(admin.kind));
+				if (!store.steppedUp()) return response.untyped(stepUpRefusal(store, email));
+				const body = await readJson(request);
+				const shape = verificationRequestIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const result = store.answerVerificationQuestion(
+					email,
+					params.code,
+					body as OrganizerVerificationRequestIn
+				);
+				if (!result.ok) return response.untyped(verificationRefusal(result.kind));
+				const open = store.verificationRequestOf(result.value.organizer);
+				if (!open) return response.untyped(notFound());
+				return response(200).json(store.verificationChecksOut(result.value.organizer, open));
+			}
+		),
+
+		// `check_organizer_verification_request`: runs the checks in the background (a read soon
+		// after shows them). Limited per organizer, with Retry-After.
+		http.post(
+			'/api/v1/organizer/organizers/{code}/verification-request/checks',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const result = store.runVerificationChecks(email, params.code);
+				if (!result.ok) return response.untyped(verificationRefusal(result.kind));
+				const open = store.verificationRequestOf(result.value.organizer);
+				if (!open) return response.untyped(notFound());
+				return response(202).json(store.verificationChecksOut(result.value.organizer, open));
+			}
+		),
 
 		// `list_organizer_events`: every Event of every organizer the account is a member of,
 		// either role, verified or not.

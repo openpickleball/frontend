@@ -87,7 +87,9 @@ export type NameFormat = OpenComponents['schemas']['NameFormat'];
  * (backend ADR 0080): a men's or women's doubles rating still shows the division, and the age
  * group is a band, never the age. `search` is `search_visibility`: signed_in to appear in player
  * search, private to be left out. `rating` is `rating_visibility`: who sees the current ratings.
- * It has its own rules, so it is not a plain switch (`SwitchKey`).
+ * It has its own rules, so it is not a plain switch (`SwitchKey`). `ranking`, `area_ranking` and
+ * `division_ranking` choose which rankings the player is in (backend ADR 0077): signed_in to be
+ * listed, private to be left out. They have no age lock and change no rating.
  */
 export type VisibilityKey =
 	| 'match_history'
@@ -98,6 +100,9 @@ export type VisibilityKey =
 	| 'gender_division'
 	| 'age_group'
 	| 'search'
+	| 'ranking'
+	| 'area_ranking'
+	| 'division_ranking'
 	| 'rating';
 
 /** The settings a player can switch either way at any time. */

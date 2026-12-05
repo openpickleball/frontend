@@ -138,6 +138,175 @@ async function forThisAccount<T>(call: (changed: () => boolean) => Promise<T>): 
 	}
 }
 
+/** The account's membership of an organizer, as `create_organizer` and the memberships list give it. */
+export type OrganizerMembershipOut = OpenComponents['schemas']['OrganizerMembershipOut'];
+
+/**
+ * `create_organizer`: a new, unverified organizer with the signed-in account as its only admin.
+ * The backend decides who may create one (a verified email, and a limit per account). On success
+ * the memberships are read again, so the nav and the Events page know about it. Throws
+ * `AccountChanged` when another account signed in before the answer came back.
+ */
+export async function createOrganizer(
+	name: string,
+	options: ApiOption = {}
+): Promise<OrganizerMembershipOut> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		const created = await unwrap(api.open.POST('/api/v1/organizer/organizers', { body: { name } }));
+		if (!changed()) await loadAccountState(options);
+		return created;
+	});
+}
+
+// Verification requests (`/organizer/verification/[code]`, #424)
+
+/** The form `request_organizer_verification` and `update_organizer_verification_request` take. */
+export type VerificationBody = OpenComponents['schemas']['OrganizerVerificationRequestIn'];
+type ChecksDto = OpenComponents['schemas']['OrganizerVerificationChecksOut'];
+export type CheckState = ChecksDto['domain_check'];
+
+/** The open request as the API shows it: its checks, the value to publish and the question. */
+export type VerificationRequest = {
+	organizer: string;
+	createdAt: string;
+	domainCheck: CheckState;
+	domainCheckedAt: string | null;
+	listingCheck: CheckState;
+	listingsCheckedAt: string | null;
+	dnsRecordName: string;
+	expectedValue: string;
+	wellKnownPath: string;
+	question: { note: string; askedAt: string; answerBy: string } | null;
+};
+
+function toVerificationRequest(dto: ChecksDto): VerificationRequest {
+	return {
+		organizer: dto.organizer,
+		createdAt: dto.created_at,
+		domainCheck: dto.domain_check,
+		domainCheckedAt: dto.domain_checked_at,
+		listingCheck: dto.listing_check,
+		listingsCheckedAt: dto.listings_checked_at,
+		dnsRecordName: dto.dns_record_name,
+		expectedValue: dto.expected_value,
+		wellKnownPath: dto.well_known_path,
+		question: dto.question
+			? {
+					note: dto.question.note,
+					askedAt: dto.question.asked_at,
+					answerBy: dto.question.answer_by
+				}
+			: null
+	};
+}
+
+/** The open request, or null when none is open (404). Throws `AccountChanged` as the others do. */
+export async function getVerificationRequest(
+	organizer: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<VerificationRequest | null> {
+	return forThisAccount(async () => {
+		try {
+			return toVerificationRequest(
+				await unwrap(
+					api.open.GET('/api/v1/organizer/organizers/{code}/verification-request', {
+						params: { path: { code: organizer } }
+					})
+				)
+			);
+		} catch (error) {
+			if (isAppError(error) && error.status === 404) return null;
+			throw error;
+		}
+	});
+}
+
+/** Starts the checks again. They run in the background: read the request again soon after. */
+export async function checkVerificationRequest(
+	organizer: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<VerificationRequest> {
+	return forThisAccount(async () =>
+		toVerificationRequest(
+			await unwrap(
+				api.open.POST('/api/v1/organizer/organizers/{code}/verification-request/checks', {
+					params: { path: { code: organizer } }
+				})
+			)
+		)
+	);
+}
+
+/** An organizer admin sends or answers with a recent two-factor step: `withReauth` asks for it. */
+function stepUp(): ReauthMethod[] {
+	return session.mfaEnrolled === false ? ['password'] : ['code'];
+}
+
+/**
+ * `request_organizer_verification`. Needs a recent two-factor step, so it runs through
+ * `withReauth`. Throws `ReauthCancelled` on Cancel, an `AppError` otherwise and `AccountChanged`
+ * when another account signed in meanwhile. On success the memberships are read again, so the
+ * Events page knows the request is open.
+ */
+export async function requestVerification(
+	organizer: string,
+	body: VerificationBody,
+	options: ApiOption = {}
+): Promise<void> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		await withReauth(
+			() =>
+				unwrap(
+					api.open.POST('/api/v1/organizer/organizers/{code}/verification-request', {
+						params: { path: { code: organizer } },
+						body
+					})
+				),
+			{ only: stepUp() }
+		);
+		if (!changed()) await loadAccountState(options);
+	});
+}
+
+/** `update_organizer_verification_request`: the answer is the whole form again. */
+export async function answerVerification(
+	organizer: string,
+	body: VerificationBody,
+	options: ApiOption = {}
+): Promise<VerificationRequest> {
+	const { api = appApi } = options;
+	return forThisAccount(async () =>
+		toVerificationRequest(
+			await withReauth(
+				() =>
+					unwrap(
+						api.open.PATCH('/api/v1/organizer/organizers/{code}/verification-request', {
+							params: { path: { code: organizer } },
+							body
+						})
+					),
+				{ only: stepUp() }
+			)
+		)
+	);
+}
+
+/** A club's public profile by its code, or null for an unknown code (404). */
+export async function lookupClub(
+	code: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<ClubGrant | null> {
+	try {
+		const club = await unwrap(api.open.GET('/api/v1/clubs/{code}', { params: { path: { code } } }));
+		return { club: club.club, name: club.name, city: club.city, region: club.region };
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
+}
+
 /** The Event lookup reads pages this size, at most this many, as `findOrganizerDispute` does. */
 const LOOKUP_PAGE = 100;
 const LOOKUP_MAX_PAGES = 10;

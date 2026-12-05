@@ -36,8 +36,10 @@ const expected: Record<string, string> = {
 	'./players/+page.svelte': 'Players',
 	'./players/[code]/+page.svelte': 'Player',
 	'./organizer/+page.svelte': 'Events',
+	'./organizer/new/+page.svelte': 'Become an organizer',
 	'./organizer/events/[code]/+page.svelte': 'Upload results',
 	'./organizer/results-files/[code]/+page.svelte': 'Results file',
+	'./organizer/verification/[code]/+page.svelte': 'Apply for verification',
 	'./account/login/+page.svelte': 'Sign in',
 	'./account/signup/+page.svelte': 'Create account',
 	'./account/verify-email/[key]/+page.svelte': 'Verify your email',
@@ -65,6 +67,9 @@ const propsFor = (path: string): Record<string, unknown> => {
 		return { params: { code: MATCH_CODE } };
 	}
 	if (path === './organizer/events/[code]/+page.svelte') return { params: { code: 'E-SEED-0002' } };
+	if (path === './organizer/verification/[code]/+page.svelte') {
+		return { params: { code: 'G-WN3P-8TQX' } };
+	}
 	if (path === './players/[code]/+page.svelte') return { params: { code: PLAYER_CODE } };
 	if (path === './organizer/results-files/[code]/+page.svelte') {
 		return { params: { code: 'F-MOCK-0001' } };

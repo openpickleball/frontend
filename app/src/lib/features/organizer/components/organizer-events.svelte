@@ -9,7 +9,7 @@
 	import { EVENT_KIND_LABELS, ROUTES, type OrganizerEvent } from '#lib/domain/index.js';
 	import { OrganizerMfaPrompt, session } from '#lib/features/auth/index.js';
 	import { formatDate, rangeLabel } from '#lib/features/matches/index.js';
-	import { Alert, AlertAction, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
@@ -34,6 +34,13 @@
 		uploadResultsFor,
 		waitingForVerification
 	} from '../copy.js';
+	import {
+		APPLY,
+		SEE_REQUEST,
+		applyLabel,
+		notVerifiedYet,
+		seeRequestLabel
+	} from '../verification-copy.js';
 	import { EVENTS_PAGE_SIZE, listOrganizerEvents } from '../services.js';
 	import DeleteEventDialog from './delete-event-dialog.svelte';
 	import EventDialog from './event-dialog.svelte';
@@ -147,7 +154,26 @@
 		{#each waiting as membership (membership.organizer)}
 			<Alert>
 				<ClockIcon aria-hidden="true" />
-				<AlertTitle>{waitingForVerification(membership.name)}</AlertTitle>
+				<AlertTitle>
+					{membership.verification_requested
+						? waitingForVerification(membership.name)
+						: notVerifiedYet(membership.name)}
+				</AlertTitle>
+				<!-- Display only: the backend decides who may apply, and refuses anyone but an admin. -->
+				{#if membership.role === 'admin'}
+					<AlertDescription>
+						<Button
+							variant="outline"
+							size="sm"
+							href={resolve('/organizer/verification/[code]', { code: membership.organizer })}
+							aria-label={membership.verification_requested
+								? seeRequestLabel(membership.name)
+								: applyLabel(membership.name)}
+						>
+							{membership.verification_requested ? SEE_REQUEST : APPLY}
+						</Button>
+					</AlertDescription>
+				{/if}
 			</Alert>
 		{/each}
 		{#if session.mfaEnrolled === false}

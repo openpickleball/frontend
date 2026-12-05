@@ -36,9 +36,14 @@ async function expectHelpLinks(page: Page, links: readonly (readonly [string, st
 	}
 }
 
-/** From Send feedback, Tab reaches each help link in order, with a focus ring, then the terms. */
+/**
+ * From Send feedback, Tab reaches Become an organizer, then each help link in order, with a
+ * focus ring, then the terms.
+ */
 async function expectTabOrder(page: Page, links: readonly (readonly [string, string])[]) {
 	await page.getByRole('button', { name: 'Send feedback' }).focus();
+	await page.keyboard.press('Tab');
+	await expect(page.getByRole('link', { name: /^Become an organizer/ })).toBeFocused();
 	for (const [name] of links) {
 		await page.keyboard.press('Tab');
 		const link = page.getByRole('link', { name });
@@ -58,12 +63,20 @@ test.describe('Help links in Settings for a player', () => {
 		await expectHelpLinks(page, [PLAYERS, PARTNERS]);
 	});
 
-	test('has no organizer help and no organizer wording', async ({ page }) => {
+	test('has no organizer help, and no organizer wording but Become an organizer', async ({
+		page
+	}) => {
 		await expect(page.getByRole('link', { name: ORGANIZERS[0] })).toHaveCount(0);
-		await expect(page.locator('main')).not.toContainText(/organizer/i);
+		await expect(page.getByRole('link', { name: /^Become an organizer/ })).toBeVisible();
+		const rest = await page.locator('main').evaluate((main) => {
+			const copy = main.cloneNode(true) as HTMLElement;
+			copy.querySelector('a[href="/organizer/new"]')?.remove();
+			return copy.textContent ?? '';
+		});
+		expect(rest).not.toMatch(/organizer/i);
 	});
 
-	test('Tab reaches each help link in order after Send feedback', async ({ page }) => {
+	test('Tab reaches Become an organizer, then each help link in order', async ({ page }) => {
 		await expectTabOrder(page, [PLAYERS, PARTNERS]);
 	});
 

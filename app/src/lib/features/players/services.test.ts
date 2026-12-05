@@ -149,6 +149,9 @@ describe('fetchMySettings', () => {
 				gender_division: 'signed_in',
 				age_group: 'private',
 				search: 'private',
+				ranking: 'signed_in',
+				area_ranking: 'signed_in',
+				division_ranking: 'signed_in',
 				rating: 'signed_in',
 				name: 'full'
 			}

@@ -33,13 +33,18 @@ describe('organizer wording on the profile, settings, security and two-factor pa
 		expect(render(ProfilePage).body).not.toMatch(/organizer/i);
 	});
 
-	it.each(pages)('says nothing about organizers on %s to a non-member', (_, page) => {
-		session.apply({ status: 'signed_in', email: 'player@example.com' });
-		session.organizers = [];
-		session.mfaEnrolled = false;
-		const { body } = render(page);
-		expect(body).not.toMatch(/organizer/i);
-	});
+	it.each(pages)(
+		'says nothing about organizers on %s to a non-member, but the Become an organizer row',
+		(_, page) => {
+			session.apply({ status: 'signed_in', email: 'player@example.com' });
+			session.organizers = [];
+			session.mfaEnrolled = false;
+			const { body } = render(page);
+			// Settings has the one way in for every player (#424). Nothing else names organizers.
+			const rest = body.replace(/<a href="\/organizer\/new"[^>]*>.*?<\/a>/s, '');
+			expect(rest).not.toMatch(/organizer/i);
+		}
+	);
 
 	it.each(pages)('prompts an organizer member without two-factor on %s', (_, page) => {
 		session.apply({ status: 'signed_in', email: 'organizer@example.com' });

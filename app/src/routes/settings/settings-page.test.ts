@@ -148,6 +148,7 @@ describe('the settings page', () => {
 		const body = render(SettingsPage).body;
 		expect(helpAndAbout(body)).toEqual([
 			"Send feedback Tell us what works and what doesn't",
+			'Become an organizer Run events and send their results to OPEN',
 			'Help for players Email info@openpb.org',
 			'Help for partners Email info@openpb.org',
 			'Terms of Service (opens in a new tab)',
@@ -166,8 +167,9 @@ describe('the settings page', () => {
 	it('lists the organizer help row between players and partners to a member', () => {
 		session.apply({ status: 'signed_in', email: 'organizer@example.com' });
 		session.organizers = [{ ...MEMBERSHIP }];
-		expect(helpAndAbout(render(SettingsPage).body).slice(0, 5)).toEqual([
+		expect(helpAndAbout(render(SettingsPage).body).slice(0, 6)).toEqual([
 			"Send feedback Tell us what works and what doesn't",
+			'Become an organizer Run events and send their results to OPEN',
 			'Help for players Email info@openpb.org',
 			'Help for organizers Email info@openpb.org',
 			'Help for partners Email info@openpb.org',
@@ -195,8 +197,13 @@ describe('the settings page', () => {
 		}
 	});
 
-	it('has no Become an organizer row, because there is no application yet', () => {
-		expect(textOf(renderSignedIn())).not.toMatch(/become an organizer/i);
+	it('has a Become an organizer row for a member too, linking to /organizer/new', () => {
+		session.apply({ status: 'signed_in', email: 'organizer@example.com' });
+		session.organizers = [{ ...MEMBERSHIP }];
+		const link = render(SettingsPage).body.match(/<a href="\/organizer\/new"[^>]*>(.*?)<\/a>/s);
+		expect(link).not.toBeNull();
+		expect(textOf(link![1])).toBe('Become an organizer Run events and send their results to OPEN');
+		expect(link![0]).not.toContain('target=');
 	});
 
 	it('shows the app version and commit from the build', () => {

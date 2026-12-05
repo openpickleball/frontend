@@ -18,6 +18,9 @@ const SAVED: MySettings = {
 		gender_division: 'signed_in',
 		age_group: 'private',
 		search: 'signed_in',
+		ranking: 'signed_in',
+		area_ranking: 'signed_in',
+		division_ranking: 'signed_in',
 		rating: 'signed_in',
 		name: 'full'
 	}
@@ -76,7 +79,7 @@ describe('VisibilitySettings', () => {
 		const club = screen.getByRole('switch', { name: 'Home club' });
 		await expect.element(club).not.toBeChecked();
 		await expect.element(club).toHaveAccessibleDescription('Only me');
-		expect(switches).toHaveLength(9);
+		expect(switches).toHaveLength(12);
 	});
 
 	it('shows the full name with the switch off, and the name other players see', async () => {

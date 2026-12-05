@@ -12,6 +12,9 @@ const OPEN: Privacy = {
 	gender_division: 'signed_in',
 	age_group: 'signed_in',
 	search: 'signed_in',
+	ranking: 'signed_in',
+	area_ranking: 'signed_in',
+	division_ranking: 'signed_in',
 	rating: 'signed_in',
 	name: 'full'
 };
