@@ -58,7 +58,7 @@ describe('RankingsPage', () => {
 				rankingEntry(1, { code: 'P-AAAA-AAA1', displayName: 'Wren Hollis', rating: 4.1 }),
 				rankingEntry(2, { code: 'P-BBBB-BBB2', rating: 3.9, reliability: 71.6 }),
 				rankingEntry(2, { code: 'P-CCCC-CCC3', rating: 3.9, importedReliability: 30 }),
-				rankingEntry(4, { code: 'P-DDDD-DDD4', rating: 3.7, provisional: true })
+				rankingEntry(4, { code: 'P-DDDD-DDD4', rating: 3.7, reliability: 45, provisional: true })
 			])
 		);
 		const list = page.getByRole('list', { name: 'Doubles rankings' });
@@ -71,12 +71,21 @@ describe('RankingsPage', () => {
 		const first = page.getByRole('link', { name: /Wren Hollis/ });
 		await expect.element(first).toHaveAttribute('href', '/players/P-AAAA-AAA1');
 		await expect.element(rows().nth(0)).toMatchTextContent('4.10');
-		await expect.element(rows().nth(1)).toMatchTextContent('Reliability 72 out of 100');
+		// Reliability is a meter, named with its value and level, not plain text.
+		await expect
+			.element(rows().nth(1).getByRole('img', { name: 'Reliability 72 out of 100, reliable' }))
+			.toBeVisible();
+		expect(rows().nth(1).element().textContent).not.toContain('Reliability 72 out of 100');
 		await expect
 			.element(rows().nth(2))
 			.toMatchTextContent('Reliability from an external rating 30 out of 100');
 		expect(rows().nth(1).element().textContent).not.toContain('external');
 		await expect.element(rows().nth(3)).toMatchTextContent('May still change');
+		await expect
+			.element(
+				rows().nth(3).getByRole('img', { name: 'Reliability 45 out of 100, not yet reliable' })
+			)
+			.toBeVisible();
 		expect(rows().nth(0).element().textContent).not.toContain('May still change');
 	});
 
@@ -348,6 +357,13 @@ describe('RankingsPage', () => {
 				rows().nth(0).getByRole('link')
 			]) {
 				expect(control.element().getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+			}
+			// The meter sits inside its row, next to the rating or below it, never past the edge.
+			for (const index of [0, 1]) {
+				const row = rows().nth(index).element().getBoundingClientRect();
+				const meter = rows().nth(index).getByRole('img').element().getBoundingClientRect();
+				expect(meter.right).toBeLessThanOrEqual(row.right);
+				expect(meter.left).toBeGreaterThanOrEqual(row.left);
 			}
 		} finally {
 			await page.viewport(1280, 800);

@@ -11,6 +11,7 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '#lib/ui/item/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
 	import AreaForm from './area-form.svelte';
@@ -189,11 +190,11 @@
 										</span>
 										<ItemContent>
 											<ItemTitle>{entry.displayName}</ItemTitle>
-											<span class="flex flex-wrap items-baseline gap-x-2 text-sm text-muted">
+											<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
 												<span class="text-lg font-semibold text-secondary tabular-nums">
 													{formatRating(entry.rating)}
 												</span>
-												<span>Reliability {formatReliability(entry.reliability)}</span>
+												<ReliabilityMeter value={entry.reliability} />
 											</span>
 											{#if entry.importedReliability !== null}
 												<span class="text-sm text-muted">
