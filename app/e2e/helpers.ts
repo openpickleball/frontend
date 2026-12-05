@@ -103,7 +103,10 @@ export async function navLinks(page: Page) {
 }
 
 /** Go to a nav page that has no tab (Players, Profile, Settings or Events), through the Menu sheet on a phone. */
-export async function openFromNav(page: Page, name: 'Players' | 'Profile' | 'Settings' | 'Events') {
+export async function openFromNav(
+	page: Page,
+	name: 'Players' | 'Rankings' | 'Profile' | 'Settings' | 'Events'
+) {
 	await (await navLinks(page)).getByRole('link', { name, exact: true }).click();
 }
 
@@ -113,7 +116,7 @@ export async function openFromNav(page: Page, name: 'Players' | 'Profile' | 'Set
  */
 export async function expectNavCurrent(
 	page: Page,
-	name: 'Players' | 'Profile' | 'Settings' | 'Events'
+	name: 'Players' | 'Rankings' | 'Profile' | 'Settings' | 'Events'
 ) {
 	const phone = isPhone(page);
 	if (phone) {

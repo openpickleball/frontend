@@ -11,8 +11,6 @@ type RankingOut = OpenComponents['schemas']['RankingOut'];
 
 /** The backend's page size: 25 entries. */
 export const PAGE_SIZE = 25;
-/** No ranking lists more than this many players. */
-export const DEPTH = 100;
 
 /** Where the ranking is drawn from: everywhere, a region, or a city in a region. */
 export type RankingArea = { region: string; city?: string } | null;

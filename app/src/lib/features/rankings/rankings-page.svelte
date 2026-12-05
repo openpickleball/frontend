@@ -22,7 +22,7 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
 	import { areaChoices, areaFor, type AreaValue } from './area.js';
-	import { DEPTH, formatAsOf } from './rankings.js';
+	import { formatAsOf } from './rankings.js';
 	import { RankingsView } from './rankings-view.svelte.js';
 
 	let {
@@ -165,8 +165,8 @@
 					We can't load more right now. Check your connection and try again.
 				</p>
 			{/if}
-			{#if !view.hasMore && view.entries.length >= DEPTH}
-				<p class="mt-4 max-w-md text-sm text-muted">The list stops at {DEPTH} players.</p>
+			{#if !view.hasMore}
+				<p class="mt-4 max-w-md text-sm text-muted">The list shows the top players only.</p>
 			{/if}
 			{#if view.hasMore}
 				<div class="mt-4">

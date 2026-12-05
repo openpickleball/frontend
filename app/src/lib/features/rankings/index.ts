@@ -12,7 +12,6 @@
  */
 export { AREA_BUDGET, areaChoices, areaFor, type AreaChoices, type AreaValue } from './area.js';
 export {
-	DEPTH,
 	PAGE_SIZE,
 	fetchRankings,
 	formatAsOf,

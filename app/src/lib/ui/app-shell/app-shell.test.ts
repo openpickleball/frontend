@@ -31,7 +31,7 @@ function navs(body: string): string[] {
 }
 
 describe('isCurrent', () => {
-	const [home, record, matches, ratings, players, profile, settings] = NAV_ITEMS;
+	const [home, record, matches, ratings, players, , profile, settings] = NAV_ITEMS;
 
 	it('matches Home only on /', () => {
 		expect(isCurrent(home, '/')).toBe(true);
@@ -52,6 +52,14 @@ describe('isCurrent', () => {
 		expect(isCurrent(players, '/players/P-9HJD-3XKB')).toBe(true);
 		expect(isCurrent(players, '/playersx')).toBe(false);
 		expect(isCurrent(profile, '/players')).toBe(false);
+	});
+
+	it('matches Rankings on /rankings only, not Players or Ratings', () => {
+		const rankings = NAV_ITEMS.find((item) => item.href === '/rankings')!;
+		expect(isCurrent(rankings, '/rankings')).toBe(true);
+		expect(isCurrent(rankings, '/rankingsx')).toBe(false);
+		expect(isCurrent(players, '/rankings')).toBe(false);
+		expect(isCurrent(ratings, '/rankings')).toBe(false);
 	});
 
 	it('matches nothing on account pages', () => {
@@ -96,7 +104,7 @@ describe('isCurrent', () => {
 });
 
 describe('AppShell', () => {
-	it('lists every page in the side nav: Home, Notifications, Record, Matches, Ratings, Players, Profile, Settings', () => {
+	it('lists every page in the side nav: Home, Notifications, Record, Matches, Ratings, Players, Rankings, Profile, Settings', () => {
 		const [side] = navs(shell('/'));
 		const hrefs = [...side.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
 		expect(hrefs).toEqual([
@@ -106,6 +114,7 @@ describe('AppShell', () => {
 			'/matches',
 			'/ratings',
 			'/players',
+			'/rankings',
 			'/profile',
 			'/settings'
 		]);
@@ -352,6 +361,7 @@ describe('the Events entry, for organizer members only', () => {
 			'/matches',
 			'/ratings',
 			'/players',
+			'/rankings',
 			'/organizer',
 			'/profile',
 			'/settings'
@@ -374,6 +384,7 @@ describe('the Events entry, for organizer members only', () => {
 			'/matches',
 			'/ratings',
 			'/players',
+			'/rankings',
 			'/organizer',
 			'/profile',
 			'/settings'
@@ -390,11 +401,13 @@ describe('the phone Menu', () => {
 		expect(TAB_ITEMS.map((item) => item.href)).toEqual(['/', '/record', '/matches', '/ratings']);
 		expect(menuItems(false).map((item) => item.href)).toEqual([
 			'/players',
+			'/rankings',
 			'/profile',
 			'/settings'
 		]);
 		expect(menuItems(true).map((item) => item.href)).toEqual([
 			'/players',
+			'/rankings',
 			'/organizer',
 			'/profile',
 			'/settings'

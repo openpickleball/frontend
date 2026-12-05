@@ -37,13 +37,13 @@ for (const [who, email] of [
 	});
 }
 
-test('the menu lists Players, Profile, Settings and the help links for a player', async ({
+test('the menu lists Players, Rankings, Profile, Settings and the help links for a player', async ({
 	page
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
 	const more = sheet(page).getByRole('navigation', { name: 'More' });
-	await expect(more.getByRole('link')).toHaveText(['Players', 'Profile', 'Settings']);
+	await expect(more.getByRole('link')).toHaveText(['Players', 'Rankings', 'Profile', 'Settings']);
 	await expect(sheet(page).getByRole('heading', { level: 3, name: 'Help' })).toBeVisible();
 	await expect(sheet(page).getByRole('button', { name: 'Send feedback' })).toBeVisible();
 	await expect(sheet(page).getByRole('link', { name: /^Help for/ })).toHaveText([
@@ -52,13 +52,19 @@ test('the menu lists Players, Profile, Settings and the help links for a player'
 	]);
 });
 
-test('the menu lists Events between Players and Profile, and organizer help, for a member', async ({
+test('the menu lists Events between Rankings and Profile, and organizer help, for a member', async ({
 	page
 }) => {
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
 	const more = sheet(page).getByRole('navigation', { name: 'More' });
-	await expect(more.getByRole('link')).toHaveText(['Players', 'Events', 'Profile', 'Settings']);
+	await expect(more.getByRole('link')).toHaveText([
+		'Players',
+		'Rankings',
+		'Events',
+		'Profile',
+		'Settings'
+	]);
 	await expect(sheet(page).getByRole('link', { name: /^Help for/ })).toHaveText([
 		'Help for players',
 		'Help for organizers',
@@ -191,7 +197,7 @@ test('at 320px the open sheet has 44px targets and no sideways scroll', async ({
 				return { name: item.textContent?.trim(), width: box.width, height: box.height };
 			})
 		);
-	expect(targets.length).toBe(9);
+	expect(targets.length).toBe(10);
 	for (const target of targets) {
 		expect(target.height, target.name).toBeGreaterThanOrEqual(44);
 		expect(target.width, target.name).toBeGreaterThanOrEqual(44);
@@ -250,6 +256,7 @@ test('from 1024px there is no Menu, and the side nav lists every page', async ({
 		'Matches',
 		'Ratings',
 		'Players',
+		'Rankings',
 		'Events',
 		'Profile',
 		'Settings'

@@ -144,7 +144,7 @@ describe('RankingsPage (frontend#449)', () => {
 		await expect.element(page.getByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
 	});
 
-	it('says plainly that the list stops at 100', async () => {
+	it('says the list shows the top players only, after the last page', async () => {
 		const many = Array.from({ length: 100 }, (_, i) =>
 			entry(i + 1, `4RWN8${ALPHABET[Math.floor(i / 10)]}${ALPHABET[i % 10]}`, `Player ${i + 1}`)
 		);
@@ -152,7 +152,7 @@ describe('RankingsPage (frontend#449)', () => {
 			result({ entries: many, received: 100 })
 		);
 		await render(RankingsPage, { view, profile });
-		await expect.element(page.getByText('The list stops at 100 players.')).toBeVisible();
+		await expect.element(page.getByText('The list shows the top players only.')).toBeVisible();
 	});
 
 	it('says an area with too few players lists nobody', async () => {

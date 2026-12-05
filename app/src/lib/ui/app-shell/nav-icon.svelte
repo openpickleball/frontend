@@ -5,6 +5,7 @@
 	import CirclePlusIcon from '@lucide/svelte/icons/circle-plus';
 	import HouseIcon from '@lucide/svelte/icons/house';
 	import ListIcon from '@lucide/svelte/icons/list';
+	import TrophyIcon from '@lucide/svelte/icons/trophy';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import UserIcon from '@lucide/svelte/icons/user';
 	import UsersIcon from '@lucide/svelte/icons/users';
@@ -25,6 +26,8 @@
 	<ChartLineIcon class={className} aria-hidden="true" />
 {:else if name === 'players'}
 	<UsersIcon class={className} aria-hidden="true" />
+{:else if name === 'rankings'}
+	<TrophyIcon class={className} aria-hidden="true" />
 {:else if name === 'events'}
 	<CalendarDaysIcon class={className} aria-hidden="true" />
 {:else if name === 'settings'}

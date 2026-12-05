@@ -155,6 +155,7 @@ test("an organizer member's tab bar fits a 320px phone with each item current in
 	// A page in the menu: Menu is drawn current, semibold like a tab.
 	for (const [name, path] of [
 		['Players', '/players'],
+		['Rankings', '/rankings'],
 		['Events', '/organizer'],
 		['Profile', '/profile'],
 		['Settings', '/settings']
