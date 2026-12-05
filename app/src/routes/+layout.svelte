@@ -6,14 +6,17 @@
 	import { page } from '$app/state';
 	import { onDestroy, untrack } from 'svelte';
 	import {
+		AgreementsNotice,
 		ReauthPrompt,
 		SignOutButton,
+		agreements,
 		isAccountPath,
 		onSignOut,
 		requestReauth,
 		session,
 		setSignOutWarning,
 		setUnsentMatchesSource,
+		watchAgreementsRequired,
 		watchMfaRequired,
 		watchSessionExpiry
 	} from '#lib/features/auth/index.js';
@@ -47,6 +50,7 @@
 		const account = `${session.status}|${session.email}`;
 		if (lastAccount !== null && lastAccount !== account) {
 			untrack(() => {
+				agreements.reset();
 				myCode.reset();
 				matchCache.reset();
 				needsYou.reset();
@@ -154,6 +158,29 @@
 			});
 		})
 	);
+	// A 403 `agreements_required` (backend ADR 0082) shows one notice above every page. Once the
+	// player accepts, run what the hold refused again: the page's loads, the code if a screen had
+	// asked for it, Needs you, the notifications, and the matches waiting on this device.
+	onDestroy(
+		watchAgreementsRequired(() => {
+			void invalidateAll();
+			if (myCode.status !== 'idle') void myCode.load();
+			void needsYou.load();
+			void notifications.load();
+			void offlineQueue.flush();
+		})
+	);
+	// A hold found while the app opens leaves focus alone. One that starts later, after the player
+	// moved to another page or used this one, takes focus so it is not missed.
+	let inUse = $state(false);
+	const firstPath = page.url.pathname;
+	$effect(() => {
+		if (page.url.pathname !== firstPath) inUse = true;
+	});
+	const markInUse = () => {
+		inUse = true;
+	};
+
 	// A set-up toast raised on another page would cover the setup form: close it on arrival. The
 	// confirm toast stays, because its code prompt is a step the page does not offer.
 	$effect(() => {
@@ -167,6 +194,8 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
+<svelte:window onpointerdowncapture={markInUse} onkeydowncapture={markInUse} />
+
 <!-- The account pages have no nav: most are for a player who isn't signed in yet, and the data
 	export link keeps the same bare page. -->
 <AppShell
@@ -177,6 +206,10 @@
 	unread={session.isSignedIn && notifications.unread}
 	organizer={session.isSignedIn && session.isOrganizer}
 >
+	{#if session.isSignedIn}
+		<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->
+		<AgreementsNotice focusOnHold={inUse} />
+	{/if}
 	{#if session.isSignedIn && !isAccountPath(page.url.pathname)}
 		<QueueNotice onfix={fix} />
 	{/if}

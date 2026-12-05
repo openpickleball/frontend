@@ -47,6 +47,11 @@
  *   `session.mfaEnrolled` current. The code gate calls it when the value is unknown.
  * - `watchMfaRequired(notify)`: the root layout calls it once, and explains every 403
  *   `mfa_required` in one toast.
+ * - `watchAgreementsRequired(onAccepted)`: the root layout calls it once. Every 403
+ *   `agreements_required` (backend ADR 0082) reads which agreements changed, once per hold, into
+ *   `agreements`, and `AgreementsNotice` (above every page, the account pages too) asks the player
+ *   to accept them. After the accept it calls `onAccepted`, so the layout runs the loads again and
+ *   sends queued matches. Call `agreements.reset()` when the account changes. Nothing is stored.
  * - `session.isMemberOf(code)`: is the account a member of that organizer? Display only.
  * - `organizerMemberships(url)`: for a `load` that depends on the memberships. Like
  *   `requireSession`, then waits until the memberships are known. Empty for a non-member.
@@ -93,9 +98,16 @@ export {
 	setUnsentMatchesSource,
 	unsentMatches
 } from './services.js';
+export {
+	agreements,
+	watchAgreementsRequired,
+	type AgreementName,
+	type AgreementsStatus
+} from './agreements.svelte.js';
 export { isAccountPath, safeNext } from './guard.js';
 export { goAfterSignIn } from './navigation.js';
 export { default as SignOutButton } from './components/sign-out-button.svelte';
+export { default as AgreementsNotice } from './components/agreements-notice.svelte';
 export { default as DeleteAccountDialog } from './components/delete-account-dialog.svelte';
 export { default as LoginForm } from './components/login-form.svelte';
 export { default as SignupForm } from './components/signup-form.svelte';
