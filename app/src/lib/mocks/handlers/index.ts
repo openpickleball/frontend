@@ -2,6 +2,7 @@ import { mockStore, type MockStore } from '../store';
 import { createAllauthHandlers } from './allauth';
 import { createOpenHandlers } from './open';
 import { createPlayerStatsHandlers } from './player-stats';
+import { createRankingsHandlers } from './rankings';
 import { createSearchHandlers } from './search';
 import { createPhotonHandlers } from './photon';
 
@@ -15,6 +16,7 @@ export function createHandlers(store: MockStore = mockStore) {
 	return [
 		...createAllauthHandlers(store),
 		...createSearchHandlers(store),
+		...createRankingsHandlers(store),
 		...createOpenHandlers(store),
 		...createPlayerStatsHandlers(store),
 		...createPhotonHandlers()

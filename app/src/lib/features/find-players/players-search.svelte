@@ -83,6 +83,9 @@
 <div class="pt-4">
 	<h1 class="page-title">Players</h1>
 	<p class="mt-4 max-w-md text-muted">Find a player by name or OPEN code.</p>
+	<p class="mt-4 max-w-md text-muted">
+		Or see the <a href={resolve(ROUTES.rankings)} class="underline">rankings</a>.
+	</p>
 </div>
 
 <form role="search" class="mt-8 max-w-md" onsubmit={(event) => event.preventDefault()}>

@@ -42,7 +42,7 @@ describe('PlayersSearch announcements', () => {
 
 		await box.fill('alic');
 		// The list may already show the four that still fit, but nothing is announced for them.
-		await expect.poll(() => screen.getByRole('link').elements().length).toBe(4);
+		await expect.poll(() => screen.getByRole('list').getByRole('link').elements().length).toBe(4);
 		await expect.element(status).not.toHaveTextContent('4 players found');
 		await expect.poll(() => search.mock.calls.length).toBe(2);
 		await expect.element(status).not.toHaveTextContent('4 players found');

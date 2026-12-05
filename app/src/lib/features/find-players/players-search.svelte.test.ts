@@ -72,6 +72,10 @@ describe('PlayersSearch', () => {
 		await expect.element(screen.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
 		await expect.element(screen.getByText('Find a player by name or OPEN code.')).toBeVisible();
 		await expect.element(box).toHaveValue('');
+		// The way to the rankings (frontend#449).
+		await expect
+			.element(screen.getByRole('link', { name: 'rankings' }))
+			.toHaveAttribute('href', '/rankings');
 		expect(screen.container.querySelector('ul')).toBeNull();
 		expect(search).not.toHaveBeenCalled();
 	});
