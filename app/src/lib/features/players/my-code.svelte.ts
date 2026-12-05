@@ -1,4 +1,4 @@
-import { MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 import {
 	createMyPlayer,
@@ -21,6 +21,9 @@ import type { DivisionFormat, MyPlayer } from './types.js';
  * - `mfa-required`: the API refused with 403 `mfa_required`: the account needs two-factor, or this
  *   session has not passed it. Show that, not an error: the code prompt when two-factor is on,
  *   and a link to the two-factor settings otherwise (off, or not known).
+ * - `agreements-required`: the API refused with 403 `agreements_required`: the player must accept
+ *   new versions of the Terms of Service or Privacy Policy first (backend ADR 0082). The notice
+ *   above the page asks for that, and the root layout loads the code again after the accept.
  * - `signed-out`: nobody is signed in.
  * - `error`: the backend failed or could not be reached. Show Try again.
  */
@@ -33,6 +36,7 @@ export type MyCodeStatus =
 	| 'unverified'
 	| 'not-created'
 	| 'mfa-required'
+	| 'agreements-required'
 	| 'signed-out'
 	| 'error';
 
@@ -156,7 +160,12 @@ export class MyCode {
 		} catch (error) {
 			if (run !== this.#run) return;
 			const status = failureStatus(error);
-			if (status === 'signed-out' || status === 'unverified' || status === 'mfa-required') {
+			if (
+				status === 'signed-out' ||
+				status === 'unverified' ||
+				status === 'mfa-required' ||
+				status === 'agreements-required'
+			) {
 				this.#clear(status);
 				return;
 			}
@@ -258,6 +267,8 @@ function failureStatus(error: unknown): MyCodeStatus {
 	if (error.kind === 'unauthenticated') return 'signed-out';
 	// A 403 `mfa_required` is about two-factor, not the email.
 	if (error.code === MFA_REQUIRED) return 'mfa-required';
+	// So is a 403 `agreements_required`: the account is held until the player accepts the update.
+	if (error.code === AGREEMENTS_REQUIRED) return 'agreements-required';
 	if (error.kind === 'forbidden') return 'unverified';
 	return 'error';
 }
