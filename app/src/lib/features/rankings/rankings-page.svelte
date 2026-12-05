@@ -123,7 +123,9 @@
 		return () => feed.cancel();
 	});
 
-	const label = $derived(FORMAT_LABELS[feed.format]);
+	// The list's format once it has loaded; before that (such as while the place cannot be read),
+	// the format picked.
+	const label = $derived(FORMAT_LABELS[feed.status === 'idle' ? format : feed.format]);
 	const where = $derived(areaName(feed.area));
 	const title = $derived(where ? `${label} rankings in ${where}` : `${label} rankings`);
 	const busy = $derived(feed.moreStatus === 'loading');
