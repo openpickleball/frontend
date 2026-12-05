@@ -60,18 +60,51 @@
 		}
 	}
 
+	/** The callout on screen, to find what comes after it. */
+	let callout = $state<HTMLElement | null>(null);
+	const FOCUSABLE =
+		'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+	/** The first control after the callout, in the order Tab takes. */
+	function nextControl(): HTMLElement | null {
+		const from = callout;
+		if (!from) return null;
+		for (const element of document.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+			if (from.contains(element)) continue;
+			if (!(from.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+			if (element.checkVisibility?.() === false) continue;
+			return element;
+		}
+		return null;
+	}
+
+	/**
+	 * End the callout by the player's own action. Focus moves to the next control on the page, so
+	 * a keyboard player goes on from where the callout was, not from the top (criterion 15).
+	 */
+	async function close(end: () => void) {
+		const next = nextControl();
+		end();
+		await tick();
+		next?.focus();
+	}
+
 	function notNow() {
-		session.passkeyOffer = false;
-		problem = null;
+		return close(() => {
+			session.passkeyOffer = false;
+			problem = null;
+		});
 	}
 
 	function done() {
-		added = null;
+		return close(() => {
+			added = null;
+		});
 	}
 </script>
 
 {#if shownAdded}
-	<section aria-label="Passkey added" class="grid gap-4 pt-4">
+	<section bind:this={callout} aria-label="Passkey added" class="grid gap-4 pt-4">
 		<Alert>
 			<KeyRoundIcon aria-hidden="true" />
 			<AlertTitle>Your passkey was added.</AlertTitle>
@@ -100,7 +133,7 @@
 		</Alert>
 	</section>
 {:else if offering}
-	<section aria-label="Add a passkey" class="grid gap-4 pt-4">
+	<section bind:this={callout} aria-label="Add a passkey" class="grid gap-4 pt-4">
 		<Alert>
 			<KeyRoundIcon aria-hidden="true" />
 			<AlertTitle>Add a passkey</AlertTitle>
