@@ -18,7 +18,10 @@
  *   so the OPEN API answers 403 `mfa_required`.
  * - `staff@example.com`: staff, with two-factor on (sign in with `MOCK_TOTP_CODE`). Deleting
  *   the account is refused with 409.
- * These five have no player yet.
+ * - `agreements@example.com`: accepted older versions of both the Terms of Service and the
+ *   Privacy Policy, so the OPEN API answers 403 `agreements_required` until it accepts both.
+ * - `privacy@example.com`: accepted the current Terms of Service and an older Privacy Policy.
+ * These seven have no player yet. Every other account accepted the current versions.
  */
 import { ALPHABET, buildCode } from '../domain/codes';
 import type { components } from '../api/generated/open';
@@ -54,6 +57,17 @@ export const TWO_FACTOR_EMAIL = 'twofactor@example.com';
 export const MFA_REQUIRED_EMAIL = 'moderator@example.com';
 export const MANAGER_EMAIL = 'manager@example.com';
 export const STAFF_EMAIL = 'staff@example.com';
+export const AGREEMENTS_BOTH_EMAIL = 'agreements@example.com';
+export const AGREEMENTS_PRIVACY_EMAIL = 'privacy@example.com';
+
+/** The agreements a player accepts, as the schema's `Agreement` names them. */
+export type AgreementName = components['schemas']['Agreement'];
+
+/** The current versions on backend `main` (`TERMS_OF_SERVICE_VERSION`, `PRIVACY_POLICY_VERSION`). */
+export const AGREEMENT_VERSIONS: Readonly<Record<AgreementName, number>> = {
+	terms_of_service: 3,
+	privacy_policy: 8
+};
 
 /**
  * MOCK ONLY. The mock accepts this as the current code of every authenticator app, at any time.
@@ -242,6 +256,8 @@ export type FixtureAccount = {
 	mfaRequired?: boolean;
 	/** A staff account: the backend refuses to delete it from the app. */
 	staff?: boolean;
+	/** The agreement versions it accepted. Left out: the current ones. */
+	accepted?: Record<AgreementName, number>;
 };
 
 export type FixturePlayer = {
@@ -434,6 +450,20 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
 		twoFactor: true,
 		mfaRequired: true,
 		staff: true
+	},
+	{
+		email: AGREEMENTS_BOTH_EMAIL,
+		password: MOCK_PASSWORD,
+		verified: true,
+		active: true,
+		accepted: { terms_of_service: 2, privacy_policy: 7 }
+	},
+	{
+		email: AGREEMENTS_PRIVACY_EMAIL,
+		password: MOCK_PASSWORD,
+		verified: true,
+		active: true,
+		accepted: { terms_of_service: 3, privacy_policy: 7 }
 	}
 ];
 

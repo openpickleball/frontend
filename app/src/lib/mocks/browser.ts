@@ -7,12 +7,15 @@
  * `turnOnTwoFactor(email)` and `removeMembership(email, organizer)` change an account as if it
  * had enrolled earlier, or an admin had taken it out of an organizer. `ageSteps()` makes the
  * session's last sign-in and two-factor steps too old for a results upload, which then asks for
- * a code first.
+ * a code first. `moveAgreementVersion(agreement)` publishes a new version of the Terms of Service
+ * (`terms_of_service`) or the Privacy Policy (`privacy_policy`), so every account is held until it
+ * accepts it.
  */
 import { HttpResponse, http } from 'msw';
 import { setupWorker } from 'msw/browser';
 import { createHandlers, createMissingHandlers } from './handlers';
 import type { MockMode } from './mode';
+import type { AgreementName } from './fixtures';
 import { mockStore } from './store';
 
 /** Bump the suffix when the shape of the mock state changes. */
@@ -26,6 +29,7 @@ declare global {
 			turnOnTwoFactor: (email: string) => void;
 			removeMembership: (email: string, organizer: string) => void;
 			ageSteps: () => void;
+			moveAgreementVersion: (agreement: AgreementName) => void;
 		};
 	}
 }
@@ -83,6 +87,10 @@ export async function startMocks(
 		},
 		ageSteps: () => {
 			mockStore.ageSteps();
+			save();
+		},
+		moveAgreementVersion: (agreement) => {
+			mockStore.moveAgreementVersion(agreement);
 			save();
 		}
 	};
