@@ -233,7 +233,8 @@
  *
  * - `ownPlace(known)` is the signed-in player's own region and city, for Rankings' area picker:
  *   what `myCode` holds (`myCode.city`, `myCode.region`, kept in step by Profile details with
- *   `myCode.showPlace`), or one read of `GET me/player` that never creates a player.
+ *   `myCode.showPlace`), or one read of `GET me/player` that never creates a player. A failed
+ *   read rejects with its error; an account with no player is an empty place.
  *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
  * the rating history, the stats, the partners and the head-to-head with the generated types.

@@ -1,6 +1,6 @@
 # Rankings page (issue #449)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Low start, raised for a stateful page with paging and stale answers (interaction a unit test cannot fully cover), for a changed API contract (the schema sync), and for more than a few files (a new feature, a route, the nav, the mocks and their tests). Nothing forces High on its own: no auth, money, migration or outward message.
 
