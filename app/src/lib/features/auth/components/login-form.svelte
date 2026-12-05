@@ -20,8 +20,12 @@
 	import { isThrottled, lockoutMessage } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
 	import { session } from '../session.svelte.js';
-	import { login } from '../services.js';
+	import type { AppError } from '#lib/api/index.js';
+	import type { FormProblem } from '../form.svelte.js';
+	import { login, loginWithPasskey } from '../services.js';
+	import { passkeysSupported } from '../webauthn.js';
 	import MfaCodeForm from './mfa-code-form.svelte';
+	import PasskeyButton from './passkey-button.svelte';
 	import SessionCheck from './session-check.svelte';
 
 	/** Called once the player is signed in. The page decides where they go next. */
@@ -47,6 +51,30 @@
 	const noticeEmail = $derived(
 		waiting ? waiting.email : verifyAttempts > 0 ? verifyEmail : session.email
 	);
+
+	/** Passkeys show only where this browser can use them. */
+	const passkeys = passkeysSupported();
+
+	/** Sign in with a passkey alone. A sign-in still waiting on the email link shows the notice. */
+	async function signInWithPasskey() {
+		resetVerify();
+		form.problem = null;
+		const state = await loginWithPasskey();
+		if (state.status === 'signed_in') onsuccess();
+	}
+
+	function passkeyProblem(error: AppError): FormProblem {
+		if (error.code === 'incorrect_code') {
+			return { title: "That passkey didn't work.", detail: error.message };
+		}
+		if (isThrottled(error)) {
+			return {
+				...lockoutMessage(error),
+				link: { label: 'Reset your password', href: resolve(ROUTES.passwordReset) }
+			};
+		}
+		return { title: "We couldn't sign you in.", detail: error.message };
+	}
 
 	function resetVerify() {
 		verifyAttempts = 0;
@@ -215,6 +243,15 @@
 							is gone, sign-in won't work.
 						</AlertDescription>
 					</Alert>
+				{/if}
+				{#if passkeys}
+					<PasskeyButton
+						id="login-passkey"
+						label="Sign in with a passkey"
+						run={signInWithPasskey}
+						problemOf={passkeyProblem}
+						or
+					/>
 				{/if}
 				<TextField
 					id="login-email"

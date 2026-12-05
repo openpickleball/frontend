@@ -69,7 +69,7 @@ Each step is TDD (a failing test first) and its own signed-off commit.
 3. [x] Mocks: passkey store, handlers for the four paths, fixture account, node tests.
 4. [x] Session and services: `MfaType` `webauthn`, `passkeys`, the new `mfaEnrolled`, the three passkey auth calls, `passkeyOffer`.
 5. [x] Settings: `passkeys.ts`, `PasskeySettings`, the section on `/profile/two-factor`, the status line.
-6. [ ] Login and the two-factor stage: the passkey button first.
+6. [x] Login and the two-factor stage: the passkey button first.
 7. [ ] Reauthentication prompt: the passkey method; the `mfa_required` toast action.
 8. [ ] The offer in the root layout.
 9. [ ] e2e with the virtual authenticator, 320px and keyboard, axe.
