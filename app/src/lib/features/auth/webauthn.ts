@@ -53,12 +53,20 @@ export async function getPasskeyCredential(options: unknown): Promise<unknown> {
 	const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(
 		options as PublicKeyCredentialRequestOptionsJSON
 	);
-	return toJson(await navigator.credentials.get({ publicKey }));
+	try {
+		return toJson(await navigator.credentials.get({ publicKey }));
+	} catch (error) {
+		// `InvalidStateError` means a passkey already on the device only when adding one (review C17).
+		if (error instanceof DOMException && error.name === 'InvalidStateError') {
+			throw new DOMException(error.message, 'UnknownError');
+		}
+		throw error;
+	}
 }
 
 /** The player closed the browser's passkey sheet, or it timed out. Nothing changed. */
 export const PASSKEY_CANCELLED = 'No passkey was used.';
-/** Adding a passkey on a device that already holds one for OPEN. */
+/** Adding a passkey on a device that already holds one for OPEN. `get` never gives it. */
 export const PASSKEY_EXISTS = 'This device already has a passkey for OPEN.';
 /** Any other failure of the browser or the device. */
 export const PASSKEY_FAILED = "Your device couldn't use a passkey.";

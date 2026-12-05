@@ -14,6 +14,7 @@
 		isAccountPath,
 		loadAccountState,
 		onSignOut,
+		passkeysSupported,
 		requestReauth,
 		session,
 		setSignOutWarning,
@@ -142,11 +143,13 @@
 			lastWasSetUp = !enrolled;
 			if (enrolled) {
 				// `requestReauth` adds the passkey of an account known to have one, where the browser
-				// can use it (frontend#440).
+				// can use it (frontend#440). Say only what this account and browser can use.
 				toast(
-					(session.passkeys ?? 0) > 0
+					passkeysSupported() && (session.passkeys ?? 0) > 0
 						? 'Confirm with your passkey or a code.'
-						: 'Confirm with a code from your authenticator app.',
+						: session.totp === false
+							? 'Confirm with a recovery code.'
+							: 'Confirm with a code from your authenticator app.',
 					{
 						id: 'mfa-required',
 						description: 'This needs a session that passed two-factor. Then try again.',

@@ -12,7 +12,7 @@
 	} from '#lib/ui/card/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import type { AppError } from '#lib/api/index.js';
-	import { isThrottled, parseMfaCode, type CodeKind } from '../forms.js';
+	import { failedTriesMessage, isThrottled, parseMfaCode, type CodeKind } from '../forms.js';
 	import { createAuthForm, type FormProblem } from '../form.svelte.js';
 	import { session } from '../session.svelte.js';
 	import { authenticateMfa, authenticateWithPasskey, cancelMfa } from '../services.js';
@@ -32,6 +32,8 @@
 	let code = $state('');
 	let kind = $state<CodeKind>(offersTotp ? 'totp' : 'recovery');
 	let leaving = $state(false);
+	/** The passkey is running. One action at a time: passkey, code or Start over (review C9). */
+	let passkeyBusy = $state(false);
 	const form = createAuthForm('mfa', ['code']);
 
 	async function usePasskey() {
@@ -45,7 +47,7 @@
 		if (error.code === 'incorrect_code') {
 			return { title: "That passkey didn't work.", detail: error.message };
 		}
-		if (isThrottled(error)) return { title: error.message };
+		if (isThrottled(error)) return failedTriesMessage(error);
 		return { title: "We couldn't check your passkey.", detail: error.message };
 	}
 
@@ -56,8 +58,8 @@
 	}
 
 	function submit(event: SubmitEvent) {
-		// One action at a time: no code check while starting over.
-		if (leaving) {
+		// One action at a time: no code check while starting over or using the passkey.
+		if (leaving || passkeyBusy) {
 			event.preventDefault();
 			return;
 		}
@@ -69,15 +71,15 @@
 			},
 			onError: (error, fields) => {
 				if (fields.code) form.showFields(fields);
-				else if (isThrottled(error)) form.problem = { title: error.message };
+				else if (isThrottled(error)) form.problem = failedTriesMessage(error);
 				else form.problem = { title: "We couldn't check your code.", detail: error.message };
 			}
 		});
 	}
 
 	async function startOver() {
-		// One action at a time: no start over while a code is being checked.
-		if (leaving || form.busy) return;
+		// One action at a time: no start over while a code or the passkey is being checked.
+		if (leaving || form.busy || passkeyBusy) return;
 		leaving = true;
 		try {
 			await cancelMfa();
@@ -117,6 +119,8 @@
 						run={usePasskey}
 						problemOf={passkeyProblem}
 						or={offersCode}
+						bind:busy={passkeyBusy}
+						blocked={leaving || form.busy}
 					/>
 				{/if}
 				{#if offersCode}
@@ -137,7 +141,12 @@
 		{/if}
 		<CardFooter>
 			{#if offersCode}
-				<Button type="submit" aria-disabled={form.busy} aria-busy={form.busy} class="w-full">
+				<Button
+					type="submit"
+					aria-disabled={form.busy || passkeyBusy}
+					aria-busy={form.busy}
+					class="w-full"
+				>
 					{#if form.busy}<Spinner />{/if}
 					{form.busy ? 'Checking…' : 'Continue'}
 				</Button>
@@ -154,7 +163,7 @@
 			<Button
 				variant="link"
 				onclick={startOver}
-				aria-disabled={leaving}
+				aria-disabled={leaving || passkeyBusy}
 				class="min-h-10 justify-self-start px-0 text-sm"
 			>
 				Start over

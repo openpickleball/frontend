@@ -158,6 +158,8 @@ export function setMfaMethods(methods: Methods): void {
 	session.totp = methods.totp;
 	session.passkeys = methods.passkeys;
 	session.mfaEnrolled = methods.totp || methods.passkeys > 0;
+	// An account with a passkey is not offered one (review C3).
+	if (methods.passkeys > 0) session.passkeyOffer = false;
 }
 
 /**
@@ -359,8 +361,37 @@ type RequestOptionsPath =
 async function usePasskey(api: Api, path: RequestOptionsPath): Promise<WebAuthnCredential> {
 	const result = await settle(api.allauth.GET(path, { params: allauthParams }));
 	if (!result.response.ok) fail(result);
+	return passkeyFrom(result);
+}
+
+/** The passkey from the browser, for the request options in `result`. */
+async function passkeyFrom(result: Settled): Promise<WebAuthnCredential> {
 	const credential = await getPasskeyCredential(passkeyOptionsOf(result.data, 'request_options'));
 	return credential as WebAuthnCredential;
+}
+
+/**
+ * An answer from the two-factor stage, as `authenticateMfa` takes it: 200 signs in, 401 is the
+ * session as it now is (the stage is pending still, or it ended), 409 means no login is waiting.
+ * A stage that ended sets `mfaTimedOut`. Anything but a sign-in throws.
+ */
+async function stageAnswer(result: Settled, api: Api): Promise<SessionState> {
+	const { status } = result.response;
+	if (status !== 200 && status !== 401 && status !== 409) fail(result);
+	let state: SessionState;
+	if (status === 409) {
+		state = await refreshSession({ api });
+	} else {
+		state = stateOf(result);
+		applyState(state, { api });
+	}
+	forgetUnclearOnSignIn(state);
+	if (state.status === 'signed_in') {
+		offerPasskey(state);
+		return state;
+	}
+	if (state.status !== 'pending_mfa') session.mfaTimedOut = true;
+	return fail(result);
 }
 
 /**
@@ -392,29 +423,20 @@ export async function loginWithPasskey({ api = appApi }: ApiOption = {}): Promis
 export async function authenticateWithPasskey({
 	api = appApi
 }: ApiOption = {}): Promise<SessionState> {
-	const credential = await usePasskey(api, '/_allauth/{client}/v1/auth/webauthn/authenticate');
+	// The options come from the stage too: once it ended they are a 401 (review C1), and the
+	// browser's sheet never opens.
+	const options = await settle(
+		api.allauth.GET('/_allauth/{client}/v1/auth/webauthn/authenticate', { params: allauthParams })
+	);
+	if (!options.response.ok) return stageAnswer(options, api);
+	const credential = await passkeyFrom(options);
 	const result = await settle(
 		api.allauth.POST('/_allauth/{client}/v1/auth/webauthn/authenticate', {
 			params: allauthParams,
 			body: { credential }
 		})
 	);
-	const { status } = result.response;
-	if (status !== 200 && status !== 401 && status !== 409) fail(result);
-	let state: SessionState;
-	if (status === 409) {
-		state = await refreshSession({ api });
-	} else {
-		state = stateOf(result);
-		applyState(state, { api });
-	}
-	forgetUnclearOnSignIn(state);
-	if (state.status === 'signed_in') {
-		offerPasskey(state);
-		return state;
-	}
-	if (state.status !== 'pending_mfa') session.mfaTimedOut = true;
-	return fail(result);
+	return stageAnswer(result, api);
 }
 
 /** "Start over" at the code step: end the waiting login, then this device is signed out. */

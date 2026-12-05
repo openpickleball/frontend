@@ -78,7 +78,7 @@
 		<div class="flex flex-wrap gap-3">
 			{#if session.mfaEnrolled === true}
 				<!-- Two-factor is on; only this session has not passed it. The settings page can't help. -->
-				<Button onclick={enterCode}>Enter a code</Button>
+				<Button onclick={enterCode}>Confirm it's you</Button>
 			{:else}
 				<Button href={resolve(ROUTES.twoFactor)}>Set up two-factor</Button>
 			{/if}

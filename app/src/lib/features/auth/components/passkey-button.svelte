@@ -11,7 +11,8 @@
 
 	/**
 	 * The shared "Use a passkey" button. It runs `run` once at a time (a second press while it
-	 * runs does nothing), and shows what went wrong below it: the browser's failure in plain words
+	 * runs does nothing). `busy` is bindable, so a form can hold its other actions while the
+	 * passkey runs, and `blocked` holds the button while one of them runs. It shows what went wrong below it: the browser's failure in plain words
 	 * (a cancel is not an error), or `problemOf` for an error from the backend.
 	 */
 	let {
@@ -21,7 +22,9 @@
 		variant = 'default',
 		run,
 		problemOf = (error: AppError) => ({ title: error.message }),
-		or = false
+		or = false,
+		busy = $bindable(false),
+		blocked = false
 	}: {
 		id: string;
 		label?: string;
@@ -31,13 +34,16 @@
 		problemOf?: (error: AppError) => FormProblem;
 		/** Show an "or" line below, before another way to do the same. */
 		or?: boolean;
+		/** True while the passkey runs. */
+		busy?: boolean;
+		/** Another action of the same form is running: pressing does nothing. */
+		blocked?: boolean;
 	} = $props();
 
-	let busy = $state(false);
 	let problem = $state<(FormProblem & { cancelled: boolean }) | null>(null);
 
 	async function use() {
-		if (busy) return;
+		if (busy || blocked) return;
 		busy = true;
 		problem = null;
 		try {
@@ -59,7 +65,7 @@
 		type="button"
 		{variant}
 		onclick={use}
-		aria-disabled={busy}
+		aria-disabled={busy || blocked}
 		aria-busy={busy}
 		class="w-full"
 	>

@@ -112,6 +112,11 @@ const LOGIN_LOCKOUT = 'too_many_login_attempts';
  * two-factor (backend ADR 0057). Its fixed text says what to do, so it is shown as it is.
  */
 export const LAST_MFA_ADMIN = 'last_mfa_admin';
+/**
+ * allauth's 409 on adding a two-factor method, a passkey included, while the account has an
+ * unverified address. Its message says what to do, so it is shown.
+ */
+export const UNVERIFIED_EMAIL = 'unverified_email';
 
 /**
  * The OPEN API's 403 codes for two-factor (backend ADR 0043). `mfa_required`: the account must
@@ -153,6 +158,7 @@ function messageFor(
 		return FORBIDDEN_MESSAGES[code];
 	if (code === LOGIN_LOCKOUT && serverText) return serverText;
 	if (code === LAST_MFA_ADMIN && serverText) return serverText;
+	if (code === UNVERIFIED_EMAIL && kind === 'conflict' && serverText) return serverText;
 	if ((kind === 'validation' || kind === 'duplicate') && serverText) return serverText;
 	if (kind === 'validation' && Object.keys(fields).length === 0) return FORM_MESSAGE;
 	return MESSAGES[kind];

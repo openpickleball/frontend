@@ -219,8 +219,8 @@ test('a wrong password shows an error and stays on sign in', async ({ page }) =>
 
 test('each sign-in before verifying says so and moves focus to the notice', async ({ page }) => {
 	// The mock backend keeps its own state in the browser (`__msw-cookie-store__` and
-	// `open-mock-state-v4`). Those stand in for the server, so they are left out of the check.
-	const MOCK_KEYS_IN_STORAGE = ['__msw-cookie-store__', 'open-mock-state-v4'];
+	// `open-mock-state-v5`). Those stand in for the server, so they are left out of the check.
+	const MOCK_KEYS_IN_STORAGE = ['__msw-cookie-store__', 'open-mock-state-v5'];
 	const stored = () =>
 		page.evaluate(
 			(ignored) =>

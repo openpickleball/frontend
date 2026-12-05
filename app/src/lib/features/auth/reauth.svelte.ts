@@ -91,11 +91,15 @@ session.onLeaveSignedIn(() => {
  * A code is not offered to an account known to have no two-factor, unless it is the only way.
  * A passkey is never offered where the browser has none. Where it has, a code step also offers
  * the passkey of an account known to have one, since a passkey confirms two-factor too (backend
- * ADR 0056). An account known to have no app is asked for a recovery code, not an app code.
+ * ADR 0056). With no other way left, the prompt opens with none and says this browser can't use
+ * a passkey (review C5). An account known to have no app is asked for a recovery code, not an app
+ * code, unless `fromBackend` says the code types came from allauth's own flow, which is the
+ * account's state now (review C6).
  */
 export function requestReauth(
 	methods: ReauthMethod[],
-	codeTypes: ReauthCodeType[] = ['totp', 'recovery_codes']
+	codeTypes: ReauthCodeType[] = ['totp', 'recovery_codes'],
+	{ fromBackend = false }: { fromBackend?: boolean } = {}
 ): Promise<boolean> {
 	const known =
 		session.mfaEnrolled === false ? methods.filter((method) => method !== 'code') : methods;
@@ -106,9 +110,15 @@ export function requestReauth(
 			? supported && (known.includes(method) || addsPasskey)
 			: known.includes(method);
 	const usable = METHOD_ORDER.filter(offered);
-	const types = session.totp === false ? codeTypes.filter((type) => type !== 'totp') : codeTypes;
+	const fallback = METHOD_ORDER.filter(
+		(method) => methods.includes(method) && (method !== 'passkey' || supported)
+	);
+	const types =
+		!fromBackend && session.totp === false
+			? codeTypes.filter((type) => type !== 'totp')
+			: codeTypes;
 	return reauthPrompt.open(
-		usable.length > 0 ? usable : methods,
+		usable.length > 0 ? usable : fallback,
 		types.length > 0 ? types : codeTypes
 	);
 }
@@ -132,7 +142,9 @@ export async function withReauth<T>(
 		if (!offered) throw error;
 		const narrowed = only ? offered.filter((method) => only.includes(method)) : offered;
 		const methods = narrowed.length > 0 ? narrowed : offered;
-		if (!(await requestReauth(methods, reauthCodeTypesOf(error as AppError)))) {
+		// allauth's 401 flow lists the code types the account has now; OPEN's 403 does not.
+		const fromBackend = (error as AppError).status === 401;
+		if (!(await requestReauth(methods, reauthCodeTypesOf(error as AppError), { fromBackend }))) {
 			throw new ReauthCancelled();
 		}
 	}

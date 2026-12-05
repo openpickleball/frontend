@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
@@ -38,20 +39,45 @@
 	/**
 	 * The Passkeys section of the two-factor page: what a passkey is, the account's passkeys, and
 	 * adding, renaming and removing one. `onchange` reads the page again after a rename or a
-	 * removal, `onadded` after an add, with any new recovery codes to show once.
+	 * removal, `onadded` after an add, with any new recovery codes to show once. Each keeps the
+	 * section in place, so this says what changed in a polite live region and puts focus back
+	 * where the player was (review C10). Where the browser can't add one (`canAdd` false), the
+	 * list still renames and removes, which need no passkey (review C21).
 	 */
 	let {
 		passkeys,
 		lastMethod,
+		canAdd = true,
 		onchange,
 		onadded
 	}: {
 		passkeys: Passkey[];
 		/** Removing a passkey now would leave the account with no two-factor method. */
 		lastMethod: boolean;
-		onchange: () => void;
-		onadded: (added: AddedPasskey) => void;
+		/** This browser can make a passkey. */
+		canAdd?: boolean;
+		onchange: () => Promise<void>;
+		onadded: (added: AddedPasskey) => Promise<void>;
 	} = $props();
+
+	const ADD_ID = 'passkey-add';
+	const renameId = (passkey: Passkey) => `passkey-rename-${passkey.id}`;
+	/** The live region's text. */
+	let announcement = $state('');
+
+	/** Say `message` once the list shows the change, then focus `target`, if it is still there. */
+	async function done(message: string, target: () => HTMLElement | null) {
+		announcement = '';
+		await tick();
+		announcement = message;
+		(target() ?? firstRename())?.focus();
+	}
+
+	/** Where focus goes when the Add button is not shown: the first passkey left. */
+	function firstRename(): HTMLElement | null {
+		const first = passkeys[0];
+		return first ? document.getElementById(renameId(first)) : null;
+	}
 
 	const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' });
 	const nameOf = (passkey: Passkey) => passkey.name || 'Passkey';
@@ -84,7 +110,8 @@
 		try {
 			const added = await addPasskey(name.trim());
 			name = '';
-			onadded(added);
+			await onadded(added);
+			await done('Passkey added', () => document.getElementById(ADD_ID));
 		} catch (cause) {
 			show(cause, (message) => {
 				nameError = message;
@@ -100,6 +127,8 @@
 	let renameError = $state('');
 
 	function startRename(passkey: Passkey) {
+		// Busy: the button looks disabled, so Enter opens nothing (review C22).
+		if (busy) return;
 		renaming = passkey;
 		newName = passkey.name;
 		renameError = '';
@@ -120,7 +149,8 @@
 		try {
 			await renamePasskey(passkey.id, trimmed);
 			renaming = null;
-			onchange();
+			await onchange();
+			await done('Passkey renamed', () => document.getElementById(renameId(passkey)));
 		} catch (cause) {
 			if (cause instanceof ReauthCancelled) return;
 			const error = asAppError(cause);
@@ -131,16 +161,27 @@
 	}
 
 	let removing = $state<Passkey | null>(null);
+	/** The remove was confirmed: focus goes to Add afterwards, not back to the removed row. */
+	let removeConfirmed = false;
+
+	function startRemove(passkey: Passkey) {
+		if (busy) return;
+		problem = null;
+		removeConfirmed = false;
+		removing = passkey;
+	}
 
 	async function remove() {
 		const passkey = removing;
+		removeConfirmed = true;
 		removing = null;
 		if (!passkey || busy) return;
 		busy = true;
 		problem = null;
 		try {
 			await removePasskey(passkey.id);
-			onchange();
+			await onchange();
+			await done('Passkey removed', () => document.getElementById(ADD_ID));
 		} catch (cause) {
 			show(cause);
 		} finally {
@@ -172,6 +213,7 @@
 								</ItemDescription>
 								<div class="mt-2 flex flex-wrap gap-3">
 									<Button
+										id={renameId(passkey)}
 										variant="outline"
 										size="sm"
 										aria-disabled={busy}
@@ -183,10 +225,7 @@
 										variant="destructive"
 										size="sm"
 										aria-disabled={busy}
-										onclick={() => {
-											problem = null;
-											removing = passkey;
-										}}
+										onclick={() => startRemove(passkey)}
 									>
 										Remove<span class="sr-only">{` ${nameOf(passkey)}`}</span>
 									</Button>
@@ -197,22 +236,33 @@
 				{/each}
 			</ItemGroup>
 		{/if}
-		<form method="post" onsubmit={add} novalidate class="grid max-w-md gap-4">
-			<TextField
-				id="passkey-name"
-				name="name"
-				label="Name (optional)"
-				hint="So you can tell your passkeys apart, such as the device it's on."
-				maxlength={PASSKEY_NAME_MAX}
-				autocomplete="off"
-				bind:value={name}
-				error={nameError}
-			/>
-			<Button type="submit" aria-disabled={busy} aria-busy={busy} class="justify-self-start">
-				{#if busy}<Spinner />{/if}
-				Add a passkey
-			</Button>
-		</form>
+		{#if canAdd}
+			<form method="post" onsubmit={add} novalidate class="grid max-w-md gap-4">
+				<TextField
+					id="passkey-name"
+					name="name"
+					label="Name (optional)"
+					hint="So you can tell your passkeys apart, such as the device it's on."
+					maxlength={PASSKEY_NAME_MAX}
+					autocomplete="off"
+					bind:value={name}
+					error={nameError}
+				/>
+				<Button
+					id={ADD_ID}
+					type="submit"
+					aria-disabled={busy}
+					aria-busy={busy}
+					class="justify-self-start"
+				>
+					{#if busy}<Spinner />{/if}
+					Add a passkey
+				</Button>
+			</form>
+		{:else}
+			<p class="max-w-md text-base text-muted">This browser can't add a passkey.</p>
+		{/if}
+		<p role="status" class="sr-only">{announcement}</p>
 		{#if problem}
 			<Alert variant={problem.cancelled ? 'default' : 'destructive'} class="max-w-md">
 				<CircleAlertIcon aria-hidden="true" />
@@ -260,7 +310,12 @@
 		if (!open) removing = null;
 	}}
 >
-	<AlertDialogContent>
+	<AlertDialogContent
+		onCloseAutoFocus={(event) => {
+			// After a remove, `done` puts focus on Add: the row it came from goes.
+			if (removeConfirmed) event.preventDefault();
+		}}
+	>
 		<AlertDialogHeader>
 			<AlertDialogTitle>Remove this passkey?</AlertDialogTitle>
 			<AlertDialogDescription>

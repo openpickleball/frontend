@@ -20,7 +20,7 @@ import type { AgreementName } from './fixtures';
 import { mockStore } from './store';
 
 /** Bump the suffix when the shape of the mock state changes. */
-const STORAGE_KEY = 'open-mock-state-v4';
+const STORAGE_KEY = 'open-mock-state-v5';
 
 declare global {
 	interface Window {

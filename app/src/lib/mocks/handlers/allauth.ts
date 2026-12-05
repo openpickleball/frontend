@@ -752,16 +752,19 @@ export function createAllauthHandlers(store: MockStore) {
 			}
 		),
 
+		// allauth's stage views answer 401, signed out, once no stage is pending
+		// (`AuthenticationStageAPIView.handle`), the options included.
 		http.get('/_allauth/{client}/v1/auth/webauthn/authenticate', ({ request, response }) => {
 			const account = store.pendingMfaAccount();
-			return response.untyped(requestOptionsResponse(request, 'authenticate', account?.passkeys));
+			if (!account) return response.untyped(unauthenticated(store));
+			return response.untyped(requestOptionsResponse(request, 'authenticate', account.passkeys));
 		}),
 
 		http.post(
 			'/_allauth/{client}/v1/auth/webauthn/authenticate',
 			async ({ request, cookies, response }) => {
 				if (!csrfValid(request, cookies, store)) return response.untyped(allauthCsrfFailed(store));
-				if (!store.pendingMfaAccount()) return response.untyped(allauthStatus(store, 409));
+				if (!store.pendingMfaAccount()) return response.untyped(unauthenticated(store));
 				const credential = readObject(await readJson(request)).credential;
 				if (credential === undefined) {
 					return response.untyped(allauthErrors(store, [required('credential')]));

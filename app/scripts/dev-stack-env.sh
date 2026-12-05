@@ -33,13 +33,15 @@ if [[ -f "$env_file" ]]; then
 		exit 0
 	fi
 	grep -qx 'FRONTEND_URL=http://localhost:5173' "$env_file" ||
-		say "Note: FRONTEND_URL in the backend .env is not http://localhost:5173, so email links open elsewhere."
-	# Passkeys (frontend#440) work only on the relying party's domain. Empty means openpb.org.
+		say "Note: FRONTEND_URL in the backend .env is not http://localhost:5173, so email links open elsewhere, and passkeys fail unless WEBAUTHN_ALLOWED_ORIGINS includes http://localhost:5173."
+	# Passkeys (frontend#440) work only on the relying party's domain. Empty means openpb.org. A
+	# trailing "# comment" and the blanks around the value are not part of it.
 	rp_id="$(awk -v quote="'" '
 		{ sub(/\r$/, "") }
 		/^(export )?WEBAUTHN_RP_ID=/ {
 			value = $0
 			sub(/^(export )?WEBAUTHN_RP_ID=/, "", value)
+			sub(/[ \t]+#.*$/, "", value)
 			gsub("[ \t\"" quote "]", "", value)
 		}
 		END { print value }

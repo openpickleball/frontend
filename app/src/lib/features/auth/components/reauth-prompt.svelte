@@ -16,6 +16,8 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
 		asAppError,
+		failedTriesMessage,
+		isThrottled,
 		issueMessages,
 		parseMfaCode,
 		serverMessages,
@@ -33,6 +35,8 @@
 	 * offers, and closes with the answer.
 	 */
 	const methods = $derived(reauthPrompt.request?.methods ?? []);
+	/** No way this browser can use: only a passkey was asked for, and it has none (review C5). */
+	const none = $derived(reauthPrompt.request !== null && methods.length === 0);
 	const codeTypes = $derived(reauthPrompt.request?.codeTypes ?? []);
 	/** Both kinds of code are taken, so the code step can switch between them. */
 	const offersBoth = $derived(codeTypes.includes('totp') && codeTypes.includes('recovery_codes'));
@@ -66,6 +70,8 @@
 	});
 
 	function focusField(event: Event) {
+		// With no way to confirm, the dialog's own focus (its Cancel) is right.
+		if (none) return;
 		event.preventDefault();
 		document.getElementById(FIELD[method])?.focus();
 	}
@@ -111,7 +117,7 @@
 		event.preventDefault();
 		const id = reauthPrompt.request?.id;
 		// The passkey has its own button: Enter in the dialog sends nothing.
-		if (id === undefined || busy || method === 'passkey') return;
+		if (id === undefined || busy || none || method === 'passkey') return;
 		form.problem = null;
 		const parsed = parse();
 		if (!parsed.success) {
@@ -151,6 +157,7 @@
 		if (error.code === 'incorrect_code') {
 			return { title: "That passkey didn't work.", detail: error.message };
 		}
+		if (isThrottled(error)) return failedTriesMessage(error);
 		return { title: error.message };
 	}
 
@@ -177,7 +184,9 @@
 				<DialogHeader>
 					<DialogTitle>Confirm it's you</DialogTitle>
 					<DialogDescription>
-						{#if method === 'passkey'}
+						{#if none}
+							This browser can't use a passkey. Confirm it's you on a device that can.
+						{:else if method === 'passkey'}
 							Use your passkey to continue.
 						{:else if method === 'password'}
 							Enter your password to continue.
@@ -188,8 +197,10 @@
 						{/if}
 					</DialogDescription>
 				</DialogHeader>
-				<div class="grid gap-2">
-					{#if method === 'passkey'}
+				<div class="grid gap-2" hidden={none}>
+					{#if none}
+						<!-- Nothing to enter: the description says why. -->
+					{:else if method === 'passkey'}
 						<PasskeyButton id="reauth-passkey" run={usePasskey} problemOf={passkeyProblem} />
 					{:else if method === 'password'}
 						<TextField
@@ -237,7 +248,7 @@
 				{/if}
 				<DialogFooter>
 					<Button variant="outline" onclick={cancel}>Cancel</Button>
-					{#if method !== 'passkey'}
+					{#if !none && method !== 'passkey'}
 						<Button type="submit" aria-disabled={busy} aria-busy={busy}>
 							{#if busy}<Spinner />{/if}
 							{busy ? 'Checking…' : 'Confirm'}

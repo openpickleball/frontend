@@ -3034,9 +3034,10 @@ export function createMockStore() {
 			const membership = accountByEmail(email)?.organizers?.find(
 				(m) => looseCode(m.organizer) === looseCode(organizer)
 			);
-			const found = ORGANIZERS.find((o) => o.code === membership?.organizer);
-			if (!found || membership?.role !== 'admin') return null;
-			return found.clubGrants
+			if (membership?.role !== 'admin') return null;
+			// An organizer made in this session (`createOrganizer`) has no grants yet, as on the backend.
+			const found = ORGANIZERS.find((o) => o.code === membership.organizer);
+			return (found?.clubGrants ?? [])
 				.map((grant) => {
 					const club = CLUBS.find((c) => c.code === grant.club);
 					return {

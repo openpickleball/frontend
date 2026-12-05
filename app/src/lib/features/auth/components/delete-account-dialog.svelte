@@ -179,11 +179,10 @@
 			<Alert variant="destructive">
 				<CircleAlertIcon aria-hidden="true" />
 				{#if problem.kind === 'mfa' && problem.enrolled}
-					<AlertTitle>
-						Confirm with a code from your authenticator app, then press Delete account again.
-					</AlertTitle>
+					<!-- True for an app, a passkey or both (review C13). -->
+					<AlertTitle>Confirm it's you, then press Delete account again.</AlertTitle>
 					<AlertDescription>
-						<Button variant="link" size="inline" onclick={enterCode}>Enter a code</Button>
+						<Button variant="link" size="inline" onclick={enterCode}>Confirm it's you</Button>
 					</AlertDescription>
 				{:else if problem.kind === 'mfa'}
 					<AlertTitle>Your account needs two-factor sign-in before it can be deleted.</AlertTitle>

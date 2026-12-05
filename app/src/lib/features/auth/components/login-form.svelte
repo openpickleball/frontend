@@ -17,7 +17,7 @@
 	} from '#lib/ui/card/index.js';
 	import { TextField } from '#lib/ui/field/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { isThrottled, lockoutMessage } from '../forms.js';
+	import { PASSKEY_SIGN_IN_LIMIT, isThrottled, lockoutMessage } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
 	import { session } from '../session.svelte.js';
 	import type { AppError } from '#lib/api/index.js';
@@ -54,6 +54,8 @@
 
 	/** Passkeys show only where this browser can use them. */
 	const passkeys = passkeysSupported();
+	/** The passkey is running: the password sign-in waits (review C9). */
+	let passkeyBusy = $state(false);
 
 	/** Sign in with a passkey alone. A sign-in still waiting on the email link shows the notice. */
 	async function signInWithPasskey() {
@@ -67,12 +69,9 @@
 		if (error.code === 'incorrect_code') {
 			return { title: "That passkey didn't work.", detail: error.message };
 		}
-		if (isThrottled(error)) {
-			return {
-				...lockoutMessage(error),
-				link: { label: 'Reset your password', href: resolve(ROUTES.passwordReset) }
-			};
-		}
+		// A per-network limit on passkey sign-ins, not the password lockout: a reset would not
+		// clear it, and would remove every passkey (review C4).
+		if (isThrottled(error)) return PASSKEY_SIGN_IN_LIMIT;
 		return { title: "We couldn't sign you in.", detail: error.message };
 	}
 
@@ -82,6 +81,11 @@
 	}
 
 	function submit(event: SubmitEvent) {
+		// One sign-in at a time: none with the password while the passkey runs.
+		if (passkeyBusy) {
+			event.preventDefault();
+			return;
+		}
 		return form.submit(event, {
 			parse: () => {
 				const parsed = loginSchema.safeParse({ email, password });
@@ -251,6 +255,8 @@
 						run={signInWithPasskey}
 						problemOf={passkeyProblem}
 						or
+						bind:busy={passkeyBusy}
+						blocked={form.busy}
 					/>
 				{/if}
 				<TextField
@@ -283,7 +289,12 @@
 				</div>
 			</CardContent>
 			<CardFooter>
-				<Button type="submit" aria-disabled={form.busy} aria-busy={form.busy} class="w-full">
+				<Button
+					type="submit"
+					aria-disabled={form.busy || passkeyBusy}
+					aria-busy={form.busy}
+					class="w-full"
+				>
 					{#if form.busy}<Spinner />{/if}
 					{form.busy ? 'Signing in…' : 'Sign in'}
 				</Button>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { isAppError } from '#lib/api/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
@@ -29,6 +29,7 @@
 		type Authenticators
 	} from '../two-factor.js';
 	import type { AddedPasskey } from '../passkeys.js';
+	import { session } from '../session.svelte.js';
 	import { passkeysSupported } from '../webauthn.js';
 	import MfaCodeField from './mfa-code-field.svelte';
 	import PasskeySettings from './passkey-settings.svelte';
@@ -41,7 +42,10 @@
 		| { status: 'off'; secret: string; totpUrl: string; authenticators: Authenticators }
 		| { status: 'on'; authenticators: Authenticators };
 
-	/** Passkeys show only where this browser can use them (`passkeysSupported`). */
+	/**
+	 * Only a browser that can use passkeys adds one (`passkeysSupported`). Any browser lists the
+	 * account's passkeys, to rename or remove one from a lost device (review C21).
+	 */
 	const passkeys = passkeysSupported();
 
 	let view = $state<View>({ status: 'loading' });
@@ -74,8 +78,12 @@
 			: 'Two-factor authentication is on.';
 	}
 
-	async function load() {
-		view = { status: 'loading' };
+	/**
+	 * Read the page. `quiet` keeps what is shown until the new state is in, so a change made here
+	 * keeps the player's place (review C10). A quiet read that fails keeps the page and says so.
+	 */
+	async function load({ quiet = false }: { quiet?: boolean } = {}) {
+		if (!quiet) view = { status: 'loading' };
 		try {
 			const authenticators = await listAuthenticators();
 			if (authenticators.totp) {
@@ -88,11 +96,26 @@
 					? { status: 'off', secret: setup.secret, totpUrl: setup.totpUrl, authenticators }
 					: { status: 'on', authenticators: await listAuthenticators() };
 		} catch {
-			view = { status: 'error' };
+			if (quiet && view.status !== 'loading' && view.status !== 'error') {
+				problem = "We couldn't refresh your two-factor settings. Reload the page to see them.";
+			} else {
+				view = { status: 'error' };
+			}
 		}
 	}
 
 	onMount(() => void load());
+
+	// A passkey added or removed elsewhere, such as from the offer above the page, while this page
+	// is open: read it again so the list, the state and the codes match (review C15).
+	$effect(() => {
+		const count = session.passkeys;
+		if (count === null) return;
+		untrack(() => {
+			if (view.status !== 'on' && view.status !== 'off') return;
+			if (view.authenticators.passkeys.length !== count) void load({ quiet: true });
+		});
+	});
 
 	/** Run a change. Cancel in the reauthentication prompt leaves everything as it was. */
 	async function act(change: () => Promise<void>, onField?: (message: string) => boolean) {
@@ -125,12 +148,13 @@
 				await withReauth(() => activateTotp(parsed.data.code));
 				code = '';
 				codesProblem = null;
-				// TOTP is on now, whatever happens to the codes: always show the page as it is.
+				// TOTP is on now, whatever happens to the codes: always show the page as it is. Codes
+				// still on screen, from a first passkey, stay unless new ones replace them (review C18).
 				try {
-					shownCodes = (await withReauth(() => getRecoveryCodes()))?.codes ?? null;
+					const read = (await withReauth(() => getRecoveryCodes()))?.codes ?? [];
+					if (read.length > 0) shownCodes = read;
 				} catch {
-					shownCodes = null;
-					codesProblem = CODES_UNREAD;
+					if (!shownCodes) codesProblem = CODES_UNREAD;
 				}
 				await load();
 			},
@@ -152,17 +176,21 @@
 	}
 
 	/** A passkey was added: show its recovery codes once, when the backend made them. */
-	function passkeyAdded(added: AddedPasskey) {
+	async function passkeyAdded(added: AddedPasskey) {
 		codesProblem = added.codesUnread ? CODES_UNREAD_PASSKEY : null;
 		if (added.codes) shownCodes = added.codes;
-		void load();
+		await load({ quiet: true });
 	}
 
 	function turnOff() {
+		// With a passkey left, two-factor stays on and the codes still work: keep them on screen.
+		const keepCodes = keepsPasskeys;
 		return act(async () => {
 			await withReauth(() => deactivateTotp());
-			shownCodes = null;
-			codesProblem = null;
+			if (!keepCodes) {
+				shownCodes = null;
+				codesProblem = null;
+			}
 			await load();
 		});
 	}
@@ -216,7 +244,10 @@
 		<Section title="Authenticator app">
 			<div class="grid gap-4">
 				<p class="max-w-md text-base text-muted">
-					{onSince(view.authenticators)} Each sign-in asks for a code from your authenticator app.
+					{onSince(view.authenticators)}
+					{view.authenticators.passkeys.length > 0
+						? 'Each sign-in asks for a code from your authenticator app or a passkey.'
+						: 'Each sign-in asks for a code from your authenticator app.'}
 				</p>
 				<div>
 					<Button variant="outline" onclick={() => (confirmOff = true)} aria-disabled={busy}>
@@ -226,11 +257,12 @@
 			</div>
 		</Section>
 	{/if}
-	{#if passkeys && (view.status === 'on' || view.status === 'off')}
+	{#if (view.status === 'on' || view.status === 'off') && (passkeys || view.authenticators.passkeys.length > 0)}
 		<PasskeySettings
 			passkeys={view.authenticators.passkeys}
 			lastMethod={!view.authenticators.totp && view.authenticators.passkeys.length === 1}
-			onchange={() => void load()}
+			canAdd={passkeys}
+			onchange={() => load({ quiet: true })}
 			onadded={passkeyAdded}
 		/>
 	{/if}
