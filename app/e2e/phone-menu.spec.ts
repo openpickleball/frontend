@@ -200,7 +200,7 @@ test('at 320px the open sheet has 44px targets and no sideways scroll', async ({
 				return { name: item.textContent?.trim(), width: box.width, height: box.height };
 			})
 		);
-	expect(targets.length).toBe(9);
+	expect(targets.length).toBe(10);
 	for (const target of targets) {
 		expect(target.height, target.name).toBeGreaterThanOrEqual(44);
 		expect(target.width, target.name).toBeGreaterThanOrEqual(44);

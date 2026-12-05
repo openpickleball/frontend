@@ -36,8 +36,8 @@ A signed-in player can open Rankings from the side nav or the phone Menu, pick S
 - `app/src/routes/rankings/+page.ts` (`requireSession`, read `format`, `region`, `city` from the URL) and `+page.svelte` (title, address replace).
 - `app/src/lib/domain/routes.ts`: `rankings: '/rankings'`, and any route list test that enumerates routes.
 - `app/src/lib/ui/app-shell/nav.ts` (`'rankings'` icon name and href, item after Ratings), the icon map in the app shell, `nav` tests, `e2e/phone-menu.spec.ts`.
-- `app/src/lib/mocks/handlers/open.ts`, `app/src/lib/mocks/fixtures.ts` (made-up ranking players), mock tests.
-- `app/e2e/rankings.spec.ts` (new), `app/e2e/a11y.test.ts`.
+- `app/src/lib/mocks/handlers/open.ts`, `app/src/lib/mocks/fixtures.ts` (made-up ranking players), `app/src/lib/mocks/rankings.ts` (the query checks and the page builder the handler calls), mock tests.
+- `app/e2e/rankings.spec.ts` (new), `app/e2e/a11y.test.ts`, and `app/e2e/helpers.ts` and `app/e2e/shell.test.ts`, whose Menu page names gain Rankings.
 - `app/AGENTS.md` Layout: the Menu sheet's page list gains Rankings.
 - This plan.
 
@@ -77,3 +77,8 @@ Not touched: `site/`, the Privacy Policy (it already covers rankings; the page a
 - No dedupe of repeated players across pages: the app shows what the backend sends (hard rules 2 and 6).
 - Default format Doubles, matching the Ratings page.
 - Rankings sits after Ratings in the nav and in the Menu, not in the tab bar (`app/AGENTS.md`: a new page goes in the Menu unless it earns a tab).
+- Each row is one link, the whole row, as on the Players page (`Item` with a chevron), not only the name: the row is then a 44px tap target, and its name reads the rank, the name and the figures. Rows are keyed by their place in the list, so a repeated player shows twice.
+- The section title names the pick: "Doubles everywhere", "Doubles in Quenmarch" or "Doubles in Zorvale, Quenmarch", in the words the player typed.
+- The address leaves `format` out for Doubles, as the Ratings page does, so Doubles everywhere is plain `/rankings`. A `city` with no `region` in the address reads as everywhere, because the page never sends a city alone.
+- The mock's made-up ranking players have no profile in the mock store, so opening one shows "not found" in dev. The fixture players with an established rating (Oren and Tamsin in Doubles, Bea in Singles) come from the store, with their profile and privacy settings, so the e2e test opens Oren.
+- The privacy line sits at the end of the page, after the list, so the keyboard reaches it last.
