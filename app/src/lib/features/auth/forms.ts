@@ -73,6 +73,30 @@ export function lockoutMessage(error: AppError): LockoutMessage {
 	};
 }
 
+/**
+ * The two-factor stage and the reauthentication prompt answer 429 after too many failed tries for
+ * the account (backend `LockoutAnswers429`, allauth's `login_failed` limits). It says how long
+ * when the backend said so, else that it can last up to an hour.
+ */
+export function failedTriesMessage(error: AppError): LockoutMessage {
+	return {
+		title: 'Too many failed tries.',
+		detail:
+			error.retryAfter === undefined
+				? 'Try again later. It can last up to an hour.'
+				: `Try again in ${waitFor(error.retryAfter)}.`
+	};
+}
+
+/**
+ * A passkey sign-in answers 429 after too many tries from one network (allauth's
+ * `webauthn_login` limit, 10 a minute for each address). A password reset does not clear it.
+ */
+export const PASSKEY_SIGN_IN_LIMIT: LockoutMessage = {
+	title: 'Too many passkey tries from this network.',
+	detail: 'Wait a minute, then try again.'
+};
+
 /** A wait in words: a minute or less, then minutes under an hour, then whole hours, rounded up. */
 function waitFor(seconds: number): string {
 	const minutes = Math.ceil(seconds / 60);

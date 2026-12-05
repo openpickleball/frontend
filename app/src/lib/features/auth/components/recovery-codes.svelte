@@ -24,7 +24,7 @@
 <div class="grid gap-4">
 	<p class="max-w-md text-base text-muted">
 		Save these recovery codes somewhere safe. They are shown only once. Each one signs you in once
-		if you can't use your authenticator app.
+		if you can't use your authenticator app or passkey.
 	</p>
 	<ul class="grid grid-cols-2 gap-2 font-mono text-base text-secondary" aria-label="Recovery codes">
 		{#each codes as code (code)}

@@ -183,6 +183,41 @@ describe('dev-stack-env.sh with an existing backend .env', () => {
 		await writeFile(envPath(), existing(`FIELD_ENCRYPTION_KEYS=${KEY}`));
 		expect(run().output).not.toContain('FRONTEND_URL');
 	});
+
+	it('notes a WEBAUTHN_RP_ID that is not localhost, so passkeys fail (frontend#440)', async () => {
+		const before = existing(`FIELD_ENCRYPTION_KEYS=${KEY}`);
+		await writeFile(envPath(), before);
+		const { status, output } = run();
+		expect(status).toBe(0);
+		expect(output).toContain('WEBAUTHN_RP_ID in the backend .env is not localhost');
+		expect(await readEnv()).toBe(before);
+	});
+
+	it('says passkeys fail too when FRONTEND_URL is not the app (review C14)', async () => {
+		await writeFile(
+			envPath(),
+			existing(`FIELD_ENCRYPTION_KEYS=${KEY}\nWEBAUTHN_RP_ID=localhost`, 'http://localhost:8081')
+		);
+		const line = run()
+			.output.split('\n')
+			.find((l) => l.includes('FRONTEND_URL'));
+		expect(line).toContain('passkeys');
+		expect(line).toContain('WEBAUTHN_ALLOWED_ORIGINS');
+	});
+
+	it.each([
+		['a trailing comment', 'WEBAUTHN_RP_ID=localhost # made-up comment'],
+		['spaces around the value', 'WEBAUTHN_RP_ID=  localhost  '],
+		['quotes', 'WEBAUTHN_RP_ID="localhost"']
+	])('reads WEBAUTHN_RP_ID=localhost with %s (review C14)', async (_, line) => {
+		await writeFile(envPath(), existing(`FIELD_ENCRYPTION_KEYS=${KEY}\n${line}`));
+		expect(run().output).not.toContain('WEBAUTHN_RP_ID');
+	});
+
+	it('prints no WEBAUTHN_RP_ID note when it is localhost', async () => {
+		await writeFile(envPath(), existing(`FIELD_ENCRYPTION_KEYS=${KEY}\nWEBAUTHN_RP_ID=localhost`));
+		expect(run().output).not.toContain('WEBAUTHN_RP_ID');
+	});
 });
 
 // Fixes from review (frontend#326). A missing key or a path with a space must still give a

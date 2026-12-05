@@ -525,7 +525,7 @@ test('signs in, opens Profile and Settings and a page under each, goes back, and
 	await page.goto('/account/login');
 	await page.getByLabel('Email').fill(VERIFIED_EMAIL);
 	await page.getByLabel('Password').fill(MOCK_PASSWORD);
-	await page.getByRole('button', { name: 'Sign in' }).click();
+	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await expect(page).toHaveURL(/\/$/);
 
 	await openFromNav(page, 'Profile');

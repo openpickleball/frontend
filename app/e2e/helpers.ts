@@ -144,3 +144,30 @@ export async function signOut(page: Page) {
 	await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).first().click();
 	await expect(page).toHaveURL(/\/account\/login$/);
 }
+
+/**
+ * A virtual passkey authenticator for this page, as a phone's screen lock would be (Chromium
+ * only, through the DevTools protocol). `verified: false` makes every use fail, as a player who
+ * cancels the browser's sheet would.
+ */
+export async function addVirtualAuthenticator(page: Page, { verified = true } = {}) {
+	const cdp = await page.context().newCDPSession(page);
+	await cdp.send('WebAuthn.enable');
+	const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+		options: {
+			protocol: 'ctap2',
+			transport: 'internal',
+			hasResidentKey: true,
+			hasUserVerification: true,
+			isUserVerified: verified,
+			automaticPresenceSimulation: true
+		}
+	});
+	return {
+		/** The player's fingerprint or face check passes, or fails as a cancel would. */
+		verify: (isUserVerified: boolean) =>
+			cdp.send('WebAuthn.setUserVerified', { authenticatorId, isUserVerified }),
+		credentials: async () =>
+			(await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials
+	};
+}

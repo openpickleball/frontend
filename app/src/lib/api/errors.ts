@@ -108,6 +108,17 @@ const TIMEOUT_MESSAGE =
 const LOGIN_LOCKOUT = 'too_many_login_attempts';
 
 /**
+ * allauth's 409 when removing a two-factor method would leave an organizer with no admin who has
+ * two-factor (backend ADR 0057). Its fixed text says what to do, so it is shown as it is.
+ */
+export const LAST_MFA_ADMIN = 'last_mfa_admin';
+/**
+ * allauth's 409 on adding a two-factor method, a passkey included, while the account has an
+ * unverified address. Its message says what to do, so it is shown.
+ */
+export const UNVERIFIED_EMAIL = 'unverified_email';
+
+/**
  * The OPEN API's 403 codes for two-factor (backend ADR 0043). `mfa_required`: the account must
  * have two-factor and has none, or has it and this session did not pass it.
  * `reauthentication_required`: the call needs a recent password or code.
@@ -146,6 +157,8 @@ function messageFor(
 	if (kind === 'forbidden' && Object.hasOwn(FORBIDDEN_MESSAGES, code))
 		return FORBIDDEN_MESSAGES[code];
 	if (code === LOGIN_LOCKOUT && serverText) return serverText;
+	if (code === LAST_MFA_ADMIN && serverText) return serverText;
+	if (code === UNVERIFIED_EMAIL && kind === 'conflict' && serverText) return serverText;
 	if ((kind === 'validation' || kind === 'duplicate') && serverText) return serverText;
 	if (kind === 'validation' && Object.keys(fields).length === 0) return FORM_MESSAGE;
 	return MESSAGES[kind];
@@ -414,22 +427,29 @@ function fromResponse(error: unknown, response: Response): AppError {
 	return new AppError({ kind, status, code, message: messageFor(kind, code, {}), fields: {} });
 }
 
-/** How a player can confirm it is them: the password, or a two-factor code. */
-export type ReauthMethod = 'password' | 'code';
+/** How a player can confirm it is them: a passkey, the password, or a two-factor code. */
+export type ReauthMethod = 'passkey' | 'password' | 'code';
 
 /**
  * The ways to reauthenticate that a failed call asks for, or null when it is not a request to
  * reauthenticate. allauth answers 401 with a `reauthenticate` flow (the password) or an
- * `mfa_reauthenticate` flow (a code from the app, or a recovery code). The OPEN API answers 403
- * `reauthentication_required`, which either one meets. The password comes first.
+ * `mfa_reauthenticate` flow, whose `types` say what it takes: a passkey (`webauthn`), a code
+ * from the app or a recovery code. A flow that names no types takes a code. The OPEN API answers
+ * 403 `reauthentication_required`, which the password or a code meets. A passkey comes first,
+ * then the password. Whether this browser can use a passkey is for the caller to decide.
  */
 export function reauthFlowsOf(error: AppError): ReauthMethod[] | null {
 	if (error.status === 403 && error.code === REAUTHENTICATION_REQUIRED) return ['password', 'code'];
 	if (error.status !== 401 || !error.flows) return null;
 	const ids = new Set(error.flows.map((flow) => flow.id));
+	const mfa = error.flows.find((flow) => flow.id === 'mfa_reauthenticate');
+	const types: readonly string[] = mfa?.types ?? [];
 	const methods: ReauthMethod[] = [];
+	if (mfa && types.includes('webauthn')) methods.push('passkey');
 	if (ids.has('reauthenticate')) methods.push('password');
-	if (ids.has('mfa_reauthenticate')) methods.push('code');
+	if (mfa && (types.length === 0 || types.some((type) => type !== 'webauthn'))) {
+		methods.push('code');
+	}
 	return methods.length > 0 ? methods : null;
 }
 

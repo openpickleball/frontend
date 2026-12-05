@@ -21,7 +21,8 @@
  * - `agreements@example.com`: accepted older versions of both the Terms of Service and the
  *   Privacy Policy, so the OPEN API answers 403 `agreements_required` until it accepts both.
  * - `privacy@example.com`: accepted the current Terms of Service and an older Privacy Policy.
- * These seven have no player yet. Every other account accepted the current versions.
+ * - `passkey@example.com`: verified, with no two-factor and no passkey yet, for adding one.
+ * These eight have no player yet. Every other account accepted the current versions.
  */
 import { ALPHABET, buildCode } from '../domain/codes';
 import type { components } from '../api/generated/open';
@@ -59,6 +60,7 @@ export const MANAGER_EMAIL = 'manager@example.com';
 export const STAFF_EMAIL = 'staff@example.com';
 export const AGREEMENTS_BOTH_EMAIL = 'agreements@example.com';
 export const AGREEMENTS_PRIVACY_EMAIL = 'privacy@example.com';
+export const PASSKEY_EMAIL = 'passkey@example.com';
 
 /** The agreements a player accepts, as the schema's `Agreement` names them. */
 export type AgreementName = components['schemas']['Agreement'];
@@ -464,7 +466,8 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
 		verified: true,
 		active: true,
 		accepted: { terms_of_service: 3, privacy_policy: 7 }
-	}
+	},
+	{ email: PASSKEY_EMAIL, password: MOCK_PASSWORD, verified: true, active: true }
 ];
 
 /**

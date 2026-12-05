@@ -73,7 +73,11 @@ describe('with two-factor off', () => {
 	});
 
 	it('lists nothing, and says two-factor is off', async () => {
-		expect(await listAuthenticators({ api })).toEqual({ totp: null, recoveryCodes: null });
+		expect(await listAuthenticators({ api })).toEqual({
+			totp: null,
+			recoveryCodes: null,
+			passkeys: []
+		});
 		expect(session.mfaEnrolled).toBe(false);
 	});
 

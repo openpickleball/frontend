@@ -27,13 +27,18 @@ const URL_ = `otpauth://totp/OPEN:player%40example.com?secret=${SECRET}&issuer=O
 const CODES = ['made0001', 'made0002', 'made0003'];
 
 const off = () => {
-	vi.mocked(listAuthenticators).mockResolvedValue({ totp: null, recoveryCodes: null });
+	vi.mocked(listAuthenticators).mockResolvedValue({
+		totp: null,
+		recoveryCodes: null,
+		passkeys: []
+	});
 	vi.mocked(getTotpSetup).mockResolvedValue({ status: 'off', secret: SECRET, totpUrl: URL_ });
 };
 const on = (unused = 8) => {
 	vi.mocked(listAuthenticators).mockResolvedValue({
 		totp: { createdAt: new Date('2026-10-01T12:00:00Z') },
-		recoveryCodes: { total: 10, unused }
+		recoveryCodes: { total: 10, unused },
+		passkeys: []
 	});
 };
 

@@ -7,12 +7,14 @@
 	import { onDestroy, untrack } from 'svelte';
 	import {
 		AgreementsNotice,
+		PasskeyOffer,
 		ReauthPrompt,
 		SignOutButton,
 		agreements,
 		isAccountPath,
 		loadAccountState,
 		onSignOut,
+		passkeysSupported,
 		requestReauth,
 		session,
 		setSignOutWarning,
@@ -140,11 +142,20 @@
 		watchMfaRequired((enrolled) => {
 			lastWasSetUp = !enrolled;
 			if (enrolled) {
-				toast('Confirm with a code from your authenticator app.', {
-					id: 'mfa-required',
-					description: 'This needs a session that passed two-factor. Then try again.',
-					action: { label: 'Enter a code', onClick: () => void requestReauth(['code']) }
-				});
+				// `requestReauth` adds the passkey of an account known to have one, where the browser
+				// can use it (frontend#440). Say only what this account and browser can use.
+				toast(
+					passkeysSupported() && (session.passkeys ?? 0) > 0
+						? 'Confirm with your passkey or a code.'
+						: session.totp === false
+							? 'Confirm with a recovery code.'
+							: 'Confirm with a code from your authenticator app.',
+					{
+						id: 'mfa-required',
+						description: 'This needs a session that passed two-factor. Then try again.',
+						action: { label: "Confirm it's you", onClick: () => void requestReauth(['code']) }
+					}
+				);
 				return;
 			}
 			// A confirm toast from before may still be up, and this account has no code to give.
@@ -251,6 +262,8 @@
 	{#if session.isSignedIn}
 		<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->
 		<AgreementsNotice focusOnHold={inUse} />
+		<!-- After a sign-in, for an account with no passkey. It waits while the notice holds. -->
+		<PasskeyOffer />
 	{/if}
 	{#if session.isSignedIn && !isAccountPath(page.url.pathname)}
 		<QueueNotice onfix={fix} />

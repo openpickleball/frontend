@@ -923,6 +923,255 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/_allauth/{client}/v1/auth/webauthn/authenticate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get WebAuthn credential request options for 2FA
+		 * @description Returns the WebAuthn credential request options, that can be
+		 *     processed using `parseRequestOptionsFromJSON()` on the frontend. The
+		 *     user verification requirement is controlled by
+		 *     `MFA_WEBAUTHN_USER_VERIFICATION`.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: components['responses']['WebAuthnRequestOptionsResponse'];
+			};
+		};
+		put?: never;
+		/**
+		 * Perform 2FA using WebAuthn
+		 * @description Perform Two-Factor Authentication using a WebAuthn credential.
+		 */
+		post: {
+			parameters: {
+				query?: never;
+				header?: {
+					/**
+					 * @description App client only. The device token the last completed login on this
+					 *     install returned, if any. Send it on every request of a login (this one
+					 *     and the MFA step), so a sign-in from a known install sends no new
+					 *     sign-in email. The browser client uses a cookie instead.
+					 */
+					'X-Device-Token'?: string;
+				};
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody: components['requestBodies']['AuthenticateWebAuthn'];
+			responses: {
+				/** @description The user is authenticated. */
+				200: {
+					headers: {
+						/**
+						 * @description App client only, on a completed login: the device token to keep and send
+						 *     with the next login. It replaces any earlier one.
+						 */
+						'X-Device-Token'?: string;
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['AuthenticatedResponse'];
+					};
+				};
+				/** @description An input error occurred. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ErrorResponse'];
+					};
+				};
+				429: components['responses']['TooManyRequests'];
+			};
+		};
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/_allauth/{client}/v1/auth/webauthn/reauthenticate': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get WebAuthn credential request options for reauthentication
+		 * @description Returns the WebAuthn credential request options, that can be
+		 *     processed using `parseRequestOptionsFromJSON()` on the frontend. The
+		 *     user verification requirement is controlled by
+		 *     `MFA_WEBAUTHN_USER_VERIFICATION`.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: components['responses']['WebAuthnRequestOptionsResponse'];
+				403: components['responses']['Forbidden'];
+			};
+		};
+		put?: never;
+		/**
+		 * Reauthenticate using WebAuthn
+		 * @description Reauthenticate the user using a WebAuthn credential.
+		 */
+		post: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody: components['requestBodies']['ReauthenticateWebAuthn'];
+			responses: {
+				200: components['responses']['Authenticated'];
+				/** @description An input error occurred. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ErrorResponse'];
+					};
+				};
+				403: components['responses']['Forbidden'];
+				429: components['responses']['TooManyRequests'];
+			};
+		};
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/_allauth/{client}/v1/auth/webauthn/login': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get WebAuthn credential request options for login
+		 * @description Returns the WebAuthn credential request options, that can be
+		 *     processed using `parseRequestOptionsFromJSON()` on the frontend.
+		 *     Passkey login always requires user verification.
+		 */
+		get: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: components['responses']['WebAuthnRequestOptionsResponse'];
+			};
+		};
+		put?: never;
+		/**
+		 * Login using WebAuthn
+		 * @description Login using a WebAuthn credential (Passkey). Both 200 and 401 can be
+		 *     expected after a successful request.  The 401 can, for example, occur
+		 *     when the credential passed was valid, but the email attached to the
+		 *     account still requires verification.
+		 */
+		post: {
+			parameters: {
+				query?: never;
+				header?: {
+					/**
+					 * @description App client only. The device token the last completed login on this
+					 *     install returned, if any. Send it on every request of a login (this one
+					 *     and the MFA step), so a sign-in from a known install sends no new
+					 *     sign-in email. The browser client uses a cookie instead.
+					 */
+					'X-Device-Token'?: string;
+				};
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody: components['requestBodies']['LoginWebAuthn'];
+			responses: {
+				/** @description The user is authenticated. */
+				200: {
+					headers: {
+						/**
+						 * @description App client only, on a completed login: the device token to keep and send
+						 *     with the next login. It replaces any earlier one.
+						 */
+						'X-Device-Token'?: string;
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['AuthenticatedResponse'];
+					};
+				};
+				/** @description An input error occurred. */
+				400: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['ErrorResponse'];
+					};
+				};
+				/** @description Not authenticated. */
+				401: {
+					headers: {
+						[name: string]: unknown;
+					};
+					content: {
+						'application/json': components['schemas']['AuthenticationResponse'];
+					};
+				};
+			};
+		};
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/_allauth/{client}/v1/auth/code/confirm': {
 		parameters: {
 			query?: never;
@@ -1120,6 +1369,7 @@ export interface paths {
 						'application/json': components['schemas']['ErrorResponse'];
 					};
 				};
+				401: components['responses']['AuthenticationOrReauthentication'];
 			};
 		};
 		options?: never;
@@ -1151,6 +1401,7 @@ export interface paths {
 						'application/json': components['schemas']['ErrorResponse'];
 					};
 				};
+				401: components['responses']['AuthenticationOrReauthentication'];
 			};
 		};
 		trace?: never;
@@ -1425,6 +1676,103 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/_allauth/{client}/v1/account/authenticators/webauthn': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get WebAuthn credential creation options
+		 * @description Returns the WebAuthn credential creation options, that can be
+		 *     processed using `parseCreationOptionsFromJSON()` on the frontend.
+		 */
+		get: {
+			parameters: {
+				query?: {
+					/**
+					 * @description When present (regardless of its value), enables passwordless sign-in via a WebAuthn credential (Passkey),
+					 *     which requires PIN, biometric, or equivalent user verification. Omit the parameter to disable.
+					 */
+					passwordless?: components['parameters']['PasswordLess'];
+				};
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody?: never;
+			responses: {
+				200: components['responses']['WebAuthnCreationOptionsResponse'];
+				401: components['responses']['ReauthenticationRequired'];
+				409: components['responses']['AddAuthenticatorConflict'];
+			};
+		};
+		/**
+		 * Rename a WebAuthn credential
+		 * @description You can alter the name of a WebAuthn credential by PUT'ting the ID and
+		 *     name of the authenticator representing that credential. You can obtain
+		 *     the credentials via the "List authenticators" endpoint.
+		 */
+		put: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody?: components['requestBodies']['UpdateWebAuthn'];
+			responses: {
+				200: components['responses']['WebAuthnAuthenticator'];
+				401: components['responses']['ReauthenticationRequired'];
+			};
+		};
+		/** Add a WebAuthn credential */
+		post: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody?: components['requestBodies']['AddWebAuthnAuthenticator'];
+			responses: {
+				200: components['responses']['AddWebAuthnAuthenticator'];
+				401: components['responses']['ReauthenticationRequired'];
+				409: components['responses']['AddAuthenticatorConflict'];
+			};
+		};
+		/** Delete a WebAuthn credential */
+		delete: {
+			parameters: {
+				query?: never;
+				header?: never;
+				path: {
+					/** @description The type of client accessing the API. */
+					client: components['parameters']['Client'];
+				};
+				cookie?: never;
+			};
+			requestBody?: components['requestBodies']['DeleteWebAuthn'];
+			responses: {
+				200: components['responses']['StatusOK'];
+				401: components['responses']['ReauthenticationRequired'];
+			};
+		};
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/_allauth/{client}/v1/auth/session': {
 		parameters: {
 			query?: never;
@@ -1550,7 +1898,7 @@ export interface paths {
 			requestBody?: components['requestBodies']['ChangePassword'];
 			responses: {
 				400: components['responses']['Error'];
-				401: components['responses']['Authentication'];
+				401: components['responses']['AuthenticationOrReauthentication'];
 			};
 		};
 		delete?: never;
@@ -2123,10 +2471,10 @@ export interface components {
 		/** @enum {integer} */
 		StatusAccepted: 202;
 		/**
-		 * @description Authenticator ID.
-		 * @example 123
+		 * @description An opaque id for the passkey, from the authenticator list. Never a row id.
+		 * @example 9b2e7d4c1a0f8e3b6d5c4a2918f7e6d5
 		 */
-		AuthenticatorID: number;
+		AuthenticatorID: string;
 		/** @description Configuration of the Django `allauth.socialaccount` app. */
 		SocialAccountConfiguration: {
 			providers: components['schemas']['ProviderList'];

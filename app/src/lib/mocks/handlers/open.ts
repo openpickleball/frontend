@@ -17,7 +17,7 @@ import {
 	unauthorized,
 	validationError
 } from '../responses';
-import type { EventResult, MockStore } from '../store';
+import { hasMfa, type EventResult, type MockStore } from '../store';
 import {
 	eventCreateIssues,
 	eventUpdateIssues,
@@ -106,8 +106,17 @@ function verificationRefusal(
 
 /** A two-factor step older than a few minutes: 403 `reauthentication_required`. */
 function stepUpRefusal(store: MockStore, email: string): Response {
-	const enrolled = Boolean(store.accountByEmail(email)?.totp);
-	return ninjaError(403, 'reauthentication_required', enrolled ? STEP_UP : STEP_UP_NO_MFA);
+	return ninjaError(
+		403,
+		'reauthentication_required',
+		enrolledIn(store, email) ? STEP_UP : STEP_UP_NO_MFA
+	);
+}
+
+/** The backend's `has_mfa`: an authenticator app or a passkey (ADR 0056). */
+function enrolledIn(store: MockStore, email: string): boolean {
+	const account = store.accountByEmail(email);
+	return account ? hasMfa(account) : false;
 }
 
 /**
@@ -373,7 +382,7 @@ export function createOpenHandlers(store: MockStore) {
 			({ request, cookies, params, response }) => {
 				const email = guard(request, cookies);
 				if (typeof email !== 'string') return response.untyped(email);
-				if (!store.accountByEmail(email)?.totp) {
+				if (!enrolledIn(store, email)) {
 					return response.untyped(
 						ninjaError(403, 'mfa_required', 'Two-factor authentication is required.')
 					);
@@ -415,10 +424,7 @@ export function createOpenHandlers(store: MockStore) {
 				if (!result.ok) {
 					switch (result.kind) {
 						case 'reauthenticate': {
-							const enrolled = Boolean(store.accountByEmail(email)?.totp);
-							return response.untyped(
-								ninjaError(403, 'reauthentication_required', enrolled ? STEP_UP : STEP_UP_NO_MFA)
-							);
+							return response.untyped(stepUpRefusal(store, email));
 						}
 						case 'not_found':
 							return response.untyped(notFound());

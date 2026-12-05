@@ -136,7 +136,7 @@ describe('LoginForm, sign in before the email is verified', () => {
 		await expect.element(screen.getByText(FIRST)).not.toBeInTheDocument();
 	});
 
-	it('works by keyboard: Enter signs in, focus lands on the notice, Tab goes to Email', async () => {
+	it('works by keyboard: Enter signs in, focus lands on the notice, Tab goes to the form', async () => {
 		pendingLogin();
 		const screen = await render(LoginForm, { onsuccess: vi.fn() });
 		await fill(screen, EMAIL);
@@ -152,6 +152,11 @@ describe('LoginForm, sign in before the email is verified', () => {
 		await expect.element(screen.getByRole('status', { name: AGAIN })).toBeVisible();
 		await vi.waitFor(() => expect(document.activeElement).toBe(verifyAlert()));
 
+		// The passkey comes first in the form where the browser has passkeys (frontend#440).
+		await userEvent.keyboard('{Tab}');
+		await expect
+			.element(screen.getByRole('button', { name: 'Sign in with a passkey' }))
+			.toHaveFocus();
 		await userEvent.keyboard('{Tab}');
 		await expect.element(screen.getByLabelText('Email')).toHaveFocus();
 	});

@@ -18,6 +18,11 @@
  *   with a code finishes it, and the backend keeps the stage across a reload.
  * - After every change to signed in, `loadAccountState` reads the organizer memberships and
  *   whether two-factor is on. It never throws, and nothing waits for it.
+ * - A passkey is a two-factor method (backend ADR 0056): it signs in alone
+ *   (`auth/webauthn/login`), finishes the two-factor stage (`auth/webauthn/authenticate`) and
+ *   reauthenticates (`auth/webauthn/reauthenticate`). Each GETs request options with a one-time
+ *   challenge, asks the browser for the passkey, then POSTs its JSON. A cancelled passkey sheet
+ *   throws the browser's `DOMException`, not an `AppError`, and changes nothing.
  */
 import {
 	AGREEMENTS_REQUIRED,
@@ -37,6 +42,7 @@ import {
 	type OrganizerMembership,
 	type SessionState
 } from './session.svelte.js';
+import { getPasskeyCredential } from './webauthn.js';
 
 type Settled = { data?: unknown; error?: unknown; response: Response };
 
@@ -58,10 +64,10 @@ function emailOf(data: unknown): string | null {
 	return typeof user?.email === 'string' ? user.email : null;
 }
 
-/** The code kinds a pending two-factor step offers. A code from the app when it says none. */
+/** What a pending two-factor step offers. A code from the app when it names nothing known. */
 function mfaTypesOf(types: readonly string[] | undefined): MfaType[] {
 	const known = (types ?? []).filter(
-		(type): type is MfaType => type === 'totp' || type === 'recovery_codes'
+		(type): type is MfaType => type === 'totp' || type === 'recovery_codes' || type === 'webauthn'
 	);
 	return known.length > 0 ? known : ['totp'];
 }
@@ -120,21 +126,40 @@ export function loadAccountState(options: ApiOption = {}): Promise<void> {
 	return loading;
 }
 
+/** The signed-in account's two-factor methods: an authenticator app, and how many passkeys. */
+type Methods = { totp: boolean; passkeys: number };
+
 /**
- * Is two-factor (TOTP) on for the signed-in account? From `GET account/authenticators`, which
- * allauth answers even to a session the OPEN API refuses with `mfa_required`. Null when unknown.
+ * The signed-in account's two-factor methods, from `GET account/authenticators`, which allauth
+ * answers even to a session the OPEN API refuses with `mfa_required`. Null when unknown.
  */
-async function readEnrolled(api: Api): Promise<boolean | null> {
+async function readMethods(api: Api): Promise<Methods | null> {
 	try {
 		const result = await settle(
 			api.allauth.GET('/_allauth/{client}/v1/account/authenticators', { params: allauthParams })
 		);
 		if (!result.response.ok) return null;
 		const list = (result.data as { data?: { type?: unknown }[] } | undefined)?.data;
-		return Array.isArray(list) ? list.some((item) => item.type === 'totp') : null;
+		if (!Array.isArray(list)) return null;
+		return {
+			totp: list.some((item) => item.type === 'totp'),
+			passkeys: list.filter((item) => item.type === 'webauthn').length
+		};
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * Keep the session's two-factor state current: `totp`, `passkeys`, and `mfaEnrolled`, which is on
+ * with an authenticator app or a passkey (backend ADR 0056).
+ */
+export function setMfaMethods(methods: Methods): void {
+	session.totp = methods.totp;
+	session.passkeys = methods.passkeys;
+	session.mfaEnrolled = methods.totp || methods.passkeys > 0;
+	// An account with a passkey is not offered one (review C3).
+	if (methods.passkeys > 0) session.passkeyOffer = false;
 }
 
 /**
@@ -178,7 +203,7 @@ async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void>
 			return null;
 		}
 	})();
-	const enrolled = readEnrolled(api);
+	const enrolled = readMethods(api);
 	const [memberships, mfa] = await Promise.all([organizers, enrolled]);
 	if (!current()) return;
 	// Only the newest read writes the list: an older one may have been refused before the session
@@ -192,7 +217,9 @@ async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void>
 		session.organizersFailed = memberships === null;
 	}
 	// A value set while this read waited (turning TOTP on, say) is newer: keep it.
-	if (session.mfaRevision === revision) session.mfaEnrolled = mfa;
+	if (session.mfaRevision !== revision) return;
+	if (mfa) setMfaMethods(mfa);
+	else session.mfaEnrolled = null;
 }
 
 let booting: Promise<void> | null = null;
@@ -262,6 +289,7 @@ export async function login(
 	if (state.status === 'signed_out') fail(result);
 	applyState(state, { api }, email);
 	forgetUnclearOnSignIn(state);
+	offerPasskey(state);
 	return state;
 }
 
@@ -292,10 +320,123 @@ export async function authenticateMfa(
 		applyState(state, { api });
 	}
 	forgetUnclearOnSignIn(state);
-	if (state.status === 'signed_in') return state;
+	if (state.status === 'signed_in') {
+		offerPasskey(state);
+		return state;
+	}
 	// The login's two-factor stage ran out: the sign-in page says why it is back.
 	if (state.status !== 'pending_mfa') session.mfaTimedOut = true;
 	return fail(result);
+}
+
+/**
+ * After a sign-in with the password (alone, or with a code or passkey at the two-factor stage),
+ * the app may offer to add a passkey. The offer shows only once the account is known to have
+ * none (`PasskeyOffer`). A sign-in with a passkey never sets it.
+ */
+function offerPasskey(state: SessionState): void {
+	if (state.status === 'signed_in') session.passkeyOffer = true;
+}
+
+/** The JSON request or creation options in an allauth WebAuthn answer, for the browser. */
+export function passkeyOptionsOf(
+	data: unknown,
+	key: 'request_options' | 'creation_options'
+): unknown {
+	const options = (data as { data?: Record<string, unknown> } | undefined)?.data?.[key];
+	const publicKey = (options as { publicKey?: unknown } | undefined)?.publicKey;
+	if (typeof publicKey === 'object' && publicKey !== null) return publicKey;
+	throw toAppError(new SyntaxError('The passkey options have an unexpected shape.'));
+}
+
+/** The credential JSON, as the schema names the request body. */
+export type WebAuthnCredential = AllauthComponents['schemas']['WebAuthnCredential'];
+
+type RequestOptionsPath =
+	| '/_allauth/{client}/v1/auth/webauthn/login'
+	| '/_allauth/{client}/v1/auth/webauthn/authenticate'
+	| '/_allauth/{client}/v1/auth/webauthn/reauthenticate';
+
+/** Get request options from `path`, then the passkey from the browser. */
+async function usePasskey(api: Api, path: RequestOptionsPath): Promise<WebAuthnCredential> {
+	const result = await settle(api.allauth.GET(path, { params: allauthParams }));
+	if (!result.response.ok) fail(result);
+	return passkeyFrom(result);
+}
+
+/** The passkey from the browser, for the request options in `result`. */
+async function passkeyFrom(result: Settled): Promise<WebAuthnCredential> {
+	const credential = await getPasskeyCredential(passkeyOptionsOf(result.data, 'request_options'));
+	return credential as WebAuthnCredential;
+}
+
+/**
+ * An answer from the two-factor stage, as `authenticateMfa` takes it: 200 signs in, 401 is the
+ * session as it now is (the stage is pending still, or it ended), 409 means no login is waiting.
+ * A stage that ended sets `mfaTimedOut`. Anything but a sign-in throws.
+ */
+async function stageAnswer(result: Settled, api: Api): Promise<SessionState> {
+	const { status } = result.response;
+	if (status !== 200 && status !== 401 && status !== 409) fail(result);
+	let state: SessionState;
+	if (status === 409) {
+		state = await refreshSession({ api });
+	} else {
+		state = stateOf(result);
+		applyState(state, { api });
+	}
+	forgetUnclearOnSignIn(state);
+	if (state.status === 'signed_in') {
+		offerPasskey(state);
+		return state;
+	}
+	if (state.status !== 'pending_mfa') session.mfaTimedOut = true;
+	return fail(result);
+}
+
+/**
+ * Sign in with a passkey alone. Resolves like `login`: `signed_in`, or `pending_verification`
+ * when the email is not verified yet. A passkey the backend does not know is an `AppError` with
+ * code `incorrect_code`. Never offers a passkey afterwards.
+ */
+export async function loginWithPasskey({ api = appApi }: ApiOption = {}): Promise<SessionState> {
+	session.mfaTimedOut = false;
+	const credential = await usePasskey(api, '/_allauth/{client}/v1/auth/webauthn/login');
+	const result = await settle(
+		api.allauth.POST('/_allauth/{client}/v1/auth/webauthn/login', {
+			params: allauthParams,
+			body: { credential }
+		})
+	);
+	const state =
+		result.response.status === 409 ? await alreadySignedIn(result, { api }) : stateOf(result);
+	if (state.status === 'signed_out') fail(result);
+	applyState(state, { api });
+	forgetUnclearOnSignIn(state);
+	return state;
+}
+
+/**
+ * Finish a two-factor login with a passkey, as `authenticateMfa` does with a code. A passkey the
+ * backend refuses is an `AppError` with code `incorrect_code`, and the login stays at the step.
+ */
+export async function authenticateWithPasskey({
+	api = appApi
+}: ApiOption = {}): Promise<SessionState> {
+	// The options come from the stage too: once it ended they are a 401 (review C1), and the
+	// browser's sheet never opens.
+	const options = await settle(
+		api.allauth.GET('/_allauth/{client}/v1/auth/webauthn/authenticate', { params: allauthParams })
+	);
+	if (!options.response.ok) return stageAnswer(options, api);
+	const credential = await passkeyFrom(options);
+	const result = await settle(
+		api.allauth.POST('/_allauth/{client}/v1/auth/webauthn/authenticate', {
+			params: allauthParams,
+			body: { credential }
+		})
+	);
+	return stageAnswer(result, api);
 }
 
 /** "Start over" at the code step: end the waiting login, then this device is signed out. */
@@ -343,6 +484,22 @@ export async function reauthenticateMfa(
 	);
 	if (!result.response.ok) fail(result);
 	// The session passed two-factor now, so calls the API refused before may answer: read again.
+	void loadAccountState({ api });
+}
+
+/**
+ * Confirm it is the player with a passkey. Like a code, it also counts as passing two-factor for
+ * this session. A passkey the backend refuses is an `AppError` with code `incorrect_code`.
+ */
+export async function reauthenticateWithPasskey({ api = appApi }: ApiOption = {}): Promise<void> {
+	const credential = await usePasskey(api, '/_allauth/{client}/v1/auth/webauthn/reauthenticate');
+	const result = await settle(
+		api.allauth.POST('/_allauth/{client}/v1/auth/webauthn/reauthenticate', {
+			params: allauthParams,
+			body: { credential }
+		})
+	);
+	if (!result.response.ok) fail(result);
 	void loadAccountState({ api });
 }
 
@@ -848,10 +1005,11 @@ export async function checkMfaEnrolled({ api = appApi }: ApiOption = {}): Promis
 	if (!session.isSignedIn) return null;
 	const email = session.email;
 	const revision = session.mfaRevision;
-	const fresh = await readEnrolled(api);
+	const fresh = await readMethods(api);
 	if (!session.isSignedIn || session.email !== email) return null;
 	// A value set while this read waited (turning TOTP on, say) is newer: keep it.
 	if (session.mfaRevision !== revision) return session.mfaEnrolled;
-	if (fresh !== null) session.mfaEnrolled = fresh;
-	return fresh;
+	if (fresh === null) return null;
+	setMfaMethods(fresh);
+	return session.mfaEnrolled;
 }

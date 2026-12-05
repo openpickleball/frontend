@@ -41,7 +41,7 @@ describe('OwnCodeGate when two-factor is on but this session has not passed it',
 		session.mfaEnrolled = true;
 		myCode.status = 'mfa-required';
 		await render(OwnCodeGate, { children, signedOut: 'x' });
-		await page.getByRole('button', { name: 'Enter a code' }).click();
+		await page.getByRole('button', { name: "Confirm it's you" }).click();
 		expect(page.getByRole('link', { name: 'Set up two-factor' }).query()).toBeNull();
 		await vi.waitFor(() => expect(reauthPrompt.request?.methods).toEqual(['code']));
 		load.mockClear();
@@ -57,7 +57,7 @@ describe('OwnCodeGate when two-factor is on but this session has not passed it',
 		});
 		myCode.status = 'mfa-required';
 		await render(OwnCodeGate, { children, signedOut: 'x' });
-		await expect.element(page.getByRole('button', { name: 'Enter a code' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: "Confirm it's you" })).toBeVisible();
 		expect(checkMfaEnrolled).toHaveBeenCalled();
 	});
 
@@ -66,6 +66,6 @@ describe('OwnCodeGate when two-factor is on but this session has not passed it',
 		myCode.status = 'mfa-required';
 		await render(OwnCodeGate, { children, signedOut: 'x' });
 		await expect.element(page.getByRole('link', { name: 'Set up two-factor' })).toBeVisible();
-		expect(page.getByRole('button', { name: 'Enter a code' }).query()).toBeNull();
+		expect(page.getByRole('button', { name: "Confirm it's you" }).query()).toBeNull();
 	});
 });

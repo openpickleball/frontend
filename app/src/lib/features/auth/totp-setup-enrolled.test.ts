@@ -45,6 +45,8 @@ describe('getTotpSetup and session.mfaEnrolled', () => {
 			)
 		);
 		session.apply({ status: 'signed_in', email: 'player@example.com' });
+		// Off only when the account is known to have no passkey either (frontend#440).
+		session.passkeys = 0;
 		session.mfaEnrolled = true;
 		await getTotpSetup({ api: api() });
 		expect(session.mfaEnrolled).toBe(false);

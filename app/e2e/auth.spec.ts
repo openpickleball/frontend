@@ -219,8 +219,8 @@ test('a wrong password shows an error and stays on sign in', async ({ page }) =>
 
 test('each sign-in before verifying says so and moves focus to the notice', async ({ page }) => {
 	// The mock backend keeps its own state in the browser (`__msw-cookie-store__` and
-	// `open-mock-state-v4`). Those stand in for the server, so they are left out of the check.
-	const MOCK_KEYS_IN_STORAGE = ['__msw-cookie-store__', 'open-mock-state-v4'];
+	// `open-mock-state-v5`). Those stand in for the server, so they are left out of the check.
+	const MOCK_KEYS_IN_STORAGE = ['__msw-cookie-store__', 'open-mock-state-v5'];
 	const stored = () =>
 		page.evaluate(
 			(ignored) =>
@@ -365,11 +365,11 @@ test('keyboard focus stays on the Sign in button after a failed sign-in', async 
 	await page.goto('/account/login');
 	await page.getByLabel('Email').fill(VERIFIED_EMAIL);
 	await page.getByLabel('Password', { exact: true }).fill('not-the-password');
-	const button = page.getByRole('button', { name: 'Sign in' });
+	const button = page.getByRole('button', { name: 'Sign in', exact: true });
 	await button.focus();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('alert')).toContainText("That email and password don't match.");
-	await expect(page.getByRole('button', { name: 'Sign in' })).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeFocused();
 });
 
 test('the form names what is missing', async ({ page }) => {
