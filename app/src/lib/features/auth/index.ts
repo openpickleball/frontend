@@ -127,6 +127,7 @@ export { default as ResetForm } from './components/reset-form.svelte';
 export { default as SessionCheck } from './components/session-check.svelte';
 export { default as ReauthPrompt } from './components/reauth-prompt.svelte';
 export { default as TwoFactorSettings } from './components/two-factor-settings.svelte';
+export { default as PasskeyOffer } from './components/passkey-offer.svelte';
 export { default as OrganizerMfaPrompt } from './components/organizer-mfa-prompt.svelte';
 export { default as SignedInSessions } from './components/signed-in-sessions.svelte';
 export { default as ChangePasswordForm } from './components/change-password-form.svelte';

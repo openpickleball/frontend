@@ -71,7 +71,7 @@ Each step is TDD (a failing test first) and its own signed-off commit.
 5. [x] Settings: `passkeys.ts`, `PasskeySettings`, the section on `/profile/two-factor`, the status line.
 6. [x] Login and the two-factor stage: the passkey button first.
 7. [x] Reauthentication prompt: the passkey method; the `mfa_required` toast action.
-8. [ ] The offer in the root layout.
+8. [x] The offer in the root layout.
 9. [ ] e2e with the virtual authenticator, 320px and keyboard, axe.
 10. [ ] `dev-stack-env.sh` note and README line. Live drive against the local backend with `WEBAUTHN_RP_ID=localhost` set in the environment of the backend process (never by editing the backend's `.env`), in Chromium with a CDP virtual authenticator: add, sign out, sign in with the passkey alone, the MFA stage, reauthentication, remove.
 
