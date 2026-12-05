@@ -3,6 +3,7 @@ import { normalizeCode } from '../../domain/codes';
 import type { components } from '../../api/generated/open';
 import { csrfValid, openHttp as http, readJson, readObject } from '../http';
 import { createSchemaIssues, updateSchemaIssues } from '../player-rules';
+import { rankingPage, rankingQuery } from '../rankings';
 import {
 	cannotSubmit,
 	csrfFailed,
@@ -836,6 +837,16 @@ export function createOpenHandlers(store: MockStore) {
 			);
 			if (!history) return response.untyped(notFound());
 			return response(200).json(history);
+		}),
+
+		// `list_rankings`: signed-in only, one format per request, best first, optionally in a
+		// region or a city in it, paged to the depth of 100 (`../rankings`).
+		http.get('/api/v1/rankings', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const query = rankingQuery(new URL(request.url).searchParams);
+			if (!query.ok) return response.untyped(validationError(query.issues));
+			return response(200).json(rankingPage(store, query.value));
 		})
 	];
 }

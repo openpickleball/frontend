@@ -1241,3 +1241,129 @@ export const STATS: Partial<Record<PlayerKey, StatsByFormat>> = {
 	bea: { singles: stats([31, 17, 14], [70, 702, 688]) },
 	nell: { singles: stats([9, 4, 5], [20, 198, 207]) }
 };
+
+/** One made-up rating on the rankings, as `RankingEntryOut` carries it. */
+export type FixtureRankingRating = {
+	rating: number;
+	reliability: number;
+	importedReliability: number | null;
+	provisional: boolean;
+};
+
+/**
+ * A made-up player who appears only on the rankings: the fixture players above with an established
+ * rating appear there too, from the store. Their profile pages are not in the mocks, so opening
+ * one shows "not found".
+ */
+export type FixtureRankingPlayer = {
+	code: string;
+	displayName: string;
+	/** Empty when the player shows no place, so they appear only everywhere. */
+	city: string;
+	region: string;
+	singles?: FixtureRankingRating;
+	doubles?: FixtureRankingRating;
+};
+
+/** The date the mock rankings were last replayed as of. */
+export const RANKING_AS_OF = '2026-12-02';
+
+// Invented names, combined by a counter so each pair is new.
+const RANKING_FIRST = [
+	'Wren',
+	'Juniper',
+	'Calder',
+	'Odalys',
+	'Thorne',
+	'Marisol',
+	'Beck',
+	'Ines',
+	'Larkin',
+	'Saoirse',
+	'Emrys',
+	'Talia'
+];
+const RANKING_LAST = [
+	'Hollis',
+	'Ashgrove',
+	'Merrow',
+	'Penhallow',
+	'Quist',
+	'Ravel',
+	'Starling',
+	'Tolley',
+	'Ventry',
+	'Wyncote',
+	'Yarrow',
+	'Brackwell'
+];
+
+/** Valid, stable player codes for the ranking players, from a counter. */
+function rankingRandom(n: number): string {
+	let rest = n;
+	let tail = '';
+	for (let i = 0; i < 5; i++) {
+		tail = ALPHABET[rest % ALPHABET.length] + tail;
+		rest = Math.floor(rest / ALPHABET.length);
+	}
+	return `RK${tail}`;
+}
+
+/** Where a ranking player plays: Quenmarch, Ostrevain, Velmoor, or nowhere shown. */
+function rankingPlace(n: number): readonly [city: string, region: string] {
+	switch (n % 5) {
+		case 0:
+			return ['Harrowmere', 'Quenmarch'];
+		case 1:
+			return ['Plinthaven', 'Ostrevain'];
+		case 2:
+			return ['Lindcroft', 'Velmoor'];
+		default:
+			return ['', ''];
+	}
+}
+
+const to2 = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * 108 made-up players with a Doubles rating, so with the fixture players Doubles runs past the
+ * depth of 100, and the first 6 with a Singles rating too. Every ninth rating equals the one
+ * before it (a shared rank), every seventh is provisional, and every eleventh carries an imported
+ * reliability. One name is long, to wrap on a phone. Quenmarch has more than enough players;
+ * its city Zorvale has only the two fixture players, too few to rank.
+ */
+export const RANKING_PLAYERS: readonly FixtureRankingPlayer[] = Array.from(
+	{ length: 108 },
+	(_, n) => {
+		const [city, region] = rankingPlace(n);
+		const base = to2(5.6 - n * 0.022);
+		const rating = n % 9 === 4 ? to2(5.6 - (n - 1) * 0.022) : base;
+		const doubles: FixtureRankingRating = {
+			rating,
+			reliability: 45 + ((n * 13) % 50),
+			importedReliability: n % 11 === 5 ? 20 + (n % 40) : null,
+			provisional: n % 7 === 3
+		};
+		const displayName =
+			n === 7
+				? 'Maximiliana Featherstonehaugh-Abernathy-Wyndham'
+				: `${RANKING_FIRST[n % 12]} ${RANKING_LAST[(n * 5 + Math.floor(n / 12)) % 12]}`;
+		return {
+			code: buildCode('player', rankingRandom(n)),
+			displayName,
+			city,
+			region,
+			doubles,
+			...(n < 6
+				? {
+						singles: {
+							rating: to2(4.1 - n * 0.15),
+							reliability: 50 + n * 7,
+							importedReliability: null,
+							provisional: n === 2
+						}
+					}
+				: {})
+		};
+	}
+);
