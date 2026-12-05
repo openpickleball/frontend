@@ -165,9 +165,6 @@
 					We can't load more right now. Check your connection and try again.
 				</p>
 			{/if}
-			{#if !view.hasMore}
-				<p class="mt-4 max-w-md text-sm text-muted">The list shows the top players only.</p>
-			{/if}
 			{#if view.hasMore}
 				<div class="mt-4">
 					<Button variant="outline" disabled={view.loadingMore} onclick={() => void view.more()}>

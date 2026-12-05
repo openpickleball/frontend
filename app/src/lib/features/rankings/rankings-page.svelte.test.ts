@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
-import { ALPHABET, buildCode, type PlayerCode } from '#lib/domain/index.js';
+import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { ProfileStore, myCode, type MyProfile } from '#lib/features/players/index.js';
 import type { RankingArea, RankingEntry, RankingPage } from './rankings.js';
@@ -142,17 +142,6 @@ describe('RankingsPage (frontend#449)', () => {
 		await page.getByRole('button', { name: 'Show more' }).click();
 		await expect.element(page.getByText('Wren Calloway')).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
-	});
-
-	it('says the list shows the top players only, after the last page', async () => {
-		const many = Array.from({ length: 100 }, (_, i) =>
-			entry(i + 1, `4RWN8${ALPHABET[Math.floor(i / 10)]}${ALPHABET[i % 10]}`, `Player ${i + 1}`)
-		);
-		const { view, profile } = pageWith(PROFILE, async () =>
-			result({ entries: many, received: 100 })
-		);
-		await render(RankingsPage, { view, profile });
-		await expect.element(page.getByText('The list shows the top players only.')).toBeVisible();
 	});
 
 	it('says an area with too few players lists nobody', async () => {
