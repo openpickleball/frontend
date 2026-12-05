@@ -218,7 +218,23 @@ test('a wrong password shows an error and stays on sign in', async ({ page }) =>
 });
 
 test('each sign-in before verifying says so and moves focus to the notice', async ({ page }) => {
+	// The mock backend keeps its own state in the browser (`__msw-cookie-store__` and
+	// `open-mock-state-v4`). Those stand in for the server, so they are left out of the check.
+	const MOCK_KEYS_IN_STORAGE = ['__msw-cookie-store__', 'open-mock-state-v4'];
+	const stored = () =>
+		page.evaluate(
+			(ignored) =>
+				[
+					...Object.keys(localStorage).map((key) => `local:${key}`),
+					...Object.keys(sessionStorage).map((key) => `session:${key}`)
+				]
+					.filter((entry) => !ignored.includes(entry.slice(entry.indexOf(':') + 1)))
+					.sort(),
+			MOCK_KEYS_IN_STORAGE
+		);
 	await page.goto('/account/login');
+	await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+	const before = await stored();
 	for (const title of ["Your email isn't verified yet", "Your email still isn't verified"]) {
 		const answer = page.waitForResponse((r) => r.url().includes('/auth/login'));
 		await submitSignIn(page, UNVERIFIED_EMAIL, MOCK_PASSWORD);
@@ -230,6 +246,8 @@ test('each sign-in before verifying says so and moves focus to the notice', asyn
 		await expect(notice).toBeFocused();
 	}
 	await expect(page).toHaveURL(/\/account\/login$/);
+	// Nothing about the attempts is kept in the browser.
+	expect(await stored()).toEqual(before);
 	await expectNoViolations(page);
 });
 
