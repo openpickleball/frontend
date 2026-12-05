@@ -191,9 +191,9 @@ Domain skills:
 ### Steps
 
 - [x] Plan approved (owner decisions relayed by the coordinator, 2026-12-05) and committed
-- [ ] Implementation, tests and gate
-- [ ] Review, verification and docs
-- [ ] Privacy Policy
+- [x] Implementation, tests and gate
+- [ ] Review, verification and docs (docs done: `app/README.md`, `plans/name-from-signup/plan.md`, the mock store header; criterion 10's grep of the auth screens found no copy about details after verifying)
+- [ ] Privacy Policy (left for a separate commit after the backend `PRIVACY_POLICY_VERSION` check)
 - [ ] PR open and green
 
 ### Decisions
@@ -201,3 +201,9 @@ Domain skills:
 - **Never confirm details the player has not seen (owner, 2026-12-05).** `MyCode.load()` sends no `POST me/player`. When the backend holds details that verification did not use (the password changed first), the app shows them read-only from `GET me/signup-details` with "These are my details" (sends `{}`) and "Change details" (the details form, pre-filled; its submit sends the values). This supersedes the issue's "never sees the details form" for the password-reset path: ADR 0094 requires the player to confirm those details, because they may be a stranger's.
 - **Change drops the stored place.** The details form has no place field, and a replacing body that leaves out city and region creates the player without them. The player can add the place in Profile details. Carrying the stored place over would apply details the player said were not theirs.
 - **The Privacy Policy changes in this PR (owner, 2026-12-05)**, as Version 10, with the effective date set to the PR date and moved to the merge date before merging. It also takes the three passkey wording gaps from frontend#440.
+- **Copy for the check (coordinator, 2026-12-05).** Section "Check your details". Intro: "You gave these details when you signed up. Your password changed before you confirmed your email, so check that they are yours before we create your player profile. You can't change your name, birth month and year or gender division later." A read-only list: Name, Birth month and year, Gender division (Man or Woman), and Where you play only when a city or region is set. Buttons "These are my details" and "Change details". The filled-in form says "Correct anything that isn't yours. You can't change these details later." The empty form says "We need your first and last name, birth month and year and gender to create your player profile." A failed confirm with no field to show it on uses the form's problem line.
+- **Focus after Change details goes to the form's first field (Month).** The buttons that had focus are gone. The Section component has no focusable heading, and the field sits in the "Birth month and year" group, which names it.
+- **`not-created` is gone.** It meant a create on load refused for its values. Nothing creates on load now, and a confirm refused for its values keeps the check on screen with a problem line, where Change details can fix it.
+- **The read-only list stays in the gate**, not a separate `signup-details-summary.svelte`: it is one `<dl>` and two helpers.
+- **The mock's password marker is a stamp**, a new counter value each time a password is set, so a reset to the same password still counts as a change, as the backend's `get_session_auth_hash` does with a new salt. The seeded `waiting@example.com` has details stored under stamp 0, which no password set in the mock gets.
+- **The e2e spec checks which calls are made, not their bodies.** The mock service worker answers them, so Playwright sees no request body. The unit and service tests check that a confirm sends `{}` and a change sends the five form values.
