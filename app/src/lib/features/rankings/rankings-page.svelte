@@ -180,7 +180,8 @@
 	</div>
 {:else if control.kind === 'select'}
 	<div class="mt-4 grid max-w-md gap-2" data-testid="area-picker">
-		<label for="{uid}-area" class="label">Area</label>
+		<!-- Styled as the Format legend above it, so the two pickers read as a pair. -->
+		<label for="{uid}-area" class="text-base font-semibold text-secondary">Area</label>
 		<NativeSelect
 			id="{uid}-area"
 			bind:value={() => chosen, (value) => (choice = value as AreaChoice)}

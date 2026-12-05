@@ -16,11 +16,12 @@ export type AreaControl =
 
 /**
  * The most characters the labels may have together for a segmented control, by how many there
- * are. A segmented control never wraps, and two or three short pills already fill a 320px phone,
- * so past this the picker is a select. It counts characters, so it holds for ordinary names: the
- * browser test in `rankings-page.svelte.test.ts` checks the most it lets through at 320px.
+ * are. A segmented control never wraps, and two or three short pills already fill the 280px page
+ * column of a 320px phone, so past this the picker is a select. It counts characters, so it holds
+ * for ordinary names, with a little room for wide letters: the browser test in
+ * `rankings-page.svelte.test.ts` checks the most it lets through inside the column.
  */
-export const AREA_BUDGET: Readonly<Record<2 | 3, number>> = { 2: 25, 3: 20 };
+export const AREA_BUDGET: Readonly<Record<2 | 3, number>> = { 2: 21, 3: 18 };
 
 const isSet = (text: string) => text.trim() !== '';
 
