@@ -50,6 +50,7 @@
 		canAdd = true,
 		onchange,
 		onadded,
+		onaddstart = () => undefined,
 		announce,
 		fallbackFocus = () => null,
 		busy = $bindable(false)
@@ -61,6 +62,8 @@
 		canAdd?: boolean;
 		onchange: () => Promise<void>;
 		onadded: (added: AddedPasskey) => Promise<void>;
+		/** An add starts: the page notes which account it is for (review E1). */
+		onaddstart?: () => void;
 		/**
 		 * Say a change in the page's own live region, which stays when this section goes, as it
 		 * does after the last passkey in a browser that can't add one (review D2). Without it, the
@@ -124,6 +127,7 @@
 		busy = true;
 		problem = null;
 		nameError = '';
+		onaddstart();
 		try {
 			const added = await addPasskey(name.trim());
 			name = '';

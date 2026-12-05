@@ -39,7 +39,14 @@
 	type View =
 		| { status: 'loading' }
 		| { status: 'error' }
-		| { status: 'off'; secret: string; totpUrl: string; authenticators: Authenticators }
+		| {
+				status: 'off';
+				secret: string;
+				totpUrl: string;
+				authenticators: Authenticators;
+				/** The account the setup key was read for (review E2). */
+				email: string | null;
+		  }
 		| { status: 'on'; authenticators: Authenticators };
 
 	/**
@@ -53,8 +60,12 @@
 	let loadSeq = 0;
 	/** The Passkeys section is adding, renaming or removing one. */
 	let passkeyBusy = $state(false);
-	/** The account this page is for: codes from an add that ended in another account are not shown. */
-	const pageEmail = session.email;
+	/**
+	 * The account an add started for: codes from an add that ended in another account are not
+	 * shown. Noted when the add starts, since another account can sign in while the page stays
+	 * open (review E1).
+	 */
+	let addStartedAs: string | null = null;
 	/** The page's live region, which stays when the Passkeys section goes (review D2). */
 	let announcement = $state('');
 
@@ -116,15 +127,17 @@
 			// Still no app after a quiet read for a passkey change: keep the setup key on screen.
 			// Each read of the setup makes a new key in the session, so the QR code the player may
 			// have scanned would stop working (review D3).
-			if (quiet && view.status === 'off') {
+			// Only for the same account: a new sign-in replaced the session, and its key with it (review E2).
+			if (quiet && view.status === 'off' && session.isSignedIn && view.email === session.email) {
 				view = { ...view, authenticators };
 				return;
 			}
+			const email = session.email;
 			const setup = await getTotpSetup();
 			if (!newest()) return;
 			const next: View =
 				setup.status === 'off'
-					? { status: 'off', secret: setup.secret, totpUrl: setup.totpUrl, authenticators }
+					? { status: 'off', secret: setup.secret, totpUrl: setup.totpUrl, authenticators, email }
 					: { status: 'on', authenticators: await listAuthenticators() };
 			if (newest()) view = next;
 		} catch {
@@ -206,14 +219,15 @@
 			const made = await withReauth(() => regenerateRecoveryCodes());
 			codesProblem = null;
 			shownCodes = made.codes;
-			await load();
+			// New codes leave the app as it was: keep the setup key on screen (review E3).
+			await load({ quiet: true });
 		});
 	}
 
 	/** A passkey was added: show its recovery codes once, when the backend made them. */
 	async function passkeyAdded(added: AddedPasskey) {
 		// An add that ended in another account shows nothing of its codes (review D4).
-		if (session.isSignedIn && session.email === pageEmail) {
+		if (session.isSignedIn && session.email === addStartedAs) {
 			codesProblem = added.codesUnread ? CODES_UNREAD_PASSKEY : null;
 			if (added.codes) shownCodes = added.codes;
 		}
@@ -319,6 +333,7 @@
 			canAdd={passkeys}
 			onchange={passkeysChanged}
 			onadded={passkeyAdded}
+			onaddstart={() => (addStartedAs = session.isSignedIn ? session.email : null)}
 			announce={say}
 			fallbackFocus={nextControl}
 			bind:busy={passkeyBusy}
