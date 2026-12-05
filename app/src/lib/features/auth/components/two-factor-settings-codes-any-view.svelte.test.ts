@@ -28,7 +28,7 @@ beforeEach(() => {
 	session.apply({ status: 'signed_in', email: 'player@example.com' });
 	// Off at first; the read after turning on fails.
 	vi.mocked(listAuthenticators)
-		.mockResolvedValueOnce({ totp: null, recoveryCodes: null })
+		.mockResolvedValueOnce({ totp: null, recoveryCodes: null, passkeys: [] })
 		.mockRejectedValue(lost());
 	vi.mocked(getTotpSetup).mockResolvedValue({
 		status: 'off',

@@ -17,8 +17,8 @@ import type { OpenComponents } from '#lib/api/index.js';
 export type SessionStatus =
 	'unknown' | 'signed_out' | 'pending_verification' | 'pending_mfa' | 'signed_in';
 
-/** The kinds of code the two-factor step accepts: from the app, or a recovery code. */
-export type MfaType = 'totp' | 'recovery_codes';
+/** What the two-factor step accepts: a code from the app, a recovery code, or a passkey. */
+export type MfaType = 'totp' | 'recovery_codes' | 'webauthn';
 
 /** What the backend says the session is. `email` is only known when it is signed in. */
 export type SessionState =
@@ -55,7 +55,7 @@ class Session {
 	accountDeleted = $state<AccountDeleted | null>(null);
 	/** True when a login's two-factor step ran out, so sign-in can say why the password is back. */
 	mfaTimedOut = $state(false);
-	/** With `pending_mfa`: the kinds of code the backend accepts. Empty otherwise. */
+	/** With `pending_mfa`: what the backend accepts. Empty otherwise. */
 	mfaTypes = $state<MfaType[]>([]);
 	/**
 	 * Signed in: the account's organizer memberships, or null while unknown or loading. Display
@@ -72,11 +72,20 @@ class Session {
 	 * The list stays as it was, unknown (`null`) if it was never read.
 	 */
 	organizersHeld = $state(false);
+	/** Signed in: how many passkeys the account has, or null while unknown. */
+	passkeys = $state<number | null>(null);
+	/** Signed in: whether the account has an authenticator app (TOTP), or null while unknown. */
+	totp = $state<boolean | null>(null);
+	/**
+	 * True after a sign-in in this tab, until the player answers it or leaves: the app may offer to
+	 * add a passkey. Memory only, so a reload or a new tab forgets it.
+	 */
+	passkeyOffer = $state(false);
 	#mfaEnrolled = $state<boolean | null>(null);
 	/** Counts the writes to `mfaEnrolled`, so a slow read can tell it was set after it started. */
 	mfaRevision = 0;
 
-	/** Signed in: whether two-factor (TOTP) is on, or null while unknown. */
+	/** Signed in: whether two-factor is on (TOTP or a passkey, backend ADR 0056), or null while unknown. */
 	get mfaEnrolled(): boolean | null {
 		return this.#mfaEnrolled;
 	}
@@ -131,6 +140,9 @@ class Session {
 			this.organizersFailed = false;
 			this.organizersHeld = false;
 			this.mfaEnrolled = null;
+			this.passkeys = null;
+			this.totp = null;
+			this.passkeyOffer = false;
 		}
 		if (state.status === 'signed_in') this.email = state.email;
 		else if (state.status === 'pending_verification') this.email = typedEmail ?? this.email;
@@ -170,6 +182,9 @@ class Session {
 		this.organizersFailed = false;
 		this.organizersHeld = false;
 		this.mfaEnrolled = null;
+		this.passkeys = null;
+		this.totp = null;
+		this.passkeyOffer = false;
 	}
 }
 

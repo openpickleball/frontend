@@ -1,5 +1,6 @@
 /**
  * Two-factor settings: TOTP from an authenticator app, and recovery codes (backend ADR 0043).
+ * Passkeys are a method too (ADR 0056, `passkeys.ts`): two-factor is on with either.
  * Each call throws an `AppError` when it fails. Turning TOTP on or off and making new codes can
  * fail with a request to reauthenticate first: run them with `withReauth`.
  *
@@ -12,7 +13,7 @@
  */
 import { allauthParams, api as appApi, toAppError, type ApiOption } from '#lib/api/index.js';
 import { z } from '#lib/domain/zod.js';
-import { loadAccountState } from './services.js';
+import { loadAccountState, setMfaMethods } from './services.js';
 import { session } from './session.svelte.js';
 
 type Settled = { data?: unknown; error?: unknown; response: Response };
@@ -32,10 +33,14 @@ function fail(result: Settled): never {
 /** TOTP off, with a new setup key and its `otpauth://` link for a QR code, or on. */
 export type TotpSetup = { status: 'off'; secret: string; totpUrl: string } | { status: 'on' };
 
-/** What the settings show. Null for a kind the account does not have. */
+/** A passkey as the settings list it: by its opaque id, with its name and dates. */
+export type Passkey = { id: string; name: string; createdAt: Date; lastUsedAt: Date | null };
+
+/** What the settings show. Null, or no passkeys, for a kind the account does not have. */
 export type Authenticators = {
 	totp: { createdAt: Date } | null;
 	recoveryCodes: { total: number; unused: number } | null;
+	passkeys: Passkey[];
 };
 
 /** Recovery codes: the unused ones (empty once shown), and the counts. */
@@ -50,8 +55,11 @@ const authenticatorsSchema = z.object({
 		z.object({
 			type: z.string(),
 			created_at: timestamp,
+			last_used_at: timestamp.nullable().optional(),
 			total_code_count: z.number().optional(),
-			unused_code_count: z.number().optional()
+			unused_code_count: z.number().optional(),
+			id: z.string().optional(),
+			name: z.string().optional()
 		})
 	)
 });
@@ -77,7 +85,10 @@ function toCodes(body: unknown): RecoveryCodes {
 	return { codes: data.unused_codes, total: data.total_code_count, unused: data.unused_code_count };
 }
 
-/** Is TOTP on? While it is off, a new setup key. Keeps `session.mfaEnrolled` current. */
+/**
+ * Is TOTP on? While it is off, a new setup key. Keeps `session.totp` current, and
+ * `session.mfaEnrolled`: off only when the account is known to have no passkey either.
+ */
 export async function getTotpSetup({ api = appApi }: ApiOption = {}): Promise<TotpSetup> {
 	const result = await settle(
 		api.allauth.GET('/_allauth/{client}/v1/account/authenticators/totp', {
@@ -85,16 +96,18 @@ export async function getTotpSetup({ api = appApi }: ApiOption = {}): Promise<To
 		})
 	);
 	if (result.response.status === 200) {
+		session.totp = true;
 		session.mfaEnrolled = true;
 		return { status: 'on' };
 	}
 	if (result.response.status !== 404) fail(result);
 	const { meta } = parsed(setupSchema, result.error);
-	session.mfaEnrolled = false;
+	session.totp = false;
+	if (session.passkeys === 0) session.mfaEnrolled = false;
 	return { status: 'off', secret: meta.secret, totpUrl: meta.totp_url };
 }
 
-/** What the account has. Keeps `session.mfaEnrolled` current. */
+/** What the account has. Keeps `session.mfaEnrolled`, `session.totp` and `session.passkeys` current. */
 export async function listAuthenticators({
 	api = appApi
 }: ApiOption = {}): Promise<Authenticators> {
@@ -105,12 +118,25 @@ export async function listAuthenticators({
 	const { data } = parsed(authenticatorsSchema, result.data);
 	const totp = data.find((item) => item.type === 'totp');
 	const codes = data.find((item) => item.type === 'recovery_codes');
-	session.mfaEnrolled = Boolean(totp);
+	const passkeys = data.flatMap((item) =>
+		item.type === 'webauthn' && item.id
+			? [
+					{
+						id: item.id,
+						name: item.name ?? '',
+						createdAt: item.created_at,
+						lastUsedAt: item.last_used_at ?? null
+					}
+				]
+			: []
+	);
+	setMfaMethods({ totp: Boolean(totp), passkeys: passkeys.length });
 	return {
 		totp: totp ? { createdAt: totp.created_at } : null,
 		recoveryCodes: codes
 			? { total: codes.total_code_count ?? 0, unused: codes.unused_code_count ?? 0 }
-			: null
+			: null,
+		passkeys
 	};
 }
 
@@ -123,12 +149,16 @@ export async function activateTotp(code: string, { api = appApi }: ApiOption = {
 		})
 	);
 	if (!result.response.ok) fail(result);
+	session.totp = true;
 	session.mfaEnrolled = true;
 	// Enrolling passes two-factor for this session, so calls the API refused before may answer.
 	void loadAccountState({ api });
 }
 
-/** Turn TOTP off. The recovery codes go too, and the account's other sessions end. */
+/**
+ * Turn TOTP off. The account's other sessions end, and the recovery codes go too unless a passkey
+ * keeps them. Two-factor stays on while the account has a passkey.
+ */
 export async function deactivateTotp({ api = appApi }: ApiOption = {}): Promise<void> {
 	const result = await settle(
 		api.allauth.DELETE('/_allauth/{client}/v1/account/authenticators/totp', {
@@ -136,7 +166,8 @@ export async function deactivateTotp({ api = appApi }: ApiOption = {}): Promise<
 		})
 	);
 	if (!result.response.ok) fail(result);
-	session.mfaEnrolled = false;
+	session.totp = false;
+	session.mfaEnrolled = (session.passkeys ?? 0) > 0;
 }
 
 /** The recovery codes, or null when there are none. The unused codes are listed only once. */

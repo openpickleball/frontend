@@ -24,7 +24,8 @@ vi.mock('../two-factor.js', () => ({
 const SECRET = 'MOCKSECRETAAAAAAAAAAAAAAAAAAAAAA';
 const ON = {
 	totp: { createdAt: new Date('2026-11-26T12:00:00Z') },
-	recoveryCodes: { total: 10, unused: 10 }
+	recoveryCodes: { total: 10, unused: 10 },
+	passkeys: []
 };
 
 const reauthError = () =>
@@ -39,7 +40,11 @@ const reauthError = () =>
 
 beforeEach(() => {
 	session.apply({ status: 'signed_in', email: 'player@example.com' });
-	vi.mocked(listAuthenticators).mockResolvedValueOnce({ totp: null, recoveryCodes: null });
+	vi.mocked(listAuthenticators).mockResolvedValueOnce({
+		totp: null,
+		recoveryCodes: null,
+		passkeys: []
+	});
 	vi.mocked(listAuthenticators).mockResolvedValue(ON);
 	vi.mocked(getTotpSetup).mockResolvedValue({
 		status: 'off',

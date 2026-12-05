@@ -67,7 +67,7 @@ Each step is TDD (a failing test first) and its own signed-off commit.
 1. [x] Regenerate the allauth schema and types from the local backend at 3816f15. Gate: `pnpm check` (fix any type fallout from `AuthenticatorID` becoming a string).
 2. [x] Errors and support check: `ReauthMethod` `passkey`, `reauthFlowsOf`, `reauthCodeTypesOf`, `webauthn.ts`.
 3. [x] Mocks: passkey store, handlers for the four paths, fixture account, node tests.
-4. [ ] Session and services: `MfaType` `webauthn`, `passkeys`, the new `mfaEnrolled`, the three passkey auth calls, `passkeyOffer`.
+4. [x] Session and services: `MfaType` `webauthn`, `passkeys`, the new `mfaEnrolled`, the three passkey auth calls, `passkeyOffer`.
 5. [ ] Settings: `passkeys.ts`, `PasskeySettings`, the section on `/profile/two-factor`, the status line.
 6. [ ] Login and the two-factor stage: the passkey button first.
 7. [ ] Reauthentication prompt: the passkey method; the `mfa_required` toast action.
@@ -99,3 +99,5 @@ Each step is TDD (a failing test first) and its own signed-off commit.
 - **The help entry is in-page text.** There are no help pages yet (`plans/help-links/`).
 - **No change to the Privacy Policy.** It already describes passkeys: the name, credential id and public key OPEN keeps, the one-time challenge in the session, and the removal rules. Nothing new is stored in the browser.
 - **The support check lives in the auth feature (2026-12-05).** `reauthFlowsOf` is in `src/lib/api/`, which may not import `features/auth` (the layer rules). So it reads only the flow, and `requestReauth` drops `passkey` in a browser without passkeys, keeping the code or the password.
+- **The offer after sign-in (2026-12-05).** `login` and the two-factor step (`authenticateMfa`, `authenticateWithPasskey`) set `session.passkeyOffer` on `signed_in`. Verifying an email never signs anyone in on this backend (`verifyEmail` answers 401, or 200 for a login address change in a session already signed in), so no verification sets it; the sign-in after the link does.
+- **`session.totp` (2026-12-05).** The status line names the methods, so the session keeps whether the account has an authenticator app next to `passkeys`. Both come from the same reads as `mfaEnrolled` (`setMfaMethods`). `deactivateTotp` leaves two-factor on while `passkeys` is above 0, and treats unknown as none, as before.
