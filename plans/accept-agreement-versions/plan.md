@@ -58,7 +58,7 @@ Not changed: `site/` and the Privacy Policy (no new storage, script or origin), 
 - [x] 2. Red then green: `errors.ts` and `client.ts` listener, with `client.test.ts` and an errors test.
 - [x] 3. Red then green: mock state, catch-all and the two handlers, with mock tests (exempt list, CSRF order, MFA first, 422 shape, accept only pending, one pending and both).
 - [x] 4. Red then green: `agreements.svelte.ts` store tests (held, one read for many refusals, nothing pending clears, accept ok, 422, server and network failure, account switch drops the answer, reset).
-- [ ] 5. Red then green: `agreements-notice.svelte` component tests (both pending, one pending, links and new tab text, unticked box error, 422 errors with `aria-invalid` and `aria-describedby`, failure line, Sign out present, focus on mid-session hold, no horizontal overflow at 320px, keyboard order).
+- [x] 5. Red then green: `agreements-notice.svelte` component tests (both pending, one pending, links and new tab text, unticked box error, 422 errors with `aria-invalid` and `aria-describedby`, failure line, Sign out present, focus on mid-session hold, no horizontal overflow at 320px, keyboard order).
 - [ ] 6. Layout wiring, with a root layout test that a hold shows the notice and an accept reruns the loads.
 - [ ] 7. Red then green: my-code status, offline outcome and copy, record form and action problem messages.
 - [ ] 8. e2e `agreements.spec.ts`: held on load with both pending, accept, page loads; one pending; accept with an unticked box; held mid-session through the `__openMock` helper; Settings data export and delete dialog reachable while held; sign out while held; 320px keyboard-only accept. Made-up accounts only.

@@ -43,7 +43,8 @@ function pendingOf(list: AgreementStatusOut[]): AgreementName[] {
 	return ORDER.filter((name) => list.some((a) => a.agreement === name && a.pending));
 }
 
-class AgreementsStore {
+/** The hold's state. One app-wide instance, `agreements`. Tests make their own. */
+export class AgreementsStore {
 	status = $state<AgreementsStatus>('clear');
 	/** With `held`: the agreements to accept, Terms first. */
 	pending = $state<AgreementName[]>([]);
@@ -89,15 +90,15 @@ class AgreementsStore {
 	 * notice with `failure` set, so the player can try again.
 	 */
 	async accept(ticked: Partial<Record<AgreementName, boolean>>): Promise<void> {
-		const email = this.#account;
-		if (this.status !== 'held' || this.submitting || !email) return;
+		if (this.status !== 'held' || this.submitting) return;
 		const errors: Partial<Record<AgreementName, string>> = {};
 		for (const name of this.pending) {
 			if (ticked[name] !== true) errors[name] = FIELDS[name].message;
 		}
 		this.fieldErrors = errors;
 		this.failure = null;
-		if (Object.keys(errors).length > 0) return;
+		const email = this.#account;
+		if (Object.keys(errors).length > 0 || !email) return;
 
 		const body: Partial<Record<'accepted_terms' | 'accepted_privacy', boolean>> = {};
 		for (const name of this.pending) body[FIELDS[name].field] = true;

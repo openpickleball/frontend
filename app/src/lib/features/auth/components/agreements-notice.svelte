@@ -1,0 +1,150 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import FileTextIcon from '@lucide/svelte/icons/file-text';
+	import { tick, untrack } from 'svelte';
+	import { ROUTES } from '#lib/domain/index.js';
+	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { FieldError, fieldA11y } from '#lib/ui/field/index.js';
+	import { NEW_TAB, PRIVACY_URL, TERMS_URL } from '#lib/ui/legal.js';
+	import { Spinner } from '#lib/ui/spinner/index.js';
+	import { agreements, type AgreementName, type AgreementsStore } from '../agreements.svelte.js';
+	import SignOutButton from './sign-out-button.svelte';
+
+	let {
+		store = agreements,
+		focusOnHold = false
+	}: {
+		/** The hold to show. Tests pass their own. */
+		store?: AgreementsStore;
+		/**
+		 * Move focus to the heading when a hold starts: true once the page has loaded and the player
+		 * is using it, so a refusal mid-session is not missed. A hold found on load leaves focus alone.
+		 */
+		focusOnHold?: boolean;
+	} = $props();
+
+	const PAGES: Record<AgreementName, { page: string; href: string }> = {
+		terms_of_service: { page: 'Terms of Service', href: TERMS_URL },
+		privacy_policy: { page: 'Privacy Policy', href: PRIVACY_URL }
+	};
+
+	const title = $derived(
+		store.status === 'held' && store.pending.length > 0
+			? `We updated our ${store.pending.map((name) => PAGES[name].page).join(' and ')}`
+			: 'We updated our terms'
+	);
+
+	/** The boxes. Kept through a failure, so the player can try again without ticking again. */
+	let ticked = $state<Partial<Record<AgreementName, boolean>>>({});
+	let heading = $state<HTMLElement | null>(null);
+
+	// A hold that starts after the page loaded takes focus once, so the player hears about it. Never
+	// while a dialog (such as the reauthentication prompt) is open: it keeps focus.
+	let wasHeld = false;
+	$effect(() => {
+		const held = store.status === 'held';
+		const started = held && !wasHeld;
+		wasHeld = held;
+		if (!started || !untrack(() => focusOnHold)) return;
+		void tick().then(() => {
+			if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+			heading?.focus();
+		});
+	});
+
+	function submit(event: SubmitEvent) {
+		event.preventDefault();
+		void store.accept({ ...ticked });
+	}
+</script>
+
+{#if store.status === 'held' || store.status === 'error'}
+	<section aria-labelledby="agreements-title" class="pt-4 pb-4" data-testid="agreements-notice">
+		<!-- Not a live region: it holds a form. Focus moves to the heading instead. -->
+		<Alert role={null}>
+			<FileTextIcon aria-hidden="true" />
+			<AlertTitle>
+				<!-- The scroll margin keeps the heading clear of the sticky top bar when focus scrolls to it. -->
+				<h2
+					id="agreements-title"
+					bind:this={heading}
+					tabindex="-1"
+					class="scroll-mt-(--header-height) outline-none"
+				>
+					{title}
+				</h2>
+			</AlertTitle>
+			<AlertDescription class="grid gap-4">
+				{#if store.status === 'held'}
+					<p>Read what changed, then accept to keep using OPEN.</p>
+					<form method="post" onsubmit={submit} novalidate class="grid gap-4">
+						{#each store.pending as name (name)}
+							{@const id = `agreements-${name}`}
+							{@const a11y = fieldA11y({ id, error: store.fieldErrors[name] })}
+							<div class="grid gap-2">
+								<label class="flex min-h-11 items-center gap-3 text-secondary">
+									<input
+										{id}
+										type="checkbox"
+										{name}
+										bind:checked={ticked[name]}
+										{...a11y.attrs}
+										class="size-5 shrink-0 accent-secondary"
+									/>
+									<span>
+										I agree to the updated
+										<!-- eslint-disable svelte/no-navigation-without-resolve -- a page on openpb.org, not in the app -->
+										<a
+											href={PAGES[name].href}
+											target="_blank"
+											rel="noopener"
+											class="underline underline-offset-4 hover:text-muted"
+										>
+											{PAGES[name].page}<span class="sr-only">{NEW_TAB}</span>
+										</a>
+										<!-- eslint-enable svelte/no-navigation-without-resolve -->
+									</span>
+								</label>
+								{#if store.fieldErrors[name]}
+									<FieldError id={a11y.errorId}>{store.fieldErrors[name]}</FieldError>
+								{/if}
+							</div>
+						{/each}
+						<div class="flex flex-wrap gap-3">
+							<Button
+								type="submit"
+								size="sm"
+								class="min-h-11"
+								aria-disabled={store.submitting}
+								aria-busy={store.submitting}
+							>
+								{#if store.submitting}<Spinner />{/if}
+								Accept
+							</Button>
+							<SignOutButton class="min-h-11" />
+						</div>
+						{#if store.failure}
+							<p role="alert" class="text-danger">{store.failure}</p>
+						{/if}
+					</form>
+					<p>
+						You can still get a copy of your data or delete your account in
+						<a
+							href={resolve(ROUTES.settings)}
+							class="underline underline-offset-4 hover:text-muted"
+						>
+							Settings
+						</a>.
+					</p>
+				{:else}
+					<p role="alert">{store.failure}</p>
+					<div class="flex flex-wrap gap-3">
+						<Button size="sm" class="min-h-11" onclick={() => void store.retry()}>Try again</Button>
+						<SignOutButton class="min-h-11" />
+					</div>
+				{/if}
+			</AlertDescription>
+		</Alert>
+	</section>
+{/if}
