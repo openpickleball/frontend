@@ -73,14 +73,14 @@ Each step is TDD (a failing test first) and its own signed-off commit.
 7. [x] Reauthentication prompt: the passkey method; the `mfa_required` toast action.
 8. [x] The offer in the root layout.
 9. [x] e2e with the virtual authenticator, 320px and keyboard, axe.
-10. [ ] `dev-stack-env.sh` note and README line. Live drive against the local backend with `WEBAUTHN_RP_ID=localhost` set in the environment of the backend process (never by editing the backend's `.env`), in Chromium with a CDP virtual authenticator: add, sign out, sign in with the passkey alone, the MFA stage, reauthentication, remove.
+10. [x] `dev-stack-env.sh` note and README line. Live drive against the local backend with `WEBAUTHN_RP_ID=localhost` set in the environment of the backend process (never by editing the backend's `.env`), in Chromium with a CDP virtual authenticator: add, sign out, sign in with the passkey alone, the MFA stage, reauthentication, remove.
 
 ## Risks
 
 - `mfaEnrolled` changing meaning: every reader must still be right. The riskiest step. Grep every reader and cover each with a test.
 - A passkey method offered in a browser that cannot use it would strand the player at the two-factor stage. The code field always stays below the passkey button whenever the flow lists a code type.
 - Duplicate request on double click: each passkey button is disabled while its attempt runs.
-- The reauthentication window: adding right after sign-in needs no prompt; later it does, and the 401 on `GET` creation options must open the prompt, not an error.
+- The reauthentication window: the backend asks for a reauthentication on `GET` creation options even right after a password or passkey sign-in (seen in the live drive), so the 401 must open the prompt, not an error. It does.
 - The browser's own passkey sheet cannot be tested in CI; the virtual authenticator stands in for it.
 
 ## Proof
@@ -103,3 +103,4 @@ Each step is TDD (a failing test first) and its own signed-off commit.
 - **`session.totp` (2026-12-05).** The status line names the methods, so the session keeps whether the account has an authenticator app next to `passkeys`. Both come from the same reads as `mfaEnrolled` (`setMfaMethods`). `deactivateTotp` leaves two-factor on while `passkeys` is above 0, and treats unknown as none, as before.
 - **A code step also offers the passkey (2026-12-05).** OPEN's 403 `reauthentication_required` and the `mfa_required` toast ask for a code, and organizer step-ups narrow to `only: ['code']`. The backend counts a passkey reauthentication as two-factor (it records the method `mfa`), so `requestReauth` adds `passkey` to a code step for an account `session.passkeys` says has one, where the browser can use it. It also drops `totp` from the code types when `session.totp` is false, so an account with only passkeys is asked for a recovery code, and the prompt starts on the first code type it takes.
 - **The `mfa_required` toast (2026-12-05).** Its action is labelled "Confirm it's you", and its text says "Confirm with your passkey or a code." for an account with a passkey. The login form's keyboard test now tabs from the email notice to the passkey button, then to Email.
+- **Live drive (2026-12-05).** Against the local backend at 3816f15 with `WEBAUTHN_RP_ID=localhost`: the offer's add, the rename and the remove each opened the prompt, on the passkey when the account had one. A passkey added with no name comes back named "Master key" (allauth's default), and the list shows that name. Nothing in the app depends on an empty name.
