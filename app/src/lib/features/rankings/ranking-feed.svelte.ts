@@ -1,0 +1,133 @@
+import { isAppError, type AppErrorKind } from '#lib/api/index.js';
+import {
+	EVERYWHERE,
+	type RankingArea,
+	type RankingEntry,
+	type RankingFormat,
+	type RankingPage
+} from './rankings.js';
+import { listRankings } from './services.js';
+
+/** Fetches one page of a ranking, `offset` entries in. */
+export type RankingFetcher = (
+	format: RankingFormat,
+	area: RankingArea,
+	offset: number
+) => Promise<RankingPage>;
+
+/** `loading` before the first page and while it loads again. `error` is any failure. */
+export type RankingStatus = 'idle' | 'loading' | 'ready' | 'error';
+
+/** Anything that is not an AppError (such as a response we could not read) is on our side. */
+function kindOf(error: unknown): AppErrorKind {
+	return isAppError(error) ? error.kind : 'server';
+}
+
+/**
+ * One ranking: a format and an area, best first, as the backend sends it. `load` reads the first
+ * page and `more()` appends the next one, at the number of entries read so far. The app sorts,
+ * ranks, filters and dedupes nothing: a player repeated across two pages (the list shifted
+ * between reads) shows twice. A newer `load` wins, and an answer for an earlier format or area,
+ * or one that lands after `cancel()`, is dropped. Show more keeps its own state, so a failure
+ * there keeps the rows already shown.
+ */
+export class RankingFeed {
+	status = $state<RankingStatus>('idle');
+	entries = $state.raw<RankingEntry[]>([]);
+	/** The latest page's `as_of`. */
+	asOf = $state<string | null>(null);
+	areaTooSmall = $state(false);
+	/** The pick the list is for. */
+	format = $state<RankingFormat>('doubles');
+	area = $state.raw<RankingArea>(EVERYWHERE);
+	/** Why the first page failed. Null unless `status` is `error`. */
+	errorKind = $state<AppErrorKind | null>(null);
+	/** `loading` while `more()` is out, `error` when it failed. */
+	moreStatus = $state<'idle' | 'loading' | 'error'>('idle');
+	/** Why the last `more()` failed. Null unless `moreStatus` is `error`. */
+	moreErrorKind = $state<AppErrorKind | null>(null);
+
+	#run = 0;
+	#fetch: RankingFetcher;
+	#more = $state(false);
+
+	constructor(fetch: RankingFetcher = listRankings) {
+		this.#fetch = fetch;
+	}
+
+	/** True while the backend says more entries follow (`has_more`). */
+	get hasMore(): boolean {
+		return this.status === 'ready' && this.#more;
+	}
+
+	/**
+	 * Clear the list and read the first page. Never rejects. Resolves `true` when the answer was
+	 * kept, and `false` when a later `load` or `cancel()` dropped it.
+	 */
+	async load(format: RankingFormat, area: RankingArea): Promise<boolean> {
+		const run = ++this.#run;
+		this.format = format;
+		this.area = area;
+		this.entries = [];
+		this.asOf = null;
+		this.areaTooSmall = false;
+		this.#more = false;
+		this.errorKind = null;
+		this.moreStatus = 'idle';
+		this.moreErrorKind = null;
+		this.status = 'loading';
+		try {
+			const page = await this.#fetch(format, area, 0);
+			if (run !== this.#run) return false;
+			this.entries = page.entries;
+			this.asOf = page.asOf;
+			this.areaTooSmall = page.areaTooSmall;
+			this.#more = page.hasMore;
+			this.status = 'ready';
+			return true;
+		} catch (error) {
+			if (run !== this.#run) return false;
+			this.errorKind = kindOf(error);
+			this.status = 'error';
+			return true;
+		}
+	}
+
+	/** Read the first page again with the same pick. Resolves as `load` does. */
+	retry(): Promise<boolean> {
+		return this.load(this.format, this.area);
+	}
+
+	/**
+	 * Append the next page. Resolves with the index of the first new row, so the page can move
+	 * focus there, or null when nothing was added: it failed, it was dropped, the page was empty,
+	 * or there was nothing more to read.
+	 */
+	async more(): Promise<number | null> {
+		if (!this.hasMore || this.moreStatus === 'loading') return null;
+		const run = this.#run;
+		const first = this.entries.length;
+		this.moreStatus = 'loading';
+		this.moreErrorKind = null;
+		try {
+			const page = await this.#fetch(this.format, this.area, first);
+			if (run !== this.#run) return null;
+			this.entries = [...this.entries, ...page.entries];
+			this.asOf = page.asOf;
+			// An empty page means the list got shorter: stop offering more.
+			this.#more = page.hasMore && page.entries.length > 0;
+			this.moreStatus = 'idle';
+			return page.entries.length > 0 ? first : null;
+		} catch (error) {
+			if (run !== this.#run) return null;
+			this.moreErrorKind = kindOf(error);
+			this.moreStatus = 'error';
+			return null;
+		}
+	}
+
+	/** Drop answers still in flight, such as when the page goes away. */
+	cancel(): void {
+		this.#run++;
+	}
+}
