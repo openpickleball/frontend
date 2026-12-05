@@ -109,3 +109,95 @@ All paths are under `app/` unless they start with `../`.
 - **A 404 from GET is ambiguous.** An older backend also answers 404 there, so only the POST's 404 or 405 means "no endpoint".
 - **Field components move to `ui/field`.** `features/players` may not import `features/auth`, and copying them would mean two versions to maintain.
 - **Only a missing detail opens the details form (review finding R3).** `createMyPlayer` returns `needs-details` only for a 422 with a `missing` item, and `invalid` for any other 422 but the age refusal. On `load()`, `invalid` from `POST {}` ends in a new `not-created` status: the backend used the details it holds from signup and ignores the body, so a form could never succeed. The gate says "We can't create your player profile from your signup details." and points to info@openpb.org. On `submitDetails()`, field errors from any 422 still show on the form.
+
+## Issue #448: stop asking for sign-up details again once the backend keeps them
+
+**Status:** active. Backend#476 is merged (backend PR #483, ADR 0094).
+
+Risk tier: High. It changes when a player is created and with whose details (the password-reset attack in ADR 0094), the mock account and verification flow, a new gate state, and the Privacy Policy.
+
+Domain skills:
+- superpowers:test-driven-development: invoke (every behavior change gets a failing test first).
+- frontend-design: invoke for the new "check your details" state (follow the existing gate, form and `Section` look; no new visual language).
+- impeccable: not applicable because the new state reuses `Section`, `Button` and the existing form.
+- django, django-allauth, django-ninja-api, django-celery: not applicable because the backend is only read, never changed.
+
+### What the backend does now (read on backend `origin/main`, `apps/players/api.py`, `signup.py`, ADR 0094)
+
+- Sign-up for a new address stores the details with the Account (`players.SignupHold`: first and last name, birth year and month, gender division encrypted; city and region; a marker of the sign-up password). A taken address stores nothing; the session hold is written for both answers, as before.
+- Verifying the login address creates the Player from that row, while the password is still the one set at sign-up. A password reset or change before verifying leaves the row and makes no Player.
+- `GET /api/v1/me/signup-details`: 200 with the waiting details (`first_name`, `last_name`, `birth_year`, `birth_month`, `gender_division`, `city`, `region`) for a signed-in Account whose login address is verified and has a row. 404 otherwise (one message for both).
+- `POST /api/v1/me/player`: 403 unverified. An Account with a Player gets 200 with it (no more 409). Then the session's age refusal. With a row, a body with no profile field (`{}`) confirms the row, and a body with any profile field replaces it. Without a row, the session hold of an older sign-up, then the body. 201 on create. The row and the session hold go once the Player exists.
+- Rows are deleted 30 days after sign-up by a daily sweep, on Account deletion, and once the Player exists. The data export has a `signup_hold` section.
+
+### Acceptance criteria
+
+1. `MyCode.load()` never sends `POST me/player` (the urgent part: an empty POST would confirm details the player never saw). On a 404 from `GET me/player` it asks `GET me/signup-details`.
+2. A 200 from `GET me/signup-details` gives a new status `confirm-details` with the details in `myCode.signupDetails`. `OwnCodeGate` shows them read-only (name, birth month and year, gender division, and city and region when set) with "These are my details" and "Change details".
+3. "These are my details" sends `POST me/player` with `{}`. A 200 or 201 shows the code. A 422 is handled as a submit is today (age refusal is `refused`; a `missing` item, for a row swept meanwhile, opens the empty details form; other field errors show on the confirm view as a problem line). 401, 403, `mfa_required` and `agreements_required` go to their statuses as today. A network failure or 5xx keeps the confirm view with a problem line.
+4. "Change details" opens the existing details form pre-filled with the stored values (first and last name, birth month and year, gender division). Submitting sends the five form values (never `{}`), which replace the stored details. City and region are not sent (the form has no place field); the player adds them later in Profile details.
+5. A 404 from `GET me/signup-details` gives `needs-details` with an empty form (an Account from before the change, a row past 30 days, or an older sign-up held only in the session). Submitting works as today.
+6. Any other failure of `GET me/signup-details` is handled as a failure of `GET me/player` is today (`signed-out`, `mfa-required`, `agreements-required`, `unverified` on a 403, `error`, and a known code kept on a network failure).
+7. A 200 from `POST me/player` is a created player, like 201. A 409 from an older backend still reads the player again.
+8. The `#run` guard still drops late answers, `reset()` clears `signupDetails`, and two confirms at once send one POST.
+9. Mocks follow the new backend: sign-up for a new address stores the details on the mock account with a password marker; a taken address stores nothing on any account and answers the same; verification creates the player from them while the password is unchanged, and drops the row and that account's session hold; a password reset or change keeps the row and blocks the automatic create; logout and a reset no longer lose the details; `GET me/signup-details` and the new `POST me/player` rules (200 for an existing player, `{}` confirms the row, profile fields replace it) as above; Account deletion drops the row; `restore` accepts snapshots without the new field and rejects a malformed one.
+10. Copy: nothing on the sign-up, check-email, verify-email or sign-in screens tells a new player they will be asked for details after verifying (checked: none does today). The `needs-details` intro no longer says it happens after verifying on another device.
+11. Privacy Policy (`site/public/privacy/index.html`) describes the stored details as the backend inventory does (kept with the account, encrypted, until the player profile exists, at most 30 days after sign-up; shown to the player to check when the password changed first; included in the data copy), drops the "asks for your birth month and year again" text that is no longer true, and fixes the three passkey gaps from frontend#440's last comment. Version 10, effective date the PR date. Built, checked in both themes and with reduced motion. Done only after backend `origin/main` has `PRIVACY_POLICY_VERSION = 9` (check again before the policy commit).
+12. Docs that would become false are fixed (`app/README.md`, `plans/name-from-signup/plan.md`, this plan, the mock store header). The full app gate and the site build pass.
+
+### Files that change
+
+- `app/src/lib/api/schema/open.json` and `app/src/lib/api/generated/open.d.ts`: regenerate with `pnpm api:pull` and `pnpm api:gen` from a backend `origin/main` snapshot (`git -C ../backend archive origin/main openapi/openapi.json | tar -x -C <scratch>/backend` then `BACKEND_DIR=<scratch>/backend pnpm api:pull`). Never hand-edit. Do not check out branches in `../backend`.
+- `app/src/lib/features/players/services.ts`: `fetchMySignupDetails()` returns `SignupDetails | 'none'` (404 is `'none'`; anything else throws an `AppError` as `fetchMyPlayer` does). `SignupDetails` type in `types.ts` (camelCase, mapped like `MyPlayer`). `createMyPlayer` comments say 200 and 201.
+- `app/src/lib/features/players/my-code.svelte.ts`: new dep `fetchMySignupDetails`; new status `confirm-details`; `signupDetails` state; `confirmDetails()` (POST `{}` through `#create`); `changeDetails()` (status `needs-details`, keeps `signupDetails` for the pre-fill); `load()` without the POST; `reset()` clears the new state; class and status comments rewritten.
+- `app/src/lib/features/players/own-code-gate.svelte`: the `confirm-details` branch; the `needs-details` intro (two wordings: pre-filled after Change, empty otherwise) and the form's initial values.
+- `app/src/lib/features/players/player-details-form.svelte`: optional `initial` values for the fields.
+- `app/src/lib/features/players/signup-details-summary.svelte` (new, only if the gate gets too long): the read-only list, a `<dl>`.
+- `app/src/lib/features/players/index.ts`: doc comment and exports.
+- `app/src/lib/mocks/store.ts`, `fixtures.ts`, `handlers/open.ts`, `handlers/allauth.ts` (sign-up passes the details to the account), `browser.ts` if a helper is needed: the mock rules in criterion 9. A seeded account with a waiting row (verified, password changed after sign-up) for e2e and the live drive, with made-up details.
+- Tests: `services.test.ts`, `my-code.test.ts`, `own-code-gate.svelte.test.ts`, `player-details-form.svelte.test.ts`, the mock store tests (`integration.test.ts` and its neighbours), and e2e (`e2e/auth.spec.ts`, `e2e/profile.spec.ts` or a new `e2e/signup-details.spec.ts`).
+- `site/public/privacy/index.html`: criterion 11. No other `site/` file.
+- Docs: `app/README.md` ("Your own OPEN code"), `plans/name-from-signup/plan.md` (where it describes the session hold), this plan.
+
+### Order of work (TDD)
+
+1. Regenerate the API schema and types. Fix what `pnpm check` then flags (for example the export's `signup_hold` section in the mock), with tests where behavior changes.
+2. Mock store tests first, then the code: sign-up stores the row; taken address stores none and answers the same; verify creates the player (adult "First Last", 13 to 17 "First L." and private settings) and drops the row and session hold; verify after logout (another device) still creates it; verify after a reset or change creates none and keeps the row; `signupDetails` read (verified with row, unverified, no row); POST `{}` confirms the row; POST with profile fields replaces it; POST for an existing player is 200 and drops the row; refusal flag still wins; deletion drops the row; `restore` with old and malformed snapshots.
+3. Handlers: `GET me/signup-details` (401 signed out, 200, 404) and the `POST me/player` 200.
+4. `services.test.ts` for `fetchMySignupDetails` and the POST's 200. Then the code.
+5. `my-code.test.ts`: no POST in `load()`; each transition in criteria 2 to 8; a stale run; reset. Then the code.
+6. Gate and form component tests: the read-only details, both buttons, the pre-filled form, keyboard (Tab order, Enter on the buttons), focus after Change lands on the form heading or first field. Then the components. Check 320px width.
+7. e2e (mock): sign up, sign out, verify, sign in: the code shows and no form or confirm view; sign up, reset the password, verify, sign in: the confirm view, "These are my details" shows the code; same with Change, edited values show on `/profile`; the unverified fixture (no stored details) still gets the empty form; the age refusal in the form still shows its message and no form. axe passes on the confirm view.
+8. Docs, then the Privacy Policy last, after checking backend `PRIVACY_POLICY_VERSION` again.
+
+### Risks
+
+- Riskiest step: step 5. Every gate goes through `load()`; a missed status leaves a page stuck loading. The extra GET adds one round trip for an account with no player, which is rare once the backend creates players on verification.
+- Removing the POST from `load()` means an older sign-up held only in the session (before the release) gets the empty form instead of a silent create. Its submit still works: the backend reads the session hold before the body, so the player ends with the details they gave at sign-up. Accepted (owner decision below); it lasts at most one session lifetime after the release.
+- An Account that is signed in with an unverified login address (only after an email change) gets the empty form and then `unverified` on submit, where today it got `unverified` straight away. Rare: mandatory verification blocks sign-in before verifying.
+- The mock must not leak whether an address is taken: the taken-address answer and session effects stay identical.
+- Not doing: a back link from the pre-filled form to the read-only view, a place field in the form, the 30-day sweep in the mock, removing the session hold from the mock.
+
+### Proof
+
+- Criteria 1 to 8: `services.test.ts`, `my-code.test.ts`, `own-code-gate.svelte.test.ts`, `player-details-form.svelte.test.ts`.
+- Criterion 9: the mock store and handler tests.
+- Criteria 2 to 5 end to end, plus the issue's four tests: e2e in step 7.
+- Criterion 10: a grep of the auth screens' copy (none mentions details after verifying), recorded in the PR.
+- Criterion 11: `pnpm build` in `site/`, and screenshots or a check of `/privacy/` in black and ivory and with reduced motion.
+- Live drive (`PUBLIC_API_MOCK=all pnpm dev`): the happy path (sign up, sign out, open the verify link, sign in: the chip on `/record`, the network panel shows GET me/player 200 and no POST); the reset path (sign up, reset the password from the mail link, verify, sign in: the confirm view at 320px, keyboard only through both buttons; confirm shows the code); Change with edited values; the seeded account with a waiting row; the empty form for the unverified fixture; the age refusal.
+- Measured on `origin/main`: none needed. No planned test asserts that two inputs behave alike from real output except the taken-address mock answer, which the store test compares directly.
+
+### Steps
+
+- [x] Plan approved (owner decisions relayed by the coordinator, 2026-12-05) and committed
+- [ ] Implementation, tests and gate
+- [ ] Review, verification and docs
+- [ ] Privacy Policy
+- [ ] PR open and green
+
+### Decisions
+
+- **Never confirm details the player has not seen (owner, 2026-12-05).** `MyCode.load()` sends no `POST me/player`. When the backend holds details that verification did not use (the password changed first), the app shows them read-only from `GET me/signup-details` with "These are my details" (sends `{}`) and "Change details" (the details form, pre-filled; its submit sends the values). This supersedes the issue's "never sees the details form" for the password-reset path: ADR 0094 requires the player to confirm those details, because they may be a stranger's.
+- **Change drops the stored place.** The details form has no place field, and a replacing body that leaves out city and region creates the player without them. The player can add the place in Profile details. Carrying the stored place over would apply details the player said were not theirs.
+- **The Privacy Policy changes in this PR (owner, 2026-12-05)**, as Version 10, with the effective date set to the PR date and moved to the merge date before merging. It also takes the three passkey wording gaps from frontend#440.
