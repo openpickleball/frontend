@@ -1,6 +1,6 @@
 # Plan: Ask players to accept new agreement versions when the API holds them (issue #457)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. It handles an account hold that backend ADR 0082 enforces (an auth and permission path), records a legal acceptance, changes the API contract snapshot, and adds stateful UI that every screen can trigger. Backend `main` has `PRIVACY_POLICY_VERSION = 8`, so every existing player is held on the next backend release until this ships.
 
