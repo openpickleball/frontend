@@ -1628,6 +1628,7 @@ export function createMockStore() {
 				rating_history: [],
 				ratings: {},
 				sessions: [],
+				signup_hold: null,
 				submission_batches: [],
 				submitted_matches: [],
 				vouches: []

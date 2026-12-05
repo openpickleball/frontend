@@ -1003,22 +1003,31 @@ export interface paths {
 		put?: never;
 		/**
 		 * Create My Player
-		 * @description Create the signed-in Account's Player.
+		 * @description Create the signed-in Account's Player, or return the one it has.
 		 *
-		 *     The Account's own email address must be verified (403 otherwise), and
-		 *     an Account has one Player (409 for a second). Every value comes from
-		 *     the details held at signup in this session (ADR 0017, ADR 0019, ADR
-		 *     0022); the body is used only when the session holds none, and its
-		 *     first and last name, birth year and month, and gender division are
-		 *     then required, the names with signup's checks. ``home_club``, an
-		 *     optional Club OPEN Code, is read from the body either way. The legal name is
-		 *     "First Last", and the display name is built from the names: "First
-		 *     Last" for an adult, "First L." for a player aged 13 to 17 (ADR 0062). The held details are
-		 *     removed once the Player exists (on a 409 too), so a create refused for
-		 *     any other reason can be retried. A player under 13, or a birth year
-		 *     and month in the future, is refused with a fixed 422, and the refusal
-		 *     holds for the session, as at signup: every later create in it gets the
-		 *     same 422, and so does a signup after logout (ADR 0017).
+		 *     The Account's own email address must be verified (403 otherwise). 201
+		 *     with the new Player. An Account has one Player: when it already has
+		 *     one, the answer is 200 with that Player, and only ``home_club``, when
+		 *     sent, changes, as PATCH changes it (a bad code is PATCH's 422, and an
+		 *     Account deactivated meanwhile gets 404); every other value in the body
+		 *     is never applied, though the body still gets the schema's checks
+		 *     first, so a malformed field is a 422 (ADR 0094). Verifying the login address usually makes the
+		 *     Player already. Otherwise the values come from the details stored at
+		 *     signup (``GET /api/v1/me/signup-details``) when the body sends no
+		 *     profile field (``{}``, or no body at all), which confirms them; a body with profile fields
+		 *     replaces them. Without stored details, they come from the details
+		 *     held at signup in this session, then the body (ADR 0017, ADR 0019,
+		 *     ADR 0022). Read from the body, the first and last name, birth year
+		 *     and month, and gender division are required, the names with signup's
+		 *     checks. ``home_club``, an optional Club OPEN Code, is read from the
+		 *     body either way. The legal name is "First Last", and the display name
+		 *     is built from the names: "First Last" for an adult, "First L." for a
+		 *     player aged 13 to 17 (ADR 0062). The stored and held details are
+		 *     removed once the Player exists (on a 200 too), so a create refused
+		 *     for any other reason can be retried. A player under 13, or a birth
+		 *     year and month in the future, is refused with a fixed 422, and the
+		 *     refusal holds for the session, as at signup: every later create in it
+		 *     gets the same 422, and so does a signup after logout (ADR 0017).
 		 */
 		post: operations['create_my_player'];
 		delete?: never;
@@ -1076,6 +1085,33 @@ export interface paths {
 		 *     not this Account had a subscription for it.
 		 */
 		delete: operations['remove_push_subscription'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/signup-details': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get My Signup Details
+		 * @description The details the signed-in Account gave at signup, while they wait.
+		 *
+		 *     They wait when verifying the login address made no Player: the
+		 *     password changed after signup, so the details may not be the
+		 *     player's own (ADR 0094). The app shows them for the player to confirm
+		 *     (an empty ``POST /api/v1/me/player``) or replace (a create body with
+		 *     profile fields). 404, with one fixed message, when the Account's
+		 *     login address is not verified or no details wait.
+		 */
+		get: operations['get_my_signup_details'];
+		put?: never;
+		post?: never;
+		delete?: never;
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -2641,6 +2677,8 @@ export interface components {
 			};
 			/** Sessions */
 			sessions: components['schemas']['ExportSessionOut'][];
+			/** @description The details given at signup while the Account has no Player made from them yet; null otherwise. */
+			signup_hold: components['schemas']['ExportSignupHoldOut'] | null;
 			/** Submission Batches */
 			submission_batches: components['schemas']['ExportSubmissionBatchOut'][];
 			/** Submitted Matches */
@@ -3389,6 +3427,32 @@ export interface components {
 			last_seen_at: string;
 			/** User Agent */
 			user_agent: string;
+		};
+		/**
+		 * ExportSignupHoldOut
+		 * @description The details given at signup, kept until the Player exists (#476,
+		 *     ADR 0094).
+		 */
+		ExportSignupHoldOut: {
+			/** Birth Month */
+			birth_month: number;
+			/** Birth Year */
+			birth_year: number;
+			/** City */
+			city: string;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/** First Name */
+			first_name: string;
+			/** Gender Division */
+			gender_division: string;
+			/** Last Name */
+			last_name: string;
+			/** Region */
+			region: string;
 		};
 		/**
 		 * ExportSubmissionBatchOut
@@ -4920,11 +4984,18 @@ export interface components {
 		 *     a numeric string, or a float is refused, as ``Player.clean_fields``
 		 *     refuses them.
 		 *
-		 *     The body is read only when the session holds no details from signup
-		 *     (ADR 0017, ADR 0019, ADR 0022): ``first_name``, ``last_name``,
-		 *     ``birth_year``, ``birth_month``, and ``gender_division`` are then
-		 *     required, and the names get the same checks as at signup. Held details
-		 *     are used instead of every field here. Either way the legal name is
+		 *     The body is optional: none at all is read as ``{}``. With details
+		 *     stored at signup (ADR 0094), a body with no profile field
+		 *     confirms them and a body with any profile field replaces them, even
+		 *     when no key decrypts them. Without them, or with a body that sends no
+		 *     profile field and stored details no key decrypts, the body is read
+		 *     only when the session holds no details from signup (ADR 0017, ADR
+		 *     0019, ADR 0022). Read from the body,
+		 *     ``first_name``, ``last_name``, ``birth_year``, ``birth_month``, and
+		 *     ``gender_division`` are required, and the names get the same checks
+		 *     as at signup. Otherwise the stored or held details are used instead of
+		 *     every field here. When the Account already has a Player, only
+		 *     ``home_club`` is read. Either way the legal name is
 		 *     "First Last", and the display name is built from the names: "First
 		 *     Last" for an adult, "First L." for a player aged 13 to 17 (ADR 0062).
 		 *     ``gender_division`` is ``mens`` or ``womens``. Optional text fields
@@ -5747,6 +5818,31 @@ export interface components {
 		 * @enum {string}
 		 */
 		ScoringType: 'side_out' | 'rally';
+		/**
+		 * SignupDetailsOut
+		 * @description The details given at signup that wait for the player to confirm or
+		 *     replace them (#476, ADR 0094). An empty ``POST /api/v1/me/player``
+		 *     confirms them; a body with profile fields replaces them.
+		 */
+		SignupDetailsOut: {
+			/** Birth Month */
+			birth_month: number;
+			/** Birth Year */
+			birth_year: number;
+			/** City */
+			city: string;
+			/** First Name */
+			first_name: string;
+			/**
+			 * Gender Division
+			 * @description ``mens`` or ``womens``.
+			 */
+			gender_division: string;
+			/** Last Name */
+			last_name: string;
+			/** Region */
+			region: string;
+		};
 		/**
 		 * SubmissionFailureOut
 		 * @description One match a bulk request could not record: the partner's
@@ -8582,12 +8678,21 @@ export interface operations {
 			path?: never;
 			cookie?: never;
 		};
-		requestBody: {
+		requestBody?: {
 			content: {
-				'application/json': components['schemas']['PlayerCreateIn'];
+				'application/json': components['schemas']['PlayerCreateIn'] | null;
 			};
 		};
 		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MyPlayerOut'];
+				};
+			};
 			/** @description Created */
 			201: {
 				headers: {
@@ -8615,8 +8720,8 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
-			409: {
+			/** @description Not Found */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -8835,6 +8940,64 @@ export interface operations {
 			};
 			/** @description The request is not valid. */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_my_signup_details: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SignupDetailsOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
