@@ -14,6 +14,10 @@ import {
 	type ReauthMethod
 } from '#lib/api/index.js';
 import { session } from './session.svelte.js';
+import { passkeysSupported } from './webauthn.js';
+
+/** The order the prompt offers the ways to confirm: a passkey first (frontend#440). */
+const METHOD_ORDER: ReauthMethod[] = ['passkey', 'password', 'code'];
 
 /** The player closed the prompt. Nothing changed, so callers show no error. */
 export class ReauthCancelled extends Error {
@@ -45,10 +49,9 @@ class ReauthPromptStore {
 		if (this.#pending && this.request) {
 			const all = new Set([...this.request.methods, ...methods]);
 			const types = new Set([...this.request.codeTypes, ...codeTypes]);
-			const order: ReauthMethod[] = ['password', 'code'];
 			const typeOrder: ReauthCodeType[] = ['totp', 'recovery_codes'];
 			const merged = {
-				methods: order.filter((method) => all.has(method)),
+				methods: METHOD_ORDER.filter((method) => all.has(method)),
 				codeTypes: typeOrder.filter((type) => types.has(type))
 			};
 			const same =
@@ -86,14 +89,28 @@ session.onLeaveSignedIn(() => {
  * Ask the player to confirm it is them. Resolves true after they did, false when they cancelled.
  * `codeTypes` are the kinds of code the code step takes (both by default, as allauth's do).
  * A code is not offered to an account known to have no two-factor, unless it is the only way.
+ * A passkey is never offered where the browser has none. Where it has, a code step also offers
+ * the passkey of an account known to have one, since a passkey confirms two-factor too (backend
+ * ADR 0056). An account known to have no app is asked for a recovery code, not an app code.
  */
 export function requestReauth(
 	methods: ReauthMethod[],
 	codeTypes: ReauthCodeType[] = ['totp', 'recovery_codes']
 ): Promise<boolean> {
-	const usable =
+	const known =
 		session.mfaEnrolled === false ? methods.filter((method) => method !== 'code') : methods;
-	return reauthPrompt.open(usable.length > 0 ? usable : methods, codeTypes);
+	const supported = passkeysSupported();
+	const addsPasskey = supported && known.includes('code') && (session.passkeys ?? 0) > 0;
+	const offered = (method: ReauthMethod) =>
+		method === 'passkey'
+			? supported && (known.includes(method) || addsPasskey)
+			: known.includes(method);
+	const usable = METHOD_ORDER.filter(offered);
+	const types = session.totp === false ? codeTypes.filter((type) => type !== 'totp') : codeTypes;
+	return reauthPrompt.open(
+		usable.length > 0 ? usable : methods,
+		types.length > 0 ? types : codeTypes
+	);
 }
 
 /**

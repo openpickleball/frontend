@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import type { ReauthMethod } from '#lib/api/index.js';
+	import type { AppError, ReauthMethod } from '#lib/api/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
@@ -21,20 +21,31 @@
 		serverMessages,
 		type CodeKind
 	} from '../forms.js';
-	import { createAuthForm } from '../form.svelte.js';
+	import { createAuthForm, type FormProblem } from '../form.svelte.js';
 	import { reauthPrompt } from '../reauth.svelte.js';
-	import { reauthenticate, reauthenticateMfa } from '../services.js';
+	import { reauthenticate, reauthenticateMfa, reauthenticateWithPasskey } from '../services.js';
 	import MfaCodeField from './mfa-code-field.svelte';
+	import PasskeyButton from './passkey-button.svelte';
 
 	/**
 	 * The one reauthentication prompt, mounted in the root layout. It opens when a call asks for a
-	 * reauthentication (`withReauth`), with the password or a code as the backend offers, and
-	 * closes with the answer.
+	 * reauthentication (`withReauth`), with a passkey, the password or a code as the backend
+	 * offers, and closes with the answer.
 	 */
 	const methods = $derived(reauthPrompt.request?.methods ?? []);
-	const offersRecovery = $derived(
-		reauthPrompt.request?.codeTypes.includes('recovery_codes') ?? false
-	);
+	const codeTypes = $derived(reauthPrompt.request?.codeTypes ?? []);
+	/** Both kinds of code are taken, so the code step can switch between them. */
+	const offersBoth = $derived(codeTypes.includes('totp') && codeTypes.includes('recovery_codes'));
+	const FIELD: Record<ReauthMethod, string> = {
+		passkey: 'reauth-passkey',
+		password: 'reauth-password',
+		code: 'reauth-code'
+	};
+	const SWITCH: Record<ReauthMethod, string> = {
+		passkey: 'Use a passkey instead',
+		password: 'Use your password instead',
+		code: 'Use a code instead'
+	};
 	let method = $state<ReauthMethod>('password');
 	let kind = $state<CodeKind>('totp');
 	const form = createAuthForm('reauth', ['password', 'code']);
@@ -48,7 +59,7 @@
 		shownId = request.id;
 		untrack(() => {
 			method = request.methods[0] ?? 'password';
-			kind = 'totp';
+			kind = request.codeTypes.includes('totp') ? 'totp' : 'recovery';
 			form.problem = null;
 			form.showFields({});
 		});
@@ -56,16 +67,14 @@
 
 	function focusField(event: Event) {
 		event.preventDefault();
-		document.getElementById(method === 'password' ? 'reauth-password' : 'reauth-code')?.focus();
+		document.getElementById(FIELD[method])?.focus();
 	}
 
 	function useMethod(next: ReauthMethod) {
 		method = next;
 		form.problem = null;
 		form.showFields({});
-		queueMicrotask(() =>
-			document.getElementById(next === 'password' ? 'reauth-password' : 'reauth-code')?.focus()
-		);
+		queueMicrotask(() => document.getElementById(FIELD[next])?.focus());
 	}
 
 	function toggleKind() {
@@ -101,7 +110,8 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const id = reauthPrompt.request?.id;
-		if (id === undefined || busy) return;
+		// The passkey has its own button: Enter in the dialog sends nothing.
+		if (id === undefined || busy || method === 'passkey') return;
 		form.problem = null;
 		const parsed = parse();
 		if (!parsed.success) {
@@ -128,6 +138,22 @@
 		}
 	}
 
+	/** Confirm with a passkey. An answer for a request that closed meanwhile is dropped. */
+	async function usePasskey() {
+		const id = reauthPrompt.request?.id;
+		if (id === undefined || busy) return;
+		form.problem = null;
+		await reauthenticateWithPasskey();
+		if (reauthPrompt.request?.id === id) reauthPrompt.settle(true);
+	}
+
+	function passkeyProblem(error: AppError): FormProblem {
+		if (error.code === 'incorrect_code') {
+			return { title: "That passkey didn't work.", detail: error.message };
+		}
+		return { title: error.message };
+	}
+
 	function cancel() {
 		if (reauthPrompt.request) reauthPrompt.settle(false);
 	}
@@ -151,7 +177,9 @@
 				<DialogHeader>
 					<DialogTitle>Confirm it's you</DialogTitle>
 					<DialogDescription>
-						{#if method === 'password'}
+						{#if method === 'passkey'}
+							Use your passkey to continue.
+						{:else if method === 'password'}
 							Enter your password to continue.
 						{:else if kind === 'totp'}
 							Enter the 6-digit code from your authenticator app to continue.
@@ -161,7 +189,9 @@
 					</DialogDescription>
 				</DialogHeader>
 				<div class="grid gap-2">
-					{#if method === 'password'}
+					{#if method === 'passkey'}
+						<PasskeyButton id="reauth-passkey" run={usePasskey} problemOf={passkeyProblem} />
+					{:else if method === 'password'}
 						<TextField
 							id="reauth-password"
 							name="password"
@@ -179,7 +209,7 @@
 							bind:value={reauthPrompt.code}
 							error={form.errors.code}
 						/>
-						{#if offersRecovery}
+						{#if offersBoth}
 							<Button
 								variant="link"
 								onclick={toggleKind}
@@ -189,15 +219,15 @@
 							</Button>
 						{/if}
 					{/if}
-					{#if methods.includes('password') && methods.includes('code')}
+					{#each methods.filter((other) => other !== method) as other (other)}
 						<Button
 							variant="link"
-							onclick={() => useMethod(method === 'password' ? 'code' : 'password')}
+							onclick={() => useMethod(other)}
 							class="min-h-10 justify-self-start px-0 text-sm"
 						>
-							{method === 'password' ? 'Use a code instead' : 'Use your password instead'}
+							{SWITCH[other]}
 						</Button>
-					{/if}
+					{/each}
 				</div>
 				{#if form.problem}
 					<Alert variant="destructive">
@@ -207,10 +237,12 @@
 				{/if}
 				<DialogFooter>
 					<Button variant="outline" onclick={cancel}>Cancel</Button>
-					<Button type="submit" aria-disabled={busy} aria-busy={busy}>
-						{#if busy}<Spinner />{/if}
-						{busy ? 'Checking…' : 'Confirm'}
-					</Button>
+					{#if method !== 'passkey'}
+						<Button type="submit" aria-disabled={busy} aria-busy={busy}>
+							{#if busy}<Spinner />{/if}
+							{busy ? 'Checking…' : 'Confirm'}
+						</Button>
+					{/if}
 				</DialogFooter>
 			</form>
 		</DialogContent>

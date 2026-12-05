@@ -92,7 +92,7 @@ describe('root layout mfa_required notice on the two-factor page', () => {
 		const screen = await render(RootLayout, props);
 		mfaRequired?.(true);
 		await expect.element(screen.getByText(CONFIRM)).toBeVisible();
-		await expect.element(screen.getByRole('button', { name: 'Enter a code' })).toBeVisible();
+		await expect.element(screen.getByRole('button', { name: "Confirm it's you" })).toBeVisible();
 	});
 
 	it('keeps the confirm toast when the player reaches the two-factor page', async () => {

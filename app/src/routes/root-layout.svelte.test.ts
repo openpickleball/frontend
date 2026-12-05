@@ -128,8 +128,17 @@ describe('root layout mfa_required notice', () => {
 		await expect
 			.element(screen.getByText('Confirm with a code from your authenticator app.'))
 			.toBeVisible();
-		await screen.getByRole('button', { name: 'Enter a code' }).click();
+		await screen.getByRole('button', { name: "Confirm it's you" }).click();
 		await vi.waitFor(() => expect(reauthPrompt.request?.methods).toEqual(['code']));
+	});
+
+	it('offers the passkey too to an account that has one (frontend#440)', async () => {
+		session.passkeys = 1;
+		const screen = await render(RootLayout, props);
+		mfaRequired?.(true);
+		await expect.element(screen.getByText('Confirm with your passkey or a code.')).toBeVisible();
+		await screen.getByRole('button', { name: "Confirm it's you" }).click();
+		await vi.waitFor(() => expect(reauthPrompt.request?.methods).toEqual(['passkey', 'code']));
 	});
 });
 

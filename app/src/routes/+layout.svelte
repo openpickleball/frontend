@@ -140,11 +140,18 @@
 		watchMfaRequired((enrolled) => {
 			lastWasSetUp = !enrolled;
 			if (enrolled) {
-				toast('Confirm with a code from your authenticator app.', {
-					id: 'mfa-required',
-					description: 'This needs a session that passed two-factor. Then try again.',
-					action: { label: 'Enter a code', onClick: () => void requestReauth(['code']) }
-				});
+				// `requestReauth` adds the passkey of an account known to have one, where the browser
+				// can use it (frontend#440).
+				toast(
+					(session.passkeys ?? 0) > 0
+						? 'Confirm with your passkey or a code.'
+						: 'Confirm with a code from your authenticator app.',
+					{
+						id: 'mfa-required',
+						description: 'This needs a session that passed two-factor. Then try again.',
+						action: { label: "Confirm it's you", onClick: () => void requestReauth(['code']) }
+					}
+				);
 				return;
 			}
 			// A confirm toast from before may still be up, and this account has no code to give.
