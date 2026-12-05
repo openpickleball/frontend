@@ -5,7 +5,7 @@ import { AppError } from '#lib/api/index.js';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import { RankingFeed, type RankingFetcher } from './ranking-feed.svelte.js';
 import RankingsPage from './rankings-page.svelte';
-import type { AreaChoice } from './area.js';
+import { AREA_BUDGET, areaControl, type AreaChoice } from './area.js';
 import type { RankingArea, RankingEntry, RankingFormat } from './rankings.js';
 import { deferred, rankingEntry, rankingPage } from './testing.js';
 
@@ -381,6 +381,10 @@ describe('RankingsPage', () => {
 					.map((option) => option.textContent?.trim())
 			).toEqual(['Everywhere', 'Quenmarch County', 'Brindlequay']);
 			await expect.element(page.getByRole('group', { name: 'Area' })).not.toBeInTheDocument();
+			// Named "Area" as the Format legend is, not in spaced capitals a screen reader may spell.
+			const label = (select.element() as HTMLSelectElement).labels![0];
+			expect(label.textContent?.trim()).toBe('Area');
+			expect(getComputedStyle(label).textTransform).toBe('none');
 			await userEvent.selectOptions(select, 'Brindlequay');
 			await expect
 				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings in Brindlequay' }))
@@ -473,10 +477,44 @@ describe('RankingsPage', () => {
 				.toBeVisible();
 		});
 
+		it.each([2, 3] as const)(
+			'keeps %i pills inside the 320px page column at the most characters the budget allows',
+			async (count) => {
+				await page.viewport(320, 640);
+				try {
+					// Ordinary mixed-case names, cut to the budget, "Everywhere" counted.
+					const rest = AREA_BUDGET[count] - 'Everywhere'.length;
+					const place =
+						count === 2
+							? { region: 'Thornby Marshfield'.slice(0, rest).trimEnd(), city: '' }
+							: {
+									region: 'Reedmarsh'.slice(0, Math.ceil(rest / 2)),
+									city: 'Brookfield'.slice(0, Math.floor(rest / 2))
+								};
+					const { screen } = await show(recording().fetch, { place });
+					const root = screen.container as HTMLElement;
+					root.style.boxSizing = 'border-box';
+					root.style.width = '320px';
+					root.style.paddingInline = '20px';
+					const group = page.getByRole('group', { name: 'Area' });
+					await expect.element(group).toBeVisible();
+					const track = group.element().querySelector('[role="radiogroup"]') as HTMLElement;
+					expect(track.querySelectorAll('[role="radio"]')).toHaveLength(count);
+					expect(track.getBoundingClientRect().right).toBeLessThanOrEqual(
+						root.getBoundingClientRect().right - 20
+					);
+					// One character more is a select.
+					expect(areaControl({ ...place, region: `${place.region}e` }).kind).toBe('select');
+				} finally {
+					await page.viewport(1280, 800);
+				}
+			}
+		);
+
 		describe.each([
-			// The most characters the budget lets through, three pills and two.
-			['segmented', { region: 'Reeds', city: 'Brook' }],
-			['segmented', { region: 'Brindlequay Fen', city: '' }],
+			// At the budget: three pills and two (the budget's edges are tested below).
+			['segmented', { region: 'Fen', city: 'Brook' }],
+			['segmented', { region: 'Ashby Thorn', city: '' }],
 			['select', { region: 'Quenmarch County', city: 'Brindlequay' }]
 		] as const)('at 320px as a %s for %o', (kind, place) => {
 			// The page column at 320px: the phone width less the 20px gutter the app shell gives it there.
@@ -500,7 +538,11 @@ describe('RankingsPage', () => {
 					document.documentElement.clientWidth
 				);
 				const picker = page.getByTestId('area-picker').element();
-				expect(picker.getBoundingClientRect().right).toBeLessThanOrEqual(320);
+				// Inside the page column, not only the screen: the gutter stays clear.
+				const column = root.getBoundingClientRect().right - 20;
+				expect(picker.getBoundingClientRect().right).toBeLessThanOrEqual(column);
+				const control = picker.querySelector('[role="radiogroup"], select') as HTMLElement;
+				expect(control.getBoundingClientRect().right).toBeLessThanOrEqual(column);
 				if (kind === 'segmented') {
 					// The most characters the budget lets through, on one line.
 					const radios = [...picker.querySelectorAll('[role="radio"]')].map((radio) =>

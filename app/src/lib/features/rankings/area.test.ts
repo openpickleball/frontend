@@ -28,14 +28,14 @@ describe('areaControl', () => {
 	});
 
 	it('switches to a select once the names pass the budget', () => {
-		expect(AREA_BUDGET).toEqual({ 2: 25, 3: 20 });
-		// "Everywhere" is 10, so a region and city may add 10 more.
-		expect(areaControl(at('Ohio', 'Reno!!')).kind).toBe('segmented');
-		expect(areaControl(at('Ohio', 'Reno!!!')).kind).toBe('select');
+		expect(AREA_BUDGET).toEqual({ 2: 21, 3: 18 });
+		// "Everywhere" is 10, so a region and city may add 8 more.
+		expect(areaControl(at('Ohio', 'Reno')).kind).toBe('segmented');
+		expect(areaControl(at('Ohio', 'Renos')).kind).toBe('select');
 		expect(areaControl(at('Quenmarch', 'Zorvale')).kind).toBe('select');
-		// With no city, a region may have 15.
-		expect(areaControl(at('A'.repeat(15), '')).kind).toBe('segmented');
-		expect(areaControl(at('A'.repeat(16), '')).kind).toBe('select');
+		// With no city, a region may have 11.
+		expect(areaControl(at('A'.repeat(11), '')).kind).toBe('segmented');
+		expect(areaControl(at('A'.repeat(12), '')).kind).toBe('select');
 	});
 
 	it('counts characters, not the spaces at each end', () => {
