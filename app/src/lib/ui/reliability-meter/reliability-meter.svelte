@@ -33,7 +33,7 @@
 	class={cn('inline-flex items-center gap-2 text-sm text-muted', className)}
 	data-slot="reliability-meter"
 >
-	<svg class="h-2 w-16 shrink-0 overflow-visible" aria-hidden="true">
+	<svg class="h-2 w-12 shrink-0 overflow-visible" aria-hidden="true">
 		<rect class="fill-line" width="100%" height="100%" rx="4" />
 		<rect
 			class={reliable ? 'fill-confirmed' : 'fill-warning'}
@@ -43,5 +43,5 @@
 			data-testid="meter-fill"
 		/>
 	</svg>
-	<span>{shown} · {reliable ? 'Reliable' : 'Not yet reliable'}</span>
+	<span class="whitespace-nowrap">{shown} · {reliable ? 'Reliable' : 'Not yet reliable'}</span>
 </span>
