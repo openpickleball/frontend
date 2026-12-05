@@ -168,6 +168,24 @@ describe('the address', () => {
 	it('reads a city with no region as everywhere', () => {
 		expect(parseRankingAddress(new URLSearchParams({ city: 'Zorvale' })).area).toEqual(EVERYWHERE);
 	});
+
+	it('reads a region or city past the backend limit of 100 characters as everywhere', () => {
+		const read = (region: string, city = '') =>
+			parseRankingAddress(new URLSearchParams({ region, city })).area;
+		// Counted in characters (code points), as the backend counts them, not UTF-16 units.
+		const wide = '\u{1D538}';
+		expect(read('Q'.repeat(100))).toEqual({ region: 'Q'.repeat(100), city: '' });
+		expect(read(wide.repeat(100))).toEqual({ region: wide.repeat(100), city: '' });
+		expect(read('Q'.repeat(101))).toEqual(EVERYWHERE);
+		expect(read(wide.repeat(101))).toEqual(EVERYWHERE);
+		expect(read('Quenmarch', 'Z'.repeat(100))).toEqual({
+			region: 'Quenmarch',
+			city: 'Z'.repeat(100)
+		});
+		expect(read('Quenmarch', 'Z'.repeat(101))).toEqual(EVERYWHERE);
+		// Spaces at each end are not sent, so they do not count.
+		expect(read(` ${'Q'.repeat(100)} `)).toEqual({ region: 'Q'.repeat(100), city: '' });
+	});
 });
 
 describe('formatUpdated', () => {

@@ -171,6 +171,14 @@ test.describe('signed in', () => {
 		await expect(region(page)).toHaveValue('');
 	});
 
+	test('an area too long for the backend in the address shows everywhere', async ({ page }) => {
+		await page.goto(`/rankings?format=singles&region=${'Q'.repeat(101)}`);
+		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
+		await expect(region(page)).toHaveValue('');
+		await expect(page.getByRole('heading', { level: 2, name: 'Singles everywhere' })).toBeVisible();
+		await expect(rows(page, 'Singles').first()).toBeVisible();
+	});
+
 	test('reloads on the pick in the address', async ({ page }) => {
 		await page.goto('/rankings');
 		await page.getByRole('radio', { name: 'Singles' }).click();
