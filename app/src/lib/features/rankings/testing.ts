@@ -18,9 +18,9 @@ export function rankingEntry(n: number, more: Partial<RankingEntry> = {}): Ranki
 	};
 }
 
-/** A page with these rows, dated 2 Dec 2026, with no more to read unless `hasMore` says so. */
+/** A page with these rows, with no more to read unless `hasMore` says so. */
 export function rankingPage(entries: RankingEntry[], more: Partial<RankingPage> = {}): RankingPage {
-	return { entries, hasMore: false, asOf: '2026-12-02', areaTooSmall: false, ...more };
+	return { entries, hasMore: false, areaTooSmall: false, ...more };
 }
 
 export function deferred<T>() {

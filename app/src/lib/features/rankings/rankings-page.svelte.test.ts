@@ -46,12 +46,14 @@ async function show(
 const rows = () => page.getByRole('list', { name: /rankings/ }).getByRole('listitem');
 
 describe('RankingsPage', () => {
-	it('has the title, the format picker on Doubles, and the date of the update', async () => {
+	it('has the title and the format picker on Doubles, with no update date', async () => {
 		await show(thirty);
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Rankings' })).toBeVisible();
 		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect.element(page.getByRole('radio', { name: 'Singles' })).not.toBeChecked();
-		await expect.element(page.getByText('Updated 2 Dec 2026')).toBeVisible();
+		// No date of the last replay: the list moves between replays (owner decision).
+		expect(page.getByTestId('rankings-updated').elements()).toHaveLength(0);
+		expect(document.body.textContent).not.toMatch(/Updated|2026/);
 		// Only the two official formats.
 		expect(page.getByRole('radio').elements()).toHaveLength(2);
 		await expect
@@ -60,12 +62,6 @@ describe('RankingsPage', () => {
 		// No region, so no area to pick, and never a place to type.
 		expect(page.getByRole('textbox').elements()).toHaveLength(0);
 		expect(page.getByTestId('area-picker').elements()).toHaveLength(0);
-	});
-
-	it('shows no date when the backend has none', async () => {
-		await show(async () => rankingPage(range(0, 2), { asOf: null }));
-		await expect.element(rows().nth(1)).toBeVisible();
-		expect(document.body.textContent).not.toContain('Updated');
 	});
 
 	it('lists each row as sent: rank, name linking the profile, rating and reliability', async () => {

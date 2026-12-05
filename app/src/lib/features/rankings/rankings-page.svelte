@@ -31,7 +31,7 @@
 		type AreaControl
 	} from './area.js';
 	import { RankingFeed } from './ranking-feed.svelte.js';
-	import { RANKING_DEPTH, formatUpdated, type RankingFormat } from './rankings.js';
+	import { RANKING_DEPTH, type RankingFormat } from './rankings.js';
 
 	/** The place `myCode` holds, or null before it has the player. */
 	const knownPlace = (): OwnPlace | null =>
@@ -111,7 +111,6 @@
 	const label = $derived(FORMAT_LABELS[feed.format]);
 	const where = $derived(areaName(feed.area));
 	const title = $derived(where ? `${label} rankings in ${where}` : `${label} rankings`);
-	const updated = $derived(formatUpdated(feed.asOf));
 	const busy = $derived(feed.moreStatus === 'loading');
 	const rowId = (index: number) => `${uid}-row-${index}`;
 
@@ -153,9 +152,6 @@
 <div class="pt-4">
 	<!-- Takes focus when what had it goes away. -->
 	<h1 tabindex="-1" class="page-title outline-none">Rankings</h1>
-	{#if updated}
-		<p class="mt-2 text-muted" data-testid="rankings-updated">{updated}</p>
-	{/if}
 </div>
 
 <div class="mt-8">

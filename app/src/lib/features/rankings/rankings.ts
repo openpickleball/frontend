@@ -42,7 +42,6 @@ export type RankingEntry = {
 export type RankingPage = {
 	entries: RankingEntry[];
 	hasMore: boolean;
-	asOf: string | null;
 	/** The backend's `area_too_small`: the area has too few players to rank, so none are listed. */
 	areaTooSmall: boolean;
 };
@@ -63,7 +62,6 @@ export function toRankingPage(dto: RankingOut): RankingPage {
 	return {
 		entries: dto.entries.map(toRankingEntry),
 		hasMore: dto.has_more,
-		asOf: dto.as_of,
 		areaTooSmall: dto.area_too_small
 	};
 }
@@ -115,20 +113,4 @@ export function parseRankingAddress(params: URLSearchParams): {
 		format: params.get('format') === 'singles' ? 'singles' : 'doubles',
 		area: area === 'region' || area === 'city' ? area : 'everywhere'
 	};
-}
-
-// The backend sends a calendar date ("2026-12-02"), read as midnight UTC. Format it in UTC, so no
-// time zone moves it to the day before, in the day, month and year the ratings use.
-const UPDATED_FORMAT = new Intl.DateTimeFormat('en-GB', {
-	day: 'numeric',
-	month: 'short',
-	year: 'numeric',
-	timeZone: 'UTC'
-});
-
-/** "Updated 2 Dec 2026", or `null` when the date is missing or not a date. */
-export function formatUpdated(asOf: string | null): string | null {
-	if (asOf === null) return null;
-	const date = new Date(asOf);
-	return Number.isNaN(date.getTime()) ? null : `Updated ${UPDATED_FORMAT.format(date)}`;
 }

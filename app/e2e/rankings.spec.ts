@@ -46,7 +46,8 @@ test.describe('signed in', () => {
 		// Her own places to pick from, never a place to type.
 		await expect(page.locator('main').getByRole('textbox')).toHaveCount(0);
 		await expect(areaPicker(page)).toHaveValue('everywhere');
-		await expect(page.getByText('Updated 2 Dec 2026')).toBeVisible();
+		// No date of the last replay (owner decision).
+		await expect(page.locator('main')).not.toContainText('Updated');
 		await expect(page.getByTestId('demonstration-notice')).toContainText('Demonstration figures');
 		await expect(page.locator('main')).not.toContainText(/OPEN (ranking|rating)/i);
 		await expect(page.getByRole('link', { name: 'Privacy settings' })).toHaveAttribute(

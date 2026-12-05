@@ -39,7 +39,6 @@ describe('listRankings', () => {
 			const page = await listRankings('doubles', EVERYWHERE, 0, { api });
 			expect(page.entries).toHaveLength(RANKING_PAGE_SIZE);
 			expect(page.hasMore).toBe(true);
-			expect(page.asOf).toBe('2026-12-02');
 			expect(page.entries[0].rank).toBe(1);
 		});
 

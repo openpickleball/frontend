@@ -22,7 +22,6 @@ describe('RankingFeed', () => {
 		expect(feed.status).toBe('ready');
 		expect(feed.entries).toHaveLength(25);
 		expect(feed.hasMore).toBe(true);
-		expect(feed.asOf).toBe('2026-12-02');
 		expect(feed.format).toBe('singles');
 	});
 
@@ -105,15 +104,13 @@ describe('RankingFeed', () => {
 			asked.push(offset);
 			return offset === 0
 				? rankingPage(range(0, 25), { hasMore: true })
-				: rankingPage(range(25, 50), { hasMore: false, asOf: '2026-12-03' });
+				: rankingPage(range(25, 50), { hasMore: false });
 		});
 		await feed.load('doubles');
 		expect(await feed.more()).toBe(25);
 		expect(asked).toEqual([0, 25]);
 		expect(feed.entries).toHaveLength(50);
 		expect(feed.hasMore).toBe(false);
-		// The latest page's date.
-		expect(feed.asOf).toBe('2026-12-03');
 	});
 
 	it('keeps a repeated player, in the order sent', async () => {

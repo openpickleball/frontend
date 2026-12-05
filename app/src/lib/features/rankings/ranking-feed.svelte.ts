@@ -34,8 +34,6 @@ function kindOf(error: unknown): AppErrorKind {
 export class RankingFeed {
 	status = $state<RankingStatus>('idle');
 	entries = $state.raw<RankingEntry[]>([]);
-	/** The latest page's `as_of`. */
-	asOf = $state<string | null>(null);
 	/** The pick the list is for. */
 	format = $state<RankingFormat>('doubles');
 	area = $state.raw<RankingArea>(EVERYWHERE);
@@ -71,7 +69,6 @@ export class RankingFeed {
 		this.area = area;
 		this.areaTooSmall = false;
 		this.entries = [];
-		this.asOf = null;
 		this.#more = false;
 		this.errorKind = null;
 		this.moreStatus = 'idle';
@@ -81,7 +78,6 @@ export class RankingFeed {
 			const page = await this.#fetch(format, area, 0);
 			if (run !== this.#run) return false;
 			this.entries = page.entries;
-			this.asOf = page.asOf;
 			this.areaTooSmall = page.areaTooSmall;
 			this.#more = page.hasMore;
 			this.status = 'ready';
@@ -115,7 +111,6 @@ export class RankingFeed {
 			const page = await this.#fetch(this.format, this.area, first);
 			if (run !== this.#run) return 'dropped';
 			this.entries = [...this.entries, ...page.entries];
-			this.asOf = page.asOf;
 			// An empty page means the list got shorter: stop offering more.
 			this.#more = page.hasMore && page.entries.length > 0;
 			this.moreStatus = 'idle';

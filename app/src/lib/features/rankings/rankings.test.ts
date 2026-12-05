@@ -5,7 +5,6 @@ import {
 	EVERYWHERE,
 	RANKING_DEPTH,
 	RANKING_FORMATS,
-	formatUpdated,
 	parseRankingAddress,
 	rankingAddress,
 	rankingQuery,
@@ -53,7 +52,6 @@ describe('toRankingPage', () => {
 		expect(page.entries.map((e) => e.rank)).toEqual([1, 2, 2, 4]);
 		expect(page.entries.map((e) => e.code)).toEqual(sent.map((e) => e.code));
 		expect(page.hasMore).toBe(true);
-		expect(page.asOf).toBe('2026-12-02');
 		expect(page.areaTooSmall).toBe(false);
 	});
 
@@ -90,10 +88,8 @@ describe('toRankingPage', () => {
 		});
 	});
 
-	it('keeps a null as_of', () => {
-		const page = toRankingPage(dto({ as_of: null }));
-		expect(page.asOf).toBeNull();
-		expect(page.entries).toEqual([]);
+	it('never carries as_of: the page shows no date (owner decision)', () => {
+		expect(toRankingPage(dto({ as_of: '2026-12-02' }))).not.toHaveProperty('asOf');
 	});
 });
 
@@ -164,17 +160,6 @@ describe('the address', () => {
 		expect(
 			parseRankingAddress(new URLSearchParams({ format: 'singles', region: 'Quenmarch' }))
 		).toEqual({ format: 'singles', area: 'everywhere' });
-	});
-});
-
-describe('formatUpdated', () => {
-	it('gives the day, month and year in UTC', () => {
-		expect(formatUpdated('2026-12-02')).toBe('Updated 2 Dec 2026');
-	});
-
-	it('is null when there is no date or it is not one', () => {
-		expect(formatUpdated(null)).toBeNull();
-		expect(formatUpdated('not a date')).toBeNull();
 	});
 });
 
