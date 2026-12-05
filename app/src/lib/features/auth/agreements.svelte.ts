@@ -39,6 +39,15 @@ const FIELDS: Record<
 /** Terms first, as the API lists them. */
 const ORDER: readonly AgreementName[] = ['terms_of_service', 'privacy_policy'];
 
+/** A pending agreement this app does not know, so it can't show a box for it. */
+function unknownPending(list: AgreementStatusOut[]): boolean {
+	return list.some((a) => a.pending && !ORDER.includes(a.agreement));
+}
+
+/** When the API keeps refusing, but its list gives nothing the player can accept. */
+const STUCK =
+	"We couldn't finish the update. Wait a moment, then try again. You can still sign out.";
+
 function pendingOf(list: AgreementStatusOut[]): AgreementName[] {
 	return ORDER.filter((name) => list.some((a) => a.agreement === name && a.pending));
 }
@@ -60,6 +69,11 @@ export class AgreementsStore {
 	/** Tells one hold from the next, so a late answer can't change a newer one. */
 	#run = 0;
 	#reading: Promise<void> | null = null;
+	/**
+	 * The account whose hold ended last, until it is held again with a list to show. A refusal
+	 * after that, with a list that again shows nothing to accept, is an error, never another rerun.
+	 */
+	#clearedFor: string | null = null;
 	#api = appApi;
 	#onAccepted: () => void = () => {};
 
@@ -107,7 +121,7 @@ export class AgreementsStore {
 		try {
 			const answer = await unwrap(this.#api.open.POST('/api/v1/accounts/me/agreements', { body }));
 			if (run !== this.#run || !this.#current(email)) return;
-			this.#apply(answer.agreements);
+			this.#apply(email, answer.agreements);
 		} catch (error) {
 			if (run !== this.#run || !this.#current(email)) return;
 			const appError = isAppError(error) ? error : toAppError(error);
@@ -131,6 +145,7 @@ export class AgreementsStore {
 		this.#run++;
 		this.#account = null;
 		this.#reading = null;
+		this.#clearedFor = null;
 		this.status = 'clear';
 		this.pending = [];
 		this.fieldErrors = {};
@@ -151,7 +166,7 @@ export class AgreementsStore {
 			try {
 				const answer = await unwrap(this.#api.open.GET('/api/v1/accounts/me/agreements'));
 				if (run !== this.#run || !this.#current(email)) return;
-				this.#apply(answer.agreements);
+				this.#apply(email, answer.agreements);
 			} catch (error) {
 				if (run !== this.#run || !this.#current(email)) return;
 				this.status = 'error';
@@ -165,17 +180,27 @@ export class AgreementsStore {
 	}
 
 	/** Show what the API listed. Nothing pending ends the hold and runs what it blocked again. */
-	#apply(list: AgreementStatusOut[]): void {
+	#apply(email: string, list: AgreementStatusOut[]): void {
 		const pending = pendingOf(list);
 		this.fieldErrors = {};
 		this.failure = null;
+		// Nothing the player can accept would end this hold: say so, with Try again.
+		const stuck = unknownPending(list) || (pending.length === 0 && this.#clearedFor === email);
+		if (stuck) {
+			this.status = 'error';
+			this.pending = [];
+			this.failure = STUCK;
+			return;
+		}
 		if (pending.length === 0) {
 			this.status = 'clear';
 			this.pending = [];
 			this.#account = null;
+			this.#clearedFor = email;
 			this.#onAccepted();
 			return;
 		}
+		this.#clearedFor = null;
 		// A version can move while the player accepts: show the new list, never resend by itself.
 		this.pending = pending;
 		this.status = 'held';
