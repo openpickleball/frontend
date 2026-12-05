@@ -180,9 +180,23 @@ describe('RankingFeed', () => {
 		const more = feed.more();
 		await feed.load('singles', EVERYWHERE);
 		slow.resolve(rankingPage(range(25, 50)));
-		expect(await more).toBeNull();
+		// Told apart from "nothing was added", so the page moves no focus for it.
+		expect(await more).toBe('dropped');
 		expect(feed.entries).toHaveLength(3);
 		expect(feed.moreStatus).toBe('idle');
+	});
+
+	it('says a failed Show more was dropped after a newer load', async () => {
+		const slow = deferred<RankingPage>();
+		const feed = new RankingFeed(async (_format, _area, offset) =>
+			offset > 0 ? slow.promise : rankingPage(range(0, 25), { hasMore: true })
+		);
+		await feed.load('doubles', EVERYWHERE);
+		const more = feed.more();
+		feed.cancel();
+		slow.reject(failure());
+		expect(await more).toBe('dropped');
+		expect(feed.moreStatus).toBe('loading');
 	});
 
 	it('drops answers after cancel()', async () => {

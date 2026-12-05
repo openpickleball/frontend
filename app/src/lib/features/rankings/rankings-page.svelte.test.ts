@@ -219,6 +219,31 @@ describe('RankingsPage', () => {
 			.toBeVisible();
 	});
 
+	it('moves no focus when a Show more answer lands after a newer pick', async () => {
+		const slow = deferred<ReturnType<typeof rankingPage>>();
+		await show(async (format, _area, offset) => {
+			if (offset > 0) return slow.promise;
+			return format === 'doubles'
+				? rankingPage(range(0, 25), { hasMore: true })
+				: rankingPage(range(0, 3), { hasMore: false });
+		});
+		await expect.element(rows().nth(24)).toBeVisible();
+		(page.getByRole('button', { name: 'Show more' }).element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await userEvent.click(page.getByRole('radio', { name: 'Singles' }));
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Singles everywhere' }))
+			.toBeVisible();
+		await expect.poll(() => rows().elements().length).toBe(3);
+		const singles = page.getByRole('radio', { name: 'Singles' }).element();
+		expect(document.activeElement).toBe(singles);
+		// The old Doubles answer lands last, after Singles ended with nothing more.
+		slow.resolve(rankingPage(range(25, 50)));
+		await new Promise((done) => setTimeout(done, 50));
+		expect(document.activeElement).toBe(singles);
+		expect(rows().elements()).toHaveLength(3);
+	});
+
 	it('shows a player repeated across two pages twice, as sent', async () => {
 		const first = range(0, 25);
 		await show(async (_format, _area, offset) =>
