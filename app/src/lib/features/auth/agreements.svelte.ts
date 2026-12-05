@@ -108,17 +108,21 @@ export class AgreementsStore {
 	#clearedFor: string | null = null;
 	#api = appApi;
 	#onAccepted: () => void = () => {};
+	/** Paths of reads the caller runs again itself after an accept: they never move `revision`. */
+	#background: readonly string[] = [];
 
 	/** Set by `watchAgreementsRequired`. */
-	configure(api: typeof appApi, onAccepted: () => void): void {
+	configure(api: typeof appApi, onAccepted: () => void, background: readonly string[] = []): void {
 		this.#api = api;
 		this.#onAccepted = onAccepted;
+		this.#background = background;
 	}
 
 	/** A refusal for `email`. Reads the list unless it is known or being read. */
-	refused(email: string, method = 'GET'): Promise<void> {
+	refused(email: string, method = 'GET', path = ''): Promise<void> {
 		if (this.#account !== null && this.#account !== email) this.reset();
-		if (method === 'GET' || method === 'HEAD') this.#blockedRead = true;
+		const read = method === 'GET' || method === 'HEAD';
+		if (read && !this.#background.includes(path)) this.#blockedRead = true;
 		if (this.status === 'held') return Promise.resolve();
 		if (this.#reading) return this.#reading;
 		return this.#read(email);
@@ -281,18 +285,20 @@ export const agreements = new AgreementsStore();
 /**
  * Notice every 403 `agreements_required` from the API, so one notice can ask the player to accept
  * the changed agreements. A refusal while nobody is signed in is ignored. `onAccepted` runs once
- * the hold is over, so the caller can run what it blocked again. The root layout calls it once.
- * Returns a function that stops watching.
+ * the hold is over, so the caller can run what it blocked again. `background` lists the paths of
+ * reads `onAccepted` runs again itself: a refused read on any other path is the page's own, and
+ * moves `agreements.revision`. The root layout calls it once. Returns a function that stops
+ * watching.
  */
 export function watchAgreementsRequired(
 	onAccepted: () => void,
-	{ api = appApi }: ApiOption = {}
+	{ api = appApi, background = [] }: ApiOption & { background?: readonly string[] } = {}
 ): () => void {
-	agreements.configure(api, onAccepted);
-	return api.onAgreementsRequired(({ method }) => {
+	agreements.configure(api, onAccepted, background);
+	return api.onAgreementsRequired(({ method, path }) => {
 		const email = session.isSignedIn ? session.email : null;
 		if (!email) return;
-		void agreements.refused(email, method);
+		void agreements.refused(email, method, path);
 	});
 }
 

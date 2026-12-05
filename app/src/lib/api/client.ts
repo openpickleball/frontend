@@ -40,8 +40,11 @@ export const ALLAUTH_CLIENT = 'browser' as const;
 /** Pass as `params` on every allauth call: `allauth.GET(path, { params: allauthParams })`. */
 export const allauthParams = { path: { client: ALLAUTH_CLIENT } } as const;
 
-/** A call the agreements hold refused: its HTTP method, so a read can be told from a change. */
-export type AgreementsRefusal = { method: string };
+/**
+ * A call the agreements hold refused: its HTTP method, so a read can be told from a change, and
+ * its path, such as `/api/v1/me/notifications`.
+ */
+export type AgreementsRefusal = { method: string; path: string };
 
 export type Api = {
 	/** The first-party API, `/api/v1`. */
@@ -136,7 +139,8 @@ export function createApi(options: CreateApiOptions = {}): Api {
 				const code = await errorCode(response);
 				if (code === MFA_REQUIRED) for (const listener of mfaListeners) listener();
 				if (code === AGREEMENTS_REQUIRED) {
-					for (const listener of agreementListeners) listener({ method: request.method });
+					for (const listener of agreementListeners)
+						listener({ method: request.method, path: new URL(request.url).pathname });
 				}
 			}
 		});
