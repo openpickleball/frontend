@@ -16,11 +16,13 @@
 	const notFound = $derived(page.status === 404);
 	// A members-only page the agreements hold kept from loading: the notice above says what to do.
 	const held = $derived(page.status === 403 && page.error?.message === AGREEMENTS_REQUIRED_MESSAGE);
+	// Nothing went wrong there: the page waits for the player to accept.
+	const title = $derived(held ? 'Accept the updated terms' : 'Something went wrong');
 </script>
 
 <svelte:head>
 	{#if !notFound}
-		<title>Something went wrong · OPEN Pickleball</title>
+		<title>{title} · OPEN Pickleball</title>
 	{/if}
 </svelte:head>
 
@@ -32,7 +34,7 @@
 			<EmptyMedia>
 				<span class="mark size-10 text-line" aria-hidden="true"></span>
 			</EmptyMedia>
-			<EmptyTitle level="h1">Something went wrong</EmptyTitle>
+			<EmptyTitle level="h1">{title}</EmptyTitle>
 			<EmptyDescription>
 				<p>
 					{held

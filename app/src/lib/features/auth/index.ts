@@ -164,11 +164,6 @@ export async function requireSession(
 }
 
 /**
- * For a page only organizer members have: `requireSession`, then the account's memberships once
- * they are known (it waits for the read sign-in started). Empty for a non-member and when the
- * read failed. Display only: the backend decides what a member may do.
- */
-/**
  * For a members-only page that found no memberships. While the agreements hold kept them from
  * being read, a 403 whose message points to the notice: the error page shows it, and the accept
  * runs the load again. Otherwise the same 404 as an unknown address.
@@ -180,6 +175,11 @@ export function noMembership(): never {
 	error(404, 'Not Found');
 }
 
+/**
+ * For a page only organizer members have: `requireSession`, then the account's memberships once
+ * they are known (it waits for the read sign-in started). Empty for a non-member and when the
+ * read failed. Display only: the backend decides what a member may do.
+ */
 export async function organizerMemberships(
 	url: Pick<URL, 'pathname' | 'search'>,
 	options: ApiOption = {}
