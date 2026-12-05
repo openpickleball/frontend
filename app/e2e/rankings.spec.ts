@@ -136,6 +136,33 @@ test.describe('signed in', () => {
 	}
 });
 
+test.describe('at 320px', () => {
+	test.use({ viewport: { width: 320, height: 720 } });
+	test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
+
+	test('keeps each reliability meter on one line inside its row', async ({ page }) => {
+		await page.goto('/rankings');
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		const meters = list(page, 'Doubles').getByRole('img', { name: /^Reliability / });
+		await expect(meters.filter({ hasText: 'Not yet reliable' }).first()).toBeVisible();
+		const boxes = await meters.evaluateAll((all) =>
+			all.map((meter) => {
+				const box = meter.getBoundingClientRect();
+				const row = meter.closest('li')!.getBoundingClientRect();
+				return { height: box.height, right: box.right, rowRight: row.right };
+			})
+		);
+		for (const box of boxes) {
+			// One line of text-sm: "Not yet reliable" never wraps under the bar.
+			expect(box.height).toBeLessThanOrEqual(24);
+			expect(box.right).toBeLessThanOrEqual(box.rowRight);
+		}
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+			320
+		);
+	});
+});
+
 test('a signed-out visit goes to sign in', async ({ page }) => {
 	await page.goto('/rankings?format=singles');
 	await expect(page).toHaveURL(/\/account\/login\?next=/);
