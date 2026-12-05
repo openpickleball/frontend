@@ -51,7 +51,9 @@ function toMyPlayer(dto: MyPlayerOut): MyPlayer {
 	return {
 		code: code.value,
 		displayName: dto.display_name,
-		division: divisionFormat(dto.gender_division)
+		division: divisionFormat(dto.gender_division),
+		city: dto.city,
+		region: dto.region
 	};
 }
 

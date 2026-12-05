@@ -4,16 +4,32 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { openFromNav, signIn } from './helpers';
 
-// Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). The rankings
-// are made-up players from the mock fixtures: Doubles runs past the depth of 100, Singles has a
-// few. Rankings are everywhere only, with no area to pick (owner decision).
+// Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale, who plays in
+// Zorvale, Quenmarch). The rankings are made-up players from the mock fixtures: Doubles runs past
+// the depth of 100, Singles has a few. Quenmarch has enough players to rank; Zorvale has too few.
+// "Quenmarch" and "Zorvale" are too long for a segmented control on a phone, so Area is a select;
+// the segmented control is covered by the component tests.
 
-const list = (page: Page, format: 'Singles' | 'Doubles') =>
-	page.getByRole('list', { name: `${format} rankings` });
-const rows = (page: Page, format: 'Singles' | 'Doubles') =>
-	list(page, format).getByRole('listitem');
-const title = (page: Page, format: 'Singles' | 'Doubles') =>
-	page.getByRole('heading', { level: 2, name: `${format} rankings` });
+type Format = 'Singles' | 'Doubles';
+const named = (format: Format, area?: string) =>
+	area ? `${format} rankings in ${area}` : `${format} rankings`;
+const list = (page: Page, format: Format, area?: string) =>
+	page.getByRole('list', { name: named(format, area), exact: true });
+const rows = (page: Page, format: Format, area?: string) =>
+	list(page, format, area).getByRole('listitem');
+const title = (page: Page, format: Format, area?: string) =>
+	page.getByRole('heading', { level: 2, name: named(format, area), exact: true });
+const areaPicker = (page: Page) => page.getByRole('combobox', { name: 'Area' });
+
+/** The region and city the next `GET rankings` asks for, as sent. */
+function nextRankingArea(page: Page) {
+	return page
+		.waitForRequest((request) => new URL(request.url()).pathname === '/api/v1/rankings')
+		.then((request) => {
+			const params = new URL(request.url()).searchParams;
+			return { region: params.get('region'), city: params.get('city') };
+		});
+}
 
 test.describe('signed in', () => {
 	test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
@@ -27,8 +43,9 @@ test.describe('signed in', () => {
 		await expect(title(page, 'Doubles')).toBeVisible();
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 		await expect(rows(page, 'Doubles').first()).toContainText(/^\s*1\b/);
-		// Everywhere only: no area to pick.
+		// Her own places to pick from, never a place to type.
 		await expect(page.locator('main').getByRole('textbox')).toHaveCount(0);
+		await expect(areaPicker(page)).toHaveValue('everywhere');
 		await expect(page.getByText('Updated 2 Dec 2026')).toBeVisible();
 		await expect(page.getByTestId('demonstration-notice')).toContainText('Demonstration figures');
 		await expect(page.locator('main')).not.toContainText(/OPEN (ranking|rating)/i);
@@ -125,6 +142,97 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 	});
 
+	test('picks her own region, then her own city, sending each as the backend holds it', async ({
+		page
+	}) => {
+		await page.goto('/rankings');
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		const area = areaPicker(page);
+		await expect(area.getByRole('option')).toHaveText(['Everywhere', 'Quenmarch', 'Zorvale']);
+
+		let asked = nextRankingArea(page);
+		await area.selectOption({ label: 'Quenmarch' });
+		expect(await asked).toEqual({ region: 'Quenmarch', city: null });
+		await expect(page).toHaveURL(/\/rankings\?area=region$/);
+		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
+		await expect(rows(page, 'Doubles', 'Quenmarch').first()).toBeVisible();
+
+		asked = nextRankingArea(page);
+		await area.selectOption({ label: 'Zorvale' });
+		expect(await asked).toEqual({ region: 'Quenmarch', city: 'Zorvale' });
+		await expect(page).toHaveURL(/\/rankings\?area=city$/);
+		await expect(title(page, 'Doubles', 'Zorvale')).toBeVisible();
+	});
+
+	test('says when her city has too few players, and goes back to everywhere', async ({ page }) => {
+		await page.goto('/rankings?area=city');
+		await expect(title(page, 'Doubles', 'Zorvale')).toBeVisible();
+		await expect(page.getByText('Too few players in this area to rank them.')).toBeVisible();
+		await expect(page.getByTestId('demonstration-notice')).toHaveCount(0);
+		await page.getByRole('button', { name: 'Show everywhere' }).click();
+		await expect(page).toHaveURL(/\/rankings$/);
+		await expect(areaPicker(page)).toHaveValue('everywhere');
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+	});
+
+	test('picks the area by keyboard', async ({ page }) => {
+		await page.goto('/rankings');
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await page.getByRole('radio', { name: 'Doubles' }).focus();
+		await page.keyboard.press('Tab');
+		await expect(areaPicker(page)).toBeFocused();
+		await page.keyboard.press('ArrowDown');
+		await expect(page).toHaveURL(/\/rankings\?area=region$/);
+		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
+		await expect(areaPicker(page)).toBeFocused();
+	});
+
+	test('Back from a profile and its back link keep the format and area', async ({ page }) => {
+		await page.goto('/rankings');
+		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await page.getByRole('radio', { name: 'Singles' }).click();
+		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
+		await page.getByRole('radio', { name: 'Doubles' }).click();
+		await areaPicker(page).selectOption({ label: 'Quenmarch' });
+		await expect(page).toHaveURL(/\/rankings\?area=region$/);
+		await rows(page, 'Doubles', 'Quenmarch').first().getByRole('link').click();
+		await expect(page).toHaveURL(/\/players\//);
+		await page.goBack();
+		await expect(page).toHaveURL(/\/rankings\?area=region$/);
+		await expect(areaPicker(page)).toHaveValue('region');
+		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
+
+		await rows(page, 'Doubles', 'Quenmarch').first().getByRole('link').click();
+		const back = page.locator('main').getByRole('link', { name: 'Rankings', exact: true });
+		await expect(back).toHaveAttribute('href', '/rankings?area=region');
+		await back.click();
+		await expect(page).toHaveURL(/\/rankings\?area=region$/);
+		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
+
+		// A reload keeps it too, and Singles keeps the area.
+		await page.getByRole('radio', { name: 'Singles' }).click();
+		await expect(page).toHaveURL(/\/rankings\?format=singles&area=region$/);
+		await page.reload();
+		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
+		await expect(areaPicker(page)).toHaveValue('region');
+		await expect(title(page, 'Singles', 'Quenmarch')).toBeVisible();
+	});
+
+	test('offers the place she saves on Profile details', async ({ page }) => {
+		await page.goto('/profile/details');
+		const city = page.getByRole('combobox', { name: 'City' });
+		await city.fill('Riv');
+		await page.getByRole('option', { name: 'Riverbend, Ohio, United States' }).click();
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByText('Saved')).toBeVisible();
+		await openFromNav(page, 'Rankings');
+		await expect(areaPicker(page).getByRole('option')).toHaveText([
+			'Everywhere',
+			'Ohio',
+			'Riverbend'
+		]);
+	});
+
 	test('an old link with an area shows the format everywhere', async ({ page }) => {
 		await page.goto('/rankings?format=singles&region=Quenmarch&city=Zorvale');
 		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
@@ -142,7 +250,7 @@ test.describe('signed in', () => {
 	});
 
 	for (const scheme of ['dark', 'light'] as const) {
-		test(`the Doubles and Singles lists have no WCAG 2.1 AA violations (${scheme})`, async ({
+		test(`the lists and a too-small area have no WCAG 2.1 AA violations (${scheme})`, async ({
 			page
 		}) => {
 			await page.emulateMedia({ colorScheme: scheme });
@@ -153,6 +261,12 @@ test.describe('signed in', () => {
 			expect((await axe()).violations).toEqual([]);
 			await page.goto('/rankings?format=singles');
 			await expect(rows(page, 'Singles').first()).toBeVisible();
+			expect((await axe()).violations).toEqual([]);
+			await page.goto('/rankings?area=region');
+			await expect(rows(page, 'Doubles', 'Quenmarch').first()).toBeVisible();
+			expect((await axe()).violations).toEqual([]);
+			await page.goto('/rankings?area=city');
+			await expect(page.getByText('Too few players in this area to rank them.')).toBeVisible();
 			expect((await axe()).violations).toEqual([]);
 		});
 	}
@@ -182,6 +296,42 @@ test.describe('at 320px', () => {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
 			320
 		);
+	});
+
+	for (const scheme of ['dark', 'light'] as const) {
+		test(`fits the Area select, an area list and a too-small area (${scheme})`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			const fits = async () => {
+				const box = await areaPicker(page).boundingBox();
+				expect(box!.x + box!.width).toBeLessThanOrEqual(320);
+				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+					320
+				);
+			};
+			await page.goto('/rankings?area=region');
+			await expect(rows(page, 'Doubles', 'Quenmarch').first()).toBeVisible();
+			await fits();
+			await page.goto('/rankings?area=city');
+			await expect(page.getByText('Too few players in this area to rank them.')).toBeVisible();
+			await fits();
+		});
+	}
+});
+
+test.describe('a player with no region', () => {
+	// Nell Brightwater plays in Brindlequay but gave no region, so there is no area to pick.
+	test.beforeEach(({ page }) => signIn(page, 'nell@example.com', MOCK_PASSWORD));
+
+	test('has no Area picker, and reads an area in the address as everywhere', async ({ page }) => {
+		const asked = nextRankingArea(page);
+		await page.goto('/rankings?format=singles&area=city');
+		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
+		expect(await asked).toEqual({ region: null, city: null });
+		await expect(title(page, 'Singles')).toBeVisible();
+		await expect(rows(page, 'Singles').first()).toBeVisible();
+		await expect(page.getByTestId('area-picker')).toHaveCount(0);
 	});
 });
 

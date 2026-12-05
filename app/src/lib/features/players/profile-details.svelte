@@ -117,6 +117,7 @@
 		const field = document.getElementById(CITY_ID);
 		const fromField = document.activeElement === field;
 		// An empty city or region is sent as null, which the backend stores as empty.
+		const savedFor = loadedFor;
 		const saved = await store.savePlace({
 			city: parsed.data.city || null,
 			region: parsed.data.region || null
@@ -126,6 +127,10 @@
 			// Only if focus has not gone somewhere else meanwhile.
 			const now = document.activeElement;
 			if (!now || now === document.body) field?.focus();
+		}
+		if (saved && savedFor && store.profile) {
+			// Rankings offers the player's own region and city from `myCode`, so it shows the new ones.
+			myCode.showPlace(savedFor, store.profile.city, store.profile.region);
 		}
 		if (saved) toast('Saved');
 	}

@@ -97,7 +97,9 @@ describe('ownPlayerCode', () => {
 			ownPlayerCode(null, async () => ({
 				code: viewerCode,
 				displayName: 'Tamsin Vale',
-				division: null
+				division: null,
+				city: '',
+				region: ''
 			}))
 		).resolves.toBe(VIEWER);
 	});

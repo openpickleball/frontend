@@ -12,7 +12,7 @@ const range = (from: number, to: number): RankingEntry[] =>
 describe('RankingFeed', () => {
 	it('loads the first page for the format, at offset 0', async () => {
 		const asked: unknown[] = [];
-		const feed = new RankingFeed(async (format, offset) => {
+		const feed = new RankingFeed(async (format, _area, offset) => {
 			asked.push([format, offset]);
 			return rankingPage(range(0, 25), { hasMore: true });
 		});
@@ -29,7 +29,7 @@ describe('RankingFeed', () => {
 	it('keeps why the first page failed, never rejects, and tries again with the same pick', async () => {
 		const asked: unknown[] = [];
 		let fail = true;
-		const feed = new RankingFeed(async (format, offset) => {
+		const feed = new RankingFeed(async (format, _area, offset) => {
 			asked.push([format, offset]);
 			if (fail) throw failure('network');
 			return rankingPage(range(0, 3));
@@ -47,6 +47,50 @@ describe('RankingFeed', () => {
 		]);
 	});
 
+	it('asks for the area with every page, and again on Try again', async () => {
+		const asked: unknown[] = [];
+		const area = { region: 'Quenmarch', city: 'Zorvale' };
+		let fail = true;
+		const feed = new RankingFeed(async (format, picked, offset) => {
+			asked.push([format, picked, offset]);
+			if (offset === 0 && fail) throw failure('server');
+			return rankingPage(range(offset, offset + 25), { hasMore: offset === 0 });
+		});
+		await feed.load('doubles', area);
+		expect(feed.area).toBe(area);
+		fail = false;
+		await feed.retry();
+		await feed.more();
+		expect(asked).toEqual([
+			['doubles', area, 0],
+			['doubles', area, 0],
+			['doubles', area, 25]
+		]);
+	});
+
+	it('loads everywhere when no area is given', async () => {
+		const asked: unknown[] = [];
+		const feed = new RankingFeed(async (_format, area) => {
+			asked.push(area);
+			return rankingPage([]);
+		});
+		await feed.load('doubles');
+		expect(asked).toEqual([{ region: '', city: '' }]);
+	});
+
+	it('says when the area has too few players, and clears it on the next load', async () => {
+		const feed = new RankingFeed(async (_format, area) =>
+			rankingPage([], { areaTooSmall: area.region !== '' })
+		);
+		await feed.load('doubles', { region: 'Quenmarch', city: 'Zorvale' });
+		expect(feed.areaTooSmall).toBe(true);
+		expect(feed.entries).toEqual([]);
+		const next = feed.load('doubles');
+		expect(feed.areaTooSmall).toBe(false);
+		await next;
+		expect(feed.areaTooSmall).toBe(false);
+	});
+
 	it('counts an error that is not an AppError as ours', async () => {
 		const feed = new RankingFeed(async () => {
 			throw new TypeError('bad json');
@@ -57,7 +101,7 @@ describe('RankingFeed', () => {
 
 	it('appends the next page at the offset read so far, and says where the new rows start', async () => {
 		const asked: number[] = [];
-		const feed = new RankingFeed(async (_format, offset) => {
+		const feed = new RankingFeed(async (_format, _area, offset) => {
 			asked.push(offset);
 			return offset === 0
 				? rankingPage(range(0, 25), { hasMore: true })
@@ -74,7 +118,7 @@ describe('RankingFeed', () => {
 
 	it('keeps a repeated player, in the order sent', async () => {
 		const first = range(0, 2);
-		const feed = new RankingFeed(async (_format, offset) =>
+		const feed = new RankingFeed(async (_format, _area, offset) =>
 			offset === 0
 				? rankingPage(first, { hasMore: true })
 				: rankingPage([first[1], rankingEntry(3)], { hasMore: false })
@@ -110,7 +154,7 @@ describe('RankingFeed', () => {
 	});
 
 	it('returns null and stops offering more when the next page is empty', async () => {
-		const feed = new RankingFeed(async (_format, offset) =>
+		const feed = new RankingFeed(async (_format, _area, offset) =>
 			offset === 0 ? rankingPage(range(0, 25), { hasMore: true }) : rankingPage([])
 		);
 		await feed.load('doubles');
@@ -158,7 +202,7 @@ describe('RankingFeed', () => {
 
 	it('drops a Show more answer after a newer load', async () => {
 		const slow = deferred<RankingPage>();
-		const feed = new RankingFeed(async (format, offset) => {
+		const feed = new RankingFeed(async (format, _area, offset) => {
 			if (offset > 0) return slow.promise;
 			return rankingPage(range(0, format === 'doubles' ? 25 : 3), {
 				hasMore: format === 'doubles'
@@ -176,7 +220,7 @@ describe('RankingFeed', () => {
 
 	it('says a failed Show more was dropped after a newer load', async () => {
 		const slow = deferred<RankingPage>();
-		const feed = new RankingFeed(async (_format, offset) =>
+		const feed = new RankingFeed(async (_format, _area, offset) =>
 			offset > 0 ? slow.promise : rankingPage(range(0, 25), { hasMore: true })
 		);
 		await feed.load('doubles');
@@ -201,7 +245,7 @@ describe('RankingFeed', () => {
 	it('sends only one Show more at a time', async () => {
 		const slow = deferred<RankingPage>();
 		let calls = 0;
-		const feed = new RankingFeed(async (_format, offset) => {
+		const feed = new RankingFeed(async (_format, _area, offset) => {
 			calls++;
 			return offset === 0 ? rankingPage(range(0, 25), { hasMore: true }) : slow.promise;
 		});

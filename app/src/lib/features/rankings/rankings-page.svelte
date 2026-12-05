@@ -6,33 +6,60 @@
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { FORMAT_LABELS, formatRating, formatReliability } from '#lib/features/players/index.js';
+	import {
+		FORMAT_LABELS,
+		formatRating,
+		formatReliability,
+		myCode,
+		ownPlace,
+		type OwnPlace
+	} from '#lib/features/players/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '#lib/ui/item/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { NativeSelect, NativeSelectOption } from '#lib/ui/native-select/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
+	import {
+		areaControl,
+		areaFor,
+		areaName,
+		usableArea,
+		type AreaChoice,
+		type AreaControl
+	} from './area.js';
 	import { RankingFeed } from './ranking-feed.svelte.js';
 	import { RANKING_DEPTH, formatUpdated, type RankingFormat } from './rankings.js';
 
+	/** The place `myCode` holds, or null before it has the player. */
+	const knownPlace = (): OwnPlace | null =>
+		myCode.status === 'ready' ? { region: myCode.region, city: myCode.city } : null;
+
 	/**
-	 * The Rankings page: Singles or Doubles, everywhere, best first, as the backend
-	 * sends it. The app ranks, sorts, filters and dedupes nothing, and never finds the viewer's
-	 * place. Every figure is a demonstration figure and the page says so.
+	 * The Rankings page: Singles or Doubles, everywhere or in the player's own region or city,
+	 * best first, as the backend sends it. The app ranks, sorts, filters and dedupes nothing, and
+	 * never finds the viewer's place in the list. Every figure is a demonstration figure and the
+	 * page says so.
 	 */
 	let {
 		format: initialFormat = 'doubles',
+		area: initialArea = 'everywhere',
 		feed = new RankingFeed(),
+		readPlace = () => ownPlace(knownPlace()),
 		onpick
 	}: {
 		/** The format to open on, from the address. */
 		format?: RankingFormat;
+		/** The area to open on, from the address. One the player's place does not allow reads as everywhere. */
+		area?: AreaChoice;
 		/** The list. For tests: the page reads the real one. */
 		feed?: RankingFeed;
+		/** The player's own region and city. For tests: the page reads the real ones. */
+		readPlace?: () => Promise<OwnPlace>;
 		/** Called with each pick, so the route can keep it in the address. */
-		onpick?: (format: RankingFormat) => void;
+		onpick?: (format: RankingFormat, area: AreaChoice) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -44,20 +71,46 @@
 	// The pick follows the prop, which follows the address, and a pick on the page overrides it
 	// until the address catches up.
 	let format = $derived<RankingFormat>(initialFormat);
+	let choice = $derived<AreaChoice>(initialArea);
 	let section = $state<HTMLElement | null>(null);
+
+	// The player's own place, read again when `myCode` changes it (a save on Profile details).
+	// Null until it is known, and the list waits for it, so an area in the address is never
+	// read as everywhere just because the place is not in yet.
+	let place = $state.raw<OwnPlace | null>(null);
+	$effect(() => {
+		let live = true;
+		void readPlace().then((read) => {
+			if (!live) return;
+			if (place?.region === read.region && place?.city === read.city) return;
+			place = { region: read.region, city: read.city };
+		});
+		return () => {
+			live = false;
+		};
+	});
+
+	const NO_PICKER: AreaControl = { kind: 'none' };
+	const control = $derived(place ? areaControl(place) : NO_PICKER);
+	// The choice the player's place allows: an address choice it does not allow reads as everywhere.
+	const chosen = $derived<AreaChoice>(place ? usableArea(choice, place) : 'everywhere');
 
 	// Each pick loads its first page. A newer pick wins, and leaving the page drops what is out.
 	$effect(() => {
 		const picked = format;
+		const area = chosen;
+		const known = place;
+		if (known === null) return;
 		untrack(() => {
-			onpick?.(picked);
-			void feed.load(picked);
+			onpick?.(picked, area);
+			void feed.load(picked, areaFor(area, known));
 		});
 		return () => feed.cancel();
 	});
 
 	const label = $derived(FORMAT_LABELS[feed.format]);
-	const title = $derived(`${label} rankings`);
+	const where = $derived(areaName(feed.area));
+	const title = $derived(where ? `${label} rankings in ${where}` : `${label} rankings`);
 	const updated = $derived(formatUpdated(feed.asOf));
 	const busy = $derived(feed.moreStatus === 'loading');
 	const rowId = (index: number) => `${uid}-row-${index}`;
@@ -65,6 +118,13 @@
 	// Try again is gone while the page loads again, so put focus on the section once it settles.
 	async function retry() {
 		if (!(await feed.retry())) return;
+		await tick();
+		section?.focus();
+	}
+
+	// The way back from an area too small to rank. Its button goes away, so focus the section.
+	async function everywhere() {
+		choice = 'everywhere';
 		await tick();
 		section?.focus();
 	}
@@ -107,6 +167,31 @@
 	/>
 </div>
 
+<!-- The player's own region and city, as a segmented control while the names fit a 320px phone,
+     else a select. None without a region. -->
+{#if control.kind === 'segmented'}
+	<div class="mt-4" data-testid="area-picker">
+		<Segmented
+			name="{uid}-area"
+			label="Area"
+			options={control.options}
+			bind:value={() => chosen, (value) => (choice = value as AreaChoice)}
+		/>
+	</div>
+{:else if control.kind === 'select'}
+	<div class="mt-4 grid max-w-md gap-2" data-testid="area-picker">
+		<label for="{uid}-area" class="label">Area</label>
+		<NativeSelect
+			id="{uid}-area"
+			bind:value={() => chosen, (value) => (choice = value as AreaChoice)}
+		>
+			{#each control.options as option (option.value)}
+				<NativeSelectOption value={option.value}>{option.label}</NativeSelectOption>
+			{/each}
+		</NativeSelect>
+	</div>
+{/if}
+
 <Section {title} bind:ref={section} tabindex={-1} class="outline-none" data-testid="rankings">
 	{#if feed.status === 'error'}
 		{#if feed.errorKind === 'network'}
@@ -138,8 +223,15 @@
 		{/if}
 	{:else if feed.status === 'loading' || feed.status === 'idle'}
 		<LoadingState label="Loading rankings…" variant="list" />
+	{:else if feed.areaTooSmall}
+		<div class="grid justify-items-start gap-4">
+			<p role="status" class="max-w-md text-muted">Too few players in this area to rank them.</p>
+			<Button variant="outline" size="sm" onclick={everywhere}>Show everywhere</Button>
+		</div>
 	{:else if feed.entries.length === 0}
-		<p role="status" class="max-w-md text-muted">No one is ranked in {label} yet.</p>
+		<p role="status" class="max-w-md text-muted">
+			No one is ranked in {label}{where ? ` in ${where}` : ''} yet.
+		</p>
 	{:else}
 		<div class="grid gap-8">
 			<Alert data-testid="demonstration-notice">
@@ -150,7 +242,7 @@
 				</AlertDescription>
 			</Alert>
 			<div>
-				<ItemGroup aria-label="{label} rankings">
+				<ItemGroup aria-label={title}>
 					<!-- Keyed by place in the list: a player repeated across two pages shows twice. -->
 					{#each feed.entries as entry, index (index)}
 						<li>

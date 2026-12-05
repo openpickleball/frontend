@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { OpenComponents } from '#lib/api/index.js';
+import { AREA_CHOICES } from './area.js';
 import {
+	EVERYWHERE,
 	RANKING_DEPTH,
 	RANKING_FORMATS,
 	formatUpdated,
@@ -52,6 +54,13 @@ describe('toRankingPage', () => {
 		expect(page.entries.map((e) => e.code)).toEqual(sent.map((e) => e.code));
 		expect(page.hasMore).toBe(true);
 		expect(page.asOf).toBe('2026-12-02');
+		expect(page.areaTooSmall).toBe(false);
+	});
+
+	it('keeps area_too_small', () => {
+		expect(toRankingPage(dto({ region: 'Quenmarch', area_too_small: true })).areaTooSmall).toBe(
+			true
+		);
 	});
 
 	it('maps each entry field', () => {
@@ -89,25 +98,55 @@ describe('toRankingPage', () => {
 });
 
 describe('rankingQuery', () => {
-	it('sends only the format for the first page, everywhere', () => {
-		expect(rankingQuery('doubles', 0)).toEqual({ rating_format: 'doubles' });
+	it('sends only the format for the first page everywhere', () => {
+		expect(rankingQuery('doubles', EVERYWHERE, 0)).toEqual({ rating_format: 'doubles' });
 	});
 
 	it('sends the offset after the first page, and never a limit', () => {
-		expect(rankingQuery('singles', 25)).toEqual({ rating_format: 'singles', offset: 25 });
+		expect(rankingQuery('singles', EVERYWHERE, 25)).toEqual({
+			rating_format: 'singles',
+			offset: 25
+		});
+	});
+
+	it('sends the region and city exactly as given', () => {
+		expect(rankingQuery('doubles', { region: ' Quenmarch', city: 'Zorvale ' }, 0)).toEqual({
+			rating_format: 'doubles',
+			region: ' Quenmarch',
+			city: 'Zorvale '
+		});
+		expect(rankingQuery('doubles', { region: 'Quenmarch', city: '' }, 0)).toEqual({
+			rating_format: 'doubles',
+			region: 'Quenmarch'
+		});
+	});
+
+	it('never sends a city alone, or a blank place', () => {
+		expect(rankingQuery('doubles', { region: '', city: 'Zorvale' }, 0)).toEqual({
+			rating_format: 'doubles'
+		});
+		expect(rankingQuery('doubles', { region: '  ', city: '  ' }, 0)).toEqual({
+			rating_format: 'doubles'
+		});
 	});
 });
 
 describe('the address', () => {
-	it('is empty for Doubles and names Singles', () => {
-		expect(rankingAddress('doubles')).toBe('');
-		expect(rankingAddress('singles')).toBe('?format=singles');
+	it('leaves out Doubles and everywhere, and names the rest', () => {
+		expect(rankingAddress('doubles', 'everywhere')).toBe('');
+		expect(rankingAddress('singles', 'everywhere')).toBe('?format=singles');
+		expect(rankingAddress('doubles', 'region')).toBe('?area=region');
+		expect(rankingAddress('singles', 'city')).toBe('?format=singles&area=city');
 	});
 
 	it('reads back what it wrote', () => {
 		for (const format of RANKING_FORMATS) {
-			const read = parseRankingAddress(new URLSearchParams(rankingAddress(format).slice(1)));
-			expect(read).toEqual({ format });
+			for (const area of AREA_CHOICES) {
+				const read = parseRankingAddress(
+					new URLSearchParams(rankingAddress(format, area).slice(1))
+				);
+				expect(read).toEqual({ format, area });
+			}
 		}
 	});
 
@@ -118,10 +157,13 @@ describe('the address', () => {
 		expect(parseRankingAddress(new URLSearchParams()).format).toBe('doubles');
 	});
 
-	it('reads only the format, so an old area link shows everywhere', () => {
+	it('reads an unknown area, or a place typed into the address, as everywhere', () => {
+		for (const area of ['Quenmarch', 'REGION', '', 'everywhere']) {
+			expect(parseRankingAddress(new URLSearchParams({ area })).area).toBe('everywhere');
+		}
 		expect(
 			parseRankingAddress(new URLSearchParams({ format: 'singles', region: 'Quenmarch' }))
-		).toEqual({ format: 'singles' });
+		).toEqual({ format: 'singles', area: 'everywhere' });
 	});
 });
 

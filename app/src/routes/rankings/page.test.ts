@@ -20,12 +20,21 @@ describe('/rankings load', () => {
 		);
 	});
 
-	it('reads the format from the address, and nothing else', async () => {
-		expect(await run('?format=singles&region=Quenmarch')).toEqual({ format: 'singles' });
+	it('reads the format and the area choice from the address', async () => {
+		expect(await run('?format=singles&area=city')).toEqual({ format: 'singles', area: 'city' });
+		expect(await run('?area=region')).toEqual({ format: 'doubles', area: 'region' });
+	});
+
+	it('never reads a place from the address: a typed region reads as everywhere', async () => {
+		expect(await run('?format=singles&region=Quenmarch')).toEqual({
+			format: 'singles',
+			area: 'everywhere'
+		});
+		expect(await run('?area=Quenmarch')).toEqual({ format: 'doubles', area: 'everywhere' });
 	});
 
 	it('opens on Doubles everywhere, and reads any other format as Doubles', async () => {
-		expect(await run('')).toEqual({ format: 'doubles' });
-		expect(await run('?format=mixed_doubles')).toEqual({ format: 'doubles' });
+		expect(await run('')).toEqual({ format: 'doubles', area: 'everywhere' });
+		expect(await run('?format=mixed_doubles')).toEqual({ format: 'doubles', area: 'everywhere' });
 	});
 });

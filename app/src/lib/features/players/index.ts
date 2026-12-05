@@ -231,11 +231,16 @@
  *   calls `downloadDataExport` (`POST me/export/download`) and saves the file as the backend
  *   sent it with `saveDataExport`. A 404 is a used, expired or unknown link.
  *
+ * - `ownPlace(known)` is the signed-in player's own region and city, for Rankings' area picker:
+ *   what `myCode` holds (`myCode.city`, `myCode.region`, kept in step by Profile details with
+ *   `myCode.showPlace`), or one read of `GET me/player` that never creates a player.
+ *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
  * the rating history, the stats, the partners and the head-to-head with the generated types.
  */
 export { playerBackTarget } from './player-back-link.js';
 export { myCode } from './my-code.svelte.js';
+export { ownPlace, type OwnPlace } from './own-place.js';
 export { MyRatings } from './my-ratings.svelte.js';
 export {
 	PlayerProfileView,

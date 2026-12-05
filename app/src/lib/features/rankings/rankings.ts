@@ -1,4 +1,5 @@
 import type { OpenComponents, OpenPaths } from '#lib/api/index.js';
+import type { AreaChoice } from './area.js';
 
 type RankingOut = OpenComponents['schemas']['RankingOut'];
 type RankingEntryOut = OpenComponents['schemas']['RankingEntryOut'];
@@ -20,6 +21,12 @@ export type RankingFormat = (typeof RANKING_FORMATS)[number];
  */
 export const RANKING_DEPTH = 100;
 
+/** A region, and a city in it, as the backend holds the player's place. Empty strings for none. */
+export type RankingArea = { region: string; city: string };
+
+/** No area: the ranking everywhere. */
+export const EVERYWHERE: RankingArea = Object.freeze({ region: '', city: '' });
+
 /** One row, as the backend sent it. The app ranks, sorts and filters nothing. */
 export type RankingEntry = {
 	rank: number;
@@ -36,6 +43,8 @@ export type RankingPage = {
 	entries: RankingEntry[];
 	hasMore: boolean;
 	asOf: string | null;
+	/** The backend's `area_too_small`: the area has too few players to rank, so none are listed. */
+	areaTooSmall: boolean;
 };
 
 function toRankingEntry(dto: RankingEntryOut): RankingEntry {
@@ -54,30 +63,58 @@ export function toRankingPage(dto: RankingOut): RankingPage {
 	return {
 		entries: dto.entries.map(toRankingEntry),
 		hasMore: dto.has_more,
-		asOf: dto.as_of
+		asOf: dto.as_of,
+		areaTooSmall: dto.area_too_small
 	};
 }
 
 /**
- * The query for one page: the format only, everywhere (owner decision: no area filter for now).
- * `limit` is left out, so the backend sends its page size. `offset` is the number of entries read
- * so far, left out on the first page.
+ * The query for one page. The region and city go as they are, never trimmed or changed, and an
+ * empty one is left out, so is a city with no region. `limit` is left out, so the backend sends
+ * its page size. `offset` is the number of entries read so far, left out on the first page.
  */
-export function rankingQuery(format: RankingFormat, offset: number): RankingParams {
-	return { rating_format: format, ...(offset > 0 ? { offset } : {}) };
+export function rankingQuery(
+	format: RankingFormat,
+	area: RankingArea,
+	offset: number
+): RankingParams {
+	const region = area.region.trim() === '' ? '' : area.region;
+	const city = region && area.city.trim() !== '' ? area.city : '';
+	return {
+		rating_format: format,
+		...(region ? { region } : {}),
+		...(city ? { city } : {}),
+		...(offset > 0 ? { offset } : {})
+	};
 }
 
 /**
- * The pick in the address: `?format=singles`, empty for Doubles, as the Ratings page leaves its
- * format out for Doubles.
+ * The pick in the address: `?format=singles&area=city`. Doubles and everywhere are left out, as
+ * the Ratings page leaves its format out for Doubles. The address keeps the choice, not the
+ * place: the place always comes from the player's own details.
  */
-export function rankingAddress(format: RankingFormat): string {
-	return format === 'doubles' ? '' : `?format=${format}`;
+export function rankingAddress(format: RankingFormat, area: AreaChoice): string {
+	const params = new URLSearchParams();
+	if (format !== 'doubles') params.set('format', format);
+	if (area !== 'everywhere') params.set('area', area);
+	const query = params.toString();
+	return query ? `?${query}` : '';
 }
 
-/** The format read back from the address. Anything other than `singles` reads as Doubles. */
-export function parseRankingAddress(params: URLSearchParams): { format: RankingFormat } {
-	return { format: params.get('format') === 'singles' ? 'singles' : 'doubles' };
+/**
+ * The pick read back from the address. Anything other than `singles` reads as Doubles, and any
+ * area other than `region` or `city` as everywhere. The page reads a choice the player's place
+ * does not allow as everywhere too (`usableArea`).
+ */
+export function parseRankingAddress(params: URLSearchParams): {
+	format: RankingFormat;
+	area: AreaChoice;
+} {
+	const area = params.get('area');
+	return {
+		format: params.get('format') === 'singles' ? 'singles' : 'doubles',
+		area: area === 'region' || area === 'city' ? area : 'everywhere'
+	};
 }
 
 // The backend sends a calendar date ("2026-12-02"), read as midnight UTC. Format it in UTC, so no
