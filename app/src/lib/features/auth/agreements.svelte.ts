@@ -48,6 +48,12 @@ function unknownPending(list: AgreementStatusOut[]): boolean {
 const STUCK =
 	"We couldn't finish the update. Wait a moment, then try again. You can still sign out.";
 
+/** True when a refusal names an agreement field, any of them, so the list may be out of date. */
+function namesOtherAgreement(fields: Record<string, string[]>): boolean {
+	const known: string[] = Object.values(FIELDS).map((f) => f.field);
+	return Object.keys(fields).some((key) => known.includes(key) || key.startsWith('accepted_'));
+}
+
 function pendingOf(list: AgreementStatusOut[]): AgreementName[] {
 	return ORDER.filter((name) => list.some((a) => a.agreement === name && a.pending));
 }
@@ -65,6 +71,11 @@ export class AgreementsStore {
 	 * accept of the same list.
 	 */
 	ticked = $state<Partial<Record<AgreementName, boolean>>>({});
+	/**
+	 * True when an accept found the list out of date (another agreement became pending meanwhile)
+	 * and the notice now shows the new one. Cleared by the next accept, a new hold and reset.
+	 */
+	listChanged = $state(false);
 	/** True while an accept is being sent. */
 	submitting = $state(false);
 	/** Why the last read or accept failed, when no field explains it. */
@@ -117,6 +128,7 @@ export class AgreementsStore {
 		}
 		this.fieldErrors = errors;
 		this.failure = null;
+		this.listChanged = false;
 		const email = this.#account;
 		if (Object.keys(errors).length > 0 || !email) return;
 
@@ -138,6 +150,9 @@ export class AgreementsStore {
 			}
 			if (appError.kind === 'validation' && Object.keys(onFields).length > 0) {
 				this.fieldErrors = onFields;
+			} else if (appError.kind === 'validation' && namesOtherAgreement(appError.fields)) {
+				// Another agreement became pending since the list was read: show the new list.
+				await this.#reread(email, run);
 			} else {
 				this.failure = appError.message;
 			}
@@ -153,6 +168,7 @@ export class AgreementsStore {
 		this.#reading = null;
 		this.#clearedFor = null;
 		this.ticked = {};
+		this.listChanged = false;
 		this.status = 'clear';
 		this.pending = [];
 		this.fieldErrors = {};
@@ -162,6 +178,19 @@ export class AgreementsStore {
 
 	#current(email: string): boolean {
 		return this.#account === email && session.isSignedIn && session.email === email;
+	}
+
+	/** Reads the list again during an accept, keeping the notice on screen. */
+	async #reread(email: string, run: number): Promise<void> {
+		try {
+			const answer = await unwrap(this.#api.open.GET('/api/v1/accounts/me/agreements'));
+			if (run !== this.#run || !this.#current(email)) return;
+			this.#apply(email, answer.agreements);
+			if (this.status === 'held') this.listChanged = true;
+		} catch (error) {
+			if (run !== this.#run || !this.#current(email)) return;
+			this.failure = (isAppError(error) ? error : toAppError(error)).message;
+		}
 	}
 
 	#read(email: string): Promise<void> {

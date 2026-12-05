@@ -122,6 +122,9 @@
 							</Button>
 							<SignOutButton class="min-h-11" />
 						</div>
+						{#if store.listChanged}
+							<p role="status">The list changed while you were reading. Tick each box again.</p>
+						{/if}
 						{#if store.failure}
 							<p role="alert" class="text-danger">{store.failure}</p>
 						{/if}
