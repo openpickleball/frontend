@@ -80,7 +80,9 @@ describe('C2: a reauthentication between the options and the add', () => {
 		spies.create.mockImplementationOnce(async (options: { publicKey: unknown }) => {
 			mockStore.ageSteps();
 			sheets.unshift({ id: 'first-try' });
-			return spies.get.getMockImplementation()?.call(null, options);
+			return (spies.get.getMockImplementation() as ((o: unknown) => unknown) | undefined)?.(
+				options
+			);
 		});
 		const adding = addPasskey('Made-up laptop', { api });
 		await vi.waitFor(() => expect(reauthPrompt.request?.methods[0]).toBe('passkey'));
@@ -161,7 +163,7 @@ describe('C16: an add reads the account state again, as turning on the app does'
 		session.organizers = null;
 		await addPasskey('Made-up phone', { api });
 		expect(session.totp).toBe(false);
-		expect(session.organizers?.length).toBeGreaterThan(0);
+		expect((session.organizers as unknown[] | null)?.length).toBeGreaterThan(0);
 	});
 });
 

@@ -39,7 +39,7 @@ describe('C1: the passkey two-factor stage with no stage pending', () => {
 		const options = await api.allauth.GET(AUTHENTICATE, { params: allauthParams });
 		expect(options.response.status).toBe(401);
 		expect(
-			(options.error as { meta?: { is_authenticated?: boolean } }).meta?.is_authenticated
+			(options.error as unknown as { meta?: { is_authenticated?: boolean } }).meta?.is_authenticated
 		).toBe(false);
 		const sent = await api.allauth.POST(AUTHENTICATE, {
 			params: allauthParams,
