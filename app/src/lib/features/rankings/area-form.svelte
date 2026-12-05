@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { Button } from '#lib/ui/button/index.js';
 	import { FieldLegend, FieldSet, TextField } from '#lib/ui/field/index.js';
 	import { EVERYWHERE, areaQuery, hasArea, type RankingArea } from './rankings.js';
@@ -23,8 +22,10 @@
 	const regionId = `${uid}-region`;
 	const cityId = `${uid}-city`;
 
-	let region = $state(untrack(() => area.region));
-	let city = $state(untrack(() => area.city));
+	// The fields follow the area shown, such as after Back or the nav link, and hold what the
+	// player types until the area changes.
+	let region = $derived(area.region);
+	let city = $derived(area.city);
 	let cityError = $state('');
 
 	function focusRegion() {
@@ -60,7 +61,7 @@
 			<TextField
 				id={regionId}
 				label="Region"
-				bind:value={region}
+				bind:value={() => region, (value) => (region = value)}
 				maxlength={100}
 				autocomplete="off"
 				autocapitalize="words"
@@ -69,7 +70,7 @@
 			<TextField
 				id={cityId}
 				label="City"
-				bind:value={city}
+				bind:value={() => city, (value) => (city = value)}
 				error={cityError}
 				maxlength={100}
 				autocomplete="off"

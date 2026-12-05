@@ -21,6 +21,7 @@
 		areaQuery,
 		formatUpdated,
 		hasArea,
+		rankingAddress,
 		type RankingArea,
 		type RankingFormat
 	} from './rankings.js';
@@ -52,14 +53,21 @@
 		{ value: 'doubles', label: FORMAT_LABELS.doubles }
 	];
 
-	let format = $state<RankingFormat>(untrack(() => initialFormat));
-	let area = $state.raw<RankingArea>(untrack(() => areaQuery(initialArea)));
+	// The pick follows the props, which follow the address, and a pick on the page overrides it
+	// until the address catches up. The area is rebuilt only when its text changes, so an equal
+	// area from a new navigation does not reset the fields or load again.
+	let format = $derived<RankingFormat>(initialFormat);
+	const openRegion = $derived(initialArea.region);
+	const openCity = $derived(initialArea.city);
+	let area = $derived<RankingArea>(areaQuery({ region: openRegion, city: openCity }));
+	const address = $derived(rankingAddress(format, area));
 	let section = $state<HTMLElement | null>(null);
 
 	// Each pick loads its first page. A newer pick wins, and leaving the page drops what is out.
 	$effect(() => {
-		const picked = { format, area };
+		void address;
 		untrack(() => {
+			const picked = { format, area };
 			onpick?.(picked.format, picked.area);
 			void feed.load(picked.format, picked.area);
 		});

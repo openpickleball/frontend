@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { replaceState } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { ROUTES } from '#lib/domain/index.js';
@@ -14,21 +13,27 @@
 
 	let { data }: PageProps = $props();
 
-	// Each pick replaces the address, with no new history entry, so a reload and Back from a
-	// player's profile open on it.
-	function keep(format: RankingFormat, area: RankingArea) {
-		const query = rankingAddress(format, area);
-		// The browser's address, not `page.url`, which a shallow replaceState leaves as it was.
-		if (location.search === query) return;
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved, then the pick's query is added
-		replaceState(`${resolve(ROUTES.rankings)}${query}`, page.state);
-	}
+	// The address is the pick. Each pick on the page replaces it with a real navigation, so
+	// `page.url` and `data` follow, and Back from a profile, a reload or the nav link all open on
+	// what the address says. Focus stays on the control the player used.
+	let wanted: string | null = null;
 
-	const opening = untrack(() => ({ format: data.format, area: data.area }));
+	async function keep(format: RankingFormat, area: RankingArea) {
+		const query = rankingAddress(format, area);
+		// A pick still on its way counts, so a quick second pick is never skipped.
+		if (query === (wanted ?? page.url.search)) return;
+		wanted = query;
+		try {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved, then the pick's query is added
+			await goto(`${resolve(ROUTES.rankings)}${query}`, { replace: true, reset: false });
+		} finally {
+			if (wanted === query) wanted = null;
+		}
+	}
 </script>
 
 <svelte:head>
 	<title>Rankings · OPEN Pickleball</title>
 </svelte:head>
 
-<RankingsPage format={opening.format} area={opening.area} onpick={keep} />
+<RankingsPage format={data.format} area={data.area} onpick={keep} />
