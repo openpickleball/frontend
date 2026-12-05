@@ -30,26 +30,66 @@
 	let email = $state('');
 	let password = $state('');
 	const form = createAuthForm('login', ['email', 'password']);
-	// Sign-in attempts in a row on this form that ended waiting on the email link. Not stored.
+	// Sign-in attempts in a row for one address that ended waiting on the email link. Not stored.
 	let verifyAttempts = $state(0);
+	/** The address of those attempts, in canonical form. */
+	let verifyEmail = $state<string | null>(null);
+	/** Goes up on every attempt that ends pending, so the notice is drawn again each time. */
+	let verifyDraw = $state(0);
 	let verifyAlert = $state<HTMLElement | null>(null);
+	/**
+	 * While a sign-in is waiting: whether the notice was showing when it started, and the address
+	 * it named. The store changes before `login` resolves, and the notice must not say a link went
+	 * out until the attempt has ended.
+	 */
+	let waiting = $state<{ shown: boolean; email: string | null } | null>(null);
+	const noticeShown = $derived(waiting ? waiting.shown : session.status === 'pending_verification');
+	const noticeEmail = $derived(
+		waiting ? waiting.email : verifyAttempts > 0 ? verifyEmail : session.email
+	);
+
+	function resetVerify() {
+		verifyAttempts = 0;
+		verifyEmail = null;
+	}
 
 	function submit(event: SubmitEvent) {
 		return form.submit(event, {
-			parse: () => loginSchema.safeParse({ email, password }),
+			parse: () => {
+				const parsed = loginSchema.safeParse({ email, password });
+				// A submit that fails the form check ends the run of attempts too.
+				if (!parsed.success) resetVerify();
+				return parsed;
+			},
 			run: async (data) => {
-				const state = await login(data);
-				if (state.status === 'signed_in') onsuccess();
-				// Pending verification or two-factor: the store now says so, and the next view shows.
-				if (state.status === 'pending_verification') {
-					// Draw the notice again and move focus to it, so every attempt shows something happened.
-					verifyAttempts += 1;
-					await tick();
-					verifyAlert?.focus();
+				const focusAtSubmit = document.activeElement;
+				waiting = { shown: noticeShown, email: noticeEmail };
+				let state: Awaited<ReturnType<typeof login>>;
+				try {
+					state = await login(data);
+				} catch (error) {
+					waiting = null;
+					throw error;
 				}
+				// Every change below happens in one step, so the notice is drawn once, already new.
+				waiting = null;
+				if (state.status !== 'pending_verification') {
+					resetVerify();
+					if (state.status === 'signed_in') onsuccess();
+					// Two-factor: the store now says so, and the code step shows.
+					return;
+				}
+				// Draw the notice again, so every attempt shows something happened.
+				verifyAttempts = verifyEmail === data.email ? verifyAttempts + 1 : 1;
+				verifyEmail = data.email;
+				verifyDraw += 1;
+				await tick();
+				// Move focus to it, unless the player moved focus somewhere else while it waited.
+				const now = document.activeElement;
+				if (now === focusAtSubmit || now === null || now === document.body) verifyAlert?.focus();
 			},
 			onError: (error, fields) => {
-				verifyAttempts = 0;
+				resetVerify();
 				if (error.code === 'email_password_mismatch') {
 					form.problem = {
 						title: "That email and password don't match.",
@@ -74,8 +114,8 @@
 </script>
 
 {#snippet address()}
-	{#if session.email}
-		<strong class="font-semibold wrap-anywhere">{session.email}</strong>
+	{#if noticeEmail}
+		<strong class="font-semibold wrap-anywhere">{noticeEmail}</strong>
 	{:else}
 		your email address
 	{/if}
@@ -94,12 +134,12 @@
 			<CardContent>
 				<!-- When the session could not be read, say so instead of a bare form that looks signed out. -->
 				<SessionCheck onsignedin={onsuccess} />
-				{#if session.status === 'pending_verification'}
+				{#if noticeShown}
 					<!--
 						A sign-up is waiting on its link. The form stays, for a player with another account.
 						Keyed on the attempts, so each one draws the notice again for focus to land on.
 					-->
-					{#key verifyAttempts}
+					{#key verifyDraw}
 						<Alert
 							bind:ref={verifyAlert}
 							tabindex={-1}

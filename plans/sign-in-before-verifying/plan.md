@@ -22,11 +22,12 @@ A player whose email isn't verified signs in with the right password. The backen
 
 ## Files that change
 
-- `app/src/lib/features/auth/components/login-form.svelte`: the pending alert, in two forms (see Copy), the attempt count and the focus move.
+- `app/src/lib/features/auth/components/login-form.svelte`: the pending alert, in two forms (see Copy), the attempt count per address and the focus move.
+- `app/src/lib/features/auth/components/verify-email.svelte`: the dead-link text gains "at most once every 3 minutes".
 - `app/src/lib/features/auth/components/reset-form.svelte`: one paragraph on the done step.
 - `app/src/lib/features/auth/components/check-email.svelte`: "we will send a new one" gains "at most once every 3 minutes", so it no longer suggests a link on every attempt.
 - `app/src/lib/features/auth/services.ts`: header and `login` doc comments say the backend sends a new link at most once every 3 minutes.
-- Tests: `app/src/lib/features/auth/components/login-verify-email.svelte.test.ts` (new), `reset-form.svelte.test.ts`, `login-form.svelte.test.ts` (only where existing assertions name changed text), `signup-form.svelte.test.ts` if it asserts the check-email text, `app/e2e/auth.spec.ts`, and `app/e2e/helpers.ts` (`submitSignIn` finds the Email field by its exact label).
+- Tests: `app/src/lib/features/auth/components/login-verify-email.svelte.test.ts` (new), `login-verify-email-sequence.svelte.test.ts` (new, review fixes), `verify-email.svelte.test.ts`, `reset-form.svelte.test.ts`, `login-form.svelte.test.ts` (only where existing assertions name changed text), `signup-form.svelte.test.ts` if it asserts the check-email text, `app/e2e/auth.spec.ts`, and `app/e2e/helpers.ts` (`submitSignIn` finds the Email field by its exact label).
 
 ## Copy
 
@@ -61,7 +62,8 @@ Reset done step, a `CardContent` paragraph (`text-sm text-muted`) after the desc
 3. Red then green for the reset done paragraph (`reset-form.svelte.test.ts`) and the check-email sentence (the signup form test that reaches the check-email step), then update the services comments.
 4. Update existing assertions in `login-form.svelte.test.ts` that name changed text, if any.
 5. E2E in `app/e2e/auth.spec.ts`: on `/account/login`, sign in as `UNVERIFIED_EMAIL` with `MOCK_PASSWORD` twice (wait for each `POST .../auth/login` response); after the first the alert says "Your email isn't verified yet" and is focused; after the second "Your email still isn't verified" and it is focused; axe has no violations on the page. Extend the existing reset e2e ("a reset clears the pause") only if it is natural; otherwise the component test covers the done step.
-6. Gate (below), then the live drive.
+6. Review fixes, red then green: `login-verify-email-sequence.svelte.test.ts` and `verify-email.svelte.test.ts`. The count is kept per canonical address and resets after `signed_in`, `pending_mfa`, an error or a submit that fails the form check. While a sign-in waits, the notice keeps what it showed at submit (hidden if it was hidden), so the "We sent a link" form is never drawn or rewritten during an attempt that ends pending. Focus moves to the notice only if it is still where it was at submit (or on `body`). The dead verify link says "at most once every 3 minutes". The e2e test also checks criterion 7 (storage).
+7. Gate (below), then the live drive.
 
 ## Risks
 
@@ -74,6 +76,8 @@ Reset done step, a `CardContent` paragraph (`text-sm text-muted`) after the desc
 
 - Criteria 1, 2, 3, 5, 6, 7 (notice before an attempt): `login-verify-email.svelte.test.ts`; criterion 5 also the e2e test.
 - Criterion 4: `reset-form.svelte.test.ts`.
+- Criteria 1 and 2 across addresses, resets, the transient notice and focus: `login-verify-email-sequence.svelte.test.ts`. The "dead link" copy: `verify-email.svelte.test.ts`.
+- Criterion 7 (nothing stored): the e2e test "each sign-in before verifying says so and moves focus to the notice" compares `localStorage` and `sessionStorage` keys before and after two pending attempts.
 - Criterion 7 (sign-up looks the same): existing e2e "signing up with an address that has an account looks the same" stays green.
 - Live drive: `pnpm build` with `PUBLIC_API_MOCK=all` and `pnpm preview`, or `pnpm e2e` on the new spec, at Pixel 7 and 320px widths: two sign-ins as `unverified@example.com`, then a wrong password, then reset done screen via `/account/password/reset/key/mock-reset-key`.
 - Measured on `origin/main` for the "phrase absent" test: the current alert reads "Signing in again with the same email sends a new link." (`login-form.svelte` line 84), which suggests a link on every attempt; no current text matches `/sent you a new link|we sent a new link/i`, so the absence test guards the new copy rather than relying on old text.
@@ -85,3 +89,7 @@ Reset done step, a `CardContent` paragraph (`text-sm text-muted`) after the desc
 - The reset note goes on the done screen, not the reset request screen, because the done screen is only reached with a working link and says the same for every account.
 - The frozen test `login-verify-email.svelte.test.ts` was rewritten for two harness reasons only, with no assertion changed: `toHaveTextContent` is an exact match in `@vitest/browser` 5.1.2, so the paragraph checks use `toMatchTextContent` with the same strings, and the 320px check imports `src/routes/layout.css` as the other layout tests do (without it Tailwind is not loaded and `wrap-anywhere` does nothing).
 - `submitSignIn` in `app/e2e/helpers.ts` finds the Email field with `{ exact: true }`. The notice is now named by its title through `aria-labelledby`, and every title contains "email", so Playwright's substring `getByLabel('Email')` matched both the notice and the field (a strict mode error on the second sign-in, and in "sign in stays usable while a sign-up is waiting for its link").
+- `fillSignupAccount` in `app/e2e/helpers.ts` also finds the Email field with `{ exact: true }`, for the same reason as `submitSignIn`: a pending notice named "Check your email" can be on screen, and Playwright's `getByLabel('Email')` matches labels by substring.
+- The attempt count is kept per address, compared in canonical (parsed) form, because "still isn't verified" is only true for the same address. Any other result (signed in, two-factor, an error, a submit that fails the form check) ends the run.
+- While a sign-in waits, the notice shows what it showed at submit. `login` updates the store before it resolves, and drawing the "Check your email" form then (or rewriting its address) would say a link went out on this attempt, against criterion 2. The snapshot is cleared in the same step as the new count, so the notice is drawn once.
+- Focus moves to the notice only when it is still where it was at submit, or on `body` (the old notice was removed). A player who moved on while the sign-in waited keeps their place.
