@@ -860,6 +860,19 @@ describe('SignupForm, check your email', () => {
 			.not.toBeInTheDocument();
 	});
 
+	it('says a new link comes at most once every 3 minutes', async () => {
+		session.apply({ status: 'pending_verification' }, EMAIL);
+		const screen = await open();
+
+		await expect
+			.element(
+				screen.getByText(
+					'Still no link, or it stopped working? Sign in again with the same email and password, and we will send a new one, at most once every 3 minutes.'
+				)
+			)
+			.toBeVisible();
+	});
+
 	it('links to sign in without clearing the pending state', async () => {
 		session.apply({ status: 'pending_verification' }, EMAIL);
 		const screen = await open();

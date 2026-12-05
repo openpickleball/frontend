@@ -1,7 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_KEYS, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import {
+	MOCK_KEYS,
+	MOCK_PASSWORD,
+	PLAYERS,
+	UNVERIFIED_EMAIL,
+	VERIFIED_EMAIL
+} from '../src/lib/mocks/fixtures';
 import { BREACHED_PASSWORDS } from '../src/lib/mocks/store';
 import {
 	fillSignup,
@@ -209,6 +215,55 @@ test('a wrong password shows an error and stays on sign in', async ({ page }) =>
 	await submitSignIn(page, VERIFIED_EMAIL, 'not-the-password');
 	await expect(page.getByRole('alert')).toContainText("That email and password don't match.");
 	await expect(page).toHaveURL(/\/account\/login$/);
+});
+
+test('each sign-in before verifying says so and moves focus to the notice', async ({ page }) => {
+	// The mock backend keeps its own state in the browser (`__msw-cookie-store__` and
+	// `open-mock-state-v4`). Those stand in for the server, so they are left out of the check.
+	const MOCK_KEYS_IN_STORAGE = ['__msw-cookie-store__', 'open-mock-state-v4'];
+	const stored = () =>
+		page.evaluate(
+			(ignored) =>
+				[
+					...Object.keys(localStorage).map((key) => `local:${key}`),
+					...Object.keys(sessionStorage).map((key) => `session:${key}`)
+				]
+					.filter((entry) => !ignored.includes(entry.slice(entry.indexOf(':') + 1)))
+					.sort(),
+			MOCK_KEYS_IN_STORAGE
+		);
+	await page.goto('/account/login');
+	await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+	const before = await stored();
+	for (const title of ["Your email isn't verified yet", "Your email still isn't verified"]) {
+		const answer = page.waitForResponse((r) => r.url().includes('/auth/login'));
+		await submitSignIn(page, UNVERIFIED_EMAIL, MOCK_PASSWORD);
+		await answer;
+		const notice = page.getByRole('status', { name: title });
+		await expect(notice).toBeVisible();
+		await expect(notice).toContainText(UNVERIFIED_EMAIL);
+		await expect(notice).toContainText('at most once every 3 minutes');
+		await expect(notice).toBeFocused();
+	}
+	await expect(page).toHaveURL(/\/account\/login$/);
+	// Nothing about the attempts is kept in the browser.
+	expect(await stored()).toEqual(before);
+	await expectNoViolations(page);
+});
+
+test('on a short phone the focused notice is not hidden under the top bar', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 568 });
+	await page.goto('/account/login');
+	for (const title of ["Your email isn't verified yet", "Your email still isn't verified"]) {
+		const answer = page.waitForResponse((r) => r.url().includes('/auth/login'));
+		await submitSignIn(page, UNVERIFIED_EMAIL, MOCK_PASSWORD);
+		await answer;
+		const notice = page.getByRole('status', { name: title });
+		await expect(notice).toBeFocused();
+		const header = await page.locator('header').first().boundingBox();
+		const box = await notice.boundingBox();
+		expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+	}
 });
 
 const PAUSED = 'Sign-in is paused for now.';

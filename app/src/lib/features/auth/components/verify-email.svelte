@@ -100,7 +100,7 @@
 			</CardTitle>
 			<CardDescription>
 				It may have expired or been used already. Sign in, and if your email still needs verifying,
-				we'll send a new link.
+				we'll send a new link, at most once every 3 minutes.
 			</CardDescription>
 		</CardHeader>
 		<CardFooter>

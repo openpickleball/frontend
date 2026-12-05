@@ -2,7 +2,8 @@ import { expect, type Page } from '@playwright/test';
 
 /** Fill in and submit the sign-in form, which must already be open. */
 export async function submitSignIn(page: Page, email: string, password: string) {
-	await page.getByLabel('Email').fill(email);
+	// Exact: the pending verification notice is named by its title, which also says "email".
+	await page.getByLabel('Email', { exact: true }).fill(email);
 	await page.getByLabel('Password', { exact: true }).fill(password);
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
@@ -20,7 +21,7 @@ export type SignupOptions = {
 
 /** Fill screen 1 of the sign-up form and go on to screen 2, which must already be open. */
 export async function fillSignupAccount(page: Page, email: string, password: string) {
-	await page.getByLabel('Email').fill(email);
+	await page.getByLabel('Email', { exact: true }).fill(email);
 	await page.getByLabel('Password', { exact: true }).fill(password);
 	await page.getByLabel('Confirm password').fill(password);
 	await page.getByRole('button', { name: 'Continue' }).click();

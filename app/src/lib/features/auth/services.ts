@@ -6,7 +6,8 @@
  * - Verifying an email does NOT sign the player in. `POST email/verify` answers 401.
  * - A password reset with a key does NOT sign the player in either. It also answers 401.
  * - `POST email/verify/resend` always answers 409, because verification is by link, so
- *   there is no resend call here. Signing in again with the same email sends a new link.
+ *   there is no resend call here. Signing in again with the same email sends a new link, at
+ *   most once every 3 minutes per address (the backend's `confirm_email` rate limit).
  * - Signing up with an address that already has an account looks the same as a new
  *   sign-up: 401 with a pending `verify_email` flow. We never reveal which it was.
  * - A 401 that carries `flows` is session state, not an error. A pending `verify_email`
@@ -233,9 +234,9 @@ async function alreadySignedIn(result: Settled, options: ApiOption): Promise<Ses
 
 /**
  * Sign in. Resolves to `signed_in`, `pending_verification` when the email isn't
- * confirmed yet (the backend also sends a new link then), or `pending_mfa` when the account
- * has two-factor and a code comes next. A wrong password is an `AppError` with code
- * `email_password_mismatch`.
+ * confirmed yet (the backend also sends a new link then, at most once every 3 minutes per
+ * address), or `pending_mfa` when the account has two-factor and a code comes next. A wrong
+ * password is an `AppError` with code `email_password_mismatch`.
  */
 export async function login(
 	{ email, password }: Credentials,

@@ -40,11 +40,12 @@
 		<p class="text-sm text-faint">Nothing there after a few minutes? Check your spam folder.</p>
 		<!--
 			Not a resend button: this backend confirms by link, and its resend call always fails.
-			Signing in again with the same email sends a new link, so that is what we point to.
+			Signing in again with the same email sends a new link, at most once every 3 minutes, so that
+			is what we point to.
 		-->
 		<p class="text-sm text-faint">
 			Still no link, or it stopped working? Sign in again with the same email and password, and we
-			will send a new one.
+			will send a new one, at most once every 3 minutes.
 		</p>
 	</CardContent>
 	<CardFooter>

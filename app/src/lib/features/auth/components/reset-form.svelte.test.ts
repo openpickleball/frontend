@@ -80,6 +80,23 @@ describe('ResetForm', () => {
 		expect(mockedReset).toHaveBeenCalledWith(KEY, 'a-long-enough-pass');
 	});
 
+	it('says on the done step that a new password does not verify the email', async () => {
+		mockedCheck.mockResolvedValue(true);
+		mockedReset.mockResolvedValue(undefined);
+		const screen = await render(ResetForm, { key: KEY });
+		await screen.getByLabelText('New password', { exact: true }).fill('a-long-enough-pass');
+		await screen.getByRole('button', { name: 'Save new password' }).click();
+
+		await expect.element(screen.getByRole('heading', { name: 'Password changed' })).toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					"Haven't verified your email yet? A new password doesn't verify it. When you sign in, we'll ask you to open the link we email you first."
+				)
+			)
+			.toBeVisible();
+	});
+
 	it('shows the link-does-not-work view when the backend rejects the key', async () => {
 		mockedCheck.mockResolvedValue(true);
 		mockedReset.mockRejectedValue(appError({ fields: { key: ['Invalid.'] } }));
