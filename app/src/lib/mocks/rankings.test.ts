@@ -172,6 +172,51 @@ describe('GET /api/v1/rankings', () => {
 			expect(codes).not.toContain(code('oren'));
 		});
 
+		it("opens each ranking row's profile, with the rating and reliability the row shows", async () => {
+			for (const format of ['doubles', 'singles'] as const) {
+				const pages = await Promise.all(
+					(format === 'doubles' ? [0, 25, 50, 75] : [0]).map((offset) =>
+						get({ rating_format: format, offset })
+					)
+				);
+				const entries = pages.flatMap((page) => page.body.entries);
+				expect(entries.length).toBeGreaterThan(0);
+				// The made-up players, with imported reliability and provisional ones among them.
+				expect(entries.some((entry) => entry.code.startsWith('P-RK'))).toBe(true);
+				for (const entry of entries) {
+					const profile = await api.open.GET('/api/v1/players/{code}', {
+						params: { path: { code: entry.code } }
+					});
+					expect(profile.response.status).toBe(200);
+					expect(profile.data?.display_name).toBe(entry.display_name);
+					const ratings = await api.open.GET('/api/v1/players/{code}/ratings', {
+						params: { path: { code: entry.code } }
+					});
+					expect(ratings.response.status).toBe(200);
+					expect(ratings.data?.ratings[format]).toMatchObject({
+						rating: entry.rating,
+						reliability: entry.reliability,
+						imported_reliability: entry.imported_reliability,
+						provisional: entry.provisional,
+						established: true,
+						demonstration: true
+					});
+				}
+				if (format === 'doubles') {
+					expect(entries.some((entry) => entry.imported_reliability !== null)).toBe(true);
+					expect(entries.some((entry) => entry.provisional)).toBe(true);
+				}
+			}
+		});
+
+		it("shows a ranking player's place on their profile, as the area rankings use it", async () => {
+			const placed = RANKING_PLAYERS.find((p) => p.region === 'Quenmarch')!;
+			const profile = await api.open.GET('/api/v1/players/{code}', {
+				params: { path: { code: placed.code } }
+			});
+			expect(profile.data).toMatchObject({ city: placed.city, region: 'Quenmarch' });
+		});
+
 		it('only lists made-up players with valid codes', () => {
 			for (const player of RANKING_PLAYERS) {
 				expect(parsePlayerCode(player.code).ok).toBe(true);

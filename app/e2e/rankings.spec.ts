@@ -114,8 +114,17 @@ test.describe('signed in', () => {
 
 	test('opens a profile from Doubles, and Back keeps the list', async ({ page }) => {
 		await page.goto('/rankings');
-		await rows(page, 'Doubles').first().getByRole('link').click();
-		await expect(page).toHaveURL(/\/players\//);
+		const first = rows(page, 'Doubles').first();
+		const name = (await first.locator('[data-slot=item-title]').textContent())!.trim();
+		const meter = await first
+			.getByRole('img', { name: /^Reliability / })
+			.getAttribute('aria-label');
+		await first.getByRole('link').click();
+		await expect(page).toHaveURL(/\/players\/P-/);
+		// A made-up ranking player's profile opens, with the reliability the row showed.
+		await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+		await expect(page.getByRole('img', { name: meter! }).first()).toBeVisible();
+		await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
 		await page.goBack();
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(rows(page, 'Doubles')).toHaveCount(25);

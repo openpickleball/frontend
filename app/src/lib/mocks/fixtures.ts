@@ -278,6 +278,12 @@ const signedIn: PrivacyOut = {
 	name_format: 'full'
 };
 
+/**
+ * The ranking players' settings: everything shown to signed-in players, but kept out of Find
+ * players, so they appear on Rankings and their profiles without crowding the search fixtures.
+ */
+export const RANKING_PRIVACY: PrivacyOut = { ...signedIn, search_visibility: 'private' };
+
 type Profile = {
 	born: readonly [year: number, month: number];
 	division: 'mens' | 'womens';
@@ -1251,13 +1257,17 @@ export type FixtureRankingRating = {
 };
 
 /**
- * A made-up player who appears only on the rankings: the fixture players above with an established
- * rating appear there too, from the store. Their profile pages are not in the mocks, so opening
- * one shows "not found".
+ * A made-up player seeded for the rankings. The store holds each one as a player with an active
+ * account (`accountEmail`) and the ratings `rankingRatings` gives, so the rankings list them with
+ * the fixture players above, and their profile pages open with the same rating and reliability.
  */
 export type FixtureRankingPlayer = {
 	code: string;
 	displayName: string;
+	/** An active account, so the player is listed. Nobody uses it to sign in. */
+	accountEmail: string;
+	birthYear: number;
+	birthMonth: number;
 	/** Empty when the player shows no place, so they appear only everywhere. */
 	city: string;
 	region: string;
@@ -1351,6 +1361,10 @@ export const RANKING_PLAYERS: readonly FixtureRankingPlayer[] = Array.from(
 		return {
 			code: buildCode('player', rankingRandom(n)),
 			displayName,
+			accountEmail: `ranking-${n}@example.com`,
+			// Adults, born 1960 to 2001, so the age rules never hide one.
+			birthYear: 1960 + (n % 42),
+			birthMonth: 1 + (n % 12),
 			city,
 			region,
 			doubles,
@@ -1367,3 +1381,25 @@ export const RANKING_PLAYERS: readonly FixtureRankingPlayer[] = Array.from(
 		};
 	}
 );
+
+/** The date and time the mock ranking players' ratings were last updated. */
+const RANKING_UPDATED_AT = '2026-12-02T09:00:00Z';
+
+function rankingRating(n: number, rating: FixtureRankingRating): RatingOut {
+	return demo(rating.rating, rating.reliability, RANKING_UPDATED_AT, 12 + (n % 40), '2026-11-28', {
+		imported_reliability: rating.importedReliability,
+		provisional: rating.provisional
+	});
+}
+
+/**
+ * A ranking player's current ratings, as `get_player_ratings` sends them: the same rating,
+ * reliability, imported reliability and provisional flag the rankings show, established.
+ */
+export function rankingRatings(player: FixtureRankingPlayer): RatingsByFormat {
+	const n = RANKING_PLAYERS.indexOf(player);
+	return {
+		...(player.doubles ? { doubles: rankingRating(n, player.doubles) } : {}),
+		...(player.singles ? { singles: rankingRating(n, player.singles) } : {})
+	};
+}

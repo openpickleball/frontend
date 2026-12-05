@@ -36,6 +36,7 @@ import {
 	EVENTS,
 	MATCHES,
 	MOCK_KEYS,
+	MOCK_PASSWORD,
 	MOCK_RECOVERY_CODES,
 	MOCK_TOTP_CODE,
 	MOCK_TOTP_SECRET,
@@ -43,13 +44,18 @@ import {
 	ORGANIZERS,
 	OTHER_SESSIONS,
 	PLAYERS,
+	RANKING_PLAYERS,
+	RANKING_PRIVACY,
 	RATINGS,
 	RATING_HISTORY,
 	STATS,
 	UNVERIFIED_EMAIL,
 	VERIFIED_EMAIL,
+	rankingRatings,
+	type FixtureAccount,
 	type FixtureEvent,
 	type FixtureMembership,
+	type FixtureRankingPlayer,
 	type FixtureVerificationRequest,
 	type PlayerKey,
 	type RatingsByFormat,
@@ -498,6 +504,33 @@ export function passwordErrors(password: string, email: string): PasswordError[]
 	return errors;
 }
 
+/** A made-up ranking player as the store holds them: an adult showing their full name. */
+function rankingPlayer(p: FixtureRankingPlayer): MockPlayer {
+	const [firstName, ...rest] = p.displayName.split(' ');
+	return {
+		code: p.code,
+		displayName: p.displayName,
+		accountEmail: p.accountEmail,
+		firstName,
+		lastName: rest.join(' '),
+		legalName: '',
+		birthYear: p.birthYear,
+		birthMonth: p.birthMonth,
+		genderDivision: '',
+		city: p.city,
+		region: p.region,
+		privacy: { ...RANKING_PRIVACY }
+	};
+}
+
+/** Each ranking player's account: active, so they are listed. */
+const RANKING_ACCOUNTS: FixtureAccount[] = RANKING_PLAYERS.map((p) => ({
+	email: p.accountEmail,
+	password: MOCK_PASSWORD,
+	verified: true,
+	active: true
+}));
+
 function seed(): MockState {
 	const byKey = new Map(PLAYERS.map((p) => [p.key, p.code]));
 	const code = (key: PlayerKey): string => byKey.get(key) as string;
@@ -505,10 +538,11 @@ function seed(): MockState {
 	for (const [key, value] of Object.entries(RATINGS)) {
 		ratings[code(key as PlayerKey)] = structuredClone(value);
 	}
+	for (const player of RANKING_PLAYERS) ratings[player.code] = rankingRatings(player);
 	// Fixtures list newest first. `seq` counts up, so the oldest gets the lowest.
 	const total = MATCHES.length;
 	return {
-		accounts: ACCOUNTS.map(({ twoFactor, organizers, ...a }) => ({
+		accounts: [...ACCOUNTS, ...RANKING_ACCOUNTS].map(({ twoFactor, organizers, ...a }) => ({
 			...a,
 			...(organizers ? { organizers: structuredClone(organizers) } : {}),
 			...(twoFactor
@@ -526,20 +560,23 @@ function seed(): MockState {
 					}
 				: {})
 		})),
-		players: PLAYERS.map((p) => ({
-			code: p.code,
-			displayName: p.displayName,
-			accountEmail: p.accountEmail,
-			firstName: p.firstName,
-			lastName: p.lastName,
-			legalName: p.legalName,
-			birthYear: p.birthYear,
-			birthMonth: p.birthMonth,
-			genderDivision: p.genderDivision,
-			city: p.city,
-			region: p.region,
-			privacy: { ...p.privacy }
-		})),
+		players: [
+			...PLAYERS.map((p) => ({
+				code: p.code,
+				displayName: p.displayName,
+				accountEmail: p.accountEmail,
+				firstName: p.firstName,
+				lastName: p.lastName,
+				legalName: p.legalName,
+				birthYear: p.birthYear,
+				birthMonth: p.birthMonth,
+				genderDivision: p.genderDivision,
+				city: p.city,
+				region: p.region,
+				privacy: { ...p.privacy }
+			})),
+			...RANKING_PLAYERS.map(rankingPlayer)
+		],
 		matches: MATCHES.map((m, index) => ({
 			code: buildCode('match', m.random),
 			status: m.status,
@@ -965,6 +1002,8 @@ export function createMockStore() {
 				if (parsed.session !== null && typeof parsed.session?.stage === 'undefined') return false;
 				// A snapshot from older fixtures would show stale data: drop it.
 				if (parsed.matches.length < fresh.matches.length) return false;
+				// One from before the ranking players were seeded would list no one on Rankings.
+				if (parsed.players.length < fresh.players.length) return false;
 				if (!Array.isArray(parsed.events) || typeof parsed.eventCounter !== 'number') return false;
 				// Failed logins of another shape would make every login throw: drop them only.
 				if (parsed.loginFailures !== undefined && !isLoginFailures(parsed.loginFailures)) {

@@ -1,5 +1,5 @@
 import type { components } from '../api/generated/open';
-import { RANKING_AS_OF, RANKING_PLAYERS, type FixtureRankingRating } from './fixtures';
+import { RANKING_AS_OF, type FixtureRankingRating } from './fixtures';
 import type { FieldIssue, MockStore } from './store';
 
 type RankingOut = components['schemas']['RankingOut'];
@@ -139,12 +139,13 @@ type Candidate = {
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
- * The fixture players who may appear: active, current ratings shown to signed-in players, still in
- * rankings, and an established rating in the format. In an area, only those who show their place
- * and stay in area rankings. The made-up ranking players always may.
+ * The players in the store who may appear: active, current ratings shown to signed-in players,
+ * still in rankings, and an established rating in the format. In an area, only those who show
+ * their place and stay in area rankings. The made-up ranking players are in the store too, so
+ * their profiles open with the figures the rankings show.
  */
 function candidates(store: MockStore, query: RankingQuery): Candidate[] {
-	const fromStore = store.state.players.flatMap((player): Candidate[] => {
+	return store.state.players.flatMap((player): Candidate[] => {
 		const rating = store.state.ratings[player.code]?.[query.format];
 		const { privacy } = player;
 		if (!rating || !rating.established || !store.isListed(player)) return [];
@@ -170,16 +171,6 @@ function candidates(store: MockStore, query: RankingQuery): Candidate[] {
 			}
 		];
 	});
-	const made = RANKING_PLAYERS.flatMap((player): Candidate[] => {
-		const rating =
-			query.format === 'singles'
-				? player.singles
-				: query.format === 'doubles'
-					? player.doubles
-					: undefined;
-		return rating ? [{ ...player, rating }] : [];
-	});
-	return [...fromStore, ...made];
 }
 
 /**
