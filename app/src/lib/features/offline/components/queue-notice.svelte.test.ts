@@ -107,6 +107,23 @@ describe('QueueNotice', () => {
 		await expect.element(screen.getByText('1 match waiting to send')).not.toBeInTheDocument();
 	});
 
+	it('asks the player to accept the updated terms, then offers Send now', async () => {
+		const { queue, screen, send, goOnline } = await setup(1, { kind: 'agreements' });
+		goOnline();
+		queue.online = true;
+		await queue.flush();
+		await expect
+			.element(
+				screen.getByText('To send it, accept the updated terms at the top of the page first.')
+			)
+			.toBeVisible();
+		expect(screen.getByTestId('queue-refused').query()).toBeNull();
+
+		send.mockResolvedValueOnce({ kind: 'sent', match: { code: 'M-9QF6-RD2K-X3BP' } as Match });
+		await screen.getByRole('button', { name: 'Send now' }).click();
+		await expect.element(screen.getByText('1 match waiting to send')).not.toBeInTheDocument();
+	});
+
 	it('asks the player to sign in again after a 401', async () => {
 		const { queue, screen, goOnline } = await setup(1, { kind: 'signin' });
 		goOnline();

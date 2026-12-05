@@ -2,7 +2,7 @@
  * Every string the organizer Event screens show, so the components and the tests share them.
  * Plain words: "Event", "organizer" and "player".
  */
-import { isAppError, type AppError } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, isAppError, type AppError } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
 
 /** The `/organizer` page's title. The page has the Events, then the disputes to settle. */
@@ -86,6 +86,8 @@ export function eventErrorCopy(error: unknown, action: EventAction): EventErrorC
 	});
 	if (!isAppError(error)) return copy(NOT_SAVED);
 	const appError: AppError = error;
+	// Held until the player accepts the updated terms (backend ADR 0082): not about the organizer.
+	if (appError.code === AGREEMENTS_REQUIRED) return copy(appError.message);
 	switch (appError.status) {
 		case 403:
 			if (action === 'create') return copy(CREATE_FORBIDDEN, session.mfaEnrolled !== true);
