@@ -50,6 +50,7 @@ import {
 	VERIFIED_EMAIL,
 	type FixtureEvent,
 	type FixtureMembership,
+	type FixtureVerificationRequest,
 	type PlayerKey,
 	type RatingsByFormat,
 	type StatsByFormat
@@ -245,6 +246,26 @@ export const ORGANIZER_CREATE_LIMIT = 5;
 export type OrganizerCreateResult =
 	{ ok: true; membership: FixtureMembership } | { ok: false; kind: 'unverified' | 'conflict' };
 
+type OrganizerVerificationRequestIn = Schemas['OrganizerVerificationRequestIn'];
+type OrganizerVerificationChecksOut = Schemas['OrganizerVerificationChecksOut'];
+
+/** An open verification request. The form it came with is never kept: the API can't return it. */
+export type MockVerificationRequest = FixtureVerificationRequest & {
+	/** Whether the form named a website: only then does the domain check run (and fail here). */
+	website: boolean;
+	/** Reads of the request until the background checks report. 0 means none are running. */
+	running: number;
+	/** Check runs and answers in the last hour, shared by the organizer's admins. */
+	runs: number;
+};
+
+/** Check runs and answers an organizer may start in an hour (a few, as the backend limits them). */
+export const VERIFICATION_RUNS_PER_HOUR = 3;
+
+export type VerificationResult<T> =
+	| { ok: true; value: T }
+	| { ok: false; kind: 'mfa_required' | 'not_found' | 'conflict' | 'throttled' | 'validation' };
+
 /** The authenticator types this backend supports (`MFA_SUPPORTED_TYPES`). */
 export const MFA_TYPES = ['totp', 'recovery_codes'] as const;
 
@@ -393,6 +414,8 @@ export type MockState = {
 	resultsCounter?: number;
 	/** Counts the organizers created here (`create_organizer`), for their made-up codes. */
 	organizerCounter?: number;
+	/** Open verification requests by organizer code. Built from the fixtures on first use. */
+	verificationRequests?: Record<string, MockVerificationRequest>;
 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
@@ -2405,6 +2428,162 @@ export function createMockStore() {
 			};
 			(account.organizers ??= []).push(membership);
 			return { ok: true, membership: structuredClone(membership) };
+		},
+
+		// Organizer verification requests (backend ADR 0054, ADR 0064)
+
+		/** Club profile for `get_club`: any signed-in account, 404 for an unknown code. */
+		club(code: string) {
+			const wanted = looseCode(code);
+			const found = CLUBS.find((c) => looseCode(c.code) === wanted);
+			return found
+				? { club: found.code, name: found.name, city: found.city, region: found.region }
+				: null;
+		},
+
+		/**
+		 * The verification operations' guard: an account without two-factor gets `mfa_required`,
+		 * then anyone but an admin member gets 404. Gives the organizer's stored code.
+		 */
+		verificationAdmin(
+			email: string,
+			organizer: string
+		): VerificationResult<{ organizer: string; verified: boolean }> {
+			const account = accountByEmail(email);
+			if (!account?.totp) return { ok: false, kind: 'mfa_required' };
+			const membership = account.organizers?.find(
+				(m) => looseCode(m.organizer) === looseCode(organizer)
+			);
+			if (!membership || membership.role !== 'admin') return { ok: false, kind: 'not_found' };
+			return {
+				ok: true,
+				value: { organizer: membership.organizer, verified: membership.verified }
+			};
+		},
+
+		verificationRequestOf(organizer: string): MockVerificationRequest | undefined {
+			const all = (state.verificationRequests ??= Object.fromEntries(
+				ORGANIZERS.filter((o) => o.request).map((o) => [
+					o.code,
+					{
+						...structuredClone(o.request as FixtureVerificationRequest),
+						website: (o.request as FixtureVerificationRequest).domainCheck !== 'not_run',
+						running: 0,
+						runs: 0
+					}
+				])
+			));
+			return all[organizer];
+		},
+
+		/** The request as `OrganizerVerificationChecksOut` shows it. A read lets running checks report. */
+		verificationChecksOut(organizer: string, request: MockVerificationRequest) {
+			if (request.running > 0) {
+				request.running -= 1;
+				if (request.running === 0) {
+					const at = new Date().toISOString();
+					request.listingCheck = 'passed';
+					request.listingsCheckedAt = at;
+					if (request.website) {
+						request.domainCheck = 'failed';
+						request.domainCheckedAt = at;
+					}
+				}
+			}
+			const out: OrganizerVerificationChecksOut = {
+				created_at: request.createdAt,
+				dns_record_name: '_open-verification',
+				domain_check: request.domainCheck,
+				domain_checked_at: request.domainCheckedAt,
+				domain_token: request.domainToken,
+				expected_value: `open-verification=${request.domainToken}`,
+				listing_check: request.listingCheck,
+				listings_checked_at: request.listingsCheckedAt,
+				organizer,
+				question: request.question
+					? {
+							answer_by: request.question.answerBy,
+							asked_at: request.question.askedAt,
+							note: request.question.note
+						}
+					: null,
+				well_known_path: '/.well-known/open-verification.txt'
+			};
+			return out;
+		},
+
+		/** `request_organizer_verification` after the guard: 409 when verified or already open. */
+		createVerificationRequest(
+			email: string,
+			organizer: string,
+			body: OrganizerVerificationRequestIn
+		): VerificationResult<{ organizer: string; created_at: string }> {
+			const admin = this.verificationAdmin(email, organizer);
+			if (!admin.ok) return admin;
+			const { organizer: code, verified } = admin.value;
+			if (verified || this.verificationRequestOf(code)) return { ok: false, kind: 'conflict' };
+			if ((body.clubs ?? []).some((c) => !this.club(c))) return { ok: false, kind: 'validation' };
+			const createdAt = new Date().toISOString();
+			const hasWebsite = Boolean(body.website);
+			const request: MockVerificationRequest = {
+				createdAt,
+				domainToken: `${(state.counter += 1).toString(36).padStart(6, '0')}Q2xL7vNc3RkT9w`,
+				website: hasWebsite,
+				domainCheck: 'not_run',
+				domainCheckedAt: null,
+				listingCheck: 'not_run',
+				listingsCheckedAt: null,
+				question: null,
+				running: 2,
+				runs: 0
+			};
+			(state.verificationRequests ??= {})[code] = request;
+			const membership = accountByEmail(email)?.organizers?.find((m) => m.organizer === code);
+			if (membership) membership.verification_requested = true;
+			return { ok: true, value: { organizer: code, created_at: createdAt } };
+		},
+
+		/** `check_organizer_verification_request`: the runs are limited per organizer. */
+		runVerificationChecks(
+			email: string,
+			organizer: string
+		): VerificationResult<{ organizer: string }> {
+			const admin = this.verificationAdmin(email, organizer);
+			if (!admin.ok) return admin;
+			const request = this.verificationRequestOf(admin.value.organizer);
+			if (!request) return { ok: false, kind: 'not_found' };
+			if (request.runs >= VERIFICATION_RUNS_PER_HOUR) return { ok: false, kind: 'throttled' };
+			request.runs += 1;
+			this.restartChecks(request);
+			return { ok: true, value: { organizer: admin.value.organizer } };
+		},
+
+		restartChecks(request: MockVerificationRequest) {
+			request.domainCheck = 'not_run';
+			request.domainCheckedAt = null;
+			request.listingCheck = 'not_run';
+			request.listingsCheckedAt = null;
+			request.running = 2;
+		},
+
+		/** `update_organizer_verification_request`: only while a question is open. Any update answers it. */
+		answerVerificationQuestion(
+			email: string,
+			organizer: string,
+			body: OrganizerVerificationRequestIn
+		): VerificationResult<{ organizer: string }> {
+			const admin = this.verificationAdmin(email, organizer);
+			if (!admin.ok) return admin;
+			const request = this.verificationRequestOf(admin.value.organizer);
+			if (!request) return { ok: false, kind: 'not_found' };
+			if (!request.question) return { ok: false, kind: 'conflict' };
+			if ((body.clubs ?? []).some((c) => !this.club(c))) return { ok: false, kind: 'validation' };
+			if (request.runs >= VERIFICATION_RUNS_PER_HOUR) return { ok: false, kind: 'throttled' };
+			request.runs += 1;
+			request.question = null;
+			request.website = Boolean(body.website);
+			this.restartChecks(request);
+			return { ok: true, value: { organizer: admin.value.organizer } };
 		},
 
 		// Organizer Events (`apps/events/api.py`)

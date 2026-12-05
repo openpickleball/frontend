@@ -1,0 +1,232 @@
+<script lang="ts">
+	import { onDestroy, tick, untrack } from 'svelte';
+	import { toast } from 'svelte-sonner';
+	import { resolve } from '$app/paths';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-question-mark';
+	import ShieldAlertIcon from '@lucide/svelte/icons/shield-alert';
+	import { isAppError, MFA_REQUIRED } from '#lib/api/index.js';
+	import { ROUTES } from '#lib/domain/index.js';
+	import { session } from '#lib/features/auth/index.js';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Badge } from '#lib/ui/badge/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { AccountChanged, getVerificationRequest, type VerificationRequest } from '../services.js';
+	import {
+		ANSWER_SENT,
+		ANSWER_TITLE,
+		APPLY_TITLE,
+		BACK_TO_EVENTS,
+		BACK_TO_REQUEST,
+		LOADING_REQUEST,
+		NOT_AN_ADMIN,
+		QUESTION_TITLE,
+		REQUEST_LOAD_ERROR,
+		REQUEST_SENT,
+		REQUEST_TITLE,
+		SET_UP_TWO_FACTOR,
+		TRY_AGAIN,
+		TWO_FACTOR_TEXT,
+		TWO_FACTOR_TITLE,
+		WAITING_FOR_REVIEW,
+		answerBy,
+		sentOn
+	} from '../verification-copy.js';
+	import { formatDay, formatDeadline } from '../verification-format.js';
+	import VerificationForm from './verification-form.svelte';
+	import VerificationRequestView from './verification-request.svelte';
+
+	/**
+	 * The verification page, `/organizer/verification/{code}`: the application form when no request
+	 * is open, otherwise the request, its checks and a moderator's question, with the form again
+	 * to answer it. Display only: the backend decides who may apply or answer, and every limit.
+	 */
+	let { code }: { code: string } = $props();
+
+	type View =
+		| { kind: 'loading' }
+		| { kind: 'form' }
+		| { kind: 'request'; request: VerificationRequest }
+		| { kind: 'two-factor' }
+		| { kind: 'error' };
+	let view = $state<View>({ kind: 'loading' });
+	let answering = $state(false);
+	let run = 0;
+	onDestroy(() => run++);
+
+	const looseCode = (value: string) => value.toUpperCase().replaceAll('-', '');
+	const membership = $derived(
+		session.organizers?.find((m) => looseCode(m.organizer) === looseCode(code)) ?? null
+	);
+	const name = $derived(membership?.name ?? code);
+	const admin = $derived(membership?.role === 'admin');
+	const account = $derived(session.status === 'signed_in' ? session.email : null);
+	const noTwoFactor = $derived(session.mfaEnrolled === false);
+
+	async function load() {
+		const mine = ++run;
+		view = { kind: 'loading' };
+		try {
+			const request = await getVerificationRequest(code);
+			if (mine === run) view = request ? { kind: 'request', request } : { kind: 'form' };
+		} catch (error) {
+			if (mine !== run) return;
+			if (error instanceof AccountChanged) view = { kind: 'loading' };
+			else if (isAppError(error) && error.status === 403 && error.code === MFA_REQUIRED) {
+				view = { kind: 'two-factor' };
+			} else view = { kind: 'error' };
+		}
+	}
+
+	// The request belongs to the admin account signed in now: a new address, another account, a
+	// sign-out or a change of role clears it. An admin known to have no two-factor gets the prompt
+	// and no read, since the backend would answer 403 `mfa_required`. The read runs untracked.
+	let shownFor: string | null = null;
+	$effect(() => {
+		const key = account !== null && admin ? `${account}|${code}|${noTwoFactor}` : null;
+		untrack(() => {
+			if (key !== null && key === shownFor) return;
+			shownFor = key;
+			answering = false;
+			if (key === null) {
+				run++;
+				view = { kind: 'loading' };
+			} else if (noTwoFactor) {
+				run++;
+				view = { kind: 'two-factor' };
+			} else void load();
+		});
+	});
+
+	let heading = $state<HTMLElement | null>(null);
+	async function showHeading() {
+		await tick();
+		heading?.focus();
+	}
+
+	async function sent(outcome: { request: VerificationRequest | null }) {
+		answering = false;
+		if (outcome.request) {
+			toast(ANSWER_SENT);
+			view = { kind: 'request', request: outcome.request };
+		} else {
+			toast(REQUEST_SENT);
+			await load();
+		}
+		await showHeading();
+	}
+
+	async function seeRequest() {
+		answering = false;
+		await load();
+		await showHeading();
+	}
+
+	const title = $derived(
+		answering ? ANSWER_TITLE : view.kind === 'request' ? REQUEST_TITLE : APPLY_TITLE
+	);
+</script>
+
+<svelte:head>
+	<title>{title} · OPEN Pickleball</title>
+</svelte:head>
+
+{#if answering}
+	<Button
+		variant="link"
+		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
+		onclick={() => (answering = false)}
+	>
+		<ArrowLeftIcon class="size-4" aria-hidden="true" />{BACK_TO_REQUEST}
+	</Button>
+{:else}
+	<Button
+		variant="link"
+		href={resolve(ROUTES.organizer)}
+		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
+	>
+		<ArrowLeftIcon class="size-4" aria-hidden="true" />{BACK_TO_EVENTS}
+	</Button>
+{/if}
+
+<div class="pt-4">
+	<h1 class="page-title outline-none" tabindex="-1" bind:this={heading}>{title}</h1>
+	<div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-muted">
+		<span>{name}</span>
+		{#if view.kind === 'request' && !answering}
+			<Badge variant="pending">{WAITING_FOR_REVIEW}</Badge>
+		{/if}
+	</div>
+</div>
+
+{#if !membership}
+	<LoadingState label={LOADING_REQUEST} variant="detail" class="mt-8" />
+{:else if !admin}
+	<p class="mt-8 max-w-md text-muted">{NOT_AN_ADMIN}</p>
+{:else if view.kind === 'loading'}
+	<LoadingState label={LOADING_REQUEST} variant="detail" class="mt-8" />
+{:else if view.kind === 'two-factor'}
+	<Alert class="mt-8 max-w-md">
+		<ShieldAlertIcon aria-hidden="true" />
+		<AlertTitle>{TWO_FACTOR_TITLE}</AlertTitle>
+		<AlertDescription>
+			{TWO_FACTOR_TEXT}
+			<Button variant="link" size="inline" href={resolve(ROUTES.twoFactor)}>
+				{SET_UP_TWO_FACTOR}
+			</Button>
+		</AlertDescription>
+	</Alert>
+{:else if view.kind === 'error'}
+	<Alert variant="destructive" class="mt-8">
+		<CircleAlertIcon aria-hidden="true" />
+		<AlertTitle>{REQUEST_LOAD_ERROR}</AlertTitle>
+		<AlertAction>
+			<Button variant="outline" size="sm" onclick={load}>{TRY_AGAIN}</Button>
+		</AlertAction>
+	</Alert>
+{:else if view.kind === 'form'}
+	{#key `${code}|apply`}
+		<VerificationForm
+			organizer={code}
+			{name}
+			mode="apply"
+			onsent={sent}
+			onseerequest={seeRequest}
+		/>
+	{/key}
+{:else if answering && view.request.question}
+	{@const question = view.request.question}
+	<div class="mt-8">
+		<Alert class="border-warning">
+			<CircleQuestionMarkIcon aria-hidden="true" />
+			<AlertTitle>{answerBy(formatDeadline(question.answerBy))}</AlertTitle>
+			<AlertDescription>
+				<span class="sr-only">{QUESTION_TITLE}: </span>
+				<blockquote class="border-l-2 border-line pl-4 text-secondary">
+					{question.note}
+				</blockquote>
+			</AlertDescription>
+		</Alert>
+	</div>
+	{#key `${code}|answer`}
+		<VerificationForm
+			organizer={code}
+			{name}
+			mode="answer"
+			onsent={sent}
+			oncancel={() => (answering = false)}
+			onseerequest={seeRequest}
+		/>
+	{/key}
+{:else}
+	{@const request = view.request}
+	<p class="mt-4 max-w-md text-base text-muted">{sentOn(formatDay(request.createdAt))}</p>
+	<VerificationRequestView
+		organizer={code}
+		{request}
+		onupdate={(next) => (view = { kind: 'request', request: next })}
+		onanswer={() => (answering = true)}
+	/>
+{/if}

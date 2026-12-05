@@ -109,6 +109,19 @@ export type FixtureOrganizer = {
 	name: string;
 	verified: boolean;
 	clubGrants: readonly { club: string; createdAt: string }[];
+	/** An open verification request, with its checks, and a moderator's question if one is open. */
+	request?: FixtureVerificationRequest;
+};
+
+/** A made-up open verification request (`get_organizer_verification_request`). */
+export type FixtureVerificationRequest = {
+	createdAt: string;
+	domainToken: string;
+	domainCheck: 'not_run' | 'passed' | 'failed';
+	domainCheckedAt: string | null;
+	listingCheck: 'not_run' | 'passed' | 'failed';
+	listingsCheckedAt: string | null;
+	question: { note: string; askedAt: string; answerBy: string } | null;
 };
 
 /** Made-up organizer codes. The app does not parse organizer codes. */
@@ -122,7 +135,26 @@ export const ORGANIZERS: readonly FixtureOrganizer[] = [
 		verified: true,
 		clubGrants: [{ club: GRANTED_CLUB, createdAt: '2026-09-01T12:00:00Z' }]
 	},
-	{ code: THISTLE_BAY, name: 'Thistle Bay Social', verified: false, clubGrants: [] }
+	{
+		code: THISTLE_BAY,
+		name: 'Thistle Bay Social',
+		verified: false,
+		clubGrants: [],
+		// Open, with a moderator's question, so the app has every state to show.
+		request: {
+			createdAt: '2026-12-03T10:00:00Z',
+			domainToken: '8fQ2xL7vNc3RkT9wYp4HbZ',
+			domainCheck: 'failed',
+			domainCheckedAt: '2026-12-04T09:12:00Z',
+			listingCheck: 'passed',
+			listingsCheckedAt: '2026-12-04T09:12:00Z',
+			question: {
+				note: 'Your listing links go to a page with no dates. Can you add a link to a past event that shows its results?',
+				askedAt: '2026-12-04T10:00:00Z',
+				answerBy: '2026-12-18T15:00:00Z'
+			}
+		}
+	}
 ];
 
 function membership(code: string, role: FixtureMembership['role']): FixtureMembership {
@@ -132,7 +164,7 @@ function membership(code: string, role: FixtureMembership['role']): FixtureMembe
 		name: organizer.name,
 		role,
 		verified: organizer.verified,
-		verification_requested: false,
+		verification_requested: organizer.request !== undefined,
 		in_trial: false,
 		trial: null
 	};

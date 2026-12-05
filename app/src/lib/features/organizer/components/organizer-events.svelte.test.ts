@@ -6,6 +6,7 @@ import type { OrganizerEvent } from '#lib/domain/index.js';
 import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
 import { DELETE_PROTECTED, LIST_EMPTY_TITLE, LIST_ERROR, waitingForVerification } from '../copy.js';
+import { APPLY, notVerifiedYet } from '../verification-copy.js';
 import OrganizerEvents from './organizer-events.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
@@ -29,7 +30,8 @@ const THISTLE: OrganizerMembership = {
 	...LARKSPUR,
 	organizer: 'G-WN3P-8TQX',
 	name: 'Thistle Bay Social',
-	verified: false
+	verified: false,
+	verification_requested: true
 };
 
 function event(overrides: Partial<OrganizerEvent> = {}): OrganizerEvent {
@@ -140,6 +142,48 @@ describe('OrganizerEvents callouts', () => {
 			.toBeVisible();
 		await expect.element(list()).toBeVisible();
 		await expect.element(page.getByRole('button', { name: 'New Event' })).toBeVisible();
+	});
+
+	it('gives an admin of an unverified organizer Apply, or See request once one is open', async () => {
+		session.organizers = [
+			{ ...THISTLE, role: 'admin', verification_requested: false },
+			{
+				...THISTLE,
+				organizer: 'G-QH5D-9VLM',
+				name: 'Saltmarsh Open Play',
+				role: 'admin',
+				verification_requested: true
+			}
+		];
+		mocked.listOrganizerEvents.mockResolvedValue({ items: [], count: 0 });
+		await render(OrganizerEvents, { page: 1 });
+		await expect.element(page.getByText(notVerifiedYet('Thistle Bay Social'))).toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'Apply for verification for Thistle Bay Social' }))
+			.toHaveAttribute('href', '/organizer/verification/G-WN3P-8TQX');
+		await expect
+			.element(
+				page.getByRole('link', { name: 'See the verification request for Saltmarsh Open Play' })
+			)
+			.toHaveAttribute('href', '/organizer/verification/G-QH5D-9VLM');
+		await expect
+			.element(page.getByRole('link', { name: APPLY, exact: true }))
+			.not.toBeInTheDocument();
+	});
+
+	it('shows a match manager no Apply or See request button', async () => {
+		session.organizers = [
+			LARKSPUR,
+			THISTLE,
+			{ ...THISTLE, organizer: 'G-QH5D-9VLM', verification_requested: false }
+		];
+		mocked.listOrganizerEvents.mockResolvedValue({ items: [], count: 0 });
+		await render(OrganizerEvents, { page: 1 });
+		await expect
+			.element(page.getByText(waitingForVerification('Thistle Bay Social')))
+			.toBeVisible();
+		expect(document.body.textContent).not.toContain('Apply');
+		expect(document.body.textContent).not.toContain('See request');
 	});
 
 	it('shows the two-factor prompt and its link when two-factor is off', async () => {

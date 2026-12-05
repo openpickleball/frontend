@@ -73,12 +73,14 @@ describe('CreateOrganizer', () => {
 		expect(create).not.toHaveBeenCalled();
 	});
 
-	it('creates by keyboard, then goes to the Events page', async () => {
+	it('creates by keyboard, then goes to the application', async () => {
 		create.mockResolvedValue(MADE_UP);
 		await render(CreateOrganizer);
 		await nameField().click();
 		await userEvent.keyboard('Saltmarsh Open Play{Enter}');
-		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/organizer'));
+		await vi.waitFor(() =>
+			expect(goto).toHaveBeenCalledWith('/organizer/verification/G-MOCK-0001')
+		);
 		expect(create).toHaveBeenCalledWith('Saltmarsh Open Play', {});
 	});
 

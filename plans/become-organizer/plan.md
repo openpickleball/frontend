@@ -1,6 +1,6 @@
 # Become an organizer and apply for verification (issue #424)
 
-**Status:** active
+**Status:** done
 
 ## Goal
 
@@ -12,7 +12,7 @@ A moderator decides. No copy promises verification or a time frame. The backend 
 
 - [x] Mocks of every screen and state, approved by the maintainer before building.
 - [x] PR 1 (`Part of #424`): the "Become an organizer" row in Settings > Help and about, for every signed-in player, and `/organizer/new` with the create form (`create_organizer`). Mock handler, unit, component and e2e tests.
-- [ ] PR 2 (`Closes #424`): `/organizer/verification/[code]` with the application form (`request_organizer_verification`), the request with its checks and Check again (`get_organizer_verification_request`, `check_organizer_verification_request`), the moderator's question with its answer-by date, and the answer (`update_organizer_verification_request`). Admin-only Apply and See request buttons on the Events callouts. Two-factor prompts, 409 and 429.
+- [x] PR 2 (`Closes #424`): `/organizer/verification/[code]` with the application form (`request_organizer_verification`), the request with its checks and Check again (`get_organizer_verification_request`, `check_organizer_verification_request`), the moderator's question with its answer-by date, and the answer (`update_organizer_verification_request`). Admin-only Apply and See request buttons on the Events callouts. Two-factor prompts, 409 and 429.
 
 ## Decisions
 
@@ -22,5 +22,9 @@ A moderator decides. No copy promises verification or a time frame. The backend 
 - 2026-12-04, maintainer: the form's intro says OPEN checks the links to help the moderator, and a moderator decides. It never says nothing is checked.
 - 2026-12-04, maintainer: 409s are mapped by operation, since their texts carry no code. After Check again the app reads the request again shortly after, because the checks run in the background.
 - 2026-12-04: creating needs no two-factor (the backend's rule), so the create page has no two-factor prompt. Every admin action on the organizer does.
-- 2026-12-04: after a create, the app reads the memberships again and goes to Events, where the new organizer shows as waiting. PR 2 sends it to the application instead.
+- 2026-12-04: after a create, the app reads the memberships again and goes to Events, where the new organizer shows as waiting. PR 2 sends it to the application instead (done).
 - Backend gaps (no endpoint returns the submitted form, so answering means retyping it; the request does not say whether it has a website) and the Privacy Policy wording are tracked in separate issues by the maintainer.
+- 2026-12-04: the Events callout for an unverified organizer says "isn't verified yet" until a request is open, then "is waiting for verification". An admin gets Apply or See request on it; display only.
+- 2026-12-04: the application's club field looks the code up (`get_club`) so the admin sees the club's name before sending. An unknown code is not added.
+- 2026-12-04: after a create, the app goes to the application. An admin without two-factor sees the prompt to set it up in place of the form, and the app reads nothing.
+- 2026-12-04: after sending, or Check again, the app reads the request up to three times, 1.5 seconds apart, until the listing check has a new time. The backend runs the checks in the background.
