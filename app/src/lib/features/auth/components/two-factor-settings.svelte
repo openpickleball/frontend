@@ -1,6 +1,6 @@
 <script lang="ts">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { isAppError } from '#lib/api/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
@@ -49,6 +49,25 @@
 	const passkeys = passkeysSupported();
 
 	let view = $state<View>({ status: 'loading' });
+	/** Counts the reads of the page, so only the newest one writes it. */
+	let loadSeq = 0;
+	/** The Passkeys section is adding, renaming or removing one. */
+	let passkeyBusy = $state(false);
+	/** The account this page is for: codes from an add that ended in another account are not shown. */
+	const pageEmail = session.email;
+	/** The page's live region, which stays when the Passkeys section goes (review D2). */
+	let announcement = $state('');
+
+	async function say(message: string) {
+		announcement = '';
+		await tick();
+		announcement = message;
+	}
+
+	/** After the last passkey goes in a browser that can't add one: the next control on the page. */
+	function nextControl(): HTMLElement | null {
+		return document.getElementById('totp-code') ?? document.getElementById('totp-turn-off');
+	}
 	/** Turning the app off leaves two-factor on, with the account's passkeys. */
 	const keepsPasskeys = $derived(view.status === 'on' && view.authenticators.passkeys.length > 0);
 	/** Two-factor is on with an app or a passkey, so the recovery codes can be made anew. */
@@ -83,19 +102,33 @@
 	 * keeps the player's place (review C10). A quiet read that fails keeps the page and says so.
 	 */
 	async function load({ quiet = false }: { quiet?: boolean } = {}) {
+		// Only the newest read writes the page: an older one that answers late is dropped (review D3).
+		const seq = ++loadSeq;
+		const newest = () => seq === loadSeq;
 		if (!quiet) view = { status: 'loading' };
 		try {
 			const authenticators = await listAuthenticators();
+			if (!newest()) return;
 			if (authenticators.totp) {
 				view = { status: 'on', authenticators };
 				return;
 			}
+			// Still no app after a quiet read for a passkey change: keep the setup key on screen.
+			// Each read of the setup makes a new key in the session, so the QR code the player may
+			// have scanned would stop working (review D3).
+			if (quiet && view.status === 'off') {
+				view = { ...view, authenticators };
+				return;
+			}
 			const setup = await getTotpSetup();
-			view =
+			if (!newest()) return;
+			const next: View =
 				setup.status === 'off'
 					? { status: 'off', secret: setup.secret, totpUrl: setup.totpUrl, authenticators }
 					: { status: 'on', authenticators: await listAuthenticators() };
+			if (newest()) view = next;
 		} catch {
+			if (!newest()) return;
 			if (quiet && view.status !== 'loading' && view.status !== 'error') {
 				problem = "We couldn't refresh your two-factor settings. Reload the page to see them.";
 			} else {
@@ -112,6 +145,8 @@
 		const count = session.passkeys;
 		if (count === null) return;
 		untrack(() => {
+			// A change this page made reads the page itself, once (review D3).
+			if (busy || passkeyBusy) return;
 			if (view.status !== 'on' && view.status !== 'off') return;
 			if (view.authenticators.passkeys.length !== count) void load({ quiet: true });
 		});
@@ -177,9 +212,23 @@
 
 	/** A passkey was added: show its recovery codes once, when the backend made them. */
 	async function passkeyAdded(added: AddedPasskey) {
-		codesProblem = added.codesUnread ? CODES_UNREAD_PASSKEY : null;
-		if (added.codes) shownCodes = added.codes;
+		// An add that ended in another account shows nothing of its codes (review D4).
+		if (session.isSignedIn && session.email === pageEmail) {
+			codesProblem = added.codesUnread ? CODES_UNREAD_PASSKEY : null;
+			if (added.codes) shownCodes = added.codes;
+		}
 		await load({ quiet: true });
+	}
+
+	/** A rename or a remove. Once two-factor is off, the backend dropped the codes: so does the page. */
+	async function passkeysChanged() {
+		await load({ quiet: true });
+		if (view.status !== 'on' && view.status !== 'off') return;
+		const { totp, passkeys: left, recoveryCodes } = view.authenticators;
+		if (!totp && left.length === 0 && recoveryCodes === null) {
+			shownCodes = null;
+			codesProblem = null;
+		}
 	}
 
 	function turnOff() {
@@ -198,6 +247,7 @@
 
 <!-- flow-root: the fallbacks' mt-8 stays inside this block instead of collapsing through it. -->
 <div class="flow-root" aria-busy={busy}>
+	<p role="status" class="sr-only">{announcement}</p>
 	<!-- The fallbacks sit 8 below the page title or notice (app/AGENTS.md). -->
 	{#if view.status === 'loading'}
 		<LoadingState label="Loading your two-factor settings…" class="mt-8" />
@@ -250,7 +300,12 @@
 						: 'Each sign-in asks for a code from your authenticator app.'}
 				</p>
 				<div>
-					<Button variant="outline" onclick={() => (confirmOff = true)} aria-disabled={busy}>
+					<Button
+						id="totp-turn-off"
+						variant="outline"
+						onclick={() => (confirmOff = true)}
+						aria-disabled={busy}
+					>
 						Turn off
 					</Button>
 				</div>
@@ -262,8 +317,11 @@
 			passkeys={view.authenticators.passkeys}
 			lastMethod={!view.authenticators.totp && view.authenticators.passkeys.length === 1}
 			canAdd={passkeys}
-			onchange={() => load({ quiet: true })}
+			onchange={passkeysChanged}
 			onadded={passkeyAdded}
+			announce={say}
+			fallbackFocus={nextControl}
+			bind:busy={passkeyBusy}
 		/>
 	{/if}
 	<!-- Shown whenever codes were just made, or could not be shown, whatever the rest shows:

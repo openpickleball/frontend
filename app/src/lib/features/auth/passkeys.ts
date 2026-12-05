@@ -99,6 +99,10 @@ export async function addPasskey(
 	});
 	await readAgain(email, api);
 	if (!generated) return { codes: null, codesUnread: false };
+	// Another account is signed in now: its codes are not this add's (review D4).
+	if (!email || !session.isSignedIn || session.email !== email) {
+		return { codes: null, codesUnread: true };
+	}
 	try {
 		const codes = await withReauth(() => getRecoveryCodes({ api }));
 		return { codes: codes?.codes ?? null, codesUnread: false };

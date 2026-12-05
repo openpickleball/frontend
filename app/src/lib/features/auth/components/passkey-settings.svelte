@@ -49,7 +49,10 @@
 		lastMethod,
 		canAdd = true,
 		onchange,
-		onadded
+		onadded,
+		announce,
+		fallbackFocus = () => null,
+		busy = $bindable(false)
 	}: {
 		passkeys: Passkey[];
 		/** Removing a passkey now would leave the account with no two-factor method. */
@@ -58,19 +61,34 @@
 		canAdd?: boolean;
 		onchange: () => Promise<void>;
 		onadded: (added: AddedPasskey) => Promise<void>;
+		/**
+		 * Say a change in the page's own live region, which stays when this section goes, as it
+		 * does after the last passkey in a browser that can't add one (review D2). Without it, the
+		 * section's own region says it.
+		 */
+		announce?: (message: string) => Promise<void>;
+		/** Where focus goes when nothing in this section is left to take it. */
+		fallbackFocus?: () => HTMLElement | null;
+		/** True while an add, a rename or a remove runs. */
+		busy?: boolean;
 	} = $props();
 
 	const ADD_ID = 'passkey-add';
 	const renameId = (passkey: Passkey) => `passkey-rename-${passkey.id}`;
+	const removeId = (passkey: Passkey) => `passkey-remove-${passkey.id}`;
 	/** The live region's text. */
 	let announcement = $state('');
 
 	/** Say `message` once the list shows the change, then focus `target`, if it is still there. */
 	async function done(message: string, target: () => HTMLElement | null) {
-		announcement = '';
-		await tick();
-		announcement = message;
-		(target() ?? firstRename())?.focus();
+		if (announce) {
+			await announce(message);
+		} else {
+			announcement = '';
+			await tick();
+			announcement = message;
+		}
+		(target() ?? firstRename() ?? fallbackFocus())?.focus();
 	}
 
 	/** Where focus goes when the Add button is not shown: the first passkey left. */
@@ -84,7 +102,6 @@
 
 	let name = $state('');
 	let nameError = $state('');
-	let busy = $state(false);
 	let problem = $state<{ title: string; cancelled: boolean } | null>(null);
 
 	/** Say what went wrong. A cancelled prompt says nothing; a cancelled sheet is not an error. */
@@ -184,6 +201,15 @@
 			await done('Passkey removed', () => document.getElementById(ADD_ID));
 		} catch (cause) {
 			show(cause);
+			// Nothing was removed: focus goes back to its Remove button, which the closed dialog
+			// did not return it to (review D1).
+			await tick();
+			(
+				document.getElementById(removeId(passkey)) ??
+				document.getElementById(ADD_ID) ??
+				firstRename() ??
+				fallbackFocus()
+			)?.focus();
 		} finally {
 			busy = false;
 		}
@@ -222,6 +248,7 @@
 										Rename<span class="sr-only">{` ${nameOf(passkey)}`}</span>
 									</Button>
 									<Button
+										id={removeId(passkey)}
 										variant="destructive"
 										size="sm"
 										aria-disabled={busy}
@@ -262,7 +289,9 @@
 		{:else}
 			<p class="max-w-md text-base text-muted">This browser can't add a passkey.</p>
 		{/if}
-		<p role="status" class="sr-only">{announcement}</p>
+		{#if !announce}
+			<p role="status" class="sr-only">{announcement}</p>
+		{/if}
 		{#if problem}
 			<Alert variant={problem.cancelled ? 'default' : 'destructive'} class="max-w-md">
 				<CircleAlertIcon aria-hidden="true" />
