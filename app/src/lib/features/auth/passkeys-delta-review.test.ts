@@ -34,8 +34,8 @@ describe('D4: another account signs in while a first passkey is added', () => {
 		await login({ email: PASSKEY_EMAIL, password: MOCK_PASSWORD }, { api });
 		await reauthenticate(MOCK_PASSWORD, { api });
 		const post = api.allauth.POST.bind(api.allauth);
-		api.allauth.POST = (async (...args: Parameters<typeof post>) => {
-			const result = await post(...args);
+		api.allauth.POST = (async (...args: unknown[]) => {
+			const result = await (post as (...a: unknown[]) => ReturnType<typeof post>)(...args);
 			if (String(args[0]).includes('authenticators/webauthn')) {
 				session.apply({ status: 'signed_in', email: 'someone-else@example.com' });
 			}
