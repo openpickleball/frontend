@@ -64,7 +64,7 @@ Paths are under `app/` unless stated.
 
 Each step is TDD (a failing test first) and its own signed-off commit.
 
-1. [ ] Regenerate the allauth schema and types from the local backend at 3816f15. Gate: `pnpm check` (fix any type fallout from `AuthenticatorID` becoming a string).
+1. [x] Regenerate the allauth schema and types from the local backend at 3816f15. Gate: `pnpm check` (fix any type fallout from `AuthenticatorID` becoming a string).
 2. [ ] Errors and support check: `ReauthMethod` `passkey`, `reauthFlowsOf`, `reauthCodeTypesOf`, `webauthn.ts`.
 3. [ ] Mocks: passkey store, handlers for the four paths, fixture account, node tests.
 4. [ ] Session and services: `MfaType` `webauthn`, `passkeys`, the new `mfaEnrolled`, the three passkey auth calls, `passkeyOffer`.

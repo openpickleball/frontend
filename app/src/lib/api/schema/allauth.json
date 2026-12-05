@@ -567,6 +567,150 @@
 				}
 			}
 		},
+		"/_allauth/{client}/v1/auth/webauthn/authenticate": {
+			"get": {
+				"tags": ["Authentication: WebAuthn: Login"],
+				"summary": "Get WebAuthn credential request options for 2FA",
+				"parameters": [{ "$ref": "#/components/parameters/Client" }],
+				"security": [{ "SessionToken": [] }, {}],
+				"description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend. The\nuser verification requirement is controlled by\n`MFA_WEBAUTHN_USER_VERIFICATION`.\n",
+				"responses": { "200": { "$ref": "#/components/responses/WebAuthnRequestOptionsResponse" } }
+			},
+			"post": {
+				"tags": ["Authentication: WebAuthn: Login"],
+				"summary": "Perform 2FA using WebAuthn",
+				"parameters": [
+					{ "$ref": "#/components/parameters/Client" },
+					{
+						"name": "X-Device-Token",
+						"in": "header",
+						"required": false,
+						"description": "App client only. The device token the last completed login on this\ninstall returned, if any. Send it on every request of a login (this one\nand the MFA step), so a sign-in from a known install sends no new\nsign-in email. The browser client uses a cookie instead.\n",
+						"schema": { "type": "string" }
+					}
+				],
+				"security": [{ "SessionToken": [] }, {}],
+				"description": "Perform Two-Factor Authentication using a WebAuthn credential.\n",
+				"requestBody": { "$ref": "#/components/requestBodies/AuthenticateWebAuthn" },
+				"responses": {
+					"200": {
+						"description": "The user is authenticated.",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/AuthenticatedResponse" }
+							}
+						},
+						"headers": {
+							"X-Device-Token": {
+								"description": "App client only, on a completed login: the device token to keep and send\nwith the next login. It replaces any earlier one.\n",
+								"schema": { "type": "string" }
+							}
+						}
+					},
+					"400": {
+						"description": "An input error occurred.",
+						"content": {
+							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+						}
+					},
+					"429": { "$ref": "#/components/responses/TooManyRequests" }
+				}
+			}
+		},
+		"/_allauth/{client}/v1/auth/webauthn/reauthenticate": {
+			"get": {
+				"tags": ["Authentication: WebAuthn: Login"],
+				"summary": "Get WebAuthn credential request options for reauthentication",
+				"parameters": [{ "$ref": "#/components/parameters/Client" }],
+				"security": [{ "SessionToken": [] }, {}],
+				"description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend. The\nuser verification requirement is controlled by\n`MFA_WEBAUTHN_USER_VERIFICATION`.\n",
+				"responses": {
+					"200": { "$ref": "#/components/responses/WebAuthnRequestOptionsResponse" },
+					"403": { "$ref": "#/components/responses/Forbidden" }
+				}
+			},
+			"post": {
+				"tags": ["Authentication: WebAuthn: Login"],
+				"summary": "Reauthenticate using WebAuthn",
+				"parameters": [{ "$ref": "#/components/parameters/Client" }],
+				"security": [{ "SessionToken": [] }, {}],
+				"description": "Reauthenticate the user using a WebAuthn credential.\n",
+				"requestBody": { "$ref": "#/components/requestBodies/ReauthenticateWebAuthn" },
+				"responses": {
+					"200": { "$ref": "#/components/responses/Authenticated" },
+					"400": {
+						"description": "An input error occurred.",
+						"content": {
+							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+						}
+					},
+					"403": { "$ref": "#/components/responses/Forbidden" },
+					"429": { "$ref": "#/components/responses/TooManyRequests" }
+				}
+			}
+		},
+		"/_allauth/{client}/v1/auth/webauthn/login": {
+			"get": {
+				"tags": ["Authentication: WebAuthn: Login"],
+				"summary": "Get WebAuthn credential request options for login",
+				"parameters": [{ "$ref": "#/components/parameters/Client" }],
+				"security": [{ "SessionToken": [] }, {}],
+				"description": "Returns the WebAuthn credential request options, that can be\nprocessed using `parseRequestOptionsFromJSON()` on the frontend.\nPasskey login always requires user verification.\n",
+				"responses": { "200": { "$ref": "#/components/responses/WebAuthnRequestOptionsResponse" } }
+			},
+			"post": {
+				"tags": ["Authentication: WebAuthn: Login"],
+				"summary": "Login using WebAuthn",
+				"parameters": [
+					{ "$ref": "#/components/parameters/Client" },
+					{
+						"name": "X-Device-Token",
+						"in": "header",
+						"required": false,
+						"description": "App client only. The device token the last completed login on this\ninstall returned, if any. Send it on every request of a login (this one\nand the MFA step), so a sign-in from a known install sends no new\nsign-in email. The browser client uses a cookie instead.\n",
+						"schema": { "type": "string" }
+					}
+				],
+				"security": [{ "SessionToken": [] }, {}],
+				"description": "Login using a WebAuthn credential (Passkey). Both 200 and 401 can be\nexpected after a successful request.  The 401 can, for example, occur\nwhen the credential passed was valid, but the email attached to the\naccount still requires verification.\n",
+				"requestBody": { "$ref": "#/components/requestBodies/LoginWebAuthn" },
+				"responses": {
+					"200": {
+						"description": "The user is authenticated.",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/AuthenticatedResponse" }
+							}
+						},
+						"headers": {
+							"X-Device-Token": {
+								"description": "App client only, on a completed login: the device token to keep and send\nwith the next login. It replaces any earlier one.\n",
+								"schema": { "type": "string" }
+							}
+						}
+					},
+					"400": {
+						"description": "An input error occurred.",
+						"content": {
+							"application/json": { "schema": { "$ref": "#/components/schemas/ErrorResponse" } }
+						}
+					},
+					"401": {
+						"description": "Not authenticated.\n",
+						"content": {
+							"application/json": {
+								"schema": { "$ref": "#/components/schemas/AuthenticationResponse" },
+								"examples": {
+									"pending_email": {
+										"$ref": "#/components/examples/UnauthenticatedPendingEmailVerification"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/_allauth/{client}/v1/auth/code/confirm": {
 			"post": {
 				"tags": ["Authentication: Login By Code"],
@@ -691,7 +835,8 @@
 								"examples": { "invalid_code": { "$ref": "#/components/examples/InvalidEmail" } }
 							}
 						}
-					}
+					},
+					"401": { "$ref": "#/components/responses/AuthenticationOrReauthentication" }
 				}
 			},
 			"delete": {
@@ -711,7 +856,8 @@
 								"examples": { "invalid_code": { "$ref": "#/components/examples/InvalidEmail" } }
 							}
 						}
-					}
+					},
+					"401": { "$ref": "#/components/responses/AuthenticationOrReauthentication" }
 				}
 			}
 		},
@@ -855,6 +1001,58 @@
 				}
 			}
 		},
+		"/_allauth/{client}/v1/account/authenticators/webauthn": {
+			"get": {
+				"tags": ["Account: WebAuthn"],
+				"summary": "Get WebAuthn credential creation options\n",
+				"parameters": [
+					{ "$ref": "#/components/parameters/Client" },
+					{ "$ref": "#/components/parameters/PasswordLess" }
+				],
+				"security": [{ "SessionToken": [] }, {}],
+				"description": "Returns the WebAuthn credential creation options, that can be\nprocessed using `parseCreationOptionsFromJSON()` on the frontend.\n",
+				"responses": {
+					"200": { "$ref": "#/components/responses/WebAuthnCreationOptionsResponse" },
+					"401": { "$ref": "#/components/responses/ReauthenticationRequired" },
+					"409": { "$ref": "#/components/responses/AddAuthenticatorConflict" }
+				}
+			},
+			"put": {
+				"tags": ["Account: WebAuthn"],
+				"summary": "Rename a WebAuthn credential\n",
+				"description": "You can alter the name of a WebAuthn credential by PUT'ting the ID and\nname of the authenticator representing that credential. You can obtain\nthe credentials via the \"List authenticators\" endpoint.\n",
+				"parameters": [{ "$ref": "#/components/parameters/Client" }],
+				"security": [{ "SessionToken": [] }, {}],
+				"requestBody": { "$ref": "#/components/requestBodies/UpdateWebAuthn" },
+				"responses": {
+					"200": { "$ref": "#/components/responses/WebAuthnAuthenticator" },
+					"401": { "$ref": "#/components/responses/ReauthenticationRequired" }
+				}
+			},
+			"delete": {
+				"tags": ["Account: WebAuthn"],
+				"summary": "Delete a WebAuthn credential\n",
+				"parameters": [{ "$ref": "#/components/parameters/Client" }],
+				"security": [{ "SessionToken": [] }, {}],
+				"requestBody": { "$ref": "#/components/requestBodies/DeleteWebAuthn" },
+				"responses": {
+					"200": { "$ref": "#/components/responses/StatusOK" },
+					"401": { "$ref": "#/components/responses/ReauthenticationRequired" }
+				}
+			},
+			"post": {
+				"tags": ["Account: WebAuthn"],
+				"summary": "Add a WebAuthn credential\n",
+				"parameters": [{ "$ref": "#/components/parameters/Client" }],
+				"security": [{ "SessionToken": [] }, {}],
+				"requestBody": { "$ref": "#/components/requestBodies/AddWebAuthnAuthenticator" },
+				"responses": {
+					"200": { "$ref": "#/components/responses/AddWebAuthnAuthenticator" },
+					"401": { "$ref": "#/components/responses/ReauthenticationRequired" },
+					"409": { "$ref": "#/components/responses/AddAuthenticatorConflict" }
+				}
+			}
+		},
 		"/_allauth/{client}/v1/auth/session": {
 			"get": {
 				"tags": ["Authentication: Current Session"],
@@ -904,7 +1102,7 @@
 				"requestBody": { "$ref": "#/components/requestBodies/ChangePassword" },
 				"responses": {
 					"400": { "$ref": "#/components/responses/Error" },
-					"401": { "$ref": "#/components/responses/Authentication" }
+					"401": { "$ref": "#/components/responses/AuthenticationOrReauthentication" }
 				}
 			}
 		},
@@ -2156,9 +2354,9 @@
 			"StatusOK": { "type": "integer", "enum": [200] },
 			"StatusAccepted": { "type": "integer", "enum": [202] },
 			"AuthenticatorID": {
-				"type": "integer",
-				"description": "Authenticator ID.\n",
-				"example": 123
+				"type": "string",
+				"description": "An opaque id for the passkey, from the authenticator list. Never a row id.",
+				"example": "9b2e7d4c1a0f8e3b6d5c4a2918f7e6d5"
 			},
 			"SocialAccountConfiguration": {
 				"type": "object",
