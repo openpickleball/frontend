@@ -23,6 +23,7 @@ const PUSHED = new Set(['link', 'goto', 'form']);
  *
  * - From Profile: "Profile".
  * - From Players: "Players", with its search.
+ * - From Rankings: "Rankings", with the format and area picked in its address.
  * - From a match or another player's profile: "Back", to that page.
  * - Anything else, such as a shared link or a reload: "Players", as a plain link.
  */
@@ -36,6 +37,8 @@ export function playerBackTarget(arrival: PlayerArrival, paths: PlayerBackPaths)
 			return { href: paths.profile, label: 'Profile', back };
 		case '/players':
 			return { href: `${paths.players}${from.url.search}`, label: 'Players', back };
+		case '/rankings':
+			return { href: `${from.url.pathname}${from.url.search}`, label: 'Rankings', back };
 		case '/matches/[code]':
 		case '/players/[code]':
 			return { href: `${from.url.pathname}${from.url.search}`, label: 'Back', back };

@@ -80,6 +80,9 @@ export class MyCode {
 	displayName = $state<string | null>(null);
 	/** The player's own doubles division, from the same read as the code. */
 	division = $state<DivisionFormat | null>(null);
+	/** Where the player plays, from the same read as the code. Empty when not set. */
+	city = $state('');
+	region = $state('');
 	/** With `needs-details`: the backend's message per form field after a submit. */
 	detailErrors = $state<Record<string, string>>({});
 	/** With `needs-details`: why the last submit failed, when no field explains it. */
@@ -170,6 +173,8 @@ export class MyCode {
 		this.code = null;
 		this.displayName = null;
 		this.division = null;
+		this.city = '';
+		this.region = '';
 		this.status = 'idle';
 	}
 
@@ -180,6 +185,16 @@ export class MyCode {
 	 */
 	showName(code: PlayerCode, displayName: string): void {
 		if (this.status === 'ready' && this.code === code) this.displayName = displayName;
+	}
+
+	/**
+	 * Show where the player plays after they saved it on Profile details, so Rankings offers the
+	 * new place. As `showName`, an answer for another player changes nothing.
+	 */
+	showPlace(code: PlayerCode, city: string, region: string): void {
+		if (this.status !== 'ready' || this.code !== code) return;
+		this.city = city;
+		this.region = region;
 	}
 
 	/** The create in flight, or a new one. */
@@ -222,6 +237,8 @@ export class MyCode {
 		this.code = player.code;
 		this.displayName = player.displayName;
 		this.division = player.division;
+		this.city = player.city;
+		this.region = player.region;
 		this.status = 'ready';
 	}
 
@@ -229,6 +246,8 @@ export class MyCode {
 		this.code = null;
 		this.displayName = null;
 		this.division = null;
+		this.city = '';
+		this.region = '';
 		this.status = status;
 	}
 }

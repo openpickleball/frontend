@@ -9,6 +9,7 @@
 	import { CardContent } from '#lib/ui/card/index.js';
 	import { InfoPopover, type InfoTerm } from '#lib/ui/info-popover/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import {
 		BREAKDOWN_FORMATS,
@@ -118,7 +119,7 @@
 			</span>
 			{#if !compact}
 				<span class="grid gap-1 text-sm text-muted">
-					<span>Reliability: {formatReliability(rating.reliability)}</span>
+					<ReliabilityMeter value={rating.reliability} />
 					<!-- Only what the backend sent. It holds both back on a doubles category for another player. -->
 					{#if rating.matchesPlayed !== null}
 						<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>

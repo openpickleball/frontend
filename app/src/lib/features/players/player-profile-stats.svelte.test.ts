@@ -113,9 +113,16 @@ describe('PlayerProfile stats', () => {
 		await profileWith(async () => STATS);
 		await expect.element(statsSection()).toBeVisible();
 		expect(statsSection().element().textContent).not.toMatch(/Reliability/);
-		expect(page.getByTestId('ratings').element().textContent).toContain(
-			'Reliability: 64 out of 100'
-		);
+		await expect
+			.element(statsSection().getByRole('img', { name: /^Reliability/ }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(
+				page
+					.getByTestId('ratings')
+					.getByRole('img', { name: 'Reliability 64 out of 100, reliable' })
+			)
+			.toBeVisible();
 	});
 
 	it('says the player has no Singles or Doubles rating when the tiles are only breakdown', async () => {

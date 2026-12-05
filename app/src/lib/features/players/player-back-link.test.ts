@@ -24,6 +24,24 @@ describe('playerBackTarget', () => {
 		});
 	});
 
+	it('goes back to Rankings, keeping the format and area picked', () => {
+		expect(
+			playerBackTarget(
+				arrival('link', '/rankings', '/rankings?format=singles&region=Quenmarch'),
+				paths
+			)
+		).toEqual({
+			href: '/rankings?format=singles&region=Quenmarch',
+			label: 'Rankings',
+			back: true
+		});
+		expect(playerBackTarget(arrival('popstate', '/rankings', '/rankings'), paths)).toEqual({
+			href: '/rankings',
+			label: 'Rankings',
+			back: false
+		});
+	});
+
 	it('says Back after a match or another profile', () => {
 		expect(playerBackTarget(arrival('link', '/matches/[code]', '/matches/M-1'), paths)).toEqual({
 			href: '/matches/M-1',

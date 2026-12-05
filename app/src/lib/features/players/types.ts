@@ -10,6 +10,12 @@ export type MyPlayer = {
 	 * null when none is set. The Ratings tab offers it after Overall and Mixed (frontend#408).
 	 */
 	division: DivisionFormat | null;
+	/**
+	 * Where the player plays, as the backend holds it: empty when not set. Rankings offers these
+	 * as the player's own areas (frontend#449) and sends them back unchanged.
+	 */
+	city: string;
+	region: string;
 };
 
 /** A gender division as the rating format it rates. */

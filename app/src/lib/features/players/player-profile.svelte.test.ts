@@ -6,6 +6,7 @@ import { AppError } from '#lib/api/index.js';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
+import { RATING_TERMS } from './ratings.js';
 import type { PlayerProfile as Profile, PlayerRatings, Rating } from './types.js';
 
 const CODE = 'P-9HJD-3XKB';
@@ -147,7 +148,9 @@ describe('PlayerProfile', () => {
 		const tile = screen.getByTestId('ratings').getByRole('listitem');
 		await expect.element(tile).toBeVisible();
 		expect(tile.element().textContent).toContain('3.84');
-		expect(tile.element().textContent).toContain('Reliability: 91 out of 100');
+		await expect
+			.element(tile.getByRole('img', { name: 'Reliability 91 out of 100, reliable' }))
+			.toBeVisible();
 		await expect.element(tile.getByText('Demonstration')).toBeVisible();
 		await expect.element(screen.getByTestId('demonstration-notice')).toBeVisible();
 		expect(screen.container.textContent).not.toMatch(/OPEN rating/i);
@@ -165,7 +168,7 @@ describe('PlayerProfile', () => {
 		await expect
 			.element(page.getByRole('dialog', { name: 'What does reliability mean?' }))
 			.toBeVisible();
-		await expect.element(page.getByText('How sure a rating is, from 0 to 100.')).toBeVisible();
+		await expect.element(page.getByText(RATING_TERMS.reliability.text)).toBeVisible();
 	});
 
 	it('shows no ratings section when the ratings are a 404', async () => {

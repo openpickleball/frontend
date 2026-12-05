@@ -278,6 +278,12 @@ const signedIn: PrivacyOut = {
 	name_format: 'full'
 };
 
+/**
+ * The ranking players' settings: everything shown to signed-in players, but kept out of Find
+ * players, so they appear on Rankings and their profiles without crowding the search fixtures.
+ */
+export const RANKING_PRIVACY: PrivacyOut = { ...signedIn, search_visibility: 'private' };
+
 type Profile = {
 	born: readonly [year: number, month: number];
 	division: 'mens' | 'womens';
@@ -1241,3 +1247,159 @@ export const STATS: Partial<Record<PlayerKey, StatsByFormat>> = {
 	bea: { singles: stats([31, 17, 14], [70, 702, 688]) },
 	nell: { singles: stats([9, 4, 5], [20, 198, 207]) }
 };
+
+/** One made-up rating on the rankings, as `RankingEntryOut` carries it. */
+export type FixtureRankingRating = {
+	rating: number;
+	reliability: number;
+	importedReliability: number | null;
+	provisional: boolean;
+};
+
+/**
+ * A made-up player seeded for the rankings. The store holds each one as a player with an active
+ * account (`accountEmail`) and the ratings `rankingRatings` gives, so the rankings list them with
+ * the fixture players above, and their profile pages open with the same rating and reliability.
+ */
+export type FixtureRankingPlayer = {
+	code: string;
+	displayName: string;
+	/** An active account, so the player is listed. Nobody uses it to sign in. */
+	accountEmail: string;
+	birthYear: number;
+	birthMonth: number;
+	/** Empty when the player shows no place, so they appear only everywhere. */
+	city: string;
+	region: string;
+	singles?: FixtureRankingRating;
+	doubles?: FixtureRankingRating;
+};
+
+/** The date the mock rankings were last replayed as of. */
+export const RANKING_AS_OF = '2026-12-02';
+
+// Invented names, combined by a counter so each pair is new.
+const RANKING_FIRST = [
+	'Wren',
+	'Juniper',
+	'Calder',
+	'Odalys',
+	'Thorne',
+	'Marisol',
+	'Beck',
+	'Ines',
+	'Larkin',
+	'Saoirse',
+	'Emrys',
+	'Talia'
+];
+const RANKING_LAST = [
+	'Hollis',
+	'Ashgrove',
+	'Merrow',
+	'Penhallow',
+	'Quist',
+	'Ravel',
+	'Starling',
+	'Tolley',
+	'Ventry',
+	'Wyncote',
+	'Yarrow',
+	'Brackwell'
+];
+
+/** Valid, stable player codes for the ranking players, from a counter. */
+function rankingRandom(n: number): string {
+	let rest = n;
+	let tail = '';
+	for (let i = 0; i < 5; i++) {
+		tail = ALPHABET[rest % ALPHABET.length] + tail;
+		rest = Math.floor(rest / ALPHABET.length);
+	}
+	return `RK${tail}`;
+}
+
+/** Where a ranking player plays: Quenmarch, Ostrevain, Velmoor, or nowhere shown. */
+function rankingPlace(n: number): readonly [city: string, region: string] {
+	switch (n % 5) {
+		case 0:
+			return ['Harrowmere', 'Quenmarch'];
+		case 1:
+			return ['Plinthaven', 'Ostrevain'];
+		case 2:
+			return ['Lindcroft', 'Velmoor'];
+		default:
+			return ['', ''];
+	}
+}
+
+const to2 = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * 108 made-up players with a Doubles rating, so with the fixture players Doubles runs past the
+ * depth of 100, and the first 6 with a Singles rating too. Every ninth rating equals the one
+ * before it (a shared rank), every seventh is provisional, and every eleventh carries an imported
+ * reliability. One name is long, to wrap on a phone. Quenmarch has more than enough players;
+ * its city Zorvale has only the two fixture players, too few to rank.
+ */
+export const RANKING_PLAYERS: readonly FixtureRankingPlayer[] = Array.from(
+	{ length: 108 },
+	(_, n) => {
+		const [city, region] = rankingPlace(n);
+		const base = to2(5.6 - n * 0.022);
+		const rating = n % 9 === 4 ? to2(5.6 - (n - 1) * 0.022) : base;
+		const doubles: FixtureRankingRating = {
+			rating,
+			reliability: 45 + ((n * 13) % 50),
+			importedReliability: n % 11 === 5 ? 20 + (n % 40) : null,
+			provisional: n % 7 === 3
+		};
+		const displayName =
+			n === 7
+				? 'Maximiliana Featherstonehaugh-Abernathy-Wyndham'
+				: `${RANKING_FIRST[n % 12]} ${RANKING_LAST[(n * 5 + Math.floor(n / 12)) % 12]}`;
+		return {
+			code: buildCode('player', rankingRandom(n)),
+			displayName,
+			accountEmail: `ranking-${n}@example.com`,
+			// Adults, born 1960 to 2001, so the age rules never hide one.
+			birthYear: 1960 + (n % 42),
+			birthMonth: 1 + (n % 12),
+			city,
+			region,
+			doubles,
+			...(n < 6
+				? {
+						singles: {
+							rating: to2(4.1 - n * 0.15),
+							reliability: 50 + n * 7,
+							importedReliability: null,
+							provisional: n === 2
+						}
+					}
+				: {})
+		};
+	}
+);
+
+/** The date and time the mock ranking players' ratings were last updated. */
+const RANKING_UPDATED_AT = '2026-12-02T09:00:00Z';
+
+function rankingRating(n: number, rating: FixtureRankingRating): RatingOut {
+	return demo(rating.rating, rating.reliability, RANKING_UPDATED_AT, 12 + (n % 40), '2026-11-28', {
+		imported_reliability: rating.importedReliability,
+		provisional: rating.provisional
+	});
+}
+
+/**
+ * A ranking player's current ratings, as `get_player_ratings` sends them: the same rating,
+ * reliability, imported reliability and provisional flag the rankings show, established.
+ */
+export function rankingRatings(player: FixtureRankingPlayer): RatingsByFormat {
+	const n = RANKING_PLAYERS.indexOf(player);
+	return {
+		...(player.doubles ? { doubles: rankingRating(n, player.doubles) } : {}),
+		...(player.singles ? { singles: rankingRating(n, player.singles) } : {})
+	};
+}

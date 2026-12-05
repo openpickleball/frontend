@@ -52,7 +52,9 @@ test.describe('signed in', () => {
 		await expect(tile).toHaveCount(1);
 		await expect(tile).toContainText('Doubles');
 		await expect(tile).toContainText('3.79');
-		await expect(tile).toContainText('Reliability: 88 out of 100');
+		await expect(
+			tile.getByRole('img', { name: 'Reliability 88 out of 100, reliable' })
+		).toBeVisible();
 		await expect(page.getByTestId('ratings')).not.toContainText(/Men's doubles|Doubles breakdown/);
 		// The backend shares matches played and last played on Singles and Doubles.
 		await expect(tile).toContainText('48 matches');
@@ -99,7 +101,9 @@ test.describe('signed in', () => {
 		await page.getByTestId('format-picker').getByRole('radio', { name: 'Singles' }).click();
 		const tile = page.getByTestId('ratings').getByRole('listitem');
 		await expect(tile).toContainText('Singles');
-		await expect(tile).toContainText('Reliability: 72 out of 100');
+		await expect(
+			tile.getByRole('img', { name: 'Reliability 72 out of 100, reliable' })
+		).toBeVisible();
 		await expect(tile).toContainText('31 matches');
 		await expect(tile).toContainText('Last played 15 Nov 2026');
 	});
@@ -172,7 +176,13 @@ test.describe('signed in', () => {
 			return found;
 		});
 		expect(outside).toEqual([]);
-		await expect(page.getByTestId('ratings').getByRole('listitem')).toContainText('Reliability');
+		// In the tile, reliability is the meter, named "Reliability N out of 100, ...".
+		await expect(
+			page
+				.getByTestId('ratings')
+				.getByRole('listitem')
+				.getByRole('img', { name: /^Reliability \d+ out of 100, / })
+		).toBeVisible();
 	});
 
 	test('a match opened from a profile links back to that profile', async ({ page }) => {
