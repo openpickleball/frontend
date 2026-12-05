@@ -95,6 +95,8 @@
 	// Focus moves to the first new row, so a keyboard or screen reader player reads on from there.
 	async function more() {
 		const first = await feed.more();
+		// A newer pick dropped the answer: focus is wherever the player put it since.
+		if (first === 'dropped') return;
 		await tick();
 		if (first !== null) {
 			document.getElementById(rowId(first))?.focus();

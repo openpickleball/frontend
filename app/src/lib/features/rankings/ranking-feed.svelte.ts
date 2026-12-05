@@ -100,10 +100,11 @@ export class RankingFeed {
 
 	/**
 	 * Append the next page. Resolves with the index of the first new row, so the page can move
-	 * focus there, or null when nothing was added: it failed, it was dropped, the page was empty,
-	 * or there was nothing more to read.
+	 * focus there; `'dropped'` when a later `load` or `cancel()` dropped the answer, so the page
+	 * moves no focus for a pick it no longer shows; or null when nothing was added: it failed, the
+	 * page was empty, or there was nothing more to read.
 	 */
-	async more(): Promise<number | null> {
+	async more(): Promise<number | 'dropped' | null> {
 		if (!this.hasMore || this.moreStatus === 'loading') return null;
 		const run = this.#run;
 		const first = this.entries.length;
@@ -111,7 +112,7 @@ export class RankingFeed {
 		this.moreErrorKind = null;
 		try {
 			const page = await this.#fetch(this.format, this.area, first);
-			if (run !== this.#run) return null;
+			if (run !== this.#run) return 'dropped';
 			this.entries = [...this.entries, ...page.entries];
 			this.asOf = page.asOf;
 			// An empty page means the list got shorter: stop offering more.
@@ -119,7 +120,7 @@ export class RankingFeed {
 			this.moreStatus = 'idle';
 			return page.entries.length > 0 ? first : null;
 		} catch (error) {
-			if (run !== this.#run) return null;
+			if (run !== this.#run) return 'dropped';
 			this.moreErrorKind = kindOf(error);
 			this.moreStatus = 'error';
 			return null;
