@@ -2,7 +2,12 @@
 	import { resolve } from '$app/paths';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { ChangePasswordForm, OrganizerMfaPrompt, session } from '#lib/features/auth/index.js';
+	import {
+		ChangePasswordForm,
+		OrganizerMfaPrompt,
+		session,
+		twoFactorStatus
+	} from '#lib/features/auth/index.js';
 	import { SettingsPage } from '#lib/features/players/index.js';
 	import {
 		Item,
@@ -17,10 +22,9 @@
 	/** The pages this one links to. */
 	type RowPath = (typeof ROUTES)['twoFactor' | 'sessions'];
 
-	// What the two-factor row says, from the account state the layout reads. Nothing while unknown.
-	const twoFactor = $derived(
-		session.mfaEnrolled === true ? 'On' : session.mfaEnrolled === false ? 'Off' : null
-	);
+	// What the two-factor row says, from the account state the layout reads: off, or on with the
+	// methods it has. Nothing while unknown.
+	const twoFactor = $derived(twoFactorStatus(session));
 </script>
 
 <svelte:head>

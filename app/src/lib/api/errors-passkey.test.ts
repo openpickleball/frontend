@@ -43,3 +43,17 @@ describe('reauthFlowsOf with passkeys', () => {
 		expect(reauthCodeTypesOf(error)).toEqual(['recovery_codes']);
 	});
 });
+
+describe('409 last_mfa_admin', () => {
+	it("keeps the backend's message, which says what to do", () => {
+		const message =
+			'You are the last admin with two-factor authentication of an organizer. ' +
+			'Make another admin, or have one set up two-factor authentication, first.';
+		const error = toAppError(
+			{ status: 409, errors: [{ message, code: 'last_mfa_admin' }] },
+			new Response(null, { status: 409 })
+		);
+		expect(error.code).toBe('last_mfa_admin');
+		expect(error.message).toBe(message);
+	});
+});

@@ -44,7 +44,9 @@
  *   `requestReauth(methods)` opens the same prompt directly.
  *
  * - `checkMfaEnrolled()`: ask the backend again whether two-factor is on, and keep
- *   `session.mfaEnrolled` current. The code gate calls it when the value is unknown.
+ *   `session.mfaEnrolled` current. The code gate calls it when the value is unknown. Two-factor is
+ *   on with an authenticator app or a passkey (backend ADR 0056); `session.totp` and
+ *   `session.passkeys` say which, and `twoFactorStatus(session)` names them for the settings row.
  * - `watchMfaRequired(notify)`: the root layout calls it once, and explains every 403
  *   `mfa_required` in one toast.
  * - `watchAgreementsRequired(onAccepted)`: the root layout calls it once. Every 403
@@ -112,6 +114,7 @@ export {
 	type AgreementsStatus
 } from './agreements.svelte.js';
 export { isAccountPath, safeNext } from './guard.js';
+export { twoFactorStatus } from './two-factor-status.js';
 export { goAfterSignIn } from './navigation.js';
 export { default as SignOutButton } from './components/sign-out-button.svelte';
 export { default as AgreementsNotice } from './components/agreements-notice.svelte';

@@ -108,6 +108,12 @@ const TIMEOUT_MESSAGE =
 const LOGIN_LOCKOUT = 'too_many_login_attempts';
 
 /**
+ * allauth's 409 when removing a two-factor method would leave an organizer with no admin who has
+ * two-factor (backend ADR 0057). Its fixed text says what to do, so it is shown as it is.
+ */
+export const LAST_MFA_ADMIN = 'last_mfa_admin';
+
+/**
  * The OPEN API's 403 codes for two-factor (backend ADR 0043). `mfa_required`: the account must
  * have two-factor and has none, or has it and this session did not pass it.
  * `reauthentication_required`: the call needs a recent password or code.
@@ -146,6 +152,7 @@ function messageFor(
 	if (kind === 'forbidden' && Object.hasOwn(FORBIDDEN_MESSAGES, code))
 		return FORBIDDEN_MESSAGES[code];
 	if (code === LOGIN_LOCKOUT && serverText) return serverText;
+	if (code === LAST_MFA_ADMIN && serverText) return serverText;
 	if ((kind === 'validation' || kind === 'duplicate') && serverText) return serverText;
 	if (kind === 'validation' && Object.keys(fields).length === 0) return FORM_MESSAGE;
 	return MESSAGES[kind];

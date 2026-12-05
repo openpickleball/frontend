@@ -149,6 +149,16 @@ describe('the Password and security page', () => {
 		);
 	});
 
+	it('names the two-factor methods that are on (frontend#440)', () => {
+		renderSecurity();
+		session.mfaEnrolled = true;
+		session.totp = true;
+		session.passkeys = 2;
+		expect(rowOf(render(SecurityPage).body, '/profile/two-factor')).toBe(
+			'Two-factor authentication On: authenticator app and passkeys'
+		);
+	});
+
 	it('shows nothing but the title to a signed-out visitor', () => {
 		const body = render(SecurityPage).body;
 		expect(body).not.toContain('<form');

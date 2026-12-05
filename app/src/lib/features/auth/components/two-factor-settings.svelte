@@ -28,17 +28,29 @@
 		regenerateRecoveryCodes,
 		type Authenticators
 	} from '../two-factor.js';
+	import type { AddedPasskey } from '../passkeys.js';
+	import { passkeysSupported } from '../webauthn.js';
 	import MfaCodeField from './mfa-code-field.svelte';
+	import PasskeySettings from './passkey-settings.svelte';
 	import QrCode from './qr-code.svelte';
 	import RecoveryCodes from './recovery-codes.svelte';
 
 	type View =
 		| { status: 'loading' }
 		| { status: 'error' }
-		| { status: 'off'; secret: string; totpUrl: string }
+		| { status: 'off'; secret: string; totpUrl: string; authenticators: Authenticators }
 		| { status: 'on'; authenticators: Authenticators };
 
+	/** Passkeys show only where this browser can use them (`passkeysSupported`). */
+	const passkeys = passkeysSupported();
+
 	let view = $state<View>({ status: 'loading' });
+	/** Turning the app off leaves two-factor on, with the account's passkeys. */
+	const keepsPasskeys = $derived(view.status === 'on' && view.authenticators.passkeys.length > 0);
+	/** Two-factor is on with an app or a passkey, so the recovery codes can be made anew. */
+	const hasCodes = $derived(
+		view.status === 'on' || (view.status === 'off' && view.authenticators.recoveryCodes !== null)
+	);
 	/** Codes just made, shown once until the page is left. */
 	let shownCodes = $state<string[] | null>(null);
 	let code = $state('');
@@ -50,6 +62,8 @@
 	let codesProblem = $state<string | null>(null);
 	const CODES_UNREAD =
 		"We couldn't show your recovery codes. Two-factor is on: make new recovery codes to see a new set.";
+	const CODES_UNREAD_PASSKEY =
+		"We couldn't show your recovery codes. Your passkey was added: make new recovery codes to see a new set.";
 
 	const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'long' });
 
@@ -71,7 +85,7 @@
 			const setup = await getTotpSetup();
 			view =
 				setup.status === 'off'
-					? { status: 'off', secret: setup.secret, totpUrl: setup.totpUrl }
+					? { status: 'off', secret: setup.secret, totpUrl: setup.totpUrl, authenticators }
 					: { status: 'on', authenticators: await listAuthenticators() };
 		} catch {
 			view = { status: 'error' };
@@ -137,6 +151,13 @@
 		});
 	}
 
+	/** A passkey was added: show its recovery codes once, when the backend made them. */
+	function passkeyAdded(added: AddedPasskey) {
+		codesProblem = added.codesUnread ? CODES_UNREAD_PASSKEY : null;
+		if (added.codes) shownCodes = added.codes;
+		void load();
+	}
+
 	function turnOff() {
 		return act(async () => {
 			await withReauth(() => deactivateTotp());
@@ -165,8 +186,13 @@
 			<div class="grid gap-8">
 				<div class="grid gap-4">
 					<p class="max-w-md text-base text-muted">
-						Two-factor authentication is off. Turn it on to ask for a code from an authenticator app
-						each time you sign in, as well as your password.
+						{#if view.authenticators.passkeys.length > 0}
+							No authenticator app is set up. Add one to use a code from it as another way to
+							confirm it's you.
+						{:else}
+							Two-factor authentication is off. Turn it on to ask for a code from an authenticator
+							app each time you sign in, as well as your password.
+						{/if}
 					</p>
 					<p class="max-w-md text-base text-muted">
 						Scan this QR code with your authenticator app, or type the setup key into it.
@@ -200,12 +226,20 @@
 			</div>
 		</Section>
 	{/if}
+	{#if passkeys && (view.status === 'on' || view.status === 'off')}
+		<PasskeySettings
+			passkeys={view.authenticators.passkeys}
+			lastMethod={!view.authenticators.totp && view.authenticators.passkeys.length === 1}
+			onchange={() => void load()}
+			onadded={passkeyAdded}
+		/>
+	{/if}
 	<!-- Shown whenever codes were just made, or could not be shown, whatever the rest shows:
 		they are shown once, so a failed read of the page must not hide them. -->
-	{#if view.status === 'on' || codesProblem || (shownCodes && shownCodes.length > 0)}
+	{#if hasCodes || codesProblem || (shownCodes && shownCodes.length > 0)}
 		<Section title="Recovery codes">
 			<div class="grid gap-8">
-				{#if view.status === 'on'}
+				{#if hasCodes && (view.status === 'on' || view.status === 'off')}
 					<div class="grid gap-4">
 						{#if view.authenticators.recoveryCodes}
 							<p class="max-w-md text-base text-muted">
@@ -243,10 +277,17 @@
 <AlertDialog bind:open={confirmOff}>
 	<AlertDialogContent>
 		<AlertDialogHeader>
-			<AlertDialogTitle>Turn off two-factor?</AlertDialogTitle>
+			<AlertDialogTitle>
+				{keepsPasskeys ? 'Turn off the authenticator app?' : 'Turn off two-factor?'}
+			</AlertDialogTitle>
 			<AlertDialogDescription>
-				Signing in will need only your password again, and your recovery codes stop working. This
-				also signs you out on your other devices.
+				{#if keepsPasskeys}
+					Your authenticator app won't be asked for any more. Your passkeys and recovery codes keep
+					working. This also signs you out on your other devices.
+				{:else}
+					Signing in will need only your password again, and your recovery codes stop working. This
+					also signs you out on your other devices.
+				{/if}
 			</AlertDialogDescription>
 		</AlertDialogHeader>
 		<AlertDialogFooter>
@@ -258,7 +299,7 @@
 					void turnOff();
 				}}
 			>
-				Turn off two-factor
+				{keepsPasskeys ? 'Turn off the app' : 'Turn off two-factor'}
 			</AlertDialogAction>
 		</AlertDialogFooter>
 	</AlertDialogContent>

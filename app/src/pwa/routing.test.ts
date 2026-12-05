@@ -41,6 +41,11 @@ describe('two-factor calls (frontend#261)', () => {
 		'/_allauth/browser/v1/account/authenticators',
 		'/_allauth/browser/v1/account/authenticators/totp',
 		'/_allauth/browser/v1/account/authenticators/recovery-codes',
+		'/_allauth/browser/v1/account/authenticators/webauthn',
+		'/_allauth/browser/v1/account/authenticators/webauthn?passwordless=true',
+		'/_allauth/browser/v1/auth/webauthn/login',
+		'/_allauth/browser/v1/auth/webauthn/authenticate',
+		'/_allauth/browser/v1/auth/webauthn/reauthenticate',
 		'/api/v1/organizer/organizers',
 		'/api/v1/organizer/events'
 	];
