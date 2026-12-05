@@ -63,7 +63,8 @@ Reset done step, a `CardContent` paragraph (`text-sm text-muted`) after the desc
 4. Update existing assertions in `login-form.svelte.test.ts` that name changed text, if any.
 5. E2E in `app/e2e/auth.spec.ts`: on `/account/login`, sign in as `UNVERIFIED_EMAIL` with `MOCK_PASSWORD` twice (wait for each `POST .../auth/login` response); after the first the alert says "Your email isn't verified yet" and is focused; after the second "Your email still isn't verified" and it is focused; axe has no violations on the page. Extend the existing reset e2e ("a reset clears the pause") only if it is natural; otherwise the component test covers the done step.
 6. Review fixes, red then green: `login-verify-email-sequence.svelte.test.ts` and `verify-email.svelte.test.ts`. The count is kept per canonical address and resets after `signed_in`, `pending_mfa`, an error or a submit that fails the form check. While a sign-in waits, the notice keeps what it showed at submit (hidden if it was hidden), so the "We sent a link" form is never drawn or rewritten during an attempt that ends pending. Focus moves to the notice only if it is still where it was at submit (or on `body`). The dead verify link says "at most once every 3 minutes". The e2e test also checks criterion 7 (storage).
-7. Gate (below), then the live drive.
+7. Found in the live drive: at 320 by 568 the focused notice scrolled under the sticky top bar. Red e2e "on a short phone the focused notice is not hidden under the top bar", then `scroll-mt-(--header-height)` on the notice.
+8. Gate (below), then the live drive.
 
 ## Risks
 
@@ -77,6 +78,7 @@ Reset done step, a `CardContent` paragraph (`text-sm text-muted`) after the desc
 - Criteria 1, 2, 3, 5, 6, 7 (notice before an attempt): `login-verify-email.svelte.test.ts`; criterion 5 also the e2e test.
 - Criterion 4: `reset-form.svelte.test.ts`.
 - Criteria 1 and 2 across addresses, resets, the transient notice and focus: `login-verify-email-sequence.svelte.test.ts`. The "dead link" copy: `verify-email.svelte.test.ts`.
+- Criterion 6 on a short phone: the e2e test "on a short phone the focused notice is not hidden under the top bar" (320 by 568, both attempts).
 - Criterion 7 (nothing stored): the e2e test "each sign-in before verifying says so and moves focus to the notice" compares `localStorage` and `sessionStorage` keys before and after two pending attempts.
 - Criterion 7 (sign-up looks the same): existing e2e "signing up with an address that has an account looks the same" stays green.
 - Live drive: `pnpm build` with `PUBLIC_API_MOCK=all` and `pnpm preview`, or `pnpm e2e` on the new spec, at Pixel 7 and 320px widths: two sign-ins as `unverified@example.com`, then a wrong password, then reset done screen via `/account/password/reset/key/mock-reset-key`.
@@ -93,3 +95,4 @@ Reset done step, a `CardContent` paragraph (`text-sm text-muted`) after the desc
 - The attempt count is kept per address, compared in canonical (parsed) form, because "still isn't verified" is only true for the same address. Any other result (signed in, two-factor, an error, a submit that fails the form check) ends the run.
 - While a sign-in waits, the notice shows what it showed at submit. `login` updates the store before it resolves, and drawing the "Check your email" form then (or rewriting its address) would say a link went out on this attempt, against criterion 2. The snapshot is cleared in the same step as the new count, so the notice is drawn once.
 - Focus moves to the notice only when it is still where it was at submit, or on `body` (the old notice was removed). A player who moved on while the sign-in waited keeps their place.
+- The notice has `scroll-mt-(--header-height)`, so focus scrolls it into view below the sticky top bar instead of under it. Found in the live drive at 320 by 568, where the second attempt hid the title "Your email still isn't verified". The token is the one the top bar uses, so no new value.
