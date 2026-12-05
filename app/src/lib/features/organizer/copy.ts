@@ -14,6 +14,14 @@ export const EVENT_CREATED = 'Event created';
 export const waitingForVerification = (name: string) =>
 	`${name} is waiting for verification. You can create Events once OPEN verifies it.`;
 
+/** The trial every new organizer starts with (backend#376). Numbers and the date come from the backend. */
+export const trialTitle = (name: string) => `${name} is in its trial`;
+export const TRIAL_TEXT =
+	'Every new organizer starts with a trial. During it, a match from your Events counts once a player on each team confirms it, or an OPEN moderator releases it.';
+export const trialProgressLabel = (name: string) => `${name}: matches confirmed in the trial`;
+export const trialEnd = (date: string, required: number) =>
+	`The trial can end on ${date} at the earliest. The date alone doesn't end it. It also needs all ${required} matches confirmed, and no open dispute or possible duplicate hold on your matches.`;
+
 export const LIST_EMPTY_TITLE = 'No Events yet';
 export const LIST_EMPTY_TEXT = 'Events your organizers create show here.';
 export const PAST_THE_END_TITLE = 'There are no Events on this page';

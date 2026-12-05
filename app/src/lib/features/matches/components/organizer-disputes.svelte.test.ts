@@ -7,6 +7,7 @@ import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import { matchCache } from '../cache.svelte.js';
 import * as services from '../services.js';
+import { DISPUTES_TRIAL_NOTE } from '../settle.js';
 import { KIT, sampleMatch } from '../testing.js';
 import OrganizerDisputes from './organizer-disputes.svelte';
 
@@ -51,6 +52,26 @@ beforeEach(() => {
 afterEach(() => session.reset());
 
 describe('OrganizerDisputes', () => {
+	it('says trial matches are not listed while an organizer is in its trial', async () => {
+		session.organizers = [
+			{
+				...MEMBER,
+				in_trial: true,
+				trial: { confirmed_matches: 3, matches_required: 10, earliest_end: '2026-12-28' }
+			}
+		];
+		list.mockResolvedValue({ items: [disputed('7QK2H9WD3NF')], count: 1 });
+		await render(OrganizerDisputes);
+		await expect.element(section().getByText(DISPUTES_TRIAL_NOTE)).toBeVisible();
+	});
+
+	it('has no trial note when no organizer is in its trial', async () => {
+		list.mockResolvedValue({ items: [disputed('7QK2H9WD3NF')], count: 1 });
+		await render(OrganizerDisputes);
+		await expect.element(rows().first()).toBeVisible();
+		expect(document.body.textContent).not.toContain("aren't listed here");
+	});
+
 	it('lists the disputes the backend gives, each row opening its match', async () => {
 		const match = disputed('7QK2H9WD3NF');
 		list.mockResolvedValue({ items: [match], count: 1 });

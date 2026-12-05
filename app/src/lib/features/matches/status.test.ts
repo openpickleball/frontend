@@ -81,8 +81,10 @@ describe('matchStatusCopy', () => {
 		expect(DISPUTE_ENDS).not.toMatch(/organizer/i);
 	});
 
-	it("says the event's organizer can settle a dispute on an event match", () => {
-		expect(DISPUTE_ENDS_EVENT).toMatch(/event's organizer settles it/);
+	it("says the event's organizer can settle only some event matches", () => {
+		expect(DISPUTE_ENDS_EVENT).toMatch(
+			/For some event matches, the event's organizer can also settle it/
+		);
 	});
 
 	it('says one sentence, with no em dashes, and never says moderator', () => {
@@ -321,7 +323,7 @@ describe('statusInfo', () => {
 		expect(statusInfo(viewerMatch({}, { status: 'voided' }), { vouched: false })).toBeNull();
 	});
 
-	it('keeps each term to one or two sentences, in plain words', () => {
+	it('keeps each term to a few short sentences, in plain words', () => {
 		const match = viewerMatch({}, { status: 'disputed' });
 		for (const info of [
 			statusInfo(match, { vouched: false }),
@@ -332,7 +334,7 @@ describe('statusInfo', () => {
 			for (const { text } of info!.terms) {
 				expect(text).not.toContain('—');
 				expect(text).not.toMatch(/moderator|OPEN rating/i);
-				expect(text.match(/[.?!](\s|$)/g)!.length).toBeLessThanOrEqual(2);
+				expect(text.match(/[.?!](\s|$)/g)!.length).toBeLessThanOrEqual(3);
 			}
 		}
 	});

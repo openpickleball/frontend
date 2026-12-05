@@ -22,7 +22,8 @@
 		DISPUTES_LABEL,
 		DISPUTES_NEED_TWO_FACTOR,
 		DISPUTES_PAST_THE_END,
-		DISPUTES_TITLE
+		DISPUTES_TITLE,
+		DISPUTES_TRIAL_NOTE
 	} from '../settle.js';
 	import CodeGate from './code-gate.svelte';
 	import LoadError from './load-error.svelte';
@@ -76,6 +77,9 @@
 
 {#if session.isOrganizer}
 	<Section title={DISPUTES_TITLE}>
+		{#if session.organizers?.some((m) => m.in_trial)}
+			<p class="mb-4 max-w-md text-base text-muted">{DISPUTES_TRIAL_NOTE}</p>
+		{/if}
 		{#if session.mfaEnrolled === false}
 			<p class="max-w-md text-muted">{DISPUTES_NEED_TWO_FACTOR}</p>
 		{:else}
