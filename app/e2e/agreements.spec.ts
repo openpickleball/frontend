@@ -4,6 +4,7 @@ import {
 	AGREEMENTS_BOTH_EMAIL,
 	AGREEMENTS_PRIVACY_EMAIL,
 	MOCK_PASSWORD,
+	PLAYERS,
 	VERIFIED_EMAIL,
 	type AgreementName
 } from '../src/lib/mocks/fixtures';
@@ -113,6 +114,24 @@ test('a version published mid-session holds the next call and takes focus', asyn
 	await notice(page).getByRole('button', { name: 'Accept' }).click();
 	await expect(notice(page)).toBeHidden();
 	await expect(page.getByText('Accept the updated terms at the top of the page')).toHaveCount(0);
+	// The list the hold refused loads now, without a reload (review round 1, F6).
+	await expect(page.locator('#main').getByTestId('match-row').first()).toBeVisible();
+});
+
+test('a page that loads its own data loads it after the accept', async ({ page }) => {
+	// Review round 1, F6: the player profile loads in its component, which the route loads that
+	// an accept reruns do not reach.
+	const oren = PLAYERS.find((p) => p.key === 'oren')!;
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await moveAgreementVersion(page, 'privacy_policy');
+	await page.goto(`/players/${oren.code}`);
+	const held = notice(page);
+	await expect(held).toBeVisible();
+	await held.getByRole('checkbox', { name: /Privacy Policy/ }).check();
+	await held.getByRole('button', { name: 'Accept' }).click();
+	await expect(held).toBeHidden();
+	await expect(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
+	await expect(page.getByText("This player didn't load.")).toHaveCount(0);
 });
 
 test('while held, the data export and the delete dialog still work from Settings', async ({
