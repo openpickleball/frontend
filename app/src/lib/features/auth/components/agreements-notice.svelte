@@ -54,18 +54,32 @@
 	});
 
 	// A hold can start while a navigation is still running. The router then blurs the heading and
-	// resets focus to the page body. If focus ends up on the body within a moment, take it back.
-	// Focus the player moved to something else stays there.
+	// resets focus to the page body. If focus ends up on the body within a moment, take it back,
+	// without scrolling. A pointer or a key since the heading took focus means the player moved
+	// on (a tap on plain text also leaves focus on the body): focus stays put.
 	function keepThroughNavigation() {
 		const target = heading;
 		if (!target) return;
 		const until = Date.now() + 2000;
+		let moved = false;
+		const playerMoved = () => {
+			moved = true;
+		};
+		const stop = () => {
+			document.removeEventListener('pointerdown', playerMoved, true);
+			document.removeEventListener('keydown', playerMoved, true);
+		};
+		document.addEventListener('pointerdown', playerMoved, true);
+		document.addEventListener('keydown', playerMoved, true);
+		setTimeout(stop, 2000);
 		target.addEventListener(
 			'focusout',
 			() => {
 				setTimeout(() => {
 					const lost = !document.activeElement || document.activeElement === document.body;
-					if (lost && Date.now() < until && target.isConnected) target.focus();
+					if (lost && !moved && Date.now() < until && target.isConnected) {
+						target.focus({ preventScroll: true });
+					}
 				});
 			},
 			{ once: true }
