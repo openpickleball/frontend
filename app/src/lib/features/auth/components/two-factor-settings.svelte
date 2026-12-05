@@ -160,8 +160,13 @@
 	let reloadOnSignIn = $state(false);
 	onMount(() =>
 		session.onLeaveSignedIn(() => {
+			// Nothing from the account the page showed carries over (review H2).
 			shownCodes = null;
 			codesProblem = null;
+			confirmOff = false;
+			code = '';
+			codeError = '';
+			problem = null;
 			reloadOnSignIn = true;
 		})
 	);
@@ -203,8 +208,12 @@
 		}
 	}
 
+	/** The account signed in now, to tell whether it is still the one an action started for. */
+	const signedInAs = () => (session.isSignedIn ? session.email : null);
+
 	function turnOn(event: SubmitEvent) {
 		event.preventDefault();
+		const startedAs = signedInAs();
 		codeError = '';
 		const parsed = parseMfaCode(code, 'totp');
 		if (!parsed.success) {
@@ -215,14 +224,18 @@
 		return act(
 			async () => {
 				await withReauth(() => activateTotp(parsed.data.code));
+				// Another account signed in meanwhile: none of this account's codes show (review H1).
+				if (signedInAs() !== startedAs) return;
 				code = '';
 				codesProblem = null;
 				// TOTP is on now, whatever happens to the codes: always show the page as it is. Codes
 				// still on screen, from a first passkey, stay unless new ones replace them (review C18).
 				try {
 					const read = (await withReauth(() => getRecoveryCodes()))?.codes ?? [];
+					if (signedInAs() !== startedAs) return;
 					if (read.length > 0) shownCodes = read;
 				} catch {
+					if (signedInAs() !== startedAs) return;
 					if (!shownCodes) codesProblem = CODES_UNREAD;
 				}
 				await load();
@@ -236,8 +249,11 @@
 	}
 
 	function newCodes() {
+		const startedAs = signedInAs();
 		return act(async () => {
 			const made = await withReauth(() => regenerateRecoveryCodes());
+			// Another account signed in meanwhile: these codes are not its (review H1).
+			if (signedInAs() !== startedAs) return;
 			codesProblem = null;
 			shownCodes = made.codes;
 			// New codes leave the app as it was: keep the setup key on screen (review E3).
