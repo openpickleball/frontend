@@ -5,7 +5,7 @@ import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks
 import { expectNavCurrent, mainNav, signIn } from './helpers';
 
 // Below 1024px the tab bar has Home, Record, Matches, Ratings and Menu. Menu opens a sheet from
-// the bottom with the pages that have no tab (Players, Events, Profile, Settings) and the help links
+// the bottom with the pages that have no tab (Rankings, Players, Events, Profile, Settings) and the help links
 // (frontend#386).
 
 const menu = (page: Page) => mainNav(page).getByRole('button', { name: 'Menu' });
@@ -32,18 +32,19 @@ for (const [who, email] of [
 		await signIn(page, email, MOCK_PASSWORD);
 		expect(await tabNames(page)).toEqual(['Home', 'Record', 'Matches', 'Ratings', 'Menu']);
 		await expect(mainNav(page).getByRole('link', { name: 'Players' })).toHaveCount(0);
+		await expect(mainNav(page).getByRole('link', { name: 'Rankings' })).toHaveCount(0);
 		await expect(mainNav(page).getByRole('link', { name: 'Profile' })).toHaveCount(0);
 		await expect(mainNav(page).getByRole('link', { name: 'Events' })).toHaveCount(0);
 	});
 }
 
-test('the menu lists Players, Profile, Settings and the help links for a player', async ({
+test('the menu lists Rankings, Players, Profile, Settings and the help links for a player', async ({
 	page
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
 	const more = sheet(page).getByRole('navigation', { name: 'More' });
-	await expect(more.getByRole('link')).toHaveText(['Players', 'Profile', 'Settings']);
+	await expect(more.getByRole('link')).toHaveText(['Rankings', 'Players', 'Profile', 'Settings']);
 	await expect(sheet(page).getByRole('heading', { level: 3, name: 'Help' })).toBeVisible();
 	await expect(sheet(page).getByRole('button', { name: 'Send feedback' })).toBeVisible();
 	await expect(sheet(page).getByRole('link', { name: /^Help for/ })).toHaveText([
@@ -58,7 +59,13 @@ test('the menu lists Events between Players and Profile, and organizer help, for
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
 	const more = sheet(page).getByRole('navigation', { name: 'More' });
-	await expect(more.getByRole('link')).toHaveText(['Players', 'Events', 'Profile', 'Settings']);
+	await expect(more.getByRole('link')).toHaveText([
+		'Rankings',
+		'Players',
+		'Events',
+		'Profile',
+		'Settings'
+	]);
 	await expect(sheet(page).getByRole('link', { name: /^Help for/ })).toHaveText([
 		'Help for players',
 		'Help for organizers',
@@ -74,7 +81,7 @@ test('focus moves into the sheet, and Escape closes it and gives focus back to M
 	await page.keyboard.press('Enter');
 	await expect(sheet(page)).toBeVisible();
 	await expect(menu(page)).toHaveAttribute('aria-expanded', 'true');
-	await expect(sheet(page).getByRole('link', { name: 'Players', exact: true })).toBeFocused();
+	await expect(sheet(page).getByRole('link', { name: 'Rankings', exact: true })).toBeFocused();
 	// Tab stays inside the sheet.
 	for (let i = 0; i < 8; i++) {
 		await page.keyboard.press('Tab');
@@ -114,7 +121,7 @@ test('choosing a page in the menu goes there and closes the sheet', async ({ pag
 	await expect(sheet(page)).toHaveCount(0);
 });
 
-test('Menu looks current on Players, Profile, Settings and its pages, and not on a tab page', async ({
+test('Menu looks current on Rankings, Players, Profile, Settings and its pages, and not on a tab page', async ({
 	page
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
@@ -134,6 +141,8 @@ test('Menu looks current on Players, Profile, Settings and its pages, and not on
 	await expectNavCurrent(page, 'Settings');
 	await page.goto('/players');
 	await expectNavCurrent(page, 'Players');
+	await page.goto('/rankings');
+	await expectNavCurrent(page, 'Rankings');
 });
 
 test('the player reaches Settings from the menu at 320px, with no sideways scroll', async ({
@@ -249,6 +258,7 @@ test('from 1024px there is no Menu, and the side nav lists every page', async ({
 		'Record a match',
 		'Matches',
 		'Ratings',
+		'Rankings',
 		'Players',
 		'Events',
 		'Profile',

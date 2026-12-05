@@ -31,7 +31,7 @@ function navs(body: string): string[] {
 }
 
 describe('isCurrent', () => {
-	const [home, record, matches, ratings, players, profile, settings] = NAV_ITEMS;
+	const [home, record, matches, ratings, rankings, players, profile, settings] = NAV_ITEMS;
 
 	it('matches Home only on /', () => {
 		expect(isCurrent(home, '/')).toBe(true);
@@ -45,6 +45,13 @@ describe('isCurrent', () => {
 		expect(isCurrent(profile, '/profiles')).toBe(false);
 		expect(isCurrent(ratings, '/ratings')).toBe(true);
 		expect(isCurrent(profile, '/ratings')).toBe(false);
+	});
+
+	it('matches Rankings on /rankings only, and not Ratings', () => {
+		expect(isCurrent(rankings, '/rankings')).toBe(true);
+		expect(isCurrent(rankings, '/ratings')).toBe(false);
+		expect(isCurrent(ratings, '/rankings')).toBe(false);
+		expect(isCurrent(rankings, '/rankingsx')).toBe(false);
 	});
 
 	it('matches Players on the Players page and on a player profile', () => {
@@ -69,7 +76,7 @@ describe('isCurrent', () => {
 		]) {
 			expect(isCurrent(settings, path), path).toBe(true);
 			expect(isCurrent(profile, path), path).toBe(false);
-			for (const item of [home, record, matches, ratings, players]) {
+			for (const item of [home, record, matches, ratings, rankings, players]) {
 				expect(isCurrent(item, path), `${item.href} on ${path}`).toBe(false);
 			}
 		}
@@ -96,7 +103,7 @@ describe('isCurrent', () => {
 });
 
 describe('AppShell', () => {
-	it('lists every page in the side nav: Home, Notifications, Record, Matches, Ratings, Players, Profile, Settings', () => {
+	it('lists every page in the side nav: Home, Notifications, Record, Matches, Ratings, Rankings, Players, Profile, Settings', () => {
 		const [side] = navs(shell('/'));
 		const hrefs = [...side.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
 		expect(hrefs).toEqual([
@@ -105,6 +112,7 @@ describe('AppShell', () => {
 			'/record',
 			'/matches',
 			'/ratings',
+			'/rankings',
 			'/players',
 			'/profile',
 			'/settings'
@@ -128,6 +136,7 @@ describe('AppShell', () => {
 		expect(menu).toContain('lucide-menu');
 		expect(menu).toMatch(/>\s*Menu\s*(<!--[^>]*-->)*<\/button>/);
 		expect(tabs).not.toContain('Players');
+		expect(tabs).not.toContain('Rankings');
 		expect(tabs).not.toContain('Profile');
 		expect(tabs).toContain('grid-cols-5');
 	});
@@ -351,6 +360,7 @@ describe('the Events entry, for organizer members only', () => {
 			'/record',
 			'/matches',
 			'/ratings',
+			'/rankings',
 			'/players',
 			'/organizer',
 			'/profile',
@@ -373,6 +383,7 @@ describe('the Events entry, for organizer members only', () => {
 			'/record',
 			'/matches',
 			'/ratings',
+			'/rankings',
 			'/players',
 			'/organizer',
 			'/profile',
@@ -389,11 +400,13 @@ describe('the phone Menu', () => {
 	it('splits the nav: four tabs, and the rest in the menu in side nav order', () => {
 		expect(TAB_ITEMS.map((item) => item.href)).toEqual(['/', '/record', '/matches', '/ratings']);
 		expect(menuItems(false).map((item) => item.href)).toEqual([
+			'/rankings',
 			'/players',
 			'/profile',
 			'/settings'
 		]);
 		expect(menuItems(true).map((item) => item.href)).toEqual([
+			'/rankings',
 			'/players',
 			'/organizer',
 			'/profile',
@@ -405,8 +418,9 @@ describe('the phone Menu', () => {
 		}
 	});
 
-	it('looks current on a page in the menu: Players, Profile, its settings pages and Events', () => {
+	it('looks current on a page in the menu: Rankings, Players, Profile, its settings pages and Events', () => {
 		for (const [path, organizer] of [
+			['/rankings', false],
 			['/players', false],
 			['/players/P-9HJD-3XKB', false],
 			['/profile', false],

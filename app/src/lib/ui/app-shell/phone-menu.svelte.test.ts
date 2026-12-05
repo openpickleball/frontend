@@ -15,7 +15,7 @@ describe('PhoneMenu', () => {
 	const menu = () => page.getByRole('button', { name: 'Menu' });
 	const sheet = () => page.getByRole('dialog', { name: 'Menu' });
 
-	it('opens a sheet with Players, Profile, Settings and the help links for a player', async () => {
+	it('opens a sheet with Rankings, Players, Profile, Settings and the help links for a player', async () => {
 		render(PhoneMenu, { pathname: '/' });
 		await expect.element(menu()).toHaveAttribute('aria-expanded', 'false');
 		await menu().click();
@@ -23,6 +23,7 @@ describe('PhoneMenu', () => {
 		await expect.element(menu()).toHaveAttribute('aria-expanded', 'true');
 		const links = sheet().getByRole('navigation', { name: 'More' }).getByRole('link');
 		expect(links.elements().map((link) => link.textContent?.trim())).toEqual([
+			'Rankings',
 			'Players',
 			'Profile',
 			'Settings'
@@ -40,8 +41,9 @@ describe('PhoneMenu', () => {
 		render(PhoneMenu, { pathname: '/', organizer: true });
 		await menu().click();
 		const links = sheet().getByRole('navigation', { name: 'More' }).getByRole('link');
-		await expect.element(links.nth(1)).toHaveTextContent('Events');
+		await expect.element(links.nth(2)).toHaveTextContent('Events');
 		expect(links.elements().map((link) => link.getAttribute('href'))).toEqual([
+			'/rankings',
 			'/players',
 			'/organizer',
 			'/profile',

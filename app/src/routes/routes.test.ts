@@ -33,6 +33,7 @@ const expected: Record<string, string> = {
 	'./profile/data/+page.svelte': 'Copy of your data',
 	'./ratings/+page.svelte': 'Ratings',
 	'./ratings/history/+page.svelte': 'Rating history',
+	'./rankings/+page.svelte': 'Rankings',
 	'./players/+page.svelte': 'Players',
 	'./players/[code]/+page.svelte': 'Player',
 	'./organizer/+page.svelte': 'Events',
@@ -55,6 +56,9 @@ const PLAYER_CODE = buildCode('player', '9HJD3XK');
 const propsFor = (path: string): Record<string, unknown> => {
 	if (path === './ratings/+page.svelte' || path === './ratings/history/+page.svelte') {
 		return { data: { format: null } };
+	}
+	if (path === './rankings/+page.svelte') {
+		return { data: { format: 'doubles', area: { region: '', city: '' } } };
 	}
 	if (path === './matches/+page.svelte' || path === './organizer/+page.svelte') {
 		return { data: { page: 1 } };
@@ -134,6 +138,14 @@ describe('route pages', () => {
 		const players = render(pages['./players/+page.svelte'].default);
 		expect(players.head).toContain('<title>Players · OPEN Pickleball</title>');
 		expect(ROUTES.players).toBe('/players');
+	});
+
+	it('titles the Rankings page', () => {
+		const rankings = render(pages['./rankings/+page.svelte'].default, {
+			props: propsFor('./rankings/+page.svelte')
+		});
+		expect(rankings.head).toContain('<title>Rankings · OPEN Pickleball</title>');
+		expect(ROUTES.rankings).toBe('/rankings');
 	});
 
 	it('titles the Profile details page', () => {

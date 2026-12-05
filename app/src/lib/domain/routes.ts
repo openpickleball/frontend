@@ -18,6 +18,7 @@ export const ROUTES = {
 	profileData: '/profile/data',
 	ratings: '/ratings',
 	ratingHistory: '/ratings/history',
+	rankings: '/rankings',
 	players: '/players',
 	player: '/players/[code]',
 	organizer: '/organizer',
