@@ -2,7 +2,7 @@ import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppError, allauthParams, createApi, type Api } from '#lib/api/index.js';
 import { buildCode } from '#lib/domain/index.js';
-import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
+import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL, WAITING_EMAIL } from '#lib/mocks/fixtures.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
 import { createMyCode } from './my-code.svelte.js';
@@ -12,6 +12,7 @@ import {
 	fetchMyPlayer,
 	fetchMyProfile,
 	fetchMySettings,
+	fetchMySignupDetails,
 	fetchPlayerProfile,
 	fetchRatingHistory,
 	fetchRatings,
@@ -126,6 +127,70 @@ describe('fetchMyPlayer', () => {
 
 	it('throws a 401 when nobody is signed in', async () => {
 		await expect(fetchMyPlayer({ api })).rejects.toMatchObject({ status: 401 });
+	});
+});
+
+describe('fetchMySignupDetails', () => {
+	it('reads the waiting details from me/signup-details', async () => {
+		await signIn(WAITING_EMAIL);
+		expect(await fetchMySignupDetails({ api })).toEqual({
+			firstName: 'Odile',
+			lastName: 'Varnum',
+			birthYear: 1988,
+			birthMonth: 3,
+			genderDivision: 'womens',
+			city: 'Larchmere',
+			region: 'Fennmoor'
+		});
+		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/signup-details']);
+	});
+
+	it("is 'none' when no details wait (404)", async () => {
+		await signInFresh();
+		expect(await fetchMySignupDetails({ api })).toBe('none');
+	});
+
+	it('throws a 401 when nobody is signed in', async () => {
+		await expect(fetchMySignupDetails({ api })).rejects.toMatchObject({ status: 401 });
+	});
+
+	it('throws a 405 and a 5xx, so the app shows its error state', async () => {
+		await signIn(WAITING_EMAIL);
+		for (const status of [405, 500]) {
+			server.use(
+				http.get('*/api/v1/me/signup-details', () => new HttpResponse(null, { status }), {
+					once: true
+				})
+			);
+			await expect(fetchMySignupDetails({ api })).rejects.toMatchObject({ status });
+		}
+	});
+
+	it('throws a network error when there is no answer', async () => {
+		await signIn(WAITING_EMAIL);
+		server.use(http.get('*/api/v1/me/signup-details', () => HttpResponse.error(), { once: true }));
+		await expect(fetchMySignupDetails({ api })).rejects.toMatchObject({ kind: 'network' });
+	});
+
+	it('throws a server error for a gender division it does not know', async () => {
+		await signIn(WAITING_EMAIL);
+		server.use(
+			http.get(
+				'*/api/v1/me/signup-details',
+				() =>
+					HttpResponse.json({
+						first_name: 'Odile',
+						last_name: 'Varnum',
+						birth_year: 1988,
+						birth_month: 3,
+						gender_division: 'other',
+						city: '',
+						region: ''
+					}),
+				{ once: true }
+			)
+		);
+		await expect(fetchMySignupDetails({ api })).rejects.toMatchObject({ kind: 'server' });
 	});
 });
 

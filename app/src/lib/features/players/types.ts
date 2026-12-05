@@ -1,6 +1,22 @@
 import type { OpenComponents } from '#lib/api/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 
+/**
+ * The details an account gave at sign-up, while they wait for the player to confirm or replace
+ * them, from `GET me/signup-details` (backend ADR 0094). They wait when the password changed
+ * before the email was verified, so they may not be the player's own.
+ */
+export type SignupDetails = {
+	firstName: string;
+	lastName: string;
+	birthYear: number;
+	birthMonth: number;
+	genderDivision: 'mens' | 'womens';
+	/** Empty when not given at sign-up. */
+	city: string;
+	region: string;
+};
+
 /** The signed-in account's own player, from `GET me/player` (backend#124). */
 export type MyPlayer = {
 	code: PlayerCode;

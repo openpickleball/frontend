@@ -23,10 +23,12 @@ import type {
 	PlayerRatings,
 	PlayerStats,
 	PrivacyKey,
-	RatingHistoryPage
+	RatingHistoryPage,
+	SignupDetails
 } from './types.js';
 
 type MyPlayerOut = OpenComponents['schemas']['MyPlayerOut'];
+type SignupDetailsOut = OpenComponents['schemas']['SignupDetailsOut'];
 type PlayerProfileOut = OpenComponents['schemas']['PlayerProfileOut'];
 type FieldError = OpenComponents['schemas']['FieldError'];
 export type PlayerCreateIn = OpenComponents['schemas']['PlayerCreateIn'];
@@ -77,19 +79,53 @@ export async function fetchMyPlayer({ api = appApi }: ApiOption = {}): Promise<M
 	}
 }
 
+/** A gender division the app does not know is a server fault, as a code that does not parse. */
+function toSignupDetails(dto: SignupDetailsOut): SignupDetails {
+	const division = dto.gender_division;
+	if (division !== 'mens' && division !== 'womens') {
+		throw toAppError(new Error('me/signup-details sent a gender division it does not know'));
+	}
+	return {
+		firstName: dto.first_name,
+		lastName: dto.last_name,
+		birthYear: dto.birth_year,
+		birthMonth: dto.birth_month,
+		genderDivision: division,
+		city: dto.city,
+		region: dto.region
+	};
+}
+
+/**
+ * `GET me/signup-details`: the details the account gave at sign-up, waiting for the player to
+ * confirm or replace them (backend ADR 0094). `'none'` for a 404: no details wait, or the login
+ * address is not verified. Throws an `AppError` for anything else.
+ */
+export async function fetchMySignupDetails({ api = appApi }: ApiOption = {}): Promise<
+	SignupDetails | 'none'
+> {
+	try {
+		return toSignupDetails(await unwrap(api.open.GET('/api/v1/me/signup-details')));
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return 'none';
+		throw error;
+	}
+}
+
 export type CreateMyPlayerResult =
+	/** A new player (201), or the one the account has already (200, backend ADR 0094). */
 	| { kind: 'created'; player: MyPlayer }
-	/** The account has a player already (409). Read it again with `fetchMyPlayer`. */
+	/**
+	 * The account has a player already (409, from a backend older than ADR 0094). Read it again
+	 * with `fetchMyPlayer`.
+	 */
 	| { kind: 'conflict' }
 	/**
 	 * A 422 naming a missing detail: the backend holds none from sign-up and needs the body.
 	 * A message per field (`first_name`, `birth_year` and so on).
 	 */
 	| { kind: 'needs-details'; fields: Record<string, string> }
-	/**
-	 * A 422 with nothing missing: the values were refused. With details held from sign-up the
-	 * backend ignores the body, so sending other values may not help.
-	 */
+	/** A 422 with nothing missing: the values were refused. A message per field. */
 	| { kind: 'invalid'; fields: Record<string, string> }
 	/** The age refusal. It holds for the rest of the session. */
 	| { kind: 'refused' };
@@ -104,9 +140,12 @@ function isAgeRefusal(items: FieldError[]): boolean {
 }
 
 /**
- * Create the signed-in account's player with `POST me/player` (backend#124). The backend uses
- * the details held from sign-up when it has them and ignores the body; otherwise the body must
- * carry the first and last name, birth year and month and gender division. Throws an `AppError` for
+ * Create the signed-in account's player with `POST me/player` (backend#124). With details stored
+ * from sign-up (`fetchMySignupDetails`), `{}` confirms them and a body with the profile fields
+ * replaces them (backend ADR 0094). Without, the backend uses the details its session holds from
+ * sign-up, or else the body, which must carry the first and last name, birth year and month and
+ * gender division. A 201 or a 200 (the account had its player already) is `created`. Never send
+ * `{}` for details the player has not seen. Throws an `AppError` for
  * anything not in the result: a 401, a 403 (email not verified), a 404 or 405, a 5xx or no
  * answer.
  */
