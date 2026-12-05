@@ -627,7 +627,9 @@ test.describe('the Ratings tab', () => {
 		await expect(tiles).toHaveCount(1);
 		await expect(tiles).toContainText('Mixed doubles');
 		await expect(tiles).toContainText('3.42');
-		await expect(tiles).toContainText('Reliability: 65 out of 100');
+		await expect(
+			tiles.getByRole('img', { name: 'Reliability 65 out of 100, reliable' })
+		).toBeVisible();
 		await expect(tiles).toContainText('212 matches');
 		await expect(tiles).toContainText('Last played 2 Nov 2026');
 		await expect(tiles).toContainText('Demonstration');
