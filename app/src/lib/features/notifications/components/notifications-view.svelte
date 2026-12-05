@@ -24,13 +24,17 @@
 		type NotificationsView
 	} from '../notifications.svelte.js';
 	import { notificationCopy, notificationTarget, rowName, whenLabel } from '../wording.js';
+	import NeedsYouRow from './needs-you-row.svelte';
 
 	/**
 	 * The Notifications page: the newest first, each opening its match or "Copy of your data" and
 	 * marked read on the way, with "Mark all as read". The number of unread ones is here only: the
 	 * nav shows a dot.
 	 */
-	let { view = appNotifications }: { view?: NotificationsView } = $props();
+	let {
+		view = appNotifications,
+		needsYouCount = 0
+	}: { view?: NotificationsView; needsYouCount?: number } = $props();
 
 	onMount(() => void view.load());
 
@@ -53,6 +57,8 @@
 </svelte:head>
 
 <h1 class="page-title">Notifications</h1>
+
+<NeedsYouRow count={needsYouCount} />
 
 {#snippet loadError(kind: AppErrorKind | null, what: string, retry: () => void)}
 	{#if kind === 'network'}
