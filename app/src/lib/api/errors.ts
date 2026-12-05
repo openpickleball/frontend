@@ -169,6 +169,15 @@ export function isAppError(value: unknown): value is AppError {
 	);
 }
 
+/**
+ * Did the agreements hold (backend ADR 0082) refuse this call? The account must accept the
+ * current Terms of Service or Privacy Policy first. The refusal says nothing else about the
+ * account, so a screen shows `AGREEMENTS_REQUIRED_MESSAGE`, not a server or connection problem.
+ */
+export function isAgreementsRequired(error: unknown): boolean {
+	return isAppError(error) && error.status === 403 && error.code === AGREEMENTS_REQUIRED;
+}
+
 type Json = Record<string, unknown>;
 
 function isObject(value: unknown): value is Json {

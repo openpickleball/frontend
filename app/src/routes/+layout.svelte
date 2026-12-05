@@ -11,6 +11,7 @@
 		SignOutButton,
 		agreements,
 		isAccountPath,
+		loadAccountState,
 		onSignOut,
 		requestReauth,
 		session,
@@ -164,6 +165,8 @@
 	onDestroy(
 		watchAgreementsRequired(() => {
 			void invalidateAll();
+			// The organizer list the hold refused, so a new organizer or a verified one shows.
+			void loadAccountState();
 			if (myCode.status !== 'idle') void myCode.load();
 			void needsYou.load();
 			void notifications.load();

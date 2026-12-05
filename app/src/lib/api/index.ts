@@ -5,6 +5,7 @@ export { CSRF_COOKIE_NAME, CSRF_HEADER_NAME, CSRF_HOST_COOKIE_NAME, readCsrfToke
 export {
 	AppError,
 	toAppError,
+	isAgreementsRequired,
 	isAppError,
 	isCsrfFailure,
 	reauthFlowsOf,
