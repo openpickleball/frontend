@@ -65,6 +65,22 @@ describe('VerifyEmail', () => {
 		await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
 	});
 
+	it('says a dead link gets a new one at most once every 3 minutes, not on every sign-in', async () => {
+		mockedVerify.mockRejectedValue(appError({ status: 400, code: 'invalid' }));
+		const screen = await render(VerifyEmail, { key: 'k1' });
+
+		await expect
+			.element(screen.getByRole('heading', { name: "This link doesn't work anymore" }))
+			.toBeVisible();
+		await expect
+			.element(
+				screen.getByText(
+					"It may have expired or been used already. Sign in, and if your email still needs verifying, we'll send a new link, at most once every 3 minutes."
+				)
+			)
+			.toBeVisible();
+	});
+
 	it('shows the failure and can try again when it was not the key', async () => {
 		mockedVerify.mockRejectedValueOnce(
 			appError({ kind: 'network', status: null, code: 'network', message: 'No connection.' })
