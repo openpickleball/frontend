@@ -132,6 +132,21 @@ describe('root layout mfa_required notice', () => {
 		await vi.waitFor(() => expect(reauthPrompt.request?.methods).toEqual(['code']));
 	});
 
+	it('says nothing of a passkey where the browser has none (review C13)', async () => {
+		vi.stubGlobal('PublicKeyCredential', undefined);
+		try {
+			session.passkeys = 1;
+			session.totp = true;
+			const screen = await render(RootLayout, props);
+			mfaRequired?.(true);
+			await expect
+				.element(screen.getByText('Confirm with a code from your authenticator app.'))
+				.toBeVisible();
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it('offers the passkey too to an account that has one (frontend#440)', async () => {
 		session.passkeys = 1;
 		const screen = await render(RootLayout, props);

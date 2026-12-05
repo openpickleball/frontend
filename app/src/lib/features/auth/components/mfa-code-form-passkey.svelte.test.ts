@@ -104,7 +104,7 @@ describe('MfaCodeForm with a passkey', () => {
 		);
 		const { screen } = await stage(['recovery_codes', 'webauthn']);
 		await screen.getByRole('button', USE).click();
-		await expect.element(screen.getByText('Too many tries. Try again later.')).toBeVisible();
+		await expect.element(screen.getByText('Too many failed tries.')).toBeVisible();
 	});
 
 	it('says what to do when the only method is a passkey this browser cannot use', async () => {

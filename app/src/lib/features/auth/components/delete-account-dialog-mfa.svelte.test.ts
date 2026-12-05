@@ -23,7 +23,8 @@ vi.mock('../services.js', async (importOriginal) => ({
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 const mocked = vi.mocked(services);
 
-const CONFIRM = 'Confirm with a code from your authenticator app, then press Delete account again.';
+// Review C13: true for an account whose two-factor is an app, a passkey or both.
+const CONFIRM = "Confirm it's you, then press Delete account again.";
 const SET_UP = 'Your account needs two-factor sign-in before it can be deleted.';
 
 const dialog = () => page.getByRole('alertdialog', { name: 'Delete your account?' });
@@ -61,7 +62,7 @@ describe('DeleteAccountDialog: mfa_required for an account with two-factor', () 
 		await expect
 			.element(alert().getByRole('link', { name: 'Go to two-factor authentication' }))
 			.not.toBeInTheDocument();
-		await alert().getByRole('button', { name: 'Enter a code' }).click();
+		await alert().getByRole('button', { name: "Confirm it's you" }).click();
 		await vi.waitFor(() => expect(reauthPrompt.request?.methods).toEqual(['code']));
 		expect(mocked.checkMfaEnrolled).not.toHaveBeenCalled();
 	});
@@ -70,7 +71,7 @@ describe('DeleteAccountDialog: mfa_required for an account with two-factor', () 
 		mocked.checkMfaEnrolled.mockResolvedValue(true);
 		await openAndConfirm();
 		await expect.element(alert().getByText(CONFIRM)).toBeVisible();
-		await expect.element(alert().getByRole('button', { name: 'Enter a code' })).toBeVisible();
+		await expect.element(alert().getByRole('button', { name: "Confirm it's you" })).toBeVisible();
 		expect(mocked.checkMfaEnrolled).toHaveBeenCalledTimes(1);
 	});
 });
@@ -85,7 +86,7 @@ describe('DeleteAccountDialog: mfa_required for an account without two-factor', 
 			.element(alert().getByRole('link', { name: 'Go to two-factor authentication' }))
 			.toHaveAttribute('href', '/profile/two-factor');
 		await expect
-			.element(alert().getByRole('button', { name: 'Enter a code' }))
+			.element(alert().getByRole('button', { name: "Confirm it's you" }))
 			.not.toBeInTheDocument();
 		expect(mocked.checkMfaEnrolled).toHaveBeenCalledTimes(1);
 	});

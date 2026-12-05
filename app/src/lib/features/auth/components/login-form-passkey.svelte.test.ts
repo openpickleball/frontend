@@ -92,7 +92,7 @@ describe('LoginForm with passkeys', () => {
 		expect(alert.element().textContent).toContain('Incorrect code.');
 	});
 
-	it('shows the lockout message on a 429', async () => {
+	it('shows the per-network passkey limit on a 429, not the password lockout', async () => {
 		mocked.mockRejectedValue(
 			new AppError({
 				kind: 'throttled',
@@ -104,7 +104,9 @@ describe('LoginForm with passkeys', () => {
 		);
 		const screen = await render(LoginForm, { onsuccess: vi.fn() });
 		await screen.getByRole('button', PASSKEY).click();
-		await expect.element(screen.getByText('Sign-in is paused for now.')).toBeVisible();
+		await expect
+			.element(screen.getByText('Too many passkey tries from this network.'))
+			.toBeVisible();
 	});
 
 	it('runs one attempt at a time', async () => {
