@@ -34,6 +34,18 @@ if [[ -f "$env_file" ]]; then
 	fi
 	grep -qx 'FRONTEND_URL=http://localhost:5173' "$env_file" ||
 		say "Note: FRONTEND_URL in the backend .env is not http://localhost:5173, so email links open elsewhere."
+	# Passkeys (frontend#440) work only on the relying party's domain. Empty means openpb.org.
+	rp_id="$(awk -v quote="'" '
+		{ sub(/\r$/, "") }
+		/^(export )?WEBAUTHN_RP_ID=/ {
+			value = $0
+			sub(/^(export )?WEBAUTHN_RP_ID=/, "", value)
+			gsub("[ \t\"" quote "]", "", value)
+		}
+		END { print value }
+	' "$env_file")"
+	[[ "$rp_id" == localhost ]] ||
+		say "Note: WEBAUTHN_RP_ID in the backend .env is not localhost, so passkeys fail on http://localhost:5173."
 	# Read it the way the backend does: an optional "export ", the last line
 	# wins, quotes and blanks go, and empty comma entries are dropped. Only
 	# whether any key is left is kept, never the key itself.
