@@ -143,6 +143,25 @@ test.describe('signed in', () => {
 		await expect(list(page, 'Doubles').getByRole('link', { name: /Oren Quill/ })).toBeVisible();
 	});
 
+	test("the profile's back link returns to the ranking picked", async ({ page }) => {
+		await page.goto('/rankings');
+		await region(page).fill('Quenmarch');
+		await show(page).click();
+		await expect(page).toHaveURL(/\/rankings\?region=Quenmarch$/);
+		await list(page, 'Doubles')
+			.getByRole('link', { name: /Oren Quill/ })
+			.click();
+		await expect(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
+		const back = page.locator('main').getByRole('link', { name: 'Rankings', exact: true });
+		await expect(back).toHaveAttribute('href', '/rankings?region=Quenmarch');
+		await back.click();
+		await expect(page).toHaveURL(/\/rankings\?region=Quenmarch$/);
+		await expect(region(page)).toHaveValue('Quenmarch');
+		await expect(
+			page.getByRole('heading', { level: 2, name: 'Doubles in Quenmarch' })
+		).toBeVisible();
+	});
+
 	test('follows the address when the nav opens Rankings again', async ({ page }) => {
 		await page.goto('/rankings');
 		await page.getByRole('radio', { name: 'Singles' }).click();
