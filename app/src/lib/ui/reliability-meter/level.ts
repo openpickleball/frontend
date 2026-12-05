@@ -4,7 +4,15 @@
  */
 export const RELIABLE_FROM = 60;
 
-/** True when a reliability, 0 to 100 as the backend sends it, counts as reliable. */
+/**
+ * A reliability, 0 to 100 as the backend sends it, rounded once to the whole number the meter
+ * shows. The number, the fill and the level all use it, so they never disagree.
+ */
+export function roundReliability(value: number): number {
+	return Math.round(value);
+}
+
+/** True when a reliability, once rounded, counts as reliable. */
 export function isReliable(value: number): boolean {
-	return value >= RELIABLE_FROM;
+	return roundReliability(value) >= RELIABLE_FROM;
 }

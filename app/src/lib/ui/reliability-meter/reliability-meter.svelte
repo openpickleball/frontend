@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { cn } from '#lib/ui/utils.js';
-	import { isReliable } from './level.js';
+	import { isReliable, roundReliability } from './level.js';
 
 	/**
 	 * A reliability as a small bar with its level in words. The fill's length is the value, and
@@ -14,14 +14,15 @@
 		value,
 		class: className
 	}: {
-		/** The backend's reliability, 0 to 100, as sent. Only the drawing is kept in range. */
+		/** The backend's reliability, 0 to 100. Rounded once; only the drawing is kept in range. */
 		value: number;
 		class?: string;
 	} = $props();
 
-	const reliable = $derived(isReliable(value));
-	const shown = $derived(Math.round(value));
-	const width = $derived(Math.min(100, Math.max(0, value)));
+	// Rounded once: the number, the fill and the level all use the same whole number.
+	const shown = $derived(roundReliability(value));
+	const reliable = $derived(isReliable(shown));
+	const width = $derived(Math.min(100, Math.max(0, shown)));
 	const name = $derived(
 		`Reliability ${shown} out of 100, ${reliable ? 'reliable' : 'not yet reliable'}`
 	);
