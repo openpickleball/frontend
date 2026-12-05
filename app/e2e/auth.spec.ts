@@ -251,6 +251,21 @@ test('each sign-in before verifying says so and moves focus to the notice', asyn
 	await expectNoViolations(page);
 });
 
+test('on a short phone the focused notice is not hidden under the top bar', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 568 });
+	await page.goto('/account/login');
+	for (const title of ["Your email isn't verified yet", "Your email still isn't verified"]) {
+		const answer = page.waitForResponse((r) => r.url().includes('/auth/login'));
+		await submitSignIn(page, UNVERIFIED_EMAIL, MOCK_PASSWORD);
+		await answer;
+		const notice = page.getByRole('status', { name: title });
+		await expect(notice).toBeFocused();
+		const header = await page.locator('header').first().boundingBox();
+		const box = await notice.boundingBox();
+		expect(box!.y).toBeGreaterThanOrEqual(header!.y + header!.height);
+	}
+});
+
 const PAUSED = 'Sign-in is paused for now.';
 const BREACHED =
 	'This password has shown up in a data breach, so others may know it. Choose a different one.';
