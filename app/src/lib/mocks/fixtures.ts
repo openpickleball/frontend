@@ -61,6 +61,11 @@ export const STAFF_EMAIL = 'staff@example.com';
 export const AGREEMENTS_BOTH_EMAIL = 'agreements@example.com';
 export const AGREEMENTS_PRIVACY_EMAIL = 'privacy@example.com';
 export const PASSKEY_EMAIL = 'passkey@example.com';
+/**
+ * Verified, with no player and sign-up details still waiting: its password changed before it
+ * verified, so verifying made no player (backend ADR 0094). The app asks it to check them.
+ */
+export const WAITING_EMAIL = 'waiting@example.com';
 
 /** The agreements a player accepts, as the schema's `Agreement` names them. */
 export type AgreementName = components['schemas']['Agreement'];
@@ -260,6 +265,22 @@ export type FixtureAccount = {
 	staff?: boolean;
 	/** The agreement versions it accepted. Left out: the current ones. */
 	accepted?: Record<AgreementName, number>;
+	/**
+	 * Sign-up details still waiting (backend `SignupHold`), stored under an older password, so
+	 * they wait for the player to confirm or replace them.
+	 */
+	signupDetails?: FixtureSignupDetails;
+};
+
+/** Made-up sign-up details, in the mock store's shape. */
+export type FixtureSignupDetails = {
+	birthYear: number;
+	birthMonth: number;
+	genderDivision: 'mens' | 'womens';
+	firstName: string;
+	lastName: string;
+	city: string;
+	region: string;
 };
 
 export type FixturePlayer = {
@@ -467,7 +488,22 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
 		active: true,
 		accepted: { terms_of_service: 3, privacy_policy: 7 }
 	},
-	{ email: PASSKEY_EMAIL, password: MOCK_PASSWORD, verified: true, active: true }
+	{ email: PASSKEY_EMAIL, password: MOCK_PASSWORD, verified: true, active: true },
+	{
+		email: WAITING_EMAIL,
+		password: MOCK_PASSWORD,
+		verified: true,
+		active: true,
+		signupDetails: {
+			birthYear: 1988,
+			birthMonth: 3,
+			genderDivision: 'womens',
+			firstName: 'Odile',
+			lastName: 'Varnum',
+			city: 'Larchmere',
+			region: 'Fennmoor'
+		}
+	}
 ];
 
 /**

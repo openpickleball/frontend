@@ -10,11 +10,16 @@
  * - django-allauth headless with this backend's settings (email and password,
  *   mandatory verification by link) for accounts. Sign-up also takes the birth month and
  *   year, the gender division, the names, an optional city and region, and the agreements.
- *   The store holds those details for the new account (`signupHold`), as the backend's
- *   session does, until `POST me/player` uses them, and keeps the refusal flag
- *   (`signupRefused`), which `POST me/player` sets too.
- * - `apps/players/api.py` and `schemas.py` for `me/player` and the public profile. The
- *   create reads the hold when there is one, and its body otherwise.
+ *   A new account keeps those details (`MockAccount.signupDetails`, the backend's
+ *   `SignupHold` row, ADR 0094) with a marker of its sign-up password. Verifying the login
+ *   address creates the player from them while that password stands; a reset or change
+ *   first leaves them waiting for `GET me/signup-details`. The session holds them too
+ *   (`signupHold`), for a new and a taken address alike, and keeps the refusal flag
+ *   (`signupRefused`), which `POST me/player` sets too. Logout drops only the session's copy.
+ * - `apps/players/api.py` and `schemas.py` for `me/player`, `me/signup-details` and the
+ *   public profile. The create confirms the stored details with a body that has no profile
+ *   field, replaces them with one that has, and without them reads the session's hold, then
+ *   the body.
  *
  * - `apps/events/api.py` and `apps/clubs/api.py` for the organizer's Events and club grants.
  * - `report_organizer` (backend#271) for reports of an organizer to OPEN Moderators.
@@ -163,6 +168,13 @@ export type MockAccount = {
 	 * ones, as every account made at sign-up has.
 	 */
 	accepted?: Record<AgreementName, number>;
+	/**
+	 * Stands for the backend's password marker (`get_session_auth_hash`): a new number each time
+	 * a password is set. Left out for a seeded account's password.
+	 */
+	passwordStamp?: number;
+	/** The details kept from sign-up until the player exists. Older snapshots have none. */
+	signupDetails?: StoredSignupDetails;
 };
 
 /**
@@ -428,6 +440,26 @@ export type SignupHold = {
 
 export type SignupDetails = Omit<SignupHold, 'email'>;
 
+/**
+ * The backend's `SignupHold` row: the details and the `passwordStamp` of the password set at
+ * sign-up. Verifying makes the player only while the account's stamp still matches.
+ */
+export type StoredSignupDetails = SignupDetails & { passwordStamp: number; createdAt: string };
+
+/** The create body's fields that replace stored details (backend `_PROFILE_FIELDS`). */
+const PROFILE_FIELDS = [
+	'first_name',
+	'last_name',
+	'birth_year',
+	'birth_month',
+	'gender_division',
+	'city',
+	'region'
+] as const;
+
+/** The backend's `SIGNUP_DETAILS_NOT_FOUND_MESSAGE`. */
+export const SIGNUP_DETAILS_NOT_FOUND = 'No signup details are waiting for this account.';
+
 export type MockState = {
 	accounts: MockAccount[];
 	players: MockPlayer[];
@@ -624,10 +656,21 @@ function seed(): MockState {
 	const total = MATCHES.length;
 	return {
 		accounts: [...ACCOUNTS, ...RANKING_ACCOUNTS].map(
-			({ twoFactor, organizers, accepted, ...a }) => ({
+			({ twoFactor, organizers, accepted, signupDetails, ...a }) => ({
 				...a,
 				...(organizers ? { organizers: structuredClone(organizers) } : {}),
 				...(accepted ? { accepted: { ...accepted } } : {}),
+				// Stored under an older password (stamp 0, which no password set here gets), so
+				// they wait for the player to confirm them.
+				...(signupDetails
+					? {
+							signupDetails: {
+								...signupDetails,
+								passwordStamp: 0,
+								createdAt: '2026-11-20T12:00:00Z'
+							}
+						}
+					: {}),
 				...(twoFactor
 					? {
 							totp: {
@@ -831,7 +874,8 @@ export type MfaGuard =
 	| { ok: false; kind: 'reauthenticate'; flows: ('reauthenticate' | 'mfa_reauthenticate')[] };
 
 export type CreatePlayerResult =
-	| { ok: true; player: MockPlayer }
+	/** `created` is false when the account had its player already (a 200). */
+	| { ok: true; player: MockPlayer; created: boolean }
 	| { ok: false; kind: 'unverified' }
 	| { ok: false; kind: 'conflict' }
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] };
@@ -883,6 +927,13 @@ function isMockPlayer(value: unknown): boolean {
 	);
 }
 
+/** Stored sign-up details in this version's shape. */
+function isStoredSignupDetails(value: unknown): boolean {
+	if (!isSignupHold({ ...(value as object), email: null })) return false;
+	const stored = value as Record<string, unknown>;
+	return typeof stored.passwordStamp === 'number' && typeof stored.createdAt === 'string';
+}
+
 /** A saved hold in this version's shape. */
 function isSignupHold(value: unknown): boolean {
 	if (typeof value !== 'object' || value === null) return false;
@@ -923,6 +974,70 @@ export function createMockStore() {
 	function nextCounter(): number {
 		state.counter += 1;
 		return state.counter;
+	}
+
+	/** Remove the details kept for an account: its stored row and its session hold. */
+	function dropSignupDetails(account: MockAccount): void {
+		delete account.signupDetails;
+		if (state.signupHold?.email === account.email) state.signupHold = null;
+	}
+
+	/**
+	 * `create_player` from checked names and values: the age first, then the name issues, then
+	 * the model's checks. The new player is added on success. `age` says the age was refused.
+	 */
+	function makePlayer(
+		email: string,
+		first: string,
+		last: string,
+		values: ProfileValues,
+		nameIssues: FieldIssue[] = []
+	): { ok: true; player: MockPlayer } | { ok: false; age: boolean; issues: FieldIssue[] } {
+		const year = values.birth_year as number;
+		const month = values.birth_month as number;
+		// Django's full_clean runs the age rule even when a field fails, and the view checks
+		// the age refusal before it reports field errors. A month out of range has no age.
+		const datable = month >= 1 && month <= 12;
+		if (datable && (isFutureMonth(year, month) || !isOldEnough(year, month))) {
+			return { ok: false, age: true, issues: [AGE_REFUSAL] };
+		}
+		if (nameIssues.length > 0) return { ok: false, age: false, issues: nameIssues };
+		const minor = datable && isMinor(year, month);
+		const privacy = startingPrivacy(minor, isNameFormatLocked(year, month));
+		// `create_player` builds the legal name and the display name from the names.
+		values.display_name = displayNameFor(first, last, privacy.name_format);
+		values.legal_name = `${first} ${last}`;
+		const { issues, clean } = profileIssues(values);
+		if (issues.length > 0) return { ok: false, age: false, issues };
+		const player: MockPlayer = {
+			code: buildCode('player', counterCode(nextCounter(), 7, 'NEW')),
+			displayName: clean.display_name as string,
+			accountEmail: email,
+			firstName: first,
+			lastName: last,
+			legalName: clean.legal_name ?? '',
+			birthYear: year,
+			birthMonth: month,
+			genderDivision: clean.gender_division as string,
+			city: clean.city ?? '',
+			region: clean.region ?? '',
+			privacy
+		};
+		state.players.push(player);
+		return { ok: true, player };
+	}
+
+	/** Without the email or stamp, as the API shows them. */
+	function detailsOf(stored: StoredSignupDetails): SignupDetails {
+		return {
+			birthYear: stored.birthYear,
+			birthMonth: stored.birthMonth,
+			genderDivision: stored.genderDivision,
+			firstName: stored.firstName,
+			lastName: stored.lastName,
+			city: stored.city,
+			region: stored.region
+		};
 	}
 
 	function sendMail(kind: Exclude<MockMail['kind'], 'data_export'>, to: string): string | null {
@@ -1082,6 +1197,14 @@ export function createMockStore() {
 				// A hold of another shape would create a player with undefined fields.
 				const hold = parsed.signupHold;
 				if (hold !== undefined && hold !== null && !isSignupHold(hold)) return false;
+				// So would stored details of another shape.
+				if (
+					parsed.accounts.some(
+						(a) => a.signupDetails !== undefined && !isStoredSignupDetails(a.signupDetails)
+					)
+				) {
+					return false;
+				}
 				// A session saved before two-factor has no stage: drop the snapshot.
 				if (parsed.session !== null && typeof parsed.session?.stage === 'undefined') return false;
 				// A snapshot from older fixtures would show stale data: drop it.
@@ -1609,7 +1732,23 @@ export function createMockStore() {
 				sendMail('account_exists', normalized);
 				if (details && state.signupHold?.email !== normalized) this.holdSignup(null, details);
 			} else {
-				state.accounts.push({ email: normalized, password, verified: false, active: true });
+				const passwordStamp = nextCounter();
+				state.accounts.push({
+					email: normalized,
+					password,
+					passwordStamp,
+					verified: false,
+					active: true,
+					...(details
+						? {
+								signupDetails: {
+									...details,
+									passwordStamp,
+									createdAt: new Date(now() * 1000).toISOString()
+								}
+							}
+						: {})
+				});
 				sendMail('verify_email', normalized);
 				if (details) this.holdSignup(normalized, details);
 			}
@@ -1662,11 +1801,13 @@ export function createMockStore() {
 				if (state.session?.email === old) state.session.email = token.email;
 				state.tokens = state.tokens.filter((t) => t.key !== key);
 				sendMail('email_changed', old);
+				this.createPlayerFromSignup(changing);
 				return { email: token.email, wasPending: false, changedLogin: true };
 			}
 			const account = accountByEmail(token.email);
 			if (!account) return undefined;
 			account.verified = true;
+			this.createPlayerFromSignup(account);
 			const wasPending = state.pendingEmail === token.email;
 			state.pendingEmail = null;
 			return { email: token.email, wasPending, changedLogin: false };
@@ -1764,6 +1905,7 @@ export function createMockStore() {
 			const account = token ? accountByEmail(token.email) : undefined;
 			if (!token || !account) return false;
 			account.password = password;
+			account.passwordStamp = nextCounter();
 			// allauth clears the address's failed logins on a reset (`_delete_login_attempts_cached_email`).
 			if (state.loginFailures) delete state.loginFailures[account.email.toLowerCase()];
 			// Proving the mailbox is enough to count the address as verified.
@@ -1782,6 +1924,7 @@ export function createMockStore() {
 		 */
 		changePassword(account: MockAccount, password: string): void {
 			account.password = password;
+			account.passwordStamp = nextCounter();
 			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== account.email);
 		},
 
@@ -1918,7 +2061,18 @@ export function createMockStore() {
 				rating_history: [],
 				ratings: {},
 				sessions: [],
-				signup_hold: null,
+				signup_hold: account.signupDetails
+					? {
+							first_name: account.signupDetails.firstName,
+							last_name: account.signupDetails.lastName,
+							birth_year: account.signupDetails.birthYear,
+							birth_month: account.signupDetails.birthMonth,
+							gender_division: account.signupDetails.genderDivision,
+							city: account.signupDetails.city,
+							region: account.signupDetails.region,
+							created_at: account.signupDetails.createdAt
+						}
+					: null,
 				submission_batches: [],
 				submitted_matches: [],
 				vouches: []
@@ -1945,22 +2099,82 @@ export function createMockStore() {
 			};
 		},
 
+		/** The details stored for the account, or null. */
+		storedSignupDetails(email: string): SignupDetails | null {
+			const stored = accountByEmail(email)?.signupDetails;
+			return stored ? detailsOf(stored) : null;
+		},
+
+		/** Store details for an account under its current password, as sign-up does. */
+		storeSignupDetails(email: string, details: SignupDetails): void {
+			const account = accountByEmail(email);
+			if (!account) return;
+			account.passwordStamp ??= nextCounter();
+			account.signupDetails = {
+				...details,
+				passwordStamp: account.passwordStamp,
+				createdAt: new Date(now() * 1000).toISOString()
+			};
+		},
+
 		/**
-		 * `create_my_player` after the body passed the schema: 403 for an unverified email, 409
-		 * for a second player (which drops the hold), the session's age refusal, then the
-		 * details held at sign-up for this account, or else the body with its missing details.
-		 * Then the age, then the model's other checks. An under-13 or future age refuses the
-		 * session, as sign-up does, whatever else is wrong. A 201 drops the hold; any other
-		 * failure keeps it, so the create can be tried again.
+		 * `get_my_signup_details`: the stored details of an account whose login address is
+		 * verified, else null (one 404 for both).
+		 */
+		waitingSignupDetails(email: string): SignupDetails | null {
+			const account = accountByEmail(email);
+			if (!account?.verified || !account.signupDetails) return null;
+			return detailsOf(account.signupDetails);
+		},
+
+		/**
+		 * `create_player_from_hold`, when the login address is verified: the player from the
+		 * stored details, only while the sign-up password stands. An account with a player loses
+		 * its row instead. A refused create keeps the row and never fails the verification.
+		 */
+		createPlayerFromSignup(account: MockAccount): void {
+			const stored = account.signupDetails;
+			if (!account.verified || !stored) return;
+			if (playerOfAccount(account.email)) {
+				delete account.signupDetails;
+				return;
+			}
+			if (account.passwordStamp === undefined || account.passwordStamp !== stored.passwordStamp) {
+				return;
+			}
+			const made = makePlayer(account.email, stored.firstName, stored.lastName, {
+				birth_year: stored.birthYear,
+				birth_month: stored.birthMonth,
+				gender_division: stored.genderDivision,
+				city: stored.city,
+				region: stored.region
+			});
+			if (made.ok) dropSignupDetails(account);
+		},
+
+		/**
+		 * `create_my_player` after the body passed the schema: 403 for an unverified email, 200
+		 * with the player an account has (which drops its details), the session's age refusal.
+		 * Then the stored details when the body sends no profile field, or the body when it does;
+		 * without stored details, the session's hold for this account, then the body with its
+		 * missing details. Then the age, then the model's other checks. An under-13 or future age
+		 * refuses the session, as sign-up does, whatever else is wrong. A 201 drops the details;
+		 * any other failure keeps them, so the create can be tried again.
 		 */
 		createMyPlayer(email: string, body: PlayerCreateIn): CreatePlayerResult {
-			if (!accountByEmail(email)?.verified) return { ok: false, kind: 'unverified' };
-			if (playerOfAccount(email)) {
+			const account = accountByEmail(email);
+			if (!account?.verified) return { ok: false, kind: 'unverified' };
+			const existing = playerOfAccount(email);
+			if (existing) {
+				dropSignupDetails(account);
 				state.signupHold = null;
-				return { ok: false, kind: 'conflict' };
+				return { ok: true, player: existing, created: false };
 			}
 			if (state.signupRefused) return { ok: false, kind: 'validation', issues: [AGE_REFUSAL] };
-			const held = state.signupHold?.email === email ? state.signupHold : null;
+			const stored = account.signupDetails;
+			const sendsProfile = PROFILE_FIELDS.some((field) => body[field] != null);
+			const session = state.signupHold?.email === email ? state.signupHold : null;
+			const held = sendsProfile && stored ? null : (stored ?? session);
 			let first: string;
 			let last: string;
 			let nameIssues: FieldIssue[] = [];
@@ -1993,40 +2207,17 @@ export function createMockStore() {
 					region: body.region
 				};
 			}
-			const year = values.birth_year as number;
-			const month = values.birth_month as number;
-			// Django's full_clean runs the age rule even when a field fails, and the view checks
-			// the age refusal before it reports field errors. A month out of range has no age.
-			const datable = month >= 1 && month <= 12;
-			if (datable && (isFutureMonth(year, month) || !isOldEnough(year, month))) {
-				this.refuseSignup();
-				return { ok: false, kind: 'validation', issues: [AGE_REFUSAL] };
+			const made = makePlayer(email, first, last, values, nameIssues);
+			if (!made.ok) {
+				if (made.age) {
+					this.refuseSignup();
+					return { ok: false, kind: 'validation', issues: [AGE_REFUSAL] };
+				}
+				return { ok: false, kind: 'validation', issues: made.issues };
 			}
-			if (nameIssues.length > 0) return { ok: false, kind: 'validation', issues: nameIssues };
-			const minor = datable && isMinor(year, month);
-			const privacy = startingPrivacy(minor, isNameFormatLocked(year, month));
-			// `create_player` builds the legal name and the display name from the names.
-			values.display_name = displayNameFor(first, last, privacy.name_format);
-			values.legal_name = `${first} ${last}`;
-			const { issues, clean } = profileIssues(values);
-			if (issues.length > 0) return { ok: false, kind: 'validation', issues };
+			dropSignupDetails(account);
 			state.signupHold = null;
-			const player: MockPlayer = {
-				code: buildCode('player', counterCode(nextCounter(), 7, 'NEW')),
-				displayName: clean.display_name as string,
-				accountEmail: email,
-				firstName: first,
-				lastName: last,
-				legalName: clean.legal_name ?? '',
-				birthYear: year,
-				birthMonth: month,
-				genderDivision: clean.gender_division as string,
-				city: clean.city ?? '',
-				region: clean.region ?? '',
-				privacy
-			};
-			state.players.push(player);
-			return { ok: true, player };
+			return { ok: true, player: made.player, created: true };
 		},
 
 		/**

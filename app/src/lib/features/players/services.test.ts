@@ -413,8 +413,17 @@ describe('createMyPlayer', () => {
 		expect(calls).toEqual([{ call: 'POST /api/v1/me/player', body: details }]);
 	});
 
-	it('is a conflict when the account already has a player (409)', async () => {
+	it('returns the player an account has already (200), as created', async () => {
 		await signIn(VERIFIED_EMAIL);
+		expect(await createMyPlayer(undefined, { api })).toEqual({
+			kind: 'created',
+			player: await fetchMyPlayer({ api })
+		});
+	});
+
+	it('is a conflict when an older backend answers 409', async () => {
+		await signInFresh();
+		answerPost(409);
 		expect(await createMyPlayer(undefined, { api })).toEqual({ kind: 'conflict' });
 	});
 

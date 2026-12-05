@@ -1024,15 +1024,16 @@ describe('player profile endpoints', () => {
 		expect(seen.data).toMatchObject({ city: null, region: null });
 	});
 
-	it('refuses a second player for the account (409)', async () => {
+	it('answers 200 with the player the account has, and makes no second one (ADR 0094)', async () => {
 		const api = await signedIn();
-		const second = await api.open.POST('/api/v1/me/player', { body: adult });
-		expect(second.response.status).toBe(409);
-		expect(second.error).toEqual({
-			code: 'conflict',
-			message: 'This account already has a player.',
-			errors: []
+		const own = await unwrap(api.open.GET('/api/v1/me/player'));
+		const count = mockStore.state.players.length;
+		const second = await api.open.POST('/api/v1/me/player', {
+			body: { ...adult, first_name: 'Other' }
 		});
+		expect(second.response.status).toBe(200);
+		expect(second.data).toEqual(own);
+		expect(mockStore.state.players).toHaveLength(count);
 	});
 
 	it('changes only the fields sent', async () => {
@@ -1639,7 +1640,7 @@ describe('a submission counts as the submitter confirming (backend #197)', () =>
 	});
 });
 
-describe('signup details held for the create (backend#124)', () => {
+describe('signup details held in the session for the create (older sign-ups, backend#124)', () => {
 	const PASSWORD = 'a-fine-password-9';
 	const HELD = {
 		birthYear: 1990,
@@ -1678,11 +1679,15 @@ describe('signup details held for the create (backend#124)', () => {
 		expect(result.response.status).toBe(401);
 	}
 
-	/** Sign up, verify from the mailed link, then sign in. */
+	/**
+	 * Sign up, verify from the mailed link, then sign in. The stored copy is removed first, as for
+	 * a sign-up from before the backend kept one, so only the session holds the details.
+	 */
 	async function signupAndSignIn(email: string, extra: Record<string, unknown> = {}) {
 		const { api } = browser();
 		await api.initCsrf();
 		await signup(api, email, extra);
+		delete mockStore.accountByEmail(email)?.signupDetails;
 		const key = mockStore.state.outbox.findLast((m) => m.to === email)?.key as string;
 		await api.allauth.POST('/_allauth/{client}/v1/auth/email/verify', {
 			params: allauthParams,
@@ -1799,13 +1804,13 @@ describe('signup details held for the create (backend#124)', () => {
 		expect(mockStore.state.signupRefused).toBe(true);
 	});
 
-	it('drops the hold on a 409', async () => {
+	it('drops the hold when the account has its player already (200)', async () => {
 		mockStore.holdSignup(VERIFIED_EMAIL, HELD);
 		const { api } = browser();
 		await api.initCsrf();
 		await login(api);
 		const result = await api.open.POST('/api/v1/me/player', { body: {} });
-		expect(result.response.status).toBe(409);
+		expect(result.response.status).toBe(200);
 		expect(mockStore.state.signupHold ?? null).toBeNull();
 	});
 

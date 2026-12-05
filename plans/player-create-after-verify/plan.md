@@ -161,7 +161,7 @@ Domain skills:
 
 ### Order of work (TDD)
 
-1. Regenerate the API schema and types. Fix what `pnpm check` then flags (for example the export's `signup_hold` section in the mock), with tests where behavior changes.
+1. Regenerate the API schema and types. Fix what `pnpm check` then flags (for example the export's `signup_hold` section in the mock), with tests where behavior changes. Done differently: `main` already had `GET me/signup-details`, `SignupDetailsOut` and the export's `signup_hold` from an earlier sync, so this PR changes no generated file. A sync from backend `origin/main` would also bring in ADR 0097 (three privacy settings removed), which is other work; a sync from the last backend commit before it (`71381e9`) adds only `engine_version` to the ratings status, which this change does not use. The mock fills `signup_hold` from the stored details.
 2. Mock store tests first, then the code: sign-up stores the row; taken address stores none and answers the same; verify creates the player (adult "First Last", 13 to 17 "First L." and private settings) and drops the row and session hold; verify after logout (another device) still creates it; verify after a reset or change creates none and keeps the row; `signupDetails` read (verified with row, unverified, no row); POST `{}` confirms the row; POST with profile fields replaces it; POST for an existing player is 200 and drops the row; refusal flag still wins; deletion drops the row; `restore` with old and malformed snapshots.
 3. Handlers: `GET me/signup-details` (401 signed out, 200, 404) and the `POST me/player` 200.
 4. `services.test.ts` for `fetchMySignupDetails` and the POST's 200. Then the code.
