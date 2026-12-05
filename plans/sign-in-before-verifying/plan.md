@@ -26,7 +26,7 @@ A player whose email isn't verified signs in with the right password. The backen
 - `app/src/lib/features/auth/components/reset-form.svelte`: one paragraph on the done step.
 - `app/src/lib/features/auth/components/check-email.svelte`: "we will send a new one" gains "at most once every 3 minutes", so it no longer suggests a link on every attempt.
 - `app/src/lib/features/auth/services.ts`: header and `login` doc comments say the backend sends a new link at most once every 3 minutes.
-- Tests: `app/src/lib/features/auth/components/login-verify-email.svelte.test.ts` (new), `reset-form.svelte.test.ts`, `login-form.svelte.test.ts` (only where existing assertions name changed text), `signup-form.svelte.test.ts` if it asserts the check-email text, `app/e2e/auth.spec.ts`.
+- Tests: `app/src/lib/features/auth/components/login-verify-email.svelte.test.ts` (new), `reset-form.svelte.test.ts`, `login-form.svelte.test.ts` (only where existing assertions name changed text), `signup-form.svelte.test.ts` if it asserts the check-email text, `app/e2e/auth.spec.ts`, and `app/e2e/helpers.ts` (`submitSignIn` finds the Email field by its exact label).
 
 ## Copy
 
@@ -84,3 +84,4 @@ Reset done step, a `CardContent` paragraph (`text-sm text-muted`) after the desc
 - Keep the sign-in form on screen rather than a separate "Check your email" screen, so a player with another account can still sign in (the existing design), and so the form is where the next attempt happens.
 - The reset note goes on the done screen, not the reset request screen, because the done screen is only reached with a working link and says the same for every account.
 - The frozen test `login-verify-email.svelte.test.ts` was rewritten for two harness reasons only, with no assertion changed: `toHaveTextContent` is an exact match in `@vitest/browser` 5.1.2, so the paragraph checks use `toMatchTextContent` with the same strings, and the 320px check imports `src/routes/layout.css` as the other layout tests do (without it Tailwind is not loaded and `wrap-anywhere` does nothing).
+- `submitSignIn` in `app/e2e/helpers.ts` finds the Email field with `{ exact: true }`. The notice is now named by its title through `aria-labelledby`, and every title contains "email", so Playwright's substring `getByLabel('Email')` matched both the notice and the field (a strict mode error on the second sign-in, and in "sign in stays usable while a sign-up is waiting for its link").

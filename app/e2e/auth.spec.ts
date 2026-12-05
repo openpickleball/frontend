@@ -1,7 +1,13 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_KEYS, MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import {
+	MOCK_KEYS,
+	MOCK_PASSWORD,
+	PLAYERS,
+	UNVERIFIED_EMAIL,
+	VERIFIED_EMAIL
+} from '../src/lib/mocks/fixtures';
 import { BREACHED_PASSWORDS } from '../src/lib/mocks/store';
 import {
 	fillSignup,
@@ -209,6 +215,22 @@ test('a wrong password shows an error and stays on sign in', async ({ page }) =>
 	await submitSignIn(page, VERIFIED_EMAIL, 'not-the-password');
 	await expect(page.getByRole('alert')).toContainText("That email and password don't match.");
 	await expect(page).toHaveURL(/\/account\/login$/);
+});
+
+test('each sign-in before verifying says so and moves focus to the notice', async ({ page }) => {
+	await page.goto('/account/login');
+	for (const title of ["Your email isn't verified yet", "Your email still isn't verified"]) {
+		const answer = page.waitForResponse((r) => r.url().includes('/auth/login'));
+		await submitSignIn(page, UNVERIFIED_EMAIL, MOCK_PASSWORD);
+		await answer;
+		const notice = page.getByRole('status', { name: title });
+		await expect(notice).toBeVisible();
+		await expect(notice).toContainText(UNVERIFIED_EMAIL);
+		await expect(notice).toContainText('at most once every 3 minutes');
+		await expect(notice).toBeFocused();
+	}
+	await expect(page).toHaveURL(/\/account\/login$/);
+	await expectNoViolations(page);
 });
 
 const PAUSED = 'Sign-in is paused for now.';
