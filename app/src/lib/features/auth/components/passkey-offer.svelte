@@ -26,12 +26,12 @@
 	let busy = $state(false);
 	let problem = $state<{ title: string; cancelled: boolean } | null>(null);
 
+	// While its add runs the callout stays, though `addPasskey` clears the offer before it
+	// finishes, so focus stays in it until Done (review J3).
 	const offering = $derived(
 		supported &&
 			session.isSignedIn &&
-			session.passkeyOffer &&
-			session.passkeys === 0 &&
-			agreements.status === 'clear'
+			(busy || (session.passkeyOffer && session.passkeys === 0 && agreements.status === 'clear'))
 	);
 	const shownAdded = $derived(
 		added !== null && session.isSignedIn && session.email === added.email ? added.result : null
@@ -63,16 +63,32 @@
 	/** The callout on screen, to find what comes after it. */
 	let callout = $state<HTMLElement | null>(null);
 	const FOCUSABLE =
-		'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+		'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex], [contenteditable]';
+	/** Inputs that are pressed, not typed in: focusing them opens no on-screen keyboard. */
+	const PRESSED = new Set(['button', 'submit', 'reset', 'checkbox', 'radio', 'image', 'color']);
 
-	/** The first control after the callout, in the order Tab takes. */
+	/** Tab stops on it: not a roving -1 stop, not hidden, not inert (review J1). */
+	function tabStop(element: HTMLElement): boolean {
+		if (element.tabIndex < 0) return false;
+		if (element.closest('[inert], [hidden]')) return false;
+		return element.checkVisibility?.() !== false;
+	}
+
+	/** Typed in: focusing it would open a phone's keyboard (review J2). */
+	function editable(element: HTMLElement): boolean {
+		if (element.isContentEditable) return true;
+		if (element instanceof HTMLTextAreaElement || element instanceof HTMLSelectElement) return true;
+		return element instanceof HTMLInputElement && !PRESSED.has(element.type);
+	}
+
+	/** The first control after the callout that Tab stops on and that opens no keyboard. */
 	function nextControl(): HTMLElement | null {
 		const from = callout;
 		if (!from) return null;
 		for (const element of document.querySelectorAll<HTMLElement>(FOCUSABLE)) {
 			if (from.contains(element)) continue;
 			if (!(from.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
-			if (element.checkVisibility?.() === false) continue;
+			if (!tabStop(element) || editable(element)) continue;
 			return element;
 		}
 		return null;
