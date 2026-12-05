@@ -10,7 +10,7 @@
  */
 import { HttpResponse } from 'msw';
 import { CSRF_COOKIE_NAME } from '../api/csrf';
-import { MFA_TYPES, type FieldIssue, type MockStore } from './store';
+import { mfaTypesOf, type FieldIssue, type MockStore } from './store';
 
 // OPEN API (ninja)
 
@@ -129,9 +129,8 @@ type MockFlow = { id: string; is_pending?: true; types?: string[] };
 export function flows(store: MockStore) {
 	const list: MockFlow[] = [{ id: 'login' }, { id: 'signup' }];
 	if (store.state.pendingEmail) list.push({ id: 'verify_email', is_pending: true });
-	if (store.pendingMfaAccount()) {
-		list.push({ id: 'mfa_authenticate', is_pending: true, types: [...MFA_TYPES] });
-	}
+	const pending = store.pendingMfaAccount();
+	if (pending) list.push({ id: 'mfa_authenticate', is_pending: true, types: mfaTypesOf(pending) });
 	return list;
 }
 
@@ -168,18 +167,26 @@ export function reauthenticationRequired(
 	ids: readonly string[]
 ): Response {
 	const at = store.state.session?.at ?? 0;
+	const account = store.accountByEmail(email);
+	// allauth lists the types the account has.
+	const types = account ? mfaTypesOf(account) : [];
 	return allauthJson(store, 401, {
 		status: 401,
 		data: {
-			flows: ids.map((id) =>
-				id === 'mfa_reauthenticate' ? { id, types: [...MFA_TYPES] } : { id }
-			),
+			flows: ids.map((id) => (id === 'mfa_reauthenticate' ? { id, types } : { id })),
 			user: userOut(email),
 			methods: methods(store, email, at)
 		},
 		meta: { is_authenticated: true }
 	});
 }
+
+/** A credential the backend refuses (allauth's `incorrect_code`), on the `credential` field. */
+export const incorrectCredential = (): AllauthIssue => ({
+	code: 'incorrect_code',
+	message: 'Incorrect code.',
+	param: 'credential'
+});
 
 /** A wrong code, on the `code` field, as allauth words it. */
 export const incorrectCode = (): AllauthIssue => ({

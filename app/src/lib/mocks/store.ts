@@ -122,6 +122,22 @@ export type MockRecoveryCodes = {
 	viewed: boolean;
 };
 
+/**
+ * A passkey (backend ADR 0056). `id` is the opaque id the API names it by, never the credential
+ * id. `credentialId` is the credential's own id, which a passkey login finds it by. Times are in
+ * seconds since the epoch.
+ */
+export type MockPasskey = {
+	id: string;
+	credentialId: string;
+	name: string;
+	createdAt: number;
+	lastUsedAt: number | null;
+};
+
+/** What a WebAuthn challenge is for: adding a passkey, or one of the three ways to use one. */
+export type WebauthnPurpose = 'add' | 'login' | 'authenticate' | 'reauthenticate';
+
 export type MockAccount = {
 	email: string;
 	password: string;
@@ -130,6 +146,8 @@ export type MockAccount = {
 	/** Two-factor (TOTP), and when it was turned on (seconds since the epoch). */
 	totp?: { secret: string; createdAt: number };
 	recoveryCodes?: MockRecoveryCodes;
+	/** Its passkeys. Older snapshots have none. */
+	passkeys?: MockPasskey[];
 	organizers?: FixtureMembership[];
 	/** Must have two-factor: stands in for staff and moderators (ADR 0043). */
 	mfaRequired?: boolean;
@@ -281,7 +299,40 @@ export type VerificationResult<T> =
 	| { ok: false; kind: 'mfa_required' | 'not_found' | 'conflict' | 'throttled' | 'validation' };
 
 /** The authenticator types this backend supports (`MFA_SUPPORTED_TYPES`). */
-export const MFA_TYPES = ['totp', 'recovery_codes'] as const;
+export const MFA_TYPES = ['totp', 'recovery_codes', 'webauthn'] as const;
+
+/** A two-factor method: TOTP or a passkey (backend `has_mfa`, ADR 0056). */
+export function hasMfa(account: MockAccount): boolean {
+	return Boolean(account.totp) || (account.passkeys?.length ?? 0) > 0;
+}
+
+/** The authenticator types an account has, as allauth lists them in a two-factor flow. */
+export function mfaTypesOf(account: MockAccount): (typeof MFA_TYPES)[number][] {
+	return MFA_TYPES.filter((type) =>
+		type === 'totp'
+			? Boolean(account.totp)
+			: type === 'recovery_codes'
+				? Boolean(account.recoveryCodes)
+				: (account.passkeys?.length ?? 0) > 0
+	);
+}
+
+/** Text as base64url, without padding. */
+function base64url(bytes: Uint8Array): string {
+	let text = '';
+	for (const byte of bytes) text += String.fromCharCode(byte);
+	return btoa(text).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+}
+
+/** The JSON a base64url text holds, or undefined. */
+function base64urlJson(value: unknown): unknown {
+	if (typeof value !== 'string' || !/^[\w-]*$/.test(value)) return undefined;
+	try {
+		return JSON.parse(atob(value.replaceAll('-', '+').replaceAll('_', '/')));
+	} catch {
+		return undefined;
+	}
+}
 
 const now = () => Date.now() / 1000;
 
@@ -387,6 +438,8 @@ export type MockState = {
 	session: MockSession | null;
 	/** A sign-up or login waiting on email verification, in this browser session. */
 	pendingEmail: string | null;
+	/** The WebAuthn challenge this browser session was last given. It works once. */
+	webauthnChallenge?: { purpose: WebauthnPurpose; challenge: string } | null;
 	/** The backend's session flag after an under-13 sign-up: later sign-ups are refused too. */
 	signupRefused?: boolean;
 	/** Sign-up details held for the create. Older snapshots have no such field. */
@@ -1086,9 +1139,9 @@ export function createMockStore() {
 		 * code is used up here, so it works once.
 		 */
 		useMfaCode(account: MockAccount, code: string): 'totp' | 'recovery_codes' | null {
-			if (!account.totp) return null;
+			if (!hasMfa(account)) return null;
 			const trimmed = code.trim();
-			if (trimmed === MOCK_TOTP_CODE) return 'totp';
+			if (account.totp && trimmed === MOCK_TOTP_CODE) return 'totp';
 			const codes = account.recoveryCodes;
 			if (codes && codes.codes.includes(trimmed) && !codes.used.includes(trimmed)) {
 				codes.used.push(trimmed);
@@ -1128,21 +1181,21 @@ export function createMockStore() {
 
 		/**
 		 * The management views' order (backend `mfa_views.py`): signed in, then, for an account
-		 * with TOTP, a session that passed two-factor (else only the code flow), then, when
+		 * with two-factor (TOTP or a passkey), a session that passed two-factor (else only the code flow), then, when
 		 * `recent` is set, a recent reauthentication (the password flow, and the code flow for an
-		 * account with TOTP). Only then is any input read.
+		 * account with two-factor). Only then is any input read.
 		 */
 		guardMfaChange(recent: boolean): MfaGuard {
 			const account = this.currentAccount();
 			if (!account) return { ok: false, kind: 'unauthenticated' };
-			if (account.totp && !this.sessionPassedMfa()) {
+			if (hasMfa(account) && !this.sessionPassedMfa()) {
 				return { ok: false, kind: 'reauthenticate', flows: ['mfa_reauthenticate'] };
 			}
 			if (recent && !this.recentlyReauthenticated()) {
 				return {
 					ok: false,
 					kind: 'reauthenticate',
-					flows: account.totp ? ['reauthenticate', 'mfa_reauthenticate'] : ['reauthenticate']
+					flows: hasMfa(account) ? ['reauthenticate', 'mfa_reauthenticate'] : ['reauthenticate']
 				};
 			}
 			return { ok: true, account };
@@ -1159,10 +1212,170 @@ export function createMockStore() {
 			return 'ok';
 		},
 
-		/** Turn TOTP off. The recovery codes go with it. */
+		/** Turn TOTP off. The recovery codes go with it, unless a passkey keeps them. */
 		deactivateTotp(account: MockAccount): void {
 			delete account.totp;
-			delete account.recoveryCodes;
+			if (!hasMfa(account)) delete account.recoveryCodes;
+		},
+
+		// Passkeys (backend `apps/accounts/passkeys.py`, ADR 0056). The mock checks no signature:
+		// a credential passes when its id is one it stored, and its client data carries the
+		// challenge it issued, the page's origin and the right type.
+
+		/** A new one-time challenge for `purpose`, replacing any earlier one. */
+		issueChallenge(purpose: WebauthnPurpose): string {
+			const challenge = base64url(crypto.getRandomValues(new Uint8Array(32)));
+			state.webauthnChallenge = { purpose, challenge };
+			return challenge;
+		},
+
+		/**
+		 * Check a credential's client data against the challenge issued for `purpose` and the
+		 * page's `origin`. The challenge is used up either way, so it works once.
+		 */
+		checkCredential(purpose: WebauthnPurpose, credential: unknown, origin: string): string | null {
+			const issued = state.webauthnChallenge;
+			state.webauthnChallenge = null;
+			const body =
+				typeof credential === 'object' && credential !== null
+					? (credential as Record<string, unknown>)
+					: {};
+			const response =
+				typeof body.response === 'object' && body.response !== null
+					? (body.response as Record<string, unknown>)
+					: {};
+			const client = base64urlJson(response.clientDataJSON) as Record<string, unknown> | undefined;
+			const type = purpose === 'add' ? 'webauthn.create' : 'webauthn.get';
+			const ok =
+				issued?.purpose === purpose &&
+				client?.challenge === issued.challenge &&
+				client?.origin === origin &&
+				client?.type === type &&
+				typeof body.id === 'string' &&
+				body.id !== '';
+			return ok ? (body.id as string) : null;
+		},
+
+		/** The account and passkey holding this credential id, if any. */
+		passkeyByCredential(
+			credentialId: string
+		): { account: MockAccount; passkey: MockPasskey } | null {
+			for (const account of state.accounts) {
+				const passkey = account.passkeys?.find((p) => p.credentialId === credentialId);
+				if (passkey) return { account, passkey };
+			}
+			return null;
+		},
+
+		/**
+		 * Add a passkey with a checked credential id. The first two-factor method makes recovery
+		 * codes. The enrolling session has passed the second factor it just set up. Null when any
+		 * account already holds the credential id.
+		 */
+		addPasskey(
+			account: MockAccount,
+			name: string,
+			credentialId: string
+		): { passkey: MockPasskey; recoveryCodesGenerated: boolean } | null {
+			if (this.passkeyByCredential(credentialId)) return null;
+			const passkey: MockPasskey = {
+				id: `pk${nextCounter().toString(16).padStart(30, '0')}`,
+				credentialId,
+				name,
+				createdAt: now(),
+				lastUsedAt: null
+			};
+			account.passkeys = [...(account.passkeys ?? []), passkey];
+			const recoveryCodesGenerated = !account.recoveryCodes;
+			if (recoveryCodesGenerated) account.recoveryCodes = this.newRecoveryCodes();
+			if (state.session) state.session.mfaAt = now();
+			return { passkey, recoveryCodesGenerated };
+		},
+
+		/**
+		 * Remove passkeys by their ids. `unknown` for an id not on the account's list (nothing
+		 * changes), `last_mfa_admin` when it would leave the last admin with two-factor of an
+		 * organizer without any method (backend `_check_method_removal`). The recovery codes go
+		 * with the last method.
+		 */
+		removePasskeys(account: MockAccount, ids: string[]): 'ok' | 'unknown' | 'last_mfa_admin' {
+			const own = account.passkeys ?? [];
+			if (ids.some((id) => !own.some((p) => p.id === id))) return 'unknown';
+			const left = own.filter((p) => !ids.includes(p.id));
+			if (!account.totp && left.length === 0 && this.lastMfaAdmin(account)) {
+				return 'last_mfa_admin';
+			}
+			account.passkeys = left;
+			if (!hasMfa(account)) delete account.recoveryCodes;
+			return 'ok';
+		},
+
+		/** Is the account an admin of an organizer with no other active admin with two-factor? */
+		lastMfaAdmin(account: MockAccount): boolean {
+			const admins = (account.organizers ?? []).filter((m) => m.role === 'admin');
+			return admins.some(
+				(mine) =>
+					!state.accounts.some(
+						(other) =>
+							other !== account &&
+							other.active &&
+							hasMfa(other) &&
+							(other.organizers ?? []).some(
+								(m) => m.role === 'admin' && looseCode(m.organizer) === looseCode(mine.organizer)
+							)
+					)
+			);
+		},
+
+		/** A passkey login. `unverified` waits on the email link, as a password login does. */
+		loginWithPasskey(credentialId: string): 'ok' | 'unknown' | 'unverified' {
+			const found = this.passkeyByCredential(credentialId);
+			if (!found || !found.account.active) return 'unknown';
+			const { account, passkey } = found;
+			if (!account.verified) {
+				state.pendingEmail = account.email;
+				sendMail('verify_email', account.email);
+				return 'unverified';
+			}
+			passkey.lastUsedAt = now();
+			state.pendingEmail = null;
+			state.session = {
+				email: account.email,
+				at: now(),
+				stage: null,
+				mfaAt: now(),
+				reauthAt: null,
+				id: `mock-session-${nextCounter().toString(16).padStart(16, '0')}`
+			};
+			return 'ok';
+		},
+
+		/** Is this credential id one of the account's passkeys? Marks it used. */
+		usePasskey(account: MockAccount, credentialId: string): boolean {
+			const passkey = account.passkeys?.find((p) => p.credentialId === credentialId);
+			if (!passkey) return false;
+			passkey.lastUsedAt = now();
+			return true;
+		},
+
+		/** Finish a login at the two-factor step with a passkey. */
+		completeMfaWithPasskey(credentialId: string): boolean {
+			const account = this.pendingMfaAccount();
+			const session = state.session;
+			if (!account || !session || !this.usePasskey(account, credentialId)) return false;
+			session.stage = null;
+			session.mfaAt = now();
+			return true;
+		},
+
+		/** `auth/webauthn/reauthenticate`: it also passes two-factor for this session. */
+		reauthenticateWithPasskey(credentialId: string): boolean {
+			const account = this.currentAccount();
+			const session = state.session;
+			if (!account || !session || !this.usePasskey(account, credentialId)) return false;
+			session.reauthAt = now();
+			session.mfaAt = now();
+			return true;
 		},
 
 		/** Ten new made-up recovery codes, not yet shown. */
@@ -1182,7 +1395,7 @@ export function createMockStore() {
 		mfaRequiredNow(): boolean {
 			const account = this.currentAccount();
 			if (!account) return false;
-			if (account.totp) return !this.sessionPassedMfa();
+			if (hasMfa(account)) return !this.sessionPassedMfa();
 			return account.mfaRequired === true;
 		},
 
@@ -1269,8 +1482,8 @@ export function createMockStore() {
 				return 'unverified';
 			}
 			state.pendingEmail = null;
-			// An account with TOTP stops at the code step: nobody is signed in yet.
-			const stage = account.totp ? 'mfa' : null;
+			// An account with two-factor stops at the code step: nobody is signed in yet.
+			const stage = hasMfa(account) ? 'mfa' : null;
 			state.session = {
 				email: account.email,
 				at: now(),
@@ -1368,6 +1581,7 @@ export function createMockStore() {
 		logout(): void {
 			state.session = null;
 			state.pendingEmail = null;
+			state.webauthnChallenge = null;
 			state.signupHold = null;
 		},
 
@@ -1496,7 +1710,7 @@ export function createMockStore() {
 					}
 				];
 			}
-			if (account.totp) {
+			if (hasMfa(account)) {
 				return [
 					{
 						code: 'add_email_blocked',
@@ -2410,7 +2624,7 @@ export function createMockStore() {
 		 */
 		maySettle(email: string, match: MockMatch): boolean {
 			const account = accountByEmail(email);
-			if (!account?.totp || !match.event) return false;
+			if (!account || !hasMfa(account) || !match.event) return false;
 			const organizer = match.event.organizer;
 			const member = account.organizers?.some(
 				(m) => m.verified && looseCode(m.organizer) === looseCode(organizer)
@@ -2566,7 +2780,7 @@ export function createMockStore() {
 			organizer: string
 		): VerificationResult<{ organizer: string; verified: boolean }> {
 			const account = accountByEmail(email);
-			if (!account?.totp) return { ok: false, kind: 'mfa_required' };
+			if (!account || !hasMfa(account)) return { ok: false, kind: 'mfa_required' };
 			const membership = account.organizers?.find(
 				(m) => looseCode(m.organizer) === looseCode(organizer)
 			);
@@ -2721,7 +2935,7 @@ export function createMockStore() {
 			const membership = account?.organizers?.find(
 				(m) => looseCode(m.organizer) === looseCode(organizer)
 			);
-			return membership?.verified && account?.totp ? membership.organizer : null;
+			return membership?.verified && account && hasMfa(account) ? membership.organizer : null;
 		},
 
 		eventOut(event: MockEvent): EventOut {
@@ -2846,7 +3060,7 @@ export function createMockStore() {
 			const account = this.currentAccount();
 			const session = state.session;
 			if (!account || !session) return false;
-			const last = account.totp
+			const last = hasMfa(account)
 				? session.mfaAt
 				: Math.max(session.at, session.reauthAt ?? session.at);
 			return last != null && now() - last <= REAUTHENTICATION_SECONDS;
