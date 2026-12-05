@@ -6,7 +6,10 @@
 	import { page } from '$app/state';
 	import { onDestroy, untrack } from 'svelte';
 	import {
+		AgreementsGate,
 		ReauthPrompt,
+		agreements,
+		watchAgreementsRequired,
 		SignOutButton,
 		isAccountPath,
 		onSignOut,
@@ -124,6 +127,20 @@
 	// with `next` set to this page. Set up at the top level, before any child page calls the API.
 	onDestroy(watchSessionExpiry(() => void invalidateAll()));
 
+	// Any 403 `agreements_required` holds the account on the agreements page, from any screen.
+	// The data copy and Settings (account deletion) stay open, because the backend keeps them open.
+	onDestroy(watchAgreementsRequired());
+	const heldOpen: string[] = [ROUTES.profileData, ROUTES.settings, ROUTES.dataExport];
+	const held = $derived(
+		session.isSignedIn &&
+			agreements.held &&
+			!heldOpen.includes(page.url.pathname.replace(/\/+$/, ''))
+	);
+	// A sign out or another account ends the hold.
+	$effect(() => {
+		if (!session.isSignedIn) agreements.release();
+	});
+
 	// Any 403 `mfa_required` gets one explanation, not each screen's own error. An account with
 	// two-factor only has to confirm with a code in this session; any other needs to set it up.
 	// The two-factor page already says how to set it up, so it gets no set-up toast.
@@ -171,7 +188,7 @@
 	export link keeps the same bare page. -->
 <AppShell
 	pathname={page.url.pathname}
-	bare={isAccountPath(page.url.pathname)}
+	bare={isAccountPath(page.url.pathname) || held}
 	account={session.isSignedIn ? signOut : undefined}
 	needsYou={session.isSignedIn ? needsYou.count : 0}
 	unread={session.isSignedIn && notifications.unread}
@@ -180,7 +197,11 @@
 	{#if session.isSignedIn && !isAccountPath(page.url.pathname)}
 		<QueueNotice onfix={fix} />
 	{/if}
-	{@render children()}
+	{#if held}
+		<AgreementsGate />
+	{:else}
+		{@render children()}
+	{/if}
 </AppShell>
 <Toaster />
 <!-- One prompt for every call that needs a recent password or code (withReauth). -->

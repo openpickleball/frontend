@@ -103,6 +103,8 @@ export { default as VerifyEmail } from './components/verify-email.svelte';
 export { default as ResetRequestForm } from './components/reset-request-form.svelte';
 export { default as ResetForm } from './components/reset-form.svelte';
 export { default as SessionCheck } from './components/session-check.svelte';
+export { agreements, watchAgreementsRequired } from './agreements.svelte.js';
+export { default as AgreementsGate } from './components/agreements-gate.svelte';
 export { default as ReauthPrompt } from './components/reauth-prompt.svelte';
 export { default as TwoFactorSettings } from './components/two-factor-settings.svelte';
 export { default as OrganizerMfaPrompt } from './components/organizer-mfa-prompt.svelte';

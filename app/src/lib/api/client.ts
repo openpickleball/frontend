@@ -1,6 +1,12 @@
 import createClient, { type Client } from 'openapi-fetch';
 import { CSRF_BOOTSTRAP_PATH, createCsrfMiddleware, readCsrfToken } from './csrf';
-import { MFA_REQUIRED, isAbortError, networkError, timeoutError } from './errors';
+import {
+	AGREEMENTS_REQUIRED,
+	MFA_REQUIRED,
+	isAbortError,
+	networkError,
+	timeoutError
+} from './errors';
 import type { paths as OpenPaths } from './generated/open';
 import type { paths as AllauthPaths } from './generated/allauth';
 
@@ -63,6 +69,11 @@ export type Api = {
 	 * Returns a function that stops listening.
 	 */
 	onMfaRequired: (listener: () => void) => () => void;
+	/**
+	 * Call `listener` whenever `open` answers 403 with code `agreements_required`: the account has
+	 * not accepted the current Terms of Service or Privacy Policy. The caller still gets the response.
+	 */
+	onAgreementsRequired: (listener: () => void) => () => void;
 };
 
 /** The `code` of an OPEN API error body, read from a copy so the caller can still read it. */
@@ -105,6 +116,7 @@ export function createApi(options: CreateApiOptions = {}): Api {
 
 	const listeners = new Set<() => void>();
 	const mfaListeners = new Set<() => void>();
+	const agreementListeners = new Set<() => void>();
 	for (const client of [open, upload]) {
 		client.use({
 			onResponse({ response }) {
@@ -119,6 +131,13 @@ export function createApi(options: CreateApiOptions = {}): Api {
 				for (const listener of mfaListeners) listener();
 			}
 		});
+		client.use({
+			async onResponse({ response }) {
+				if (response.status !== 403 || agreementListeners.size === 0) return;
+				if ((await errorCode(response)) !== AGREEMENTS_REQUIRED) return;
+				for (const listener of agreementListeners) listener();
+			}
+		});
 	}
 	function onUnauthenticated(listener: () => void): () => void {
 		listeners.add(listener);
@@ -129,6 +148,11 @@ export function createApi(options: CreateApiOptions = {}): Api {
 		return () => mfaListeners.delete(listener);
 	}
 
+	function onAgreementsRequired(listener: () => void): () => void {
+		agreementListeners.add(listener);
+		return () => agreementListeners.delete(listener);
+	}
+
 	return {
 		open,
 		upload,
@@ -136,7 +160,8 @@ export function createApi(options: CreateApiOptions = {}): Api {
 		allauth,
 		initCsrf: async () => (getToken() ? undefined : refresh()),
 		onUnauthenticated,
-		onMfaRequired
+		onMfaRequired,
+		onAgreementsRequired
 	};
 }
 

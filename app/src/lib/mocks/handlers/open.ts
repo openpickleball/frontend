@@ -150,6 +150,26 @@ export function createOpenHandlers(store: MockStore) {
 		return http.post(path, handler);
 	}
 
+	function agreementsOut(current: MockStore) {
+		const pending = current.state.agreementsPending ?? { terms: false, privacy: false };
+		return {
+			agreements: [
+				{
+					agreement: 'terms_of_service' as const,
+					current_version: 3,
+					accepted_version: pending.terms ? 2 : 3,
+					pending: pending.terms
+				},
+				{
+					agreement: 'privacy_policy' as const,
+					current_version: 8,
+					accepted_version: pending.privacy ? 7 : 8,
+					pending: pending.privacy
+				}
+			]
+		};
+	}
+
 	return [
 		// `config/auth.py`: an account that must have two-factor and has none, or has it and this
 		// session did not pass it, gets 403 `mfa_required` on every operation, after the CSRF check
@@ -158,6 +178,62 @@ export function createOpenHandlers(store: MockStore) {
 			if (!store.mfaRequiredNow()) return undefined;
 			if (!csrfValid(request, cookies, store)) return csrfFailed();
 			return ninjaError(403, 'mfa_required', 'Two-factor authentication is required.');
+		}),
+
+		// `config/auth.py` (ADR 0082): an account that has not accepted the current agreements gets
+		// 403 `agreements_required`, after the `mfa_required` check. Account deletion, the data
+		// export and reading the account stay open, and so do the two agreement operations.
+		anyHttp.all('*/api/v1/*', ({ request, cookies }) => {
+			const pending = store.state.agreementsPending;
+			if (!pending || (!pending.terms && !pending.privacy) || !store.currentAccount()) {
+				return undefined;
+			}
+			const path = new URL(request.url).pathname;
+			const open = /\/api\/v1\/(accounts\/me(\/agreements)?|me\/export(\/download)?)$/.test(path);
+			if (open) return undefined;
+			if (!csrfValid(request, cookies, store)) return csrfFailed();
+			return ninjaError(403, 'agreements_required', 'Accept the new agreements to continue.');
+		}),
+
+		// `get_agreements` and `accept_agreements`.
+		http.get('/api/v1/accounts/me/agreements', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			return response(200).json(agreementsOut(store));
+		}),
+		http.post('/api/v1/accounts/me/agreements', async ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const body = await readJson(request);
+			const pending = store.state.agreementsPending ?? { terms: false, privacy: false };
+			if (store.state.agreementsAcceptFails) {
+				return response.untyped(
+					validationError([
+						{
+							field: 'accepted_privacy',
+							code: 'required',
+							message: 'Accept the Privacy Policy.'
+						}
+					])
+				);
+			}
+			const sent = (body ?? {}) as { accepted_terms?: unknown; accepted_privacy?: unknown };
+			if (pending.terms && sent.accepted_terms !== true) {
+				return response.untyped(
+					validationError([
+						{ field: 'accepted_terms', code: 'required', message: 'Accept the Terms of Service.' }
+					])
+				);
+			}
+			if (pending.privacy && sent.accepted_privacy !== true) {
+				return response.untyped(
+					validationError([
+						{ field: 'accepted_privacy', code: 'required', message: 'Accept the Privacy Policy.' }
+					])
+				);
+			}
+			store.state.agreementsPending = { terms: false, privacy: false };
+			return response(200).json(agreementsOut(store));
 		}),
 
 		// `list_my_organizers`: the signed-in account's own memberships.

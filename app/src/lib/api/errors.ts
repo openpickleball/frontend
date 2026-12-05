@@ -115,6 +115,9 @@ const LOGIN_LOCKOUT = 'too_many_login_attempts';
 export const MFA_REQUIRED = 'mfa_required';
 export const REAUTHENTICATION_REQUIRED = 'reauthentication_required';
 
+/** The OPEN API's 403 code for an account that has not accepted the current agreements (backend ADR 0082). */
+export const AGREEMENTS_REQUIRED = 'agreements_required';
+
 /** What a player reads for a 403 `mfa_required`, wherever it shows. */
 export const MFA_REQUIRED_MESSAGE =
 	'This needs two-factor authentication. Set it up or confirm with a code, then try again.';

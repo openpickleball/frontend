@@ -422,6 +422,12 @@ export type MockState = {
 	organizerCounter?: number;
 	/** Open verification requests by organizer code. Built from the fixtures on first use. */
 	verificationRequests?: Record<string, MockVerificationRequest>;
+	/**
+	 * The agreements the signed-in account must accept again (ADR 0082), and a way to make the
+	 * accept call fail, for manual testing. Older snapshots have none.
+	 */
+	agreementsPending?: { terms: boolean; privacy: boolean };
+	agreementsAcceptFails?: boolean;
 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
@@ -957,6 +963,12 @@ export function createMockStore() {
 	return {
 		get state() {
 			return state;
+		},
+
+		/** Hold the account on new agreement versions, as if the backend had bumped them. */
+		holdAgreements(terms: boolean, privacy: boolean, acceptFails = false): void {
+			state.agreementsPending = { terms, privacy };
+			state.agreementsAcceptFails = acceptFails;
 		},
 
 		/** Back to the seed: no session, no recorded matches, no mail. */
@@ -1630,7 +1642,8 @@ export function createMockStore() {
 				sessions: [],
 				submission_batches: [],
 				submitted_matches: [],
-				vouches: []
+				vouches: [],
+				signup_hold: null
 			};
 		},
 

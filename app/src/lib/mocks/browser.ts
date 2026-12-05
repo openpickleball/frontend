@@ -26,6 +26,7 @@ declare global {
 			turnOnTwoFactor: (email: string) => void;
 			removeMembership: (email: string, organizer: string) => void;
 			ageSteps: () => void;
+			holdAgreements: (which: 'both' | 'terms' | 'privacy' | 'none', acceptFails?: boolean) => void;
 		};
 	}
 }
@@ -79,6 +80,14 @@ export async function startMocks(
 		},
 		removeMembership: (email, organizer) => {
 			mockStore.removeMembership(email, organizer);
+			save();
+		},
+		holdAgreements: (which, acceptFails) => {
+			mockStore.holdAgreements(
+				which === 'both' || which === 'terms',
+				which === 'both' || which === 'privacy',
+				acceptFails
+			);
 			save();
 		},
 		ageSteps: () => {
