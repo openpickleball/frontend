@@ -38,20 +38,74 @@
 
 	let heading = $state<HTMLElement | null>(null);
 
+	const DIALOG = '[role="dialog"], [role="alertdialog"]';
+
 	// A hold that starts after the page loaded takes focus once, so the player hears about it. Never
-	// while a dialog (such as the reauthentication prompt) is open: it keeps focus.
+	// while a dialog (such as the reauthentication prompt) is open: it keeps focus, and the notice
+	// waits for it to close.
 	let wasHeld = false;
+	let stopWaiting: (() => void) | null = null;
 	$effect(() => {
 		const held = store.status === 'held';
 		const started = held && !wasHeld;
 		wasHeld = held;
+		if (!held) {
+			stopWaiting?.();
+			return;
+		}
 		if (!started || !untrack(() => focusOnHold)) return;
 		void tick().then(() => {
-			if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+			if (document.querySelector(DIALOG)) {
+				stopWaiting?.();
+				stopWaiting = afterDialogs();
+				return;
+			}
 			heading?.focus();
 			keepThroughNavigation();
 		});
 	});
+	$effect(() => () => stopWaiting?.());
+
+	// The hold started while a dialog was open. When it closes for a navigation (the phone Menu
+	// sheet), focus falls to the page body and the player would never hear about the hold. Once no
+	// dialog is open and focus is on the body, take it once, without scrolling. Focus the closing
+	// dialog gave back to its opener stays there, and so does focus after a pointer or a key
+	// outside the dialog, because the player moved on.
+	function afterDialogs(): () => void {
+		let closedAt: number | null = null;
+		const playerMoved = (event: Event) => {
+			if (event.target instanceof Element && event.target.closest(DIALOG)) return;
+			stop();
+		};
+		const check = () => {
+			if (document.querySelector(DIALOG)) {
+				closedAt = null;
+				return;
+			}
+			closedAt ??= Date.now();
+			if (Date.now() - closedAt > 2000) return stop();
+			const target = heading;
+			const lost = !document.activeElement || document.activeElement === document.body;
+			if (!lost || !target?.isConnected) return;
+			stop();
+			target.focus({ preventScroll: true });
+			keepThroughNavigation();
+		};
+		const later = () => setTimeout(check);
+		const observer = new MutationObserver(later);
+		observer.observe(document.body, { childList: true, subtree: true });
+		document.addEventListener('pointerdown', playerMoved, true);
+		document.addEventListener('keydown', playerMoved, true);
+		document.addEventListener('focusout', later, true);
+		function stop() {
+			observer.disconnect();
+			document.removeEventListener('pointerdown', playerMoved, true);
+			document.removeEventListener('keydown', playerMoved, true);
+			document.removeEventListener('focusout', later, true);
+			if (stopWaiting === stop) stopWaiting = null;
+		}
+		return stop;
+	}
 
 	// A hold can start while a navigation is still running. The router then blurs the heading and
 	// resets focus to the page body. If focus ends up on the body within a moment, take it back,
