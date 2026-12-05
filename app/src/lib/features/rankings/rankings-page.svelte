@@ -5,6 +5,7 @@
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { resolve } from '$app/paths';
+	import { isAppError, type AppErrorKind } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		FORMAT_LABELS,
@@ -74,21 +75,35 @@
 	let choice = $derived<AreaChoice>(initialArea);
 	let section = $state<HTMLElement | null>(null);
 
-	// The player's own place, read again when `myCode` changes it (a save on Profile details).
-	// Null until it is known, and the list waits for it, so an area in the address is never
-	// read as everywhere just because the place is not in yet.
+	// The player's own place, read again when `myCode` changes it (a save on Profile details) and
+	// on Try again after a failed read. Null until it is known, and the list waits for it, so an
+	// area in the address is never read as everywhere just because the place is not in yet. A
+	// failed read is the page's load error, never "no place", so the address keeps its area.
 	let place = $state.raw<OwnPlace | null>(null);
+	let placeError = $state<AppErrorKind | null>(null);
+	let placeRun = $state(0);
 	$effect(() => {
+		void placeRun;
 		let live = true;
-		void readPlace().then((read) => {
-			if (!live) return;
-			if (place?.region === read.region && place?.city === read.city) return;
-			place = { region: read.region, city: read.city };
-		});
+		readPlace().then(
+			(read) => {
+				if (!live) return;
+				placeError = null;
+				if (place?.region === read.region && place?.city === read.city) return;
+				place = { region: read.region, city: read.city };
+			},
+			(error: unknown) => {
+				if (live && place === null) placeError = isAppError(error) ? error.kind : 'server';
+			}
+		);
 		return () => {
 			live = false;
 		};
 	});
+	/** Why the page cannot show a list: the place read, else the list's first page. */
+	const errorKind = $derived<AppErrorKind | null>(
+		placeError ?? (feed.status === 'error' ? feed.errorKind : null)
+	);
 
 	const NO_PICKER: AreaControl = { kind: 'none' };
 	const control = $derived(place ? areaControl(place) : NO_PICKER);
@@ -115,7 +130,15 @@
 	const rowId = (index: number) => `${uid}-row-${index}`;
 
 	// Try again is gone while the page loads again, so put focus on the section once it settles.
+	// After a failed place read, it reads the place again, and the list follows once it is in.
 	async function retry() {
+		if (placeError !== null) {
+			placeError = null;
+			placeRun++;
+			await tick();
+			section?.focus();
+			return;
+		}
 		if (!(await feed.retry())) return;
 		await tick();
 		section?.focus();
@@ -190,15 +213,15 @@
 {/if}
 
 <Section {title} bind:ref={section} tabindex={-1} class="outline-none" data-testid="rankings">
-	{#if feed.status === 'error'}
-		{#if feed.errorKind === 'network'}
+	{#if errorKind !== null}
+		{#if errorKind === 'network'}
 			<Alert>
 				<WifiOffIcon aria-hidden="true" />
 				<AlertTitle>You're offline.</AlertTitle>
 				<AlertDescription>Rankings need a connection. Check it, then try again.</AlertDescription>
 				{@render retryAction()}
 			</Alert>
-		{:else if feed.errorKind === 'unauthenticated'}
+		{:else if errorKind === 'unauthenticated'}
 			<Alert variant="destructive">
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>You're not signed in.</AlertTitle>
@@ -211,7 +234,7 @@
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>Rankings didn't load.</AlertTitle>
 				<AlertDescription>
-					{feed.errorKind === 'throttled'
+					{errorKind === 'throttled'
 						? 'Too many requests in a short time. Wait a minute, then try again.'
 						: 'Something went wrong on our side. Wait a moment, then try again.'}
 				</AlertDescription>
