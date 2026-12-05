@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import KeyRoundIcon from '@lucide/svelte/icons/key-round';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
@@ -23,8 +23,23 @@
 
 	/** What the add made, shown until Done, for the account it was made for. */
 	let added = $state<{ email: string; result: AddedPasskey } | null>(null);
-	let busy = $state(false);
 	let problem = $state<{ title: string; cancelled: boolean } | null>(null);
+	/**
+	 * Goes up each time this tab's session leaves the account: an add started before belongs to
+	 * that account, so its hold, result and error are dropped and never shown again (review K3).
+	 */
+	let generation = $state(0);
+	/** The generation of the add that is running, or null. */
+	let running = $state<number | null>(null);
+	const busy = $derived(running !== null && running === generation);
+
+	onMount(() =>
+		session.onLeaveSignedIn(() => {
+			generation += 1;
+			added = null;
+			problem = null;
+		})
+	);
 
 	// While its add runs the callout stays, though `addPasskey` clears the offer before it
 	// finishes, so focus stays in it until Done (review J3).
@@ -40,23 +55,25 @@
 	async function add() {
 		if (busy) return;
 		const email = session.email;
-		busy = true;
+		const mine = generation;
+		running = mine;
 		problem = null;
+		const current = () => generation === mine && email !== null && session.email === email;
 		try {
 			const result = await addPasskey('');
-			if (email && session.email === email) {
+			if (current() && email) {
 				added = { email, result };
 				await tick();
 				document.getElementById('passkey-offer-done')?.focus();
 			}
 		} catch (cause) {
-			if (cause instanceof ReauthCancelled) return;
+			if (cause instanceof ReauthCancelled || !current()) return;
 			const message = passkeyErrorMessage(cause);
 			problem = message
 				? { title: message, cancelled: message === PASSKEY_CANCELLED }
 				: { title: asAppError(cause).message, cancelled: false };
 		} finally {
-			busy = false;
+			if (running === mine) running = null;
 		}
 	}
 
@@ -67,11 +84,15 @@
 	/** Inputs that are pressed, not typed in: focusing them opens no on-screen keyboard. */
 	const PRESSED = new Set(['button', 'submit', 'reset', 'checkbox', 'radio', 'image', 'color']);
 
-	/** Tab stops on it: not a roving -1 stop, not hidden, not inert (review J1). */
+	/**
+	 * Tab stops on it: not a roving -1 stop, not hidden or inert (review J1), not disabled, and
+	 * visible, `visibility` included (review K2).
+	 */
 	function tabStop(element: HTMLElement): boolean {
 		if (element.tabIndex < 0) return false;
 		if (element.closest('[inert], [hidden]')) return false;
-		return element.checkVisibility?.() !== false;
+		if (element.matches(':disabled')) return false;
+		return element.checkVisibility?.({ visibilityProperty: true }) !== false;
 	}
 
 	/** Typed in: focusing it would open a phone's keyboard (review J2). */
@@ -81,31 +102,37 @@
 		return element instanceof HTMLInputElement && !PRESSED.has(element.type);
 	}
 
-	/** The first control after the callout that Tab stops on and that opens no keyboard. */
-	function nextControl(): HTMLElement | null {
+	/** The controls after the callout that Tab stops on and that open no keyboard, in order. */
+	function nextControls(): HTMLElement[] {
 		const from = callout;
-		if (!from) return null;
-		for (const element of document.querySelectorAll<HTMLElement>(FOCUSABLE)) {
-			if (from.contains(element)) continue;
-			if (!(from.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
-			if (!tabStop(element) || editable(element)) continue;
-			return element;
-		}
-		return null;
+		if (!from) return [];
+		return [...document.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
+			(element) =>
+				!from.contains(element) &&
+				Boolean(from.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) &&
+				tabStop(element) &&
+				!editable(element)
+		);
 	}
 
 	/**
 	 * End the callout by the player's own action. Focus moves to the next control on the page, so
-	 * a keyboard player goes on from where the callout was, not from the top (criterion 15).
+	 * a keyboard player goes on from where the callout was, not from the top (criterion 15). A
+	 * control that does not take focus is passed over for the one after it.
 	 */
 	async function close(end: () => void) {
-		const next = nextControl();
+		const next = nextControls();
 		end();
 		await tick();
-		next?.focus();
+		for (const element of next) {
+			element.focus();
+			if (document.activeElement === element) return;
+		}
 	}
 
 	function notNow() {
+		// Held while the add runs (review K1).
+		if (busy) return;
 		return close(() => {
 			session.passkeyOffer = false;
 			problem = null;
@@ -163,7 +190,15 @@
 						{#if busy}<Spinner />{/if}
 						Add a passkey
 					</Button>
-					<Button variant="outline" size="sm" class="min-h-11" onclick={notNow}>Not now</Button>
+					<Button
+						variant="outline"
+						size="sm"
+						class="min-h-11"
+						aria-disabled={busy}
+						onclick={notNow}
+					>
+						Not now
+					</Button>
 				</div>
 			</AlertDescription>
 		</Alert>
