@@ -132,6 +132,13 @@
 			</CardTitle>
 			<CardDescription>Sign in with your new password.</CardDescription>
 		</CardHeader>
+		<CardContent>
+			<!-- A reset never verifies the email. Same text for every account, so it reveals nothing. -->
+			<p class="text-sm text-muted">
+				Haven't verified your email yet? A new password doesn't verify it. When you sign in, we'll
+				ask you to open the link we email you first.
+			</p>
+		</CardContent>
 		<CardFooter>
 			<Button href={resolve(ROUTES.login)} class="w-full">Sign in</Button>
 		</CardFooter>
