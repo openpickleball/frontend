@@ -16,6 +16,8 @@
  *   two-factor, or this session has not passed it. The gate shows each of them, and for
  *   `'mfa-required'` offers the code prompt when two-factor is on, and the two-factor settings
  *   otherwise: when it is off, and while it is unknown or could not be read again.
+ *   `'agreements-required'` is a 403 `agreements_required` (backend ADR 0082): the gate points to
+ *   the notice above the page, and the root layout loads the code again after the accept.
  *   Anything else, including no answer (offline), is `'error'`. The code always comes from the backend: the player can't
  *   type it in or change it, and nothing is kept in the browser.
  * - Call `myCode.reset()` on every sign-in and sign-out, so the next account never sees the
