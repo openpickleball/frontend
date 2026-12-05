@@ -83,6 +83,8 @@ export class AgreementsStore {
 	 * so what the player typed stays.
 	 */
 	revision = $state(0);
+	/** Counts the accepts that ended a hold, so the notice can move focus and say it worked. */
+	accepted = $state(0);
 	/** The hold refused a read (GET or HEAD). */
 	#blockedRead = false;
 	/** True while an accept is being sent. */
@@ -150,6 +152,8 @@ export class AgreementsStore {
 			const answer = await unwrap(this.#api.open.POST('/api/v1/accounts/me/agreements', { body }));
 			if (run !== this.#run || !this.#current(email)) return;
 			this.#apply(email, answer.agreements);
+			// The await above may have changed the status: TypeScript still narrows it to 'held'.
+			if ((this.status as AgreementsStatus) === 'clear') this.accepted++;
 		} catch (error) {
 			if (run !== this.#run || !this.#current(email)) return;
 			const appError = isAppError(error) ? error : toAppError(error);

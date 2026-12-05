@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import FileTextIcon from '@lucide/svelte/icons/file-text';
 	import { tick, untrack } from 'svelte';
+	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -48,6 +49,26 @@
 		void tick().then(() => {
 			if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
 			heading?.focus();
+		});
+	});
+
+	// After an accept the notice goes away and focus would fall to the page body. Move it to the
+	// page's heading (or the main region) and say the accept worked, politely. Focus the player
+	// moved elsewhere stays where it is.
+	let seenAccepts = untrack(() => store.accepted);
+	$effect(() => {
+		const accepted = store.accepted;
+		if (accepted === seenAccepts) return;
+		seenAccepts = accepted;
+		toast('Thanks. You can keep using OPEN.');
+		void tick().then(() => {
+			const active = document.activeElement;
+			if (active && active !== document.body && active.isConnected) return;
+			const main = document.getElementById('main');
+			const target = main?.querySelector<HTMLElement>('h1') ?? main;
+			if (!target) return;
+			if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+			target.focus();
 		});
 	});
 
