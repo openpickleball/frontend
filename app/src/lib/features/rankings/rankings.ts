@@ -109,9 +109,16 @@ export function rankingAddress(format: RankingFormat, area: RankingArea): string
 	return query ? `?${query}` : '';
 }
 
+/** The backend's longest region or city, in characters (code points), as its `maxLength`. */
+export const RANKING_AREA_MAX_LENGTH = 100;
+
+const tooLong = (text: string) => [...text].length > RANKING_AREA_MAX_LENGTH;
+
 /**
  * The pick read back from the address. Any format other than `singles` or `doubles` reads as
  * Doubles, and a city with no region as everywhere, because the page never sends a city alone.
+ * A region or city longer than the backend takes also reads as everywhere, so the page never
+ * asks for what the backend refuses.
  */
 export function parseRankingAddress(params: URLSearchParams): {
 	format: RankingFormat;
@@ -119,6 +126,7 @@ export function parseRankingAddress(params: URLSearchParams): {
 } {
 	const format = params.get('format') === 'singles' ? 'singles' : 'doubles';
 	const area = areaQuery({ region: params.get('region') ?? '', city: params.get('city') ?? '' });
+	if (tooLong(area.region) || tooLong(area.city)) return { format, area: EVERYWHERE };
 	return { format, area };
 }
 

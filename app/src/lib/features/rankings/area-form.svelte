@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { Button } from '#lib/ui/button/index.js';
 	import { FieldLegend, FieldSet, TextField } from '#lib/ui/field/index.js';
-	import { EVERYWHERE, areaQuery, hasArea, type RankingArea } from './rankings.js';
+	import {
+		EVERYWHERE,
+		RANKING_AREA_MAX_LENGTH,
+		areaQuery,
+		hasArea,
+		type RankingArea
+	} from './rankings.js';
 
 	/**
 	 * Where to rank: a region, and optionally a city in it, as plain text. The backend matches
@@ -62,7 +68,7 @@
 				id={regionId}
 				label="Region"
 				bind:value={() => region, (value) => (region = value)}
-				maxlength={100}
+				maxlength={RANKING_AREA_MAX_LENGTH}
 				autocomplete="off"
 				autocapitalize="words"
 				spellcheck="false"
@@ -72,7 +78,7 @@
 				label="City"
 				bind:value={() => city, (value) => (city = value)}
 				error={cityError}
-				maxlength={100}
+				maxlength={RANKING_AREA_MAX_LENGTH}
 				autocomplete="off"
 				autocapitalize="words"
 				spellcheck="false"
