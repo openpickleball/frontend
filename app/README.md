@@ -50,6 +50,8 @@ For account deletion, `staff@example.com` is a staff account with two-factor on.
 
 For a copy of your data, the mock email always has the key `mock-export-key` (`MOCK_KEYS.dataExport`), and `window.__openMock.mail()` lists the email. After a request on Copy of your data (`/profile/data`), open `/account/export/mock-export-key` while signed in as the same account. The key works once. A new request makes it work again. Any other key is refused. Each account can make 3 requests with a recent confirm, then the mock answers 429 until `window.__openMock.reset()`.
 
+For the agreements hold (backend ADR 0082), `agreements@example.com` accepted older versions of both the Terms of Service and the Privacy Policy, and `privacy@example.com` an older Privacy Policy only, so the mock answers 403 `agreements_required` until they accept on the notice. Neither has a player yet. `window.__openMock.moveAgreementVersion('terms_of_service')` or `('privacy_policy')` publishes a new version mid-session, so every account is held until it accepts. `window.__openMock.failNext(method, path, status)` answers the next matching call with that status, once, for testing failures the mock service worker would otherwise hide from Playwright's `page.route`.
+
 Sign-in pauses after 5 wrong passwords for one address within 5 minutes, or 20 within an hour, as in the backend. The pause lasts across reloads in the tab, and a password reset or `window.__openMock.reset()` clears it.
 
 The mock refuses a few made-up passwords as found in a data breach (`BREACHED_PASSWORDS` in `src/lib/mocks/store.ts`), so sign-up, a password reset and a password change can show that message.

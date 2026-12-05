@@ -7,7 +7,7 @@
  * throws, so the caller can tell "stale" from "failed". Names and codes in results come from the
  * backend as is.
  */
-import { api, toAppError, type ApiOption } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, api, toAppError, type ApiOption } from '#lib/api/index.js';
 import { ALPHABET, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 
 /** The shortest search the backend takes. */
@@ -41,7 +41,8 @@ export type PlayerHit = {
 /** The order a row lists formats in, as everywhere else: the main two first. */
 const FORMAT_ORDER = ['singles', 'doubles', 'mixed_doubles', 'doubles_women', 'doubles_men'];
 
-export type SearchFailure = 'invalid' | 'throttled' | 'signed-out' | 'offline' | 'other';
+/** `held`: the agreements hold (backend ADR 0082) refused the search. */
+export type SearchFailure = 'invalid' | 'throttled' | 'signed-out' | 'offline' | 'held' | 'other';
 
 export type SearchResult =
 	| { ok: true; items: PlayerHit[] }
@@ -90,6 +91,10 @@ export const searchPlayers: SearchFn = async (query, options = {}) => {
 				kind: 'throttled',
 				retryAfter: parseRetryAfter(result.response.headers.get('Retry-After'))
 			};
+		}
+		const code = (result.error as { code?: unknown } | undefined)?.code;
+		if (status === 403 && code === AGREEMENTS_REQUIRED) {
+			return { ok: false, kind: 'held', retryAfter: null };
 		}
 		const kind = status === 422 ? 'invalid' : status === 401 ? 'signed-out' : 'other';
 		return { ok: false, kind, retryAfter: null };

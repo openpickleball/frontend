@@ -32,6 +32,7 @@ import { PRIVATE_PLAYER_NAME } from '../domain/mappers';
 import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
 import {
 	ACCOUNTS,
+	AGREEMENT_VERSIONS,
 	CLUBS,
 	EVENTS,
 	MATCHES,
@@ -52,6 +53,7 @@ import {
 	UNVERIFIED_EMAIL,
 	VERIFIED_EMAIL,
 	rankingRatings,
+	type AgreementName,
 	type FixtureAccount,
 	type FixtureEvent,
 	type FixtureMembership,
@@ -103,6 +105,7 @@ type EventUpdateIn = Schemas['EventUpdateIn'];
 type OrganizerClubGrantOut = Schemas['OrganizerClubGrantOut'];
 type MatchEventOut = Schemas['MatchEventOut'];
 type MatchClubOut = Schemas['MatchClubOut'];
+type AgreementStatusOut = Schemas['AgreementStatusOut'];
 
 /** An Event in the store: the fixture's shape, with its creation order for the tie-break. */
 export type MockEvent = FixtureEvent & { seq: number };
@@ -137,6 +140,11 @@ export type MockAccount = {
 	 * address of allauth's `ACCOUNT_CHANGE_EMAIL`. The login stays `email` until it is confirmed.
 	 */
 	pendingEmail?: string;
+	/**
+	 * The agreement versions it accepted (backend ADR 0082). Left out: it accepted the current
+	 * ones, as every account made at sign-up has.
+	 */
+	accepted?: Record<AgreementName, number>;
 };
 
 /**
@@ -422,7 +430,27 @@ export type MockState = {
 	organizerCounter?: number;
 	/** Open verification requests by organizer code. Built from the fixtures on first use. */
 	verificationRequests?: Record<string, MockVerificationRequest>;
+	/** The current agreement versions, once one moved. Left out: `AGREEMENT_VERSIONS`. */
+	agreementVersions?: Record<AgreementName, number>;
 };
+
+/** The agreements in the order `get_agreements` lists them, Terms first, with their fields. */
+const AGREEMENT_FIELDS: readonly { agreement: AgreementName; field: string; message: string }[] = [
+	{
+		agreement: 'terms_of_service',
+		field: 'accepted_terms',
+		message: 'Accept the Terms of Service.'
+	},
+	{
+		agreement: 'privacy_policy',
+		field: 'accepted_privacy',
+		message: 'Accept the Privacy Policy.'
+	}
+];
+
+/** `accept_agreements`: the list after recording, or one issue per refused field (422). */
+export type AcceptAgreementsResult =
+	{ ok: true; agreements: AgreementStatusOut[] } | { ok: false; issues: FieldIssue[] };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
 
@@ -542,24 +570,27 @@ function seed(): MockState {
 	// Fixtures list newest first. `seq` counts up, so the oldest gets the lowest.
 	const total = MATCHES.length;
 	return {
-		accounts: [...ACCOUNTS, ...RANKING_ACCOUNTS].map(({ twoFactor, organizers, ...a }) => ({
-			...a,
-			...(organizers ? { organizers: structuredClone(organizers) } : {}),
-			...(twoFactor
-				? {
-						totp: {
-							secret: MOCK_TOTP_SECRET,
-							createdAt: Date.parse('2026-10-01T12:00:00Z') / 1000
-						},
-						recoveryCodes: {
-							codes: [...MOCK_RECOVERY_CODES],
-							used: [],
-							createdAt: Date.parse('2026-10-01T12:00:00Z') / 1000,
-							viewed: false
+		accounts: [...ACCOUNTS, ...RANKING_ACCOUNTS].map(
+			({ twoFactor, organizers, accepted, ...a }) => ({
+				...a,
+				...(organizers ? { organizers: structuredClone(organizers) } : {}),
+				...(accepted ? { accepted: { ...accepted } } : {}),
+				...(twoFactor
+					? {
+							totp: {
+								secret: MOCK_TOTP_SECRET,
+								createdAt: Date.parse('2026-10-01T12:00:00Z') / 1000
+							},
+							recoveryCodes: {
+								codes: [...MOCK_RECOVERY_CODES],
+								used: [],
+								createdAt: Date.parse('2026-10-01T12:00:00Z') / 1000,
+								viewed: false
+							}
 						}
-					}
-				: {})
-		})),
+					: {})
+			})
+		),
 		players: [
 			...PLAYERS.map((p) => ({
 				code: p.code,
@@ -1004,6 +1035,8 @@ export function createMockStore() {
 				if (parsed.matches.length < fresh.matches.length) return false;
 				// One from before the ranking players were seeded would list no one on Rankings.
 				if (parsed.players.length < fresh.players.length) return false;
+				// One from before the held accounts were seeded would miss them.
+				if (parsed.accounts.length < fresh.accounts.length) return false;
 				if (!Array.isArray(parsed.events) || typeof parsed.eventCounter !== 'number') return false;
 				// Failed logins of another shape would make every login throw: drop them only.
 				if (parsed.loginFailures !== undefined && !isLoginFailures(parsed.loginFailures)) {
@@ -1151,6 +1184,49 @@ export function createMockStore() {
 			if (!account) return false;
 			if (account.totp) return !this.sessionPassedMfa();
 			return account.mfaRequired === true;
+		},
+
+		/**
+		 * `get_agreements` for an account: each agreement's current version, the version it
+		 * accepted, and whether it must accept the current one (backend ADR 0082).
+		 */
+		agreementStatuses(email: string): AgreementStatusOut[] {
+			const current = state.agreementVersions ?? AGREEMENT_VERSIONS;
+			const accepted = accountByEmail(email)?.accepted ?? current;
+			return AGREEMENT_FIELDS.map(({ agreement }) => ({
+				agreement,
+				current_version: current[agreement],
+				accepted_version: accepted[agreement],
+				pending: accepted[agreement] < current[agreement]
+			}));
+		},
+
+		/** Should the OPEN API hold this session with 403 `agreements_required`? */
+		agreementsPendingNow(): boolean {
+			const account = this.currentAccount();
+			if (!account) return false;
+			return this.agreementStatuses(account.email).some((a) => a.pending);
+		},
+
+		/**
+		 * `accept_agreements`: each pending agreement's field must be JSON `true`, else one issue
+		 * per refused field and nothing is recorded. A field for one that is not pending is ignored.
+		 */
+		acceptAgreements(email: string, body: Record<string, unknown>): AcceptAgreementsResult {
+			const statuses = this.agreementStatuses(email);
+			const issues: FieldIssue[] = [];
+			for (const { agreement, field, message } of AGREEMENT_FIELDS) {
+				const pending = statuses.find((s) => s.agreement === agreement)?.pending;
+				if (pending && body[field] !== true) {
+					issues.push({ field: `body.${field}`, code: 'required', message });
+				}
+			}
+			if (issues.length > 0) return { ok: false, issues };
+			const account = accountByEmail(email);
+			if (account && statuses.some((s) => s.pending)) {
+				account.accepted = { ...(state.agreementVersions ?? AGREEMENT_VERSIONS) };
+			}
+			return { ok: true, agreements: this.agreementStatuses(email) };
 		},
 
 		/** The code of the player that belongs to the signed-in account. */
@@ -1628,6 +1704,7 @@ export function createMockStore() {
 				rating_history: [],
 				ratings: {},
 				sessions: [],
+				signup_hold: null,
 				submission_batches: [],
 				submitted_matches: [],
 				vouches: []
@@ -2877,6 +2954,18 @@ export function createMockStore() {
 			if (!account || account.totp) return;
 			account.totp = { secret: MOCK_TOTP_SECRET, createdAt: now() };
 			account.recoveryCodes = this.newRecoveryCodes();
+		},
+
+		/**
+		 * Publishes a new version of an agreement, as a backend release that raises
+		 * `TERMS_OF_SERVICE_VERSION` or `PRIVACY_POLICY_VERSION` would. Every account that
+		 * accepted the earlier version is then held until it accepts this one.
+		 */
+		moveAgreementVersion(agreement: AgreementName): void {
+			const current = state.agreementVersions ?? AGREEMENT_VERSIONS;
+			// An account with no versions of its own accepted the ones current until now.
+			for (const account of state.accounts) account.accepted ??= { ...current };
+			state.agreementVersions = { ...current, [agreement]: current[agreement] + 1 };
 		},
 
 		/** Takes an account out of an organizer, as an admin removing it would. */

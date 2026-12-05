@@ -5,7 +5,8 @@
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { resolve } from '$app/paths';
-	import { isAppError, type AppErrorKind } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, isAppError, type AppErrorKind } from '#lib/api/index.js';
+	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		FORMAT_LABELS,
@@ -236,9 +237,11 @@
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>Rankings didn't load.</AlertTitle>
 				<AlertDescription>
-					{errorKind === 'throttled'
-						? 'Too many requests in a short time. Wait a minute, then try again.'
-						: 'Something went wrong on our side. Wait a moment, then try again.'}
+					{failedOnHold(errorKind)
+						? AGREEMENTS_REQUIRED_MESSAGE
+						: errorKind === 'throttled'
+							? 'Too many requests in a short time. Wait a minute, then try again.'
+							: 'Something went wrong on our side. Wait a moment, then try again.'}
 				</AlertDescription>
 				{@render retryAction()}
 			</Alert>
@@ -329,9 +332,11 @@
 							<CircleAlertIcon aria-hidden="true" />
 							<AlertTitle>More players didn't load.</AlertTitle>
 							<AlertDescription>
-								{feed.moreErrorKind === 'throttled'
-									? 'Too many requests in a short time. Wait a minute, then choose Show more again.'
-									: 'Something went wrong on our side. Wait a moment, then choose Show more again.'}
+								{failedOnHold(feed.moreErrorKind)
+									? AGREEMENTS_REQUIRED_MESSAGE
+									: feed.moreErrorKind === 'throttled'
+										? 'Too many requests in a short time. Wait a minute, then choose Show more again.'
+										: 'Something went wrong on our side. Wait a moment, then choose Show more again.'}
 							</AlertDescription>
 						{/if}
 					</Alert>

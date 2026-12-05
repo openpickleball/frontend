@@ -3,7 +3,7 @@
  * check is a convenience: the backend checks the name again, and decides who may create an
  * organizer (a verified email, and a limit per account).
  */
-import { isAppError, type ApiOption } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, isAppError, type ApiOption } from '#lib/api/index.js';
 import { waitText } from '#lib/features/record-match/index.js';
 import {
 	CREATE_EMAIL_UNVERIFIED,
@@ -26,6 +26,8 @@ export type CreateOrganizerOutcome =
 /** What a refused create says: a message on the name field, or one for the whole form. */
 export function createErrorCopy(error: unknown): { field: string; form: string } {
 	if (!isAppError(error)) return { field: '', form: CREATE_FAILED };
+	// Held until the player accepts the updated terms (backend ADR 0082): not about the email.
+	if (error.code === AGREEMENTS_REQUIRED) return { field: '', form: error.message };
 	switch (error.status) {
 		case 403:
 			return { field: '', form: CREATE_EMAIL_UNVERIFIED };

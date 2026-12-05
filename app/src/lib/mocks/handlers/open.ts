@@ -5,6 +5,7 @@ import { csrfValid, openHttp as http, readJson, readObject } from '../http';
 import { createSchemaIssues, updateSchemaIssues } from '../player-rules';
 import { rankingPage, rankingQuery } from '../rankings';
 import {
+	agreementsRequired,
 	cannotSubmit,
 	csrfFailed,
 	duplicateMatch,
@@ -51,6 +52,25 @@ const AGE_CONFIRMATION_REQUIRED = 'Confirm that every player in the file is 13 o
 const FILE_TOO_LARGE = 'The file is too large.';
 const STEP_UP = 'Confirm your two-factor method again, then retry.';
 const STEP_UP_NO_MFA = 'Confirm your password or a two-factor code again, then retry.';
+
+/**
+ * The operations `account_auth_unheld` protects (`config/auth.py`, ADR 0082): they work while an
+ * account is held for its agreements. Paths as the generated client sends them.
+ */
+const UNHELD: readonly { method: string; path: string }[] = [
+	{ method: 'GET', path: '/api/v1/accounts/me' },
+	{ method: 'DELETE', path: '/api/v1/accounts/me' },
+	{ method: 'POST', path: '/api/v1/me/export' },
+	{ method: 'POST', path: '/api/v1/me/export/download' },
+	{ method: 'GET', path: '/api/v1/accounts/me/agreements' },
+	{ method: 'POST', path: '/api/v1/accounts/me/agreements' }
+];
+
+function isUnheld(request: Request): boolean {
+	const method = request.method.toUpperCase();
+	const path = new URL(request.url).pathname.replace(/\/$/, '');
+	return UNHELD.some((op) => op.method === method && op.path === path);
+}
 
 /** Fixed texts, as `apps/clubs/self_service.py` has them. */
 const ORGANIZER_ADDRESS_NOT_VERIFIED = 'Verify your email address before creating an organizer.';
@@ -158,6 +178,31 @@ export function createOpenHandlers(store: MockStore) {
 			if (!store.mfaRequiredNow()) return undefined;
 			if (!csrfValid(request, cookies, store)) return csrfFailed();
 			return ninjaError(403, 'mfa_required', 'Two-factor authentication is required.');
+		}),
+
+		// `config/auth.py` (ADR 0082): then an account that has not accepted the current version of
+		// each agreement gets 403 `agreements_required`, after the CSRF check, on every operation
+		// but the six `account_auth_unheld` protects. Any other request falls through.
+		anyHttp.all('*/api/v1/*', ({ request, cookies }) => {
+			if (!store.agreementsPendingNow() || isUnheld(request)) return undefined;
+			if (!csrfValid(request, cookies, store)) return csrfFailed();
+			return agreementsRequired();
+		}),
+
+		// `get_agreements`: works while held.
+		http.get('/api/v1/accounts/me/agreements', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			return response(200).json({ agreements: store.agreementStatuses(email) });
+		}),
+
+		// `accept_agreements`: works while held. A 422 per refused field, and nothing recorded.
+		http.post('/api/v1/accounts/me/agreements', async ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const result = store.acceptAgreements(email, readObject(await readJson(request)));
+			if (!result.ok) return response.untyped(validationError(result.issues));
+			return response(200).json({ agreements: result.agreements });
 		}),
 
 		// `list_my_organizers`: the signed-in account's own memberships.

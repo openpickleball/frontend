@@ -4,6 +4,7 @@
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES } from '#lib/domain/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, isAgreementsRequired } from '#lib/api/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -115,7 +116,9 @@
 	<Alert variant="destructive" class="mt-8">
 		<CircleAlertIcon aria-hidden="true" />
 		<AlertTitle>{REPORT_ERROR}</AlertTitle>
-		{#if poller?.error?.kind === 'network'}
+		{#if isAgreementsRequired(poller?.error)}
+			<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
+		{:else if poller?.error?.kind === 'network'}
 			<AlertDescription>{NETWORK_PROBLEM}</AlertDescription>
 		{/if}
 		<AlertAction>

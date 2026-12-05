@@ -1,4 +1,4 @@
-import { MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
 import type { MatchAction } from './cache.svelte.js';
 
 /** What a player reads when a match action fails. */
@@ -13,6 +13,8 @@ export function actionProblem(cause: unknown, action: MatchAction): string {
 	if (isAppError(cause)) {
 		// The account needs two-factor, or this session has not passed it: say that, not a refusal.
 		if (cause.code === MFA_REQUIRED) return cause.message;
+		// The account is held until the player accepts the updated terms: say that, not a refusal.
+		if (cause.code === AGREEMENTS_REQUIRED) return cause.message;
 		if (cause.kind === 'conflict') {
 			if (action === 'vouch') {
 				return "This match isn't on hold any more, or it was voided. There's nothing to vouch for now. Here is where it stands.";

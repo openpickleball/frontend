@@ -6,7 +6,7 @@
  * Every error is keyed like the backend's 422 fields (`played_on`, `team_b.0`, `games.1`), so a
  * client-side issue and a server-side one land on the same field.
  */
-import { MFA_REQUIRED, isAppError, type AppError } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError, type AppError } from '#lib/api/index.js';
 import {
 	MAX_GAMES,
 	groupIssues,
@@ -568,8 +568,9 @@ export class RecordForm {
 				return;
 			}
 			case 'forbidden':
-				// Two-factor is needed, or this session has not passed it: say that, not a refusal.
-				if (error.code === MFA_REQUIRED) {
+				// Two-factor is needed, or this session has not passed it, or the account is held until
+				// the player accepts the updated terms (backend ADR 0082): say that, not a refusal.
+				if (error.code === MFA_REQUIRED || error.code === AGREEMENTS_REQUIRED) {
 					this.failure = { kind: 'other', message: error.message };
 					return;
 				}

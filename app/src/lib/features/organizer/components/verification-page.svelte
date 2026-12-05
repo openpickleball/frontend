@@ -6,9 +6,9 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-question-mark';
 	import ShieldAlertIcon from '@lucide/svelte/icons/shield-alert';
-	import { isAppError, MFA_REQUIRED } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, isAppError, MFA_REQUIRED } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { session } from '#lib/features/auth/index.js';
+	import { failedOnHold, session } from '#lib/features/auth/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -50,7 +50,7 @@
 		| { kind: 'form' }
 		| { kind: 'request'; request: VerificationRequest }
 		| { kind: 'two-factor' }
-		| { kind: 'error' };
+		| { kind: 'error'; code: string | null };
 	let view = $state<View>({ kind: 'loading' });
 	let answering = $state(false);
 	let run = 0;
@@ -76,7 +76,7 @@
 			if (error instanceof AccountChanged) view = { kind: 'loading' };
 			else if (isAppError(error) && error.status === 403 && error.code === MFA_REQUIRED) {
 				view = { kind: 'two-factor' };
-			} else view = { kind: 'error' };
+			} else view = { kind: 'error', code: isAppError(error) ? error.code : null };
 		}
 	}
 
@@ -182,6 +182,9 @@
 	<Alert variant="destructive" class="mt-8">
 		<CircleAlertIcon aria-hidden="true" />
 		<AlertTitle>{REQUEST_LOAD_ERROR}</AlertTitle>
+		{#if failedOnHold(null, view.code)}
+			<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
+		{/if}
 		<AlertAction>
 			<Button variant="outline" size="sm" onclick={load}>{TRY_AGAIN}</Button>
 		</AlertAction>

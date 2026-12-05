@@ -3,7 +3,7 @@
  * "Settle this dispute" section and dialog, and the correction page. Display only: the backend
  * decides who may settle (backend ADR 0034, ADR 0043).
  */
-import { MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
 import {
 	REASON_MISSING_MESSAGE,
 	SETTLE_CONFLICT_MESSAGE,
@@ -94,6 +94,8 @@ export function settleProblem(cause: unknown, action: 'resolve' | 'correct'): Se
 	}
 	// The account needs two-factor, or this session has not passed it: say that, as `actionProblem` does.
 	if (cause.code === MFA_REQUIRED) return other(cause.message);
+	// The account is held until the player accepts the updated terms (backend ADR 0082).
+	if (cause.code === AGREEMENTS_REQUIRED) return other(cause.message);
 	if (cause.kind === 'network') return other('This needs a connection. Check it, then try again.');
 	if (cause.kind === 'throttled') {
 		return other(`Too many requests. Try again ${waitText(cause.retryAfter ?? null)}.`);

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { tick, untrack, type Snippet } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Avatar, AvatarFallback } from '#lib/ui/avatar/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -201,7 +203,11 @@
 			<Alert variant="destructive">
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>This player didn't load.</AlertTitle>
-				<AlertDescription>Wait a moment, then try again.</AlertDescription>
+				<AlertDescription>
+					{failedOnHold(null, view.errorCode)
+						? AGREEMENTS_REQUIRED_MESSAGE
+						: 'Wait a moment, then try again.'}
+				</AlertDescription>
 				<AlertAction>
 					<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
 				</AlertAction>

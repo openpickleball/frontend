@@ -11,6 +11,7 @@
  * looked up the same way (after a pause, newest answer only, 429 aware), and part of one settles
  * `'hint'` and sends nothing.
  */
+import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
 import { CODE_TYPES, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 import {
 	MIN_SEARCH_LENGTH,
@@ -313,6 +314,10 @@ export class PlayerSearch {
 				return;
 			case 'offline':
 				this.#settle('error', this.#messages.offline, []);
+				return;
+			case 'held':
+				// The agreements hold: the notice at the top asks the player to accept first.
+				this.#settle('error', AGREEMENTS_REQUIRED_MESSAGE, []);
 				return;
 			case 'invalid':
 				this.#settle('error', this.#messages.invalid, []);

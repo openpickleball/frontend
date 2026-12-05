@@ -6,14 +6,18 @@
 	import { page } from '$app/state';
 	import { onDestroy, untrack } from 'svelte';
 	import {
+		AgreementsNotice,
 		ReauthPrompt,
 		SignOutButton,
+		agreements,
 		isAccountPath,
+		loadAccountState,
 		onSignOut,
 		requestReauth,
 		session,
 		setSignOutWarning,
 		setUnsentMatchesSource,
+		watchAgreementsRequired,
 		watchMfaRequired,
 		watchSessionExpiry
 	} from '#lib/features/auth/index.js';
@@ -47,6 +51,7 @@
 		const account = `${session.status}|${session.email}`;
 		if (lastAccount !== null && lastAccount !== account) {
 			untrack(() => {
+				agreements.reset();
 				myCode.reset();
 				matchCache.reset();
 				needsYou.reset();
@@ -154,6 +159,65 @@
 			});
 		})
 	);
+	// A 403 `agreements_required` (backend ADR 0082) shows one notice above every page. Once the
+	// player accepts, run what the hold refused again: the page's loads, the code if a screen had
+	// asked for it, Needs you, the notifications, and the matches waiting on this device.
+	// The reads this layout runs in the background and runs again itself after the accept. Only a
+	// refused read on another path, the page's own, mounts the page again.
+	const BACKGROUND_READS = [
+		'/api/v1/me/notifications',
+		'/api/v1/me/matches/awaiting-confirmation',
+		'/api/v1/me/matches/holds',
+		'/api/v1/organizer/organizers'
+	];
+	onDestroy(
+		watchAgreementsRequired(
+			() => {
+				void invalidateAll();
+				// The organizer list the hold refused, so a new organizer or a verified one shows.
+				void loadAccountState();
+				if (myCode.status !== 'idle') void myCode.load();
+				void needsYou.load();
+				void notifications.load();
+				void offlineQueue.flush();
+			},
+			{ background: BACKGROUND_READS }
+		)
+	);
+	// When the hold refused the page's own read, the accept moves `agreements.revision` and the
+	// page is mounted again, so it loads again. Not once the player typed into the page (outside
+	// the notice): what they typed stays. Typing counts until the page changes.
+	let pageKey = $state(0);
+	let typed = false;
+	let seenRevision = untrack(() => agreements.revision);
+	$effect(() => {
+		const revision = agreements.revision;
+		if (revision === seenRevision) return;
+		seenRevision = revision;
+		if (typed) return;
+		untrack(() => pageKey++);
+	});
+	$effect(() => {
+		void page.url.pathname;
+		typed = false;
+	});
+	function markTyped(event: Event) {
+		const target = event.target;
+		if (!(target instanceof Element)) return;
+		if (target.closest('[data-testid="agreements-notice"]')) return;
+		if (target.closest('#main')) typed = true;
+	}
+	// A hold found while the app opens leaves focus alone. One that starts later, after the player
+	// moved to another page or used this one, takes focus so it is not missed.
+	let inUse = $state(false);
+	const firstPath = page.url.pathname;
+	$effect(() => {
+		if (page.url.pathname !== firstPath) inUse = true;
+	});
+	const markInUse = () => {
+		inUse = true;
+	};
+
 	// A set-up toast raised on another page would cover the setup form: close it on arrival. The
 	// confirm toast stays, because its code prompt is a step the page does not offer.
 	$effect(() => {
@@ -167,6 +231,13 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
+<svelte:window
+	onpointerdowncapture={markInUse}
+	onkeydowncapture={markInUse}
+	oninputcapture={markTyped}
+	onchangecapture={markTyped}
+/>
+
 <!-- The account pages have no nav: most are for a player who isn't signed in yet, and the data
 	export link keeps the same bare page. -->
 <AppShell
@@ -177,10 +248,15 @@
 	unread={session.isSignedIn && notifications.unread}
 	organizer={session.isSignedIn && session.isOrganizer}
 >
+	{#if session.isSignedIn}
+		<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->
+		<AgreementsNotice focusOnHold={inUse} />
+	{/if}
 	{#if session.isSignedIn && !isAccountPath(page.url.pathname)}
 		<QueueNotice onfix={fix} />
 	{/if}
-	{@render children()}
+	<!-- A new key after an accept that ended a hold on the page's own read, so it loads again. -->
+	{#key pageKey}{@render children()}{/key}
 </AppShell>
 <Toaster />
 <!-- One prompt for every call that needs a recent password or code (withReauth). -->

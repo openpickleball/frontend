@@ -25,6 +25,14 @@ export function ninjaError(
 
 export const unauthorized = () => ninjaError(401, 'unauthorized', 'Authentication required.');
 
+/** The agreements hold (backend ADR 0082): the account must accept the current versions first. */
+export const agreementsRequired = () =>
+	ninjaError(
+		403,
+		'agreements_required',
+		'Accept the current Terms of Service and Privacy Policy to continue.'
+	);
+
 export const csrfFailed = () => ninjaError(403, 'forbidden', 'CSRF check Failed');
 
 export const notFound = () => ninjaError(404, 'not_found', 'Not found.');
