@@ -5,6 +5,7 @@ import { AppError } from '#lib/api/index.js';
 import { session } from '../session.svelte.js';
 import { login } from '../services.js';
 import LoginForm from './login-form.svelte';
+import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 
 // The service has its own tests against the mock API. Here it is a stand-in that does what the
 // real one does for an account whose email isn't verified: the store goes pending, with the address.
@@ -62,11 +63,11 @@ describe('LoginForm, sign in before the email is verified', () => {
 		await expect.element(alert).toBeVisible();
 		await expect
 			.element(alert)
-			.toHaveTextContent(
+			.toMatchTextContent(
 				`Your password is right, but you need to verify ${EMAIL} before you can sign in.`
 			);
-		await expect.element(alert).toHaveTextContent(WAIT);
-		await expect.element(alert).toHaveTextContent(SPAM);
+		await expect.element(alert).toMatchTextContent(WAIT);
+		await expect.element(alert).toMatchTextContent(SPAM);
 		await expect.element(alert).toHaveAccessibleDescription(/Your password is right/);
 		await expect.element(alert.getByText(EMAIL)).toBeVisible();
 		await vi.waitFor(() => expect(document.activeElement).toBe(verifyAlert()));
@@ -102,7 +103,7 @@ describe('LoginForm, sign in before the email is verified', () => {
 		await expect.element(alert).toBeVisible();
 		await expect
 			.element(alert)
-			.toHaveTextContent(
+			.toMatchTextContent(
 				`We sent a link to ${EMAIL}. Open it to verify your email, then sign in below. Signing in again with the same email sends a new link, at most once every 3 minutes. Check your spam folder too.`
 			);
 		expect(document.activeElement).not.toBe(alert.element());
