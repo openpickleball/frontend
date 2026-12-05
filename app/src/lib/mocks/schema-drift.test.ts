@@ -22,11 +22,21 @@ import {
 	SETTLE_REASON_MAX_LENGTH
 } from './validation';
 import { MEMBER_ROLES } from './fixtures';
+import {
+	RANKING_AREA_MAX_LENGTH,
+	RANKING_DEPTH,
+	RANKING_FORMATS,
+	RANKING_PAGE_SIZE
+} from './rankings';
 
 // The domain and the mock copy the schema's enums and limits by hand, so both could drift from it
 // together and still agree with each other. This pins them to the committed snapshot.
 type Schema = { enum?: unknown[]; maxItems?: number; minLength?: number; maxLength?: number };
-type Parameter = { name: string; schema: { default?: number; maximum?: number } };
+type Parameter = {
+	name: string;
+	description?: string;
+	schema: { default?: number; maximum?: number; maxLength?: number };
+};
 const doc = JSON.parse(openJson) as {
 	components: { schemas: Record<string, Schema & { properties?: Record<string, Schema> }> };
 	paths: Record<string, { get?: { parameters?: Parameter[] } }>;
@@ -102,5 +112,16 @@ describe('schema/open.json against the domain and the mock', () => {
 		const limit = params.find((p) => p.name === 'limit')?.schema;
 		expect(limit?.default).toBe(EVENTS_PAGE_SIZE);
 		expect(limit?.maximum).toBe(EVENTS_MAX_PAGE_SIZE);
+	});
+
+	it('pages the rankings as the mock does', () => {
+		// The schema gives the page size and the depth only in words, so pin the words.
+		const params = doc.paths['/api/v1/rankings'].get?.parameters ?? [];
+		const find = (name: string) => params.find((p) => p.name === name);
+		expect(find('limit')?.description).toContain(`(${RANKING_PAGE_SIZE} by default)`);
+		expect(find('offset')?.description).toContain(`(${RANKING_DEPTH} by default)`);
+		expect(find('region')?.schema.maxLength).toBe(RANKING_AREA_MAX_LENGTH);
+		expect(find('city')?.schema.maxLength).toBe(RANKING_AREA_MAX_LENGTH);
+		expect([...(schemas.RatingFormat.enum ?? [])].sort()).toEqual([...RANKING_FORMATS].sort());
 	});
 });

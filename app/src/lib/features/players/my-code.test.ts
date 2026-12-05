@@ -12,7 +12,13 @@ function appError(kind: AppError['kind'], status: number | null): AppError {
 	return new AppError({ kind, status, code: 'x', message: 'x', fields: {} });
 }
 
-const SERVER_PLAYER: MyPlayer = { code: CODE_A, displayName: 'Sample Player', division: null };
+const SERVER_PLAYER: MyPlayer = {
+	code: CODE_A,
+	displayName: 'Sample Player',
+	division: null,
+	city: '',
+	region: ''
+};
 
 describe('myCode.showName', () => {
 	it("shows the name the backend returned for this player's code", async () => {
@@ -33,6 +39,27 @@ describe('myCode.showName', () => {
 		const mine = createMyCode({ fetchMyPlayer: async () => SERVER_PLAYER });
 		mine.showName(CODE_A, 'Sample P.');
 		expect(mine.displayName).toBeNull();
+	});
+});
+
+describe('myCode place', () => {
+	const PLACED: MyPlayer = { ...SERVER_PLAYER, city: 'Brook', region: 'Reeds' };
+
+	it('holds the city and region from the same read as the code', async () => {
+		const mine = createMyCode({ fetchMyPlayer: async () => PLACED });
+		await mine.load();
+		expect([mine.city, mine.region]).toEqual(['Brook', 'Reeds']);
+		mine.reset();
+		expect([mine.city, mine.region]).toEqual(['', '']);
+	});
+
+	it('shows a saved place for this player only', async () => {
+		const mine = createMyCode({ fetchMyPlayer: async () => PLACED });
+		await mine.load();
+		mine.showPlace(CODE_B, 'Other', 'Elsewhere');
+		expect([mine.city, mine.region]).toEqual(['Brook', 'Reeds']);
+		mine.showPlace(CODE_A, 'Fenwick', 'North Fen');
+		expect([mine.city, mine.region]).toEqual(['Fenwick', 'North Fen']);
 	});
 });
 
@@ -58,7 +85,7 @@ describe('myCode reset', () => {
 		expect(mine.code).toBeNull();
 		expect(mine.displayName).toBeNull();
 
-		player = { code: CODE_B, displayName: 'Other Player', division: null };
+		player = { code: CODE_B, displayName: 'Other Player', division: null, city: '', region: '' };
 		await mine.load();
 		expect(mine.code).toBe(CODE_B);
 	});
@@ -130,7 +157,13 @@ describe('myCode when me/player fails', () => {
 				calls += 1;
 				return calls === 1
 					? new Promise<MyPlayer>((resolve) => (release = resolve))
-					: Promise.resolve({ code: CODE_B, displayName: 'Second', division: null });
+					: Promise.resolve({
+							code: CODE_B,
+							displayName: 'Second',
+							division: null,
+							city: '',
+							region: ''
+						});
 			}
 		});
 		const first = mine.load();
@@ -469,11 +502,14 @@ describe('myCode creates the player when there is none (backend#124)', () => {
 	it('never lets a late create overwrite a newer load', async () => {
 		let release: (result: CreateMyPlayerResult) => void = () => {};
 		let calls = 0;
-		const mine = make(['none', { code: CODE_B, displayName: 'Second', division: null }], (body) => {
-			calls += 1;
-			void body;
-			return new Promise<CreateMyPlayerResult>((resolve) => (release = resolve));
-		});
+		const mine = make(
+			['none', { code: CODE_B, displayName: 'Second', division: null, city: '', region: '' }],
+			(body) => {
+				calls += 1;
+				void body;
+				return new Promise<CreateMyPlayerResult>((resolve) => (release = resolve));
+			}
+		);
 		const first = mine.load();
 		await vi.waitFor(() => expect(calls).toBe(1));
 		const second = mine.load();

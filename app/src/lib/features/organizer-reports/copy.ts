@@ -1,4 +1,4 @@
-import { MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
 import { waitText } from '#lib/features/record-match/index.js';
 import type { OrganizerReportReason } from './services.js';
 
@@ -60,6 +60,8 @@ export function reportProblem(cause: unknown): ReportProblem {
 	}
 	// The account needs two-factor, or this session has not passed it: say that, as `actionProblem` does.
 	if (cause.code === MFA_REQUIRED) return plain(cause.message);
+	// The account is held until the player accepts the updated terms (backend ADR 0082).
+	if (cause.code === AGREEMENTS_REQUIRED) return plain(cause.message);
 	if (cause.kind === 'network') return plain('This needs a connection. Check it, then try again.');
 	return plain("We couldn't send the report. Try again.");
 }

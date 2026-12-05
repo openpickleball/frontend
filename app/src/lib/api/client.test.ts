@@ -306,6 +306,59 @@ describe('onMfaRequired', () => {
 	});
 });
 
+describe('onAgreementsRequired', () => {
+	const held = () =>
+		json(403, {
+			code: 'agreements_required',
+			message: 'Accept the current Terms of Service and Privacy Policy to continue.',
+			errors: []
+		});
+
+	it('tells listeners when the first-party API answers 403 agreements_required', async () => {
+		const { api } = setup(held);
+		const listener = vi.fn();
+		api.onAgreementsRequired(listener);
+		const result = await unwrap(api.open.GET('/api/v1/me/matches')).catch((e) => e);
+		expect(listener).toHaveBeenCalledOnce();
+		// The caller still reads the body.
+		expect(result).toMatchObject({ kind: 'forbidden', code: 'agreements_required' });
+	});
+
+	it('tells listeners when an upload answers 403 agreements_required', async () => {
+		const { api } = setup(held);
+		const listener = vi.fn();
+		api.onAgreementsRequired(listener);
+		await api.upload.GET('/api/v1/me/matches');
+		expect(listener).toHaveBeenCalledOnce();
+	});
+
+	it('leaves a 403 mfa_required to the two-factor listeners', async () => {
+		const { api } = setup(() =>
+			json(403, { code: 'mfa_required', message: 'Two-factor required.', errors: [] })
+		);
+		const agreements = vi.fn();
+		const mfa = vi.fn();
+		api.onAgreementsRequired(agreements);
+		api.onMfaRequired(mfa);
+		await api.open.GET('/api/v1/me/matches');
+		expect(mfa).toHaveBeenCalledOnce();
+		expect(agreements).not.toHaveBeenCalled();
+	});
+
+	it('ignores any other 403, and stops when unsubscribed', async () => {
+		let body = { code: 'forbidden', message: 'No.', errors: [] as unknown[] };
+		const { api } = setup(() => json(403, body));
+		const listener = vi.fn();
+		const stop = api.onAgreementsRequired(listener);
+		await api.open.GET('/api/v1/me/matches');
+		expect(listener).not.toHaveBeenCalled();
+		stop();
+		body = { code: 'agreements_required', message: 'x', errors: [] };
+		await api.open.GET('/api/v1/me/matches');
+		expect(listener).not.toHaveBeenCalled();
+	});
+});
+
 describe('unwrap', () => {
 	it('returns data on success', async () => {
 		const { api } = setup(() => json(200, { email: 'a@example.test' }));

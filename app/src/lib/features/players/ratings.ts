@@ -1,4 +1,5 @@
 import type { OpenComponents } from '#lib/api/index.js';
+import { RELIABLE_FROM } from '#lib/ui/reliability-meter/index.js';
 import type {
 	PlayerRatings,
 	Rating,
@@ -72,7 +73,7 @@ export function toPlayerRatings(dto: PlayerRatingsOut): PlayerRatings {
 export const RATING_TERMS = {
 	reliability: {
 		term: 'Reliability',
-		text: 'How sure a rating is, from 0 to 100.'
+		text: `How sure a rating is, from 0 to 100. ${RELIABLE_FROM} or more counts as reliable.`
 	},
 	imported: {
 		term: 'Reliability from an external rating',

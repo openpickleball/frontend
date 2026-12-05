@@ -10,9 +10,11 @@ import type { MatchBody, QueuedMatch } from './types.js';
  * - `offline`: there was no connection.
  * - `signin`: the backend answered 401. They go once the player signs in again.
  * - `mfa`: the backend answered 403 `mfa_required`. They go once the session passes two-factor.
+ * - `agreements`: the backend answered 403 `agreements_required`. They go once the player accepts
+ *   the updated terms.
  * - `retry`: the server failed or was busy. They go on the next try.
  */
-export type WaitReason = 'idle' | 'offline' | 'signin' | 'mfa' | 'retry';
+export type WaitReason = 'idle' | 'offline' | 'signin' | 'mfa' | 'agreements' | 'retry';
 
 /** One match that left the queue because the backend has it. */
 export type SentMatch = {
@@ -191,7 +193,12 @@ export class OfflineQueue {
 					const outcome = await this.#deps.send(item.body);
 					const done = await this.#settle(item, outcome, run);
 					if (done) sent.push(done);
-					if (outcome.kind === 'signin' || outcome.kind === 'mfa' || outcome.kind === 'retry') {
+					if (
+						outcome.kind === 'signin' ||
+						outcome.kind === 'mfa' ||
+						outcome.kind === 'agreements' ||
+						outcome.kind === 'retry'
+					) {
 						return;
 					}
 				}
@@ -232,6 +239,9 @@ export class OfflineQueue {
 				return null;
 			case 'mfa':
 				if (current) this.reason = 'mfa';
+				return null;
+			case 'agreements':
+				if (current) this.reason = 'agreements';
 				return null;
 			case 'retry':
 				if (current) this.reason = outcome.offline ? 'offline' : 'retry';

@@ -9,6 +9,7 @@
  */
 import {
 	api as appApi,
+	isAgreementsRequired,
 	isAppError,
 	unwrap,
 	type ApiOption,
@@ -37,9 +38,13 @@ export type EventChanges = OpenComponents['schemas']['EventUpdateIn'];
 /** A club that allows the organizer to name it, as the club picker shows it. */
 export type ClubGrant = { club: string; name: string; city: string; region: string };
 
-/** Reads the memberships again when `error` is `status`, then throws it. */
+/**
+ * Reads the memberships again when `error` is `status`, then throws it. Not for the agreements
+ * hold, which says nothing about memberships.
+ */
 async function refreshOn(status: number, error: unknown, options: ApiOption): Promise<never> {
-	if (isAppError(error) && error.status === status) await loadAccountState(options);
+	const changed = isAppError(error) && error.status === status && !isAgreementsRequired(error);
+	if (changed) await loadAccountState(options);
 	throw error;
 }
 

@@ -67,6 +67,11 @@ class Session {
 	 * counts as a non-member, but a page that needs the memberships reads them again.
 	 */
 	organizersFailed = $state(false);
+	/**
+	 * True when the agreements hold (backend ADR 0082) refused the last read of the memberships.
+	 * The list stays as it was, unknown (`null`) if it was never read.
+	 */
+	organizersHeld = $state(false);
 	#mfaEnrolled = $state<boolean | null>(null);
 	/** Counts the writes to `mfaEnrolled`, so a slow read can tell it was set after it started. */
 	mfaRevision = 0;
@@ -124,6 +129,7 @@ class Session {
 		if (!sameAccount) {
 			this.organizers = null;
 			this.organizersFailed = false;
+			this.organizersHeld = false;
 			this.mfaEnrolled = null;
 		}
 		if (state.status === 'signed_in') this.email = state.email;
@@ -162,6 +168,7 @@ class Session {
 		this.mfaTypes = [];
 		this.organizers = null;
 		this.organizersFailed = false;
+		this.organizersHeld = false;
 		this.mfaEnrolled = null;
 	}
 }

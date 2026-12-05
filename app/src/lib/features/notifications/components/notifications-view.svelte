@@ -6,7 +6,8 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { toast } from 'svelte-sonner';
-	import type { AppErrorKind } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, type AppErrorKind } from '#lib/api/index.js';
+	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -23,13 +24,17 @@
 		type NotificationsView
 	} from '../notifications.svelte.js';
 	import { notificationCopy, notificationTarget, rowName, whenLabel } from '../wording.js';
+	import NeedsYouRow from './needs-you-row.svelte';
 
 	/**
 	 * The Notifications page: the newest first, each opening its match or "Copy of your data" and
 	 * marked read on the way, with "Mark all as read". The number of unread ones is here only: the
 	 * nav shows a dot.
 	 */
-	let { view = appNotifications }: { view?: NotificationsView } = $props();
+	let {
+		view = appNotifications,
+		needsYouCount = 0
+	}: { view?: NotificationsView; needsYouCount?: number } = $props();
 
 	onMount(() => void view.load());
 
@@ -52,6 +57,8 @@
 </svelte:head>
 
 <h1 class="page-title">Notifications</h1>
+
+<NeedsYouRow count={needsYouCount} />
 
 {#snippet loadError(kind: AppErrorKind | null, what: string, retry: () => void)}
 	{#if kind === 'network'}
@@ -77,9 +84,11 @@
 			<CircleAlertIcon aria-hidden="true" />
 			<AlertTitle>{what} didn't load.</AlertTitle>
 			<AlertDescription>
-				{kind === 'throttled'
-					? 'Too many requests in a short time. Wait a minute, then try again.'
-					: 'Something went wrong on our side. Wait a moment, then try again.'}
+				{failedOnHold(kind)
+					? AGREEMENTS_REQUIRED_MESSAGE
+					: kind === 'throttled'
+						? 'Too many requests in a short time. Wait a minute, then try again.'
+						: 'Something went wrong on our side. Wait a moment, then try again.'}
 			</AlertDescription>
 			<AlertAction>
 				<Button variant="outline" size="sm" onclick={retry}>Try again</Button>

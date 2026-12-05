@@ -47,7 +47,11 @@ describe('RatingsCard', () => {
 		expect(first.textContent).toContain('3.42');
 		expect(second.textContent).toContain("Women's doubles");
 		expect(second.textContent).toContain('3.31');
-		expect(second.textContent).toContain('Reliability: 65 out of 100');
+		// Reliability is the shared meter, named with its value and level.
+		expect(second.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
+			'Reliability 65 out of 100, reliable'
+		);
+		expect(second.textContent).not.toContain('Reliability: 65 out of 100');
 	});
 
 	it('links to the Ratings page with Details, as Home asks', async () => {
@@ -95,7 +99,9 @@ describe('RatingsCard', () => {
 		const screen = await render(RatingsCard, { ratings: RATINGS });
 		await expect.element(screen.getByText('Mixed doubles')).toBeVisible();
 		await expect.element(screen.getByText('3.42')).toBeVisible();
-		await expect.element(screen.getByText('Reliability: 40 out of 100')).toBeVisible();
+		await expect
+			.element(screen.getByRole('img', { name: 'Reliability 40 out of 100, not yet reliable' }))
+			.toBeVisible();
 		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(2);
 		await expect
 			.element(
@@ -115,7 +121,9 @@ describe('RatingsCard', () => {
 			}
 		});
 		const [singles, doubles] = screen.getByRole('listitem').elements();
-		expect(singles.textContent).toContain('Reliability: 72 out of 100');
+		expect(singles.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
+			'Reliability 72 out of 100, reliable'
+		);
 		expect(singles.textContent).toContain('212 matches');
 		expect(singles.textContent).toContain('Last played 2 Nov 2026');
 		expect(doubles.textContent).toContain('1 match');
@@ -129,7 +137,9 @@ describe('RatingsCard', () => {
 				ratings: [rating({ format: 'mixed_doubles', matchesPlayed: null, lastPlayed: null })]
 			}
 		});
-		await expect.element(screen.getByText('Reliability: 72 out of 100')).toBeVisible();
+		await expect
+			.element(screen.getByRole('img', { name: 'Reliability 72 out of 100, reliable' }))
+			.toBeVisible();
 		await expect.element(screen.getByText(/match/)).not.toBeInTheDocument();
 		await expect.element(screen.getByText(/Last played/)).not.toBeInTheDocument();
 	});
@@ -168,6 +178,7 @@ describe('RatingsCard', () => {
 			'Mixed doubles 3.42 Demonstration'
 		);
 		await expect.element(screen.getByText(/Reliability/)).not.toBeInTheDocument();
+		await expect.element(screen.getByRole('img', { name: /^Reliability/ })).not.toBeInTheDocument();
 		await expect.element(screen.getByText('Early estimate.')).not.toBeInTheDocument();
 		await expect
 			.element(screen.getByRole('button', { name: 'What does reliability mean?' }))

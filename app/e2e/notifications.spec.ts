@@ -28,6 +28,10 @@ test.describe('a player with unread notifications', () => {
 		await expect(page).toHaveURL('/notifications');
 		await expect(page.getByRole('heading', { level: 1, name: 'Notifications' })).toBeVisible();
 		await expect(page.getByTestId('unread-count')).toHaveText('3 unread');
+		// The Needs you row comes first and links to the list.
+		const needsYouRow = page.getByTestId('needs-you-row');
+		await expect(needsYouRow).toHaveText(/^\s*3 matches need your attention\s*$/);
+		await expect(needsYouRow).toHaveAttribute('href', '/matches?show=needs-you');
 		await expect(rows(page)).toHaveCount(6);
 		await expect(rows(page).first()).toHaveAccessibleName(
 			/^Unread\. A match needs your confirmation/

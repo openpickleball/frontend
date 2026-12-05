@@ -20,6 +20,7 @@
  *   whether two-factor is on. It never throws, and nothing waits for it.
  */
 import {
+	AGREEMENTS_REQUIRED,
 	allauthParams,
 	api as appApi,
 	isAppError,
@@ -166,9 +167,12 @@ async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void>
 	const current = () => session.isSignedIn && session.email === email;
 	const revision = session.mfaRevision;
 	const read = ++accountReads;
-	const organizers = (async (): Promise<OrganizerMembership[] | null> => {
+	// 'held': the agreements hold refused the read. It says nothing about the memberships.
+	const organizers = (async (): Promise<OrganizerMembership[] | null | 'held'> => {
 		try {
 			const result = await settle(api.open.GET('/api/v1/organizer/organizers'));
+			const code = (result.error as { code?: unknown } | undefined)?.code;
+			if (result.response.status === 403 && code === AGREEMENTS_REQUIRED) return 'held';
 			return result.response.ok && Array.isArray(result.data) ? result.data : null;
 		} catch {
 			return null;
@@ -180,7 +184,10 @@ async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void>
 	// Only the newest read writes the list: an older one may have been refused before the session
 	// passed two-factor, and would overwrite the real memberships.
 	// A failed read leaves no memberships, the safe answer, and marks them to be read again.
-	if (read === accountReads) {
+	// A read the agreements hold refused keeps the list the app had, so a held organizer keeps
+	// the organizer area. The accept reads it again.
+	if (read === accountReads) session.organizersHeld = memberships === 'held';
+	if (read === accountReads && memberships !== 'held') {
 		session.organizers = memberships ?? [];
 		session.organizersFailed = memberships === null;
 	}

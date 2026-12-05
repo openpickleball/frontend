@@ -16,6 +16,8 @@
  *   two-factor, or this session has not passed it. The gate shows each of them, and for
  *   `'mfa-required'` offers the code prompt when two-factor is on, and the two-factor settings
  *   otherwise: when it is off, and while it is unknown or could not be read again.
+ *   `'agreements-required'` is a 403 `agreements_required` (backend ADR 0082): the gate points to
+ *   the notice above the page, and the root layout loads the code again after the accept.
  *   Anything else, including no answer (offline), is `'error'`. The code always comes from the backend: the player can't
  *   type it in or change it, and nothing is kept in the browser.
  * - Call `myCode.reset()` on every sign-in and sign-out, so the next account never sees the
@@ -231,11 +233,17 @@
  *   calls `downloadDataExport` (`POST me/export/download`) and saves the file as the backend
  *   sent it with `saveDataExport`. A 404 is a used, expired or unknown link.
  *
+ * - `ownPlace(known)` is the signed-in player's own region and city, for Rankings' area picker:
+ *   what `myCode` holds (`myCode.city`, `myCode.region`, kept in step by Profile details with
+ *   `myCode.showPlace`), or one read of `GET me/player` that never creates a player. A failed
+ *   read rejects with its error; an account with no player is an empty place.
+ *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
  * the rating history, the stats, the partners and the head-to-head with the generated types.
  */
 export { playerBackTarget } from './player-back-link.js';
 export { myCode } from './my-code.svelte.js';
+export { ownPlace, type OwnPlace } from './own-place.js';
 export { MyRatings } from './my-ratings.svelte.js';
 export {
 	PlayerProfileView,

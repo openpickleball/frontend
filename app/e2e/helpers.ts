@@ -94,7 +94,7 @@ function isPhone(page: Page) {
 }
 
 /**
- * The page links that are not tabs (Players, Profile, Settings, and Events for an organizer member). Below 1024px
+ * The page links that are not tabs (Rankings, Players, Profile, Settings, and Events for an organizer member). Below 1024px
  * they are in the Menu sheet, so this opens it first. From 1024px they are in the side nav.
  */
 export async function navLinks(page: Page) {
@@ -103,8 +103,11 @@ export async function navLinks(page: Page) {
 	return page.getByRole('dialog', { name: 'Menu' }).getByRole('navigation', { name: 'More' });
 }
 
-/** Go to a nav page that has no tab (Players, Profile, Settings or Events), through the Menu sheet on a phone. */
-export async function openFromNav(page: Page, name: 'Players' | 'Profile' | 'Settings' | 'Events') {
+/** Go to a nav page that has no tab (Rankings, Players, Profile, Settings or Events), through the Menu sheet on a phone. */
+export async function openFromNav(
+	page: Page,
+	name: 'Rankings' | 'Players' | 'Profile' | 'Settings' | 'Events'
+) {
 	await (await navLinks(page)).getByRole('link', { name, exact: true }).click();
 }
 
@@ -114,7 +117,7 @@ export async function openFromNav(page: Page, name: 'Players' | 'Profile' | 'Set
  */
 export async function expectNavCurrent(
 	page: Page,
-	name: 'Players' | 'Profile' | 'Settings' | 'Events'
+	name: 'Rankings' | 'Players' | 'Profile' | 'Settings' | 'Events'
 ) {
 	const phone = isPhone(page);
 	if (phone) {

@@ -5,9 +5,9 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import PlusIcon from '@lucide/svelte/icons/plus';
-	import type { AppErrorKind } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, type AppErrorKind } from '#lib/api/index.js';
 	import { EVENT_KIND_LABELS, ROUTES, type OrganizerEvent } from '#lib/domain/index.js';
-	import { OrganizerMfaPrompt, session } from '#lib/features/auth/index.js';
+	import { OrganizerMfaPrompt, failedOnHold, session } from '#lib/features/auth/index.js';
 	import { formatDate, rangeLabel } from '#lib/features/matches/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
@@ -228,6 +228,9 @@
 	<Alert variant="destructive" class="mt-8">
 		<CircleAlertIcon aria-hidden="true" />
 		<AlertTitle>{LIST_ERROR}</AlertTitle>
+		{#if failedOnHold(errorKind)}
+			<AlertDescription>{AGREEMENTS_REQUIRED_MESSAGE}</AlertDescription>
+		{/if}
 		<AlertAction>
 			<Button variant="outline" size="sm" onclick={() => load(pageOffset())}>Try again</Button>
 		</AlertAction>

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, untrack, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { MFA_REQUIRED_MESSAGE } from '#lib/api/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, MFA_REQUIRED_MESSAGE } from '#lib/api/index.js';
 	import { checkMfaEnrolled, requestReauth, session } from '#lib/features/auth/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import type { PlayerCode } from '#lib/domain/index.js';
@@ -84,6 +84,11 @@
 			{/if}
 			<Button variant="outline" onclick={retry}>Try again</Button>
 		</div>
+	</section>
+{:else if myCode.status === 'agreements-required'}
+	<!-- Not an email or connection problem: the notice above the page asks to accept the update. -->
+	<section class={cn(fallbackClass, 'grid gap-3')}>
+		<p class="max-w-md text-muted">{AGREEMENTS_REQUIRED_MESSAGE}</p>
 	</section>
 {:else if myCode.status === 'error'}
 	{#if error}

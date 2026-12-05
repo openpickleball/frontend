@@ -1,4 +1,5 @@
 import {
+	AGREEMENTS_REQUIRED,
 	MFA_REQUIRED,
 	api,
 	isAppError,
@@ -18,6 +19,8 @@ import type { MatchBody, Problem } from './types.js';
  * - `refused`: sending again would get the same answer. The player has to see it.
  * - `signin`: a 401. Keep it and send it once the player signs in again.
  * - `mfa`: a 403 `mfa_required`. Keep it and send it once the session passes two-factor.
+ * - `agreements`: a 403 `agreements_required`. Keep it and send it once the player accepts the
+ *   new Terms of Service or Privacy Policy (backend ADR 0082).
  * - `retry`: no answer, a 5xx, a 429 or a CSRF failure. Keep it and try later.
  */
 export type SendOutcome =
@@ -26,6 +29,7 @@ export type SendOutcome =
 	| { kind: 'refused'; problem: Problem }
 	| { kind: 'signin' }
 	| { kind: 'mfa' }
+	| { kind: 'agreements' }
 	| { kind: 'retry'; offline: boolean };
 
 export const REFUSED_MESSAGE =
@@ -75,6 +79,8 @@ export function outcomeOf(error: unknown): SendOutcome {
 		case 'forbidden':
 			// Not a refusal of the match: the session needs two-factor first. Sending later works.
 			if (error.code === MFA_REQUIRED) return { kind: 'mfa' };
+			// Nor is a hold for new agreement versions: sending after the accept works.
+			if (error.code === AGREEMENTS_REQUIRED) return { kind: 'agreements' };
 			return {
 				kind: 'refused',
 				problem: { kind: 'refused', message: REFUSED_MESSAGE, fields: {} }

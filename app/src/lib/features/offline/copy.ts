@@ -13,6 +13,9 @@ export function waitingText(count: number, reason: WaitReason, online: boolean):
 	if (reason === 'mfa') {
 		return `Sending ${it} needs two-factor authentication. Set it up or confirm with a code, then send ${it}.`;
 	}
+	if (reason === 'agreements') {
+		return `To send ${it}, accept the updated terms at the top of the page first.`;
+	}
 	if (!online || reason === 'offline') {
 		return `${count === 1 ? "It's" : "They're"} saved on this device. We'll send ${it} when you're back online.`;
 	}

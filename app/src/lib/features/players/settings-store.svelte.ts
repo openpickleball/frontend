@@ -32,6 +32,8 @@ function messageOf(error: unknown, field?: string): string {
  * every value. This only shows what it answers.
  */
 export class SettingsStore {
+	/** The failed read's error code, such as `agreements_required`. Null otherwise. */
+	errorCode = $state<string | null>(null);
 	status = $state<SettingsStatus>('idle');
 	/** The name other players see, as the backend last sent it. */
 	displayName = $state('');
@@ -65,6 +67,7 @@ export class SettingsStore {
 		const run = ++this.#run;
 		this.status = 'loading';
 		this.privacyError = null;
+		this.errorCode = null;
 		try {
 			const settings = await this.#deps.fetchMySettings();
 			if (run !== this.#run) return;
@@ -74,8 +77,10 @@ export class SettingsStore {
 			}
 			this.#apply(settings);
 			this.status = 'ready';
-		} catch {
-			if (run === this.#run) this.status = 'error';
+		} catch (error) {
+			if (run !== this.#run) return;
+			this.status = 'error';
+			this.errorCode = isAppError(error) ? error.code : null;
 		}
 	}
 

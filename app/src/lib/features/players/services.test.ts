@@ -86,7 +86,9 @@ describe('fetchMyPlayer', () => {
 		expect(await fetchMyPlayer({ api })).toEqual({
 			code: tamsin.code,
 			displayName: tamsin.displayName,
-			division: 'doubles_women'
+			division: 'doubles_women',
+			city: 'Zorvale',
+			region: 'Quenmarch'
 		});
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
 	});
@@ -396,7 +398,9 @@ describe('createMyPlayer', () => {
 			player: {
 				code: mockStore.playerOfAccount(FRESH)?.code,
 				displayName: 'Fern Mock',
-				division: 'doubles_women'
+				division: 'doubles_women',
+				city: '',
+				region: ''
 			}
 		});
 		expect(calls).toEqual([{ call: 'POST /api/v1/me/player', body: {} }]);

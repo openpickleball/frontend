@@ -8,7 +8,7 @@
  * `events_per_month`, `matches_per_month`, `submission_method`, `platform_name`, `clubs`, `note`,
  * and `attests` for any of the three confirmations.
  */
-import { MFA_REQUIRED, isAppError, type ApiOption } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError, type ApiOption } from '#lib/api/index.js';
 import { ReauthCancelled, loadAccountState, session } from '#lib/features/auth/index.js';
 import { waitText } from '#lib/features/record-match/index.js';
 import { tooManyRequests } from './copy.js';
@@ -264,6 +264,8 @@ export class VerificationForm {
 						link: session.mfaEnrolled === true ? undefined : 'two-factor'
 					});
 				}
+				// Held until the player accepts the updated terms (backend ADR 0082): not about the role.
+				if (error.code === AGREEMENTS_REQUIRED) return form(error.message);
 				return form(NOT_AN_ADMIN_HERE);
 			case 404:
 				if (this.mode === 'answer') {

@@ -54,7 +54,9 @@ describe('RatingsCard: Singles and Doubles first, then the doubles breakdown', (
 		expect(text(mixed)).toContain('Mixed doubles');
 		// Every rating keeps its reliability and Demonstration label, the breakdown too.
 		for (const tile of tilesIn('ratings')) {
-			expect(text(tile)).toMatch(/Reliability: \d+ out of 100/);
+			expect(tile.querySelector('[role="img"]')?.getAttribute('aria-label')).toMatch(
+				/^Reliability \d+ out of 100, (reliable|not yet reliable)$/
+			);
 			expect(text(tile)).toContain('Demonstration');
 		}
 	});

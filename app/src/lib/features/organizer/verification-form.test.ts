@@ -245,6 +245,20 @@ describe('a refused send', () => {
 		expect(form.formError).toEqual({ message: SEND_NEEDS_TWO_FACTOR, link: 'two-factor' });
 	});
 
+	it('403 agreements_required points to the notice, not to the admin role', async () => {
+		const held = new AppError({
+			kind: 'forbidden',
+			status: 403,
+			code: 'agreements_required',
+			message: 'Accept the updated terms at the top of the page, then try again.',
+			fields: {}
+		});
+		mocked.requestVerification.mockRejectedValue(held);
+		const form = filled();
+		await form.submit();
+		expect(form.formError).toEqual({ message: held.message });
+	});
+
 	it('422 puts each message on its field, and an attestation on the confirmations', async () => {
 		mocked.requestVerification.mockRejectedValue(
 			refusal(422, {

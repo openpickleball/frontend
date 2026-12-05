@@ -1,4 +1,4 @@
-import { MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 import {
 	createMyPlayer,
@@ -21,6 +21,9 @@ import type { DivisionFormat, MyPlayer } from './types.js';
  * - `mfa-required`: the API refused with 403 `mfa_required`: the account needs two-factor, or this
  *   session has not passed it. Show that, not an error: the code prompt when two-factor is on,
  *   and a link to the two-factor settings otherwise (off, or not known).
+ * - `agreements-required`: the API refused with 403 `agreements_required`: the player must accept
+ *   new versions of the Terms of Service or Privacy Policy first (backend ADR 0082). The notice
+ *   above the page asks for that, and the root layout loads the code again after the accept.
  * - `signed-out`: nobody is signed in.
  * - `error`: the backend failed or could not be reached. Show Try again.
  */
@@ -33,6 +36,7 @@ export type MyCodeStatus =
 	| 'unverified'
 	| 'not-created'
 	| 'mfa-required'
+	| 'agreements-required'
 	| 'signed-out'
 	| 'error';
 
@@ -80,6 +84,9 @@ export class MyCode {
 	displayName = $state<string | null>(null);
 	/** The player's own doubles division, from the same read as the code. */
 	division = $state<DivisionFormat | null>(null);
+	/** Where the player plays, from the same read as the code. Empty when not set. */
+	city = $state('');
+	region = $state('');
 	/** With `needs-details`: the backend's message per form field after a submit. */
 	detailErrors = $state<Record<string, string>>({});
 	/** With `needs-details`: why the last submit failed, when no field explains it. */
@@ -153,7 +160,12 @@ export class MyCode {
 		} catch (error) {
 			if (run !== this.#run) return;
 			const status = failureStatus(error);
-			if (status === 'signed-out' || status === 'unverified' || status === 'mfa-required') {
+			if (
+				status === 'signed-out' ||
+				status === 'unverified' ||
+				status === 'mfa-required' ||
+				status === 'agreements-required'
+			) {
 				this.#clear(status);
 				return;
 			}
@@ -170,6 +182,8 @@ export class MyCode {
 		this.code = null;
 		this.displayName = null;
 		this.division = null;
+		this.city = '';
+		this.region = '';
 		this.status = 'idle';
 	}
 
@@ -180,6 +194,16 @@ export class MyCode {
 	 */
 	showName(code: PlayerCode, displayName: string): void {
 		if (this.status === 'ready' && this.code === code) this.displayName = displayName;
+	}
+
+	/**
+	 * Show where the player plays after they saved it on Profile details, so Rankings offers the
+	 * new place. As `showName`, an answer for another player changes nothing.
+	 */
+	showPlace(code: PlayerCode, city: string, region: string): void {
+		if (this.status !== 'ready' || this.code !== code) return;
+		this.city = city;
+		this.region = region;
 	}
 
 	/** The create in flight, or a new one. */
@@ -222,6 +246,8 @@ export class MyCode {
 		this.code = player.code;
 		this.displayName = player.displayName;
 		this.division = player.division;
+		this.city = player.city;
+		this.region = player.region;
 		this.status = 'ready';
 	}
 
@@ -229,6 +255,8 @@ export class MyCode {
 		this.code = null;
 		this.displayName = null;
 		this.division = null;
+		this.city = '';
+		this.region = '';
 		this.status = status;
 	}
 }
@@ -239,6 +267,8 @@ function failureStatus(error: unknown): MyCodeStatus {
 	if (error.kind === 'unauthenticated') return 'signed-out';
 	// A 403 `mfa_required` is about two-factor, not the email.
 	if (error.code === MFA_REQUIRED) return 'mfa-required';
+	// So is a 403 `agreements_required`: the account is held until the player accepts the update.
+	if (error.code === AGREEMENTS_REQUIRED) return 'agreements-required';
 	if (error.kind === 'forbidden') return 'unverified';
 	return 'error';
 }

@@ -4,6 +4,7 @@ export type NavIconName =
 	| 'record'
 	| 'matches'
 	| 'ratings'
+	| 'rankings'
 	| 'players'
 	| 'events'
 	| 'profile'
@@ -21,6 +22,7 @@ export interface NavItem {
 		| '/matches'
 		| '/notifications'
 		| '/ratings'
+		| '/rankings'
 		| '/players'
 		| '/organizer'
 		| '/profile'
@@ -52,6 +54,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
 	{ icon: 'record', label: 'Record', sideLabel: 'Record a match', href: '/record' },
 	{ icon: 'matches', label: 'Matches', sideLabel: 'Matches', href: '/matches' },
 	{ icon: 'ratings', label: 'Ratings', sideLabel: 'Ratings', href: '/ratings' },
+	{ icon: 'rankings', label: 'Rankings', sideLabel: 'Rankings', href: '/rankings' },
 	{ icon: 'players', label: 'Players', sideLabel: 'Players', href: '/players' },
 	PROFILE_ITEM,
 	SETTINGS_ITEM
@@ -106,8 +109,8 @@ export const TAB_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) =>
 );
 
 /**
- * The Menu sheet's pages, in side nav order: Players, Events for an organizer member, then
- * Profile.
+ * The Menu sheet's pages, in side nav order: Rankings, Players, Events for an organizer member,
+ * then Profile and Settings.
  */
 export function menuItems(organizer: boolean): readonly NavItem[] {
 	return navItems(organizer).filter((item) => !TAB_HREFS.includes(item.href));

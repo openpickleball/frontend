@@ -7,12 +7,16 @@
  * `turnOnTwoFactor(email)` and `removeMembership(email, organizer)` change an account as if it
  * had enrolled earlier, or an admin had taken it out of an organizer. `ageSteps()` makes the
  * session's last sign-in and two-factor steps too old for a results upload, which then asks for
- * a code first.
+ * a code first. `moveAgreementVersion(agreement)` publishes a new version of the Terms of Service
+ * (`terms_of_service`) or the Privacy Policy (`privacy_policy`), so every account is held until it
+ * accepts it. `failNext(method, path, status)` answers the next such call with that status, once,
+ * because the worker answers before Playwright's `page.route` could. Kept in memory only.
  */
 import { HttpResponse, http } from 'msw';
 import { setupWorker } from 'msw/browser';
 import { createHandlers, createMissingHandlers } from './handlers';
 import type { MockMode } from './mode';
+import type { AgreementName } from './fixtures';
 import { mockStore } from './store';
 
 /** Bump the suffix when the shape of the mock state changes. */
@@ -26,6 +30,8 @@ declare global {
 			turnOnTwoFactor: (email: string) => void;
 			removeMembership: (email: string, organizer: string) => void;
 			ageSteps: () => void;
+			moveAgreementVersion: (agreement: AgreementName) => void;
+			failNext: (method: string, path: string, status: number) => void;
 		};
 	}
 }
@@ -57,6 +63,20 @@ const offline = http.all(/\/(api|_allauth)\//, () =>
 	navigator.onLine ? undefined : HttpResponse.error()
 );
 
+/** Calls to fail once, in order: `failNext` adds one, the first matching call takes it. */
+const failures: { method: string; path: string; status: number }[] = [];
+
+const failOnce = http.all(/\/(api|_allauth)\//, ({ request }) => {
+	const path = new URL(request.url).pathname;
+	const at = failures.findIndex((f) => f.method === request.method && f.path === path);
+	if (at === -1) return undefined;
+	const [failure] = failures.splice(at, 1);
+	return HttpResponse.json(
+		{ code: 'server_error', message: 'Something went wrong.', errors: [] },
+		{ status: failure.status }
+	);
+});
+
 export async function startMocks(
 	mode: Exclude<MockMode, 'off'>,
 	options: { workerUrl?: string } = {}
@@ -64,6 +84,7 @@ export async function startMocks(
 	load();
 	const worker = setupWorker(
 		offline,
+		failOnce,
 		...(mode === 'all' ? createHandlers(mockStore) : createMissingHandlers())
 	);
 	worker.events.on('response:mocked', save);
@@ -84,6 +105,13 @@ export async function startMocks(
 		ageSteps: () => {
 			mockStore.ageSteps();
 			save();
+		},
+		moveAgreementVersion: (agreement) => {
+			mockStore.moveAgreementVersion(agreement);
+			save();
+		},
+		failNext: (method, path, status) => {
+			failures.push({ method: method.toUpperCase(), path, status });
 		}
 	};
 	await worker.start({
