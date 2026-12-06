@@ -121,7 +121,7 @@ test('after a reset before verifying, the player checks the details and confirms
 	await expect(page.getByTestId('chip')).toHaveText(/^P-/);
 	await expect(checkHeading(page)).toHaveCount(0);
 	expect(calls.filter((c) => c === 'POST /api/v1/me/player')).toHaveLength(1);
-	await page.goto('/profile');
+	await page.goto('/settings');
 	await page.getByRole('link', { name: /^Profile details/ }).click();
 	await expect(page.getByTestId('profile-name')).toContainText('Avery Nightjar');
 });
@@ -132,7 +132,7 @@ test('Change details opens the filled-in form, and the edited values are saved',
 	const email = 'reset.change@example.com';
 	await signUpResetAndSignIn(page, email);
 	const calls = recordPlayerCalls(page);
-	await page.goto('/profile');
+	await page.goto('/');
 	await expect(checkHeading(page)).toBeVisible();
 	await page.getByRole('button', { name: 'Change details' }).click();
 	await expect(page.getByRole('heading', { name: 'Finish your player profile' })).toBeVisible();
@@ -147,6 +147,7 @@ test('Change details opens the filled-in form, and the edited values are saved',
 	await expect(page.getByTestId('my-code')).toHaveText(/^P-/);
 	expect(calls.filter((c) => c === 'POST /api/v1/me/player')).toHaveLength(1);
 	// The edited values replaced the ones kept from sign-up.
+	await page.goto('/settings');
 	await page.getByRole('link', { name: /^Profile details/ }).click();
 	await expect(page.getByTestId('profile-name')).toContainText('Wren Nightjar');
 });
@@ -154,7 +155,7 @@ test('Change details opens the filled-in form, and the edited values are saved',
 test.describe('the seeded account with details waiting', () => {
 	test.beforeEach(async ({ page }) => {
 		await signIn(page, WAITING_EMAIL, MOCK_PASSWORD);
-		await page.goto('/profile');
+		await page.goto('/');
 		await expect(checkHeading(page)).toBeVisible();
 	});
 
@@ -194,7 +195,7 @@ test.describe('an account with no details kept', () => {
 		await page.goto(`/account/verify-email/${MOCK_KEYS.verifyEmail}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Email verified' })).toBeVisible();
 		await signIn(page, UNVERIFIED_EMAIL, MOCK_PASSWORD);
-		await page.goto('/profile');
+		await page.goto('/');
 	});
 
 	test('gets the empty form, which says why it needs them', async ({ page }) => {
