@@ -1,0 +1,75 @@
+# Plan: Deploy the app to production from a frontend release (issue #450)
+
+**Status:** active
+
+Risk tier: High. The change adds a workflow that deploys the production App Platform app, holds a production DigitalOcean token, and restarts the backend services on every release.
+
+Domain skills: none apply. No Django, allauth, Celery, Ninja, React, Expo or UI work: the change is a GitHub Actions workflow, a Node script with no dependencies, its unit tests, repository settings and docs. Context7 is not needed for doctl: its flags and JSON shapes were read from `doctl 1.146.0` itself (`--help`) and from the live app's read-only output.
+
+## Goal
+
+A merge to `main` does not reach players: the `app` static site in the backend's App Platform app `open-backend-production` builds only when that app deploys. After this change, a `v*` tag on `main`'s head (or a manual run from such a tag) deploys the app after a reviewer approves, and the run fails unless the deployment goes live with exactly the tagged commit.
+
+## Acceptance criteria
+
+1. `.github/workflows/deploy-app.yml` starts on a pushed `v*` tag and on `workflow_dispatch`. A run whose ref is not a `v*` tag deploys nothing (its jobs are skipped).
+2. A first job with no secrets and no environment fails, before anyone is asked to approve, when the tagged commit is not on `main`, or is not `main`'s head.
+3. The deploy job runs in the `production` environment. Only the steps that call doctl get `DIGITALOCEAN_ACCESS_TOKEN` (environment secret) and `DIGITALOCEAN_APP_ID` (environment variable). The workflow's default permissions are `contents: read`, and no step prints the live spec.
+4. After approval, before deploying, the deploy job refuses to start when:
+   - `main`'s head is no longer the tagged commit;
+   - the app has a deployment in progress or pending (`in_progress_deployment`, `pending_deployment`, or any listed deployment in a phase other than `ACTIVE`, `SUPERSEDED`, `ERROR`, `CANCELED`);
+   - the app has no active deployment, or the image digest of any backend component (`services`, `workers`, `jobs`) in the live spec differs from the same component in the active deployment's spec, or a component is in one and not the other. This stops a frontend release from shipping a backend release that failed or was never approved.
+5. It starts the deployment with `doctl apps create-deployment`, takes the new deployment's id from doctl's output, and waits up to 30 minutes. The run passes only when that deployment is `ACTIVE` and its `app` static site's `source_commit_hash` is the tagged commit. It fails on `ERROR`, `CANCELED`, `SUPERSEDED`, a wrong or missing commit, or the timeout, with a message that says what to do. A doctl error prints only the error's `detail`, never the rest of doctl's output.
+6. After it goes live, the run checks that `https://app.openpb.org/` answers 200 (with retries), and writes a summary: tag, commit, deployment id, phase, built commit, result.
+7. The decisions in criteria 4 and 5 live in `app/scripts/deploy-app.mjs` (Node built-ins only, so the job needs no `pnpm install`), and `app/src/deploy-app.test.ts` tests each case in criteria 4 and 5, both array and object shapes of doctl's JSON, and the error-detail extraction.
+8. GitHub settings, applied with `gh api` and read back: a `production` environment on `openpickleball/frontend` with required reviewer GeoBradDev, a deployment policy that allows only `v*` tags, and the variable `DIGITALOCEAN_APP_ID`. A tag ruleset "Protect release tags" on `refs/tags/v*` with rules `creation`, `update` and `deletion`, active, with the repository admin role as the bypass actor, matching the backend's. The secret `DIGITALOCEAN_ACCESS_TOKEN` is set by the maintainer, not by this run.
+9. `app/README.md`, "Hosting on App Platform", says the app is live, that the backend's `.do/production.yaml` is the source of truth for the spec, and has a "Releases" subsection: how to tag, what the run checks, that every release redeploys the whole app (backend services restart on the digest they run, `migrate` runs and finds nothing), that the build is always `main`'s head (so the tag must be the head), how to roll back (revert on `main`, then a new tag), and that a backend deploy also ships frontend `main`. The old `deploy_on_push: false` comment in its spec block points to "Releases". `app/AGENTS.md` and the root `AGENTS.md` no longer say the app is not deployed.
+10. An issue is opened in `openpickleball/backend` asking its README ("Releases and deploys") to say that a frontend release redeploys the whole app on the digest the live spec names.
+
+## Files that change
+
+- `.github/workflows/deploy-app.yml` (new).
+- `app/scripts/deploy-app.mjs` (new).
+- `app/src/deploy-app.test.ts` (new).
+- `app/README.md`, "Hosting on App Platform".
+- `app/AGENTS.md`, intro line; root `AGENTS.md`, the `app/` row.
+- `plans/app-release-deploy/plan.md` (this plan).
+
+## Order of work
+
+1. Tests first (`app/src/deploy-app.test.ts`), red, then `app/scripts/deploy-app.mjs`:
+   - `checkApp(app, deployments)`: returns a list of problems for criterion 4 (the deployment and digest checks). `app` and `deployments` may be doctl's array or a bare object.
+   - `deploymentId(output)`: the id from `create-deployment -o json` output (array or object), or null.
+   - `errorDetails(output)`: the `errors[].detail` strings of a doctl error JSON, each on one line.
+   - `deploymentStatus(deployment, commit)`: `{ phase, builtCommit, outcome }`, where outcome is `live` (ACTIVE and the commit matches), `wrong-commit` (ACTIVE, other or no commit), `failed` (ERROR, CANCELED, SUPERSEDED), or `waiting`.
+   - A CLI with subcommands `check <app.json> <deployments.json>`, `id <out.json>`, `error <out.json>`, `status <deployment.json> --commit <sha>`. Exit codes: `check` 0 or 1; `status` 0 live, 1 failed or wrong commit, 2 waiting, 3 unreadable input. Messages go to stderr, the `status` line `<id> <phase> <built commit or none>` to stdout. Files that do not parse are exit 3 with no file content printed.
+2. `.github/workflows/deploy-app.yml`, modeled on the backend's `.github/workflows/deploy.yml`: pinned actions by SHA (the same `actions/checkout`, `actions/setup-node`, `digitalocean/action-doctl` versions and SHAs this repo and the backend already use, doctl `1.146.0`, `no_auth: true`), `shell: bash` defaults, values through `env`, never `${{ }}` inside `run`. Job `check` (`if: startsWith(github.ref, 'refs/tags/v')`, full history, commit on `origin/main` and equal to it). Job `deploy` (`needs: check`, `environment: production`, `concurrency: { group: deploy-app-production, cancel-in-progress: false }`, `timeout-minutes: 45`): checkout, setup-node from `.nvmrc`, install doctl, check inputs, recheck `main`'s head with `git ls-remote`, `check`, `create-deployment`, wait loop with `doctl apps get-deployment`, readiness check with curl, summary (`if: always()`), remove the work files (`if: always()`). Work files under `$RUNNER_TEMP` with `umask 077`.
+3. Docs (criterion 9).
+4. Settings (criterion 8) after the plan is approved; read each back.
+5. Backend issue (criterion 10) after the PR is open.
+
+## Risks
+
+- A deployment restarts web, worker and beat and runs `migrate`. The digest check (criterion 4) keeps that a no-op for the backend. Two deploys from two repos cannot share a concurrency group, so the in-progress check is the guard, with a race window of seconds between the check and the start. A collision shows up as `SUPERSEDED` and fails the run.
+- The git source builds `main`'s head, not the tag. A merge between the head check and the build would ship an unapproved commit: the post-deploy commit check fails the run, but the commit is live. The README says so and says how to recover (tag the new head or revert).
+- `create-deployment` might reuse a previous static site build. The deployment of 2026-12-04 shows `PreviousBuildReused` for `app` after a spec update, with an old `source_commit_hash`. The commit check catches a stale build. If a real release shows reuse with an old commit, add `--force-rebuild` (recorded here, not done preemptively because it is untested whether it rebuilds image components).
+- A tag runs the workflow as it is at the tagged commit, so the tag ruleset limits who can create `v*` tags.
+- The live spec holds encrypted secret values. The workflow never fetches the spec to a log: `apps get -o json` goes to a private file, and the script prints only component names and digests.
+- The real deploy cannot run before merge (a tag runs the workflow at the tagged commit on `main`). The first release after merge is the end-to-end check, done by the maintainer.
+
+Not done: moving the app to its own App Platform app, deploying `site/`, pinning the commit in the spec (the `git` source has no commit field).
+
+## Proof
+
+- Criteria 4, 5, 7: `pnpm test` runs `app/src/deploy-app.test.ts`.
+- Criteria 1 to 3, 5, 6: `actionlint` (Docker image `rhysd/actionlint`) on the workflow, and a read of the workflow against each criterion.
+- Live drive (read-only, no deployment started): run `deploy-app.mjs check` on the live app's `doctl apps get -o json` and `list-deployments -o json` (expect pass), and `status` on the active deployment `7edf2683-8610-4840-97f9-b793fd0d8d63` with its commit `43b051e05d7c9993a43d4401f557ac5ff30dbf4f` (expect live) and with `main`'s head (expect wrong-commit). Edit a private copy of the app JSON to change one digest and to add an in-progress deployment (expect refusal for each). Never print the files.
+- Criterion 8: `gh api` reads of the environment, its branch policies, variables and the ruleset.
+- Measured on `origin/main` (71775832): no `v*` tags exist (`git ls-remote --tags origin` is empty); the live spec's and the active deployment's backend digests are equal (all `sha256:7d9057eb...`), and `in_progress_deployment` is null.
+
+## Decisions
+
+- The tag must be `main`'s head, checked before approval, again after approval, and against the built commit after the deploy (maintainer's choice, 2026-12-05). The alternative, shipping the head and only reporting it, lets a tag name a commit that never shipped.
+- The run creates the `production` environment and the tag ruleset with `gh api` (maintainer's choice). The maintainer sets the token secret.
+- The backend README change goes to a backend issue, not a PR (maintainer's choice).
+- The script is Node, in `app/scripts/`, tested by the app's Vitest, like `check-csp.mjs`. The backend's Python script cannot be reused across repositories.
