@@ -104,7 +104,7 @@
  *   when there were more) and keeps the picked format's changes in the order sent; a new pick
  *   starts on its first page. It fits `HistoryPage`, which `RatingHistory` lists with Newer and
  *   Older. `RatingHistory`'s optional `row` snippet draws a row in place of the plain one, given
- *   the change and the plain row (`features/matches`' `WhatMovedIt` uses it). A plain row (a recount, a removal, or a match the viewer cannot open) has what
+ *   the change and the plain row. A plain row (a recount, a removal, or a match the viewer cannot open) has what
  *   happened as its title (`CHANGE_KINDS`: after a match, a recount, or removed by a recount),
  *   the date below it, a line on why, the numbers, and for a recount or a removal its Lucide
  *   icon (`refresh-cw`, `circle-minus`) where a match row has its chevron. A live update also

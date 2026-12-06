@@ -133,15 +133,6 @@
  *   pin (`MatchExtras`), and on the player's own matches ("linkRows") "Rating +0.04" from
  *   `ratingChange`, which only `GET me/matches` sends. Home's feed reads that list
  *   (`listMyMatches`). The row opens the match page only with `href`: only a match's players can.
- * - "What moved it" on the Ratings tab. `WhatMovedIt` takes the players feature's
- *   `RatingHistoryView` page and `onpage`, and draws `RatingHistory` with its `row` snippet: each
- *   live update with a match is one link to `/matches/{code}`, with the rating format, the day
- *   played, the score from the player's side (`viewpoint`), the change as sent (`formatDelta`)
- *   and the rating after it with its reliability. Its name is one sentence per row. `MovedMatches`
- *   reads each listed match with `getMatch` (not put in the match cache), at most 5 a page. It
- *   keeps the matches it has read, so a page loaded again or Older then Newer reads none again,
- *   and drops what an earlier page still waits for. While a match loads, and when it fails or 404s, the row shows
- *   the day the change was recorded and still links. A recount or a removal stays the plain row.
  */
 export {
 	MatchCache,
@@ -241,8 +232,6 @@ export { default as OrganizerDisputes } from './components/organizer-disputes.sv
 export { default as MatchRow } from './components/match-row.svelte';
 export { default as MatchList } from './components/match-list.svelte';
 export { default as PlayerMatches } from './components/player-matches.svelte';
-export { default as WhatMovedIt } from './components/what-moved-it.svelte';
-export { MovedMatches, type MovedMatch, type MovedMatchFetch } from './moved-matches.svelte.js';
 export { default as PlayerMatchRow } from './components/player-match-row.svelte';
 export { default as MatchTags } from './components/match-tags.svelte';
 export { default as StatusPanel } from './components/status-panel.svelte';

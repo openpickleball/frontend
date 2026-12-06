@@ -30,7 +30,7 @@
 	const pick = new FormatPick({ breakdown: false });
 
 	// Back on Home, the page returns to where the player left it once the whole profile has
-	// rendered and has its full height. The Record a match link is its last part.
+	// rendered and has its full height. The recent matches are its last part.
 	let rendered = $state(false);
 	keepScroll('home', () => rendered);
 </script>
@@ -68,23 +68,20 @@
 				<CodeStrip code={mine} />
 			{/snippet}
 			{#snippet children(profile)}
-				<PlayerMatches
-					{feed}
-					player={profile.code}
-					name={profile.displayName}
-					cap={RECENT}
-					allHref={resolve(ROUTES.matches)}
-					linkRows
-				/>
-				<!-- A quiet link, not a button: most matches come from leagues and events. -->
 				<div
-					class="mt-8"
 					{@attach () => {
 						rendered = true;
 						return () => (rendered = false);
 					}}
 				>
-					<Button variant="link" href={resolve(ROUTES.record)} class="-ml-1">Record a match</Button>
+					<PlayerMatches
+						{feed}
+						player={profile.code}
+						name={profile.displayName}
+						cap={RECENT}
+						allHref={resolve(ROUTES.matches)}
+						linkRows
+					/>
 				</div>
 			{/snippet}
 		</PlayerProfile>
