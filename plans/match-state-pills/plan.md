@@ -92,6 +92,13 @@ Maintainer answers, 2026-11-29, approving this High-risk plan:
    - Each match shows one tag, from `MatchOut.viewer_state`, in its row (Matches and Home's Needs you) and at the top of its page: "Needs your confirmation" (needs-you on a pending match her team has not confirmed), "Needs your vouch" (any other needs-you), "Waiting for the other team", "On hold", "Disputed", "Confirmed", "Voided", and the match's own status when `viewer_state` is null. The status panel on the match page keeps the full status and hold details. Rows no longer read the holds list, so Decision 6 no longer applies.
    - backend#445 will make `show` filter on each match's one `viewer_state`, in the backend order (voided, disputed, needs-you, on-hold, waiting, confirmed), so each pill lists exactly the matches with its tag. The app keeps sending `show=` as it does, so nothing changes in the app when it lands. Until then the live backend tests each state on its own, and a held confirmed match is listed under both On hold and Confirmed. The mock store already uses the one state, so the mocks, tests and e2e show the intended behavior.
 
+9. Owner decision for frontend#387, 2026-12-05 (option A), replacing Decision 1 and the Needs you parts of Decisions 7 and 8. backend#445 is merged (backend PR #494, ADR 0100), so `show` filters on each match's one `viewer_state`.
+   - Needs you (the Matches pill, the nav badge and the Notifications "Needs you" row) comes only from `GET me/matches?show=needs-you`, read in full into the app's one `needsYou` list. The three still read that one list, so their counts agree. A match stays in it only while its cached `viewerState` is `needs-you`, so a confirm or a vouch, which caches the match the API answers with, takes it out at once.
+   - An organizer member's holds on matches they did not play leave Needs you. The member still gets the hold notification, which links to the match. A place for them in the organizer area is frontend#472.
+   - A disputed match that is also held and not vouched for is under Disputed, matching its tag (ADR 0100).
+   - The list stays oldest first, as before.
+   - No schema sync: `list_my_matches` and its `show` query are already in the schema.
+
 ## Part 2
 
 - [x] Schema refresh from backend `origin/main` (`766f60d`) with `viewer_state`, and the mock fixes it needed (new privacy settings, data export lists, search result city, region and ratings), in its own commit.
@@ -100,6 +107,25 @@ Maintainer answers, 2026-11-29, approving this High-risk plan:
 - [x] Mock store `show` filter on the one `viewer_state`, as backend#445 will be.
 - [x] Tests: `matchTag` per state, the pills (order, count, wrap at 320px, every pill lists every match, Clear), Home's link, the mock's single-state filter, and e2e on Matches (axe in both themes, keyboard, 320px and 375px with no sideways scroll).
 - [x] Feature docs in `features/matches/index.ts`.
+
+## Part 3: Needs you from the backend (frontend#387)
+
+Risk tier: Medium. Changes behavior (where Needs you comes from) in stateful UI read by three places; no auth, permission or schema change. Domain skills: superpowers:test-driven-development, invoke; frontend-design, impeccable, django and the rest, not applicable because no UI or backend changes.
+
+Acceptance criteria:
+
+1. `needsYou.load()` reads `listMyMatches(['needs-you'])` page by page to the end (page cap kept), and no longer reads `awaiting-confirmation` or `holds`.
+2. `needsYou.matches` lists the loaded matches whose cached `viewerState` is `needs-you`, oldest first. A match the API answers with another state after a confirm or vouch leaves it, and the count with it.
+3. The Needs you pill alone, the nav badge and the Notifications row show the same count.
+4. A test checks that each pill lists exactly the matches whose tag belongs to it, and that the six pills together list every match once (the filter lists and the match tags agree).
+5. Comments and feature docs that say Needs you is the app's own merged list are corrected.
+6. The full gate passes in `app/`.
+
+Files: `app/src/lib/features/matches/needs-you.svelte.ts` and a new `needs-you.test.ts`, `filter.ts`, `filter.test.ts`, `index.ts`, `components/history-view.svelte.test.ts`, `app/e2e/matches.spec.ts`, this plan.
+
+- [ ] `needsYou` reads `show=needs-you`, test first.
+- [ ] Agreement test: e2e on every pill, and a unit test that the list keeps only `needs-you` matches.
+- [ ] Docs and comments.
 
 ## Proof
 
