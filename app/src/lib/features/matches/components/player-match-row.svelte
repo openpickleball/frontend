@@ -38,9 +38,15 @@
 	 */
 	let {
 		match,
-		player
+		player,
+		href
 	}: {
 		match: Match;
+		/**
+		 * Makes the first line (the result, format, date and score) a link to the match page. Only
+		 * for the signed-in player's own matches, where the match page is theirs to act on.
+		 */
+		href?: string;
 		/** The profile's player. Null leaves the result and points out and lists both teams. */
 		player: PlayerCode | null;
 	} = $props();
@@ -83,7 +89,15 @@
 	data-testid="feed-row"
 	data-status={match.status}
 >
-	<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+	<svelte:element
+		this={href ? 'a' : 'div'}
+		{href}
+		class={[
+			'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1',
+			href && 'rounded-lg hover:bg-surface active:bg-surface'
+		]}
+		data-testid={href ? 'feed-link' : undefined}
+	>
 		<p class="text-secondary">
 			{#if result}
 				<span class={result === 'Won' ? 'font-semibold' : 'text-muted'} data-testid="feed-result">
@@ -104,7 +118,7 @@
 		>
 			{scoreLine(match, side ?? 'a')}
 		</p>
-	</div>
+	</svelte:element>
 	<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
 		<p class="min-w-0 text-sm text-muted" data-testid="feed-players">
 			{#if side === null}

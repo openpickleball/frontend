@@ -28,10 +28,10 @@
 	const pick = new FormatPick({ breakdown: false });
 	const partners = new PartnerStatsView();
 
-	// Back on Home, the page returns to where the player left it once the profile has loaded and
-	// has its full height.
-	const settled = (status: string) => status !== 'idle' && status !== 'loading';
-	keepScroll('home', () => settled(feed.status) && settled(stats.status));
+	// Back on Home, the page returns to where the player left it once the whole profile has
+	// rendered and has its full height. The Record a match link is its last part.
+	let rendered = $state(false);
+	keepScroll('home', () => rendered);
 </script>
 
 <svelte:head>
@@ -69,9 +69,16 @@
 					name={profile.displayName}
 					cap={RECENT}
 					allHref={resolve(ROUTES.matches)}
+					linkRows
 				/>
 				<!-- A quiet link, not a button: most matches come from leagues and events. -->
-				<div class="mt-8">
+				<div
+					class="mt-8"
+					{@attach () => {
+						rendered = true;
+						return () => (rendered = false);
+					}}
+				>
 					<Button variant="link" href={resolve(ROUTES.record)} class="-ml-1">Record a match</Button>
 				</div>
 			{/snippet}

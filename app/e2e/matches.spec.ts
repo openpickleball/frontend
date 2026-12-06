@@ -128,6 +128,8 @@ test.describe('home', () => {
 	}) => {
 		const recent = page.getByTestId('player-matches');
 		await expect(recent.getByTestId('feed-row')).toHaveCount(5);
+		// Each opens its match page, where she confirms, disputes or vouches.
+		await expect(recent.getByTestId('feed-link')).toHaveCount(5);
 		// No Show more on Home: All matches has the rest.
 		await expect(recent.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 		await expect(recent.getByRole('link', { name: 'All matches' })).toHaveAttribute(
@@ -1240,6 +1242,33 @@ test.describe('match page back link', () => {
 		return page.locator('#main').getByRole('link', { name, exact: true });
 	}
 
+	/** The links of Home's recent matches. */
+	function recentLinks(page: Page) {
+		return page.getByTestId('player-matches').getByTestId('feed-link');
+	}
+
+	test('opens a match from Home, and returns to Home by going back in history', async ({
+		page
+	}) => {
+		const first = recentLinks(page).first();
+		await expect(first).toHaveAttribute('href', /^\/matches\/M-/);
+		await first.click();
+		await expect(page).toHaveURL(/\/matches\/M-/);
+		const back = backLink(page, 'Home');
+		await expect(back).toHaveAttribute('href', '/');
+
+		const entries = await page.evaluate(() => history.length);
+		await back.click();
+		await expect(page).toHaveURL(/\/$/);
+		await expect(page.getByTestId('player-matches')).toBeVisible();
+		// Back in history, not a new entry.
+		expect(await page.evaluate(() => history.length)).toBe(entries);
+
+		// Forward to the match again: the link still says Home.
+		await page.goForward();
+		await expect(backLink(page, 'Home')).toHaveAttribute('href', '/');
+	});
+
 	test('returns to Matches with its filter', async ({ page }) => {
 		await page.goto('/matches?show=needs-you');
 		await rowFor(page, HELD).click();
@@ -1369,6 +1398,24 @@ test.describe('scroll position on the way back', () => {
 		});
 	}
 
+	test('returns to the same place on Home, by the back link and the back button', async ({
+		page
+	}) => {
+		const rows = page.getByTestId('player-matches').getByTestId('feed-link');
+		await expect(rows.first()).toBeVisible();
+
+		const y = await openLastRow(page, rows);
+		expect(y).toBeGreaterThan(0);
+		await backLink(page, 'Home').click();
+		await expect(rows.first()).toBeVisible();
+		await expectScrolledTo(page, y);
+
+		const again = await openLastRow(page, rows);
+		await page.goBack();
+		await expect(rows.first()).toBeVisible();
+		await expectScrolledTo(page, again);
+	});
+
 	test.describe('on a desktop', () => {
 		test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -1390,6 +1437,15 @@ test.describe('scroll position on the way back', () => {
 		await tab(page, 'Matches').click();
 		await expect(page).toHaveURL(/\/matches$/);
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
+		expect(await scrollY(page)).toBe(0);
+
+		await page.goto('/');
+		const rows = page.getByTestId('player-matches').getByTestId('feed-link');
+		await expect(rows.first()).toBeVisible();
+		expect(await openLastRow(page, rows)).toBeGreaterThan(0);
+		await tab(page, 'Home').click();
+		await expect(page).toHaveURL(/\/$/);
+		await expect(rows.first()).toBeVisible();
 		expect(await scrollY(page)).toBe(0);
 	});
 });

@@ -62,6 +62,24 @@ describe('PlayerMatches', () => {
 		await expect.element(page.getByTestId('feed-shown')).not.toBeInTheDocument();
 	});
 
+	it('opens each match page from its row only with linkRows', async () => {
+		const feed = new PlayerMatchFeed(async (_code, offset) => page26(offset));
+		await feed.load(OREN);
+		await render(PlayerMatches, { feed, player: OREN, name: 'Oren Quill' });
+		await expect.element(page.getByTestId('feed-row').first()).toBeVisible();
+		expect(page.getByTestId('feed-link').elements()).toHaveLength(0);
+		await render(PlayerMatches, {
+			feed,
+			player: OREN,
+			name: 'Oren Quill',
+			cap: 5,
+			linkRows: true
+		});
+		const links = page.getByTestId('feed-link');
+		expect(links.elements()).toHaveLength(5);
+		await expect.element(links.first()).toHaveAttribute('href', `/matches/${feed.items[0].code}`);
+	});
+
 	it('adds the next page with Show more by keyboard, then focuses the first new row', async () => {
 		const { feed } = await show(async (_code, offset) => page26(offset));
 		const more = page.getByRole('button', { name: 'Show more' });

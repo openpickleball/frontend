@@ -26,7 +26,8 @@
 		player,
 		name,
 		cap,
-		allHref
+		allHref,
+		linkRows = false
 	}: {
 		/**
 		 * Show only this many rows, as "Recent matches", with no Show more. `allHref` is then the way
@@ -34,6 +35,8 @@
 		 */
 		cap?: number;
 		allHref?: string;
+		/** Each row opens its match page. For the signed-in player's own profile only. */
+		linkRows?: boolean;
 		/** The parent owns it and loads the first page. */
 		feed: PlayerMatchFeed;
 		/** The profile player's code, as the backend sent it. The rows read the matches from it. */
@@ -77,7 +80,11 @@
 </script>
 
 {#snippet row(match: Match)}
-	<PlayerMatchRow {match} player={you} />
+	<PlayerMatchRow
+		{match}
+		player={you}
+		href={linkRows ? resolve('/matches/[code]', { code: match.code }) : undefined}
+	/>
 {/snippet}
 
 {#snippet count()}
