@@ -131,7 +131,7 @@ describe('PlayerProfile stats', () => {
 			.not.toBeInTheDocument();
 	});
 
-	it('says the player has no Singles or Doubles rating when the tiles are only breakdown', async () => {
+	it('shows a Singles and a Doubles tile saying no rating yet when the ratings are only breakdown', async () => {
 		await profileWith(
 			async () => STATS,
 			{
@@ -142,9 +142,8 @@ describe('PlayerProfile stats', () => {
 			},
 			false
 		);
-		await expect
-			.element(page.getByText("Oren Quill doesn't have a Singles or Doubles rating yet."))
-			.toBeVisible();
+		await expect.element(page.getByText('No Singles rating yet')).toBeVisible();
+		await expect.element(page.getByText('No Doubles rating yet')).toBeVisible();
 	});
 
 	it('leaves the section out on a 404, with no word about why', async () => {

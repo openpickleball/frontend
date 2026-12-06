@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
+	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { goto } from '$app/navigation';
@@ -118,6 +119,15 @@
 	<title>{title}</title>
 </svelte:head>
 
+<div class="pt-4">
+	<Button
+		variant="link"
+		href={resolve(ROUTES.home)}
+		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
+	>
+		<ArrowLeftIcon class="size-4" aria-hidden="true" />Home
+	</Button>
+</div>
 <h1 class="page-title">Matches</h1>
 
 <CodeGate>

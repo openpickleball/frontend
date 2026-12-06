@@ -1,16 +1,9 @@
 <script lang="ts">
-	import { winner, type Match, type PlayerCode } from '#lib/domain/index.js';
+	import { resolve } from '$app/paths';
+	import { ROUTES, winner, type Match, type PlayerCode } from '#lib/domain/index.js';
+	import { Button } from '#lib/ui/button/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import {
-		Table,
-		TableBody,
-		TableCaption,
-		TableCell,
-		TableHead,
-		TableHeader,
-		TableRow
-	} from '#lib/ui/table/index.js';
-	import { matchHeadline, scoreLine, sideScores, teamNames, viewpoint, wonTag } from '../format.js';
+	import { sideScores, viewpoint, wonTag } from '../format.js';
 
 	let { match, you }: { match: Match; you: PlayerCode } = $props();
 
@@ -22,8 +15,7 @@
 				side,
 				team,
 				scores: sideScores(match, side),
-				won: winner(match) === side,
-				names: teamNames(team, you)
+				won: winner(match) === side
 			};
 		})
 	);
@@ -31,56 +23,46 @@
 </script>
 
 <Section title="Score">
-	<!-- The sentence and the table are for screen readers. The grid below is the same data, drawn
-	     for the eye. The page title says only the format and date, so the sentence gives the result.
-	     The hidden table must not scroll: a scroll box with no tab stop fails the keyboard check. -->
-	<div class="sr-only *:data-[slot=table-container]:overflow-visible">
-		<p data-testid="scoreboard-result">
-			{matchHeadline(match, you)}, {scoreLine(match, first)}.
-		</p>
-		<Table>
-			<TableCaption>Score by game</TableCaption>
-			<TableHeader>
-				<TableRow>
-					<TableHead scope="col">Team</TableHead>
-					{#each match.games as game (game.number)}
-						<TableHead scope="col">Game {game.number}</TableHead>
-					{/each}
-				</TableRow>
-			</TableHeader>
-			<TableBody>
-				{#each teams as row (row.side)}
-					<TableRow>
-						<TableHead scope="row">{row.names}{row.won ? ', winners' : ''}</TableHead>
-						{#each row.scores as score, index (index)}
-							<TableCell>{score.points}</TableCell>
-						{/each}
-					</TableRow>
-				{/each}
-			</TableBody>
-		</Table>
-	</div>
-	<div aria-hidden="true">
+	<!-- One board, read once. It is a table by role, so a screen reader hears each team's names (the
+	     links to their profiles), the "Won" tag and the points by game. The page title says only
+	     the format and date, and the winner's row says who won. -->
+	<div role="table" aria-label="Score by game">
 		<div
+			role="row"
 			class="grid items-center gap-x-1.5 pb-2 text-right text-sm text-muted"
 			style:grid-template-columns={columns}
 		>
-			<span class="text-left">Team</span>
+			<span role="columnheader" class="text-left">Team</span>
 			{#each match.games as game (game.number)}
-				<span>G{game.number}</span>
+				<span role="columnheader" aria-label="Game {game.number}">
+					<span aria-hidden="true">G{game.number}</span>
+				</span>
 			{/each}
 		</div>
 		{#each teams as row (row.side)}
 			<div
+				role="row"
 				class="grid items-start gap-x-1.5 border-t border-line py-5"
 				style:grid-template-columns={columns}
 				data-testid="scoreboard-team"
 			>
-				<div class="grid min-w-0 gap-1.5">
+				<div role="rowheader" class="grid min-w-0 gap-1.5">
 					{#each row.team.players as player, index (index)}
-						<!-- Names only: player codes don't help on a match you played. -->
+						<!-- Names only: player codes don't help on a match you played. A private player
+						     has no code, so no link. -->
 						<span class="text-lg wrap-anywhere {row.won ? 'font-semibold' : ''}">
-							{player.displayName}{you && player.code === you ? ' (you)' : ''}
+							{#if player.code}
+								<Button
+									href={resolve(ROUTES.player, { code: player.code })}
+									variant="link"
+									size="inline"
+									class="text-lg wrap-anywhere {row.won ? 'font-semibold' : ''}"
+								>
+									{player.displayName}
+								</Button>{you && player.code === you ? ' (you)' : ''}
+							{:else}
+								{player.displayName}
+							{/if}
 						</span>
 					{/each}
 					{#if row.won}
@@ -91,6 +73,7 @@
 				</div>
 				{#each row.scores as score, index (index)}
 					<span
+						role="cell"
 						class="text-right text-2xl tabular-nums {score.won
 							? 'font-semibold text-secondary'
 							: 'text-muted'}"
