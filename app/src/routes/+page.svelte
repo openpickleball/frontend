@@ -2,7 +2,12 @@
 	import { resolve } from '$app/paths';
 	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { PlayerMatchFeed, PlayerMatches, keepScroll } from '#lib/features/matches/index.js';
+	import {
+		PlayerMatchFeed,
+		PlayerMatches,
+		keepScroll,
+		listMyMatches
+	} from '#lib/features/matches/index.js';
 	import {
 		CodeStrip,
 		FormatPick,
@@ -22,7 +27,8 @@
 	const RECENT = 5;
 
 	const series = new RatingHistorySeries();
-	const feed = new PlayerMatchFeed();
+	// Your own matches come from `GET me/matches`, which also says how each one moved your rating.
+	const feed = new PlayerMatchFeed(async (_code, offset) => listMyMatches([], offset));
 	const section = combineSections(series, feed);
 	const stats = new PlayerStatsView();
 	const pick = new FormatPick({ breakdown: false });

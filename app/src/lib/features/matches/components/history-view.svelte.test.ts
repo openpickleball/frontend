@@ -64,7 +64,7 @@ afterEach(() => {
 
 describe('HistoryView title', () => {
 	it('says how many pages there are for a page in range', async () => {
-		mocked.listMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 26 });
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 26 });
 		await renderView({ page: 2 });
 
 		await expect.element(page.getByTestId('range')).toBeVisible();
@@ -72,7 +72,7 @@ describe('HistoryView title', () => {
 	});
 
 	it('does not read "page 99 of 2" for a page past the end', async () => {
-		mocked.listMatches.mockResolvedValue({ items: [], count: 26 });
+		mocked.listMyMatches.mockResolvedValue({ items: [], count: 26 });
 		await renderView({ page: 99 });
 
 		await expect
@@ -91,7 +91,7 @@ describe('HistoryView tags', () => {
 			{ a: true, b: true, decision: 'confirm' },
 			{ status: 'confirmed', viewerState: 'on-hold' }
 		);
-		mocked.listMatches.mockImplementation(async (_player, _offset, options) => {
+		mocked.listMyMatches.mockImplementation(async (_states, _offset, options) => {
 			options?.cache?.remember(held);
 			return { items: [held], count: 1 };
 		});
@@ -104,7 +104,7 @@ describe('HistoryView tags', () => {
 
 describe('HistoryView count', () => {
 	it('gives the count in the paging range only, with no line of its own', async () => {
-		mocked.listMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 1 });
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 1 });
 		await renderView({ page: 1 });
 		await expect.element(page.getByTestId('range')).toHaveTextContent('1–1 of 1');
 		await expect.element(page.getByText(/newest first/)).not.toBeInTheDocument();
@@ -142,7 +142,6 @@ describe('HistoryView Needs you pill', () => {
 		await expect
 			.element(page.getByTestId('match-row'))
 			.toHaveAttribute('href', `/matches/${toConfirm[19].code}`);
-		expect(mocked.listMatches).not.toHaveBeenCalled();
 		// The backend's show=needs-you, read in full, not the app's two lists.
 		expect(mocked.listMyMatches).toHaveBeenCalledWith(['needs-you'], 0, {
 			limit: 100,
@@ -195,7 +194,7 @@ describe('HistoryView Needs you pill', () => {
 
 	it('gives Needs you the same count as the nav badge, once it has loaded', async () => {
 		matchCache.setOwnerSource(() => myCode.code);
-		mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 		needsYouList([viewerMatch({ b: true })]);
 		await renderView({ page: 1 });
 		const needs = pill(/^Needs you/);
@@ -239,7 +238,6 @@ describe('HistoryView one state pill', () => {
 
 		await expect.element(page.getByTestId('range')).toHaveTextContent('21–21 of 21');
 		expect(mocked.listMyMatches).toHaveBeenCalledWith(['disputed'], 20, expect.anything());
-		expect(mocked.listMatches).not.toHaveBeenCalled();
 		await expect.element(pill('Disputed')).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(page.getByRole('list', { name: 'Your matches, Disputed' })).toBeVisible();
 		await expect
@@ -302,7 +300,7 @@ describe('HistoryView pills', () => {
 	});
 
 	it('shows six pills in one group named Show, in order, none pressed, with no Clear', async () => {
-		mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 		await renderView({ page: 1 });
 
 		const group = page.getByRole('group', { name: 'Show' });
@@ -320,12 +318,11 @@ describe('HistoryView pills', () => {
 		// The old two-option switch is gone.
 		await expect.element(page.getByRole('radio')).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: /^Clear/ })).not.toBeInTheDocument();
-		expect(mocked.listMatches).toHaveBeenCalledWith(TAMSIN, 0, expect.anything());
-		expect(mocked.listMyMatches).not.toHaveBeenCalled();
+		expect(mocked.listMyMatches).toHaveBeenCalledWith([], 0, expect.anything());
 	});
 
 	it('turns pills on and off with a click or the keyboard, keeping each in the address', async () => {
-		mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 26 });
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 26 });
 		await renderView({ page: 2 });
 
 		await pill('Disputed').click();
@@ -357,7 +354,6 @@ describe('HistoryView pills', () => {
 			limit: 20,
 			cache: matchCache
 		});
-		expect(mocked.listMatches).not.toHaveBeenCalled();
 		await expect.element(pill('Disputed')).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(pill('On hold')).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(pill('Waiting')).toHaveAttribute('aria-pressed', 'false');
@@ -373,13 +369,12 @@ describe('HistoryView pills', () => {
 	});
 
 	it('lists every match with every pill on, as with none', async () => {
-		mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 26 });
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 26 });
 		const all = ['needs-you', 'waiting', 'on-hold', 'disputed', 'confirmed', 'voided'] as const;
 		await renderView({ page: 1, states: [...all] });
 
 		await expect.element(page.getByTestId('range')).toHaveTextContent('1–1 of 26');
-		expect(mocked.listMatches).toHaveBeenCalledWith(TAMSIN, 0, expect.anything());
-		expect(mocked.listMyMatches).not.toHaveBeenCalled();
+		expect(mocked.listMyMatches).toHaveBeenCalledWith([], 0, expect.anything());
 		expect(mocked.listAwaitingConfirmation).not.toHaveBeenCalled();
 		await expect.element(page.getByRole('list', { name: 'Your matches' })).toBeVisible();
 		await vi.waitFor(() => expect(document.title).toBe('Matches, page 1 of 2 · OPEN Pickleball'));
@@ -413,7 +408,7 @@ describe('HistoryView pills', () => {
 
 	it('wraps the pills inside a 320px column, each 44px tall', async () => {
 		await page.viewport(320, 640);
-		mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 		await renderView({ page: 1 });
 
 		const group = page.getByRole('group', { name: 'Show' });
@@ -446,7 +441,6 @@ describe('HistoryView pills', () => {
 		it(`keeps every pill's size and place when any pill is turned on or off at ${width}px`, async () => {
 			await page.viewport(width, 800);
 			matchCache.setOwnerSource(() => myCode.code);
-			mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 			mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 			await renderView({ page: 1 });
 			const group = page.getByRole('group', { name: 'Show' });

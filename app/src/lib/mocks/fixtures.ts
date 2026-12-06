@@ -629,6 +629,11 @@ export type FixtureMatch = {
 	event?: string;
 	/** The code of the Club (in `CLUBS`) of a match with no Event, a legacy Club-only match. */
 	club?: string;
+	/**
+	 * The change the match made to Tamsin's rating, as `MyMatchOut.rating_change` sends it. Only
+	 * for a counted match she played in. Made-up numbers, as the backend's engine would send them.
+	 */
+	ratingDelta?: number;
 };
 
 /**
@@ -829,6 +834,8 @@ function fromShort(short: Short, index: number): FixtureMatch {
 
 /** The made-up Event match: Larkspur Winter League, at Juniper Court Club. Disputed. */
 export const EVENT_MATCH = 'W6RT3MXC8KH';
+/** A made-up confirmed match under an Event (Larkspur Winter League), which counts toward Tamsin's rating. */
+export const COUNTED_EVENT_MATCH = 'F7JC2VWA9HM';
 /** The made-up Club-only match: Marshwalk Racquet Club, with no Event. Disputed. */
 export const CLUB_MATCH = 'J8VB2NQF5TD';
 
@@ -901,7 +908,8 @@ export const MATCHES: readonly FixtureMatch[] = [
 		teamB: ['idris', 'saul'],
 		games: [[13, 15]],
 		submittedBy: 'tamsin',
-		decisions: [dec('tamsin'), dec('idris')]
+		decisions: [dec('tamsin'), dec('idris')],
+		ratingDelta: -0.03
 	},
 	{
 		random: 'H2ZA6TQN4CJ',
@@ -1026,10 +1034,11 @@ export const MATCHES: readonly FixtureMatch[] = [
 		teamB: ['oren', 'nell'],
 		games: [[21, 19]],
 		submittedBy: 'bea',
-		decisions: [dec('bea'), dec('oren')]
+		decisions: [dec('bea'), dec('oren')],
+		ratingDelta: 0.04
 	},
 	{
-		random: 'F7JC2VWA9HM',
+		random: COUNTED_EVENT_MATCH,
 		status: 'confirmed',
 		format: 'doubles',
 		playedOn: '2026-10-25',
@@ -1043,7 +1052,10 @@ export const MATCHES: readonly FixtureMatch[] = [
 			[11, 9]
 		],
 		submittedBy: 'rosa',
-		decisions: [dec('rosa'), dec('idris')]
+		decisions: [dec('rosa'), dec('idris')],
+		// A confirmed match under an Event, so rows show the Event name.
+		event: 'E-SEED-0001',
+		ratingDelta: 0.02
 	},
 	...OLDER.map(fromShort),
 	// Between other players. Tamsin is not in them, so she cannot confirm or dispute.

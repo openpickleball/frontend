@@ -22,8 +22,12 @@ import PlayerMatchRow from './player-match-row.svelte';
 // Made-up players. The sample match: Tamsin and Oren beat Bea and Kit 11-7, 9-11, 11-4.
 const CONFIRMED = sampleMatch({ status: 'confirmed' });
 
-async function renderRow(match: Match, player: PlayerCode | null) {
-	const screen = await render(PlayerMatchRow, { match, player });
+async function renderRow(
+	match: Match,
+	player: PlayerCode | null,
+	props: { href?: string; ratingChange?: boolean } = {}
+) {
+	const screen = await render(PlayerMatchRow, { match, player, ...props });
 	await expect.element(page.getByTestId('feed-row')).toBeVisible();
 	return screen;
 }
@@ -38,7 +42,6 @@ describe('PlayerMatchRow', () => {
 		await renderRow({ ...CONFIRMED, viewerSide: 'a' }, BEA);
 		expect(text('feed-result')).toBe('Lost');
 		expect(text('feed-score')).toBe('7-11, 11-9, 4-11');
-		expect(text('feed-points')).toBe('−9 points');
 		expect(text('feed-players')).toBe('With Kit Ashdown vs Tamsin Vale & Oren Quill');
 	});
 
@@ -46,16 +49,14 @@ describe('PlayerMatchRow', () => {
 		await renderRow({ ...CONFIRMED, viewerSide: null }, OREN);
 		expect(text('feed-result')).toBe('Won');
 		expect(text('feed-score')).toBe('11-7, 9-11, 11-4');
-		expect(text('feed-points')).toBe('+9 points');
 		expect(text('feed-players')).toBe('With Tamsin Vale vs Bea Marlowe & Kit Ashdown');
 	});
 
-	it('names the format and the date played, with the year', async () => {
+	it('leads with the players, then the format and short date, and drops the points', async () => {
 		await renderRow(CONFIRMED, OREN);
-		const time = page.getByTestId('feed-row').element().querySelector('time');
-		expect(time?.getAttribute('datetime')).toBe('2026-11-14');
-		expect(time?.textContent).toBe('14 Nov 2026');
-		await expect.element(page.getByText('Doubles')).toBeVisible();
+		expect(text('feed-players')).toBe('With Tamsin Vale vs Bea Marlowe & Kit Ashdown');
+		await expect.element(page.getByText('Doubles · Sat 14 Nov', { exact: true })).toBeVisible();
+		expect(page.getByTestId('feed-row').element().textContent).not.toMatch(/points?\b/);
 	});
 
 	it("links each partner and opponent to their profile, but not the profile's player", async () => {
@@ -81,20 +82,54 @@ describe('PlayerMatchRow', () => {
 		expect(text('feed-players')).toBe('Vs Private player');
 		expect(page.getByRole('link').elements()).toHaveLength(0);
 		expect(text('feed-result')).toBe('Won');
-		expect(text('feed-points')).toBe('+6 points');
 	});
 
-	it('names the club, else the event, else nothing', async () => {
-		const club = { code: 'C-TEST-0001', name: 'Larkspur Courts' };
+	it('names the event with a map pin, and nothing without one', async () => {
 		const event = { code: 'E-TEST-0001', name: 'Autumn Ladder', organizer: 'O-TEST-0001' };
+		const club = { code: 'C-TEST-0001', name: 'Larkspur Courts' };
 		const first = await renderRow({ ...CONFIRMED, club, event }, OREN);
-		expect(text('feed-facility')).toBe('Larkspur Courts');
+		expect(text('feed-event')).toBe('Autumn Ladder');
+		expect(page.getByTestId('feed-event').element().querySelector('svg')).not.toBeNull();
 		await first.unmount();
-		const second = await renderRow({ ...CONFIRMED, event }, OREN);
-		expect(text('feed-facility')).toBe('Autumn Ladder');
-		await second.unmount();
 		await renderRow(CONFIRMED, OREN);
-		await expect.element(page.getByTestId('feed-facility')).not.toBeInTheDocument();
+		await expect.element(page.getByTestId('feed-event')).not.toBeInTheDocument();
+	});
+
+	it("shows the rating change as sent on the player's own matches only", async () => {
+		const gain = { ...CONFIRMED, ratingChange: { delta: 0.04, provisional: false } };
+		const first = await renderRow(gain, TAMSIN, { ratingChange: true });
+		expect(text('feed-rating')).toBe('Rating +0.04');
+		await first.unmount();
+		const second = await renderRow(
+			{ ...CONFIRMED, ratingChange: { delta: -0.03, provisional: false } },
+			TAMSIN,
+			{ ratingChange: true }
+		);
+		expect(text('feed-rating')).toBe('Rating \u22120.03');
+		await second.unmount();
+		// Someone else's profile never shows it, even when the match carries one.
+		const third = await renderRow(gain, TAMSIN);
+		await expect.element(page.getByTestId('feed-rating')).not.toBeInTheDocument();
+		await third.unmount();
+		// Not counted: null, or never sent.
+		const fourth = await renderRow({ ...CONFIRMED, ratingChange: null }, TAMSIN, {
+			ratingChange: true
+		});
+		await expect.element(page.getByTestId('feed-rating')).not.toBeInTheDocument();
+		await fourth.unmount();
+		await renderRow(CONFIRMED, TAMSIN, { ratingChange: true });
+		await expect.element(page.getByTestId('feed-rating')).not.toBeInTheDocument();
+	});
+
+	it('shows the event and the rating change together', async () => {
+		const event = { code: 'E-TEST-0001', name: 'Autumn Ladder', organizer: 'O-TEST-0001' };
+		await renderRow(
+			{ ...CONFIRMED, event, ratingChange: { delta: 0.04, provisional: false } },
+			TAMSIN,
+			{ ratingChange: true }
+		);
+		expect(text('feed-event')).toBe('Autumn Ladder');
+		expect(text('feed-rating')).toBe('Rating +0.04');
 	});
 
 	it('tags a match that is not confirmed, and none that is', async () => {
@@ -105,22 +140,33 @@ describe('PlayerMatchRow', () => {
 		await expect.element(page.getByTestId('match-tags')).toHaveTextContent('Disputed');
 	});
 
-	it('lists both teams with no result or points when the player is in neither', async () => {
+	it('lists both teams with no result when the player is in neither', async () => {
 		await renderRow(
 			sampleMatch({ status: 'confirmed', teamA: team('a', bea), teamB: team('b', kit, oren) }),
 			TAMSIN
 		);
 		expect(text('feed-players')).toBe('Bea Marlowe vs Kit Ashdown & Oren Quill');
 		await expect.element(page.getByTestId('feed-result')).not.toBeInTheDocument();
-		await expect.element(page.getByTestId('feed-points')).not.toBeInTheDocument();
 	});
 
-	it('is not a link to the match page', async () => {
+	it('is not a link to the match page without an href', async () => {
 		await renderRow(CONFIRMED, OREN);
 		const hrefs = (page.getByRole('link').elements() as HTMLAnchorElement[]).map((a) =>
 			a.getAttribute('href')
 		);
 		expect(hrefs.some((href) => href?.startsWith('/matches/'))).toBe(false);
+	});
+
+	it('keeps the names as links and opens the match page from the date line with an href', async () => {
+		const href = `/matches/${CONFIRMED.code}`;
+		await renderRow(CONFIRMED, TAMSIN, { href });
+		const link = page.getByTestId('feed-link');
+		await expect.element(link).toHaveAttribute('href', href);
+		expect(link.element().textContent).toContain('Doubles · Sat 14 Nov');
+		const hrefs = (page.getByRole('link').elements() as HTMLAnchorElement[]).map((a) =>
+			a.getAttribute('href')
+		);
+		expect(hrefs).toEqual([`/players/${OREN}`, `/players/${BEA}`, `/players/${KIT}`, href]);
 	});
 
 	it('fits long names and five games in a 320px column', async () => {
@@ -132,9 +178,10 @@ describe('PlayerMatchRow', () => {
 			teamA: team('a', tamsin, long(oren)),
 			teamB: team('b', long(bea), long(kit)),
 			games: games([11, 9], [9, 11], [12, 10], [10, 12], [13, 11]),
-			club: { code: 'C-TEST-0001', name: 'X'.repeat(120) }
+			event: { code: 'E-TEST-0001', name: 'X'.repeat(120), organizer: 'O-TEST-0001' },
+			ratingChange: { delta: -0.03, provisional: false }
 		});
-		const screen = await renderRow(wide, TAMSIN);
+		const screen = await renderRow(wide, TAMSIN, { ratingChange: true });
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
 			document.documentElement.clientWidth
 		);

@@ -12,7 +12,6 @@
 	import {
 		ROUTES,
 		otherSide,
-		pointsDifference,
 		sideOf,
 		winner,
 		type Match,
@@ -20,26 +19,22 @@
 		type PlayerCode
 	} from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
-	import {
-		STATUS_LABELS,
-		facilityName,
-		formatDate,
-		formatName,
-		pointsLabel,
-		scoreLine
-	} from '../format.js';
+	import { STATUS_LABELS, matchSubtitle, scoreLine } from '../format.js';
+	import MatchExtras from './match-extras.svelte';
 	import MatchTags from './match-tags.svelte';
 
 	/**
 	 * One match on a player's profile, read from that player's side, not the signed-in player's:
-	 * the result, the format and date, the score, who played with and against them (each linking to
-	 * their profile), the points +/- and where it was played. Unlike `MatchRow`, the row is not a
-	 * link: only the match's players can open the match page, and the names are links of their own.
+	 * who played with and against them (each linking to their profile), the score, the format and
+	 * date with the result, the Event, and on the player's own matches the change to their rating.
+	 * Unlike `MatchRow`, the row is not a link: only the match's players can open the match page,
+	 * and the names are links of their own. With `href`, the format, date and result line opens it.
 	 */
 	let {
 		match,
 		player,
-		href
+		href,
+		ratingChange = false
 	}: {
 		match: Match;
 		/**
@@ -47,6 +42,11 @@
 		 * for the signed-in player's own matches, where the match page is theirs to act on.
 		 */
 		href?: string;
+		/**
+		 * Show the match's change to the player's rating. Only for the signed-in player's own
+		 * matches: it is never shown on someone else's profile.
+		 */
+		ratingChange?: boolean;
 		/** The profile's player. Null leaves the result and points out and lists both teams. */
 		player: PlayerCode | null;
 	} = $props();
@@ -59,7 +59,6 @@
 	const opponents = $derived(
 		side === null ? [] : (otherSide(side) === 'a' ? match.teamA : match.teamB).players
 	);
-	const facility = $derived(facilityName(match));
 	// Between two names. A variable, because Svelte trims a space at the edge of a tag.
 	const AND = ' & ';
 </script>
@@ -89,38 +88,8 @@
 	data-testid="feed-row"
 	data-status={match.status}
 >
-	<svelte:element
-		this={href ? 'a' : 'div'}
-		{href}
-		class={[
-			'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1',
-			href && 'rounded-lg hover:bg-surface active:bg-surface'
-		]}
-		data-testid={href ? 'feed-link' : undefined}
-	>
-		<p class="text-secondary">
-			{#if result}
-				<span class={result === 'Won' ? 'font-semibold' : 'text-muted'} data-testid="feed-result">
-					{result}
-				</span>
-				<span aria-hidden="true">·</span>
-			{/if}
-			<span class="font-semibold">{formatName(match.format)}</span>
-			<span aria-hidden="true">·</span>
-			<time datetime={match.playedOn}>{formatDate(match.playedOn)}</time>
-		</p>
-		<p
-			class={[
-				'text-secondary tabular-nums',
-				match.status === 'voided' && 'line-through decoration-faint'
-			]}
-			data-testid="feed-score"
-		>
-			{scoreLine(match, side ?? 'a')}
-		</p>
-	</svelte:element>
-	<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-		<p class="min-w-0 text-sm text-muted" data-testid="feed-players">
+	<div class="flex items-baseline justify-between gap-4">
+		<p class="min-w-0 font-semibold text-secondary" data-testid="feed-players">
 			{#if side === null}
 				{@render names(match.teamA.players)} vs {@render names(match.teamB.players)}
 			{:else if partners.length > 0}
@@ -129,15 +98,40 @@
 				Vs {@render names(opponents)}
 			{/if}
 		</p>
-		{#if side !== null}
-			<p class="text-sm text-muted tabular-nums" data-testid="feed-points">
-				{pointsLabel(pointsDifference(match.games, side))}
-			</p>
-		{/if}
+		<p
+			class={[
+				'flex-none text-secondary tabular-nums',
+				match.status === 'voided' && 'line-through decoration-faint'
+			]}
+			data-testid="feed-score"
+		>
+			{scoreLine(match, side ?? 'a')}
+		</p>
 	</div>
-	{#if facility}
-		<p class="text-sm text-muted wrap-anywhere" data-testid="feed-facility">{facility}</p>
-	{/if}
+	<svelte:element
+		this={href ? 'a' : 'div'}
+		{href}
+		class={[
+			'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm',
+			href && 'rounded-lg hover:bg-surface active:bg-surface'
+		]}
+		data-testid={href ? 'feed-link' : undefined}
+	>
+		<p class="text-muted">{matchSubtitle(match)}</p>
+		{#if result}
+			<span
+				class={result === 'Won' ? 'font-semibold text-secondary' : 'text-muted'}
+				data-testid="feed-result"
+			>
+				{result}
+			</span>
+		{/if}
+	</svelte:element>
+	<MatchExtras
+		event={match.event?.name ?? null}
+		delta={ratingChange ? match.ratingChange?.delta : null}
+		testid="feed"
+	/>
 	{#if match.status !== 'confirmed'}
 		<!-- Only the player themselves is sent matches that are not confirmed. -->
 		<MatchTags tags={[{ label: STATUS_LABELS[match.status], tone: match.status }]} class="mt-1" />

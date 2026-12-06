@@ -1,6 +1,6 @@
 import type { PageFetcher } from './list-view.svelte.js';
 import { needsYou } from './needs-you.svelte.js';
-import { listMatches, listMyMatches } from './services.js';
+import { listMyMatches } from './services.js';
 
 /**
  * The filter pills on Matches, one row, in the order they show. Any number can be on.
@@ -91,9 +91,11 @@ export function emptyTitle(states: readonly StateFilter[]): string {
  * the pills and a newer choice wins over an older answer.
  */
 export function fetcherFor(states: () => readonly StateFilter[]): PageFetcher {
-	return async (player, offset, options) => {
+	return async (_player, offset, options) => {
 		const chosen = states();
-		if (listsEveryMatch(chosen)) return listMatches(player, offset, options);
+		// Every match too comes from `GET me/matches` (with no `show`), which carries each match's
+		// rating change. The history is always the signed-in player's own.
+		if (listsEveryMatch(chosen)) return listMyMatches([], offset, options);
 		if (chosen.length === 1 && chosen[0] === 'needs-you') {
 			// The app-wide list, on the app-wide cache, so the count here is the badge's count.
 			await needsYou.load();

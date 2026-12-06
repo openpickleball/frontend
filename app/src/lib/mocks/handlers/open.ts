@@ -753,7 +753,7 @@ export function createOpenHandlers(store: MockStore) {
 			if (!show.ok || !page.ok) return response.untyped(validationError(issues));
 			const result = store.listMyMatches(email, show.value, page.value.limit, page.value.offset);
 			return response(200).json({
-				items: result.items.map((match) => store.matchOut(match, email)),
+				items: result.items.map((match) => store.myMatchOut(match, email)),
 				count: result.count
 			});
 		}),

@@ -1,0 +1,37 @@
+<script lang="ts">
+	import MapPinIcon from '@lucide/svelte/icons/map-pin';
+	import { ratingChangeLabel } from '../format.js';
+
+	/**
+	 * The line under a match's date in every match row: the Event's name with a map pin, when the
+	 * match has one, and on the right the match's change to the player's own rating, when the
+	 * backend sent one. Draws nothing when it has neither.
+	 */
+	let {
+		event,
+		delta,
+		testid
+	}: {
+		/** The Event's name, or null for a match with no Event. */
+		event: string | null;
+		/** The change as sent, or null or undefined for none. Own matches only. */
+		delta?: number | null;
+		testid?: string;
+	} = $props();
+</script>
+
+{#if event || (delta !== null && delta !== undefined)}
+	<div class="flex items-baseline justify-between gap-x-4 gap-y-1 text-sm text-muted">
+		{#if event}
+			<p class="flex min-w-0 items-baseline gap-1 wrap-anywhere" data-testid="{testid}-event">
+				<MapPinIcon class="size-4 flex-none translate-y-0.5" aria-hidden="true" />
+				{event}
+			</p>
+		{/if}
+		{#if delta !== null && delta !== undefined}
+			<p class="ml-auto flex-none tabular-nums" data-testid="{testid}-rating">
+				{ratingChangeLabel(delta)}
+			</p>
+		{/if}
+	</div>
+{/if}

@@ -270,11 +270,13 @@ test.describe('signed in', () => {
 		const newest = rows.filter({ has: page.getByTestId('feed-score').getByText('11-5, 11-8') });
 		await expect(newest.getByTestId('feed-result')).toHaveText('Won');
 		await expect(newest.getByTestId('feed-score')).toHaveText('11-5, 11-8');
-		await expect(newest.getByTestId('feed-points')).toHaveText('+9 points');
+		// No point difference, and no rating change on someone else's profile.
+		await expect(newest).not.toContainText('points');
+		await expect(feed.getByTestId('feed-rating')).toHaveCount(0);
 		await expect(newest.getByTestId('feed-players')).toHaveText(
 			/With\s+Tamsin Vale\s+vs\s+Rosa Fenwick\s+&\s+Idris Coldwell/
 		);
-		await expect(newest.locator('time')).toHaveText('7 Nov 2026');
+		await expect(newest).toContainText('Doubles · Sat 7 Nov');
 		await newest.getByRole('link', { name: 'Rosa Fenwick' }).click();
 		await expect(page).toHaveURL(`/players/${rosa.code}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Rosa Fenwick' })).toBeVisible();

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
 	STATUS_LABELS,
-	facilityName,
 	formatDate,
 	formatDayMonth,
 	formatLongDate,
@@ -11,7 +10,8 @@ import {
 	matchTag,
 	matchTitle,
 	pageFromSearch,
-	pointsLabel,
+	matchSubtitle,
+	ratingChangeLabel,
 	rangeLabel,
 	resultWord,
 	rowLabel,
@@ -301,23 +301,21 @@ describe('resultWord', () => {
 	});
 });
 
-describe('pointsLabel', () => {
-	it('signs the difference, with a minus sign for a loss of points', () => {
-		expect(pointsLabel(8)).toBe('+8 points');
-		expect(pointsLabel(-3)).toBe('\u22123 points');
-		expect(pointsLabel(0)).toBe('0 points');
-		expect(pointsLabel(1)).toBe('+1 point');
-		expect(pointsLabel(-1)).toBe('\u22121 point');
+describe('matchSubtitle', () => {
+	it('gives the format and the short date', () => {
+		expect(matchSubtitle(sampleMatch({ format: 'doubles', playedOn: '2026-11-07' }))).toBe(
+			'Doubles · Sat 7 Nov'
+		);
+		expect(matchSubtitle(sampleMatch({ format: 'singles', playedOn: '2026-11-08' }))).toBe(
+			'Singles · Sun 8 Nov'
+		);
 	});
 });
 
-describe('facilityName', () => {
-	const club = { code: 'C-TEST-0001', name: 'Larkspur Courts' };
-	const event = { code: 'E-TEST-0001', name: 'Autumn Ladder', organizer: 'O-TEST-0001' };
-
-	it('names the club, else the event, else nothing', () => {
-		expect(facilityName(sampleMatch({ club, event }))).toBe('Larkspur Courts');
-		expect(facilityName(sampleMatch({ event }))).toBe('Autumn Ladder');
-		expect(facilityName(sampleMatch())).toBeNull();
+describe('ratingChangeLabel', () => {
+	it('signs the change as sent, with a true minus sign', () => {
+		expect(ratingChangeLabel(0.04)).toBe('Rating +0.04');
+		expect(ratingChangeLabel(-0.03)).toBe('Rating \u22120.03');
+		expect(ratingChangeLabel(0)).toBe('Rating 0.00');
 	});
 });

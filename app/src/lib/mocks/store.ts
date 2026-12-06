@@ -91,6 +91,7 @@ import { processResultsCsv } from './results-csv';
 
 type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
+type MyMatchOut = Schemas['MyMatchOut'];
 type MyMatchState = Schemas['MyMatchState'];
 type MatchCreateIn = Schemas['MatchCreateIn'];
 type MyPlayerOut = Schemas['MyPlayerOut'];
@@ -290,12 +291,17 @@ export type OrganizerCreateResult =
 	{ ok: true; membership: FixtureMembership } | { ok: false; kind: 'unverified' | 'conflict' };
 
 type OrganizerVerificationRequestIn = Schemas['OrganizerVerificationRequestIn'];
+type OrganizerVerificationFormOut = Schemas['OrganizerVerificationFormOut'];
 type OrganizerVerificationChecksOut = Schemas['OrganizerVerificationChecksOut'];
 
 /** An open verification request. The form it came with is never kept: the API can't return it. */
 export type MockVerificationRequest = FixtureVerificationRequest & {
 	/** Whether the form named a website: only then does the domain check run (and fail here). */
 	website: boolean;
+	/** The form as submitted. Fixture requests have none, so the mock shows a made-up one. */
+	form?: OrganizerVerificationFormOut;
+	/** The host of the website the form named, if it named one. */
+	websiteHost?: string | null;
 	/** Reads of the request until the background checks report. 0 means none are running. */
 	running: number;
 	/** Check runs and answers in the last hour, shared by the organizer's admins. */
@@ -401,6 +407,8 @@ export type MockMatch = {
 	club?: MatchClubOut;
 	/** The code of the match this one corrects, as `corrects` links them in the backend. */
 	corrects?: string;
+	/** The change the match made to the fixture player's rating (`MyMatchOut.rating_change`). */
+	ratingDelta?: number;
 };
 
 /**
@@ -722,7 +730,8 @@ function seed(): MockState {
 			...(m.hold
 				? { hold: { vouched: [...m.hold.vouched], otherVouched: m.hold.otherVouched } }
 				: {}),
-			...matchPlace(m.event, m.club)
+			...matchPlace(m.event, m.club),
+			...(m.ratingDelta === undefined ? {} : { ratingDelta: m.ratingDelta })
 		})),
 		ratings,
 		session: null,
@@ -2446,6 +2455,21 @@ export function createMockStore() {
 			};
 		},
 
+		/**
+		 * A match as `GET me/matches` sends it: `matchOut` plus the change it made to the viewer's
+		 * rating. Null unless the match counts now (confirmed and not held) and has a made-up change.
+		 */
+		myMatchOut(match: MockMatch, viewerEmail: string): MyMatchOut {
+			const counts = match.status === 'confirmed' && !match.hold;
+			return {
+				...this.matchOut(match, viewerEmail),
+				rating_change:
+					counts && match.ratingDelta !== undefined
+						? { delta: match.ratingDelta, demonstration: true, provisional: false }
+						: null
+			};
+		},
+
 		matchByCode(code: string): MockMatch | undefined {
 			return state.matches.find((m) => m.code === code);
 		},
@@ -3010,6 +3034,21 @@ export function createMockStore() {
 				domain_checked_at: request.domainCheckedAt,
 				domain_token: request.domainToken,
 				expected_value: `open-verification=${request.domainToken}`,
+				form: request.form ?? {
+					attests_honest_results: true,
+					attests_no_players_under_13: true,
+					attests_void_and_unverify: true,
+					clubs: [],
+					event_links: ['https://example.org/events'],
+					events_per_month: 4,
+					matches_per_month: 40,
+					note: 'A made-up request for the mock backend.',
+					platform_name: 'Example League',
+					submission_method: 'csv',
+					website: 'https://example.org'
+				},
+				has_website: request.website,
+				website_host: request.website ? (request.websiteHost ?? 'example.org') : null,
 				listing_check: request.listingCheck,
 				listings_checked_at: request.listingsCheckedAt,
 				organizer,
@@ -3042,6 +3081,20 @@ export function createMockStore() {
 				createdAt,
 				domainToken: `${(state.counter += 1).toString(36).padStart(6, '0')}Q2xL7vNc3RkT9w`,
 				website: hasWebsite,
+				websiteHost: hasWebsite ? 'example.org' : null,
+				form: {
+					attests_honest_results: body.attests_honest_results,
+					attests_no_players_under_13: body.attests_no_players_under_13,
+					attests_void_and_unverify: body.attests_void_and_unverify,
+					clubs: body.clubs ?? [],
+					event_links: body.event_links,
+					events_per_month: body.events_per_month,
+					matches_per_month: body.matches_per_month,
+					note: body.note,
+					platform_name: body.platform_name,
+					submission_method: body.submission_method,
+					website: body.website ?? ''
+				},
 				domainCheck: 'not_run',
 				domainCheckedAt: null,
 				listingCheck: 'not_run',
