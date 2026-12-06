@@ -6,8 +6,9 @@ name: Deploy app
 # the check job makes sure the tag is main's head, then the deploy job
 # waits for a reviewer of the production environment and refuses to
 # start while a deployment is in flight, while a deployment newer than
-# the active one has failed, or while the live spec and the active
-# deployment differ in backend components or image digests. Then it
+# the active one failed and carries a spec change that is not live, or
+# while the live spec differs from what the active deployment runs (in
+# backend components, image digests or anything else). Then it
 # starts a deployment with a fresh build, and passes only when it goes
 # live with the tagged commit, or with a commit whose app/ files are the
 # same (app/README.md, "Releases"). A run by hand from a branch deploys
@@ -36,7 +37,7 @@ defaults:
     shell: bash
 
 # The decisions live in a script with no dependencies (tested in
-# app/src/deploy-app.test.ts), and the app's address is checked after the
+# app/src/deploy-app*.test.ts), and the app's address is checked after the
 # deploy.
 env:
   DEPLOY_SCRIPT: app/scripts/deploy-app.mjs
