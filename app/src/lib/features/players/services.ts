@@ -145,12 +145,13 @@ function isAgeRefusal(items: FieldError[]): boolean {
  * replaces them (backend ADR 0094). Without, the backend uses the details its session holds from
  * sign-up, or else the body, which must carry the first and last name, birth year and month and
  * gender division. A 201 or a 200 (the account had its player already) is `created`. Never send
- * `{}` for details the player has not seen. Throws an `AppError` for
+ * `{}` for details the player has not seen: the body has no default, so no caller sends it by
+ * leaving it out. Throws an `AppError` for
  * anything not in the result: a 401, a 403 (email not verified), a 404 or 405, a 5xx or no
  * answer.
  */
 export async function createMyPlayer(
-	body: PlayerCreateIn = {},
+	body: PlayerCreateIn,
 	{ api = appApi }: ApiOption = {}
 ): Promise<CreateMyPlayerResult> {
 	const post = () => api.open.POST('/api/v1/me/player', { body });

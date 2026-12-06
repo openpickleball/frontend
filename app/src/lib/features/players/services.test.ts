@@ -446,7 +446,7 @@ describe('createMyPlayer', () => {
 		);
 	}
 
-	it('posts {} by default and returns the created player from the hold', async () => {
+	it('posts {} and returns the created player from the hold', async () => {
 		mockStore.holdSignup(FRESH, {
 			birthYear: 1990,
 			birthMonth: 6,
@@ -457,7 +457,7 @@ describe('createMyPlayer', () => {
 			region: ''
 		});
 		await signInFresh();
-		const result = await createMyPlayer(undefined, { api });
+		const result = await createMyPlayer({}, { api });
 		expect(result).toEqual({
 			kind: 'created',
 			player: {
@@ -480,7 +480,7 @@ describe('createMyPlayer', () => {
 
 	it('returns the player an account has already (200), as created', async () => {
 		await signIn(VERIFIED_EMAIL);
-		expect(await createMyPlayer(undefined, { api })).toEqual({
+		expect(await createMyPlayer({}, { api })).toEqual({
 			kind: 'created',
 			player: await fetchMyPlayer({ api })
 		});
@@ -489,12 +489,12 @@ describe('createMyPlayer', () => {
 	it('is a conflict when an older backend answers 409', async () => {
 		await signInFresh();
 		answerPost(409);
-		expect(await createMyPlayer(undefined, { api })).toEqual({ kind: 'conflict' });
+		expect(await createMyPlayer({}, { api })).toEqual({ kind: 'conflict' });
 	});
 
 	it('needs details, with a message per field and no body. prefix, when they are missing', async () => {
 		await signInFresh();
-		expect(await createMyPlayer(undefined, { api })).toEqual({
+		expect(await createMyPlayer({}, { api })).toEqual({
 			kind: 'needs-details',
 			fields: {
 				first_name: 'Enter your first name.',
@@ -520,7 +520,7 @@ describe('createMyPlayer', () => {
 			{ field: 'body.first_name', code: 'missing', message: 'Enter your first name.' },
 			{ field: 'body.birth_year', code: 'min_value', message: 'Too early.' }
 		]);
-		expect(await createMyPlayer(undefined, { api })).toEqual({
+		expect(await createMyPlayer({}, { api })).toEqual({
 			kind: 'needs-details',
 			fields: { first_name: 'Enter your first name.', birth_year: 'Too early.' }
 		});
@@ -551,11 +551,11 @@ describe('createMyPlayer', () => {
 		server.use(
 			http.post('*/api/v1/me/player', () => new HttpResponse(null, { status }), { once: true })
 		);
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({ status });
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({ status });
 	});
 
 	it('throws a 401 when nobody is signed in', async () => {
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({
 			kind: 'unauthenticated'
 		});
 	});
@@ -563,7 +563,7 @@ describe('createMyPlayer', () => {
 	it('throws a forbidden error for an unverified email (403)', async () => {
 		await signInFresh();
 		answerPost(403);
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({
 			kind: 'forbidden',
 			status: 403
 		});
@@ -572,13 +572,13 @@ describe('createMyPlayer', () => {
 	it('throws a server error for a 500', async () => {
 		await signInFresh();
 		answerPost(500);
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({ kind: 'server' });
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({ kind: 'server' });
 	});
 
 	it('throws a network error when there is no answer', async () => {
 		await signInFresh();
 		server.use(http.post('*/api/v1/me/player', () => HttpResponse.error(), { once: true }));
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({ kind: 'network' });
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({ kind: 'network' });
 	});
 
 	it('throws a server error for a created code that does not parse', async () => {
@@ -594,7 +594,7 @@ describe('createMyPlayer', () => {
 				{ once: true }
 			)
 		);
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({ kind: 'server' });
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({ kind: 'server' });
 	});
 });
 

@@ -49,7 +49,7 @@ export type MyCodeDeps = {
 	/** `'none'` when no details wait from sign-up. Throws an `AppError` otherwise. */
 	fetchMySignupDetails: () => Promise<SignupDetails | 'none'>;
 	/** `POST me/player`. Throws an `AppError` for a 401, 403, 404, 405, 5xx or no answer. */
-	createMyPlayer: (body?: PlayerCreateIn) => Promise<CreateMyPlayerResult>;
+	createMyPlayer: (body: PlayerCreateIn) => Promise<CreateMyPlayerResult>;
 };
 
 /** The fields of the details form. A 422 on any other field is shown as `detailProblem`. */
