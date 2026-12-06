@@ -7,7 +7,6 @@
 	import { onDestroy, untrack } from 'svelte';
 	import {
 		AgreementsNotice,
-		PasskeyOffer,
 		ReauthPrompt,
 		SignOutButton,
 		agreements,
@@ -273,8 +272,6 @@
 	{#if session.isSignedIn}
 		<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->
 		<AgreementsNotice focusOnHold={inUse} />
-		<!-- After a sign-in, for an account with no passkey. It waits while the notice holds. -->
-		<PasskeyOffer />
 	{/if}
 	{#if session.isSignedIn && !isAccountPath(page.url.pathname)}
 		<QueueNotice onfix={fix} />

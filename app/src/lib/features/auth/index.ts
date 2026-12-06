@@ -117,6 +117,7 @@ export { isAccountPath, safeNext } from './guard.js';
 export { twoFactorStatus } from './two-factor-status.js';
 export { goAfterSignIn } from './navigation.js';
 export { passkeysSupported } from './webauthn.js';
+export { passkeyStepDue } from './passkey-step.js';
 export { default as SignOutButton } from './components/sign-out-button.svelte';
 export { default as AgreementsNotice } from './components/agreements-notice.svelte';
 export { default as DeleteAccountDialog } from './components/delete-account-dialog.svelte';

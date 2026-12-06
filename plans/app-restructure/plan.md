@@ -66,5 +66,5 @@ No backend email or notification links to `/ratings`, `/profile` or `/notificati
 - 2026-12-06, the match page waits for backend#500 before it shows the player's rating change.
 - 2026-12-06, the "why" explanation of a rating change waits for backend#501.
 - 2026-12-06, there is no Record a match link on Home: the side nav, the phone Menu, the Matches empty state and the manifest shortcut reach it.
-- 2026-12-06, the passkey offer moves in frontend#475.
+- 2026-12-06, the passkey offer moves out of Home to a step on the sign-in page (frontend#475, see `plans/passkeys/plan.md`). Home and Notifications show nothing for it, and the bell has no dot for it.
 - Provisional: wait for backend#465 rather than joining rating history to matches in the app.
