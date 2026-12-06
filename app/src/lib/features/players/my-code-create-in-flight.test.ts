@@ -52,9 +52,10 @@ function slowBackend() {
 		fetchMyPlayer: async (): Promise<MyPlayer | 'none'> => (created ? PLAYER : 'none'),
 		fetchMySignupDetails: async (): Promise<SignupDetails | 'none'> => {
 			reads += 1;
-			// The first read is the load's. Later reads answer only after the create commits,
-			// as when the GET lands just after it.
-			if (reads > 1 && !created) await committed;
+			// The first read is the load's, and read 2 is the confirm's own re-read before it
+			// posts. Later reads answer only after the create commits, as when the GET lands
+			// just after it.
+			if (reads > 2 && !created) await committed;
 			return created ? 'none' : WAITING;
 		},
 		createMyPlayer: async (body: PlayerCreateIn): Promise<CreateMyPlayerResult> => {
