@@ -42,7 +42,7 @@ All paths are under `app/` unless they start with `../`.
 - [x] Settings, services and mocks
 - [x] Copy and tests
 - [x] Privacy Policy
-- [ ] Review and verification
+- [x] Review and verification
 
 ## Decisions
 

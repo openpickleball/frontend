@@ -193,7 +193,7 @@ Domain skills:
 
 - [x] Plan approved (owner decisions relayed by the coordinator, 2026-12-05) and committed
 - [x] Implementation, tests and gate
-- [ ] Review, verification and docs (docs done: `app/README.md`, `plans/name-from-signup/plan.md`, the mock store header; criterion 10's grep of the auth screens found no copy about details after verifying)
+- [x] Review, verification and docs (docs done: `app/README.md`, `plans/name-from-signup/plan.md`, the mock store header; criterion 10's grep of the auth screens found no copy about details after verifying)
 - [x] Privacy Policy (done by the coordinator in `c6b7c80`, after the backend `PRIVACY_POLICY_VERSION` check)
 - [ ] PR open and green
 
