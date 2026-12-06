@@ -29,7 +29,7 @@ function navs(body: string): string[] {
 }
 
 describe('isCurrent', () => {
-	const [home, record, players, rankings, settings] = NAV_ITEMS;
+	const [home, record, players, settings] = NAV_ITEMS;
 	const bell = { href: NOTIFICATIONS_HREF };
 
 	it('matches Home on /, on Notifications and on the old profile addresses', () => {
@@ -52,14 +52,6 @@ describe('isCurrent', () => {
 			expect(isCurrent(players, path), path).toBe(true);
 		}
 		expect(isCurrent(players, '/playersx')).toBe(false);
-		expect(isCurrent(players, '/rankings')).toBe(false);
-	});
-
-	it('matches Rankings on /rankings only, until it moves into Players (frontend#464)', () => {
-		expect(isCurrent(rankings, '/rankings')).toBe(true);
-		expect(isCurrent(rankings, '/rankingsx')).toBe(false);
-		expect(isCurrent(rankings, '/ratings')).toBe(false);
-		expect(isCurrent(home, '/rankings')).toBe(false);
 	});
 
 	it('marks nothing on Matches, Ratings and Rating history', () => {
@@ -84,7 +76,7 @@ describe('isCurrent', () => {
 			'/account/sessions'
 		]) {
 			expect(isCurrent(settings, path), path).toBe(true);
-			for (const item of [home, record, players, rankings]) {
+			for (const item of [home, record, players]) {
 				expect(isCurrent(item, path), `${item.href} on ${path}`).toBe(false);
 			}
 		}
@@ -108,10 +100,10 @@ describe('isCurrent', () => {
 });
 
 describe('AppShell', () => {
-	it('lists Home, Record a match, Players, Rankings and Settings in the side nav', () => {
+	it('lists Home, Record a match, Players and Settings in the side nav', () => {
 		const [side] = navs(shell('/'));
 		const hrefs = [...side.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-		expect(hrefs).toEqual(['/', '/record', '/players', '/rankings', '/settings']);
+		expect(hrefs).toEqual(['/', '/record', '/players', '/settings']);
 		expect(side).toContain('Record a match');
 		for (const gone of ['Notifications', 'Matches', 'Ratings', 'Profile']) {
 			expect(side).not.toContain(gone);
@@ -171,9 +163,7 @@ describe('AppShell', () => {
 		}
 	});
 
-	it('marks Rankings current on Rankings, and Home on Notifications', () => {
-		const [side] = navs(shell('/rankings'));
-		expect(side).toMatch(/href="\/rankings"[^>]*aria-current="page"/);
+	it('marks Home on Notifications', () => {
 		const [home] = navs(shell('/notifications'));
 		expect(home).toMatch(/href="\/"[^>]*aria-current="page"/);
 	});
@@ -443,14 +433,7 @@ describe('the Events entry, for organizer members only', () => {
 
 	it('is in the side nav for a member, before Settings, and never in the tab bar', () => {
 		const [side, tabs] = navs(shell('/', true));
-		expect(hrefsOf(side)).toEqual([
-			'/',
-			'/record',
-			'/players',
-			'/rankings',
-			'/organizer',
-			'/settings'
-		]);
+		expect(hrefsOf(side)).toEqual(['/', '/record', '/players', '/organizer', '/settings']);
 		expect(hrefsOf(tabs)).toEqual(['/', '/players']);
 		expect(tabs).toContain('grid-cols-3');
 	});
@@ -466,7 +449,6 @@ describe('the Events entry, for organizer members only', () => {
 			'/',
 			'/record',
 			'/players',
-			'/rankings',
 			'/organizer',
 			'/settings'
 		]);
@@ -480,14 +462,9 @@ describe('the phone Menu', () => {
 
 	it('splits the nav: two tabs, and the rest in the menu in side nav order', () => {
 		expect(TAB_ITEMS.map((item) => item.href)).toEqual(['/', '/players']);
-		expect(menuItems(false).map((item) => item.href)).toEqual([
-			'/record',
-			'/rankings',
-			'/settings'
-		]);
+		expect(menuItems(false).map((item) => item.href)).toEqual(['/record', '/settings']);
 		expect(menuItems(true).map((item) => item.href)).toEqual([
 			'/record',
-			'/rankings',
 			'/organizer',
 			'/settings'
 		]);
@@ -501,10 +478,9 @@ describe('the phone Menu', () => {
 		}
 	});
 
-	it('looks current on a page in the menu: Record, Rankings, Settings, its settings pages and Events', () => {
+	it('looks current on a page in the menu: Record, Settings, its settings pages and Events', () => {
 		for (const [path, organizer] of [
 			['/record', false],
-			['/rankings', false],
 			['/profile/security', false],
 			['/profile/details', false],
 			['/settings', false],
