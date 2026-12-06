@@ -54,3 +54,39 @@ describe('a hold that refused only background reads', () => {
 		expect(agreements.revision).toBe(before);
 	});
 });
+
+describe('a background read named with its query', () => {
+	async function refuse(show: ('needs-you' | 'waiting' | 'disputed')[]): Promise<number> {
+		server.use(
+			http.get(`${BASE}/api/v1/accounts/me/agreements`, () => HttpResponse.json(list(true))),
+			http.post(`${BASE}/api/v1/accounts/me/agreements`, () => HttpResponse.json(list(false))),
+			http.get(`${BASE}/api/v1/me/matches`, () => HttpResponse.json(HELD, { status: 403 }))
+		);
+		const api = createApi({ baseUrl: BASE });
+		session.apply({ status: 'signed_in', email: 'background.query@example.com' });
+		const stop = watchAgreementsRequired(() => {}, {
+			api,
+			background: ['/api/v1/me/matches?show=needs-you']
+		});
+		const before = agreements.revision;
+		await api.open.GET('/api/v1/me/matches', {
+			params: { query: { show, limit: 100, offset: 0 } }
+		});
+		await vi.waitFor(() => expect(agreements.status).toBe('held'));
+		agreements.ticked = { privacy_policy: true };
+		await agreements.accept();
+		stop();
+		expect(agreements.status).toBe('clear');
+		return agreements.revision - before;
+	}
+
+	it("counts Needs you's read of show=needs-you as background, whatever its paging", async () => {
+		expect(await refuse(['needs-you'])).toBe(0);
+	});
+
+	it("counts the page's own read of the same path with other states as the page's", async () => {
+		expect(await refuse(['needs-you', 'waiting'])).toBe(1);
+		agreements.reset();
+		expect(await refuse(['disputed'])).toBe(1);
+	});
+});

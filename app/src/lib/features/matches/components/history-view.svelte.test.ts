@@ -4,7 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { goto } from '$app/navigation';
 import { session } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
-import { buildCode, type MatchCode } from '#lib/domain/index.js';
+import { buildCode, type Match, type MatchCode } from '#lib/domain/index.js';
 import { matchCache } from '../cache.svelte.js';
 import { needsYou } from '../needs-you.svelte.js';
 import * as services from '../services.js';
@@ -37,6 +37,17 @@ async function tagsOf(row = 0): Promise<string[]> {
 	);
 }
 
+/** The backend's `show=needs-you`, newest first, as `needsYou.load()` reads it. */
+function needsYouList(matches: readonly Match[]): void {
+	const newest = [...matches].sort((a, b) => b.playedOn.localeCompare(a.playedOn));
+	mocked.listMyMatches.mockImplementation(async (states, offset = 0, options) => {
+		expect(states).toEqual(['needs-you']);
+		const items = newest.slice(offset, offset + (options?.limit ?? 20));
+		options?.cache?.rememberAll(items);
+		return { items, count: newest.length };
+	});
+}
+
 beforeEach(() => {
 	vi.resetAllMocks();
 	matchCache.reset();
@@ -45,7 +56,6 @@ beforeEach(() => {
 	session.apply({ status: 'signed_in', email: 'player@example.com' });
 	myCode.code = TAMSIN;
 	myCode.status = 'ready';
-	mocked.listMyHolds.mockResolvedValue({ items: [], count: 0 });
 });
 
 afterEach(() => {
@@ -124,15 +134,7 @@ describe('HistoryView Needs you pill', () => {
 				viewerState: 'needs-you'
 			}
 		);
-		mocked.listAwaitingConfirmation.mockImplementation(async (_offset, options) => {
-			options?.cache?.rememberAll(toConfirm);
-			return { items: toConfirm, count: 20 };
-		});
-		mocked.listMyHolds.mockImplementation(async (_offset, options) => {
-			const holds = [{ match: held, vouched: false }];
-			(options?.cache ?? matchCache).rememberHolds(holds);
-			return { items: holds, count: 1 };
-		});
+		needsYouList([...toConfirm, held]);
 		await renderView({ page: 2, states: ['needs-you'] });
 
 		// Oldest first, so the 21st is the newest one to confirm.
@@ -141,8 +143,13 @@ describe('HistoryView Needs you pill', () => {
 			.element(page.getByTestId('match-row'))
 			.toHaveAttribute('href', `/matches/${toConfirm[19].code}`);
 		expect(mocked.listMatches).not.toHaveBeenCalled();
-		// Not the backend's show=needs-you (frontend#387).
-		expect(mocked.listMyMatches).not.toHaveBeenCalled();
+		// The backend's show=needs-you, read in full, not the app's two lists.
+		expect(mocked.listMyMatches).toHaveBeenCalledWith(['needs-you'], 0, {
+			limit: 100,
+			cache: matchCache
+		});
+		expect(mocked.listAwaitingConfirmation).not.toHaveBeenCalled();
+		expect(mocked.listMyHolds).not.toHaveBeenCalled();
 		await expect.element(pill(/^Needs you/)).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(page.getByRole('list', { name: 'Your matches, Needs you' })).toBeVisible();
 		await expect
@@ -164,15 +171,7 @@ describe('HistoryView Needs you pill', () => {
 				viewerState: 'needs-you'
 			}
 		);
-		mocked.listAwaitingConfirmation.mockImplementation(async (_offset, options) => {
-			options?.cache?.rememberAll([toConfirm]);
-			return { items: [toConfirm], count: 1 };
-		});
-		mocked.listMyHolds.mockImplementation(async (_offset, options) => {
-			const holds = [{ match: held, vouched: false }];
-			(options?.cache ?? matchCache).rememberHolds(holds);
-			return { items: holds, count: 1 };
-		});
+		needsYouList([toConfirm, held]);
 		await renderView({ page: 1, states: ['needs-you'] });
 
 		await expect.element(page.getByTestId('range')).toHaveTextContent('1–2 of 2');
@@ -183,7 +182,7 @@ describe('HistoryView Needs you pill', () => {
 	});
 
 	it('says so when nothing needs the player, with a way to all matches', async () => {
-		mocked.listAwaitingConfirmation.mockResolvedValue({ items: [], count: 0 });
+		needsYouList([]);
 		await renderView({ page: 1, states: ['needs-you'] });
 
 		await expect
@@ -197,11 +196,7 @@ describe('HistoryView Needs you pill', () => {
 	it('gives Needs you the same count as the nav badge, once it has loaded', async () => {
 		matchCache.setOwnerSource(() => myCode.code);
 		mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
-		const toConfirm = [viewerMatch({ b: true })];
-		mocked.listAwaitingConfirmation.mockImplementation(async (_offset, options) => {
-			options?.cache?.rememberAll(toConfirm);
-			return { items: toConfirm, count: 1 };
-		});
+		needsYouList([viewerMatch({ b: true })]);
 		await renderView({ page: 1 });
 		const needs = pill(/^Needs you/);
 		await expect.element(needs).toHaveAccessibleName('Needs you');
@@ -453,7 +448,6 @@ describe('HistoryView pills', () => {
 			matchCache.setOwnerSource(() => myCode.code);
 			mocked.listMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 			mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
-			mocked.listAwaitingConfirmation.mockResolvedValue({ items: [], count: 0 });
 			await renderView({ page: 1 });
 			const group = page.getByRole('group', { name: 'Show' });
 			await expect.element(group).toBeVisible();

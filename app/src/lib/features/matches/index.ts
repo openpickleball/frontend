@@ -92,16 +92,16 @@
  *   `findOrganizerDispute(code)` and `resolveDispute(code, outcome, reason)` are the services, with
  *   `mayListOrganizerDisputes()` to say whether to ask for the disputes list at all. They throw an
  *   `AppError` when a call fails.
- * - `needsYou`: the matches that need the player (to confirm, or held and not vouched for by
- *   their side), oldest first. Home, the nav badge (`needsYou.count`) and the Needs you filter
- *   read it. The backend's `show=needs-you` exists, but the app keeps its own merged list so the
- *   badge, Home and the Needs you pill agree: `needsYou.load()` reads the awaiting-confirmation and holds
- *   lists in full and merges them. Switching all three to the backend's list together is
- *   frontend#387. The root layout loads it once the player's code is known, for the badge.
+ * - `needsYou`: the matches that need the player, oldest first: the backend's
+ *   `show=needs-you`, read in full by `needsYou.load()`, so a match is in it exactly when its
+ *   `viewer_state` (and so its tag) is Needs you. The bell's badge (`needsYou.count`), the
+ *   Notifications "Needs you" row and the Needs you pill read it, so they agree. An organizer
+ *   member's holds on matches they did not play are not in it (frontend#472). The root layout
+ *   loads it once the player's code is known, for the badge.
  * - `filter.ts` has the Matches pills (`STATE_FILTERS`: Needs you, Waiting, On hold, Disputed,
  *   Confirmed and Voided), one row of toggle buttons that wrap, any number on. There is no
  *   "All matches" option: no pill on, or every pill on (`listsEveryMatch`), is every match, read
- *   from the history. Needs you alone is the app's `needsYou` list, with its count, and any other
+ *   from the history. Needs you alone is the `needsYou` list, with its count, and any other
  *   choice is the backend's list of those states (`listMyMatches(states)`). The address keeps
  *   them as repeated `?show=`: `statesFromSearch` reads it, `matchesQuery(states, page)` builds
  *   it, so Home's "See all" opens the Needs you pill and old `?show=needs-you`,
@@ -203,12 +203,7 @@ export {
 export { backLink } from './back-link.svelte.js';
 export { MatchListView, type ListStatus, type PageFetcher } from './list-view.svelte.js';
 export { PlayerMatchFeed, type FeedStatus, type PlayerPageFetcher } from './player-feed.svelte.js';
-export {
-	NeedsYouView,
-	needsYou,
-	needsYouActions,
-	type NeedsYouAction
-} from './needs-you.svelte.js';
+export { NeedsYouView, needsYou } from './needs-you.svelte.js';
 export {
 	NEEDS_CONFIRMATION_LABEL,
 	NEEDS_VOUCH_LABEL,

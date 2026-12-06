@@ -119,10 +119,11 @@ export class AgreementsStore {
 	}
 
 	/** A refusal for `email`. Reads the list unless it is known or being read. */
-	refused(email: string, method = 'GET', path = ''): Promise<void> {
+	refused(email: string, method = 'GET', path = '', query = ''): Promise<void> {
 		if (this.#account !== null && this.#account !== email) this.reset();
 		const read = method === 'GET' || method === 'HEAD';
-		if (read && !this.#background.includes(path)) this.#blockedRead = true;
+		const background = this.#background.some((entry) => isBackground(entry, path, query));
+		if (read && !background) this.#blockedRead = true;
 		if (this.status === 'held') return Promise.resolve();
 		if (this.#reading) return this.#reading;
 		return this.#read(email);
@@ -279,26 +280,42 @@ export class AgreementsStore {
 	}
 }
 
+/**
+ * Whether a refused read is the background read `entry` names. An entry is a path, such as
+ * `/api/v1/me/notifications`, which matches any query, or a path and a query, such as
+ * `/api/v1/me/matches?show=needs-you`, which matches only when each of its parameters has exactly
+ * those values. Other parameters, such as paging, may differ.
+ */
+function isBackground(entry: string, path: string, query: string): boolean {
+	const [entryPath, entryQuery = ''] = entry.split('?');
+	if (entryPath !== path) return false;
+	const wanted = new URLSearchParams(entryQuery);
+	const got = new URLSearchParams(query);
+	return [...new Set(wanted.keys())].every(
+		(key) => got.getAll(key).join('&') === wanted.getAll(key).join('&')
+	);
+}
+
 /** The app-wide store. `AgreementsNotice` shows it. */
 export const agreements = new AgreementsStore();
 
 /**
  * Notice every 403 `agreements_required` from the API, so one notice can ask the player to accept
  * the changed agreements. A refusal while nobody is signed in is ignored. `onAccepted` runs once
- * the hold is over, so the caller can run what it blocked again. `background` lists the paths of
- * reads `onAccepted` runs again itself: a refused read on any other path is the page's own, and
- * moves `agreements.revision`. The root layout calls it once. Returns a function that stops
- * watching.
+ * the hold is over, so the caller can run what it blocked again. `background` lists the reads
+ * `onAccepted` runs again itself, each a path with an optional query (`isBackground`): any other
+ * refused read is the page's own, and moves `agreements.revision`. The root layout calls it once.
+ * Returns a function that stops watching.
  */
 export function watchAgreementsRequired(
 	onAccepted: () => void,
 	{ api = appApi, background = [] }: ApiOption & { background?: readonly string[] } = {}
 ): () => void {
 	agreements.configure(api, onAccepted, background);
-	return api.onAgreementsRequired(({ method, path }) => {
+	return api.onAgreementsRequired(({ method, path, query }) => {
 		const email = session.isSignedIn ? session.email : null;
 		if (!email) return;
-		void agreements.refused(email, method, path);
+		void agreements.refused(email, method, path, query);
 	});
 }
 

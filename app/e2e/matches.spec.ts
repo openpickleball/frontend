@@ -430,6 +430,47 @@ test.describe('matches filter', () => {
 		expect(new Set(hrefs).size).toBe(hrefs.length);
 	});
 
+	test('lists each match under the one pill its tag belongs to, and every match once', async ({
+		page
+	}) => {
+		// The pill's address value, and the tags a row listed under it may carry.
+		const tagsOf = {
+			'needs-you': ['Needs your confirmation', 'Needs your vouch'],
+			waiting: ['Waiting for the other team'],
+			'on-hold': ['On hold'],
+			disputed: ['Disputed'],
+			confirmed: ['Confirmed'],
+			voided: ['Voided']
+		} as const;
+		const bell = page.getByTestId('notifications-bell').filter({ visible: true });
+		await expect(bell.getByTestId('needs-you-badge')).toHaveText('3');
+		const listed: string[] = [];
+		for (const [state, tags] of Object.entries(tagsOf)) {
+			const mine: string[] = [];
+			for (let number = 1; ; number++) {
+				await page.goto(`/matches?show=${state}${number > 1 ? `&page=${number}` : ''}`);
+				const range = page.getByTestId('range');
+				await expect(range.or(page.getByText('See all matches'))).toBeVisible();
+				if ((await range.count()) === 0) break;
+				const rows = page.getByTestId('match-row');
+				for (const row of await rows.all()) {
+					expect(tags).toContain((await tagsIn(row)).join());
+					mine.push((await row.getAttribute('href')) ?? '');
+				}
+				const [, last, total] = /–(\d+) of (\d+)$/.exec((await range.textContent()) ?? '') ?? [];
+				if (last === total) break;
+			}
+			if (state === 'needs-you') {
+				// The pill, the bell's badge and the list agree.
+				expect(mine).toHaveLength(3);
+				await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you, 3');
+			}
+			listed.push(...mine);
+		}
+		expect(listed).toHaveLength(HERS);
+		expect(new Set(listed).size).toBe(HERS);
+	});
+
 	test('keeps the pills on the way back from a match', async ({ page }) => {
 		await page.goto('/matches?show=confirmed&show=disputed');
 		await rowFor(page, STILL_DISPUTED).click();
