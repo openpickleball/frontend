@@ -1,0 +1,272 @@
+name: Deploy app
+
+# Deploys the app (app/) to production from a release (#450). The app is
+# the `app` static site in the backend's App Platform app, built from
+# main's head whenever that app deploys. Push a tag vX.Y.Z on main's head:
+# the check job makes sure the tag is main's head, then the deploy job
+# waits for a reviewer of the production environment, refuses to start
+# while a deployment is in flight or the backend's live spec differs from
+# what runs, starts a deployment, and passes only when it goes live with
+# exactly the tagged commit (app/README.md, "Releases"). A run by hand
+# from a branch deploys nothing.
+#
+# Every release redeploys the whole app: the backend services restart on
+# the digest they already run, and migrate runs and finds nothing.
+#
+# A tag runs this file as it is at the tagged commit, so a tag ruleset
+# on v* must restrict who creates tags and block updates and deletions.
+#
+# The token is the production environment's secret
+# DIGITALOCEAN_ACCESS_TOKEN, and the app id its variable
+# DIGITALOCEAN_APP_ID. Only the steps that call doctl get them.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# bash with pipefail, so a failed command in a pipe fails the step.
+defaults:
+  run:
+    shell: bash
+
+# The decisions live in a script with no dependencies (tested in
+# app/src/deploy-app.test.ts), and the app's address is checked after the
+# deploy.
+env:
+  DEPLOY_SCRIPT: app/scripts/deploy-app.mjs
+  APP_URL: https://app.openpb.org/
+
+jobs:
+  # No secrets here: a tag that is not main's head fails before anyone is
+  # asked to approve.
+  check:
+    name: check the tag
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      commit: ${{ steps.commit.outputs.commit }}
+    steps:
+      # The full history, so the tagged commit can be found on main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # App Platform builds main's head, not the tag, so the tag must be
+      # the head or the release would ship another commit.
+      - name: The tagged commit is main's head
+        id: commit
+        run: |
+          commit=$(git rev-parse 'HEAD^{commit}')
+          head=$(git rev-parse --verify 'origin/main^{commit}')
+          if ! git merge-base --is-ancestor "$commit" "$head"; then
+            echo "::error::The tagged commit $commit is not on main."
+            exit 1
+          fi
+          if [[ "$commit" != "$head" ]]; then
+            echo "::error::The tagged commit $commit is not main's head ($head). App Platform builds main's head, so tag the head."
+            exit 1
+          fi
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: deploy to production
+    needs: check
+    # Required reviewers approve here; its deployment rule allows only
+    # v* tags (app/README.md, "Releases").
+    environment: production
+    # One release at a time, and none is cancelled midway. A backend
+    # deploy runs in another repository and cannot share this group: the
+    # in-flight check below guards against it.
+    concurrency:
+      group: deploy-app-production
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    env:
+      COMMIT: ${{ needs.check.outputs.commit }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      # Only for the script and .nvmrc, at the tagged commit.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # Installs doctl only. It never gets the token: doctl reads
+      # DIGITALOCEAN_ACCESS_TOKEN from the env of each step below.
+      - uses: digitalocean/action-doctl@3cb3953159719656269e044e0e24ca16dd2a690f # v2.5.2
+        with:
+          version: 1.146.0
+          no_auth: true
+      - name: Check the inputs
+        run: |
+          if [[ -z "$APP_ID" ]]; then
+            echo "::error::Set the production environment's variable DIGITALOCEAN_APP_ID."
+            exit 1
+          fi
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::The check job gave no commit."
+            exit 1
+          fi
+        env:
+          APP_ID: ${{ vars.DIGITALOCEAN_APP_ID }}
+      # The approval can come hours later. A merge since then would make
+      # the deployment build a commit nobody tagged.
+      - name: main's head is still the tagged commit
+        run: |
+          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if [[ "$head" != "$COMMIT" ]]; then
+            echo "::error::main moved to ${head:-nothing} since the tag. Tag main's head for a new release."
+            exit 1
+          fi
+      # The app JSON holds the spec's encrypted secret values, so it is
+      # never printed, and stays under RUNNER_TEMP. doctl writes its error
+      # as JSON to stdout, so on a failure only the error's detail is
+      # printed, never the rest. The script prints only ids, phases,
+      # component names and digests.
+      - name: Check the app can be deployed
+        run: |
+          umask 077
+          work="$RUNNER_TEMP/deploy-app"
+          mkdir -p "$work"
+          for call in "get" "list-deployments"; do
+            out="$work/$call.json"
+            doctl apps "$call" "$APP_ID" -o json > "$out" && code=0 || code=$?
+            if (( code != 0 )); then
+              node "$DEPLOY_SCRIPT" error "$out" | sed 's/^/::error::doctl: /' \
+                || echo "::error::doctl failed, and its output could not be read."
+              exit "$code"
+            fi
+          done
+          if ! node "$DEPLOY_SCRIPT" check "$work/get.json" "$work/list-deployments.json"; then
+            echo "::error::The app cannot be deployed now (see above). Wait for a deployment in flight to finish, or for the backend's deploy to settle, then rerun this job."
+            exit 1
+          fi
+        env:
+          DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+          APP_ID: ${{ vars.DIGITALOCEAN_APP_ID }}
+      # The spec is unchanged, so a new deployment rebuilds the app from
+      # main's head and restarts the backend on the digests it runs.
+      - name: Start the deployment
+        id: start
+        run: |
+          umask 077
+          work="$RUNNER_TEMP/deploy-app"
+          out="$work/start.json"
+          doctl apps create-deployment "$APP_ID" -o json > "$out" && code=0 || code=$?
+          if (( code != 0 )); then
+            node "$DEPLOY_SCRIPT" error "$out" | sed 's/^/::error::doctl: /' \
+              || echo "::error::doctl failed, and its output could not be read."
+            exit "$code"
+          fi
+          if ! deployment=$(node "$DEPLOY_SCRIPT" id "$out"); then
+            echo "::error::doctl started a deployment but gave no id. Check the Activity tab."
+            exit 1
+          fi
+          echo "Started deployment $deployment."
+          echo "deployment=$deployment" >> "$GITHUB_OUTPUT"
+        env:
+          DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+          APP_ID: ${{ vars.DIGITALOCEAN_APP_ID }}
+      # Up to 30 minutes. A failed call is retried until the deadline. The
+      # phase and the built commit are recorded on every way out.
+      - name: Wait for the deployment
+        id: wait
+        run: |
+          umask 077
+          work="$RUNNER_TEMP/deploy-app"
+          out="$work/deployment.json"
+          deadline=$((SECONDS + 30 * 60))
+          phase=""
+          built=""
+          record() {
+            echo "phase=$phase" >> "$GITHUB_OUTPUT"
+            echo "built=$built" >> "$GITHUB_OUTPUT"
+          }
+          while :; do
+            if doctl apps get-deployment "$APP_ID" "$DEPLOYMENT" -o json > "$out"; then
+              status=$(node "$DEPLOY_SCRIPT" status "$out" --commit "$COMMIT") && code=0 || code=$?
+              echo "$status"
+            else
+              echo "::warning::Could not read the deployment. Trying again."
+              status=""
+              code=2
+            fi
+            if [[ "$status" =~ ^[^[:space:]]+\ [A-Z_]+\ [^[:space:]]+$ ]]; then
+              read -r _ phase built <<<"$status"
+            fi
+            case "$code" in
+              0) record
+                 exit 0 ;;
+              1) record
+                 case "$phase" in
+                   ACTIVE)
+                     echo "::error::The deployment is live, but it built $built, not the tagged commit $COMMIT. main moved during the build, or App Platform reused an old build. Tag main's head for a new release, or revert on main and tag again." ;;
+                   SUPERSEDED)
+                     echo "::error::A newer deployment, maybe a backend deploy, took over before this one went live. Check the Activity tab for what is live now, then tag again if needed." ;;
+                   *)
+                     echo "::error::The deployment ended $phase. The previous version keeps serving. Check the Activity tab and the build logs, fix on main, then tag again." ;;
+                 esac
+                 exit 1 ;;
+              2) ;;
+              *) record
+                 echo "::error::Could not read the deployment."
+                 exit 1 ;;
+            esac
+            if (( SECONDS >= deadline )); then
+              record
+              echo "::error::The deployment did not finish in 30 minutes. It may still go live: check the Activity tab."
+              exit 1
+            fi
+            sleep 20
+          done
+        env:
+          DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
+          APP_ID: ${{ vars.DIGITALOCEAN_APP_ID }}
+          DEPLOYMENT: ${{ steps.start.outputs.deployment }}
+      - name: Check the app answers
+        id: ready
+        run: |
+          if ! curl --fail --silent --show-error --output /dev/null \
+              --max-time 10 --retry 10 --retry-delay 15 --retry-all-errors \
+              "$APP_URL"; then
+            echo "::error::The new version is live, but $APP_URL never answered 200. Check the Activity tab."
+            exit 1
+          fi
+      - name: Summary
+        if: always()
+        run: |
+          ready="$READY"
+          if [[ -z "$ready" || "$ready" == skipped ]]; then
+            ready="not run"
+          fi
+          {
+            echo "## Deploy the app to production"
+            echo ""
+            echo "- Tag: \`$TAG\`"
+            echo "- Commit: \`${COMMIT:-none}\`"
+            echo "- Deployment: \`${DEPLOYMENT:-none}\`"
+            echo "- Deployment phase: ${PHASE:-not reached}"
+            echo "- Built commit: \`${BUILT:-none}\`"
+            echo "- App check: $ready"
+            echo "- Result: $RESULT"
+          } >> "$GITHUB_STEP_SUMMARY"
+        env:
+          DEPLOYMENT: ${{ steps.start.outputs.deployment }}
+          PHASE: ${{ steps.wait.outputs.phase }}
+          BUILT: ${{ steps.wait.outputs.built }}
+          READY: ${{ steps.ready.outcome }}
+          RESULT: ${{ job.status }}
+      # The app JSON holds encrypted secret values.
+      - name: Remove the work files
+        if: always()
+        run: rm -rf -- "$RUNNER_TEMP/deploy-app"
