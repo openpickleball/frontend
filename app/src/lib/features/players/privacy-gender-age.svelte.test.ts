@@ -10,7 +10,9 @@ import type { MySettings, MySettingsChange, Visibility } from './types.js';
 // 0080). Made-up players only.
 
 const DIVISION_NOTE =
-	"Men's or women's. Hiding it doesn't hide a rating in men's or women's doubles.";
+	"Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
+const DIVISION_LOCKED_NOTE =
+	"Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
 const BANDS_NOTE = '18+, 35+, 50+ or 65+, never your exact age.';
 const UNDER_18_NOTE = 'You have no age group until you turn 18. This choice applies from then.';
 
@@ -24,9 +26,7 @@ function settings(
 		displayName: nameLocked ? 'Fern M.' : 'Fern Mock',
 		nameLocked,
 		privacy: {
-			match_history: fallback,
 			stats: fallback,
-			rating_history: fallback,
 			home_club: fallback,
 			city_region: fallback,
 			gender_division: division,
@@ -35,7 +35,6 @@ function settings(
 			ranking: fallback,
 			area_ranking: fallback,
 			division_ranking: fallback,
-			rating: fallback,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
 	};
@@ -158,7 +157,7 @@ describe('the age group switch', () => {
 			'privacy-age_group',
 			'privacy-search'
 		]);
-		const rating = screen.getByTestId('privacy-rating-fixed').element();
+		const rating = screen.getByTestId('privacy-history-fixed').element();
 		const age = screen.getByRole('switch', { name: 'Age group' }).element();
 		expect(age.compareDocumentPosition(rating) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
@@ -172,12 +171,14 @@ describe('a player aged 13 to 17 (the backend locks the name)', () => {
 		await expect.element(age).toBeEnabled();
 		await expect.element(age).toHaveAccessibleDescription(`Only me ${UNDER_18_NOTE}`);
 		await expect.element(screen.getByText(BANDS_NOTE)).not.toBeInTheDocument();
+		// The backend won't show the division before 18 (ADR 0097), so it is locked off.
 		const division = screen.getByRole('switch', { name: 'Gender division' });
 		await expect.element(division).not.toBeChecked();
-		await expect.element(division).toBeEnabled();
+		await expect.element(division).toBeDisabled();
+		await expect.element(division).toHaveAccessibleDescription(`Only me ${DIVISION_LOCKED_NOTE}`);
 	});
 
-	it('can still change both: the choice applies from 18', async () => {
+	it('can still change the age group, and hide a division they show', async () => {
 		const { screen, updateMySettings } = await renderWith(
 			settings('private', 'private', { nameLocked: true })
 		);
@@ -186,11 +187,20 @@ describe('a player aged 13 to 17 (the backend locks the name)', () => {
 		await expect.element(age).toBeChecked();
 		expect(updateMySettings).toHaveBeenLastCalledWith({ privacy: { age_group: 'signed_in' } });
 		await expect.element(age).toHaveAccessibleDescription(`Signed-in players ${UNDER_18_NOTE}`);
+	});
+
+	it('can hide a division shown before the lock, which then stays off', async () => {
+		const { screen, updateMySettings } = await renderWith(
+			settings('signed_in', 'private', { nameLocked: true })
+		);
 		const division = screen.getByRole('switch', { name: 'Gender division' });
+		await expect.element(division).toBeEnabled();
+		await expect
+			.element(division)
+			.toHaveAccessibleDescription(`Signed-in players ${DIVISION_NOTE}`);
 		await division.click();
-		await expect.element(division).toBeChecked();
-		expect(updateMySettings).toHaveBeenLastCalledWith({
-			privacy: { gender_division: 'signed_in' }
-		});
+		await expect.element(division).not.toBeChecked();
+		expect(updateMySettings).toHaveBeenLastCalledWith({ privacy: { gender_division: 'private' } });
+		await expect.element(division).toBeDisabled();
 	});
 });

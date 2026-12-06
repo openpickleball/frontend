@@ -1,6 +1,22 @@
 import type { OpenComponents } from '#lib/api/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 
+/**
+ * The details an account gave at sign-up, while they wait for the player to confirm or replace
+ * them, from `GET me/signup-details` (backend ADR 0094). They wait when the password changed
+ * before the email was verified, so they may not be the player's own.
+ */
+export type SignupDetails = {
+	firstName: string;
+	lastName: string;
+	birthYear: number;
+	birthMonth: number;
+	genderDivision: 'mens' | 'womens';
+	/** Empty when not given at sign-up. */
+	city: string;
+	region: string;
+};
+
 /** The signed-in account's own player, from `GET me/player` (backend#124). */
 export type MyPlayer = {
 	code: PlayerCode;
@@ -88,19 +104,18 @@ export type NameFormat = OpenComponents['schemas']['NameFormat'];
 
 /**
  * The profile details that have a visibility setting. The name has none: it is always shown, in
- * the player's `NameFormat`. `home_club` stays while `PrivacyOut` still has
- * `home_club_visibility`. `gender_division` and `age_group` cover only those two profile fields
- * (backend ADR 0080): a men's or women's doubles rating still shows the division, and the age
- * group is a band, never the age. `search` is `search_visibility`: signed_in to appear in player
- * search, private to be left out. `rating` is `rating_visibility`: who sees the current ratings.
- * It has its own rules, so it is not a plain switch (`SwitchKey`). `ranking`, `area_ranking` and
- * `division_ranking` choose which rankings the player is in (backend ADR 0077): signed_in to be
- * listed, private to be left out. They have no age lock and change no rating.
+ * the player's `NameFormat`. So are the confirmed matches, the rating history and the current
+ * ratings, to every signed-in player (backend ADR 0097). `home_club` stays while `PrivacyOut`
+ * still has `home_club_visibility`. `gender_division` also hides the mixed, men's and women's
+ * doubles ratings and their rating history from other players, since those formats name it. The
+ * age group is a band, never the age. `search` is `search_visibility`: signed_in to appear in
+ * player search, private to be left out. `ranking`, `area_ranking` and `division_ranking` choose
+ * which rankings the player is in (backend ADR 0077): signed_in to be listed, private to be left
+ * out. They change no rating. `search`, `city_region`, `gender_division` and `ranking` can't be
+ * widened before 18 (`LOCKED_BEFORE_18`).
  */
 export type VisibilityKey =
-	| 'match_history'
 	| 'stats'
-	| 'rating_history'
 	| 'home_club'
 	| 'city_region'
 	| 'gender_division'
@@ -108,11 +123,7 @@ export type VisibilityKey =
 	| 'search'
 	| 'ranking'
 	| 'area_ranking'
-	| 'division_ranking'
-	| 'rating';
-
-/** The settings a player can switch either way at any time. */
-export type SwitchKey = Exclude<VisibilityKey, 'rating'>;
+	| 'division_ranking';
 
 /** The privacy settings: who sees each detail, and `name`, the backend's `name_format`. */
 export type Privacy = Record<VisibilityKey, Visibility> & { name: NameFormat };

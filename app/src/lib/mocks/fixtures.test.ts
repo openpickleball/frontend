@@ -47,10 +47,7 @@ describe('fixtures', () => {
 	it('has a player who keeps where they play to themselves, with ratings shown', () => {
 		const store = createMockStore();
 		const idris = PLAYERS.find((p) => p.key === 'idris')!;
-		expect(idris.privacy).toMatchObject({
-			city_region_visibility: 'private',
-			rating_visibility: 'signed_in'
-		});
+		expect(idris.privacy).toMatchObject({ city_region_visibility: 'private' });
 		// Others see the name and code only, with no hint that anything is hidden.
 		expect(store.publicProfile(idris.code, VERIFIED_EMAIL)).toEqual({
 			code: idris.code,
@@ -71,9 +68,16 @@ describe('fixtures', () => {
 		});
 	});
 
-	it("shows every fixture player's ratings, as the backend requires for adults", () => {
-		for (const player of PLAYERS)
-			expect(player.privacy.rating_visibility, player.key).toBe('signed_in');
+	it('gives no fixture player a setting ADR 0097 retired', () => {
+		for (const player of PLAYERS) {
+			for (const key of [
+				'match_history_visibility',
+				'rating_history_visibility',
+				'rating_visibility'
+			]) {
+				expect(player.privacy, player.key).not.toHaveProperty(key);
+			}
+		}
 	});
 
 	it('builds each display name from the first and last name, as adults in full', () => {

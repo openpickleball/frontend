@@ -4,9 +4,7 @@ import { SettingsStore } from './settings-store.svelte.js';
 import type { MySettings, MySettingsChange, Privacy } from './types.js';
 
 const OPEN: Privacy = {
-	match_history: 'signed_in',
 	stats: 'signed_in',
-	rating_history: 'signed_in',
 	home_club: 'signed_in',
 	city_region: 'signed_in',
 	gender_division: 'signed_in',
@@ -15,7 +13,6 @@ const OPEN: Privacy = {
 	ranking: 'signed_in',
 	area_ranking: 'signed_in',
 	division_ranking: 'signed_in',
-	rating: 'signed_in',
 	name: 'full'
 };
 
@@ -126,10 +123,10 @@ describe('SettingsStore.setPrivacy', () => {
 	it('sends only the setting that changed', async () => {
 		const { update, held } = backend();
 		const store = await ready(update);
-		expect(await store.setPrivacy('match_history', 'private')).toBe(true);
-		expect(update).toHaveBeenCalledWith({ privacy: { match_history: 'private' } });
-		expect(store.privacy?.match_history).toBe('private');
-		expect(held().privacy.match_history).toBe('private');
+		expect(await store.setPrivacy('stats', 'private')).toBe(true);
+		expect(update).toHaveBeenCalledWith({ privacy: { stats: 'private' } });
+		expect(store.privacy?.stats).toBe('private');
+		expect(held().privacy.stats).toBe('private');
 		expect(store.privacyError).toBeNull();
 	});
 
@@ -170,8 +167,8 @@ describe('SettingsStore.setPrivacy', () => {
 	it('shows what the backend holds once nothing is in flight', async () => {
 		// The backend refused part of the change and kept the setting as it was.
 		const store = await ready(async () => SAVED);
-		await store.setPrivacy('rating_history', 'private');
-		expect(store.privacy?.rating_history).toBe('signed_in');
+		await store.setPrivacy('age_group', 'private');
+		expect(store.privacy?.age_group).toBe('signed_in');
 	});
 
 	it('sends only the name format, and shows the name the backend built once it answers', async () => {

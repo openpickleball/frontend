@@ -3,7 +3,7 @@ import { AppError } from '#lib/api/index.js';
 import { buildCode, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 import { createMyCode, type MyCode, type MyCodeDeps } from './my-code.svelte.js';
 import type { CreateMyPlayerResult, PlayerCreateIn } from './services.js';
-import type { MyPlayer } from './types.js';
+import type { MyPlayer, SignupDetails } from './types.js';
 
 const CODE_A = buildCode('player', '4RWN8TQ') as PlayerCode;
 const CODE_B = buildCode('player', '9HJD3XK') as PlayerCode;
@@ -253,7 +253,7 @@ describe('codes in these tests', () => {
 	});
 });
 
-describe('myCode creates the player when there is none (backend#124)', () => {
+describe('myCode for an account with no player (backend#124, ADR 0094)', () => {
 	const DETAILS: PlayerCreateIn = {
 		first_name: 'Fern',
 		last_name: 'Mock',
@@ -261,14 +261,27 @@ describe('myCode creates the player when there is none (backend#124)', () => {
 		birth_month: 6,
 		gender_division: 'womens'
 	};
+	const WAITING: SignupDetails = {
+		firstName: 'Odile',
+		lastName: 'Varnum',
+		birthYear: 1988,
+		birthMonth: 3,
+		genderDivision: 'womens',
+		city: 'Larchmere',
+		region: 'Fennmoor'
+	};
 	let gets: number;
 	let posts: PlayerCreateIn[];
+	let detailReads: number;
 
-	/** A MyCode whose GET answers `found` in turn (the last one repeats) and POST answers `create`. */
+	/**
+	 * A MyCode whose GET me/player answers `found` in turn (the last one repeats), GET
+	 * me/signup-details answers `waiting`, and POST answers `create`.
+	 */
 	function make(
 		found: (MyPlayer | 'none' | AppError)[],
 		create: (body: PlayerCreateIn) => Promise<CreateMyPlayerResult>,
-		deps: Partial<MyCodeDeps> = {}
+		waiting: SignupDetails | 'none' | AppError = 'none'
 	): MyCode {
 		return createMyCode({
 			fetchMyPlayer: async () => {
@@ -277,176 +290,392 @@ describe('myCode creates the player when there is none (backend#124)', () => {
 				if (answer instanceof AppError) throw answer;
 				return answer;
 			},
+			fetchMySignupDetails: async () => {
+				detailReads += 1;
+				if (waiting instanceof AppError) throw waiting;
+				return waiting;
+			},
 			createMyPlayer: (body = {}) => {
 				posts.push(body);
 				return create(body);
-			},
-			...deps
+			}
 		});
 	}
+
+	const created = async (): Promise<CreateMyPlayerResult> => ({
+		kind: 'created',
+		player: SERVER_PLAYER
+	});
 
 	beforeEach(() => {
 		gets = 0;
 		posts = [];
+		detailReads = 0;
 	});
 
-	it('posts {} once on a 404 and shows the created code', async () => {
-		const mine = make(['none'], async () => ({ kind: 'created', player: SERVER_PLAYER }));
-		await mine.load();
-		expect(posts).toEqual([{}]);
-		expect(mine.status).toBe('ready');
-		expect(mine.code).toBe(CODE_A);
-		expect(mine.displayName).toBe('Sample Player');
+	describe('load', () => {
+		it('asks for the waiting details on a 404, and never posts', async () => {
+			const mine = make(['none'], created, WAITING);
+			await mine.load();
+			expect(detailReads).toBe(1);
+			expect(posts).toEqual([]);
+			expect(mine.status).toBe('confirm-details');
+			expect(mine.signupDetails).toEqual(WAITING);
+			expect(mine.code).toBeNull();
+		});
+
+		it('asks for the details with an empty form when none wait', async () => {
+			const mine = make(['none'], created, 'none');
+			await mine.load();
+			expect(posts).toEqual([]);
+			expect(mine.status).toBe('needs-details');
+			expect(mine.signupDetails).toBeNull();
+			expect(mine.detailErrors).toEqual({});
+		});
+
+		it('does not ask for details when the account has a player', async () => {
+			const mine = make([SERVER_PLAYER], created, WAITING);
+			await mine.load();
+			expect(detailReads).toBe(0);
+			expect(mine.status).toBe('ready');
+		});
+
+		it.each([
+			['unauthenticated', 401, null, 'signed-out'],
+			['forbidden', 403, 'mfa_required', 'mfa-required'],
+			['forbidden', 403, 'agreements_required', 'agreements-required'],
+			['forbidden', 403, 'x', 'unverified'],
+			['server', 500, 'x', 'error'],
+			['server', 405, 'x', 'error'],
+			['network', null, 'x', 'error']
+		] as const)(
+			'handles a %s (%s, %s) from me/signup-details as from me/player',
+			async (kind, status, code, expected) => {
+				const error = new AppError({ kind, status, code: code ?? 'x', message: 'x', fields: {} });
+				const mine = make(['none'], created, error);
+				await mine.load();
+				expect(mine.status).toBe(expected);
+				expect(mine.signupDetails).toBeNull();
+				expect(posts).toEqual([]);
+			}
+		);
+
+		it('keeps a known code when me/signup-details gets no answer', async () => {
+			const mine = make([SERVER_PLAYER, 'none'], created, appError('network', null));
+			await mine.load();
+			await mine.load();
+			expect(mine.status).toBe('ready');
+			expect(mine.code).toBe(CODE_A);
+		});
+
+		it('drops a late answer from me/signup-details after a newer load', async () => {
+			let release: (details: SignupDetails) => void = () => {};
+			let reads = 0;
+			const mine = createMyCode({
+				fetchMyPlayer: async () => (reads === 0 ? 'none' : SERVER_PLAYER),
+				fetchMySignupDetails: () => {
+					reads += 1;
+					return new Promise<SignupDetails>((resolve) => (release = resolve));
+				}
+			});
+			const first = mine.load();
+			await vi.waitFor(() => expect(reads).toBe(1));
+			await mine.load();
+			release(WAITING);
+			await first;
+			expect(mine.status).toBe('ready');
+			expect(mine.signupDetails).toBeNull();
+		});
 	});
 
-	it('does not post when the account has a player', async () => {
-		const mine = make([SERVER_PLAYER], async () => ({ kind: 'conflict' }));
-		await mine.load();
-		expect(posts).toEqual([]);
+	describe('confirmDetails', () => {
+		it('posts {} and shows the code on a 201 or a 200', async () => {
+			const mine = make(['none'], created, WAITING);
+			await mine.load();
+			await mine.confirmDetails();
+			expect(posts).toEqual([{}]);
+			expect(mine.status).toBe('ready');
+			expect(mine.code).toBe(CODE_A);
+			expect(mine.signupDetails).toBeNull();
+		});
+
+		it('sends nothing and ends as a load would when the read before it fails', async () => {
+			const failing = createMyCode({
+				fetchMyPlayer: async () => 'none',
+				fetchMySignupDetails: async () => {
+					detailReads += 1;
+					if (detailReads > 1) throw appError('unauthenticated', 401);
+					return WAITING;
+				},
+				createMyPlayer: (body) => {
+					posts.push(body);
+					return created();
+				}
+			});
+			detailReads = 0;
+			await failing.load();
+			await failing.confirmDetails();
+			expect(posts).toEqual([]);
+			expect(failing.status).toBe('signed-out');
+			expect(failing.signupDetails).toBeNull();
+		});
+
+		it('does nothing unless the details are shown to confirm', async () => {
+			const mine = make(['none'], created, 'none');
+			await mine.load();
+			await mine.confirmDetails();
+			expect(posts).toEqual([]);
+		});
+
+		it('reads the player again after a 409 from an older backend', async () => {
+			const mine = make(['none', SERVER_PLAYER], async () => ({ kind: 'conflict' }), WAITING);
+			await mine.load();
+			await mine.confirmDetails();
+			expect(mine.status).toBe('ready');
+			expect(mine.code).toBe(CODE_A);
+		});
+
+		it('is refused on the age refusal', async () => {
+			const mine = make(['none'], async () => ({ kind: 'refused' }), WAITING);
+			await mine.load();
+			await mine.confirmDetails();
+			expect(mine.status).toBe('refused');
+		});
+
+		it('opens the empty form when the details went meanwhile (a missing item)', async () => {
+			const mine = make(
+				['none'],
+				async () => ({ kind: 'needs-details', fields: { first_name: 'Enter your first name.' } }),
+				WAITING
+			);
+			await mine.load();
+			await mine.confirmDetails();
+			expect(mine.status).toBe('needs-details');
+			expect(mine.signupDetails).toBeNull();
+			expect(mine.detailErrors).toEqual({});
+			expect(mine.detailProblem).toBeNull();
+		});
+
+		it('keeps the details on screen with every other 422 message as a problem', async () => {
+			const mine = make(
+				['none'],
+				async () => ({
+					kind: 'invalid',
+					fields: { display_name: 'Too long.', city: 'Bad city.' }
+				}),
+				WAITING
+			);
+			await mine.load();
+			await mine.confirmDetails();
+			expect(mine.status).toBe('confirm-details');
+			expect(mine.signupDetails).toEqual(WAITING);
+			expect(mine.detailProblem).toBe('Too long. Bad city.');
+		});
+
+		it('says something went wrong for a 422 with no message', async () => {
+			const mine = make(['none'], async () => ({ kind: 'invalid', fields: {} }), WAITING);
+			await mine.load();
+			await mine.confirmDetails();
+			expect(mine.status).toBe('confirm-details');
+			expect(mine.detailProblem).toBe(
+				'Something went wrong on our side. Wait a moment, then try again.'
+			);
+		});
+
+		it.each([
+			['unauthenticated', 401, 'x', 'signed-out'],
+			['forbidden', 403, 'mfa_required', 'mfa-required'],
+			['forbidden', 403, 'agreements_required', 'agreements-required'],
+			['forbidden', 403, 'x', 'unverified']
+		] as const)('goes to its status on a %s (%s, %s)', async (kind, status, code, expected) => {
+			const mine = make(
+				['none'],
+				async () => {
+					throw new AppError({ kind, status, code, message: 'x', fields: {} });
+				},
+				WAITING
+			);
+			await mine.load();
+			await mine.confirmDetails();
+			expect(mine.status).toBe(expected);
+			expect(mine.signupDetails).toBeNull();
+		});
+
+		it.each([
+			['network', null, 'No connection.'],
+			['server', 500, 'Server trouble.']
+		] as const)(
+			'keeps the details on screen with a problem on a %s failure',
+			async (kind, status, message) => {
+				const mine = make(
+					['none'],
+					async () => {
+						throw new AppError({ kind, status, code: 'x', message, fields: {} });
+					},
+					WAITING
+				);
+				await mine.load();
+				await mine.confirmDetails();
+				expect(mine.status).toBe('confirm-details');
+				expect(mine.signupDetails).toEqual(WAITING);
+				expect(mine.detailProblem).toBe(message);
+			}
+		);
+
+		it('clears the last problem when it tries again', async () => {
+			let fail = true;
+			const mine = make(
+				['none'],
+				async () => {
+					if (fail) throw appError('network', null);
+					return { kind: 'created', player: SERVER_PLAYER };
+				},
+				WAITING
+			);
+			await mine.load();
+			await mine.confirmDetails();
+			expect(mine.detailProblem).not.toBeNull();
+			fail = false;
+			await mine.confirmDetails();
+			expect(mine.detailProblem).toBeNull();
+			expect(mine.status).toBe('ready');
+		});
+
+		it('sends one POST for two confirms at once', async () => {
+			let release: (result: CreateMyPlayerResult) => void = () => {};
+			const mine = make(
+				['none'],
+				() => new Promise<CreateMyPlayerResult>((resolve) => (release = resolve)),
+				WAITING
+			);
+			await mine.load();
+			const first = mine.confirmDetails();
+			const second = mine.confirmDetails();
+			await vi.waitFor(() => expect(posts).toHaveLength(1));
+			release({ kind: 'created', player: SERVER_PLAYER });
+			await Promise.all([first, second]);
+			expect(posts).toHaveLength(1);
+			expect(mine.status).toBe('ready');
+		});
+
+		it('never lets a late confirm overwrite a reset', async () => {
+			let release: (result: CreateMyPlayerResult) => void = () => {};
+			const mine = make(
+				['none'],
+				() => new Promise<CreateMyPlayerResult>((resolve) => (release = resolve)),
+				WAITING
+			);
+			await mine.load();
+			const pending = mine.confirmDetails();
+			await vi.waitFor(() => expect(posts).toHaveLength(1));
+			mine.reset();
+			release({ kind: 'created', player: SERVER_PLAYER });
+			await pending;
+			expect(mine.status).toBe('idle');
+			expect(mine.code).toBeNull();
+		});
 	});
 
-	it('reads the player again after a 409 and shows it', async () => {
-		const mine = make(['none', SERVER_PLAYER], async () => ({ kind: 'conflict' }));
-		await mine.load();
-		expect(gets).toBe(2);
-		expect(posts).toHaveLength(1);
-		expect(mine.status).toBe('ready');
-		expect(mine.code).toBe(CODE_A);
+	describe('changeDetails', () => {
+		it('opens the form, keeps the details to fill it in, and clears the last problem', async () => {
+			const mine = make(
+				['none'],
+				async () => ({ kind: 'invalid', fields: { x: 'Bad.' } }),
+				WAITING
+			);
+			await mine.load();
+			await mine.confirmDetails();
+			expect(mine.detailProblem).toBe('Bad.');
+			mine.changeDetails();
+			expect(mine.status).toBe('needs-details');
+			expect(mine.signupDetails).toEqual(WAITING);
+			expect(mine.detailProblem).toBeNull();
+			expect(mine.detailErrors).toEqual({});
+		});
+
+		it('does nothing unless the details are shown to confirm', async () => {
+			const mine = make([SERVER_PLAYER], created, WAITING);
+			await mine.load();
+			mine.changeDetails();
+			expect(mine.status).toBe('ready');
+		});
+
+		it('sends the values from the form, never {}', async () => {
+			const mine = make(['none'], created, WAITING);
+			await mine.load();
+			mine.changeDetails();
+			await mine.submitDetails(DETAILS);
+			expect(posts).toEqual([DETAILS]);
+			expect(mine.status).toBe('ready');
+			expect(mine.signupDetails).toBeNull();
+		});
 	});
 
-	it('is an error when there is still no player after a 409', async () => {
-		const mine = make(['none'], async () => ({ kind: 'conflict' }));
-		await mine.load();
-		expect(posts).toHaveLength(1);
-		expect(mine.status).toBe('error');
-	});
+	describe('submitDetails', () => {
+		it('posts the details and shows the code', async () => {
+			const mine = make(['none'], created);
+			await mine.load();
+			await mine.submitDetails(DETAILS);
+			expect(posts).toEqual([DETAILS]);
+			expect(mine.status).toBe('ready');
+			expect(mine.code).toBe(CODE_A);
+		});
 
-	it('asks for the details on a 422, without showing errors yet', async () => {
-		const mine = make(['none'], async () => ({
-			kind: 'needs-details',
-			fields: { first_name: 'Enter your first name.' }
-		}));
-		await mine.load();
-		expect(mine.status).toBe('needs-details');
-		expect(mine.detailErrors).toEqual({});
-	});
-
-	it('posts the details and shows the code', async () => {
-		let answer: CreateMyPlayerResult = { kind: 'needs-details', fields: {} };
-		const mine = make(['none'], async () => answer);
-		await mine.load();
-		answer = { kind: 'created', player: SERVER_PLAYER };
-		await mine.submitDetails(DETAILS);
-		expect(posts).toEqual([{}, DETAILS]);
-		expect(mine.status).toBe('ready');
-		expect(mine.code).toBe(CODE_A);
-	});
-
-	it('shows each field error from a 422, and other errors as a problem', async () => {
-		let answer: CreateMyPlayerResult = { kind: 'needs-details', fields: {} };
-		const mine = make(['none'], async () => answer);
-		await mine.load();
-		answer = {
-			kind: 'needs-details',
-			fields: {
+		it('shows each field error from a 422, and other errors as a problem', async () => {
+			const mine = make(['none'], async () => ({
+				kind: 'needs-details',
+				fields: {
+					first_name: 'Too long.',
+					last_name: 'Both too long.',
+					birth_year: 'Too early.',
+					city: 'Bad city.'
+				}
+			}));
+			await mine.load();
+			await mine.submitDetails(DETAILS);
+			expect(mine.status).toBe('needs-details');
+			expect(mine.detailErrors).toEqual({
 				first_name: 'Too long.',
 				last_name: 'Both too long.',
-				birth_year: 'Too early.',
-				city: 'Bad city.'
-			}
-		};
-		await mine.submitDetails(DETAILS);
-		expect(mine.status).toBe('needs-details');
-		expect(mine.detailErrors).toEqual({
-			first_name: 'Too long.',
-			last_name: 'Both too long.',
-			birth_year: 'Too early.'
+				birth_year: 'Too early.'
+			});
+			expect(mine.detailProblem).toBe('Bad city.');
 		});
-		expect(mine.detailProblem).toBe('Bad city.');
-	});
 
-	it('is refused on the age refusal, at load and on submit', async () => {
-		const refused = make(['none'], async () => ({ kind: 'refused' }));
-		await refused.load();
-		expect(refused.status).toBe('refused');
-
-		let answer: CreateMyPlayerResult = { kind: 'needs-details', fields: {} };
-		const mine = make(['none'], async () => answer);
-		await mine.load();
-		answer = { kind: 'refused' };
-		await mine.submitDetails(DETAILS);
-		expect(mine.status).toBe('refused');
-	});
-
-	it.each([
-		['not_found', 404],
-		['server', 405]
-	] as const)('is an error when the create answers a %s (%i)', async (kind, status) => {
-		const mine = make(['none'], async () => {
-			throw appError(kind, status);
+		it('shows the field errors of a 422 with nothing missing on the form', async () => {
+			const mine = make(['none'], async () => ({
+				kind: 'invalid',
+				fields: { gender_division: 'Choose one of the listed options.' }
+			}));
+			await mine.load();
+			await mine.submitDetails(DETAILS);
+			expect(mine.status).toBe('needs-details');
+			expect(mine.detailErrors).toEqual({ gender_division: 'Choose one of the listed options.' });
 		});
-		await mine.load();
-		expect(mine.status).toBe('error');
-		expect(mine.code).toBeNull();
-	});
 
-	it('is signed out on a 401 from the create', async () => {
-		const mine = make(['none'], async () => {
-			throw appError('unauthenticated', 401);
+		it('is refused on the age refusal', async () => {
+			const mine = make(['none'], async () => ({ kind: 'refused' }));
+			await mine.load();
+			await mine.submitDetails(DETAILS);
+			expect(mine.status).toBe('refused');
 		});
-		await mine.load();
-		expect(mine.status).toBe('signed-out');
-	});
 
-	it('is mfa-required, not unverified, on a 403 mfa_required', async () => {
-		const mine = createMyCode({
-			fetchMyPlayer: async () => {
-				throw new AppError({
-					kind: 'forbidden',
-					status: 403,
-					code: 'mfa_required',
-					message: 'x',
-					fields: {}
-				});
-			}
+		it('reads the player again after a 409, and is an error when there is still none', async () => {
+			const found = make(['none', SERVER_PLAYER], async () => ({ kind: 'conflict' }));
+			await found.load();
+			await found.submitDetails(DETAILS);
+			expect(found.status).toBe('ready');
+			expect(found.code).toBe(CODE_A);
+
+			gets = 0;
+			const missing = make(['none'], async () => ({ kind: 'conflict' }));
+			await missing.load();
+			await missing.submitDetails(DETAILS);
+			expect(missing.status).toBe('error');
 		});
-		await mine.load();
-		expect(mine.status).toBe('mfa-required');
-	});
 
-	it('is unverified on a 403 from the create', async () => {
-		const mine = make(['none'], async () => {
-			throw appError('forbidden', 403);
-		});
-		await mine.load();
-		expect(mine.status).toBe('unverified');
-		expect(mine.code).toBeNull();
-	});
-
-	it('is an error on a 5xx', async () => {
-		const fromCreate = make(['none'], async () => {
-			throw appError('server', 500);
-		});
-		await fromCreate.load();
-		expect(fromCreate.status).toBe('error');
-
-		const fromRead = make([appError('server', 503)], async () => ({ kind: 'conflict' }));
-		await fromRead.load();
-		expect(fromRead.status).toBe('error');
-	});
-
-	it('is an error on a network failure of the create', async () => {
-		const mine = make(['none'], async () => {
-			throw appError('network', null);
-		});
-		await mine.load();
-		expect(mine.status).toBe('error');
-	});
-
-	it('keeps the form with a problem when a submit fails to reach the server', async () => {
-		let fail = false;
-		const mine = make(['none'], async () => {
-			if (fail)
+		it('keeps the form with a problem when a submit fails to reach the server', async () => {
+			const mine = make(['none'], async () => {
 				throw new AppError({
 					kind: 'network',
 					status: null,
@@ -454,130 +683,37 @@ describe('myCode creates the player when there is none (backend#124)', () => {
 					message: 'No connection.',
 					fields: {}
 				});
-			return { kind: 'needs-details', fields: {} };
+			});
+			await mine.load();
+			await mine.submitDetails(DETAILS);
+			expect(mine.status).toBe('needs-details');
+			expect(mine.detailProblem).toBe('No connection.');
 		});
-		await mine.load();
-		fail = true;
-		await mine.submitDetails(DETAILS);
-		expect(mine.status).toBe('needs-details');
-		expect(mine.detailProblem).toBe('No connection.');
-	});
 
-	it('is unverified when a submit gets a 403', async () => {
-		let error: AppError | null = null;
-		const mine = make(['none'], async () => {
-			if (error) throw error;
-			return { kind: 'needs-details', fields: {} };
+		it.each([
+			['unauthenticated', 401, 'x', 'signed-out'],
+			['forbidden', 403, 'mfa_required', 'mfa-required'],
+			['forbidden', 403, 'agreements_required', 'agreements-required'],
+			['forbidden', 403, 'x', 'unverified']
+		] as const)('goes to its status on a %s (%s, %s)', async (kind, status, code, expected) => {
+			const mine = make(['none'], async () => {
+				throw new AppError({ kind, status, code, message: 'x', fields: {} });
+			});
+			await mine.load();
+			await mine.submitDetails(DETAILS);
+			expect(mine.status).toBe(expected);
 		});
-		await mine.load();
-		error = appError('forbidden', 403);
-		await mine.submitDetails(DETAILS);
-		expect(mine.status).toBe('unverified');
 	});
 
-	it('sends at most one POST in flight for two loads at once', async () => {
-		let release: (result: CreateMyPlayerResult) => void = () => {};
-		const mine = make(
-			['none'],
-			() => new Promise<CreateMyPlayerResult>((resolve) => (release = resolve))
-		);
-		const first = mine.load();
-		const second = mine.load();
-		await vi.waitFor(() => expect(posts).toHaveLength(1));
-		await Promise.resolve();
-		release({ kind: 'created', player: SERVER_PLAYER });
-		await Promise.all([first, second]);
-		expect(posts).toHaveLength(1);
-		expect(mine.status).toBe('ready');
-		expect(mine.code).toBe(CODE_A);
-	});
-
-	it('posts again on a later load once the first create has answered', async () => {
-		const mine = make(['none'], async () => ({ kind: 'needs-details', fields: {} }));
+	it('clears the details state on reset', async () => {
+		const mine = make(['none'], async () => ({ kind: 'invalid', fields: { x: 'Bad.' } }), WAITING);
 		await mine.load();
-		await mine.load();
-		expect(posts).toHaveLength(2);
-	});
-
-	it('never lets a late create overwrite a newer load', async () => {
-		let release: (result: CreateMyPlayerResult) => void = () => {};
-		let calls = 0;
-		const mine = make(
-			['none', { code: CODE_B, displayName: 'Second', division: null, city: '', region: '' }],
-			(body) => {
-				calls += 1;
-				void body;
-				return new Promise<CreateMyPlayerResult>((resolve) => (release = resolve));
-			}
-		);
-		const first = mine.load();
-		await vi.waitFor(() => expect(calls).toBe(1));
-		const second = mine.load();
-		await second;
-		release({ kind: 'created', player: SERVER_PLAYER });
-		await first;
-		expect(mine.code).toBe(CODE_B);
-	});
-
-	it('clears the details state on reset, and never reuses the old create', async () => {
-		const mine = make(['none'], async () => ({ kind: 'needs-details', fields: {} }));
-		await mine.load();
-		await mine.submitDetails({});
+		await mine.confirmDetails();
 		mine.reset();
 		expect(mine.status).toBe('idle');
+		expect(mine.signupDetails).toBeNull();
 		expect(mine.detailErrors).toEqual({});
 		expect(mine.detailProblem).toBeNull();
-
-		const releases: ((result: CreateMyPlayerResult) => void)[] = [];
-		posts = [];
-		const waiting = make(
-			['none'],
-			() => new Promise<CreateMyPlayerResult>((resolve) => releases.push(resolve))
-		);
-		const pending = waiting.load();
-		await vi.waitFor(() => expect(posts).toHaveLength(1));
-		waiting.reset();
-		const next = waiting.load();
-		await vi.waitFor(() => expect(posts).toHaveLength(2));
-		releases[1]({ kind: 'created', player: SERVER_PLAYER });
-		releases[0]({ kind: 'refused' });
-		await Promise.all([pending, next]);
-		expect(waiting.status).toBe('ready');
-		expect(waiting.code).toBe(CODE_A);
-	});
-});
-
-describe('myCode when the create is refused for its values (a 422 with nothing missing)', () => {
-	const DETAILS: PlayerCreateIn = {
-		first_name: 'Fern',
-		last_name: 'Mock',
-		birth_year: 1990,
-		birth_month: 6,
-		gender_division: 'womens'
-	};
-
-	function make(create: () => Promise<CreateMyPlayerResult>): MyCode {
-		return createMyCode({ fetchMyPlayer: async () => 'none', createMyPlayer: create });
-	}
-
-	it('says the profile could not be created when POST {} on load gets one, with no form', async () => {
-		const mine = make(async () => ({
-			kind: 'invalid',
-			fields: { display_name: 'Ensure this value has at most 64 characters (it has 70).' }
-		}));
-		await mine.load();
-		expect(mine.status).toBe('not-created');
-		expect(mine.code).toBeNull();
-	});
-
-	it('shows the field errors on the form when a submit gets one', async () => {
-		let answer: CreateMyPlayerResult = { kind: 'needs-details', fields: {} };
-		const mine = make(async () => answer);
-		await mine.load();
-		answer = { kind: 'invalid', fields: { gender_division: 'Choose one of the listed options.' } };
-		await mine.submitDetails(DETAILS);
-		expect(mine.status).toBe('needs-details');
-		expect(mine.detailErrors).toEqual({ gender_division: 'Choose one of the listed options.' });
 	});
 });
 

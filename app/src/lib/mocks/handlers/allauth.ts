@@ -302,7 +302,8 @@ function recoveryCodesOut(account: MockAccount) {
  * allauth headless at `/_allauth/browser/v1`, with this backend's settings: email and
  * password. Sign-up also takes the birth month and year, the gender division, the names, an
  * optional city and region, and the two agreements. The age check takes the birth month and
- * year. A sign-up holds its details for `POST me/player` (`store.signup`), and an age refusal
+ * year. A sign-up stores its details with a new account and holds them in the session
+ * (`store.signup`), and verifying creates the player from them (`store.verifyEmail`). An age refusal
  * sets the session's refusal flag and drops any hold (`store.refuseSignup`). Verification is mandatory and by link
  * (not by code), with no login on verification or on password reset. Because verification is
  * by link, `resend` is always a 409, as in allauth's `ResendEmailVerificationCodeView`.

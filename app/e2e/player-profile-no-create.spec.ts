@@ -3,12 +3,12 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS } from '../src/lib/mocks/fixtures';
 
 // Runs against PUBLIC_API_MOCK=all. organizer@example.com is a made-up account with no player.
-// Viewing a profile only reads: it never creates the viewer's own player.
+// Viewing a profile only reads: it never asks for the viewer's own player or sign-up details.
 const oren = PLAYERS.find((p) => p.key === 'oren')!;
 
 /**
  * Sign in through the mock API from inside a signed-out page, so no signed-in screen opens
- * before the profile does (Home would ask for the code, and may create a player).
+ * before the profile does (Home would ask for the code and the details waiting from sign-up).
  */
 async function signInQuietly(page: Page, email: string) {
 	await page.goto('/account/login');

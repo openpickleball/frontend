@@ -61,6 +61,11 @@ export const STAFF_EMAIL = 'staff@example.com';
 export const AGREEMENTS_BOTH_EMAIL = 'agreements@example.com';
 export const AGREEMENTS_PRIVACY_EMAIL = 'privacy@example.com';
 export const PASSKEY_EMAIL = 'passkey@example.com';
+/**
+ * Verified, with no player and sign-up details still waiting: its password changed before it
+ * verified, so verifying made no player (backend ADR 0094). The app asks it to check them.
+ */
+export const WAITING_EMAIL = 'waiting@example.com';
 
 /** The agreements a player accepts, as the schema's `Agreement` names them. */
 export type AgreementName = components['schemas']['Agreement'];
@@ -260,6 +265,22 @@ export type FixtureAccount = {
 	staff?: boolean;
 	/** The agreement versions it accepted. Left out: the current ones. */
 	accepted?: Record<AgreementName, number>;
+	/**
+	 * Sign-up details still waiting (backend `SignupHold`), stored under an older password, so
+	 * they wait for the player to confirm or replace them.
+	 */
+	signupDetails?: FixtureSignupDetails;
+};
+
+/** Made-up sign-up details, in the mock store's shape. */
+export type FixtureSignupDetails = {
+	birthYear: number;
+	birthMonth: number;
+	genderDivision: 'mens' | 'womens';
+	firstName: string;
+	lastName: string;
+	city: string;
+	region: string;
 };
 
 export type FixturePlayer = {
@@ -282,11 +303,8 @@ export type FixturePlayer = {
 
 const signedIn: PrivacyOut = {
 	city_region_visibility: 'signed_in',
-	match_history_visibility: 'signed_in',
-	rating_history_visibility: 'signed_in',
 	stats_visibility: 'signed_in',
 	home_club_visibility: 'signed_in',
-	rating_visibility: 'signed_in',
 	gender_division_visibility: 'signed_in',
 	age_group_visibility: 'signed_in',
 	search_visibility: 'signed_in',
@@ -372,8 +390,7 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		{ ...signedIn, gender_division_visibility: 'private', age_group_visibility: 'private' }
 	),
 	// Keeps where they play to themselves, so other players see no city or region on the profile
-	// page. Ratings stay shown to signed-in players: the backend lets only a player who joined at
-	// 13 to 17 keep them private, and every fixture player is an adult.
+	// page. Ratings stay shown to signed-in players: no setting hides them (backend ADR 0097).
 	player(
 		'idris',
 		'A7VH2DS',
@@ -381,19 +398,15 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		{ born: [1990, 1], division: 'mens', place: ['Plinthaven', 'Ostrevain'] },
 		{ ...signedIn, city_region_visibility: 'private' }
 	),
-	// Keeps the match history, the rating history and the stats to themselves: other players get
-	// a 404 for each.
+	// Keeps the stats and the gender division to themselves: other players get a 404 for the
+	// stats, and only her singles and doubles ratings. Her matches and rating history show to every
+	// signed-in player (backend ADR 0097).
 	player(
 		'nell',
 		'G3QY6JZ',
 		'Nell Brightwater',
 		{ born: [1983, 5], division: 'womens', place: ['Brindlequay', ''] },
-		{
-			...signedIn,
-			match_history_visibility: 'private',
-			rating_history_visibility: 'private',
-			stats_visibility: 'private'
-		}
+		{ ...signedIn, stats_visibility: 'private', gender_division_visibility: 'private' }
 	),
 	// The one private player: an inactive account, so everyone else sees "Private player".
 	player('saul', 'W8KN4FT', 'Saul Pemberly', { born: [1972, 12], division: 'mens' })
@@ -467,7 +480,22 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
 		active: true,
 		accepted: { terms_of_service: 3, privacy_policy: 7 }
 	},
-	{ email: PASSKEY_EMAIL, password: MOCK_PASSWORD, verified: true, active: true }
+	{ email: PASSKEY_EMAIL, password: MOCK_PASSWORD, verified: true, active: true },
+	{
+		email: WAITING_EMAIL,
+		password: MOCK_PASSWORD,
+		verified: true,
+		active: true,
+		signupDetails: {
+			birthYear: 1988,
+			birthMonth: 3,
+			genderDivision: 'womens',
+			firstName: 'Odile',
+			lastName: 'Varnum',
+			city: 'Larchmere',
+			region: 'Fennmoor'
+		}
+	}
 ];
 
 /**
@@ -1160,8 +1188,9 @@ function change(
  * removed). Each of her live updates names the match that made it: one of her confirmed matches in
  * `MATCHES`, not held, of the change's format and played no later than the change was recorded.
  * A mixed, men's or women's doubles match also counts toward overall Doubles in the backend, so
- * her Doubles live updates name her doubles matches of any kind, her mixed ones included. Her mixed doubles matches are with Oren against Rosa and Idris. Her singles are against Nell,
- * who keeps her rating history private, and Oren, who shows his. A player left out has no
+ * her Doubles live updates name her doubles matches of any kind, her mixed ones included. Her
+ * mixed doubles matches are with Oren against Rosa and Idris. Her singles are against Nell and
+ * Oren, whose ratings every signed-in player sees (backend ADR 0097). A player left out has no
  * history yet.
  */
 export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryItemOut[]>> = {

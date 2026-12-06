@@ -34,6 +34,30 @@ describe('PlayerDetailsForm', () => {
 		expect(page.getByRole('checkbox').elements()).toHaveLength(0);
 	});
 
+	it('starts from the values it is given, and sends them as they are', async () => {
+		const onsubmit = vi.fn(async () => {});
+		await render(PlayerDetailsForm, {
+			onsubmit,
+			initial: {
+				birth_month: '3',
+				birth_year: '1988',
+				gender_division: 'mens',
+				first_name: 'Odile',
+				last_name: 'Varnum'
+			}
+		});
+		await expect.element(page.getByLabelText('Month')).toHaveValue('3');
+		await expect.element(page.getByRole('radio', { name: 'Man' })).toBeChecked();
+		await page.getByRole('button', { name: 'Save and show my code' }).click();
+		expect(onsubmit).toHaveBeenCalledWith({
+			birth_month: 3,
+			birth_year: 1988,
+			gender_division: 'mens',
+			first_name: 'Odile',
+			last_name: 'Varnum'
+		});
+	});
+
 	it('shows an error under each empty field and sends nothing', async () => {
 		const onsubmit = vi.fn();
 		await render(PlayerDetailsForm, { onsubmit });

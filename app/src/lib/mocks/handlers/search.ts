@@ -12,8 +12,8 @@ import type { FieldIssue, MockStore } from '../store';
  * - players whose account is inactive never appear, nor do players whose `search_visibility` is
  *   private, the viewer included,
  * - each result has the city and region as the profile shows them to the viewer, and the current
- *   ratings as the rating lookup does: singles and doubles for another player, every format for
- *   the viewer's own result, and none when the player's rating setting hides them,
+ *   ratings as the rating lookup does: singles and doubles for another player, with no setting
+ *   (backend ADR 0097), and every format for the viewer's own result,
  * - 30 searches a minute for each account, then a 429 with `Retry-After`.
  *
  * A 422 never repeats the search text. Kept apart from `open.ts`: only `all` mode serves it,

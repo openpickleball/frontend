@@ -166,8 +166,8 @@ describe('listPlayerMatches', () => {
 		expect(cache.get(page!.items[0].code)).toBeUndefined();
 	});
 
-	it('is null on a 404: a private history, an inactive account, an unknown code', async () => {
-		for (const code of [byKey('nell').code, byKey('saul').code, 'P-AAAA-AAAA', 'nope']) {
+	it('is null on a 404: an inactive account, an unknown code', async () => {
+		for (const code of [byKey('saul').code, 'P-AAAA-AAAA', 'nope']) {
 			expect(await listPlayerMatches(code, 0, { api })).toBeNull();
 		}
 	});

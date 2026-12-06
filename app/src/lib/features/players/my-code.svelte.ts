@@ -3,21 +3,24 @@ import type { PlayerCode } from '#lib/domain/index.js';
 import {
 	createMyPlayer,
 	fetchMyPlayer,
+	fetchMySignupDetails,
 	type CreateMyPlayerResult,
 	type PlayerCreateIn
 } from './services.js';
-import type { DivisionFormat, MyPlayer } from './types.js';
+import type { DivisionFormat, MyPlayer, SignupDetails } from './types.js';
 
 /**
  * - `idle`: `load()` has not run.
  * - `loading`: asking the backend.
  * - `ready`: `code` is set.
- * - `needs-details`: the account has no player, and the backend needs the details it holds from
- *   sign-up (birth month and year, gender division, first and last name). Show the details form.
+ * - `confirm-details`: the account has no player, and the backend kept the details it was given
+ *   at sign-up (`signupDetails`) because the password changed before the email was verified.
+ *   Show them for the player to confirm (`confirmDetails()`) or change (`changeDetails()`).
+ * - `needs-details`: the account has no player, and the backend needs the details (birth month
+ *   and year, gender division, first and last name). Show the details form, filled in with
+ *   `signupDetails` after `changeDetails()`, empty otherwise.
  * - `refused`: the backend refused the age. It holds for the session: show no form and no prompt.
- * - `unverified`: the account's email is not verified yet (a 403 from the create).
- * - `not-created`: the create on load was refused for its values (a 422 with nothing missing).
- *   The backend used the details it holds from sign-up, so a form would not help.
+ * - `unverified`: the account's email is not verified yet (a 403).
  * - `mfa-required`: the API refused with 403 `mfa_required`: the account needs two-factor, or this
  *   session has not passed it. Show that, not an error: the code prompt when two-factor is on,
  *   and a link to the two-factor settings otherwise (off, or not known).
@@ -31,10 +34,10 @@ export type MyCodeStatus =
 	| 'idle'
 	| 'loading'
 	| 'ready'
+	| 'confirm-details'
 	| 'needs-details'
 	| 'refused'
 	| 'unverified'
-	| 'not-created'
 	| 'mfa-required'
 	| 'agreements-required'
 	| 'signed-out'
@@ -43,8 +46,10 @@ export type MyCodeStatus =
 export type MyCodeDeps = {
 	/** `'none'` for no player yet. Throws an `AppError` otherwise. */
 	fetchMyPlayer: () => Promise<MyPlayer | 'none'>;
+	/** `'none'` when no details wait from sign-up. Throws an `AppError` otherwise. */
+	fetchMySignupDetails: () => Promise<SignupDetails | 'none'>;
 	/** `POST me/player`. Throws an `AppError` for a 401, 403, 404, 405, 5xx or no answer. */
-	createMyPlayer: (body?: PlayerCreateIn) => Promise<CreateMyPlayerResult>;
+	createMyPlayer: (body: PlayerCreateIn) => Promise<CreateMyPlayerResult>;
 };
 
 /** The fields of the details form. A 422 on any other field is shown as `detailProblem`. */
@@ -57,20 +62,40 @@ export const DETAIL_FIELDS = [
 ];
 
 const SUBMIT_FAILED = 'Something went wrong on our side. Wait a moment, then try again.';
+const DETAILS_CHANGED = 'Your details changed. Check them again before you confirm.';
+
+/** Whether two reads of the waiting details are the same details. */
+function sameDetails(a: SignupDetails, b: SignupDetails): boolean {
+	return (
+		a.firstName === b.firstName &&
+		a.lastName === b.lastName &&
+		a.birthYear === b.birthYear &&
+		a.birthMonth === b.birthMonth &&
+		a.genderDivision === b.genderDivision &&
+		a.city === b.city &&
+		a.region === b.region
+	);
+}
 
 /**
  * The signed-in player's own OPEN code, from the backend (backend#124).
  *
- * `load()` asks `GET me/player`. An account with a player gets its code from the server. An
- * account with none (a 404) gets one: `load()` sends `POST me/player` with `{}`, and the backend
- * creates the player from the details it holds from sign-up. When it holds none, the status is
- * `needs-details`, and `submitDetails()` sends them. An age refusal is `refused`, and a 403
- * (email not verified) is `unverified`. A 409 means the player exists already, so it is read
- * again. At most one create is in flight at a time, and a late answer never overwrites a newer
- * load.
+ * `load()` asks `GET me/player`. An account with a player gets its code from the server. The
+ * backend usually creates the player when the email is verified (ADR 0094). For an account with
+ * none (a 404), `load()` asks `GET me/signup-details` and never creates anything itself: an
+ * empty create would confirm details the player has not seen, which may be a stranger's. Waiting
+ * details are `confirm-details`: `confirmDetails()` sends `POST me/player` with `{}`, and
+ * `changeDetails()` opens the form. No waiting details are `needs-details`, and
+ * `submitDetails()` sends the form's values, which replace any stored ones. An age refusal is
+ * `refused`, and a 403 (email not verified) is `unverified`. A 200 or 201 shows the player, and a
+ * 409 from an older backend means it exists already, so it is read again. At most one confirm
+ * or submit is in flight at a time (`sending`). A load waits for that whole send: it keeps the
+ * send's outcome after an answer about the details, and reads again after a failed send. A late
+ * answer never overwrites a newer load.
  *
- * Any other failure is `error`, with Try again: a 5xx, a 405 from the GET, or a 404 or 405 from
- * the create. So is no answer (offline) when no code is known yet. When a code is known from this
+ * Any other failure of a load is `error`, with Try again: a 5xx or a 405. So is no answer
+ * (offline) when no code is known yet. A confirm or submit that fails that way keeps its view
+ * with a problem line. When a code is known from this
  * visit, a load that gets no answer keeps it and the status stays `ready` (frontend#249), so a
  * match can still be queued. A 401, 403 or any other failure clears it. Nothing is kept in the
  * browser, so a code is only shown when the backend sent it.
@@ -87,22 +112,60 @@ export class MyCode {
 	/** Where the player plays, from the same read as the code. Empty when not set. */
 	city = $state('');
 	region = $state('');
+	/**
+	 * With `confirm-details`, and with `needs-details` after `changeDetails()`: the details kept
+	 * from sign-up. Null otherwise.
+	 */
+	signupDetails = $state<SignupDetails | null>(null);
 	/** With `needs-details`: the backend's message per form field after a submit. */
 	detailErrors = $state<Record<string, string>>({});
-	/** With `needs-details`: why the last submit failed, when no field explains it. */
+	/** With `confirm-details` or `needs-details`: why the last send failed, when no field explains it. */
 	detailProblem = $state<string | null>(null);
+
+	/**
+	 * A confirm or submit is in flight. Every view reads it: while it is true, the buttons and
+	 * the form are busy, and `confirmDetails()`, `changeDetails()` and `submitDetails()` do
+	 * nothing, so no call is ever handed a create with another body.
+	 */
+	sending = $state(false);
 
 	#deps: MyCodeDeps;
 	#run = 0;
-	/** The create in flight, shared by every load and submit until it answers. */
-	#creating: Promise<CreateMyPlayerResult> | null = null;
+	/** Counts sends, so a send dropped by `reset()` never clears a newer one's `sending`. */
+	#send = 0;
+	/**
+	 * The confirm or submit in flight, as a whole. A load waits for it before it reads anything.
+	 * It resolves true when a load should keep what the send showed.
+	 */
+	#pending: Promise<boolean> | null = null;
+	/** The send in flight failed (`#failSend`), so a load waiting for it reads again. */
+	#sendFailed = false;
 
 	constructor(deps: MyCodeDeps) {
 		this.#deps = deps;
 	}
 
-	/** Find the code, creating the player when the account has none. Safe to call again. */
+	/**
+	 * Find the code, or the details the account needs to give. Safe to call again. During a
+	 * confirm or submit it waits for that send. It keeps what the send showed when that is an
+	 * answer about the details (the code, an age refusal, the empty form for a missing detail, a
+	 * 422 problem line or details that changed), since a read could otherwise find no player yet
+	 * and hide it. After a failed send (agreements, two-factor, signed out, unverified, or no
+	 * answer from the server) it reads again, since what the load was started for, such as an
+	 * accept, may have lifted it. If a reset or a newer read came meanwhile, that one decides.
+	 */
 	async load(): Promise<void> {
+		if (this.#pending) {
+			const before = this.#run;
+			const shown = await this.#pending;
+			// A reset, or a newer load, came meanwhile: it decides.
+			if (this.#run !== before || shown) return;
+		}
+		await this.#read();
+	}
+
+	/** Read `GET me/player`, then the details waiting, and show what they say. */
+	async #read(): Promise<void> {
 		const run = ++this.#run;
 		// A code from this visit stays on screen while it is asked for again, so the record form
 		// stays usable on a weak connection.
@@ -114,9 +177,10 @@ export class MyCode {
 			const found = await this.#deps.fetchMyPlayer();
 			if (run !== this.#run) return;
 			if (found === 'none') {
-				const created = await this.#create({});
+				const waiting = await this.#deps.fetchMySignupDetails();
 				if (run !== this.#run) return;
-				await this.#settle(run, created);
+				this.#clear(waiting === 'none' ? 'needs-details' : 'confirm-details');
+				if (waiting !== 'none') this.signupDetails = waiting;
 			} else {
 				this.#ready(found);
 			}
@@ -136,13 +200,16 @@ export class MyCode {
 	 * Read the code without creating anything, for a page that does not ask for it (the nav bell
 	 * counts what needs the player on every page). Only from `idle`, and only an account that has a
 	 * player: a missing player, a refusal or no answer leaves the status as it was, so the page
-	 * that does need the code goes through `load()` as usual. A `load()` that started meanwhile wins.
+	 * that does need the code goes through `load()` as usual. A `load()` that started meanwhile wins,
+	 * and a `reset()` meanwhile drops the answer, which belongs to the previous account.
 	 */
 	async peek(): Promise<void> {
 		if (this.status !== 'idle') return;
+		const run = this.#run;
 		try {
 			const found = await this.#deps.fetchMyPlayer();
-			if (this.status === 'idle' && typeof found === 'object') this.#ready(found);
+			if (run === this.#run && this.status === 'idle' && typeof found === 'object')
+				this.#ready(found);
 		} catch {
 			// Not an error for the caller: `load()` reports it where the code is shown.
 		}
@@ -153,12 +220,17 @@ export class MyCode {
 	 * `detailErrors`, anything else that keeps the form open in `detailProblem`.
 	 */
 	async submitDetails(body: PlayerCreateIn): Promise<void> {
-		if (this.status !== 'needs-details') return;
+		if (this.status !== 'needs-details' || this.sending) return;
+		await this.#track(this.#submit(body));
+	}
+
+	async #submit(body: PlayerCreateIn): Promise<void> {
 		const run = this.#run;
+		const send = this.#startSend();
 		this.detailErrors = {};
 		this.detailProblem = null;
 		try {
-			const result = await this.#create(body);
+			const result = await this.#deps.createMyPlayer(body);
 			if (run !== this.#run) return;
 			// On a submit, any 422 shows its messages on the form.
 			if (result.kind === 'needs-details' || result.kind === 'invalid') {
@@ -175,24 +247,87 @@ export class MyCode {
 			await this.#settle(run, result);
 		} catch (error) {
 			if (run !== this.#run) return;
-			const status = failureStatus(error);
-			if (
-				status === 'signed-out' ||
-				status === 'unverified' ||
-				status === 'mfa-required' ||
-				status === 'agreements-required'
-			) {
-				this.#clear(status);
+			this.#failSend(error);
+		} finally {
+			this.#endSend(send);
+		}
+	}
+
+	/**
+	 * Confirm the details shown with `confirm-details`: `POST me/player` with `{}`. It reads
+	 * `GET me/signup-details` again first and sends only when the answer is the details on
+	 * screen: another tab may have signed in another account meanwhile, and `{}` would confirm
+	 * that account's details, which nobody saw. Other details are shown to check instead, with a
+	 * problem line. No details end as a load would. A failed read is a failed confirm.
+	 *
+	 * A 422 for a missing detail means they went meanwhile (30 days after sign-up), so the empty
+	 * form opens. Any other 422, and a failure to reach the server, keep the details on screen
+	 * with `detailProblem`.
+	 */
+	async confirmDetails(): Promise<void> {
+		if (this.status !== 'confirm-details' || this.sending) return;
+		await this.#track(this.#confirm());
+	}
+
+	async #confirm(): Promise<void> {
+		const run = this.#run;
+		const send = this.#startSend();
+		const shown = this.signupDetails;
+		this.detailProblem = null;
+		try {
+			let again: SignupDetails | 'none';
+			try {
+				again = await this.#deps.fetchMySignupDetails();
+			} catch (error) {
+				// Offline or a 5xx keeps the details on screen with a problem line.
+				if (run === this.#run) this.#failSend(error);
 				return;
 			}
-			this.detailProblem = isAppError(error) ? error.message : SUBMIT_FAILED;
+			if (run !== this.#run) return;
+			if (again === 'none') {
+				await this.#read();
+				return;
+			}
+			if (!shown || !sameDetails(again, shown)) {
+				this.signupDetails = again;
+				this.detailProblem = DETAILS_CHANGED;
+				return;
+			}
+			const result = await this.#deps.createMyPlayer({});
+			if (run !== this.#run) return;
+			if (result.kind === 'needs-details') {
+				this.#clear('needs-details');
+				return;
+			}
+			if (result.kind === 'invalid') {
+				const messages = Object.values(result.fields);
+				this.detailProblem = messages.length > 0 ? messages.join(' ') : SUBMIT_FAILED;
+				return;
+			}
+			await this.#settle(run, result);
+		} catch (error) {
+			if (run !== this.#run) return;
+			this.#failSend(error);
+		} finally {
+			this.#endSend(send);
 		}
+	}
+
+	/** Open the details form instead, filled in with the details shown (`confirm-details`). */
+	changeDetails(): void {
+		if (this.status !== 'confirm-details' || this.sending) return;
+		this.detailErrors = {};
+		this.detailProblem = null;
+		this.status = 'needs-details';
 	}
 
 	/** Forget everything and drop loads and creates still in flight. */
 	reset(): void {
 		this.#run++;
-		this.#creating = null;
+		this.#send++;
+		this.sending = false;
+		this.#pending = null;
+		this.signupDetails = null;
 		this.detailErrors = {};
 		this.detailProblem = null;
 		this.code = null;
@@ -222,18 +357,59 @@ export class MyCode {
 		this.region = region;
 	}
 
-	/** The create in flight, or a new one. */
-	#create(body: PlayerCreateIn): Promise<CreateMyPlayerResult> {
-		if (this.#creating) return this.#creating;
-		const creating = this.#deps.createMyPlayer(body).finally(() => {
-			if (this.#creating === creating) this.#creating = null;
-		});
-		this.#creating = creating;
-		return creating;
+	#startSend(): number {
+		this.sending = true;
+		return ++this.#send;
 	}
 
-	/** Show what a create answered. Throws what a second `GET me/player` throws. */
-	async #settle(run: number, result: CreateMyPlayerResult): Promise<void> {
+	#endSend(send: number): void {
+		if (send === this.#send) this.sending = false;
+	}
+
+	/**
+	 * Run a send as the one a load waits for. A load keeps its outcome unless it failed
+	 * (`#failSend`), or a reset or a read of its own (`#read`) moved the run on meanwhile. Never
+	 * shared: sends refuse while one is in flight, so no call is handed a create with another body.
+	 */
+	async #track(work: Promise<void>): Promise<void> {
+		const run = this.#run;
+		this.#sendFailed = false;
+		const pending = work.then(() => this.#run === run && !this.#sendFailed);
+		this.#pending = pending;
+		try {
+			await pending;
+		} finally {
+			if (this.#pending === pending) this.#pending = null;
+		}
+	}
+
+	/**
+	 * Show a failed confirm or submit: a signed-out, two-factor, agreements or unverified answer
+	 * goes to its status, and anything else stays on the view with `detailProblem`.
+	 */
+	#failSend(error: unknown): void {
+		this.#sendFailed = true;
+		const status = failureStatus(error);
+		if (
+			status === 'signed-out' ||
+			status === 'unverified' ||
+			status === 'mfa-required' ||
+			status === 'agreements-required'
+		) {
+			this.#clear(status);
+			return;
+		}
+		this.detailProblem = isAppError(error) ? error.message : SUBMIT_FAILED;
+	}
+
+	/**
+	 * Show what a create answered, once its 422s are handled. Throws what a second
+	 * `GET me/player` throws.
+	 */
+	async #settle(
+		run: number,
+		result: Exclude<CreateMyPlayerResult, { kind: 'needs-details' | 'invalid' }>
+	): Promise<void> {
 		switch (result.kind) {
 			case 'created':
 				this.#ready(result.player);
@@ -246,19 +422,14 @@ export class MyCode {
 				else this.#clear('error');
 				return;
 			}
-			case 'needs-details':
-				this.#clear('needs-details');
-				return;
 			case 'refused':
 				this.#clear('refused');
-				return;
-			case 'invalid':
-				this.#clear('not-created');
 				return;
 		}
 	}
 
 	#ready(player: MyPlayer): void {
+		this.signupDetails = null;
 		this.code = player.code;
 		this.displayName = player.displayName;
 		this.division = player.division;
@@ -268,6 +439,7 @@ export class MyCode {
 	}
 
 	#clear(status: MyCodeStatus): void {
+		this.signupDetails = null;
 		this.code = null;
 		this.displayName = null;
 		this.division = null;
@@ -292,6 +464,7 @@ function failureStatus(error: unknown): MyCodeStatus {
 export function createMyCode(deps: Partial<MyCodeDeps> = {}): MyCode {
 	return new MyCode({
 		fetchMyPlayer: deps.fetchMyPlayer ?? (() => fetchMyPlayer()),
+		fetchMySignupDetails: deps.fetchMySignupDetails ?? (() => fetchMySignupDetails()),
 		createMyPlayer: deps.createMyPlayer ?? ((body) => createMyPlayer(body))
 	});
 }

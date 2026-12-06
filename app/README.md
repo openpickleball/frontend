@@ -134,7 +134,7 @@ Sign up in the app. The worker prints the email, with a link like this:
 http://localhost:5173/account/verify-email/OA%3A1xThTA%3A...
 ```
 
-Open that link in the browser. It lands on the app's `/account/verify-email/[key]` page, which verifies the address. If you do not want to run a worker, use the shell snippet in the next section instead.
+Open that link in the browser. It lands on the app's `/account/verify-email/[key]` page, which verifies the address, and the backend creates your player from your signup details. Without a worker, you can mark an address verified from the shell instead, but that skips the backend's confirm step: no player is made, your signup details wait, and the app asks you to check them ("Check your details").
 
 ## Verified accounts and logins
 
@@ -154,13 +154,13 @@ for p in Player.objects.select_related('account').order_by('pk'):
 
 It is safe to run again. Each line is the email, the OPEN code and the made-up name.
 
-The seeded accounts all use the password `made-up-test-password`, which comes from the backend's test factories. It is for local development only. An account you sign up for yourself keeps the password you chose. To verify it, add its email to the list above, or open its email link.
+The seeded accounts all use the password `made-up-test-password`, which comes from the backend's test factories. It is for local development only. An account you sign up for yourself keeps the password you chose. To verify it, open its email link, which also creates its player. The snippet above only lists accounts that already have a player. Marking a new account's address verified any other way skips the backend's confirm step, so no player is made and the app asks you to check your signup details.
 
 The command prints no real data. Do not put real player names, emails or matches in your local database if you plan to share screenshots or logs.
 
 ### Your own OPEN code
 
-The app reads your code from `GET /api/v1/me/player` (backend [#124](https://github.com/openpickleball/backend/issues/124)). When your account has no player yet, the app creates it with `POST /api/v1/me/player`, from the details the backend holds from your signup in that browser session. If the backend holds none (you signed out and in again, or signed in on a different device or browser than the one you signed up in), the app asks for your birth month and year, gender and your first and last name, then creates the player. The app never asks you to type in your own code, and keeps nothing about it in the browser. If `me/player` fails or can't be reached, the screen shows an error with Try again. To look up the code of a player you created some other way, print it with:
+The app reads your code from `GET /api/v1/me/player` (backend [#124](https://github.com/openpickleball/backend/issues/124)). The backend keeps the details you gave at signup with your account and creates your player when you confirm your email, on any device (backend ADR 0094). The app never creates a player from those details by itself. If your password changed before you confirmed your email, the backend keeps them waiting instead: the app reads them from `GET /api/v1/me/signup-details` and shows them under "Check your details", with "These are my details" (`POST /api/v1/me/player` with `{}`) and "Change details" (the details form, filled in, whose values replace them). If no details wait (an account from before the change, a signup from before the change held only in the browser session, a login address that is not verified, or more than 30 days after signup), the app asks for your first and last name, birth month and year and gender, then creates the player. In the mocks, `waiting@example.com` has details waiting. The app never asks you to type in your own code, and keeps nothing about it in the browser. If `me/player` fails or can't be reached, the screen shows an error with Try again. To look up the code of a player you created some other way, print it with:
 
 ```sh
 uv run python manage.py shell -c "

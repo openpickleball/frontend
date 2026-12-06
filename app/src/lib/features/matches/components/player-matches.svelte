@@ -18,8 +18,8 @@
 	/**
 	 * A player's matches on their profile, below the ratings. The profile page loads the first
 	 * page and waits for it, so this shows what came back: the rows, "No matches yet.", or an
-	 * error with Try again. A 404 (an unknown code, an inactive account or a private match history,
-	 * which the backend answers alike) leaves the section out and never says why.
+	 * error with Try again. A 404 (an unknown code or an inactive account, which the backend
+	 * answers alike) leaves the section out and never says why.
 	 */
 	let {
 		feed,
@@ -140,7 +140,7 @@
 									see more matches.
 								</AlertDescription>
 							{:else if feed.moreErrorKind === 'not_found'}
-								<!-- The backend answers a history made private and an unknown code alike: never say which. -->
+								<!-- The backend answers an account gone inactive and an unknown code alike: never say which. -->
 								<CircleAlertIcon aria-hidden="true" />
 								<AlertTitle>More matches didn't load.</AlertTitle>
 								<AlertDescription>

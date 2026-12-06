@@ -3,8 +3,9 @@ import { render } from 'vitest-browser-svelte';
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfile as Profile, PlayerRatings } from './types.js';
 
-// A made-up player who keeps the ratings private: the profile answers first, then the ratings
-// answer a 404. The ratings section must never show, not even while the ratings load.
+// A made-up player whose ratings answer a 404 after the profile answered, as when the account
+// went inactive in between (no setting hides ratings, backend ADR 0097). The ratings section must
+// never show, not even while the ratings load.
 
 const CODE = 'P-A7VH-2DS3';
 const IDRIS: Profile = {

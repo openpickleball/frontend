@@ -19,9 +19,7 @@ function settings(
 		displayName: nameLocked ? 'Fern M.' : 'Fern Mock',
 		nameLocked,
 		privacy: {
-			match_history: fallback,
 			stats: fallback,
-			rating_history: fallback,
 			home_club: fallback,
 			city_region: cityRegion,
 			gender_division: fallback,
@@ -30,7 +28,6 @@ function settings(
 			ranking,
 			area_ranking: ranking,
 			division_ranking: ranking,
-			rating: fallback,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
 	};
@@ -125,18 +122,22 @@ describe('the ranking switches', () => {
 			await expect.element(row).toBeChecked();
 			await expect.element(row).toHaveAccessibleDescription(/^Left out /);
 		}
+		// A stored "on" can still be turned off: only widening is locked.
+		await expect.element(screen.getByRole('switch', { name: MAIN })).toBeEnabled();
 		await expect
 			.element(screen.getByRole('switch', { name: MAIN }))
-			.toHaveAccessibleDescription(/You are in no ranking until you turn 18/);
+			.toHaveAccessibleDescription(/You can appear in rankings from age 18\./);
 	});
 
-	it('tell a player aged 13 to 17 they are in no ranking yet, and still let them choose', async () => {
+	it('lock the main switch off for a player aged 13 to 17, and say until when', async () => {
 		const { screen } = await renderWith(settings('private', { nameLocked: true }));
 		const main = screen.getByRole('switch', { name: MAIN });
-		await expect.element(main).toBeEnabled();
+		await expect.element(main).toBeDisabled();
 		await expect.element(main).not.toBeChecked();
 		await expect
 			.element(main)
-			.toHaveAccessibleDescription(/You are in no ranking until you turn 18/);
+			.toHaveAccessibleDescription(
+				'Left out Rankings list players by rating, with their name and OPEN Code. You can appear in rankings from age 18.'
+			);
 	});
 });

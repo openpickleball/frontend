@@ -139,8 +139,8 @@ type Candidate = {
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /**
- * The players in the store who may appear: active, current ratings shown to signed-in players,
- * still in rankings, and an established rating in the format. In an area, only those who show
+ * The players in the store who may appear: active, still in rankings (the ranking settings
+ * alone, backend ADR 0097), and an established rating in the format. In an area, only those who show
  * their place and stay in area rankings. The made-up ranking players are in the store too, so
  * their profiles open with the figures the rankings show.
  */
@@ -149,9 +149,7 @@ function candidates(store: MockStore, query: RankingQuery): Candidate[] {
 		const rating = store.state.ratings[player.code]?.[query.format];
 		const { privacy } = player;
 		if (!rating || !rating.established || !store.isListed(player)) return [];
-		if (privacy.rating_visibility !== 'signed_in' || privacy.ranking_visibility !== 'signed_in') {
-			return [];
-		}
+		if (privacy.ranking_visibility !== 'signed_in') return [];
 		const division = query.format === 'doubles_men' || query.format === 'doubles_women';
 		if (division && privacy.division_ranking_visibility !== 'signed_in') return [];
 		const placeShown = privacy.city_region_visibility === 'signed_in';

@@ -118,7 +118,7 @@ describe('POST /api/v1/me/export/download', () => {
 		);
 		const body = JSON.parse(first.data ?? '') as Record<string, unknown>;
 		expect(body).toMatchObject({
-			format_version: '1',
+			format_version: '2',
 			account: { email: VERIFIED_EMAIL },
 			profile: { code: mockStore.playerOfAccount(VERIFIED_EMAIL)?.code }
 		});

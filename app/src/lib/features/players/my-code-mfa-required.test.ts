@@ -22,10 +22,10 @@ describe('myCode on a 403 mfa_required', () => {
 		expect(mine.code).toBeNull();
 	});
 
-	it('is mfa-required when creating the player is refused', async () => {
+	it('is mfa-required when reading the waiting details is refused', async () => {
 		const mine = createMyCode({
 			fetchMyPlayer: async () => 'none',
-			createMyPlayer: async () => {
+			fetchMySignupDetails: async () => {
 				throw mfaRequired();
 			}
 		});

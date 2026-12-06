@@ -2,7 +2,7 @@ import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { AppError, allauthParams, createApi, type Api } from '#lib/api/index.js';
 import { buildCode } from '#lib/domain/index.js';
-import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
+import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL, WAITING_EMAIL } from '#lib/mocks/fixtures.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
 import { createMyCode } from './my-code.svelte.js';
@@ -12,6 +12,7 @@ import {
 	fetchMyPlayer,
 	fetchMyProfile,
 	fetchMySettings,
+	fetchMySignupDetails,
 	fetchPlayerProfile,
 	fetchRatingHistory,
 	fetchRatings,
@@ -129,6 +130,70 @@ describe('fetchMyPlayer', () => {
 	});
 });
 
+describe('fetchMySignupDetails', () => {
+	it('reads the waiting details from me/signup-details', async () => {
+		await signIn(WAITING_EMAIL);
+		expect(await fetchMySignupDetails({ api })).toEqual({
+			firstName: 'Odile',
+			lastName: 'Varnum',
+			birthYear: 1988,
+			birthMonth: 3,
+			genderDivision: 'womens',
+			city: 'Larchmere',
+			region: 'Fennmoor'
+		});
+		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/signup-details']);
+	});
+
+	it("is 'none' when no details wait (404)", async () => {
+		await signInFresh();
+		expect(await fetchMySignupDetails({ api })).toBe('none');
+	});
+
+	it('throws a 401 when nobody is signed in', async () => {
+		await expect(fetchMySignupDetails({ api })).rejects.toMatchObject({ status: 401 });
+	});
+
+	it('throws a 405 and a 5xx, so the app shows its error state', async () => {
+		await signIn(WAITING_EMAIL);
+		for (const status of [405, 500]) {
+			server.use(
+				http.get('*/api/v1/me/signup-details', () => new HttpResponse(null, { status }), {
+					once: true
+				})
+			);
+			await expect(fetchMySignupDetails({ api })).rejects.toMatchObject({ status });
+		}
+	});
+
+	it('throws a network error when there is no answer', async () => {
+		await signIn(WAITING_EMAIL);
+		server.use(http.get('*/api/v1/me/signup-details', () => HttpResponse.error(), { once: true }));
+		await expect(fetchMySignupDetails({ api })).rejects.toMatchObject({ kind: 'network' });
+	});
+
+	it('throws a server error for a gender division it does not know', async () => {
+		await signIn(WAITING_EMAIL);
+		server.use(
+			http.get(
+				'*/api/v1/me/signup-details',
+				() =>
+					HttpResponse.json({
+						first_name: 'Odile',
+						last_name: 'Varnum',
+						birth_year: 1988,
+						birth_month: 3,
+						gender_division: 'other',
+						city: '',
+						region: ''
+					}),
+				{ once: true }
+			)
+		);
+		await expect(fetchMySignupDetails({ api })).rejects.toMatchObject({ kind: 'server' });
+	});
+});
+
 describe('fetchMySettings', () => {
 	beforeEach(() => signIn(VERIFIED_EMAIL));
 
@@ -143,9 +208,7 @@ describe('fetchMySettings', () => {
 			displayName: tamsin.displayName,
 			nameLocked: false,
 			privacy: {
-				match_history: 'signed_in',
 				stats: 'private',
-				rating_history: 'signed_in',
 				home_club: 'signed_in',
 				city_region: 'signed_in',
 				gender_division: 'signed_in',
@@ -154,7 +217,6 @@ describe('fetchMySettings', () => {
 				ranking: 'signed_in',
 				area_ranking: 'signed_in',
 				division_ranking: 'signed_in',
-				rating: 'signed_in',
 				name: 'full'
 			}
 		});
@@ -228,27 +290,27 @@ describe('updateMySettings', () => {
 		expect(mockStore.playerByCode(tamsin.code)?.privacy.search_visibility).toBe('private');
 	});
 
-	it("sends current ratings as rating_visibility, and keeps the backend's refusal", async () => {
-		const refused = updateMySettings({ privacy: { rating: 'private' } }, { api });
-		await expect(refused).rejects.toMatchObject({
-			status: 422,
-			fields: {
-				'privacy.rating_visibility': [
-					"Current ratings are always shown to signed-in players and can't be hidden."
-				]
-			}
-		});
+	it('sends the gender division as gender_division_visibility', async () => {
+		const saved = await updateMySettings({ privacy: { gender_division: 'private' } }, { api });
 		expect(calls[0]).toEqual({
 			call: 'PATCH /api/v1/me/player',
-			body: { privacy: { rating_visibility: 'private' } }
+			body: { privacy: { gender_division_visibility: 'private' } }
 		});
+		expect(saved.privacy.gender_division).toBe('private');
+	});
+
+	it('reads and sends none of the settings ADR 0097 retired', async () => {
+		const settings = await fetchMySettings({ api });
+		for (const key of ['match_history', 'rating_history', 'rating']) {
+			expect(settings?.privacy).not.toHaveProperty(key);
+		}
 	});
 
 	it('returns the settings the backend holds, with the name it built', async () => {
 		const saved = await updateMySettings({ privacy: { name: 'first_last_initial' } }, { api });
 		expect(saved.displayName).toBe('Tamsin V.');
 		expect(saved.privacy.name).toBe('first_last_initial');
-		expect(saved.privacy.match_history).toBe('signed_in');
+		expect(saved.privacy.stats).toBe('signed_in');
 		expect(mockStore.playerByCode(tamsin.code)?.displayName).toBe('Tamsin V.');
 	});
 
@@ -381,7 +443,7 @@ describe('createMyPlayer', () => {
 		);
 	}
 
-	it('posts {} by default and returns the created player from the hold', async () => {
+	it('posts {} and returns the created player from the hold', async () => {
 		mockStore.holdSignup(FRESH, {
 			birthYear: 1990,
 			birthMonth: 6,
@@ -392,7 +454,7 @@ describe('createMyPlayer', () => {
 			region: ''
 		});
 		await signInFresh();
-		const result = await createMyPlayer(undefined, { api });
+		const result = await createMyPlayer({}, { api });
 		expect(result).toEqual({
 			kind: 'created',
 			player: {
@@ -413,14 +475,23 @@ describe('createMyPlayer', () => {
 		expect(calls).toEqual([{ call: 'POST /api/v1/me/player', body: details }]);
 	});
 
-	it('is a conflict when the account already has a player (409)', async () => {
+	it('returns the player an account has already (200), as created', async () => {
 		await signIn(VERIFIED_EMAIL);
-		expect(await createMyPlayer(undefined, { api })).toEqual({ kind: 'conflict' });
+		expect(await createMyPlayer({}, { api })).toEqual({
+			kind: 'created',
+			player: await fetchMyPlayer({ api })
+		});
+	});
+
+	it('is a conflict when an older backend answers 409', async () => {
+		await signInFresh();
+		answerPost(409);
+		expect(await createMyPlayer({}, { api })).toEqual({ kind: 'conflict' });
 	});
 
 	it('needs details, with a message per field and no body. prefix, when they are missing', async () => {
 		await signInFresh();
-		expect(await createMyPlayer(undefined, { api })).toEqual({
+		expect(await createMyPlayer({}, { api })).toEqual({
 			kind: 'needs-details',
 			fields: {
 				first_name: 'Enter your first name.',
@@ -446,7 +517,7 @@ describe('createMyPlayer', () => {
 			{ field: 'body.first_name', code: 'missing', message: 'Enter your first name.' },
 			{ field: 'body.birth_year', code: 'min_value', message: 'Too early.' }
 		]);
-		expect(await createMyPlayer(undefined, { api })).toEqual({
+		expect(await createMyPlayer({}, { api })).toEqual({
 			kind: 'needs-details',
 			fields: { first_name: 'Enter your first name.', birth_year: 'Too early.' }
 		});
@@ -477,11 +548,11 @@ describe('createMyPlayer', () => {
 		server.use(
 			http.post('*/api/v1/me/player', () => new HttpResponse(null, { status }), { once: true })
 		);
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({ status });
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({ status });
 	});
 
 	it('throws a 401 when nobody is signed in', async () => {
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({
 			kind: 'unauthenticated'
 		});
 	});
@@ -489,7 +560,7 @@ describe('createMyPlayer', () => {
 	it('throws a forbidden error for an unverified email (403)', async () => {
 		await signInFresh();
 		answerPost(403);
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({
 			kind: 'forbidden',
 			status: 403
 		});
@@ -498,13 +569,13 @@ describe('createMyPlayer', () => {
 	it('throws a server error for a 500', async () => {
 		await signInFresh();
 		answerPost(500);
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({ kind: 'server' });
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({ kind: 'server' });
 	});
 
 	it('throws a network error when there is no answer', async () => {
 		await signInFresh();
 		server.use(http.post('*/api/v1/me/player', () => HttpResponse.error(), { once: true }));
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({ kind: 'network' });
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({ kind: 'network' });
 	});
 
 	it('throws a server error for a created code that does not parse', async () => {
@@ -520,7 +591,7 @@ describe('createMyPlayer', () => {
 				{ once: true }
 			)
 		);
-		await expect(createMyPlayer(undefined, { api })).rejects.toMatchObject({ kind: 'server' });
+		await expect(createMyPlayer({}, { api })).rejects.toMatchObject({ kind: 'server' });
 	});
 });
 
@@ -528,6 +599,7 @@ describe('myCode over these services', () => {
 	const myCodeOver = () =>
 		createMyCode({
 			fetchMyPlayer: () => fetchMyPlayer({ api }),
+			fetchMySignupDetails: () => fetchMySignupDetails({ api }),
 			createMyPlayer: (body) => createMyPlayer(body, { api })
 		});
 
@@ -545,15 +617,33 @@ describe('myCode over these services', () => {
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
 	});
 
-	it.each([404, 405])('shows the error state when the create answers %i', async (status) => {
+	it('asks for the details, without posting, when none wait', async () => {
 		await signInFresh();
-		server.use(
-			http.post('*/api/v1/me/player', () => new HttpResponse(null, { status }), { once: true })
-		);
 		const mine = myCodeOver();
 		await mine.load();
-		expect(mine.status).toBe('error');
-		expect(mine.code).toBeNull();
+		expect(mine.status).toBe('needs-details');
+		expect(calls.map((c) => c.call)).toEqual([
+			'GET /api/v1/me/player',
+			'GET /api/v1/me/signup-details'
+		]);
+	});
+
+	it('shows the waiting details, then confirms them with {}', async () => {
+		await signIn(WAITING_EMAIL);
+		const mine = myCodeOver();
+		await mine.load();
+		expect(mine.status).toBe('confirm-details');
+		expect(mine.signupDetails?.firstName).toBe('Odile');
+		await mine.confirmDetails();
+		expect(mine.status).toBe('ready');
+		expect(mine.displayName).toBe('Odile Varnum');
+		expect(calls).toEqual([
+			{ call: 'GET /api/v1/me/player', body: undefined },
+			{ call: 'GET /api/v1/me/signup-details', body: undefined },
+			// Read again just before the confirm, which sends only for the details on screen.
+			{ call: 'GET /api/v1/me/signup-details', body: undefined },
+			{ call: 'POST /api/v1/me/player', body: {} }
+		]);
 	});
 });
 
@@ -620,10 +710,14 @@ describe('fetchRatings', () => {
 		expect(await fetchRatings(code(), { api })).toBeNull();
 	});
 
-	it("is null for another player's private ratings (404)", async () => {
+	it("shows another player's ratings, but only singles and doubles while their division is hidden", async () => {
 		const bea = mockStore.playerByCode(playerCode('bea'));
-		if (bea) bea.privacy.rating_visibility = 'private';
-		expect(await fetchRatings(playerCode('bea'), { api })).toBeNull();
+		if (bea) bea.privacy.gender_division_visibility = 'private';
+		const shown = await fetchRatings(playerCode('bea'), { api });
+		expect(shown?.ratings.length).toBeGreaterThan(0);
+		for (const rating of shown?.ratings ?? []) {
+			expect(['singles', 'doubles']).toContain(rating.format);
+		}
 	});
 
 	it('throws other failures', async () => {
@@ -778,10 +872,13 @@ describe('fetchRatingHistory', () => {
 		expect(await fetchRatingHistory(code(), 0, { api })).toBeNull();
 	});
 
-	it("is null for another player's private history (404)", async () => {
+	it("shows another player's history, without the doubles categories while their division is hidden", async () => {
 		const bea = mockStore.playerByCode(playerCode('bea'));
-		if (bea) bea.privacy.rating_history_visibility = 'private';
-		expect(await fetchRatingHistory(playerCode('bea'), 0, { api })).toBeNull();
+		if (bea) bea.privacy.gender_division_visibility = 'private';
+		const page = await fetchRatingHistory(playerCode('bea'), 0, { api });
+		expect(page).not.toBeNull();
+		expect(page?.items.length).toBeGreaterThan(0);
+		for (const item of page?.items ?? []) expect(['singles', 'doubles']).toContain(item.format);
 	});
 
 	it('throws other failures', async () => {

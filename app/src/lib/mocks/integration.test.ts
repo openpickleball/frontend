@@ -325,7 +325,7 @@ describe('the backend rules', () => {
 		});
 	});
 
-	it('shows others only confirmed matches, hides private histories, and masks the private player', async () => {
+	it('shows others only confirmed matches, of every active player, and masks the private player', async () => {
 		const { api } = browser();
 		await login(api);
 		const oren = await unwrap(
@@ -335,10 +335,18 @@ describe('the backend rules', () => {
 		);
 		expect(oren.items.every((m) => m.status === 'confirmed')).toBe(true);
 
-		const nell = await api.open.GET('/api/v1/players/{code}/matches', {
-			params: { path: { code: code('nell') } }
+		// Nell kept her match history private before ADR 0097: it shows now.
+		const nell = await unwrap(
+			api.open.GET('/api/v1/players/{code}/matches', {
+				params: { path: { code: code('nell') }, query: { limit: 100 } }
+			})
+		);
+		expect(nell.items.length).toBeGreaterThan(0);
+		expect(nell.items.every((m) => m.status === 'confirmed')).toBe(true);
+		const saul = await api.open.GET('/api/v1/players/{code}/matches', {
+			params: { path: { code: code('saul') } }
 		});
-		expect(nell.response.status).toBe(404);
+		expect(saul.response.status).toBe(404);
 		const malformed = await api.open.GET('/api/v1/players/{code}/matches', {
 			params: { path: { code: 'nonsense' } }
 		});
@@ -851,11 +859,8 @@ describe('player profile endpoints', () => {
 			region: '',
 			privacy: {
 				city_region_visibility: 'signed_in',
-				match_history_visibility: 'signed_in',
-				rating_history_visibility: 'signed_in',
 				stats_visibility: 'signed_in',
 				home_club_visibility: 'signed_in',
-				rating_visibility: 'signed_in',
 				name_format: 'full'
 			}
 		});
@@ -1000,11 +1005,8 @@ describe('player profile endpoints', () => {
 		);
 		expect(made.privacy).toEqual({
 			city_region_visibility: 'private',
-			match_history_visibility: 'private',
-			rating_history_visibility: 'private',
 			stats_visibility: 'private',
 			home_club_visibility: 'private',
-			rating_visibility: 'private',
 			gender_division_visibility: 'private',
 			age_group_visibility: 'private',
 			search_visibility: 'private',
@@ -1024,15 +1026,16 @@ describe('player profile endpoints', () => {
 		expect(seen.data).toMatchObject({ city: null, region: null });
 	});
 
-	it('refuses a second player for the account (409)', async () => {
+	it('answers 200 with the player the account has, and makes no second one (ADR 0094)', async () => {
 		const api = await signedIn();
-		const second = await api.open.POST('/api/v1/me/player', { body: adult });
-		expect(second.response.status).toBe(409);
-		expect(second.error).toEqual({
-			code: 'conflict',
-			message: 'This account already has a player.',
-			errors: []
+		const own = await unwrap(api.open.GET('/api/v1/me/player'));
+		const count = mockStore.state.players.length;
+		const second = await api.open.POST('/api/v1/me/player', {
+			body: { ...adult, first_name: 'Other' }
 		});
+		expect(second.response.status).toBe(200);
+		expect(second.data).toEqual(own);
+		expect(mockStore.state.players).toHaveLength(count);
 	});
 
 	it('changes only the fields sent', async () => {
@@ -1144,37 +1147,6 @@ describe('player profile endpoints', () => {
 		expect(stored).toEqual(made);
 	});
 
-	it("accepts the player's stored rating_visibility", async () => {
-		const api = await signedIn();
-		const before = await unwrap(api.open.GET('/api/v1/me/player'));
-		const patched = await unwrap(
-			api.open.PATCH('/api/v1/me/player', {
-				body: { privacy: { rating_visibility: before.privacy.rating_visibility } }
-			})
-		);
-		expect(patched).toEqual(before);
-	});
-
-	it('refuses to show the current ratings of a player aged 13 to 17', async () => {
-		const api = await freshAccount();
-		await unwrap(
-			api.open.POST('/api/v1/me/player', {
-				body: { ...adult, birth_year: new Date().getFullYear() - 15, birth_month: 1 }
-			})
-		);
-		const result = await api.open.PATCH('/api/v1/me/player', {
-			body: { privacy: { rating_visibility: 'signed_in' } }
-		});
-		expect(result.response.status).toBe(422);
-		expect(result.error?.errors).toEqual([
-			{
-				field: 'body.privacy.rating_visibility',
-				code: 'invalid',
-				message: 'Current ratings can be shown to other players only from age 18.'
-			}
-		]);
-	});
-
 	it("accepts the player's stored search_visibility, and narrowing it", async () => {
 		const api = await signedIn();
 		const before = await unwrap(api.open.GET('/api/v1/me/player'));
@@ -1243,7 +1215,7 @@ describe('player profile endpoints', () => {
 		[{ privacy: { name_format: null } }, [['body.privacy.name_format', 'null']]],
 		[
 			{ privacy: { rating_visibility: 'private', stats_visibility: 'private' } },
-			[['body.privacy.rating_visibility', 'invalid']]
+			[['body.privacy.rating_visibility', 'extra_forbidden']]
 		]
 	])('refuses %j with a 422 that changes nothing', async (body, expected) => {
 		const api = await signedIn();
@@ -1405,13 +1377,14 @@ describe('player search results', () => {
 		]);
 	});
 
-	it("hides the place and ratings that the player's settings hide", async () => {
+	it("hides the place the player's settings hide, but never the singles and doubles ratings", async () => {
 		const player = mockStore.playerByCode(code('oren'))!;
 		player.privacy.city_region_visibility = 'private';
-		player.privacy.rating_visibility = 'private';
+		player.privacy.gender_division_visibility = 'private';
 		const api = await signedIn('kit@example.com');
 		const { items } = await search(api, 'Oren');
-		expect(items[0]).toMatchObject({ city: null, region: null, ratings: {} });
+		expect(items[0]).toMatchObject({ city: null, region: null });
+		expect(Object.keys(items[0].ratings).length).toBeGreaterThan(0);
 	});
 
 	it('leaves out a player whose search setting is private, even from themselves', async () => {
@@ -1462,14 +1435,14 @@ describe('get_player_ratings', () => {
 		}
 	});
 
-	it('hides private current ratings from everyone but the player', async () => {
-		const bea = mockStore.playerByCode(code('bea'));
-		if (bea) bea.privacy.rating_visibility = 'private';
-		const other = await signedIn();
-		expect((await ratingsOf(other, code('bea'))).response.status).toBe(404);
+	it('shows the doubles categories to others only while the gender division shows', async () => {
+		const other = await signedIn('kit@example.com');
+		mockStore.playerByCode(tamsin)!.privacy.gender_division_visibility = 'private';
+		const hidden = await unwrap(ratingsOf(other, tamsin));
+		expect(Object.keys(hidden.ratings)).toEqual(['doubles']);
 		mockStore.logout();
-		const own = await signedIn('bea@example.com');
-		expect((await ratingsOf(own, code('bea'))).response.status).toBe(200);
+		const own = await signedIn();
+		expect(Object.keys((await unwrap(ratingsOf(own, tamsin))).ratings)).toHaveLength(3);
 	});
 });
 
@@ -1532,8 +1505,8 @@ describe('list_player_rating_history', () => {
 	});
 
 	describe('to anyone else', () => {
-		// Tamsin's singles live updates: against Oren (9 Nov), who shows his ratings and rating
-		// history, and against Nell (7 Nov), who keeps her rating history private.
+		// Tamsin's singles live updates: against Oren (9 Nov) and against Nell (7 Nov). Both
+		// accounts are active, so their ratings are shown to every signed-in player (ADR 0097).
 		const changeOn = (items: { recorded_at: string; match: string | null }[], day: string) =>
 			items.find((item) => item.recorded_at.startsWith(day))!;
 		const otherView = async (email = 'bea@example.com') =>
@@ -1553,13 +1526,15 @@ describe('list_player_rating_history', () => {
 			}
 		});
 
-		it('names no match when the opponent keeps their rating history private', async () => {
-			expect(changeOn(await otherView(), '2026-11-07').match).toBeNull();
+		it('names the match whatever the opponent once chose for their history', async () => {
+			expect(changeOn(await otherView(), '2026-11-07').match).toBe(
+				RATING_HISTORY.tamsin!.at(-1)!.match
+			);
 		});
 
-		it('names no match when the player keeps their match history private', async () => {
-			mockStore.playerByCode(tamsin)!.privacy.match_history_visibility = 'private';
-			expect(changeOn(await otherView(), '2026-11-09').match).toBeNull();
+		it("names no match while the opponent's account is inactive", async () => {
+			mockStore.state.accounts.find((a) => a.email === 'nell@example.com')!.active = false;
+			expect(changeOn(await otherView(), '2026-11-07').match).toBeNull();
 		});
 
 		it('names no match once it is no longer confirmed', async () => {
@@ -1582,14 +1557,12 @@ describe('list_player_rating_history', () => {
 		});
 	});
 
-	it('hides private rating history from everyone but the player', async () => {
-		const bea = mockStore.playerByCode(code('bea'));
-		if (bea) bea.privacy.rating_history_visibility = 'private';
-		const other = await signedIn();
-		expect((await historyOf(other, code('bea'))).response.status).toBe(404);
-		mockStore.logout();
-		const own = await signedIn('bea@example.com');
-		expect((await historyOf(own, code('bea'))).response.status).toBe(200);
+	it('leaves the doubles categories out of the history, and its count, while the division is hidden', async () => {
+		mockStore.playerByCode(tamsin)!.privacy.gender_division_visibility = 'private';
+		const page = await unwrap(historyOf(await signedIn('bea@example.com'), tamsin, { limit: 100 }));
+		expect(page.items.length).toBeGreaterThan(0);
+		expect(page.count).toBe(page.items.length);
+		for (const item of page.items) expect(['singles', 'doubles']).toContain(item.rating_format);
 	});
 });
 
@@ -1639,7 +1612,7 @@ describe('a submission counts as the submitter confirming (backend #197)', () =>
 	});
 });
 
-describe('signup details held for the create (backend#124)', () => {
+describe('signup details held in the session for the create (older sign-ups, backend#124)', () => {
 	const PASSWORD = 'a-fine-password-9';
 	const HELD = {
 		birthYear: 1990,
@@ -1652,11 +1625,8 @@ describe('signup details held for the create (backend#124)', () => {
 	};
 	const SIGNED_IN = {
 		city_region_visibility: 'signed_in',
-		match_history_visibility: 'signed_in',
-		rating_history_visibility: 'signed_in',
 		stats_visibility: 'signed_in',
 		home_club_visibility: 'signed_in',
-		rating_visibility: 'signed_in',
 		gender_division_visibility: 'signed_in',
 		age_group_visibility: 'signed_in',
 		search_visibility: 'signed_in',
@@ -1678,11 +1648,15 @@ describe('signup details held for the create (backend#124)', () => {
 		expect(result.response.status).toBe(401);
 	}
 
-	/** Sign up, verify from the mailed link, then sign in. */
+	/**
+	 * Sign up, verify from the mailed link, then sign in. The stored copy is removed first, as for
+	 * a sign-up from before the backend kept one, so only the session holds the details.
+	 */
 	async function signupAndSignIn(email: string, extra: Record<string, unknown> = {}) {
 		const { api } = browser();
 		await api.initCsrf();
 		await signup(api, email, extra);
+		delete mockStore.accountByEmail(email)?.signupDetails;
 		const key = mockStore.state.outbox.findLast((m) => m.to === email)?.key as string;
 		await api.allauth.POST('/_allauth/{client}/v1/auth/email/verify', {
 			params: allauthParams,
@@ -1799,13 +1773,13 @@ describe('signup details held for the create (backend#124)', () => {
 		expect(mockStore.state.signupRefused).toBe(true);
 	});
 
-	it('drops the hold on a 409', async () => {
+	it('drops the hold when the account has its player already (200)', async () => {
 		mockStore.holdSignup(VERIFIED_EMAIL, HELD);
 		const { api } = browser();
 		await api.initCsrf();
 		await login(api);
 		const result = await api.open.POST('/api/v1/me/player', { body: {} });
-		expect(result.response.status).toBe(409);
+		expect(result.response.status).toBe(200);
 		expect(mockStore.state.signupHold ?? null).toBeNull();
 	});
 

@@ -5,14 +5,18 @@
  * How to use it
  *
  * - `myCode` is the app-wide store. Call `myCode.load()` when a signed-in screen opens, except a
- *   player's profile, which only reads (`viewerCode`) so viewing one never creates a player. It asks
- *   `GET me/player`, and when the account has no player yet it creates one with
- *   `POST me/player` from the details the backend holds from sign-up (backend#124). Read
- *   `myCode.status` and `myCode.code`. `status === 'ready'` means `code` is set.
- *   `'needs-details'` means the backend needs the details again: `OwnCodeGate` shows its
- *   details form, which calls `myCode.submitDetails()`. `'refused'` is the age refusal,
- *   `'unverified'` an email that is not verified yet, and `'not-created'` a create refused for
- *   the values held from sign-up. `'mfa-required'` is a 403 `mfa_required`: the account needs
+ *   player's profile, which only reads (`viewerCode`), so viewing one never asks for the viewer's
+ *   own details. It asks
+ *   `GET me/player`. The backend usually creates the player when the email is verified (backend
+ *   ADR 0094). When the account has none yet, it asks `GET me/signup-details` and never creates
+ *   one by itself. Read `myCode.status` and `myCode.code`. `status === 'ready'` means `code` is
+ *   set. `'confirm-details'` means details from sign-up wait for the player to check
+ *   (`myCode.signupDetails`): `OwnCodeGate` shows them with "These are my details"
+ *   (`myCode.confirmDetails()`, `POST me/player` with `{}`) and "Change details"
+ *   (`myCode.changeDetails()`). `'needs-details'` means the backend needs the details: the gate
+ *   shows its details form, filled in after Change details and empty otherwise, which calls
+ *   `myCode.submitDetails()`. `'refused'` is the age refusal, and `'unverified'` an email that
+ *   is not verified yet. `'mfa-required'` is a 403 `mfa_required`: the account needs
  *   two-factor, or this session has not passed it. The gate shows each of them, and for
  *   `'mfa-required'` offers the code prompt when two-factor is on, and the two-factor settings
  *   otherwise: when it is off, and while it is unknown or could not be read again.
@@ -24,7 +28,7 @@
  *   previous one's code. The root layout does, when the account changes and on sign out.
  * - `OwnCodeGate` finds the code and renders its `children` snippet with it, or the right
  *   fallback: loading, signed out with a Sign in button, an error with Try again, the details
- *   form, the refusal, the unverified email with Try again, or the two-factor explanation. Props set each page's copy.
+ *   to check, the details form, the refusal, the unverified email with Try again, or the two-factor explanation. Props set each page's copy.
  *   Matches, record and profile all use it, so loading, error and retry behavior lives in one
  *   place.
  * - `CodeStrip` is the player's code on one line with Copy code, as `codeRow`, at the top of Home.
@@ -77,8 +81,8 @@
  *   own code shows the same page; the breakdown stays on your Ratings tab.
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
- *   `null` on its 404 (an unknown code, an inactive account, or history kept private by
- *   `rating_history_visibility`; the player always sees their own).
+ *   `null` on its 404 (an unknown code or an inactive account). Every signed-in player sees it
+ *   (backend ADR 0097), without the doubles categories while the gender division is hidden.
  * - One format picker (frontend#408). `FormatPick` holds the one format the Ratings tab, the
  *   Rating history page and a player's profile show: row one Singles or Doubles, and with Doubles
  *   and the breakdown on, row two Overall (the Doubles rating), Mixed or the player's own
@@ -197,9 +201,10 @@
  *   locked while `name_format_locked` (13 to 17), and the backend refuses the full name then.
  *   A saved change shows the returned name through `myCode.showName`, so Home follows it.
  *   Profile details reads the name again each time it opens.
- *   Current ratings (`rating_visibility`) are shown as fixed when they are shown to signed-in
- *   players, which can't be undone. When they are private (a player who joined at 13 to 17),
- *   a switch offers to show them, and the backend's refusal before 18 is shown.
+ *   Matches, rating history and current ratings have no switch: a fixed row says every
+ *   signed-in player sees them (backend ADR 0097). Player search, City and region, Gender
+ *   division and Appear in rankings are locked off before 18 (`lockedOff`), and the backend's
+ *   refusal is shown if one gets through.
  * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
  *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, legal name, email
  *   (from `session.email`), birth month and year and gender division, as text. Each says why it

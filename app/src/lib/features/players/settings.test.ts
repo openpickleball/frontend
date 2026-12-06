@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PRIVACY_ROWS, checkDetails, privacyNote } from './settings.js';
+import { PRIVACY_ROWS, checkDetails, lockedOff, privacyNote } from './settings.js';
 
 describe('PRIVACY_ROWS', () => {
-	it('lists each privacy setting once, player search last', () => {
+	it('lists each privacy setting once, player search last, with none of the retired ones', () => {
 		const keys = PRIVACY_ROWS.map((row) => row.key);
-		expect(new Set(keys).size).toBe(8);
+		expect(new Set(keys).size).toBe(6);
 		expect(keys).toEqual([
-			'match_history',
 			'stats',
-			'rating_history',
 			'home_club',
 			'city_region',
 			'gender_division',
@@ -23,24 +21,53 @@ describe('PRIVACY_ROWS', () => {
 	});
 });
 
+describe('lockedOff', () => {
+	it('locks the four settings the backend locks before 18, only while they are off', () => {
+		for (const key of ['search', 'city_region', 'gender_division', 'ranking'] as const) {
+			expect(lockedOff(key, false, true)).toBe(true);
+			// Narrowing always works, and an adult is never locked.
+			expect(lockedOff(key, true, true)).toBe(false);
+			expect(lockedOff(key, false, false)).toBe(false);
+		}
+	});
+
+	it('leaves every other setting free', () => {
+		for (const key of [
+			'stats',
+			'home_club',
+			'age_group',
+			'area_ranking',
+			'division_ranking'
+		] as const) {
+			expect(lockedOff(key, false, true)).toBe(false);
+		}
+	});
+});
+
 describe('privacyNote', () => {
-	const DIVISION = "Men's or women's. Hiding it doesn't hide a rating in men's or women's doubles.";
+	const DIVISION =
+		"Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
+	const DIVISION_LOCKED =
+		"Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
 	const BANDS = '18+, 35+, 50+ or 65+, never your exact age.';
 	const UNDER_18 = 'You have no age group until you turn 18. This choice applies from then.';
 
-	it('says which matches others see, only while match history is shown', () => {
-		expect(privacyNote('match_history', true, false)).toBe(
-			'Other signed-in players see your confirmed matches.'
-		);
-		expect(privacyNote('match_history', false, false)).toBeNull();
+	it('says hiding the gender division also hides the doubles category ratings', () => {
+		expect(privacyNote('gender_division', true, false)).toBe(DIVISION);
+		expect(privacyNote('gender_division', false, false)).toBe(DIVISION);
+		// A player aged 13 to 17 may still hide a division they show.
+		expect(privacyNote('gender_division', true, true)).toBe(DIVISION);
 	});
 
-	it("says the gender division doesn't hide a men's or women's doubles rating, either way", () => {
-		for (const shown of [true, false]) {
-			for (const locked of [true, false]) {
-				expect(privacyNote('gender_division', shown, locked)).toBe(DIVISION);
-			}
-		}
+	it('says a player aged 13 to 17 keeps the gender division hidden until 18', () => {
+		expect(privacyNote('gender_division', false, true)).toBe(DIVISION_LOCKED);
+	});
+
+	it('says a player aged 13 to 17 keeps the city and region hidden until 18', () => {
+		expect(privacyNote('city_region', false, true)).toBe(
+			'You can show your city and region from age 18.'
+		);
+		expect(privacyNote('city_region', true, true)).toBeNull();
 	});
 
 	it('names the age groups, never the age, for a player whose name is not locked', () => {
@@ -64,12 +91,12 @@ describe('privacyNote', () => {
 
 	it('says a player aged 13 to 17 stays out of search until 18', () => {
 		expect(privacyNote('search', false, true)).toBe(
-			'You stay out of search until you turn 18. Other players can still add you to a match by your OPEN Code.'
+			'You can be in player search from age 18. Other players can still add you to a match by your OPEN Code.'
 		);
 	});
 
 	it('has no note for the other settings', () => {
-		for (const key of ['stats', 'rating_history', 'home_club', 'city_region'] as const) {
+		for (const key of ['stats', 'home_club', 'city_region'] as const) {
 			expect(privacyNote(key, true, false)).toBeNull();
 		}
 	});

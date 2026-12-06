@@ -1,6 +1,6 @@
 <script lang="ts">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import { GENDER_OPTIONS, MONTHS } from '#lib/domain/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -18,12 +18,18 @@
 
 	let {
 		onsubmit,
+		initial = {},
+		sending = false,
 		errors = {},
 		problem = null,
 		id = 'details'
 	}: {
 		/** Send the checked details. The form is busy until it settles. */
 		onsubmit: (body: DetailBody) => Promise<void> | void;
+		/** Values to start from, such as the details kept from sign-up. Read once. */
+		initial?: Partial<DetailValues>;
+		/** Another send is in flight (in another view of the form): busy, and sends nothing. */
+		sending?: boolean;
 		/** The backend's message per field, from its last answer. */
 		errors?: Record<string, string>;
 		/** Why the last send failed, when no field explains it. */
@@ -37,7 +43,9 @@
 		birth_year: '',
 		gender_division: '',
 		first_name: '',
-		last_name: ''
+		last_name: '',
+		// The form owns its values once it starts: a later change to `initial` is not shown.
+		...untrack(() => initial)
 	});
 	/** The client check's messages, from the last submit. */
 	let checked = $state<Partial<Record<keyof DetailValues, string>>>({});
@@ -54,7 +62,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy) return;
+		if (busy || sending) return;
 		const result = checkDetails(values);
 		if (!result.ok) {
 			checked = result.errors;
@@ -76,8 +84,8 @@
 	}
 </script>
 
-<!-- The details the backend needs to create a player when it holds none from sign-up. The same
-	fields and look as sign-up's "About you" screen. -->
+<!-- The details the backend needs to create a player when it holds none from sign-up, or to
+	replace the ones it holds. The same fields and look as sign-up's "About you" screen. -->
 <form bind:this={form} method="post" onsubmit={submit} novalidate class="grid max-w-md gap-8">
 	<FieldSet>
 		<FieldLegend variant="label">Birth month and year</FieldLegend>
@@ -143,9 +151,14 @@
 		error={shown('last_name')}
 	/>
 	<div class="grid gap-4">
-		<Button type="submit" aria-disabled={busy} aria-busy={busy} class="w-full">
-			{#if busy}<Spinner />{/if}
-			{busy ? 'Saving…' : 'Save and show my code'}
+		<Button
+			type="submit"
+			aria-disabled={busy || sending}
+			aria-busy={busy || sending}
+			class="w-full"
+		>
+			{#if busy || sending}<Spinner />{/if}
+			{busy || sending ? 'Saving…' : 'Save and show my code'}
 		</Button>
 		{#if problem && serverCurrent}
 			<Alert variant="destructive">

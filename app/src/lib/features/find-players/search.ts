@@ -26,9 +26,10 @@ export type HitRating = {
 };
 
 /**
- * A player found by name or by OPEN code, with what a result row shows. `city`, `region` and
- * `ratings` are set only when the backend sent them: it leaves out what the player hides, and a
- * lookup by code has a place but no ratings.
+ * A player found by name or by OPEN code, with what a result row shows. `city` and `region` are
+ * set only when the backend sent them: it leaves out a place the player hides. A search by name
+ * carries the singles and doubles ratings with no setting (backend ADR 0097), and a lookup by
+ * code has a place but no ratings.
  */
 export type PlayerHit = {
 	code: PlayerCode;

@@ -65,7 +65,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 9 · Effective December 5, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 10 · Effective December 5, 2026</p>
 
       <div role="note" class="mt-8 max-w-2xl rounded-lg border border-line bg-surface p-5 leading-relaxed text-muted">
         <p>
@@ -187,22 +187,32 @@
           </li>
           <li>Whether you confirmed or disputed a match, and when.</li>
           <li>
-            Your privacy settings. Twelve choose who sees your match history, stats, rating history, current ratings, home
-            club, city and region, gender division, and age group, whether other players can find you in player search, and
-            which rankings you appear in (any ranking, rankings for a region or city, and the men's and women's doubles
-            rankings). One more chooses whether your display name shows your last name in full or as an initial.
+            Your privacy settings. Nine choose who sees your stats, home club, city and region, gender division, and age
+            group, whether other players can find you in player search, and which rankings you appear in (any ranking,
+            rankings for a region or city, and the men's and women's doubles rankings). One more chooses whether your
+            display name shows your last name in full or as an initial.
           </li>
           <li>
             Which version of the Terms of Service and of this policy you accepted, and when. There is one record for each
             agreement.
           </li>
           <li>
-            Your sign-in session. It holds the email address a login was started with, how and when you signed in, and when
-            the session was last used. After signup, it also holds the versions of the Terms and this policy you accepted and
-            your signup details (birth month and year, gender division, name, and city and region, if you added them) until
-            your player profile is created, you log out, or the session ends. While you set up two-factor sign-in, it holds
-            the new authenticator secret. During a passkey sign-in, it holds a one-time challenge. OPEN keeps the session
-            until you log out, you end it, or it expires.
+            Your sign-in session. It holds the email address a login was started with, how and when you signed in, and
+            when the session was last used. After signup, it also holds the versions of the Terms and this policy you
+            accepted and your signup details (birth month and year, gender division, name, and city and region, if you
+            added them) until your player profile is created in that session, you log out, or the session ends. While
+            you set up two-factor sign-in, it holds the new authenticator secret. While you use a passkey, to sign in,
+            to add one or to confirm it's you, it holds a one-time challenge. OPEN keeps the session until you log out,
+            you end it, or it expires.
+          </li>
+          <li>
+            Your signup details, kept with your account until your player profile is created: your first and last name,
+            birth month and year, gender division, and city and region, if you added them. They are encrypted, except
+            the city and region. When you confirm your email, OPEN uses them to create your player profile, on any
+            device. If your password changed before you confirmed your email, the app shows them to you first, so you
+            can check they are yours or correct them. We delete them once your player profile exists, when you delete
+            your account, or within a day after 30 days from signup, whichever comes first. If they are deleted before
+            your player profile exists, the app asks for them again.
           </li>
           <li>
             Your session list. For each session you are signed in on, OPEN records its IP address and the browser or app it
@@ -256,7 +266,8 @@
         <ul>
           <li>
             You can add an authenticator app, which gives you a code each time you sign in. OPEN stores the app's secret.
-            With it you get recovery codes. OPEN stores the seed they are made from and which ones you have used.
+            When you add your first authenticator app or passkey, you also get recovery codes. OPEN stores the seed they
+            are made from and which ones you have used.
           </li>
           <li>
             OPEN encrypts the authenticator secret and the recovery code seed when it saves them. While you set up an
@@ -407,16 +418,17 @@
             is inactive, its matches show "Private player" instead, and player search leaves it out.
           </li>
           <li>
-            <strong>Your matches:</strong> you see all of yours. A match names every player in it by display name and OPEN
-            Code. So a match you played also shows in your teammates' and opponents' match histories, on their own privacy
-            settings, whatever your own setting is. Other signed-in players see your confirmed matches in your own match
-            history while your match history setting allows it. A person who acts for the verified organizer of the event
-            can also see a match from that event while it is disputed or held as a possible duplicate, so they can
-            settle a dispute about it or vouch for it, and when they confirm it. Staff and moderators whose role needs it
-            can see every match, whatever your match history setting.
-            Everyone who can see a match also sees its event's name and code, its organizer's OPEN Code, and its club's
-            name and code. A match never shows the organizer's name. If an organizer is one person, its code points to that
-            person.
+            <strong>Your matches:</strong> you see all of yours. A match names every player in it by display name and
+            OPEN Code. So a match you played also shows in your teammates' and opponents' match histories. Every
+            signed-in player sees your confirmed matches, with their scores, in your match history, while your account
+            is active. This includes players aged 13 to 17. No setting hides them, because a rating can only be trusted
+            if others can see the matches behind it. Players who weren't in a match never see it while it is waiting for
+            confirmation, disputed or voided. The players in it see it, and so do the people below. A person who acts
+            for the verified organizer of the event can also see a match from that event while it is disputed or held as
+            a possible duplicate, so they can settle a dispute about it or vouch for it, and when they confirm it. Staff
+            and moderators whose role needs it can see every match. Everyone who can see a match also sees its event's
+            name and code, its organizer's OPEN Code, and its club's name and code. A match never shows the organizer's
+            name. If an organizer is one person, its code points to that person.
           </li>
           <li>
             <strong>City and region:</strong> whoever your privacy setting allows, either other signed-in players or only
@@ -435,9 +447,12 @@
           </li>
           <li>
             <strong>Gender division:</strong> other signed-in players see it on your profile while your gender division
-            setting allows it. You see it in your own profile. Hiding it doesn't hide a rating in men's or women's doubles,
-            or a place in the men's and women's doubles rankings, which show which division you play in. Staff with access
-            to personal data can see it, and each time they look, OPEN records it.
+            setting allows it. You see it in your own profile. A rating in mixed, men's or women's doubles shows which
+            division you play in, so on your profile and in your rating history, other players see those ratings only
+            while this setting shows your gender division. Rankings follow your ranking settings instead: a place in a
+            mixed, men's or women's doubles ranking shows your rating there, and the men's and women's doubles rankings
+            show your division. Players aged 13 to 17 start with it hidden and can't show it before they turn 18. Staff
+            with access to personal data can see it, and each time they look, OPEN records it.
           </li>
           <li>
             <strong>Legal name:</strong> you, and staff with access to personal data. Each time staff look, OPEN records it.
@@ -480,39 +495,39 @@
           </li>
           <li>
             <strong>Ratings:</strong> no OPEN rating is published yet. OPEN's test ratings follow these rules. Your current
-            ratings: every signed-in player, and adults can't hide them. Players aged 13 to 17 start with their current
-            ratings hidden, and they stay hidden until the player chooses to show them at 18 or later. Your rating history:
-            whoever your rating history setting allows. With each rating you see how many matches you played in that format
-            and when you last played. Other signed-in players who can see your ratings see these only for singles and
-            doubles overall, never for mixed, men's or women's doubles. Each change in your rating history can link to the
-            match behind it. Other players see that link only for a confirmed singles match, and only when your match
-            history and your opponent's ratings and rating history are visible to them.
+            ratings and your rating history: every signed-in player, while your account is active. This includes players
+            aged 13 to 17. No setting hides your singles and doubles ratings. On your profile and in your rating history,
+            your ratings in mixed, men's and women's doubles show to other players only while your gender division setting
+            shows your division. Rankings follow your ranking settings instead (see Rankings). With
+            each rating you see how many matches you played in that format and when you last played. Other signed-in
+            players see these only for singles and doubles overall, never for mixed, men's or women's doubles. Each change
+            in your rating history can link to the match behind it. Other players see that link only for a confirmed
+            singles match, and only while your opponent's account is active.
           </li>
           <li>
             <strong>Rankings:</strong> every signed-in player can see rankings on the Rankings page in the app. Every
             rating there is one of OPEN's test ratings, and the app marks each rating and rank as a demonstration. A
             ranking lists players by rating, with each player's display name, OPEN Code, rating and reliability, at most
-            the top 100. You appear in a ranking only while your current ratings are shown to signed-in players, your
-            ranking settings allow it and your account is active. A ranking for a region or city lists the players who
-            live there, without showing a city or region next to a name, and only while your city and region setting
-            also allows it. An area with fewer than five players lists nobody. The men's and women's doubles rankings
-            show your gender division. Leaving a ranking doesn't change your rating or hide your matches.
+            the top 100. You appear in a ranking only while your ranking settings allow it and your account is active. A
+            ranking for a region or city lists the players who live there, without showing a city or region next to a
+            name, and only while your city and region setting also allows it. An area with fewer than five players lists
+            nobody. The men's and women's doubles rankings show your gender division. Leaving a ranking doesn't change
+            your rating or hide your matches.
           </li>
           <li>
             <strong>Stats:</strong> you see all of yours, in every format. Other signed-in players see them while your stats
-            setting allows it, and only for singles and doubles overall, never for mixed, men's or women's doubles. They see
-            the average partner and opponent ratings only while your match history setting also allows it. An average uses
-            only ratings the viewer could look up anyway.
+            setting allows it, and only for singles and doubles overall, never for mixed, men's or women's doubles. They
+            also see the average partner and opponent ratings. An average leaves out players whose accounts are
+            inactive.
           </li>
           <li>
-            <strong>Your record with each partner:</strong> you see it. Other signed-in players see it only while both your
-            stats and your match history settings allow it. Partners whose accounts are inactive show as one "Private
-            player", with their matches counted together.
+            <strong>Your record with each partner:</strong> you see it. Other signed-in players see it only while your
+            stats setting allows it. Partners whose accounts are inactive show as one "Private player", with their matches
+            counted together.
           </li>
           <li>
             <strong>Your record against another player:</strong> the two of you see it, whatever your settings, while the
-            other player's account is active. Anyone else sees it only while both players' stats and match history settings
-            allow it.
+            other player's account is active. Anyone else sees it only while both players' stats settings allow it.
           </li>
         </ul>
 
@@ -677,18 +692,22 @@
             other signup details. It stays if you log out, and lasts until the session ends.
           </li>
           <li>
-            Sometimes the app asks for your birth month and year again after signup, for example if you confirmed your email
-            on another device. If the answer then is under 13, we create no player profile, and keep the same note. Your
-            account, with its email address and password hash, already exists at that point. It has no player profile, so
-            we delete that account if you ask, or when we learn of it.
+            Sometimes the app asks for your birth month and year again after signup: when you correct your signup
+            details before your player profile is created, or when they were deleted after 30 days. If the answer then
+            is under 13, we create no player profile in that session, and keep the same note. Your signup details stay
+            until they are deleted as described above. Your account, with its email address and password hash, already
+            exists at that point. It has no player profile, so we delete that account if you ask, or when we learn of
+            it.
           </li>
           <li>
-            For players aged 13 to 17, the privacy settings start at "only you", and the player can widen most of them
-            later. Their data is never shared with partners until they turn 18.
+            For players aged 13 to 17, the privacy settings start at "only you". They can show their stats and home club,
+            but can't show their gender division or city and region, appear in player search or in rankings, or show their
+            last name in full before they turn 18. Their data is never shared with partners until they turn 18.
           </li>
           <li>
-            Current ratings of players aged 13 to 17 start hidden. They stay hidden until the player chooses to show them, at
-            18 or later.
+            Like every player's, the confirmed matches, rating history and current ratings of players aged 13 to 17 show
+            to every signed-in player. Their ratings in mixed, men's and women's doubles stay hidden from others while
+            their gender division is hidden.
           </li>
           <li>
             If we learn that a player with a player profile is under 13, an OPEN Moderator removes their personal data. It
@@ -711,6 +730,10 @@
         <ul>
           <li>We keep your account details while your account exists. We don't delete accounts for being inactive.</li>
           <li>
+            Signup details waiting for your player profile are deleted once it is created, when you delete your account,
+            or within a day after 30 days from signup.
+          </li>
+          <li>
             An entry in your session list is deleted within 15 minutes after its session ends. The sign-in limits keep
             their entries for an hour at most.
           </li>
@@ -729,10 +752,10 @@
             for your account, you will need to set it up first.
           </li>
           <li>
-            <strong>What goes:</strong> your email addresses, password, sessions, two-factor methods and passkeys, the record
-            of which agreements you accepted, organizer reports you filed, invites sent to you or by you, emails waiting to be
-            sent to you, the admin history entries tied to you, your organizer memberships and club roles, and any copy of
-            your data waiting to be downloaded.
+            <strong>What goes:</strong> your email addresses, password, sessions, two-factor methods and passkeys, the
+            record of which agreements you accepted, organizer reports you filed, invites sent to you or by you, emails
+            waiting to be sent to you, the admin history entries tied to you, your organizer memberships and club roles,
+            any copy of your data waiting to be downloaded, and signup details still waiting for your player profile.
           </li>
           <li>
             <strong>Your player profile:</strong> if nothing depends on it (no match, confirmation or rating), it is deleted
@@ -776,9 +799,9 @@
         <h2>Getting a copy of your data</h2>
         <p>
           This applies once player accounts open. You can always get a copy of your data. In the app, go to Profile, then
-          Copy of your data, and ask for a copy. The app may first ask you to confirm it's you, with your password or a
-          two-factor code. OPEN then emails a link to the address you sign in with. The link opens a page in the app where
-          you save the copy as one file. You must be signed in to the same account to use it.
+          Copy of your data, and ask for a copy. The app may first ask you to confirm it's you, with your password, a
+          two-factor code or a passkey. OPEN then emails a link to the address you sign in with. The link opens a page in
+          the app where you save the copy as one file. You must be signed in to the same account to use it.
         </p>
         <ul>
           <li>
@@ -791,9 +814,10 @@
             <strong>What it holds:</strong> your account (email addresses, when you joined and when you last signed in), your
             sessions with their IP address and browser or app, which two-factor methods and passkeys you have and their
             dates, your player profile with your legal name, birth month and year and gender division, your privacy
-            settings, your matches, confirmations and disputes, your test ratings and their history, your organizer
-            memberships and club roles, the organizer reports, verification requests, vouches, matches and results files you
-            sent in, partner apps you own, which agreements you accepted, and the audit records about you.
+            settings, any signup details still waiting for your player profile, your matches, confirmations and disputes,
+            your test ratings and their history, your organizer memberships and club roles, the organizer reports,
+            verification requests, vouches, matches and results files you sent in, partner apps you own, which agreements
+            you accepted, and the audit records about you.
           </li>
           <li>
             <strong>What it leaves out:</strong> your password hash, your two-factor secrets and recovery codes, session keys,
@@ -808,8 +832,9 @@
           <li>openpb.org uses HTTPS, and so will the OPEN app.</li>
           <li>Passwords are stored only as salted hashes.</li>
           <li>
-            The legal name, birth month and year and gender division saved in your player profile, and your saved
-            two-factor secrets, are encrypted in our database. Each time staff reveal one of those player details, OPEN
+            The legal name, birth month and year and gender division saved in your player profile, the same details while
+            they wait for your player profile to be created, and your saved two-factor secrets, are encrypted in our
+            database. Each time staff reveal one of those player details, OPEN
             records it. The temporary copies a session holds during signup or two-factor setup are not encrypted.
           </li>
           <li>You can add two-factor sign-in and passkeys to your account.</li>
@@ -837,12 +862,11 @@
         <p>This applies once player accounts open.</p>
         <ul>
           <li>
-            Twelve of your privacy settings choose who sees your details or where you appear. Seven cover your match
-            history, stats, rating history, home club, city and region, gender division, and age group: other signed-in
-            players, or only you. They start at "signed-in players", or at "only you" for players aged 13 to 17. Players
-            aged 13 to 17 can show their gender division, but have no age group until they turn 18. The eighth covers your
-            current ratings. Adults can't set it to "only you".
-            For players aged 13 to 17 it starts at "only you", and they can't widen it before they turn 18.
+            Nine of your privacy settings choose who sees your details or where you appear. Five cover your stats, home
+            club, city and region, gender division, and age group: other signed-in players, or only you. They start at
+            "signed-in players", or at "only you" for players aged 13 to 17. Players aged 13 to 17 can't show their city
+            and region or gender division before they turn 18, and have no age group until then. No setting hides your
+            confirmed matches, rating history or current ratings from signed-in players.
           </li>
           <li>
             One setting covers player search: whether other players find you by name. Adults start in. Players aged 13 to 17
@@ -852,8 +876,8 @@
           <li>
             Three settings cover rankings: whether you appear in any ranking, in rankings for a region or city, and in
             the men's and women's doubles rankings. Turning off the first leaves you out of all of them. Adults start
-            in. Players aged 13 to 17 start out, and appear in no ranking anyway, because their current ratings are
-            hidden. Players whose accounts existed before these settings did started out, and choose whether to join.
+            in. Players aged 13 to 17 start out, and can't turn on the first before they turn 18. Players whose accounts
+            existed before these settings did started out, and choose whether to join.
             Leaving a ranking doesn't change your rating or hide your matches.
           </li>
           <li>
@@ -861,13 +885,12 @@
             to 17 show it as an initial, and can't switch to showing it in full before they turn 18.
           </li>
           <li>
-            Your privacy settings don't hide you in other players' match histories. A match you played names you there, on
-            their settings.
+            Your privacy settings don't hide you in other players' match histories. A match you played names you there.
           </li>
           <li>
-            Your stats setting chooses whether other signed-in players see your stats. They see your record with each
-            partner only while your match history setting allows it too. Your settings don't hide your record against a
-            player from that player. Anyone who can see your match history can still work out your wins and losses from it.
+            Your stats setting chooses whether other signed-in players see your stats and your record with each partner.
+            Your settings don't hide your record against a player from that player. Anyone who can see your match history,
+            which is every signed-in player, can still work out your wins and losses from it.
           </li>
           <li>Change your details in your profile.</li>
           <li>

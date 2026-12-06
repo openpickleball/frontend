@@ -1,14 +1,12 @@
 import { birthYearSchema, playerNamesSchema } from '#lib/domain/index.js';
-import type { SwitchKey } from './types.js';
+import type { VisibilityKey } from './types.js';
 
 /**
- * The privacy settings a player can switch either way, in the order the profile lists them,
- * with their labels. Current ratings (`rating`) have their own row, because of their rules.
+ * The privacy switches, in the order the profile lists them, with their labels. Matches, rating
+ * history and current ratings have none: every signed-in player sees them (backend ADR 0097).
  */
-export const PRIVACY_ROWS: readonly { key: SwitchKey; label: string }[] = [
-	{ key: 'match_history', label: 'Match history' },
+export const PRIVACY_ROWS: readonly { key: VisibilityKey; label: string }[] = [
 	{ key: 'stats', label: 'Stats' },
-	{ key: 'rating_history', label: 'Rating history' },
 	{ key: 'home_club', label: 'Home club' },
 	{ key: 'city_region', label: 'City and region' },
 	{ key: 'gender_division', label: 'Gender division' },
@@ -20,7 +18,7 @@ export const PRIVACY_ROWS: readonly { key: SwitchKey; label: string }[] = [
  * The ranking switches, in order. The first is the main one: while it is off, the backend lists
  * the player in no ranking, whatever the other two say (backend ADR 0077).
  */
-export const RANKING_ROWS: readonly { key: SwitchKey; label: string; note: string }[] = [
+export const RANKING_ROWS: readonly { key: VisibilityKey; label: string; note: string }[] = [
 	{
 		key: 'ranking',
 		label: 'Appear in rankings',
@@ -39,26 +37,61 @@ export const RANKING_ROWS: readonly { key: SwitchKey; label: string; note: strin
 ];
 
 /**
- * The line under a privacy switch's state, or `null` for none. Match history says which matches
- * others see. The gender division says what it doesn't hide, since a men's or women's doubles
- * rating shows the division (backend ADR 0080). The age group says it is a band, never the age.
- * `nameLocked` is the backend's `name_format_locked`, true while the player is 13 to 17: such a
- * player has no age group yet, but may still choose. The app never works out an age.
+ * The line for City and region while it is locked off. Nothing turns on by itself at 18 (backend
+ * ADR 0097): from then, the player may turn it on.
  */
-export function privacyNote(key: SwitchKey, shown: boolean, nameLocked: boolean): string | null {
+export const CITY_REGION_FROM_18 = 'You can show your city and region from age 18.';
+
+/**
+ * The settings the backend won't let a player aged 13 to 17 widen to signed-in players
+ * (`_WIDEN_FROM_18_MESSAGES`, backend ADR 0097). Narrowing them always works.
+ */
+export const LOCKED_BEFORE_18: ReadonlySet<VisibilityKey> = new Set([
+	'search',
+	'city_region',
+	'gender_division',
+	'ranking'
+]);
+
+/**
+ * Whether a switch can't be turned on: it is off, and the backend would refuse widening it.
+ * `nameLocked` is the backend's `name_format_locked`, true while the player is 13 to 17, so the
+ * app never works out an age. The backend refuses it anyway: the disabled switch only saves a
+ * round trip.
+ */
+export function lockedOff(key: VisibilityKey, shown: boolean, nameLocked: boolean): boolean {
+	return nameLocked && !shown && LOCKED_BEFORE_18.has(key);
+}
+
+/**
+ * The line under a privacy switch's state, or `null` for none. The gender division says what
+ * else it hides, since a mixed, men's or women's doubles rating names it (backend ADR 0097). The
+ * age group says it is a band, never the age. A setting locked before 18 says from when it can be
+ * turned on while it is off. Rankings don't read the gender division: they have their own settings.
+ * `nameLocked` is the backend's `name_format_locked`, true while the player is 13 to 17: such a
+ * player has no age group yet, but may still choose.
+ */
+export function privacyNote(
+	key: VisibilityKey,
+	shown: boolean,
+	nameLocked: boolean
+): string | null {
+	const locked = lockedOff(key, shown, nameLocked);
 	switch (key) {
-		case 'match_history':
-			return shown ? 'Other signed-in players see your confirmed matches.' : null;
+		case 'city_region':
+			return locked ? CITY_REGION_FROM_18 : null;
 		case 'gender_division':
-			return "Men's or women's. Hiding it doesn't hide a rating in men's or women's doubles.";
+			return locked
+				? "Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings."
+				: "Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
 		case 'age_group':
 			return nameLocked
 				? 'You have no age group until you turn 18. This choice applies from then.'
 				: '18+, 35+, 50+ or 65+, never your exact age.';
 		case 'search':
 			if (!shown) {
-				return nameLocked
-					? 'You stay out of search until you turn 18. Other players can still add you to a match by your OPEN Code.'
+				return locked
+					? 'You can be in player search from age 18. Other players can still add you to a match by your OPEN Code.'
 					: 'Other players can still add you to a match by your OPEN Code.';
 			}
 			return 'Other players can still add you to a match by your OPEN Code, and your profile still opens by code.';
@@ -76,7 +109,10 @@ export type DetailValues = {
 	last_name: string;
 };
 
-/** The body `POST me/player` takes when the backend holds no sign-up details. */
+/**
+ * The body `POST me/player` takes from the details form: with no sign-up details kept, or to
+ * replace the kept ones (Change details).
+ */
 export type DetailBody = {
 	birth_month: number;
 	birth_year: number;

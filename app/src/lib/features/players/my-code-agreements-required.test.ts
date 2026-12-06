@@ -28,14 +28,27 @@ describe('myCode on a 403 agreements_required', () => {
 		expect(mine.code).toBeNull();
 	});
 
+	it('is agreements-required when reading the waiting details is refused', async () => {
+		const mine = createMyCode({
+			fetchMyPlayer: async () => 'none',
+			fetchMySignupDetails: async () => {
+				throw agreementsRequired();
+			}
+		});
+		await mine.load();
+		expect(mine.status).toBe('agreements-required');
+	});
+
 	it('is agreements-required when creating the player is refused', async () => {
 		const mine = createMyCode({
 			fetchMyPlayer: async () => 'none',
+			fetchMySignupDetails: async () => 'none',
 			createMyPlayer: async () => {
 				throw agreementsRequired();
 			}
 		});
 		await mine.load();
+		await mine.submitDetails({ first_name: 'Fern' });
 		expect(mine.status).toBe('agreements-required');
 	});
 });

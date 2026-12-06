@@ -17,7 +17,7 @@ import {
 	unauthorized,
 	validationError
 } from '../responses';
-import { hasMfa, type EventResult, type MockStore } from '../store';
+import { SIGNUP_DETAILS_NOT_FOUND, hasMfa, type EventResult, type MockStore } from '../store';
 import {
 	eventCreateIssues,
 	eventUpdateIssues,
@@ -813,13 +813,28 @@ export function createOpenHandlers(store: MockStore) {
 						ninjaError(403, 'forbidden', 'Verify your email address before creating your player.')
 					);
 				}
-				return response.untyped(
-					result.kind === 'conflict'
-						? ninjaError(409, 'conflict', 'This account already has a player.')
-						: validationError(result.issues)
-				);
+				return response.untyped(validationError(result.issues));
 			}
-			return response(201).json(store.myPlayerOut(result.player));
+			// 200 with the player an account has already (backend ADR 0094), 201 for a new one.
+			return response(result.created ? 201 : 200).json(store.myPlayerOut(result.player));
+		}),
+
+		http.get('/api/v1/me/signup-details', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const details = store.waitingSignupDetails(email);
+			if (!details) {
+				return response.untyped(ninjaError(404, 'not_found', SIGNUP_DETAILS_NOT_FOUND));
+			}
+			return response(200).json({
+				first_name: details.firstName,
+				last_name: details.lastName,
+				birth_year: details.birthYear,
+				birth_month: details.birthMonth,
+				gender_division: details.genderDivision,
+				city: details.city,
+				region: details.region
+			});
 		}),
 
 		http.patch('/api/v1/me/player', async ({ request, cookies, response }) => {
@@ -870,8 +885,8 @@ export function createOpenHandlers(store: MockStore) {
 			return response(200).json(stats);
 		}),
 
-		// `list_player_rating_history`: an unknown or malformed code, an inactive account and
-		// history the player keeps private all get the same 404. Paged with `limit` and `offset`.
+		// `list_player_rating_history`: an unknown or malformed code and an inactive account get
+		// the same 404 (no setting hides the history, ADR 0097). Paged with `limit` and `offset`.
 		http.get('/api/v1/players/{code}/rating-history', ({ request, cookies, params, response }) => {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);
