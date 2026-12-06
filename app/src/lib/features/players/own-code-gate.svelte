@@ -93,22 +93,16 @@
 		};
 	}
 
-	let confirming = $state(false);
 	let detailsArea = $state<HTMLElement | null>(null);
 
 	async function confirmDetails() {
-		if (confirming) return;
-		confirming = true;
-		try {
-			await myCode.confirmDetails();
-		} finally {
-			confirming = false;
-		}
+		if (myCode.sending) return;
+		await myCode.confirmDetails();
 	}
 
 	/** Open the filled-in form, and move focus to its first field, since the buttons are gone. */
 	async function changeDetails() {
-		if (confirming) return;
+		if (myCode.sending) return;
 		myCode.changeDetails();
 		await tick();
 		detailsArea?.querySelector<HTMLElement>('select, input')?.focus();
@@ -172,11 +166,16 @@
 			</dl>
 			<div class="grid max-w-md gap-4">
 				<div class="flex flex-wrap gap-3">
-					<Button onclick={confirmDetails} aria-disabled={confirming} aria-busy={confirming}>
-						{#if confirming}<Spinner />{/if}
-						{confirming ? 'Saving…' : 'These are my details'}
+					<!-- Busy from the store, so every view of the gate agrees while a send is in flight. -->
+					<Button
+						onclick={confirmDetails}
+						aria-disabled={myCode.sending}
+						aria-busy={myCode.sending}
+					>
+						{#if myCode.sending}<Spinner />{/if}
+						{myCode.sending ? 'Saving…' : 'These are my details'}
 					</Button>
-					<Button variant="outline" onclick={changeDetails} aria-disabled={confirming}>
+					<Button variant="outline" onclick={changeDetails} aria-disabled={myCode.sending}>
 						Change details
 					</Button>
 				</div>
@@ -202,6 +201,7 @@
 			</p>
 			<PlayerDetailsForm
 				initial={formValues(myCode.signupDetails)}
+				sending={myCode.sending}
 				errors={myCode.detailErrors}
 				problem={myCode.detailProblem}
 				onsubmit={(body) => myCode.submitDetails(body)}

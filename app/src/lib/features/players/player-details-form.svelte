@@ -19,6 +19,7 @@
 	let {
 		onsubmit,
 		initial = {},
+		sending = false,
 		errors = {},
 		problem = null,
 		id = 'details'
@@ -27,6 +28,8 @@
 		onsubmit: (body: DetailBody) => Promise<void> | void;
 		/** Values to start from, such as the details kept from sign-up. Read once. */
 		initial?: Partial<DetailValues>;
+		/** Another send is in flight (in another view of the form): busy, and sends nothing. */
+		sending?: boolean;
 		/** The backend's message per field, from its last answer. */
 		errors?: Record<string, string>;
 		/** Why the last send failed, when no field explains it. */
@@ -59,7 +62,7 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (busy) return;
+		if (busy || sending) return;
 		const result = checkDetails(values);
 		if (!result.ok) {
 			checked = result.errors;
@@ -148,9 +151,14 @@
 		error={shown('last_name')}
 	/>
 	<div class="grid gap-4">
-		<Button type="submit" aria-disabled={busy} aria-busy={busy} class="w-full">
-			{#if busy}<Spinner />{/if}
-			{busy ? 'Saving…' : 'Save and show my code'}
+		<Button
+			type="submit"
+			aria-disabled={busy || sending}
+			aria-busy={busy || sending}
+			class="w-full"
+		>
+			{#if busy || sending}<Spinner />{/if}
+			{busy || sending ? 'Saving…' : 'Save and show my code'}
 		</Button>
 		{#if problem && serverCurrent}
 			<Alert variant="destructive">

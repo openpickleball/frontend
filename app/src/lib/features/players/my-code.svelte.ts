@@ -74,8 +74,9 @@ const SUBMIT_FAILED = 'Something went wrong on our side. Wait a moment, then try
  * `changeDetails()` opens the form. No waiting details are `needs-details`, and
  * `submitDetails()` sends the form's values, which replace any stored ones. An age refusal is
  * `refused`, and a 403 (email not verified) is `unverified`. A 200 or 201 shows the player, and a
- * 409 from an older backend means it exists already, so it is read again. At most one create is
- * in flight at a time, and a late answer never overwrites a newer load.
+ * 409 from an older backend means it exists already, so it is read again. At most one confirm
+ * or submit is in flight at a time (`sending`), a load waits for its create before it reads, and
+ * a late answer never overwrites a newer load.
  *
  * Any other failure of a load is `error`, with Try again: a 5xx or a 405. So is no answer
  * (offline) when no code is known yet. A confirm or submit that fails that way keeps its view
@@ -106,9 +107,18 @@ export class MyCode {
 	/** With `confirm-details` or `needs-details`: why the last send failed, when no field explains it. */
 	detailProblem = $state<string | null>(null);
 
+	/**
+	 * A confirm or submit is in flight. Every view reads it: while it is true, the buttons and
+	 * the form are busy, and `confirmDetails()`, `changeDetails()` and `submitDetails()` do
+	 * nothing, so no call is ever handed a create with another body.
+	 */
+	sending = $state(false);
+
 	#deps: MyCodeDeps;
 	#run = 0;
-	/** The create in flight, shared by every load and submit until it answers. */
+	/** Counts sends, so a send dropped by `reset()` never clears a newer one's `sending`. */
+	#send = 0;
+	/** The create in flight. A load waits for it before it reads anything. */
 	#creating: Promise<CreateMyPlayerResult> | null = null;
 
 	constructor(deps: MyCodeDeps) {
@@ -125,6 +135,11 @@ export class MyCode {
 		this.detailProblem = null;
 
 		try {
+			// A create in flight may commit between the two reads below, so wait for it: a
+			// player that exists would otherwise get the empty form. Its own failure is its
+			// caller's to show.
+			if (this.#creating) await this.#creating.catch(() => undefined);
+			if (run !== this.#run) return;
 			const found = await this.#deps.fetchMyPlayer();
 			if (run !== this.#run) return;
 			if (found === 'none') {
@@ -152,8 +167,9 @@ export class MyCode {
 	 * `detailErrors`, anything else that keeps the form open in `detailProblem`.
 	 */
 	async submitDetails(body: PlayerCreateIn): Promise<void> {
-		if (this.status !== 'needs-details') return;
+		if (this.status !== 'needs-details' || this.sending) return;
 		const run = this.#run;
+		const send = this.#startSend();
 		this.detailErrors = {};
 		this.detailProblem = null;
 		try {
@@ -175,6 +191,8 @@ export class MyCode {
 		} catch (error) {
 			if (run !== this.#run) return;
 			this.#failSend(error);
+		} finally {
+			this.#endSend(send);
 		}
 	}
 
@@ -185,8 +203,9 @@ export class MyCode {
 	 * `detailProblem`.
 	 */
 	async confirmDetails(): Promise<void> {
-		if (this.status !== 'confirm-details') return;
+		if (this.status !== 'confirm-details' || this.sending) return;
 		const run = this.#run;
+		const send = this.#startSend();
 		this.detailProblem = null;
 		try {
 			const result = await this.#create({});
@@ -204,12 +223,14 @@ export class MyCode {
 		} catch (error) {
 			if (run !== this.#run) return;
 			this.#failSend(error);
+		} finally {
+			this.#endSend(send);
 		}
 	}
 
 	/** Open the details form instead, filled in with the details shown (`confirm-details`). */
 	changeDetails(): void {
-		if (this.status !== 'confirm-details') return;
+		if (this.status !== 'confirm-details' || this.sending) return;
 		this.detailErrors = {};
 		this.detailProblem = null;
 		this.status = 'needs-details';
@@ -218,6 +239,8 @@ export class MyCode {
 	/** Forget everything and drop loads and creates still in flight. */
 	reset(): void {
 		this.#run++;
+		this.#send++;
+		this.sending = false;
 		this.#creating = null;
 		this.signupDetails = null;
 		this.detailErrors = {};
@@ -249,9 +272,17 @@ export class MyCode {
 		this.region = region;
 	}
 
-	/** The create in flight, or a new one. */
+	#startSend(): number {
+		this.sending = true;
+		return ++this.#send;
+	}
+
+	#endSend(send: number): void {
+		if (send === this.#send) this.sending = false;
+	}
+
+	/** A new create, which a load waits for. Never shared: sends refuse while one is in flight. */
 	#create(body: PlayerCreateIn): Promise<CreateMyPlayerResult> {
-		if (this.#creating) return this.#creating;
 		const creating = this.#deps.createMyPlayer(body).finally(() => {
 			if (this.#creating === creating) this.#creating = null;
 		});

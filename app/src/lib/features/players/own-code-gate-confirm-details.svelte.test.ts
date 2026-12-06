@@ -91,9 +91,15 @@ describe('OwnCodeGate with details to check', () => {
 
 	it('confirms through myCode, and is busy until it answers', async () => {
 		let release: () => void = () => {};
-		const confirm = vi
-			.spyOn(myCode, 'confirmDetails')
-			.mockImplementation(() => new Promise<void>((resolve) => (release = resolve)));
+		const confirm = vi.spyOn(myCode, 'confirmDetails').mockImplementation(() => {
+			myCode.sending = true;
+			return new Promise<void>((resolve) => {
+				release = () => {
+					myCode.sending = false;
+					resolve();
+				};
+			});
+		});
 		await render(OwnCodeGate, { children, signedOut: 'x' });
 		const button = page.getByRole('button', { name: 'These are my details' });
 		await button.click();
@@ -109,6 +115,28 @@ describe('OwnCodeGate with details to check', () => {
 		expect(myCode.status).toBe('confirm-details');
 		release();
 		await expect.element(button).toHaveAttribute('aria-busy', 'false');
+	});
+
+	it('is busy in a new view while a send from another view is in flight', async () => {
+		myCode.sending = true;
+		await render(OwnCodeGate, { children, signedOut: 'x' });
+		await expect
+			.element(page.getByRole('button', { name: 'Saving…' }))
+			.toHaveAttribute('aria-busy', 'true');
+		await expect
+			.element(page.getByRole('button', { name: 'Change details' }))
+			.toHaveAttribute('aria-disabled', 'true');
+	});
+
+	it('keeps the form busy while a send from another view is in flight', async () => {
+		const submit = vi.spyOn(myCode, 'submitDetails').mockResolvedValue();
+		myCode.status = 'needs-details';
+		myCode.sending = true;
+		await render(OwnCodeGate, { children, signedOut: 'x' });
+		const button = page.getByRole('button', { name: 'Saving…' });
+		await expect.element(button).toHaveAttribute('aria-busy', 'true');
+		(button.element() as HTMLElement).click();
+		expect(submit).not.toHaveBeenCalled();
 	});
 
 	it('shows why a confirm failed below the buttons', async () => {
