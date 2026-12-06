@@ -171,7 +171,38 @@ print(Player.objects.get(account__email='your.email@example.com').public_code)
 
 ## Hosting on App Platform
 
-This section is a proposal. The app is not deployed yet (frontend#22), and nothing here has been checked against a real deploy. The spec it changes belongs to the backend repository, which owns it and checks it with its `config/tests/test_app_spec.py` and `doctl apps spec validate`.
+The app is live at `https://app.openpb.org/`. It is the `app` static site in the backend's App Platform app `open-backend-production`. The backend's `.do/production.yaml` is the source of truth for the spec: the backend repository owns it and checks it with its `config/tests/test_app_spec.py` and `doctl apps spec validate`. The spec block below is the addition as this repository proposed it, kept for its comments. When the two differ, the backend's file is right.
+
+### Releases
+
+A merge to `main` does not reach players. The app builds only when the backend's app deploys. To release:
+
+1. Merge to `main`, and let nothing else merge until the release is live.
+2. Tag `main`'s head and push the tag: `git fetch origin && git tag v1.2.3 origin/main && git push origin v1.2.3`.
+3. Approve the "deploy to production" job of the Deploy app run (`.github/workflows/deploy-app.yml`). Only reviewers of the `production` environment can, and the environment accepts only `v*` tags.
+
+The settings the maintainer owns:
+
+- The `production` environment on `openpickleball/frontend` has a required reviewer, accepts deployments only from `v*` tags, and holds the variable `DIGITALOCEAN_APP_ID` and the secret `DIGITALOCEAN_ACCESS_TOKEN`.
+- The token is its own DigitalOcean token, separate from the backend's. It is custom-scoped to `app:read` and `app:update`, plus `actions:read`, `regions:read` and `sizes:read`, which `app:update` requires. It has no database scopes, because the run only starts a deployment of the existing spec. This is not yet checked against a real run: if a release fails on a missing scope, create a new token that adds `database:read` and `database:update`.
+- To rotate the token, generate a new one with the same scopes, run `gh secret set DIGITALOCEAN_ACCESS_TOKEN --env production --repo openpickleball/frontend`, then delete the old token.
+- The "Protect release tags" ruleset on `v*` blocks creating, updating and deleting tags, and only repository admins bypass it. A tag push runs the workflow as it is at the tagged commit, which is why the ruleset restricts `v*` tags.
+
+What the run checks:
+
+- Before anyone is asked to approve: the tagged commit is `main`'s head.
+- After approval, before it deploys anything: `main`'s head is still the tagged commit, no deployment is in progress or pending, the app has an active deployment, and every backend component (`services`, `workers`, `jobs`) in the live spec names the same image digest as the active deployment runs. This keeps a frontend release from shipping a backend release that failed or was never approved. When a check fails, nothing deploys: wait for the other deployment to finish, or settle the backend's deploy, then rerun the job.
+- After the deploy: the new deployment is `ACTIVE` within 30 minutes, it built the tagged commit, and `https://app.openpb.org/` answers 200. The run's summary shows the tag, the commit, the deployment, its phase, the commit it built and the result.
+
+The decisions are in `scripts/deploy-app.mjs`, tested in `src/deploy-app.test.ts`.
+
+Things to know:
+
+- **Every release redeploys the whole app.** The backend's `web`, `worker` and `beat` restart on the digest they already run, and the `migrate` job runs and finds nothing to do.
+- **The build is always `main`'s head.** App Platform's git source has no commit field, so it builds the branch, not the tag. That is why the tag must be the head. If something merges between the check and the build, the run fails on the commit check, but that commit is live. Tag the new head if it is fine, or revert it on `main` and tag again.
+- **Rolling back** means a revert on `main`, then a new tag on the new head. Running the workflow from an older tag does not roll back: that tag is not `main`'s head, so the run stops before approval.
+- **A backend deploy also ships the app.** The backend's deploy rebuilds the app from frontend `main`'s head too, so keep `main` ready to release.
+- A run by hand (Run workflow) from a `v*` tag repeats a release, for example after a refused check. The tag must still be `main`'s head. A run from a branch deploys nothing.
 
 ### Why the app joins the backend's app
 
@@ -187,11 +218,9 @@ static_sites:
     github:
       repo: openpickleball/frontend
       branch: main
-      # Off on purpose. A deployment may be app-wide (not checked in DigitalOcean's
-      # docs), so a frontend push could redeploy web, worker and beat from the
-      # GHCR main tag and run the PRE_DEPLOY migrate job. Frontend changes go
-      # live with a deliberate deploy of the production app. Revisit once
-      # backend#63 deploys by digest.
+      # Off on purpose. A deployment is app-wide: it restarts web, worker and
+      # beat and runs the PRE_DEPLOY migrate job. Frontend changes go live
+      # with a release (app/README.md, "Releases").
       deploy_on_push: false
     source_dir: app
     environment_slug: node-js
