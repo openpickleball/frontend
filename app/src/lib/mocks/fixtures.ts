@@ -390,8 +390,7 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		{ ...signedIn, gender_division_visibility: 'private', age_group_visibility: 'private' }
 	),
 	// Keeps where they play to themselves, so other players see no city or region on the profile
-	// page. Ratings stay shown to signed-in players: the backend lets only a player who joined at
-	// 13 to 17 keep them private, and every fixture player is an adult.
+	// page. Ratings stay shown to signed-in players: no setting hides them (backend ADR 0097).
 	player(
 		'idris',
 		'A7VH2DS',

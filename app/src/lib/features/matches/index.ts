@@ -118,8 +118,8 @@
  *   screens that show a match.
  * - Another player's matches, on their profile (`/players/{code}`). `listPlayerMatches(code,
  *   offset)` reads `GET players/{code}/matches` with the code as typed and returns `null` on its
- *   404, which the backend sends alike for an unknown code, an inactive account and a private
- *   match history, so the page never says the history is private. Other players are sent
+ *   404, which the backend sends alike for an unknown code and an inactive account, so the page
+ *   never says which. No setting hides the matches (backend ADR 0097). Other players are sent
  *   confirmed matches only, the player every status. It skips the cache. `PlayerMatchFeed` holds
  *   the list: `load(code)` reads the first page and never rejects, `more()` adds the next page
  *   below (dropping a match already shown) and keeps its own failure, and late answers are
