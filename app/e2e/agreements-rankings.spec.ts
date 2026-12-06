@@ -19,7 +19,7 @@ test('Rankings points to the notice while held, and loads after the accept', asy
 			}
 		).__openMock.moveAgreementVersion('privacy_policy')
 	);
-	await page.goto('/players?view=rankings');
+	await page.goto('/players');
 	await expect(notice(page)).toBeVisible();
 	await expect(page.locator('#main').getByText(MESSAGE).first()).toBeVisible();
 	await expect(page.locator('#main').getByText(/on our side/)).toHaveCount(0);

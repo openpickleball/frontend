@@ -1,8 +1,10 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn } from './helpers';
+
+const kit = PLAYERS.find((p) => p.key === 'kit')!;
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale, who plays in
 // Zorvale, Quenmarch). The rankings are made-up players from the mock fixtures: Doubles runs past
@@ -37,11 +39,12 @@ test.describe('signed in', () => {
 	test('opens on Doubles, as demonstration figures, under the one Players title', async ({
 		page
 	}) => {
-		await page.goto('/players?view=rankings');
-		await expect(page).toHaveURL(/\/players\?view=rankings$/);
+		await page.goto('/players');
+		await expect(page).toHaveURL(/\/players$/);
 		await expect(page).toHaveTitle('Players · OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Players');
-		await expect(page.getByRole('radio', { name: 'Rankings' })).toBeChecked();
+		await expect(page.getByRole('radio', { name: 'Search' })).toHaveCount(0);
+		await expect(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toBeVisible();
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
@@ -59,51 +62,92 @@ test.describe('signed in', () => {
 		);
 	});
 
-	test('switches between Search and Rankings, and Back, forward and reload keep the view', async ({
+	test('shows the search box over the rankings, with no Search | Rankings switch', async ({
 		page
 	}) => {
 		await page.goto('/players');
-		await expect(page.getByRole('radio', { name: 'Search' })).toBeChecked();
 		await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
-		await page.getByRole('radio', { name: 'Rankings' }).click();
-		await expect(page).toHaveURL(/\/players\?view=rankings$/);
+		await expect(page.getByRole('radio', { name: 'Search' })).toHaveCount(0);
+		await expect(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toBeVisible();
 		await expect(title(page, 'Doubles')).toBeVisible();
-		await page.getByRole('radio', { name: 'Singles' }).click();
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
-		await page.reload();
-		await expect(page.getByRole('radio', { name: 'Rankings' })).toBeChecked();
-		await expect(title(page, 'Singles')).toBeVisible();
-		await page.goBack();
-		await expect(page).toHaveURL(/\/players$/);
-		await expect(page.getByRole('radio', { name: 'Search' })).toBeChecked();
-		await expect(page.getByRole('searchbox')).toBeVisible();
-		await page.goForward();
-		await expect(page.getByRole('radio', { name: 'Rankings' })).toBeChecked();
 	});
 
-	test('/rankings opens the Rankings view, keeping the format and area', async ({ page }) => {
-		await page.goto('/rankings?format=singles');
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+	test('3 characters replace the rankings with results, and clearing restores the same picks', async ({
+		page
+	}) => {
+		await page.goto('/players');
+		await page.getByRole('radio', { name: 'Singles' }).click();
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await expect(title(page, 'Singles')).toBeVisible();
-		await expect(page.getByRole('link', { name: 'Players', exact: true }).first()).toBeVisible();
+
+		const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+		// Two characters is not a search: the rankings stay.
+		await box.fill('as');
+		await expect(title(page, 'Singles')).toBeVisible();
+		await box.fill('ashd');
+		await expect(page.getByRole('main').getByRole('link', { name: kit.displayName })).toBeVisible();
+		await expect(page.getByRole('radio', { name: 'Singles' })).toHaveCount(0);
+		await expect(title(page, 'Singles')).toHaveCount(0);
+		await expect(page).toHaveURL(/\/players\?format=singles&q=ashd$/);
+
+		await box.fill('');
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
+		await expect(title(page, 'Singles')).toBeVisible();
+	});
+
+	test('typing replaces the history entry, and a reload keeps the search', async ({ page }) => {
+		await page.goto('/players?format=singles');
+		const before = await page.evaluate(() => history.length);
+		const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });
+		await box.pressSequentially('ashdown');
+		await expect(page).toHaveURL(/\/players\?format=singles&q=ashdown$/);
+		expect(await page.evaluate(() => history.length)).toBe(before);
+		await page.reload();
+		await expect(box).toHaveValue('ashdown');
+		await expect(page.getByRole('main').getByRole('link', { name: kit.displayName })).toBeVisible();
+	});
+
+	test('Back from a profile opens the same search', async ({ page }) => {
+		await page.goto('/players');
+		await page.getByRole('searchbox', { name: 'Name or OPEN code' }).fill('ashd');
+		await page.getByRole('main').getByRole('link', { name: kit.displayName }).click();
+		await expect(page).toHaveURL(/\/players\/P-/);
+		await page.goBack();
+		await expect(page).toHaveURL(/\/players\?q=ashd$/);
+		await expect(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toHaveValue('ashd');
+		await expect(page.getByRole('main').getByRole('link', { name: kit.displayName })).toBeVisible();
+	});
+
+	test('/rankings opens Players, keeping the format and area', async ({ page }) => {
+		await page.goto('/rankings?format=singles');
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await expect(title(page, 'Singles')).toBeVisible();
+	});
+
+	test('the old ?view=rankings address opens Players and drops the view', async ({ page }) => {
+		await page.goto('/players?view=rankings&format=singles');
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await expect(title(page, 'Singles')).toBeVisible();
+		await expect(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toBeVisible();
 	});
 
 	test('switches to Singles and back, keeping the format in the address', async ({ page }) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(title(page, 'Singles')).toBeVisible();
 		await expect(rows(page, 'Singles').first()).toBeVisible();
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeFocused();
 		await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 		await page.getByRole('radio', { name: 'Doubles' }).click();
-		await expect(page).toHaveURL(/\/players\?view=rankings$/);
+		await expect(page).toHaveURL(/\/players$/);
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 	});
 
 	test('pages with Show more to the end of the ranking', async ({ page }) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		const more = page.getByRole('button', { name: 'Show more' });
 		for (const count of [50, 75, 100]) {
 			await more.click();
@@ -119,34 +163,34 @@ test.describe('signed in', () => {
 	});
 
 	test('Back from a profile keeps a pick made on the page', async ({ page }) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 		await page.getByRole('radio', { name: 'Singles' }).click();
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await rows(page, 'Singles').first().getByRole('link').click();
 		await expect(page).toHaveURL(/\/players\//);
 		await page.goBack();
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect(title(page, 'Singles')).toBeVisible();
 	});
 
 	test("the profile's back link returns to the format picked", async ({ page }) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		await page.getByRole('radio', { name: 'Singles' }).click();
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await rows(page, 'Singles').first().getByRole('link').click();
 		await expect(page).toHaveURL(/\/players\//);
-		const back = page.locator('main').getByRole('link', { name: 'Rankings', exact: true });
-		await expect(back).toHaveAttribute('href', '/players?view=rankings&format=singles');
+		const back = page.locator('main').getByRole('link', { name: 'Players', exact: true });
+		await expect(back).toHaveAttribute('href', '/players?format=singles');
 		await back.click();
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect(title(page, 'Singles')).toBeVisible();
 	});
 
 	test('opens a profile from Doubles, and Back keeps the list', async ({ page }) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		const first = rows(page, 'Doubles').first();
 		const name = (await first.locator('[data-slot=item-title]').textContent())!.trim();
 		const meter = await first
@@ -159,35 +203,35 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('img', { name: meter! }).first()).toBeVisible();
 		await expect(page.getByText("We couldn't find this page")).toHaveCount(0);
 		await page.goBack();
-		await expect(page).toHaveURL(/\/players\?view=rankings$/);
+		await expect(page).toHaveURL(/\/players$/);
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 	});
 
 	test('follows the address when the nav opens Rankings again', async ({ page }) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		await page.getByRole('radio', { name: 'Singles' }).click();
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 
-		await page.goto('/players?view=rankings');
-		await expect(page).toHaveURL(/\/players\?view=rankings$/);
+		await page.goto('/players');
+		await expect(page).toHaveURL(/\/players$/);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 
 		// Back and Forward move the page with the address.
 		await page.goBack();
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect(title(page, 'Singles')).toBeVisible();
 		await page.goForward();
-		await expect(page).toHaveURL(/\/players\?view=rankings$/);
+		await expect(page).toHaveURL(/\/players$/);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 	});
 
 	test('picks her own region, then her own city, sending each as the backend holds it', async ({
 		page
 	}) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 		const area = areaPicker(page);
 		await expect(area.getByRole('option')).toHaveText(['Everywhere', 'Quenmarch', 'Zorvale']);
@@ -195,65 +239,65 @@ test.describe('signed in', () => {
 		let asked = nextRankingArea(page);
 		await area.selectOption({ label: 'Quenmarch' });
 		expect(await asked).toEqual({ region: 'Quenmarch', city: null });
-		await expect(page).toHaveURL(/\/players\?view=rankings&area=region$/);
+		await expect(page).toHaveURL(/\/players\?area=region$/);
 		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
 		await expect(rows(page, 'Doubles', 'Quenmarch').first()).toBeVisible();
 
 		asked = nextRankingArea(page);
 		await area.selectOption({ label: 'Zorvale' });
 		expect(await asked).toEqual({ region: 'Quenmarch', city: 'Zorvale' });
-		await expect(page).toHaveURL(/\/players\?view=rankings&area=city$/);
+		await expect(page).toHaveURL(/\/players\?area=city$/);
 		await expect(title(page, 'Doubles', 'Zorvale')).toBeVisible();
 	});
 
 	test('says when her city has too few players, and goes back to everywhere', async ({ page }) => {
-		await page.goto('/players?view=rankings&area=city');
+		await page.goto('/players?area=city');
 		await expect(title(page, 'Doubles', 'Zorvale')).toBeVisible();
 		await expect(page.getByText('Too few players in this area to rank them.')).toBeVisible();
 		await expect(page.getByTestId('demonstration-notice')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Show everywhere' }).click();
-		await expect(page).toHaveURL(/\/players\?view=rankings$/);
+		await expect(page).toHaveURL(/\/players$/);
 		await expect(areaPicker(page)).toHaveValue('everywhere');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 	});
 
 	test('picks the area by keyboard', async ({ page }) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 		await page.getByRole('radio', { name: 'Doubles' }).focus();
 		await page.keyboard.press('Tab');
 		await expect(areaPicker(page)).toBeFocused();
 		await page.keyboard.press('ArrowDown');
-		await expect(page).toHaveURL(/\/players\?view=rankings&area=region$/);
+		await expect(page).toHaveURL(/\/players\?area=region$/);
 		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
 		await expect(areaPicker(page)).toBeFocused();
 	});
 
 	test('Back from a profile and its back link keep the format and area', async ({ page }) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 		await page.getByRole('radio', { name: 'Singles' }).click();
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await page.getByRole('radio', { name: 'Doubles' }).click();
 		await areaPicker(page).selectOption({ label: 'Quenmarch' });
-		await expect(page).toHaveURL(/\/players\?view=rankings&area=region$/);
+		await expect(page).toHaveURL(/\/players\?area=region$/);
 		await rows(page, 'Doubles', 'Quenmarch').first().getByRole('link').click();
 		await expect(page).toHaveURL(/\/players\//);
 		await page.goBack();
-		await expect(page).toHaveURL(/\/players\?view=rankings&area=region$/);
+		await expect(page).toHaveURL(/\/players\?area=region$/);
 		await expect(areaPicker(page)).toHaveValue('region');
 		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
 
 		await rows(page, 'Doubles', 'Quenmarch').first().getByRole('link').click();
-		const back = page.locator('main').getByRole('link', { name: 'Rankings', exact: true });
-		await expect(back).toHaveAttribute('href', '/players?view=rankings&area=region');
+		const back = page.locator('main').getByRole('link', { name: 'Players', exact: true });
+		await expect(back).toHaveAttribute('href', '/players?area=region');
 		await back.click();
-		await expect(page).toHaveURL(/\/players\?view=rankings&area=region$/);
+		await expect(page).toHaveURL(/\/players\?area=region$/);
 		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
 
 		// A reload keeps it too, and Singles keeps the area.
 		await page.getByRole('radio', { name: 'Singles' }).click();
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles&area=region$/);
+		await expect(page).toHaveURL(/\/players\?format=singles&area=region$/);
 		await page.reload();
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect(areaPicker(page)).toHaveValue('region');
@@ -267,7 +311,7 @@ test.describe('signed in', () => {
 		await page.getByRole('option', { name: 'Riverbend, Ohio, United States' }).click();
 		await page.getByRole('button', { name: 'Save' }).click();
 		await expect(page.getByText('Saved')).toBeVisible();
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		await expect(areaPicker(page).getByRole('option')).toHaveText([
 			'Everywhere',
 			'Ohio',
@@ -276,14 +320,14 @@ test.describe('signed in', () => {
 	});
 
 	test('an old link with an area shows the format everywhere', async ({ page }) => {
-		await page.goto('/players?view=rankings&format=singles&region=Quenmarch&city=Zorvale');
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+		await page.goto('/players?format=singles&region=Quenmarch&city=Zorvale');
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await expect(title(page, 'Singles')).toBeVisible();
 		await expect(rows(page, 'Singles').first()).toBeVisible();
 	});
 
 	test('reloads on the pick in the address', async ({ page }) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/format=singles$/);
 		await page.reload();
@@ -296,18 +340,18 @@ test.describe('signed in', () => {
 			page
 		}) => {
 			await page.emulateMedia({ colorScheme: scheme });
-			await page.goto('/players?view=rankings');
+			await page.goto('/players');
 			await expect(rows(page, 'Doubles')).toHaveCount(25);
 			const axe = () =>
 				new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
 			expect((await axe()).violations).toEqual([]);
-			await page.goto('/players?view=rankings&format=singles');
+			await page.goto('/players?format=singles');
 			await expect(rows(page, 'Singles').first()).toBeVisible();
 			expect((await axe()).violations).toEqual([]);
-			await page.goto('/players?view=rankings&area=region');
+			await page.goto('/players?area=region');
 			await expect(rows(page, 'Doubles', 'Quenmarch').first()).toBeVisible();
 			expect((await axe()).violations).toEqual([]);
-			await page.goto('/players?view=rankings&area=city');
+			await page.goto('/players?area=city');
 			await expect(page.getByText('Too few players in this area to rank them.')).toBeVisible();
 			expect((await axe()).violations).toEqual([]);
 		});
@@ -319,7 +363,7 @@ test.describe('at 320px', () => {
 	test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
 
 	test('keeps each reliability meter on one line inside its row', async ({ page }) => {
-		await page.goto('/players?view=rankings');
+		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 		const meters = list(page, 'Doubles').getByRole('img', { name: /^Reliability / });
 		await expect(meters.filter({ hasText: 'Not yet reliable' }).first()).toBeVisible();
@@ -352,10 +396,10 @@ test.describe('at 320px', () => {
 					320
 				);
 			};
-			await page.goto('/players?view=rankings&area=region');
+			await page.goto('/players?area=region');
 			await expect(rows(page, 'Doubles', 'Quenmarch').first()).toBeVisible();
 			await fits();
-			await page.goto('/players?view=rankings&area=city');
+			await page.goto('/players?area=city');
 			await expect(page.getByText('Too few players in this area to rank them.')).toBeVisible();
 			await fits();
 		});
@@ -368,8 +412,8 @@ test.describe('a player with no region', () => {
 
 	test('has no Area picker, and reads an area in the address as everywhere', async ({ page }) => {
 		const asked = nextRankingArea(page);
-		await page.goto('/players?view=rankings&format=singles&area=city');
-		await expect(page).toHaveURL(/\/players\?view=rankings&format=singles$/);
+		await page.goto('/players?format=singles&area=city');
+		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		expect(await asked).toEqual({ region: null, city: null });
 		await expect(title(page, 'Singles')).toBeVisible();
 		await expect(rows(page, 'Singles').first()).toBeVisible();
@@ -382,16 +426,16 @@ test.describe('at 1280px', () => {
 	test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
 
 	test('the side nav link opens Doubles from a pick', async ({ page }) => {
-		await page.goto('/players?view=rankings&format=singles');
+		await page.goto('/players?format=singles');
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
-		await page.goto('/players?view=rankings');
-		await expect(page).toHaveURL(/\/players\?view=rankings$/);
+		await page.goto('/players');
+		await expect(page).toHaveURL(/\/players$/);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
 	});
 });
 
 test('a signed-out visit goes to sign in', async ({ page }) => {
-	await page.goto('/players?view=rankings&format=singles');
+	await page.goto('/players?format=singles');
 	await expect(page).toHaveURL(/\/account\/login\?next=/);
 });
