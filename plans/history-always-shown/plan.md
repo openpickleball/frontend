@@ -37,11 +37,11 @@ All paths are under `app/` unless they start with `../`.
 
 ## Steps
 
-- [ ] Plan committed
+- [x] Plan committed
 - [ ] Schema re-sync
 - [ ] Settings, services and mocks
 - [ ] Copy and tests
-- [ ] Privacy Policy
+- [x] Privacy Policy
 - [ ] Review and verification
 
 ## Decisions
