@@ -24,7 +24,6 @@ describe('PhoneMenu', () => {
 		const links = sheet().getByRole('navigation', { name: 'More' }).getByRole('link');
 		expect(links.elements().map((link) => link.textContent?.trim())).toEqual([
 			'Record a match',
-			'Rankings',
 			'Settings'
 		]);
 		await expect.element(sheet().getByRole('heading', { level: 3, name: 'Help' })).toBeVisible();
@@ -36,14 +35,13 @@ describe('PhoneMenu', () => {
 		expect(sheet().getByRole('link', { name: 'Help for organizers' }).elements()).toHaveLength(0);
 	});
 
-	it('adds Events between Rankings and Settings, and organizer help, for an organizer member', async () => {
+	it('adds Events before Settings, and organizer help, for an organizer member', async () => {
 		render(PhoneMenu, { pathname: '/', organizer: true });
 		await menu().click();
 		const links = sheet().getByRole('navigation', { name: 'More' }).getByRole('link');
-		await expect.element(links.nth(2)).toHaveTextContent('Events');
+		await expect.element(links.nth(1)).toHaveTextContent('Events');
 		expect(links.elements().map((link) => link.getAttribute('href'))).toEqual([
 			'/record',
-			'/rankings',
 			'/organizer',
 			'/settings'
 		]);

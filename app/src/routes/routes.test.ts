@@ -32,7 +32,6 @@ const expected: Record<string, string> = {
 	'./profile/security/+page.svelte': 'Password and security',
 	'./profile/data/+page.svelte': 'Copy of your data',
 	'./ratings/history/+page.svelte': 'Rating history',
-	'./rankings/+page.svelte': 'Rankings',
 	'./players/+page.svelte': 'Players',
 	'./players/[code]/+page.svelte': 'Player',
 	'./organizer/+page.svelte': 'Events',
@@ -56,8 +55,8 @@ const propsFor = (path: string): Record<string, unknown> => {
 	if (path === './ratings/history/+page.svelte') {
 		return { data: { format: null } };
 	}
-	if (path === './rankings/+page.svelte') {
-		return { data: { format: 'doubles', area: { region: '', city: '' } } };
+	if (path === './players/+page.svelte') {
+		return { data: { view: 'search', format: 'doubles', area: 'everywhere' } };
 	}
 	if (path === './matches/+page.svelte' || path === './organizer/+page.svelte') {
 		return { data: { page: 1 } };
@@ -88,11 +87,12 @@ describe('route pages', () => {
 	it('has a page for every path in ROUTES', () => {
 		// `account` is a layout, not a page, so it has no +page.svelte of its own. `dataExport` is
 		// the guarded base of the emailed link `/account/export/[key]`, which has a key.
-		// `profile` and `ratings` are redirects to Home, so they have a +page.ts and no page.
-		const { account, dataExport, profile, ratings, ...pagePaths } = ROUTES;
+		// `profile` and `ratings` are redirects to Home, and `rankings` one to the Rankings view of
+		// Players, so they have a +page.ts and no page.
+		const { account, dataExport, profile, ratings, rankings, ...pagePaths } = ROUTES;
 		expect(account).toBe('/account');
 		expect(dataExport).toBe('/account/export');
-		expect([profile, ratings]).toEqual(['/profile', '/ratings']);
+		expect([profile, ratings, rankings]).toEqual(['/profile', '/ratings', '/rankings']);
 		for (const path of Object.values(pagePaths)) {
 			const file = path === '/' ? './+page.svelte' : `.${path}/+page.svelte`;
 			const reset = `.${path}/+page@.svelte`;
@@ -144,17 +144,11 @@ describe('route pages', () => {
 	});
 
 	it('titles the Players page', () => {
-		const players = render(pages['./players/+page.svelte'].default);
+		const players = render(pages['./players/+page.svelte'].default, {
+			props: propsFor('./players/+page.svelte')
+		});
 		expect(players.head).toContain('<title>Players · OPEN Pickleball</title>');
 		expect(ROUTES.players).toBe('/players');
-	});
-
-	it('titles the Rankings page', () => {
-		const rankings = render(pages['./rankings/+page.svelte'].default, {
-			props: propsFor('./rankings/+page.svelte')
-		});
-		expect(rankings.head).toContain('<title>Rankings · OPEN Pickleball</title>');
-		expect(ROUTES.rankings).toBe('/rankings');
 	});
 
 	it('titles the Profile details page', () => {

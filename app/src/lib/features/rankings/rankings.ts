@@ -114,3 +114,22 @@ export function parseRankingAddress(params: URLSearchParams): {
 		area: area === 'region' || area === 'city' ? area : 'everywhere'
 	};
 }
+
+/** The two views of Players: Search, and Rankings. */
+export type PlayersView = 'search' | 'rankings';
+
+/**
+ * The query string of Players for a view. Search is empty. Rankings is `?view=rankings`, with the
+ * format and area read from `params` kept as `rankingAddress` writes them.
+ */
+export function playersAddress(view: PlayersView, params: URLSearchParams): string {
+	if (view === 'search') return '';
+	const { format, area } = parseRankingAddress(params);
+	const picks = rankingAddress(format, area).slice(1);
+	return picks ? `?view=rankings&${picks}` : '?view=rankings';
+}
+
+/** The view read from the address. Anything other than `rankings` is Search. */
+export function parsePlayersView(params: URLSearchParams): PlayersView {
+	return params.get('view') === 'rankings' ? 'rankings' : 'search';
+}

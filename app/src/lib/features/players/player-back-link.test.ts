@@ -26,17 +26,16 @@ describe('playerBackTarget', () => {
 
 	it('goes back to Rankings, keeping the format and area picked', () => {
 		expect(
-			playerBackTarget(
-				arrival('link', '/rankings', '/rankings?format=singles&region=Quenmarch'),
-				paths
-			)
+			playerBackTarget(arrival('link', '/players', '/players?view=rankings&format=singles'), paths)
 		).toEqual({
-			href: '/rankings?format=singles&region=Quenmarch',
+			href: '/players?view=rankings&format=singles',
 			label: 'Rankings',
 			back: true
 		});
-		expect(playerBackTarget(arrival('popstate', '/rankings', '/rankings'), paths)).toEqual({
-			href: '/rankings',
+		expect(
+			playerBackTarget(arrival('popstate', '/players', '/players?view=rankings'), paths)
+		).toEqual({
+			href: '/players?view=rankings',
 			label: 'Rankings',
 			back: false
 		});
