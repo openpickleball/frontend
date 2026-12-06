@@ -31,9 +31,9 @@ const expected: Record<string, string> = {
 	'./profile/privacy/+page.svelte': 'Profile visibility',
 	'./profile/security/+page.svelte': 'Password and security',
 	'./profile/data/+page.svelte': 'Copy of your data',
-	'./ratings/history/+page.svelte': 'Rating history',
 	'./players/+page.svelte': 'Players',
 	'./players/[code]/+page.svelte': 'Player',
+	'./players/[code]/ratings/+page.svelte': 'Player',
 	'./organizer/+page.svelte': 'Events',
 	'./organizer/new/+page.svelte': 'Become an organizer',
 	'./organizer/events/[code]/+page.svelte': 'Upload results',
@@ -52,8 +52,8 @@ const expected: Record<string, string> = {
 const MATCH_CODE = buildCode('match', '7QK2H9WD3NF');
 const PLAYER_CODE = buildCode('player', '9HJD3XK');
 const propsFor = (path: string): Record<string, unknown> => {
-	if (path === './ratings/history/+page.svelte') {
-		return { data: { format: null } };
+	if (path === './players/[code]/ratings/+page.svelte') {
+		return { params: { code: PLAYER_CODE }, data: { format: null } };
 	}
 	if (path === './players/+page.svelte') {
 		return { data: { view: 'search', format: 'doubles', area: 'everywhere' } };

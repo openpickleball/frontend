@@ -12,11 +12,8 @@
 		CodeStrip,
 		FormatPick,
 		OwnCodeGate,
-		PartnerStatsView,
 		PlayerProfile,
-		PlayerRatingHistory,
 		PlayerStatsView,
-		RatingHistorySeries,
 		combineSections
 	} from '#lib/features/players/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -26,13 +23,11 @@
 	// matches. The features that fill the profile are built here, as on the player page.
 	const RECENT = 5;
 
-	const series = new RatingHistorySeries();
 	// Your own matches come from `GET me/matches`, which also says how each one moved your rating.
 	const feed = new PlayerMatchFeed(async (_code, offset) => listMyMatches([], offset));
-	const section = combineSections(series, feed);
+	const section = combineSections(feed);
 	const stats = new PlayerStatsView();
 	const pick = new FormatPick({ breakdown: false });
-	const partners = new PartnerStatsView();
 
 	// Back on Home, the page returns to where the player left it once the whole profile has
 	// rendered and has its full height. The Record a match link is its last part.
@@ -52,7 +47,14 @@
 	errorText="We can't reach the server, so we can't load your profile. Check your connection and try again."
 >
 	{#snippet children(mine)}
-		<PlayerProfile code={mine} {section} {stats} {pick} {partners} loadingDelay={250}>
+		<PlayerProfile
+			code={mine}
+			{section}
+			{stats}
+			{pick}
+			ratingsHref={resolve(ROUTES.playerRatings, { code: mine })}
+			loadingDelay={250}
+		>
 			{#snippet note()}
 				<div class="mt-4 flex flex-wrap items-center gap-x-6">
 					<Button variant="link" href={resolve(ROUTES.player, { code: mine })} class="-ml-1">
@@ -64,9 +66,6 @@
 			{/snippet}
 			{#snippet codeRow()}
 				<CodeStrip code={mine} />
-			{/snippet}
-			{#snippet history(profile)}
-				<PlayerRatingHistory {series} player={profile.code} {mine} format={pick.format} {aside} />
 			{/snippet}
 			{#snippet children(profile)}
 				<PlayerMatches
@@ -91,11 +90,3 @@
 		</PlayerProfile>
 	{/snippet}
 </OwnCodeGate>
-
-<!-- Beside the Rating history title, on Home only: every change, in the picked format. -->
-{#snippet aside()}
-	<Button variant="link" href={`${resolve(ROUTES.ratingHistory)}${pick.query}`}>
-		Every change
-		<ArrowRightIcon aria-hidden="true" />
-	</Button>
-{/snippet}

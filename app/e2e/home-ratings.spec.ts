@@ -10,8 +10,7 @@ import { signIn } from './helpers';
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
 
 const picker = (page: Page) => page.getByTestId('format-picker');
-const stats = (page: Page) => page.getByRole('region', { name: 'Stats' }).getByRole('listitem');
-const chart = (page: Page) => page.getByTestId('rating-chart');
+const tile = (page: Page) => page.getByTestId('ratings').getByRole('listitem');
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
@@ -49,17 +48,22 @@ test('reads me/player once on a fresh load', async ({ page }) => {
 	expect(reads).toHaveLength(1);
 });
 
-test('opens on Doubles, and moves Stats and the chart with the keyboard', async ({ page }) => {
+test('opens on Doubles, and moves the quick stats with the keyboard', async ({ page }) => {
+	const quick = page.getByTestId('quick-stats');
 	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
-	await expect(stats(page)).toHaveAttribute('data-format', 'doubles');
+	await expect(tile(page)).toContainText('Doubles');
+	const doubles = await quick.textContent();
 	await picker(page).getByRole('radio', { name: 'Doubles' }).focus();
 	await page.keyboard.press('ArrowLeft');
 	await expect(picker(page).getByRole('radio', { name: 'Singles' })).toBeChecked();
-	await expect(stats(page)).toHaveAttribute('data-format', 'singles');
-	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
+	await expect(quick).not.toHaveText(doubles!);
 	await page.keyboard.press('ArrowRight');
-	await expect(stats(page)).toHaveAttribute('data-format', 'doubles');
-	await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
+	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
+	await expect(quick).toHaveText(doubles!);
+	// The full stats, Partners and the chart are on Ratings and stats, not Home.
+	await expect(page.getByRole('region', { name: 'Stats' })).toHaveCount(0);
+	await expect(page.getByRole('region', { name: 'Partners' })).toHaveCount(0);
+	await expect(page.getByTestId('rating-chart')).toHaveCount(0);
 });
 
 for (const width of [320, 375]) {
@@ -94,19 +98,6 @@ test('opens the reliability popover below its button, over the tiles, not the pa
 	const popoverBox = (await popover.boundingBox())!;
 	expect(popoverBox.y).toBeGreaterThan(buttonBox.y + buttonBox.height - 12);
 	expect(popoverBox.y + popoverBox.height).toBeLessThanOrEqual(page.viewportSize()!.height);
-});
-
-test('a tap on a linked chart point opens its match', async ({ page }) => {
-	await chart(page).scrollIntoViewIfNeeded();
-	const position = await chart(page).evaluate((figure) => {
-		const svg = figure.querySelector('svg')!;
-		const box = svg.getBoundingClientRect();
-		const dots = svg.querySelectorAll('circle[r="4"]');
-		const dot = dots[dots.length - 1].getBoundingClientRect();
-		return { x: dot.x - box.x + dot.width / 2, y: dot.y - box.y + dot.height / 2 };
-	});
-	await chart(page).getByRole('group').tap({ position });
-	await expect(page).toHaveURL(/\/matches\/M-/);
 });
 
 for (const scheme of ['light', 'dark'] as const) {

@@ -90,19 +90,21 @@
  *   It opens on Doubles > Overall. A division that is not the player's own falls back to Overall.
  *   `FormatPicker` draws it as one `Segmented` per row, "Format" and "Division", each of at most
  *   three short choices so neither wraps. `query` keeps the pick in the address (`?format=`,
- *   empty for Doubles > Overall). `addressPick(path)` in `routes/ratings/`, for the Rating history route, opens on the
- *   address's format and replaces the address on each pick, so the link between the pages, a
- *   back link from a match and a reload keep it.
- * - `RatingHistoryPage` is the Rating history page at `/ratings/history`: a back link to Home
- *   with the pick, the title, the picked format's name (no picker, frontend#414), then its changes, newest first, 5 a
- *   page. The backend cannot filter its history by format, so `FormatHistory` reads the whole
+ *   empty for Doubles > Overall). `addressPick` in `routes/players/[code]/ratings/`, for the
+ *   Ratings and stats route, opens on the address's format and replaces the address on each pick,
+ *   so a reload keeps it. The profile's "Ratings and stats" link carries the pick the same way.
+ * - The Ratings and stats page is `/players/[code]/ratings`, `PlayerProfile` with `detail`: the
+ *   player's name as the title, the picker, Rating history, the full Stats, Partners, and on your
+ *   own page `OtherChanges`. The profile (Home and `/players/[code]`) keeps a quick line
+ *   (`QuickStats`: Played, Won and Lost as the backend sent them, never added up) and a link to it.
+ *   `OtherChanges` lists the picked format's changes whose kind is not `live_update` (a recount,
+ *   a removal), in the same change list, and is left out while there is none. `/ratings/history`
+ *   redirects to your own page. The backend cannot filter its history by format, so `FormatHistory` reads the whole
  *   history the chart reads (`RatingHistorySeries`, the latest 500 at most, with a line saying so
  *   when there were more) and keeps the picked format's changes in the order sent; a new pick
  *   starts on its first page. It fits `HistoryPage`, which `RatingHistory` lists with Newer and
  *   Older. `RatingHistory`'s optional `row` snippet draws a row in place of the plain one, given
- *   the change and the plain row. The route passes the list from `features/matches`
- *   (`WhatMovedIt`) as the `list` snippet, because it links each match and that feature imports
- *   this one. A plain row (a recount, a removal, or a match the viewer cannot open) has what
+ *   the change and the plain row (`features/matches`' `WhatMovedIt` uses it). A plain row (a recount, a removal, or a match the viewer cannot open) has what
  *   happened as its title (`CHANGE_KINDS`: after a match, a recount, or removed by a recount),
  *   the date below it, a line on why, the numbers, and for a recount or a removal its Lucide
  *   icon (`refresh-cw`, `circle-minus`) where a match row has its chevron. A live update also
@@ -277,7 +279,7 @@ export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
 export { FORMAT_PARAM, FormatPick, parseFormat } from './format-pick.svelte.js';
-export { default as RatingHistoryPage } from './rating-history-page.svelte';
+export { default as OtherChanges } from './other-changes.svelte';
 export type {
 	HeadToHead,
 	MySettings,

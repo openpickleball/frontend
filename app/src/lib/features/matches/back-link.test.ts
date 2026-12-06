@@ -9,8 +9,7 @@ import {
 
 const paths = {
 	home: '/',
-	matches: '/matches',
-	ratingHistory: '/ratings/history'
+	matches: '/matches'
 };
 const nothing = () => undefined;
 
@@ -80,21 +79,15 @@ describe('matchBackTarget', () => {
 		expect(target).toEqual({ href: '/matches', label: 'Matches', back: true });
 	});
 
-	it('goes back to Rating history, with its picked format (frontend#408)', () => {
+	it('goes back to a Ratings and stats page, with its picked format, labelled Back', () => {
+		const address = '/players/P-ABC/ratings?format=singles';
 		expect(
 			matchBackTarget(
-				arrival('link', from('/ratings/history', '/ratings/history?format=singles')),
+				arrival('link', from('/players/[code]/ratings', address, { code: 'P-ABC' })),
 				paths,
 				nothing
 			)
-		).toEqual({ href: '/ratings/history?format=singles', label: 'Rating history', back: true });
-		expect(
-			matchBackTarget(
-				arrival('popstate', from('/ratings/history', '/ratings/history')),
-				paths,
-				nothing
-			)
-		).toEqual({ href: '/ratings/history', label: 'Rating history', back: false });
+		).toEqual({ href: address, label: 'Back', back: true });
 	});
 
 	it("goes back to another player's profile, labelled Back", () => {

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import { parsePlayerCode } from '#lib/domain/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import RatingHistoryChart from './rating-history-chart.svelte';
@@ -17,8 +16,7 @@
 		series,
 		player,
 		mine,
-		format,
-		aside
+		format
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -28,8 +26,6 @@
 		mine: string | null;
 		/** The format the profile's picker shows, Singles or Doubles (frontend#408). */
 		format?: RatingFormat;
-		/** Next to the section title, such as Home's link to every change. */
-		aside?: Snippet;
 	} = $props();
 
 	// The backend shows a match page only to its players, so only your own points link to it.
@@ -42,7 +38,6 @@
 {#if series.status !== 'hidden' && series.status !== 'idle'}
 	<Section
 		title="Rating history"
-		{aside}
 		tabindex={-1}
 		class="outline-none"
 		data-testid="player-rating-history"

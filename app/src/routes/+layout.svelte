@@ -268,6 +268,7 @@
 	needsYou={session.isSignedIn ? needsYou.count : 0}
 	unread={session.isSignedIn && notifications.unread}
 	organizer={session.isSignedIn && session.isOrganizer}
+	ownCode={session.isSignedIn ? myCode.code : null}
 >
 	{#if session.isSignedIn}
 		<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->

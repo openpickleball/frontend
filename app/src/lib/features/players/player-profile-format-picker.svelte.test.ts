@@ -10,7 +10,7 @@ import { STATS, formatStats } from './stats-testing.js';
 import { PlayerStatsView } from './stats.svelte.js';
 import type { PlayerRatings, PlayerStats, Rating, RatingChange, RatingFormat } from './types.js';
 
-// Another player's profile with the format picker, row one only (frontend#408). Made-up player
+// Another player's Ratings and stats page with the format picker, row one only (frontend#408). Made-up player
 // and numbers.
 
 const CODE = 'P-9HJD-3XKB';
@@ -88,13 +88,6 @@ async function shown(history = [...changes('singles', 14), ...changes('doubles',
 	return pick;
 }
 
-const tileText = () =>
-	page
-		.getByTestId('ratings')
-		.getByRole('listitem')
-		.element()
-		.textContent?.replace(/\s+/g, ' ')
-		.trim();
 const shownStats = () =>
 	page
 		.getByRole('region', { name: 'Stats' })
@@ -115,18 +108,16 @@ describe("another player's profile format picker (frontend#408)", () => {
 		).toEqual(['Singles', 'Doubles']);
 		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect.element(page.getByRole('group', { name: 'Division' })).not.toBeInTheDocument();
-		await expect.poll(tileText).toMatch(/^Doubles 3\.79/);
 		await expect.poll(shownStats).toBe('doubles');
 		await expect.poll(chartFormat).toBe('doubles');
 	});
 
-	it('sits above the rating and moves the tile, Stats and the chart together', async () => {
+	it('sits above the rating history and moves Stats and the chart together', async () => {
 		await shown();
 		const picker = page.getByTestId('format-picker').element();
-		const rating = page.getByRole('region', { name: 'Current rating' }).element();
-		expect(picker.compareDocumentPosition(rating) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		const history = page.getByTestId('player-rating-history').element();
+		expect(picker.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		await page.getByRole('radio', { name: 'Singles' }).click();
-		await expect.poll(tileText).toMatch(/^Singles 3\.05/);
 		await expect.poll(shownStats).toBe('singles');
 		await expect.poll(chartFormat).toBe('singles');
 		await expect.element(page.getByText(/Mixed doubles|Doubles breakdown/)).not.toBeInTheDocument();

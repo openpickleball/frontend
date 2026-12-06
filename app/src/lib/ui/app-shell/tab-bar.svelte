@@ -4,7 +4,11 @@
 	import PhoneMenu from './phone-menu.svelte';
 	import { TAB_ITEMS, isCurrent } from './nav.js';
 
-	let { pathname, organizer = false }: { pathname: string; organizer?: boolean } = $props();
+	let {
+		pathname,
+		organizer = false,
+		ownCode = null
+	}: { pathname: string; organizer?: boolean; ownCode?: string | null } = $props();
 </script>
 
 <!-- Mobile only: from 1024px the side nav takes over. Home, Players and Menu, for every player. The
@@ -15,7 +19,7 @@
 	class="fixed inset-x-0 bottom-0 z-20 grid h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] grid-cols-3 border-t border-line bg-primary/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
 >
 	{#each TAB_ITEMS as item (item.href)}
-		{@const current = isCurrent(item, pathname)}
+		{@const current = isCurrent(item, pathname, ownCode)}
 		<a
 			href={resolve(item.href)}
 			aria-current={current ? 'page' : undefined}

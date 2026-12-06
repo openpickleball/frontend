@@ -16,7 +16,8 @@
 		account,
 		needsYou = 0,
 		unread = false,
-		organizer = false
+		organizer = false,
+		ownCode = null
 	}: {
 		pathname: string;
 		account?: Snippet;
@@ -24,6 +25,8 @@
 		/** A notification is unread: the bell shows a dot, when nothing needs the player. */
 		unread?: boolean;
 		organizer?: boolean;
+		/** The player's own code, so their Ratings and stats page marks Home. */
+		ownCode?: string | null;
 	} = $props();
 
 	const items = $derived(navItems(organizer));
@@ -46,7 +49,7 @@
 				<!-- Pulled left so the icons line up with the wordmark. -->
 				<Sidebar.Menu class="-ml-3.5 w-auto gap-1">
 					{#each items as item (item.href)}
-						{@const current = isCurrent(item, pathname)}
+						{@const current = isCurrent(item, pathname, ownCode)}
 						<Sidebar.MenuItem>
 							<Sidebar.MenuButton isActive={current}>
 								{#snippet child({ props })}

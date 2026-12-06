@@ -12,7 +12,8 @@
 		account,
 		needsYou = 0,
 		unread = false,
-		organizer = false
+		organizer = false,
+		ownCode = null
 	}: {
 		pathname: string;
 		children: Snippet;
@@ -26,6 +27,8 @@
 		unread?: boolean;
 		/** An organizer member: the navs add the Events entry. Display only. */
 		organizer?: boolean;
+		/** The player's own code, so their Ratings and stats page marks Home. Display only. */
+		ownCode?: string | null;
 	} = $props();
 </script>
 
@@ -38,7 +41,7 @@
 
 <!-- eslint-disable-next-line local/no-arbitrary-tailwind-values -- side nav column beside the page, no default template -->
 <div class={['min-h-svh', !bare && 'lg:grid lg:grid-cols-[auto_1fr]']}>
-	{#if !bare}<SideNav {pathname} {account} {needsYou} {unread} {organizer} />{/if}
+	{#if !bare}<SideNav {pathname} {account} {needsYou} {unread} {organizer} {ownCode} />{/if}
 	<div>
 		<TopBar always={bare} {pathname} {needsYou} {unread} />
 		<!-- One column, 672px wide, with the site gutter. Room below for the tab bar on mobile. -->
@@ -53,5 +56,5 @@
 		</main>
 		<SiteFooter {bare} />
 	</div>
-	{#if !bare}<TabBar {pathname} {organizer} />{/if}
+	{#if !bare}<TabBar {pathname} {organizer} {ownCode} />{/if}
 </div>
