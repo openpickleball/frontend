@@ -74,6 +74,7 @@ Not done: moving the app to its own App Platform app, deploying `site/`, pinning
 
 ## Decisions
 
+- The `production` environment keeps `can_admins_bypass: true`, as the backend's does, so a repository admin can deploy without the approval. The README says so.
 - The tag must be `main`'s head, checked before approval, again after approval, and against the built commit after the deploy (maintainer's choice, 2026-12-05). The alternative, shipping the head and only reporting it, lets a tag name a commit that never shipped.
 - The run creates the `production` environment and the tag ruleset with `gh api` (maintainer's choice). The maintainer sets the token secret.
 - The backend README change goes to a backend issue, not a PR (maintainer's choice).

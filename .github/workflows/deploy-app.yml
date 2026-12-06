@@ -155,20 +155,22 @@ jobs:
               exit "$code"
             fi
           done
-          # Each problem becomes an annotation on the run page.
+          # Each problem becomes an annotation on the run page. The page
+          # shows only a few per step, so what to do comes first.
           problems="$work/problems.txt"
           node "$DEPLOY_SCRIPT" check "$work/get.json" "$work/list-deployments.json" \
             2>"$problems" && code=0 || code=$?
+          case "$code" in
+            0) ;;
+            1) echo "::error::The app cannot be deployed now (the problems follow). Wait for a deployment in flight to finish, or settle the backend's deploy, then rerun this job." ;;
+            *) echo "::error::doctl's output could not be read." ;;
+          esac
           while IFS= read -r problem; do
             echo "::error::$problem"
           done < "$problems"
-          case "$code" in
-            0) ;;
-            1) echo "::error::The app cannot be deployed now (see the problems above). Wait for a deployment in flight to finish, or settle the backend's deploy, then rerun this job."
-               exit 1 ;;
-            *) echo "::error::doctl's output could not be read."
-               exit 1 ;;
-          esac
+          if (( code != 0 )); then
+            exit 1
+          fi
         env:
           DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
           APP_ID: ${{ vars.DIGITALOCEAN_APP_ID }}
@@ -191,11 +193,11 @@ jobs:
           fi
           deployment=$(node "$DEPLOY_SCRIPT" id "$out") && code=0 || code=$?
           if (( code == 3 )); then
-            echo "::error::doctl's output could not be read. A deployment may have started: check the Activity tab."
+            echo "::error::doctl's output could not be read. A deployment may have started: check the Activity tab for its phase, and tag again or roll back if needed."
             exit 1
           fi
           if (( code != 0 )) || [[ -z "$deployment" ]]; then
-            echo "::error::doctl started a deployment but gave no id. Check the Activity tab."
+            echo "::error::doctl started a deployment but gave no id. Check the Activity tab for its phase, and tag again or roll back if needed."
             exit 1
           fi
           echo "Started deployment $deployment."
@@ -307,7 +309,7 @@ jobs:
             echo "Attempt $attempt of 10: $APP_URL answered ${code:-nothing}."
             sleep 15
           done
-          echo "::error::The new version is live, but $APP_URL never answered 200. Check the Activity tab."
+          echo "::error::The new version is live, but $APP_URL never answered 200. Check the Activity tab. To roll back, revert on main and tag again (app/README.md, \"Releases\")."
           exit 1
       - name: Summary
         if: always()
