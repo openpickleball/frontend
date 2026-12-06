@@ -41,7 +41,8 @@ test('signs in, records a singles match and sees it in the list', async ({ page 
 	await signIn(page, email!, password!);
 	await page.goto('/record');
 
-	// The player's own code comes from the backend, which creates a missing player (frontend#205).
+	// The player's own code comes from the backend, which created the player when the email was
+	// verified (backend ADR 0094). The app never creates one on load.
 	await expect(page.getByTestId('chip')).toBeVisible();
 
 	await page.getByText('Singles', { exact: true }).click();

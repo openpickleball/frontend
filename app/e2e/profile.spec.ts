@@ -898,7 +898,8 @@ test('a player with no rating history yet reads so', async ({ page }) => {
 
 test.describe('an account with no player and no signup details held', () => {
 	test.beforeEach(async ({ page }) => {
-		// The fixture signed up before this session, so nothing is held: the app must ask.
+		// The fixture has no details stored with it (as an account from before ADR 0094), so the
+		// app must ask.
 		await signIn(page, UNVERIFIED_EMAIL, MOCK_KEYS.verifyEmail);
 		await page.goto('/profile');
 	});

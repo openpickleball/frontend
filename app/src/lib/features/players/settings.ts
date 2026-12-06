@@ -76,7 +76,10 @@ export type DetailValues = {
 	last_name: string;
 };
 
-/** The body `POST me/player` takes when the backend holds no sign-up details. */
+/**
+ * The body `POST me/player` takes from the details form: with no sign-up details kept, or to
+ * replace the kept ones (Change details).
+ */
 export type DetailBody = {
 	birth_month: number;
 	birth_year: number;
