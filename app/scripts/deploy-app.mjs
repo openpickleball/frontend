@@ -14,6 +14,7 @@
 // Every command exits 3 when it cannot read its input or its arguments, and never prints the
 // input: the app JSON holds the spec's encrypted secret values. Only ids, phases, component
 // names, digests and commits are printed.
+import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
@@ -77,7 +78,7 @@ function components(spec) {
 			const digest = object(component.image)?.digest;
 			found.set(
 				`${kind}/${word(component.name, 'unnamed')}`,
-				typeof digest === 'string' && digest ? digest : null
+				typeof digest === 'string' && digest.trim() ? word(digest, '') : null
 			);
 		}
 	}
@@ -85,9 +86,20 @@ function components(spec) {
 }
 
 /**
- * Why the app cannot be deployed now, or an empty list when it can: no deployment in flight, an
- * active deployment, and every backend component of the live spec on the digest the active
- * deployment runs.
+ * When a deployment was created, in milliseconds, or NaN when doctl gave no readable time.
+ * @param {Json} deployment
+ */
+const created = (deployment) =>
+	typeof deployment.created_at === 'string' ? Date.parse(deployment.created_at) : NaN;
+
+/**
+ * Why the app cannot be deployed now, or an empty list when it can:
+ * - no deployment in flight: none in progress or pending, and none created at or after the
+ *   active deployment in a phase that is not final (an older one stuck in such a phase is
+ *   ignored);
+ * - an active deployment that is the newest listed one, so no newer spec change failed;
+ * - a live spec and an active deployment spec, each with backend components, and every backend
+ *   component on the same image digest in both.
  * @param {unknown} appOutput `doctl apps get <id> -o json`
  * @param {unknown} deploymentsOutput `doctl apps list-deployments <id> -o json`
  * @returns {string[]}
@@ -108,17 +120,43 @@ export function checkApp(appOutput, deploymentsOutput) {
 			);
 		}
 	}
-	for (const deployment of items(deploymentsOutput)) {
+
+	const active = object(app.active_deployment);
+	const deployments = items(deploymentsOutput);
+	const activeId = active ? word(active.id, '') : '';
+	const listedActive = deployments.find((deployment) => word(deployment.id, '') === activeId);
+	// A time that cannot be read counts as not older, so the check stays on the safe side.
+	const since = active ? created(listedActive ?? active) : NaN;
+	for (const deployment of deployments) {
+		const time = created(deployment);
+		if (time < since) continue;
+		const id = word(deployment.id, 'unknown');
 		const phase = word(deployment.phase, 'UNKNOWN');
 		if (!DONE.includes(phase)) {
-			problems.push(`deployment ${word(deployment.id, 'unknown')} is ${phase}`);
+			problems.push(`deployment ${id} is ${phase}`);
+		} else if (active && id !== activeId && !(time <= since)) {
+			problems.push(
+				`deployment ${id} is newer than the active one and ended ${phase}: its spec change is not live. Roll it back or fix it in the backend first`
+			);
 		}
 	}
 
-	const active = object(app.active_deployment);
 	if (!active) return [...problems, 'the app has no active deployment'];
-	const live = components(app.spec);
-	const running = components(active.spec);
+	if (!listedActive) {
+		problems.push(
+			`the active deployment ${word(active.id, 'unknown')} is not in the deployment list`
+		);
+	}
+
+	const liveSpec = object(app.spec);
+	const activeSpec = object(active.spec);
+	if (!liveSpec) problems.push('the app has no live spec');
+	if (!activeSpec) problems.push('the active deployment has no spec');
+	if (!liveSpec || !activeSpec) return problems;
+	const live = components(liveSpec);
+	const running = components(activeSpec);
+	if (live.size === 0) problems.push('the live spec has no backend components');
+	if (running.size === 0) problems.push("the active deployment's spec has no backend components");
 	for (const [name, digest] of live) {
 		if (!running.has(name)) {
 			problems.push(`${name} is in the live spec but not in the active deployment`);
@@ -252,7 +290,20 @@ async function main(args) {
 	}
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+/**
+ * Whether this file is the script node was asked to run, also through a symlinked path.
+ * @param {string | undefined} path
+ */
+function isMain(path) {
+	if (!path) return false;
+	try {
+		return import.meta.url === pathToFileURL(realpathSync(path)).href;
+	} catch {
+		return false;
+	}
+}
+
+if (isMain(process.argv[1])) {
 	try {
 		process.exitCode = await main(process.argv.slice(2));
 	} catch (error) {
