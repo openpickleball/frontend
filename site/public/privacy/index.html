@@ -65,7 +65,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 9 · Effective December 5, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 10 · Effective December 5, 2026</p>
 
       <div role="note" class="mt-8 max-w-2xl rounded-lg border border-line bg-surface p-5 leading-relaxed text-muted">
         <p>
@@ -201,8 +201,17 @@
             the session was last used. After signup, it also holds the versions of the Terms and this policy you accepted and
             your signup details (birth month and year, gender division, name, and city and region, if you added them) until
             your player profile is created, you log out, or the session ends. While you set up two-factor sign-in, it holds
-            the new authenticator secret. During a passkey sign-in, it holds a one-time challenge. OPEN keeps the session
-            until you log out, you end it, or it expires.
+            the new authenticator secret. While you use a passkey, to sign in, to add one or to confirm it's you, it holds
+            a one-time challenge. OPEN keeps the session until you log out, you end it, or it expires.
+          </li>
+          <li>
+            Your signup details, kept with your account until your player profile is created: your first and last name,
+            birth month and year, gender division, and city and region, if you added them. They are encrypted, except the
+            city and region. When you confirm your email, OPEN uses them to create your player profile, on any device. If
+            your password changed before you confirmed your email, the app shows them to you first, so you can check they
+            are yours or correct them. We delete them once your player profile exists, when you delete your account, or
+            30 days after signup, whichever comes first. If they are deleted before your player profile exists, the app
+            asks for them again.
           </li>
           <li>
             Your session list. For each session you are signed in on, OPEN records its IP address and the browser or app it
@@ -256,7 +265,8 @@
         <ul>
           <li>
             You can add an authenticator app, which gives you a code each time you sign in. OPEN stores the app's secret.
-            With it you get recovery codes. OPEN stores the seed they are made from and which ones you have used.
+            With it, or with your first passkey, you get recovery codes. OPEN stores the seed they are made from and which
+            ones you have used.
           </li>
           <li>
             OPEN encrypts the authenticator secret and the recovery code seed when it saves them. While you set up an
@@ -677,10 +687,11 @@
             other signup details. It stays if you log out, and lasts until the session ends.
           </li>
           <li>
-            Sometimes the app asks for your birth month and year again after signup, for example if you confirmed your email
-            on another device. If the answer then is under 13, we create no player profile, and keep the same note. Your
-            account, with its email address and password hash, already exists at that point. It has no player profile, so
-            we delete that account if you ask, or when we learn of it.
+            Sometimes the app asks for your birth month and year again after signup: when you correct your signup details
+            before your player profile is created, or when they were deleted 30 days after signup. If the answer then is
+            under 13, we create no player profile, and keep the same note. Your account, with its email address and
+            password hash, already exists at that point. It has no player profile, so we delete that account if you ask,
+            or when we learn of it.
           </li>
           <li>
             For players aged 13 to 17, the privacy settings start at "only you", and the player can widen most of them
@@ -711,6 +722,9 @@
         <ul>
           <li>We keep your account details while your account exists. We don't delete accounts for being inactive.</li>
           <li>
+            Signup details waiting for your player profile are deleted once it is created, or 30 days after signup.
+          </li>
+          <li>
             An entry in your session list is deleted within 15 minutes after its session ends. The sign-in limits keep
             their entries for an hour at most.
           </li>
@@ -732,7 +746,7 @@
             <strong>What goes:</strong> your email addresses, password, sessions, two-factor methods and passkeys, the record
             of which agreements you accepted, organizer reports you filed, invites sent to you or by you, emails waiting to be
             sent to you, the admin history entries tied to you, your organizer memberships and club roles, and any copy of
-            your data waiting to be downloaded.
+            your data waiting to be downloaded, and signup details still waiting for your player profile.
           </li>
           <li>
             <strong>Your player profile:</strong> if nothing depends on it (no match, confirmation or rating), it is deleted
@@ -776,9 +790,9 @@
         <h2>Getting a copy of your data</h2>
         <p>
           This applies once player accounts open. You can always get a copy of your data. In the app, go to Profile, then
-          Copy of your data, and ask for a copy. The app may first ask you to confirm it's you, with your password or a
-          two-factor code. OPEN then emails a link to the address you sign in with. The link opens a page in the app where
-          you save the copy as one file. You must be signed in to the same account to use it.
+          Copy of your data, and ask for a copy. The app may first ask you to confirm it's you, with your password, a
+          two-factor code or a passkey. OPEN then emails a link to the address you sign in with. The link opens a page in
+          the app where you save the copy as one file. You must be signed in to the same account to use it.
         </p>
         <ul>
           <li>
@@ -791,9 +805,10 @@
             <strong>What it holds:</strong> your account (email addresses, when you joined and when you last signed in), your
             sessions with their IP address and browser or app, which two-factor methods and passkeys you have and their
             dates, your player profile with your legal name, birth month and year and gender division, your privacy
-            settings, your matches, confirmations and disputes, your test ratings and their history, your organizer
-            memberships and club roles, the organizer reports, verification requests, vouches, matches and results files you
-            sent in, partner apps you own, which agreements you accepted, and the audit records about you.
+            settings, any signup details still waiting for your player profile, your matches, confirmations and disputes,
+            your test ratings and their history, your organizer memberships and club roles, the organizer reports,
+            verification requests, vouches, matches and results files you sent in, partner apps you own, which agreements
+            you accepted, and the audit records about you.
           </li>
           <li>
             <strong>What it leaves out:</strong> your password hash, your two-factor secrets and recovery codes, session keys,
@@ -808,8 +823,9 @@
           <li>openpb.org uses HTTPS, and so will the OPEN app.</li>
           <li>Passwords are stored only as salted hashes.</li>
           <li>
-            The legal name, birth month and year and gender division saved in your player profile, and your saved
-            two-factor secrets, are encrypted in our database. Each time staff reveal one of those player details, OPEN
+            The legal name, birth month and year and gender division saved in your player profile, the same details while
+            they wait for your player profile to be created, and your saved two-factor secrets, are encrypted in our
+            database. Each time staff reveal one of those player details, OPEN
             records it. The temporary copies a session holds during signup or two-factor setup are not encrypted.
           </li>
           <li>You can add two-factor sign-in and passkeys to your account.</li>
