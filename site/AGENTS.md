@@ -1,6 +1,6 @@
 # site/
 
-The public page at openpb.org. It stays when the app ships at app.openpb.org (frontend#22).
+The public page at openpb.org. The app is live separately, at app.openpb.org.
 
 - `public/` is the only folder that gets published.
 - `public/index.html` is the home page: the one-screen teaser at the top, then the about sections below it (`#about`, which is "About", then `#open-source`, which explains open-source in plain words, then `#help`, which is "Get involved"). It is styled with the Tailwind CLI. `src/input.css` compiles to `public/assets/css/main.css`. The output is generated, so edit the input.
