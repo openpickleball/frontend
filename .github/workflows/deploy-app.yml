@@ -155,10 +155,16 @@ jobs:
               exit "$code"
             fi
           done
-          node "$DEPLOY_SCRIPT" check "$work/get.json" "$work/list-deployments.json" && code=0 || code=$?
+          # Each problem becomes an annotation on the run page.
+          problems="$work/problems.txt"
+          node "$DEPLOY_SCRIPT" check "$work/get.json" "$work/list-deployments.json" \
+            2>"$problems" && code=0 || code=$?
+          while IFS= read -r problem; do
+            echo "::error::$problem"
+          done < "$problems"
           case "$code" in
             0) ;;
-            1) echo "::error::The app cannot be deployed now (see above). Wait for a deployment in flight to finish, or settle the backend's deploy, then rerun this job."
+            1) echo "::error::The app cannot be deployed now (see the problems above). Wait for a deployment in flight to finish, or settle the backend's deploy, then rerun this job."
                exit 1 ;;
             *) echo "::error::doctl's output could not be read."
                exit 1 ;;
@@ -180,6 +186,7 @@ jobs:
           if (( code != 0 )); then
             node "$DEPLOY_SCRIPT" error "$out" | sed 's/^/::error::doctl: /' \
               || echo "::error::doctl failed, and its output could not be read."
+            echo "::error::A deployment may still have started: check the Activity tab for its phase, and tag again or roll back if needed."
             exit "$code"
           fi
           deployment=$(node "$DEPLOY_SCRIPT" id "$out") && code=0 || code=$?
@@ -238,10 +245,11 @@ jobs:
               failures=$((failures + 1))
               detail=$(node "$DEPLOY_SCRIPT" error "$out" | tr '\n' ' ') \
                 || detail="its output could not be read."
+              detail=${detail% }
               echo "::warning::Could not read the deployment ($failures of 5). doctl: $detail"
               if (( failures >= 5 )); then
                 record
-                echo "::error::Could not read the deployment 5 times in a row. doctl: $detail"
+                echo "::error::Could not read the deployment 5 times in a row (doctl: $detail). It may still go live: check the Activity tab for its phase, and tag again or roll back if needed."
                 exit 1
               fi
               status=""
@@ -271,12 +279,12 @@ jobs:
                  exit 1 ;;
               2) ;;
               *) record
-                 echo "::error::Could not read the deployment."
+                 echo "::error::Could not read the deployment. It may still go live: check the Activity tab for its phase, and tag again or roll back if needed."
                  exit 1 ;;
             esac
             if (( SECONDS >= deadline )); then
               record
-              echo "::error::The deployment did not finish in 30 minutes. It may still go live: check the Activity tab."
+              echo "::error::The deployment did not finish in 30 minutes. It may still go live: check the Activity tab for its phase, and tag again or roll back if needed."
               exit 1
             fi
             sleep 20

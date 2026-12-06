@@ -179,7 +179,7 @@ A merge to `main` does not reach players. The app builds only when the backend's
 
 1. Merge to `main`, and let nothing else merge until the release is live.
 2. Tag `main`'s head and push the tag: `git fetch origin && git tag v1.2.3 origin/main && git push origin v1.2.3`.
-3. Approve the "deploy to production" job of the Deploy app run (`.github/workflows/deploy-app.yml`). Only reviewers of the `production` environment can, and the environment accepts only `v*` tags.
+3. Approve the "deploy to production" job of the Deploy app run (`.github/workflows/deploy-app.yml`). Reviewers of the `production` environment can, and the environment accepts only `v*` tags. The environment lets administrators bypass its rules, so a repository admin can also deploy without the approval.
 
 The tag is not the app version that Settings shows. That is `version` in `app/package.json`, and a release does not change it. The commit Settings shows next to it is the commit the build was made from.
 
