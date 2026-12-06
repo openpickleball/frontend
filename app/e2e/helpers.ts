@@ -80,7 +80,20 @@ export async function fillSignupDetails(
 export async function signIn(page: Page, email: string, password: string) {
 	await page.goto('/account/login');
 	await submitSignIn(page, email, password);
+	await skipPasskeyStep(page);
 	await expect(page).toHaveURL(/\/$/);
+}
+
+/**
+ * After a password sign-in the sign-in page may show the passkey step (frontend#475): press Not
+ * now, so the test goes on to where the sign-in was going. Does nothing when the page leaves
+ * Sign in without the step, as for an account that has a passkey.
+ */
+export async function skipPasskeyStep(page: Page) {
+	const notNow = page.getByRole('button', { name: 'Not now' });
+	const left = page.waitForURL((url) => !url.pathname.startsWith('/account/login'));
+	await Promise.race([notNow.waitFor(), left]);
+	if (await notNow.isVisible()) await notNow.click();
 }
 
 /** The nav on screen: the tab bar below 1024px, the side nav from 1024px. */

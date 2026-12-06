@@ -1,15 +1,34 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import { LoginForm, goAfterSignIn } from '#lib/features/auth/index.js';
+	import {
+		LoginForm,
+		PasskeyOffer,
+		goAfterSignIn,
+		loadAccountState,
+		passkeyStepDue
+	} from '#lib/features/auth/index.js';
 
 	// Back to where the player was going, but only to a path on this site.
-	function signedIn() {
+	function go() {
 		void goAfterSignIn(page.url.searchParams);
+	}
+
+	// After a password sign-in, with a code or without, one passkey step comes before `next`. A
+	// passkey sign-in and a sign-up never set the offer, so they go straight on.
+	let step = $state(false);
+	async function signedIn() {
+		await loadAccountState();
+		if (passkeyStepDue()) step = true;
+		else go();
 	}
 </script>
 
 <svelte:head>
-	<title>Sign in · OPEN Pickleball</title>
+	<title>{step ? 'Sign in faster next time' : 'Sign in'} · OPEN Pickleball</title>
 </svelte:head>
 
-<LoginForm onsuccess={signedIn} />
+{#if step}
+	<PasskeyOffer onfinish={go} />
+{:else}
+	<LoginForm onsuccess={signedIn} />
+{/if}
