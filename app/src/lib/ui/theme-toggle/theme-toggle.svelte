@@ -42,6 +42,7 @@
 	variant="ghost"
 	size="icon"
 	aria-label={toggleLabel(theme)}
+	title={toggleLabel(theme)}
 	class={cn('size-11 text-muted hover:text-secondary', className)}
 	onclick={toggle}
 >

@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Component } from 'svelte';
 import { render } from 'svelte/server';
-import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
-import ProfilePage from './+page.svelte';
 import DataPage from './data/+page.svelte';
 import DetailsPage from './details/+page.svelte';
 import PrivacyPage from './privacy/+page.svelte';
@@ -18,79 +16,14 @@ const textOf = (html: string) =>
 		.join(' ')
 		.replace(/\s+/g, ' ');
 
-function renderSignedIn() {
-	session.apply({ status: 'signed_in', email: 'player@example.com' });
-	return render(ProfilePage).body;
-}
-
 afterEach(() => {
 	session.reset();
 	myCode.reset();
 });
 
-/** myCode as the gate leaves it once the backend sent the player's code and name. */
-function readyCode(displayName: string) {
-	myCode.code = buildCode('player', '4RWN8TQ') as PlayerCode;
-	myCode.displayName = displayName;
-	myCode.status = 'ready';
-}
-
-describe('the profile page', () => {
-	it('has the title Profile, the OPEN code with Copy code, then About you', () => {
-		readyCode('Tamsin V.');
-		const body = renderSignedIn();
-		expect(textOf(body.match(/<h1[^>]*>(.*?)<\/h1>/s)![1])).toBe('Profile');
-		const titles = [...body.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => textOf(m[1]));
-		expect(titles).toEqual(['About you']);
-	});
-
-	it("lists Profile details, then View your profile, which opens the player's own page", () => {
-		readyCode('Tamsin V.');
-		const body = renderSignedIn();
-		const section = body.match(/<section[^>]*>(?:(?!<\/section>).)*About you.*?<\/section>/s);
-		expect(section).not.toBeNull();
-		const rows = [...section![0].matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map((m) => textOf(m[1]));
-		expect(rows).toEqual([
-			'Profile details Name, email, city and region',
-			'View your profile Your profile page, as you see it'
-		]);
-		expect(body).toContain('href="/profile/details"');
-		expect(body).toContain(`href="/players/${myCode.code}"`);
-	});
-
-	it('leaves out View your profile until the code is known', () => {
-		const body = renderSignedIn();
-		expect(body).toContain('href="/profile/details"');
-		expect(textOf(body)).not.toContain('View your profile');
-	});
-
-	it('has none of the settings groups, Sign out or the app version', () => {
-		readyCode('Tamsin V.');
-		const body = renderSignedIn();
-		for (const text of [
-			'Account',
-			'Privacy',
-			'Your data',
-			'Help and about',
-			'Sign out',
-			'App version',
-			'Profile visibility',
-			'Password and security'
-		]) {
-			expect(textOf(body), text).not.toContain(text);
-		}
-	});
-
-	it('shows nothing but the title to a signed-out visitor', () => {
-		const body = render(ProfilePage).body;
-		expect(body).not.toContain('<h2');
-		expect(body).not.toContain('Sign out');
-	});
-});
-
 describe('the pages under Profile', () => {
 	it.each<[string, Component, string, string]>([
-		['Profile details', DetailsPage, '/profile', 'Profile'],
+		['Profile details', DetailsPage, '/settings', 'Settings'],
 		['Profile visibility', PrivacyPage, '/settings', 'Settings'],
 		['Copy of your data', DataPage, '/settings', 'Settings'],
 		['Password and security', SecurityPage, '/settings', 'Settings']

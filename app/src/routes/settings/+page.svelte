@@ -28,7 +28,7 @@
 
 	/** The settings pages under Profile. */
 	type SettingsPath = (typeof ROUTES)[
-		'security' | 'profilePrivacy' | 'profileData' | 'organizerNew'];
+		'profileDetails' | 'security' | 'profilePrivacy' | 'profileData' | 'organizerNew'];
 </script>
 
 <svelte:head>
@@ -87,7 +87,7 @@
 	</li>
 {/snippet}
 
-<!-- Settings: Account, Privacy, Your data, Help and about, Sign out. The code and details are on Profile. -->
+<!-- Settings: Account, Privacy, Your data, Help and about, Sign out. The code and your public profile are on Home. -->
 <div class="pt-4">
 	<h1 class="page-title">Settings</h1>
 </div>
@@ -98,6 +98,7 @@
 			<!-- The organizer callout sits above the rows. Password and security has the two-factor row. -->
 			<OrganizerMfaPrompt class="mb-8" />
 			<ItemGroup>
+				{@render pageRow(ROUTES.profileDetails, 'Profile details', 'Name, email, city and region')}
 				{@render pageRow(
 					ROUTES.security,
 					'Password and security',

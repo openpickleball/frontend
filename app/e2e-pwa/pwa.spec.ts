@@ -11,6 +11,7 @@ type Manifest = {
 	description: string;
 	start_url: string;
 	display: string;
+	shortcuts: { name: string; url: string; icons: { src: string }[] }[];
 	icons: { src: string; sizes: string; type: string; purpose?: string }[];
 };
 
@@ -37,6 +38,13 @@ test('the manifest is linked and valid', async ({ page, request }) => {
 	expect(manifest.short_name).toBe('OPEN');
 	expect(manifest.start_url).toBe('/');
 	expect(manifest.display).toBe('standalone');
+	// Long-pressing the app icon offers Record a match, because the tab bar no longer has it.
+	expect(manifest.shortcuts).toHaveLength(1);
+	expect(manifest.shortcuts[0]).toMatchObject({ name: 'Record a match', url: '/record' });
+	for (const shortcut of manifest.shortcuts) {
+		for (const icon of shortcut.icons)
+			expect((await request.get(icon.src)).ok(), icon.src).toBe(true);
+	}
 	expect(manifest.description).toBe('Record pickleball matches and confirm scores.');
 
 	for (const icon of manifest.icons) {

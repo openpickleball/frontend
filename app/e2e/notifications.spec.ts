@@ -4,11 +4,11 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn } from './helpers';
 
-// In-app notifications (frontend#340). The bell in the top bar below 1024px and Notifications in
-// the side nav from 1024px show a dot while one is unread, never a number. Home's "Needs you"
-// stays the only count. The made-up player has three unread and three read.
+// In-app notifications (frontend#340). The bell shows the Needs you count, or a dot when only
+// notifications are unread: in the top bar below 1024px, and on the side nav's logo row from
+// 1024px. The made-up player has three unread and three read, and matches waiting on her.
 
-const bell = (page: Page) => page.getByTestId('notifications-bell');
+const bell = (page: Page) => page.getByTestId('notifications-bell').filter({ visible: true });
 const rows = (page: Page) => page.getByTestId('notification-row');
 
 test.describe('a player with unread notifications', () => {
@@ -16,12 +16,13 @@ test.describe('a player with unread notifications', () => {
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	});
 
-	test('sees a dot on the bell, next to the Needs you count, and opens the list', async ({
+	test('sees the Needs you count on the bell, never a second number, and opens the list', async ({
 		page
 	}) => {
-		await expect(bell(page)).toHaveAccessibleName('Notifications, unread');
-		await expect(bell(page).getByTestId('unread-dot')).toBeVisible();
-		// No second number: the tab bar keeps the one Needs you badge.
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, \d+ needs? you, unread$/);
+		await expect(bell(page).getByTestId('needs-you-badge')).toBeVisible();
+		// The count replaces the dot, and it is the only number on screen.
+		await expect(bell(page).getByTestId('unread-dot')).toHaveCount(0);
 		await expect(page.getByTestId('needs-you-badge').filter({ visible: true })).toHaveCount(1);
 
 		await bell(page).click();
@@ -64,25 +65,44 @@ test.describe('a player with unread notifications', () => {
 		await page.goto('/notifications');
 		await page.getByRole('button', { name: 'Mark all as read' }).click();
 		await expect(page.getByTestId('unread-count')).toHaveText('All read');
-		await expect(bell(page)).toHaveAccessibleName('Notifications');
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, \d+ needs? you$/);
 		await expect(page.getByTestId('unread-dot')).toHaveCount(0);
 		await page.reload();
 		await expect(page.getByTestId('unread-count')).toHaveText('All read');
 		await expect(page.getByTestId('unread-dot')).toHaveCount(0);
 	});
 
-	test('from 1024px, Notifications is in the side nav after Home, with the dot', async ({
+	test('from 1024px, the bell is alone on the side nav logo row, and Notifications has no nav item', async ({
 		page
 	}) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		const side = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-		const link = side.getByRole('link', { name: 'Notifications, unread', exact: true });
-		await expect(link).toBeVisible();
-		await expect(link.getByTestId('unread-dot')).toBeVisible();
-		await expect(bell(page)).toBeHidden();
-		await link.click();
+		await expect(side.getByRole('link', { name: /^Notifications/ })).toHaveCount(0);
+		await expect(bell(page)).toBeVisible();
+		await expect(page.getByRole('banner').getByTestId('notifications-bell')).toHaveCount(1);
+		await expect(bell(page).getByTestId('needs-you-badge')).toBeVisible();
+		await bell(page).click();
 		await expect(page).toHaveURL('/notifications');
-		await expect(link).toHaveAttribute('aria-current', 'page');
+		await expect(bell(page)).toHaveAttribute('aria-current', 'page');
+		// Home is the current item on the Notifications page.
+		await expect(side.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute(
+			'aria-current',
+			'page'
+		);
+	});
+
+	test('shows a dot, not a number, when only notifications are unread', async ({ page }) => {
+		// Nothing needs her: the lists the count reads are empty.
+		await page.route('**/api/v1/me/matches/awaiting-confirmation*', (route) =>
+			route.fulfill({ json: { items: [], count: 0 } })
+		);
+		await page.route('**/api/v1/me/matches/holds*', (route) =>
+			route.fulfill({ json: { items: [], count: 0 } })
+		);
+		await page.reload();
+		await expect(bell(page)).toHaveAccessibleName('Notifications, unread');
+		await expect(bell(page).getByTestId('unread-dot')).toBeVisible();
+		await expect(bell(page).getByTestId('needs-you-badge')).toHaveCount(0);
 	});
 });
 

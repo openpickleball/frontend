@@ -18,11 +18,11 @@
 		children: Snippet;
 		/** No side nav or tab bar, for the sign-in and other account pages. */
 		bare?: boolean;
-		/** Account actions, such as a sign out button, at the foot of the side nav. On a phone, the profile page has them. */
+		/** Account actions, such as a sign out button, at the foot of the side nav. On a phone, Settings has them. */
 		account?: Snippet;
-		/** How many matches need the player. Above 0, the Home item shows it as a badge. */
+		/** How many matches need the player. Above 0, the bell shows it as a badge. */
 		needsYou?: number;
-		/** A notification is unread: the bell and the side nav's Notifications show a dot. */
+		/** A notification is unread: the bell shows a dot, when nothing needs the player. */
 		unread?: boolean;
 		/** An organizer member: the navs add the Events entry. Display only. */
 		organizer?: boolean;
@@ -40,7 +40,7 @@
 <div class={['min-h-svh', !bare && 'lg:grid lg:grid-cols-[auto_1fr]']}>
 	{#if !bare}<SideNav {pathname} {account} {needsYou} {unread} {organizer} />{/if}
 	<div>
-		<TopBar always={bare} {pathname} {unread} />
+		<TopBar always={bare} {pathname} {needsYou} {unread} />
 		<!-- One column, 672px wide, with the site gutter. Room below for the tab bar on mobile. -->
 		<main
 			id="main"
@@ -53,5 +53,5 @@
 		</main>
 		<SiteFooter {bare} />
 	</div>
-	{#if !bare}<TabBar {pathname} {needsYou} {organizer} />{/if}
+	{#if !bare}<TabBar {pathname} {organizer} />{/if}
 </div>

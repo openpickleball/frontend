@@ -12,7 +12,7 @@
 
 	/**
 	 * The last item of the tab bar below 1024px: a Menu button that opens a sheet from the bottom
-	 * with the pages that have no tab (Rankings, Players, Events for an organizer member, Profile, Settings) and the help links.
+	 * with the pages that have no tab (Record a match, Events for an organizer member, Settings) and the help links.
 	 * The Sheet traps focus, closes on Escape, its close button or the overlay, and gives focus back
 	 * to Menu.
 	 */

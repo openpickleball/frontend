@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import MessageSquareTextIcon from '@lucide/svelte/icons/message-square-text';
 	import XIcon from '@lucide/svelte/icons/x';
 	import { Button, type ButtonSize, type ButtonVariant } from '#lib/ui/button/index.js';
 	import {
@@ -28,7 +27,6 @@
 	let {
 		variant = 'outline',
 		size = 'sm',
-		icon = false,
 		class: className,
 		formUrl = FEEDBACK_EMBED_URL,
 		timeout = FEEDBACK_TIMEOUT_MS,
@@ -36,15 +34,13 @@
 	}: {
 		variant?: ButtonVariant;
 		size?: ButtonSize;
-		/** Show the message icon before the label, as in the side nav. */
-		icon?: boolean;
 		class?: string;
 		/** The iframe address. Tests pass a blank page, so they never reach Tally. */
 		formUrl?: string;
 		/** How long to wait for the form before showing the new-tab link. */
 		timeout?: number;
 		/**
-		 * Render the opener yourself, such as Profile's settings row. Spread `props` on a button.
+		 * Render the opener yourself, such as a menu row or an icon button. Spread `props` on a button.
 		 * Without it, the opener is a "Send feedback" button.
 		 */
 		trigger?: Snippet<[{ props: Record<string, unknown> }]>;
@@ -83,10 +79,7 @@
 			{#if trigger}
 				{@render trigger({ props })}
 			{:else}
-				<Button {...props} {variant} {size} class={className}>
-					{#if icon}<MessageSquareTextIcon aria-hidden="true" />{/if}
-					Send feedback
-				</Button>
+				<Button {...props} {variant} {size} class={className}>Send feedback</Button>
 			{/if}
 		{/snippet}
 	</DialogTrigger>
