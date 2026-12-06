@@ -39,7 +39,7 @@ async function readAll<T>(
 /**
  * The matches that need the signed-in player, oldest first: the backend's
  * `GET me/matches?show=needs-you`, the matches whose `viewer_state` is `needs-you` (backend
- * ADR 0100). The Matches "Needs you" pill, the nav badge and the Notifications "Needs you" row
+ * ADR 0100). The Matches "Needs you" pill, the bell's badge and the Notifications "Needs you" row
  * all read this one list, so their numbers agree, and each row's tag is a Needs you tag. The list
  * is short by nature, so `load()` reads it in full, page by page.
  *
@@ -87,7 +87,7 @@ export class NeedsYouView {
 	}
 
 	/**
-	 * Read the list again. A load already in flight is shared, so Home, the nav badge and the
+	 * Read the list again. A load already in flight is shared, so the bell's badge and the
 	 * Matches filter ask once between them. It never throws: read `status` and `error`.
 	 */
 	load(): Promise<void> {

@@ -7,7 +7,7 @@
 	<title>Profile visibility · OPEN Pickleball</title>
 </svelte:head>
 
-<SettingsPage title="Profile visibility" back="settings">
+<SettingsPage title="Profile visibility">
 	{#if session.isSignedIn}
 		<!-- The settings belong to the player's code, so the gate finds it first. -->
 		<OwnCodeGate

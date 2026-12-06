@@ -45,7 +45,7 @@ test('a hold that starts while the Menu sheet is open moves focus to the notice 
 	await page.keyboard.press('Enter');
 	const rankings = page
 		.getByRole('dialog', { name: 'Menu' })
-		.getByRole('link', { name: 'Rankings', exact: true });
+		.getByRole('link', { name: 'Record a match', exact: true });
 	await rankings.focus();
 	// Back online, the waiting match is sent and refused: the hold starts with the sheet open,
 	// and the sheet keeps focus.
@@ -54,7 +54,7 @@ test('a hold that starts while the Menu sheet is open moves focus to the notice 
 	await expect(rankings).toBeFocused();
 
 	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(/\/rankings/);
+	await expect(page).toHaveURL(/\/record/);
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	const heading = notice(page).getByRole('heading', { name: 'We updated our Privacy Policy' });
 	await expect(heading).toBeFocused();

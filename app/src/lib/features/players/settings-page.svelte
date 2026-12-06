@@ -5,16 +5,13 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 
-	/** A settings page under Profile: a back link to Profile, the title, then the children. */
+	/** A settings page: a back link to Settings, the title, then the children. */
 	let {
 		title,
-		back = 'profile',
 		children
 	}: {
 		/** The page title (the `h1`). */
 		title: string;
-		/** The page the back link goes to: Settings for most of these pages, Profile for the details. */
-		back?: 'profile' | 'settings';
 		/** The page content. Each block brings its own space above. */
 		children?: Snippet;
 	} = $props();
@@ -24,12 +21,10 @@
 <div class="pt-4">
 	<Button
 		variant="link"
-		href={resolve(back === 'settings' ? ROUTES.settings : ROUTES.profile)}
+		href={resolve(ROUTES.settings)}
 		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
 	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" />{back === 'settings'
-			? 'Settings'
-			: 'Profile'}
+		<ArrowLeftIcon class="size-4" aria-hidden="true" />Settings
 	</Button>
 
 	<div class="pt-4">

@@ -93,9 +93,13 @@ function isPhone(page: Page) {
 	return (page.viewportSize()?.width ?? 0) < 1024;
 }
 
+/** The nav pages that are not tabs: Record a match, Rankings (until frontend#464), Settings, and Events for an organizer member. */
+type MenuPage = 'Record a match' | 'Rankings' | 'Settings' | 'Events';
+
 /**
- * The page links that are not tabs (Rankings, Players, Profile, Settings, and Events for an organizer member). Below 1024px
- * they are in the Menu sheet, so this opens it first. From 1024px they are in the side nav.
+ * The page links that are not tabs (Record a match, Settings, and Events for an organizer member).
+ * Below 1024px they are in the Menu sheet, so this opens it first. From 1024px they are in the side
+ * nav.
  */
 export async function navLinks(page: Page) {
 	if (!isPhone(page)) return mainNav(page);
@@ -103,22 +107,29 @@ export async function navLinks(page: Page) {
 	return page.getByRole('dialog', { name: 'Menu' }).getByRole('navigation', { name: 'More' });
 }
 
-/** Go to a nav page that has no tab (Rankings, Players, Profile, Settings or Events), through the Menu sheet on a phone. */
-export async function openFromNav(
-	page: Page,
-	name: 'Rankings' | 'Players' | 'Profile' | 'Settings' | 'Events'
-) {
+/**
+ * Go to a nav page: Players (a tab on a phone), or one that has no tab (Record a match, Settings
+ * or Events), through the Menu sheet on a phone.
+ */
+export async function openFromNav(page: Page, name: MenuPage | 'Players') {
+	if (name === 'Players') {
+		await mainNav(page).getByRole('link', { name, exact: true }).click();
+		return;
+	}
 	await (await navLinks(page)).getByRole('link', { name, exact: true }).click();
 }
 
 /**
  * Check that the nav marks `name` as the current page: in the Menu sheet below 1024px, with
- * Menu drawn as current, then close the sheet again.
+ * Menu drawn as current, then close the sheet again. Players is a tab, so it has no Menu.
  */
-export async function expectNavCurrent(
-	page: Page,
-	name: 'Rankings' | 'Players' | 'Profile' | 'Settings' | 'Events'
-) {
+export async function expectNavCurrent(page: Page, name: MenuPage | 'Players') {
+	if (name === 'Players') {
+		const link = mainNav(page).getByRole('link', { name, exact: true });
+		await expect(link).toHaveAttribute('aria-current', 'page');
+		await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(1);
+		return;
+	}
 	const phone = isPhone(page);
 	if (phone) {
 		await expect(mainNav(page).getByRole('button', { name: 'Menu' })).toHaveAttribute(
@@ -138,7 +149,7 @@ export async function expectNavCurrent(
 	}
 }
 
-/** Sign out from the profile page (the top bar has no Sign out), then wait for the sign-in page. */
+/** Sign out from the Settings page (the top bar has no Sign out), then wait for the sign-in page. */
 export async function signOut(page: Page) {
 	await openFromNav(page, 'Settings');
 	await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).first().click();
@@ -170,4 +181,16 @@ export async function addVirtualAuthenticator(page: Page, { verified = true } = 
 		credentials: async () =>
 			(await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials
 	};
+}
+
+/** Go to `path` by a client-side navigation, as a click on a link would, with no page load. */
+export async function clientNav(page: Page, path: string) {
+	await page.evaluate((href) => {
+		const link = document.createElement('a');
+		link.href = href;
+		link.textContent = 'client nav';
+		document.body.append(link);
+		link.click();
+		link.remove();
+	}, path);
 }

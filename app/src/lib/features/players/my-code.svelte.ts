@@ -133,6 +133,22 @@ export class MyCode {
 	}
 
 	/**
+	 * Read the code without creating anything, for a page that does not ask for it (the nav bell
+	 * counts what needs the player on every page). Only from `idle`, and only an account that has a
+	 * player: a missing player, a refusal or no answer leaves the status as it was, so the page
+	 * that does need the code goes through `load()` as usual. A `load()` that started meanwhile wins.
+	 */
+	async peek(): Promise<void> {
+		if (this.status !== 'idle') return;
+		try {
+			const found = await this.#deps.fetchMyPlayer();
+			if (this.status === 'idle' && typeof found === 'object') this.#ready(found);
+		} catch {
+			// Not an error for the caller: `load()` reports it where the code is shown.
+		}
+	}
+
+	/**
 	 * Send the details the backend asked for (`needs-details`). Field errors from a 422 land in
 	 * `detailErrors`, anything else that keeps the form open in `detailProblem`.
 	 */

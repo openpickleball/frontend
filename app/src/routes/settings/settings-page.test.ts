@@ -65,18 +65,21 @@ describe('the settings page', () => {
 		}
 	});
 
-	it('has only Password and security in Account, and no Profile details or Name row', () => {
+	it('has Profile details, then Password and security in Account, and no Name row', () => {
 		readyCode('Tamsin V.');
 		const body = renderSignedIn();
 		const section = body.match(/<section[^>]*>(?:(?!<\/section>).)*Account.*?<\/section>/s);
 		expect(section).not.toBeNull();
 		const rows = [...section![0].matchAll(/<li[^>]*>(.*?)<\/li>/gs)].map((m) => textOf(m[1]));
-		expect(rows).toEqual(['Password and security Password, two-factor and signed-in devices']);
-		expect(body).not.toContain('href="/profile/details"');
+		expect(rows).toEqual([
+			'Profile details Name, email, city and region',
+			'Password and security Password, two-factor and signed-in devices'
+		]);
+		expect(section![0]).toContain('href="/profile/details"');
 		expect(textOf(body)).not.toContain('Tamsin V.');
 	});
 
-	it('has no OPEN code strip: the code is on Profile', () => {
+	it('has no OPEN code strip: the code is on Home', () => {
 		readyCode('Tamsin V.');
 		const body = renderSignedIn();
 		expect(body).not.toContain('data-testid="my-code"');

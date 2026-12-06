@@ -94,7 +94,7 @@
  *   `AppError` when a call fails.
  * - `needsYou`: the matches that need the player, oldest first: the backend's
  *   `show=needs-you`, read in full by `needsYou.load()`, so a match is in it exactly when its
- *   `viewer_state` (and so its tag) is Needs you. The nav badge (`needsYou.count`), the
+ *   `viewer_state` (and so its tag) is Needs you. The bell's badge (`needsYou.count`), the
  *   Notifications "Needs you" row and the Needs you pill read it, so they agree. An organizer
  *   member's holds on matches they did not play are not in it (frontend#472). The root layout
  *   loads it once the player's code is known, for the badge.
@@ -140,7 +140,6 @@
  *   keeps the matches it has read, so a page loaded again or Older then Newer reads none again,
  *   and drops what an earlier page still waits for. While a match loads, and when it fails or 404s, the row shows
  *   the day the change was recorded and still links. A recount or a removal stays the plain row.
- *   The Ratings route passes it into `RatingsPage` as the `moved` snippet.
  */
 export {
 	MatchCache,

@@ -207,7 +207,7 @@ describe('fetcherFor', () => {
 			count: 1
 		});
 		// The backend's show=needs-you, read in full on the app-wide cache, not the one passed in,
-		// so the count is the nav badge's count.
+		// so the count is the bell's badge count.
 		expect(mocked.listMyMatches).toHaveBeenCalledWith(['needs-you'], 0, {
 			limit: 100,
 			cache: matchCache

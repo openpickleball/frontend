@@ -27,15 +27,8 @@
  *   form, the refusal, the unverified email with Try again, or the two-factor explanation. Props set each page's copy.
  *   Matches, record and profile all use it, so loading, error and retry behavior lives in one
  *   place.
- * - `CodeStrip` is the player's code on one line with Copy code, at the top of Profile and, as `codeRow`, of Home.
- * - `ProfileView` is the profile page: the title, the code strip, then what the route passes
- *   as children, which is "About you" (Profile details and View your profile). The settings are
- *   on the Settings page (`/settings`), not here, and the player's numbers are on Home and the
- *   Ratings page.
- * - `SettingsPage` is a page under Profile or Settings: a back link, then the title. The back
- *   link goes to Profile by default (Profile details) and to Settings with `back="settings"`
- *   (Password and security, two-factor, Profile visibility, Copy of your data, and the
- *   signed-in devices page).
+ * - `CodeStrip` is the player's code on one line with Copy code, as `codeRow`, at the top of Home.
+ * - `SettingsPage` is a page under Settings: a back link to Settings, then the title.
  * - `myCode.status === 'signed-out'` means nobody is signed in. The route guard owns that.
  * - Ratings: `fetchRatings(code)` reads `GET players/{code}/ratings` (backend#53) and returns
  *   `null` on its 404. `RatingsCard` shows what the backend sent: every rating with its
@@ -93,16 +86,10 @@
  *   It opens on Doubles > Overall. A division that is not the player's own falls back to Overall.
  *   `FormatPicker` draws it as one `Segmented` per row, "Format" and "Division", each of at most
  *   three short choices so neither wraps. `query` keeps the pick in the address (`?format=`,
- *   empty for Doubles > Overall). `addressPick(path)` in `routes/ratings/`, for the two routes, opens on the
+ *   empty for Doubles > Overall). `addressPick(path)` in `routes/ratings/`, for the Rating history route, opens on the
  *   address's format and replaces the address on each pick, so the link between the pages, a
  *   back link from a match and a reload keep it.
- * - `RatingsPage` is the Ratings tab at `ROUTES.ratings`: the picker, "Current rating" (the
- *   picked format's tile, `max-w-md`, with the demonstration notice in a box), "Stats" (that
- *   format's `FormatStats`), and "Rating history" (that format's chart, whose title row links to
- *   the Rating history page with the pick, or a line saying nothing has changed the ratings yet,
- *   with no link). Its loaders and `pick` are optional props, for tests. `/profile/ratings` redirects
- *   there.
- * - `RatingHistoryPage` is the Rating history page at `/ratings/history`: a back link to Ratings
+ * - `RatingHistoryPage` is the Rating history page at `/ratings/history`: a back link to Home
  *   with the pick, the title, the picked format's name (no picker, frontend#414), then its changes, newest first, 5 a
  *   page. The backend cannot filter its history by format, so `FormatHistory` reads the whole
  *   history the chart reads (`RatingHistorySeries`, the latest 500 at most, with a line saying so
@@ -275,13 +262,11 @@ export { default as RatingHistory } from './rating-history.svelte';
 export { default as RatingHistoryChart } from './rating-history-chart.svelte';
 export { default as CodeStrip } from './code-strip.svelte';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
-export { default as ProfileView } from './profile-view.svelte';
 export { default as SettingsPage } from './settings-page.svelte';
 export { default as VisibilitySettings } from './visibility-settings.svelte';
 export { default as ProfileDetails } from './profile-details.svelte';
 export { default as RatingsCard } from './ratings-card.svelte';
 export { default as FormatStats } from './format-stats.svelte';
-export { default as RatingsPage } from './ratings-page.svelte';
 export { default as YourData } from './your-data.svelte';
 export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';

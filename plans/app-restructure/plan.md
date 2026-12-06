@@ -23,7 +23,8 @@ This builds on the design pass in frontend#430.
 | Side nav | Home, Notifications, Record a match, Matches, Ratings, Rankings, Players, [Events], Profile, Settings | Home, Record a match, Players, [Events], Settings |
 | Phone tab bar | Home, Record, Matches, Ratings, Menu | Home, Players, Menu |
 | Phone Menu | Rankings, Players, [Events], Profile, Settings | Record a match, [Events], Settings, help links |
-| Bell and theme | Phone top bar; desktop side nav entry and side nav bottom | Top right on both: phone top bar, and a slim bar from `lg` |
+| Bell and theme | Phone top bar; desktop side nav entry and side nav bottom | Phone: top bar. From `lg`: the bell on the logo row of the side nav, and the theme toggle in the side nav foot |
+| Side nav foot | Send feedback row, Sign out, Theme | Sign out on the left; feedback and theme icon buttons on the right, identical in style |
 
 The Decisions below supersede the page notes in this section where they differ.
 
@@ -44,7 +45,7 @@ No backend email or notification links to `/ratings`, `/profile` or `/notificati
 - [x] Post the agreed map on frontend#430
 - [x] PR 1 (frontend#461), Home as the profile: Home renders `PlayerProfile` for the player, plus the code with Copy, "See your public profile", "Edit details", 5 recent matches with "All matches" and a quiet Record a match link. Needs you leaves Home.
 - [ ] PR 2 (frontend#462), Notifications: the "{n} matches need your attention" row at the top of `/notifications`
-- [ ] PR 3 (frontend#463), nav: the new side nav, tab bar and Menu, the top-right bar from `lg` with the bell and theme toggle, the bell count or dot, Profile details in Settings > Account, redirects for `/profile`, `/profile/ratings` and `/ratings`, and a manifest shortcut to Record a match. After PR 1.
+- [x] PR 3 (frontend#463), nav: the new side nav, tab bar and Menu, the bell on the side nav's logo row from `lg`, Sign out with feedback and theme icon buttons in the side nav foot, the bell count or dot, Profile details in Settings > Account, redirects for `/profile`, `/profile/ratings` and `/ratings`, and a manifest shortcut to Record a match. After PR 1.
 - [ ] PR 4 (frontend#464), Players with Rankings: Search | Rankings, `/rankings` opens the Rankings view. After PR 3.
 - [ ] Later, Matches with rating history and the change on the match page, after backend#465
 
@@ -53,6 +54,7 @@ No backend email or notification links to `/ratings`, `/profile` or `/notificati
 - 2026-12-05: the maintainer set the five principles above. Placement may change once the mocks are reviewed.
 - 2026-12-05, from the mocks: Home is the public profile layout (`PlayerProfile`) plus the code with Copy, "See your public profile" and "Edit details". Needs you leaves Home. Matches has no nav item: Home shows 5 recent matches and "All matches". Record a match is a plain side nav item right under Home, a phone Menu entry and a quiet link on Home. Phone tab bar: Home, Players, Menu.
 - 2026-12-05: Notifications is one page behind the bell, with no nav item. At the top, only while the Needs you count is 1 or more, one row reads "{n} matches need your attention" and opens `/matches?show=needs-you`. Below it, the notifications list, each row opening its own match. Notifications are events with read state, so they can't give the live count.
-- 2026-12-05: the bell has no nav item. On phones it is in the top bar. From `lg`, a slim bar at the top right of the window holds the bell and the theme toggle, so both sizes put them top right. The theme toggle leaves the bottom of the side nav. Side nav: Home, Record a match, Players, [Events], Settings.
+- 2026-12-05: the bell has no nav item. On phones it is in the top bar with the theme toggle. From `lg`, the bell sits alone at the right end of the side nav's logo row, so it is at the top on both sizes. The side nav foot has Sign out on the left and two icon buttons on the right, feedback then theme, in one style (ghost icon button, same size, icon size and colour), their right edge in line with the bell. The Send feedback row goes. A slim top-right bar (tried first) and the bell beside the theme toggle by the logo were mocked and dropped. Side nav: Home, Record a match, Players, [Events], Settings.
 - 2026-12-05: Rankings lives inside Players as a second view (Search | Rankings), with no nav entry of its own. `/rankings` keeps working and opens that view.
+- 2026-12-05, PR 3: Rankings keeps a side nav and Menu item until PR 4 moves it into Players, so it stays reachable. The layout reads the player's code with `myCode.peek()`, read only, so the bell counts on every page. the side nav's Matches pages mark no item, which is the simplest rule. `isCurrent` marks Home on `/`, `/notifications`, `/profile` and `/profile/ratings`, Players on `/players*`, Rankings on `/rankings`, and Settings on `/profile/details` as well as the other settings pages. The bell shows the Needs you count, or a dot when only notifications are unread, and its name says both. The `/profile`, `/profile/ratings` and `/ratings` pages are gone, and their `+page.ts` files redirect to `/`.
 - Provisional: wait for backend#465 rather than joining rating history to matches in the app.

@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL, type AgreementName } from '../src/lib/mocks/fixtures';
-import { mainNav, signIn } from './helpers';
+import { clientNav, signIn } from './helpers';
 
 // Review round 1, F8: when the notice goes away after an accept, focus fell to the page body and
 // nothing said the accept worked. Runs against PUBLIC_API_MOCK=all, with made-up accounts only.
@@ -35,7 +35,7 @@ test('after an accept by keyboard, focus moves to the page and the player hears 
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await moveAgreementVersion(page, 'privacy_policy');
-	await mainNav(page).getByRole('link', { name: 'Matches', exact: true }).click();
+	await clientNav(page, '/matches');
 	const heading = notice(page).getByRole('heading', { name: 'We updated our Privacy Policy' });
 	await expect(heading).toBeFocused();
 

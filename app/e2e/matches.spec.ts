@@ -10,7 +10,7 @@ import {
 	PLAYERS,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { clientNav, signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all (see playwright.config.ts), signed in as player@example.com
 // (Tamsin Vale), who has 28 matches: 20 on the first page, 8 on the second. Every test gets a new
@@ -177,41 +177,39 @@ test.describe('home', () => {
 });
 
 test.describe('home needs you count', () => {
-	test('shows the same count on the Home tab and in the Needs you filter', async ({ page }) => {
-		const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-		await expect(tabBar.getByRole('link', { name: 'Home, 3 need you', exact: true })).toBeVisible();
-		await expect(tabBar.getByTestId('needs-you-badge')).toHaveText('3');
+	const bell = (page: Page) => page.getByTestId('notifications-bell').filter({ visible: true });
+
+	test('shows the same count on the bell and in the Needs you filter', async ({ page }) => {
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, 3 need you/);
+		await expect(bell(page).getByTestId('needs-you-badge')).toHaveText('3');
 
 		await page.goto('/matches?show=needs-you');
 		await expect(page.getByTestId('range')).toHaveText('1–3 of 3');
 		await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you, 3');
 		expect(await tagsIn(page.getByTestId('match-row').first())).toEqual(['Needs your vouch']);
 
-		// The side nav from 1024px carries the same badge.
+		// The side nav's logo row from 1024px carries the same bell, and Home has no badge.
 		await page.setViewportSize({ width: 1280, height: 800 });
+		await expect(bell(page).getByTestId('needs-you-badge')).toHaveText('3');
 		const side = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-		await expect(side.getByRole('link', { name: 'Home, 3 need you', exact: true })).toBeVisible();
-		await expect(side.getByTestId('needs-you-badge')).toHaveText('3');
+		await expect(side.getByTestId('needs-you-badge')).toHaveCount(0);
 	});
 
 	test('drops the count when she confirms a match, and clears it when nothing is left', async ({
 		page
 	}) => {
-		const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-		await expect(tabBar.getByTestId('needs-you-badge')).toHaveText('3');
+		await expect(bell(page).getByTestId('needs-you-badge')).toHaveText('3');
 
 		await page.goto('/matches?show=needs-you');
 		await rowFor(page, WAITING_ON_ME_TOO).click();
 		await page.getByRole('button', { name: 'Confirm score' }).click();
 		await expect(page.getByText('Confirmed. The match now counts.')).toBeVisible();
-		await expect(tabBar.getByRole('link', { name: 'Home, 2 need you', exact: true })).toBeVisible();
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, 2 need you/);
 
 		await page.goto(`/matches/${WAITING_ON_ME}`);
 		await page.getByRole('button', { name: 'Confirm score' }).click();
 		await expect(page.getByText('Confirmed. The match now counts.')).toBeVisible();
-		await expect(
-			tabBar.getByRole('link', { name: 'Home, 1 needs you', exact: true })
-		).toBeVisible();
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, 1 needs you/);
 
 		await page.goto(`/matches/${HELD}`);
 		await page.getByRole('button', { name: 'This match really happened' }).click();
@@ -220,8 +218,7 @@ test.describe('home needs you count', () => {
 			.getByRole('button', { name: 'Vouch for match' })
 			.click();
 		await expect(page.getByText(/^Vouched\./)).toBeVisible();
-		await expect(tabBar.getByTestId('needs-you-badge')).toHaveCount(0);
-		await expect(tabBar.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
+		await expect(bell(page).getByTestId('needs-you-badge')).toHaveCount(0);
 
 		// The Needs you pill drops to 0 with the badge, and keeps its room.
 		await page.goto('/matches');
@@ -445,8 +442,8 @@ test.describe('matches filter', () => {
 			confirmed: ['Confirmed'],
 			voided: ['Voided']
 		} as const;
-		const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-		await expect(tabBar.getByTestId('needs-you-badge')).toHaveText('3');
+		const bell = page.getByTestId('notifications-bell').filter({ visible: true });
+		await expect(bell.getByTestId('needs-you-badge')).toHaveText('3');
 		const listed: string[] = [];
 		for (const [state, tags] of Object.entries(tagsOf)) {
 			const mine: string[] = [];
@@ -464,7 +461,7 @@ test.describe('matches filter', () => {
 				if (last === total) break;
 			}
 			if (state === 'needs-you') {
-				// The pill, the nav badge and the list agree.
+				// The pill, the bell's badge and the list agree.
 				expect(mine).toHaveLength(3);
 				await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you, 3');
 			}
@@ -608,7 +605,7 @@ test.describe('match detail', () => {
 		// The Needs you list no longer asks for it.
 		await page.goto('/matches?show=needs-you');
 		await expect(page.getByTestId('match-row')).toHaveCount(2);
-		await page.getByRole('link', { name: 'Matches' }).filter({ visible: true }).first().click();
+		await clientNav(page, '/matches');
 		await expect(
 			rowFor(page, WAITING_ON_ME_TOO).getByText('Confirmed', { exact: true })
 		).toBeVisible();
@@ -1475,7 +1472,7 @@ test.describe('scroll position on the way back', () => {
 		await page.goto('/matches');
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 		expect(await openLastRow(page, page.getByTestId('match-row'))).toBeGreaterThan(0);
-		await tab(page, 'Matches').click();
+		await clientNav(page, '/matches');
 		await expect(page).toHaveURL(/\/matches$/);
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 		expect(await scrollY(page)).toBe(0);

@@ -4,14 +4,12 @@ import { render } from 'svelte/server';
 import AppShell from './app-shell.svelte';
 import {
 	NAV_ITEMS,
-	NOTIFICATIONS_ITEM,
+	NOTIFICATIONS_HREF,
 	TAB_ITEMS,
+	bellName,
 	isCurrent,
 	menuItems,
-	navItems,
-	needsYouName,
-	notificationsName,
-	sideNavItems
+	navItems
 } from './nav.js';
 
 const children = createRawSnippet(() => ({ render: () => '<h1>Stub</h1>' }));
@@ -31,34 +29,44 @@ function navs(body: string): string[] {
 }
 
 describe('isCurrent', () => {
-	const [home, record, matches, ratings, rankings, players, profile, settings] = NAV_ITEMS;
+	const [home, record, players, rankings, settings] = NAV_ITEMS;
+	const bell = { href: NOTIFICATIONS_HREF };
 
-	it('matches Home only on /', () => {
-		expect(isCurrent(home, '/')).toBe(true);
+	it('matches Home on /, on Notifications and on the old profile addresses', () => {
+		for (const path of ['/', '/notifications', '/profile', '/profile/ratings']) {
+			expect(isCurrent(home, path), path).toBe(true);
+		}
 		expect(isCurrent(home, '/record')).toBe(false);
+		expect(isCurrent(home, '/profiles')).toBe(false);
+		expect(isCurrent(home, '/matches')).toBe(false);
 	});
 
 	it('matches a page and the pages under it', () => {
-		expect(isCurrent(matches, '/matches')).toBe(true);
-		expect(isCurrent(matches, '/matches/M-7QK2-H9WD-3NFA')).toBe(true);
+		expect(isCurrent(record, '/record')).toBe(true);
+		expect(isCurrent(record, '/recordx')).toBe(false);
 		expect(isCurrent(record, '/matches')).toBe(false);
-		expect(isCurrent(profile, '/profiles')).toBe(false);
-		expect(isCurrent(ratings, '/ratings')).toBe(true);
-		expect(isCurrent(profile, '/ratings')).toBe(false);
 	});
 
-	it('matches Rankings on /rankings only, and not Ratings', () => {
-		expect(isCurrent(rankings, '/rankings')).toBe(true);
-		expect(isCurrent(rankings, '/ratings')).toBe(false);
-		expect(isCurrent(ratings, '/rankings')).toBe(false);
-		expect(isCurrent(rankings, '/rankingsx')).toBe(false);
-	});
-
-	it('matches Players on the Players page and on a player profile', () => {
-		expect(isCurrent(players, '/players')).toBe(true);
-		expect(isCurrent(players, '/players/P-9HJD-3XKB')).toBe(true);
+	it('matches Players on the Players page and a player profile', () => {
+		for (const path of ['/players', '/players/P-9HJD-3XKB']) {
+			expect(isCurrent(players, path), path).toBe(true);
+		}
 		expect(isCurrent(players, '/playersx')).toBe(false);
-		expect(isCurrent(profile, '/players')).toBe(false);
+		expect(isCurrent(players, '/rankings')).toBe(false);
+	});
+
+	it('matches Rankings on /rankings only, until it moves into Players (frontend#464)', () => {
+		expect(isCurrent(rankings, '/rankings')).toBe(true);
+		expect(isCurrent(rankings, '/rankingsx')).toBe(false);
+		expect(isCurrent(rankings, '/ratings')).toBe(false);
+		expect(isCurrent(home, '/rankings')).toBe(false);
+	});
+
+	it('marks nothing on Matches, Ratings and Rating history', () => {
+		for (const path of ['/matches', '/matches/M-7QK2-H9WD-3NFA', '/ratings', '/ratings/history']) {
+			for (const item of NAV_ITEMS)
+				expect(isCurrent(item, path), `${item.href} on ${path}`).toBe(false);
+		}
 	});
 
 	it('matches nothing on account pages', () => {
@@ -68,6 +76,7 @@ describe('isCurrent', () => {
 	it('marks Settings on /settings and on the settings pages under Profile and Account', () => {
 		for (const path of [
 			'/settings',
+			'/profile/details',
 			'/profile/security',
 			'/profile/two-factor',
 			'/profile/privacy',
@@ -75,21 +84,12 @@ describe('isCurrent', () => {
 			'/account/sessions'
 		]) {
 			expect(isCurrent(settings, path), path).toBe(true);
-			expect(isCurrent(profile, path), path).toBe(false);
-			for (const item of [home, record, matches, ratings, rankings, players]) {
+			for (const item of [home, record, players, rankings]) {
 				expect(isCurrent(item, path), `${item.href} on ${path}`).toBe(false);
 			}
 		}
 		expect(isCurrent(settings, '/account/sessionsx')).toBe(false);
 		expect(isCurrent(settings, '/settingsx')).toBe(false);
-	});
-
-	it('marks Profile on /profile and on Profile details, and not Settings', () => {
-		for (const path of ['/profile', '/profile/details']) {
-			expect(isCurrent(profile, path), path).toBe(true);
-			expect(isCurrent(settings, path), path).toBe(false);
-		}
-		expect(isCurrent(profile, '/account/sessionsx')).toBe(false);
 	});
 
 	it('marks Settings, not Events, on "Become an organizer", and Events on its own pages', () => {
@@ -100,45 +100,41 @@ describe('isCurrent', () => {
 		expect(isCurrent(events, '/organizer/events/E-SEED-0001')).toBe(true);
 		expect(isCurrent(settings, '/organizer')).toBe(false);
 	});
+
+	it('marks the bell on Notifications only', () => {
+		expect(isCurrent(bell, '/notifications')).toBe(true);
+		expect(isCurrent(bell, '/')).toBe(false);
+	});
 });
 
 describe('AppShell', () => {
-	it('lists every page in the side nav: Home, Notifications, Record, Matches, Ratings, Rankings, Players, Profile, Settings', () => {
+	it('lists Home, Record a match, Players, Rankings and Settings in the side nav', () => {
 		const [side] = navs(shell('/'));
 		const hrefs = [...side.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-		expect(hrefs).toEqual([
-			'/',
-			'/notifications',
-			'/record',
-			'/matches',
-			'/ratings',
-			'/rankings',
-			'/players',
-			'/profile',
-			'/settings'
-		]);
+		expect(hrefs).toEqual(['/', '/record', '/players', '/rankings', '/settings']);
 		expect(side).toContain('Record a match');
-		expect(side).toContain('Players');
+		for (const gone of ['Notifications', 'Matches', 'Ratings', 'Profile']) {
+			expect(side).not.toContain(gone);
+		}
 	});
 
-	it('puts Home, Record, Matches, Ratings and a Menu button in the tab bar', () => {
+	it('puts Home, Players and a Menu button in the tab bar', () => {
 		const [, tabs] = navs(shell('/'));
 		const hrefs = [...tabs.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-		expect(hrefs).toEqual(['/', '/record', '/matches', '/ratings']);
-		for (const label of ['Home', 'Record', 'Matches', 'Ratings']) {
-			expect(tabs).toMatch(new RegExp(`>${label}(<!--[^>]*-->)*</a>`));
+		expect(hrefs).toEqual(['/', '/players']);
+		for (const label of ['Home', 'Players']) {
+			expect(tabs).toMatch(new RegExp(`\\s${label}</a>`));
 		}
-		expect(tabs).toContain('lucide-chart-line');
-		// Menu is the fifth item: a button that opens the sheet, closed on the first render.
+		// Menu is the third item: a button that opens the sheet, closed on the first render.
 		const menu = tabs.match(/<button[^>]*data-testid="menu-button"[^>]*>[\s\S]*?<\/button>/)![0];
 		expect(menu).toMatch(/aria-haspopup="dialog"/);
 		expect(menu).toMatch(/aria-expanded="false"/);
 		expect(menu).toContain('lucide-menu');
 		expect(menu).toMatch(/>\s*Menu\s*(<!--[^>]*-->)*<\/button>/);
-		expect(tabs).not.toContain('Players');
-		expect(tabs).not.toContain('Rankings');
-		expect(tabs).not.toContain('Profile');
-		expect(tabs).toContain('grid-cols-5');
+		for (const gone of ['Record', 'Matches', 'Ratings', 'Rankings', 'Profile']) {
+			expect(tabs).not.toContain(gone);
+		}
+		expect(tabs).toContain('grid-cols-3');
 	});
 
 	it('drops the navs for account pages (bare) and keeps the top bar at every width', () => {
@@ -170,8 +166,16 @@ describe('AppShell', () => {
 			const [side, tabs] = navs(shell(path));
 			expect(side.match(/aria-current="page"/g)).toHaveLength(1);
 			expect(side).toMatch(/href="\/players"[^>]*aria-current="page"/);
-			expect(tabs).not.toContain('aria-current="page"');
+			expect(tabs.match(/aria-current="page"/g)).toHaveLength(1);
+			expect(tabs).toMatch(/href="\/players"[^>]*aria-current="page"/);
 		}
+	});
+
+	it('marks Rankings current on Rankings, and Home on Notifications', () => {
+		const [side] = navs(shell('/rankings'));
+		expect(side).toMatch(/href="\/rankings"[^>]*aria-current="page"/);
+		const [home] = navs(shell('/notifications'));
+		expect(home).toMatch(/href="\/"[^>]*aria-current="page"/);
 	});
 
 	it('drops the letter spacing on the current tab, so a semibold label still fits', () => {
@@ -183,10 +187,10 @@ describe('AppShell', () => {
 	});
 
 	it('marks the current page with aria-current in both navs', () => {
-		for (const nav of navs(shell('/matches/M-7QK2-H9WD-3NFA'))) {
+		for (const nav of navs(shell('/players/P-9HJD-3XKB'))) {
 			expect(nav.match(/aria-current="page"/g)).toHaveLength(1);
 			expect(nav).toMatch(
-				/href="\/matches"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/matches"/
+				/href="\/players"[^>]*aria-current="page"|aria-current="page"[^>]*href="\/players"/
 			);
 		}
 		for (const nav of navs(shell('/account/login'))) {
@@ -195,14 +199,20 @@ describe('AppShell', () => {
 		}
 	});
 
+	it('marks nothing current in the navs on a Matches page', () => {
+		for (const nav of navs(shell('/matches/M-7QK2-H9WD-3NFA'))) {
+			expect(nav).not.toContain('aria-current');
+		}
+	});
+
 	it('builds the side nav on the Sidebar parts and highlights only the current page', () => {
-		const [side] = navs(shell('/matches'));
-		const body = shell('/matches');
+		const [side] = navs(shell('/record'));
+		const body = shell('/record');
 		expect(body).toMatch(/<header[^>]*>\s*(<!--[^>]*-->)*<div data-slot="sidebar"/);
 		expect(side).toContain('data-slot="sidebar-menu"');
-		expect(side.match(/data-slot="sidebar-menu-button"/g)).toHaveLength(sideNavItems(false).length);
+		expect(side.match(/data-slot="sidebar-menu-button"/g)).toHaveLength(navItems(false).length);
 		expect(side.match(/data-active=/g)).toHaveLength(1);
-		expect(side).toMatch(/data-active="true"[^>]*href="\/matches"/);
+		expect(side).toMatch(/data-active="true"[^>]*href="\/record"/);
 	});
 
 	it('shows the top bar and tab bar on mobile and the side nav from 1024px', () => {
@@ -291,9 +301,8 @@ describe('AppShell', () => {
 		}
 	});
 
-	it('has no Profile link in the top bar: Profile is in the Menu sheet', () => {
+	it('has no Profile link in the top bar', () => {
 		expect(topBar(shell('/'))).not.toContain('href="/profile"');
-		expect(topBar(shell('/profile'))).not.toContain('aria-current');
 	});
 
 	it('has a theme toggle in the top bar and in the side nav', () => {
@@ -302,43 +311,123 @@ describe('AppShell', () => {
 	});
 });
 
-describe('AppShell Needs you badge', () => {
-	const homeLink = (nav: string) =>
-		nav
-			.split('<a ')
-			.find((link) => link.includes('href="/"'))!
-			.split('</a>')[0];
+describe('the bell and the Needs you count', () => {
+	/** The side nav's logo row: the header's first block, before the nav. */
+	const logoRow = (body: string) => {
+		const side = body.match(/<header[^>]*lg:block[\s\S]*?<\/header>/)![0];
+		return side.slice(0, side.indexOf('<nav'));
+	};
 
-	it('shows the count on Home in the tab bar and the side nav, with the count in its name', () => {
+	it('shows the count on the bell, not on Home, in the top bar and the side nav', () => {
 		const body = render(AppShell, { props: { pathname: '/matches', children, needsYou: 2 } }).body;
-		for (const nav of navs(body)) {
-			const home = homeLink(nav);
-			expect(home).toMatch(
-				/aria-hidden="true"[^>]*data-testid="needs-you-badge"[^>]*>\s*2\s*<\/span>/
-			);
-			expect(home).toContain('<span aria-hidden="true">Home</span>');
-			expect(home).toContain('<span class="sr-only">Home, 2 need you</span>');
-			expect(nav.match(/needs-you-badge/g)).toHaveLength(1);
+		const bells = body.match(/<a[^>]*data-testid="notifications-bell"[\s\S]*?<\/a>/g) ?? [];
+		expect(bells).toHaveLength(2);
+		for (const bell of bells) {
+			expect(bell).toContain('aria-label="Notifications, 2 need you"');
+			expect(bell).toMatch(/data-testid="needs-you-badge"[^>]*>\s*2\s*<\/span>/);
+			expect(bell).not.toContain('unread-dot');
 		}
+		for (const nav of navs(body)) expect(nav).not.toContain('needs-you-badge');
+		expect(topBar(body)).toContain('needs-you-badge');
+		expect(logoRow(body)).toContain('needs-you-badge');
 	});
 
-	it('shows no badge when nothing needs the player', () => {
-		expect(shell('/')).not.toContain('needs-you-badge');
-		expect(shell('/')).not.toContain('need you');
+	it('shows a dot, not a number, when only notifications are unread', () => {
+		const body = render(AppShell, { props: { pathname: '/', children, unread: true } }).body;
+		const bells = body.match(/<a[^>]*data-testid="notifications-bell"[\s\S]*?<\/a>/g) ?? [];
+		expect(bells).toHaveLength(2);
+		for (const bell of bells) {
+			expect(bell).toContain('aria-label="Notifications, unread"');
+			expect(bell).toContain('data-testid="unread-dot"');
+			expect(bell).not.toContain('needs-you-badge');
+		}
+		expect(body.match(/unread-dot/g)).toHaveLength(2);
+	});
+
+	it('shows the count and says unread when both apply', () => {
+		const body = render(AppShell, {
+			props: { pathname: '/', children, needsYou: 3, unread: true }
+		}).body;
+		expect(body).toContain('aria-label="Notifications, 3 need you, unread"');
+		expect(body.match(/needs-you-badge/g)).toHaveLength(2);
+		expect(body).not.toContain('unread-dot');
+	});
+
+	it('shows no badge and no dot when there is nothing', () => {
+		const body = shell('/');
+		expect(body).not.toContain('needs-you-badge');
+		expect(body).not.toContain('unread-dot');
+		expect(body).not.toContain('need you');
+		expect(body.match(/aria-label="Notifications"/g)).toHaveLength(2);
+	});
+
+	it('puts the bell alone at the right end of the side nav logo row', () => {
+		const row = logoRow(shell('/'));
+		expect(row.match(/data-testid="notifications-bell"/g)).toHaveLength(1);
+		expect(row).toContain('OPEN');
+		expect(row).not.toContain('aria-label="Switch to');
+		expect(row).not.toContain('Send feedback');
+	});
+
+	it('names the bell with the count and unread state', () => {
+		expect(bellName(0, false)).toBe('Notifications');
+		expect(bellName(1, false)).toBe('Notifications, 1 needs you');
+		expect(bellName(12, false)).toBe('Notifications, 12 need you');
+		expect(bellName(0, true)).toBe('Notifications, unread');
+		expect(bellName(2, true)).toBe('Notifications, 2 need you, unread');
+	});
+
+	it('marks the bell current on the Notifications page', () => {
+		expect(topBar(shell('/notifications'))).toContain('aria-current="page"');
+		expect(topBar(shell('/'))).not.toContain('aria-current="page"');
+	});
+
+	it('has no bell on the account pages', () => {
+		const body = render(AppShell, {
+			props: { pathname: '/account/login', children, bare: true, unread: true, needsYou: 2 }
+		}).body;
+		expect(body).not.toContain('/notifications');
 	});
 });
 
-describe('needsYouName', () => {
-	const [home, record] = NAV_ITEMS;
+describe('the side nav foot', () => {
+	const account = createRawSnippet(() => ({ render: () => '<button>Sign out</button>' }));
+	const foot = () => {
+		const body = render(AppShell, { props: { pathname: '/', children, account } }).body;
+		const side = body.match(/<header[^>]*lg:block[\s\S]*?<\/header>/)![0];
+		return side.slice(side.lastIndexOf('</nav>'));
+	};
 
-	it('names the Home link with the count, starting with its label', () => {
-		expect(needsYouName(home, 'Home', 1)).toBe('Home, 1 needs you');
-		expect(needsYouName(home, 'Home', 12)).toBe('Home, 12 need you');
+	it('has Sign out on the left, then the feedback and theme icon buttons on the right', () => {
+		const html = foot();
+		const signOut = html.indexOf('Sign out');
+		const feedback = html.indexOf('aria-label="Send feedback"');
+		const theme = html.indexOf('aria-label="Switch to');
+		expect(signOut).toBeGreaterThan(-1);
+		expect(signOut).toBeLessThan(feedback);
+		expect(feedback).toBeLessThan(theme);
+		// The old "Send feedback" row and the "Theme" label are gone.
+		expect(html).not.toMatch(/>\s*Send feedback\s*</);
+		expect(html).not.toContain('>Theme<');
 	});
 
-	it('leaves the name to the label for no count, or any other item', () => {
-		expect(needsYouName(home, 'Home', 0)).toBeNull();
-		expect(needsYouName(record, 'Record', 3)).toBeNull();
+	it('gives both icon buttons an aria-label and a title, and one style', () => {
+		const html = foot();
+		const buttons = [...html.matchAll(/<button[^>]*>/g)]
+			.map((m) => m[0])
+			.filter((tag) => tag.includes('aria-label='));
+		expect(buttons).toHaveLength(2);
+		const classOf = (tag: string) => tag.match(/class="([^"]*)"/)![1];
+		for (const tag of buttons) {
+			const label = tag.match(/aria-label="([^"]*)"/)![1];
+			expect(tag).toContain(`title="${label}"`);
+			expect(classOf(tag)).toContain('size-11');
+			expect(classOf(tag)).toContain('text-muted');
+			expect(classOf(tag)).toContain('hover:text-secondary');
+		}
+		// The same ghost icon Button: every class of one is in the other, but the pull-in margin.
+		const [a, b] = buttons.map((tag) => classOf(tag).split(' ').sort());
+		expect(a).toEqual(b);
 	});
 });
 
@@ -352,23 +441,18 @@ describe('the Events entry, for organizer members only', () => {
 		}
 	});
 
-	it('is in the side nav for a member, before Profile and Settings, and never in the tab bar', () => {
+	it('is in the side nav for a member, before Settings, and never in the tab bar', () => {
 		const [side, tabs] = navs(shell('/', true));
 		expect(hrefsOf(side)).toEqual([
 			'/',
-			'/notifications',
 			'/record',
-			'/matches',
-			'/ratings',
-			'/rankings',
 			'/players',
+			'/rankings',
 			'/organizer',
-			'/profile',
 			'/settings'
 		]);
-		expect(hrefsOf(tabs)).toEqual(['/', '/record', '/matches', '/ratings']);
-		expect(tabs).toContain('grid-cols-5');
-		expect(tabs).not.toContain('grid-cols-6');
+		expect(hrefsOf(tabs)).toEqual(['/', '/players']);
+		expect(tabs).toContain('grid-cols-3');
 	});
 
 	it('marks Events current on the organizer page in the side nav', () => {
@@ -381,12 +465,9 @@ describe('the Events entry, for organizer members only', () => {
 		expect(navItems(true).map((item) => item.href)).toEqual([
 			'/',
 			'/record',
-			'/matches',
-			'/ratings',
-			'/rankings',
 			'/players',
+			'/rankings',
 			'/organizer',
-			'/profile',
 			'/settings'
 		]);
 	});
@@ -397,33 +478,33 @@ describe('the phone Menu', () => {
 		body.match(/<button[^>]*data-testid="menu-button"[^>]*>/)![0];
 	const current = / data-current(=| |>)/;
 
-	it('splits the nav: four tabs, and the rest in the menu in side nav order', () => {
-		expect(TAB_ITEMS.map((item) => item.href)).toEqual(['/', '/record', '/matches', '/ratings']);
+	it('splits the nav: two tabs, and the rest in the menu in side nav order', () => {
+		expect(TAB_ITEMS.map((item) => item.href)).toEqual(['/', '/players']);
 		expect(menuItems(false).map((item) => item.href)).toEqual([
+			'/record',
 			'/rankings',
-			'/players',
-			'/profile',
 			'/settings'
 		]);
 		expect(menuItems(true).map((item) => item.href)).toEqual([
+			'/record',
 			'/rankings',
-			'/players',
 			'/organizer',
-			'/profile',
 			'/settings'
 		]);
 		for (const organizer of [false, true]) {
 			const split = [...TAB_ITEMS, ...menuItems(organizer)].map((item) => item.href);
-			expect(split).toEqual(navItems(organizer).map((item) => item.href));
+			expect(split.sort()).toEqual(
+				navItems(organizer)
+					.map((item) => item.href)
+					.sort()
+			);
 		}
 	});
 
-	it('looks current on a page in the menu: Rankings, Players, Profile, its settings pages and Events', () => {
+	it('looks current on a page in the menu: Record, Rankings, Settings, its settings pages and Events', () => {
 		for (const [path, organizer] of [
+			['/record', false],
 			['/rankings', false],
-			['/players', false],
-			['/players/P-9HJD-3XKB', false],
-			['/profile', false],
 			['/profile/security', false],
 			['/profile/details', false],
 			['/settings', false],
@@ -436,7 +517,7 @@ describe('the phone Menu', () => {
 	});
 
 	it('does not look current on a tab page, or on Events for a non-member', () => {
-		for (const path of ['/', '/record', '/matches', '/ratings']) {
+		for (const path of ['/', '/players', '/notifications', '/matches']) {
 			expect(menuButton(shell(path, true)), path).not.toMatch(current);
 		}
 		expect(menuButton(shell('/organizer', false))).not.toMatch(current);
@@ -444,65 +525,5 @@ describe('the phone Menu', () => {
 
 	it('drops the letter spacing when current, like a tab', () => {
 		expect(menuButton(shell('/'))).toContain('data-current:tracking-normal');
-	});
-});
-
-describe('Notifications in the shell', () => {
-	function withUnread(unread: boolean, pathname = '/') {
-		return render(AppShell, { props: { pathname, children, unread, needsYou: 2 } }).body;
-	}
-
-	it('puts Notifications right after Home in the side nav only', () => {
-		expect(sideNavItems(false).map((item) => item.href)).toEqual([
-			'/',
-			'/notifications',
-			...navItems(false)
-				.slice(1)
-				.map((item) => item.href)
-		]);
-		expect(sideNavItems(true)[1]).toBe(NOTIFICATIONS_ITEM);
-		expect(TAB_ITEMS).not.toContain(NOTIFICATIONS_ITEM);
-		expect(menuItems(true)).not.toContain(NOTIFICATIONS_ITEM);
-		expect(isCurrent(NOTIFICATIONS_ITEM, '/notifications')).toBe(true);
-		expect(isCurrent(NOTIFICATIONS_ITEM, '/')).toBe(false);
-	});
-
-	it('names the link "Notifications, unread" while one is unread', () => {
-		expect(notificationsName(true)).toBe('Notifications, unread');
-		expect(notificationsName(false)).toBe('Notifications');
-	});
-
-	it('shows a dot on the bell and on the side nav item, and never a second number', () => {
-		const body = withUnread(true);
-		const bar = topBar(body);
-		expect(bar).toMatch(/href="\/notifications"/);
-		expect(bar).toContain('aria-label="Notifications, unread"');
-		expect(bar).toContain('data-testid="unread-dot"');
-		const [side, tabs] = navs(body);
-		expect(side.match(/data-testid="unread-dot"/g)).toHaveLength(1);
-		expect(side).toContain('Notifications, unread');
-		// The one number is Home's "Needs you", once in each nav.
-		expect(side.match(/data-testid="needs-you-badge"/g)).toHaveLength(1);
-		expect(tabs.match(/data-testid="needs-you-badge"/g)).toHaveLength(1);
-		expect(tabs).not.toContain('/notifications');
-		expect(tabs).not.toContain('unread-dot');
-	});
-
-	it('shows no dot when nothing is unread', () => {
-		const body = withUnread(false);
-		expect(body).not.toContain('unread-dot');
-		expect(topBar(body)).toContain('aria-label="Notifications"');
-	});
-
-	it('marks the bell current on the Notifications page', () => {
-		expect(topBar(withUnread(false, '/notifications'))).toContain('aria-current="page"');
-		expect(topBar(withUnread(false, '/'))).not.toContain('aria-current="page"');
-	});
-
-	it('has no bell on the account pages', () => {
-		const body = render(AppShell, {
-			props: { pathname: '/account/login', children, bare: true, unread: true }
-		}).body;
-		expect(body).not.toContain('/notifications');
 	});
 });

@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { mainNav, signIn } from './helpers';
+import { clientNav, signIn } from './helpers';
 
 // Review round 2, B1: the accept mounted the page again whenever any read was refused, the
 // layout's own background reads too, so what the player had typed was gone. What the player
@@ -54,7 +54,7 @@ test('the change password form keeps what the player typed', async ({ page }) =>
 test('Matches rows load after a mid-session accept', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await movePrivacyPolicy(page);
-	await mainNav(page).getByRole('link', { name: 'Matches', exact: true }).click();
+	await clientNav(page, '/matches');
 	await expect(notice(page)).toBeVisible();
 	await accept(page);
 	await expect(page.locator('#main').getByTestId('match-row').first()).toBeVisible();

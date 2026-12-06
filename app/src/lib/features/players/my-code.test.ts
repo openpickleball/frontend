@@ -580,3 +580,44 @@ describe('myCode when the create is refused for its values (a 422 with nothing m
 		expect(mine.detailErrors).toEqual({ gender_division: 'Choose one of the listed options.' });
 	});
 });
+
+describe('myCode.peek', () => {
+	it('reads the code of an account that has a player, and creates nothing', async () => {
+		const createMyPlayer = vi.fn();
+		const mine = createMyCode({
+			fetchMyPlayer: async () => SERVER_PLAYER,
+			createMyPlayer: createMyPlayer as unknown as MyCodeDeps['createMyPlayer']
+		});
+		await mine.peek();
+		expect(mine.status).toBe('ready');
+		expect(mine.code).toBe(CODE_A);
+		expect(createMyPlayer).not.toHaveBeenCalled();
+	});
+
+	it('leaves the status alone for an account with no player, and creates nothing', async () => {
+		const createMyPlayer = vi.fn();
+		const mine = createMyCode({
+			fetchMyPlayer: async () => 'none',
+			createMyPlayer: createMyPlayer as unknown as MyCodeDeps['createMyPlayer']
+		});
+		await mine.peek();
+		expect(mine.status).toBe('idle');
+		expect(createMyPlayer).not.toHaveBeenCalled();
+	});
+
+	it('leaves the status alone when the read fails, or a load has started', async () => {
+		const failing = createMyCode({
+			fetchMyPlayer: async () => {
+				throw appError('network', null);
+			}
+		});
+		await failing.peek();
+		expect(failing.status).toBe('idle');
+
+		const mine = createMyCode({ fetchMyPlayer: async () => SERVER_PLAYER });
+		const peeking = mine.peek();
+		mine.status = 'loading';
+		await peeking;
+		expect(mine.status).toBe('loading');
+	});
+});
