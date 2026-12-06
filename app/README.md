@@ -198,7 +198,7 @@ What the run checks:
 - After approval, before it deploys anything:
   - `main`'s head is still the tagged commit.
   - No deployment is in progress or pending, and none created since the active one is still in a phase that is not final. An older deployment stuck in such a phase does not count.
-  - The app has an active deployment, and it is the newest listed deployment. A newer one that ended `ERROR`, `CANCELED` or `SUPERSEDED` means the live spec holds a change that never went live, so the run refuses until that is rolled back or fixed in the backend.
+  - The app has an active deployment. A newer deployment that ended `ERROR`, `CANCELED` or `SUPERSEDED` blocks the release only when it carries a spec change that is not live: its spec differs from the active deployment's. Then the run refuses until that change is rolled back or fixed in the backend. A failed frontend release has the same spec, so it does not block the next tag.
   - The live spec and the active deployment's spec both exist and both have backend components (`services`, `workers`, `jobs`). Each component is in both, and names the same image digest in both.
 
   This keeps a frontend release from shipping a backend release that failed or was never approved. When a check fails, nothing deploys: wait for the other deployment to finish, or settle the backend's deploy, then rerun the job.

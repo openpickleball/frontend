@@ -93,11 +93,39 @@ const created = (deployment) =>
 	typeof deployment.created_at === 'string' ? Date.parse(deployment.created_at) : NaN;
 
 /**
+ * A value as JSON with every object's keys sorted, so two specs compare by content. Never
+ * printed: a spec holds encrypted secret values.
+ * @param {unknown} value
+ * @returns {string}
+ */
+function canonical(value) {
+	if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+	const fields = object(value);
+	if (fields) {
+		const keys = Object.keys(fields).sort();
+		return `{${keys.map((key) => `${JSON.stringify(key)}:${canonical(fields[key])}`).join(',')}}`;
+	}
+	return JSON.stringify(value) ?? 'null';
+}
+
+/**
+ * Whether two listed deployments carry the same spec. A missing spec counts as different.
+ * @param {Json | undefined} one
+ * @param {Json | undefined} other
+ */
+const sameSpec = (one, other) =>
+	object(one?.spec) !== undefined &&
+	object(other?.spec) !== undefined &&
+	canonical(one?.spec) === canonical(other?.spec);
+
+/**
  * Why the app cannot be deployed now, or an empty list when it can:
  * - no deployment in flight: none in progress or pending, and none created at or after the
  *   active deployment in a phase that is not final (an older one stuck in such a phase is
  *   ignored);
- * - an active deployment that is the newest listed one, so no newer spec change failed;
+ * - no deployment created at or after the active one (other than it) that ended with another
+ *   spec, which would be a spec change that is not live. One with the same spec, such as a
+ *   failed frontend release, does not block;
  * - a live spec and an active deployment spec, each with backend components, and every backend
  *   component on the same image digest in both.
  * @param {unknown} appOutput `doctl apps get <id> -o json`
@@ -125,8 +153,12 @@ export function checkApp(appOutput, deploymentsOutput) {
 	const deployments = items(deploymentsOutput);
 	const activeId = active ? word(active.id, '') : '';
 	const listedActive = deployments.find((deployment) => word(deployment.id, '') === activeId);
-	// A time that cannot be read counts as not older, so the check stays on the safe side.
-	const since = active ? created(listedActive ?? active) : NaN;
+	let since = listedActive ? created(listedActive) : NaN;
+	if (Number.isNaN(since) && active) since = created(active);
+	const timeless = active !== undefined && Number.isNaN(since);
+	if (timeless) problems.push('the active deployment has no readable time');
+	// A time that cannot be read counts as not older, and an equal time with another id as newer,
+	// so the check stays on the safe side.
 	for (const deployment of deployments) {
 		const time = created(deployment);
 		if (time < since) continue;
@@ -134,7 +166,7 @@ export function checkApp(appOutput, deploymentsOutput) {
 		const phase = word(deployment.phase, 'UNKNOWN');
 		if (!DONE.includes(phase)) {
 			problems.push(`deployment ${id} is ${phase}`);
-		} else if (active && id !== activeId && !(time <= since)) {
+		} else if (active && !timeless && id !== activeId && !sameSpec(deployment, listedActive)) {
 			problems.push(
 				`deployment ${id} is newer than the active one and ended ${phase}: its spec change is not live. Roll it back or fix it in the backend first`
 			);
