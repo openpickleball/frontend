@@ -197,21 +197,22 @@
             agreement.
           </li>
           <li>
-            Your sign-in session. It holds the email address a login was started with, how and when you signed in, and when
-            the session was last used. After signup, it also holds the versions of the Terms and this policy you accepted and
-            your signup details (birth month and year, gender division, name, and city and region, if you added them) until
-            your player profile is created, you log out, or the session ends. While you set up two-factor sign-in, it holds
-            the new authenticator secret. While you use a passkey, to sign in, to add one or to confirm it's you, it holds
-            a one-time challenge. OPEN keeps the session until you log out, you end it, or it expires.
+            Your sign-in session. It holds the email address a login was started with, how and when you signed in, and
+            when the session was last used. After signup, it also holds the versions of the Terms and this policy you
+            accepted and your signup details (birth month and year, gender division, name, and city and region, if you
+            added them) until your player profile is created in that session, you log out, or the session ends. While
+            you set up two-factor sign-in, it holds the new authenticator secret. While you use a passkey, to sign in,
+            to add one or to confirm it's you, it holds a one-time challenge. OPEN keeps the session until you log out,
+            you end it, or it expires.
           </li>
           <li>
             Your signup details, kept with your account until your player profile is created: your first and last name,
-            birth month and year, gender division, and city and region, if you added them. They are encrypted, except the
-            city and region. When you confirm your email, OPEN uses them to create your player profile, on any device. If
-            your password changed before you confirmed your email, the app shows them to you first, so you can check they
-            are yours or correct them. We delete them once your player profile exists, when you delete your account, or
-            30 days after signup, whichever comes first. If they are deleted before your player profile exists, the app
-            asks for them again.
+            birth month and year, gender division, and city and region, if you added them. They are encrypted, except
+            the city and region. When you confirm your email, OPEN uses them to create your player profile, on any
+            device. If your password changed before you confirmed your email, the app shows them to you first, so you
+            can check they are yours or correct them. We delete them once your player profile exists, when you delete
+            your account, or within a day after 30 days from signup, whichever comes first. If they are deleted before
+            your player profile exists, the app asks for them again.
           </li>
           <li>
             Your session list. For each session you are signed in on, OPEN records its IP address and the browser or app it
@@ -265,8 +266,8 @@
         <ul>
           <li>
             You can add an authenticator app, which gives you a code each time you sign in. OPEN stores the app's secret.
-            With it, or with your first passkey, you get recovery codes. OPEN stores the seed they are made from and which
-            ones you have used.
+            When you add your first authenticator app or passkey, you also get recovery codes. OPEN stores the seed they
+            are made from and which ones you have used.
           </li>
           <li>
             OPEN encrypts the authenticator secret and the recovery code seed when it saves them. While you set up an
@@ -421,7 +422,8 @@
             Code. So a match you played also shows in your teammates' and opponents' match histories. Every signed-in
             player sees your confirmed matches, with their scores, in your match history, while your account is active.
             This includes players aged 13 to 17. No setting hides them, because a rating can only be trusted if others can
-            see the matches behind it. A match that is not confirmed yet, or is disputed, shows only to the players in it.
+            see the matches behind it. Other players never see a match that is waiting for confirmation, disputed or
+            voided. The players in it see it, and so do the people below.
             A person who acts for the verified organizer of the event
             can also see a match from that event while it is disputed or held as a possible duplicate, so they can
             settle a dispute about it or vouch for it, and when they confirm it. Staff and moderators whose role needs it
@@ -448,10 +450,11 @@
           <li>
             <strong>Gender division:</strong> other signed-in players see it on your profile while your gender division
             setting allows it. You see it in your own profile. A rating in mixed, men's or women's doubles shows which
-            division you play in, so other players see those ratings, and their rating history, only while this setting
-            shows your gender division. A place in the men's and women's doubles rankings shows it too. Players aged 13 to
-            17 start with it hidden and can't show it before they turn 18. Staff with access to personal data can see it,
-            and each time they look, OPEN records it.
+            division you play in, so on your profile and in your rating history, other players see those ratings only
+            while this setting shows your gender division. Rankings follow your ranking settings instead: a place in a
+            mixed, men's or women's doubles ranking shows your rating there, and the men's and women's doubles rankings
+            show your division. Players aged 13 to 17 start with it hidden and can't show it before they turn 18. Staff
+            with access to personal data can see it, and each time they look, OPEN records it.
           </li>
           <li>
             <strong>Legal name:</strong> you, and staff with access to personal data. Each time staff look, OPEN records it.
@@ -495,8 +498,9 @@
           <li>
             <strong>Ratings:</strong> no OPEN rating is published yet. OPEN's test ratings follow these rules. Your current
             ratings and your rating history: every signed-in player, while your account is active. This includes players
-            aged 13 to 17, and no setting hides them. Your ratings in mixed, men's and women's doubles, and their rows in
-            your rating history, show to other players only while your gender division setting shows your division. With
+            aged 13 to 17. No setting hides your singles and doubles ratings. On your profile and in your rating history,
+            your ratings in mixed, men's and women's doubles show to other players only while your gender division setting
+            shows your division. Rankings follow your ranking settings instead (see Rankings). With
             each rating you see how many matches you played in that format and when you last played. Other signed-in
             players see these only for singles and doubles overall, never for mixed, men's or women's doubles. Each change
             in your rating history can link to the match behind it. Other players see that link only for a confirmed
@@ -515,8 +519,8 @@
           <li>
             <strong>Stats:</strong> you see all of yours, in every format. Other signed-in players see them while your stats
             setting allows it, and only for singles and doubles overall, never for mixed, men's or women's doubles. They
-            also see the average partner and opponent ratings. An average uses only ratings the viewer could look up
-            anyway.
+            also see the average partner and opponent ratings. An average leaves out players whose accounts are
+            inactive.
           </li>
           <li>
             <strong>Your record with each partner:</strong> you see it. Other signed-in players see it only while your
@@ -691,7 +695,7 @@
           </li>
           <li>
             Sometimes the app asks for your birth month and year again after signup: when you correct your signup details
-            before your player profile is created, or when they were deleted 30 days after signup. If the answer then is
+            before your player profile is created, or when they were deleted after 30 days. If the answer then is
             under 13, we create no player profile, and keep the same note. Your account, with its email address and
             password hash, already exists at that point. It has no player profile, so we delete that account if you ask,
             or when we learn of it.
@@ -727,7 +731,8 @@
         <ul>
           <li>We keep your account details while your account exists. We don't delete accounts for being inactive.</li>
           <li>
-            Signup details waiting for your player profile are deleted once it is created, or 30 days after signup.
+            Signup details waiting for your player profile are deleted once it is created, when you delete your account,
+            or within a day after 30 days from signup.
           </li>
           <li>
             An entry in your session list is deleted within 15 minutes after its session ends. The sign-in limits keep
@@ -748,10 +753,10 @@
             for your account, you will need to set it up first.
           </li>
           <li>
-            <strong>What goes:</strong> your email addresses, password, sessions, two-factor methods and passkeys, the record
-            of which agreements you accepted, organizer reports you filed, invites sent to you or by you, emails waiting to be
-            sent to you, the admin history entries tied to you, your organizer memberships and club roles, and any copy of
-            your data waiting to be downloaded, and signup details still waiting for your player profile.
+            <strong>What goes:</strong> your email addresses, password, sessions, two-factor methods and passkeys, the
+            record of which agreements you accepted, organizer reports you filed, invites sent to you or by you, emails
+            waiting to be sent to you, the admin history entries tied to you, your organizer memberships and club roles,
+            any copy of your data waiting to be downloaded, and signup details still waiting for your player profile.
           </li>
           <li>
             <strong>Your player profile:</strong> if nothing depends on it (no match, confirmation or rating), it is deleted
