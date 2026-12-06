@@ -129,7 +129,7 @@ test('offers a passkey after a sign-in, with Not now, and adds one', async ({ pa
 
 	// It comes back on the next sign-in, not on a reload.
 	await page.reload();
-	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+	await expect(page.getByRole('main')).toBeVisible();
 	await expect(offer).toBeHidden();
 	await signOut(page);
 	await submitSignIn(page, PASSKEY_EMAIL, MOCK_PASSWORD);
