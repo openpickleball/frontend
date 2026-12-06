@@ -200,13 +200,16 @@ export class MyCode {
 	 * Read the code without creating anything, for a page that does not ask for it (the nav bell
 	 * counts what needs the player on every page). Only from `idle`, and only an account that has a
 	 * player: a missing player, a refusal or no answer leaves the status as it was, so the page
-	 * that does need the code goes through `load()` as usual. A `load()` that started meanwhile wins.
+	 * that does need the code goes through `load()` as usual. A `load()` that started meanwhile wins,
+	 * and a `reset()` meanwhile drops the answer, which belongs to the previous account.
 	 */
 	async peek(): Promise<void> {
 		if (this.status !== 'idle') return;
+		const run = this.#run;
 		try {
 			const found = await this.#deps.fetchMyPlayer();
-			if (this.status === 'idle' && typeof found === 'object') this.#ready(found);
+			if (run === this.#run && this.status === 'idle' && typeof found === 'object')
+				this.#ready(found);
 		} catch {
 			// Not an error for the caller: `load()` reports it where the code is shown.
 		}
