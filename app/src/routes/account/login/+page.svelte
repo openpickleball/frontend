@@ -17,7 +17,13 @@
 	// passkey sign-in and a sign-up never set the offer, so they go straight on.
 	let step = $state(false);
 	async function signedIn() {
-		await loadAccountState();
+		// `loadAccountState` does not throw today, but a failed read must never leave a signed-in
+		// player on Sign in: with no answer, there is no step.
+		try {
+			await loadAccountState();
+		} catch {
+			return go();
+		}
 		if (passkeyStepDue()) step = true;
 		else go();
 	}

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -56,8 +56,6 @@
 			const result = await addPasskey('');
 			if (current() && email) {
 				added = { email, result };
-				await tick();
-				document.getElementById('passkey-step-continue')?.focus();
 			}
 		} catch (cause) {
 			if (cause instanceof ReauthCancelled || !current()) return;
@@ -68,6 +66,11 @@
 		} finally {
 			if (running === mine) running = null;
 		}
+	}
+
+	/** The step replaces the sign-in form, and the added screen replaces the step: say so by focus. */
+	function focusHeading(heading: HTMLElement) {
+		heading.focus();
 	}
 
 	function notNow() {
@@ -81,7 +84,9 @@
 {#if shownAdded}
 	<Card aria-labelledby="passkey-step-title">
 		<CardHeader>
-			<CardTitle level="h1" id="passkey-step-title">Your passkey was added</CardTitle>
+			<CardTitle level="h1" id="passkey-step-title" tabindex={-1} {@attach focusHeading}>
+				Your passkey was added
+			</CardTitle>
 		</CardHeader>
 		<CardContent class="grid gap-4">
 			<p>Next time, sign in with it instead of your password.</p>
@@ -103,7 +108,9 @@
 {:else if session.isSignedIn}
 	<Card aria-labelledby="passkey-step-title">
 		<CardHeader>
-			<CardTitle level="h1" id="passkey-step-title">Sign in faster next time</CardTitle>
+			<CardTitle level="h1" id="passkey-step-title" tabindex={-1} {@attach focusHeading}>
+				Sign in faster next time
+			</CardTitle>
 		</CardHeader>
 		<CardContent class="grid gap-4">
 			<p>

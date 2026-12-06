@@ -34,6 +34,9 @@ describe('PasskeyOffer, the step after a password sign-in', () => {
 			.element(screen.getByRole('heading', { level: 1, name: 'Sign in faster next time' }))
 			.toBeVisible();
 		await expect.element(screen.getByText(/fingerprint, face or screen lock/)).toBeVisible();
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Sign in faster next time' }))
+			.toHaveFocus();
 		expect(screen.getByRole('dialog').query()).toBeNull();
 		await expect.element(screen.getByRole('button', ADD)).toBeVisible();
 		await expect.element(screen.getByRole('button', { name: 'Not now' })).toBeVisible();
@@ -63,8 +66,11 @@ describe('PasskeyOffer, the step after a password sign-in', () => {
 		await expect.element(codes.getByText('made0001')).toBeVisible();
 		// It has not moved on yet: the codes are shown once.
 		expect(onfinish).not.toHaveBeenCalled();
+		// The added screen replaces the step, and focus goes to its heading.
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Your passkey was added' }))
+			.toHaveFocus();
 		const next = screen.getByRole('button', { name: 'Continue' });
-		await expect.element(next).toHaveFocus();
 		await next.click();
 		expect(onfinish).toHaveBeenCalledOnce();
 	});
