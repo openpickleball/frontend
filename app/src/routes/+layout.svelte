@@ -63,8 +63,8 @@
 		lastAccount = account;
 	});
 
-	// The Home badge counts what needs the player. Read it once their code is known. Home and the
-	// Needs you filter read it again, and a confirm or vouch updates it through the cache.
+	// The Home badge counts what needs the player. Read it once their code is known. The Needs you
+	// filter reads it again, and a confirm or vouch updates it through the cache.
 	$effect(() => {
 		if (session.isSignedIn && myCode.status === 'ready' && myCode.code) {
 			untrack(() => void needsYou.load());
@@ -173,12 +173,13 @@
 	// A 403 `agreements_required` (backend ADR 0082) shows one notice above every page. Once the
 	// player accepts, run what the hold refused again: the page's loads, the code if a screen had
 	// asked for it, Needs you, the notifications, and the matches waiting on this device.
-	// The reads this layout runs in the background and runs again itself after the accept. Only a
-	// refused read on another path, the page's own, mounts the page again.
+	// The reads this layout runs in the background and runs again itself after the accept. Only
+	// another refused read, the page's own, mounts the page again. Needs you reads
+	// `me/matches?show=needs-you`, and the Matches pills read the same path with other states, so
+	// its entry names the query too.
 	const BACKGROUND_READS = [
 		'/api/v1/me/notifications',
-		'/api/v1/me/matches/awaiting-confirmation',
-		'/api/v1/me/matches/holds',
+		'/api/v1/me/matches?show=needs-you',
 		'/api/v1/organizer/organizers'
 	];
 	onDestroy(

@@ -98,6 +98,7 @@ Maintainer answers, 2026-11-29, approving this High-risk plan:
    - A disputed match that is also held and not vouched for is under Disputed, matching its tag (ADR 0100).
    - The list stays oldest first, as before.
    - No schema sync: `list_my_matches` and its `show` query are already in the schema.
+   - Review finding, fixed here: the root layout's background reads for the agreements hold named the two old lists, so a refused Needs you read would have counted as the page's own and mounted the page again after an accept. A background entry may now carry a query (`/api/v1/me/matches?show=needs-you`), matched on those parameters only, so the Matches pills' own reads of the same path still count as the page's (`agreements-background.test.ts`). The stale holds entry is gone: the match page's `findHold` is its own read.
 
 ## Part 2
 
@@ -121,7 +122,7 @@ Acceptance criteria:
 5. Comments and feature docs that say Needs you is the app's own merged list are corrected.
 6. The full gate passes in `app/`.
 
-Files: `app/src/lib/features/matches/needs-you.svelte.ts` and a new `needs-you.test.ts`, `filter.ts`, `filter.test.ts`, `index.ts`, `components/history-view.svelte.test.ts`, `app/e2e/matches.spec.ts`, this plan.
+Files: `app/src/lib/features/matches/needs-you.svelte.ts` and a new `needs-you.test.ts`, `filter.ts`, `filter.test.ts`, `index.ts`, `components/history-view.svelte.test.ts`, `app/e2e/matches.spec.ts`, `app/src/routes/+layout.svelte` (`BACKGROUND_READS`), `app/src/lib/api/client.ts` and `app/src/lib/features/auth/agreements.svelte.ts` (a refusal carries its query), `agreements-background.test.ts`, this plan.
 
 - [x] `needsYou` reads `show=needs-you`, test first.
 - [x] Agreement test: e2e on every pill, and a unit test that the list keeps only `needs-you` matches.
