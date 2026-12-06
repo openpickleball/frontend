@@ -268,30 +268,45 @@ export function errorDetails(output) {
 const SHA = /^[0-9a-f]{40}$/;
 
 /**
+ * @typedef {object} Timeouts
+ * @property {number} fetch Milliseconds for a fetch from origin.
+ * @property {number} git Milliseconds for any other git call.
+ */
+
+// A stalled git call must not outlast the workflow's 30-minute wait: it ends as "not comparable".
+/** @type {Timeouts} */
+const TIMEOUTS = { fetch: 60_000, git: 10_000 };
+
+/**
  * The app/ tree of a commit in a repository, fetching the commit from origin if it is missing,
  * or null. Git runs with an argument list, never a shell, and only on a validated hash.
  * @param {string} repo
  * @param {string} commit 40 lowercase hex.
+ * @param {Timeouts} timeouts
  * @returns {string | null}
  */
-function appTree(repo, commit) {
-	/** @param {string[]} args */
-	const git = (...args) =>
+function appTree(repo, commit, timeouts) {
+	/**
+	 * @param {number} timeout
+	 * @param {string[]} args
+	 */
+	const git = (timeout, ...args) =>
 		execFileSync('git', ['-C', repo, ...args], {
 			encoding: 'utf8',
-			stdio: ['ignore', 'pipe', 'ignore']
+			stdio: ['ignore', 'pipe', 'ignore'],
+			timeout
 		}).trim();
 	try {
-		git('cat-file', '-e', `${commit}^{commit}`);
+		git(timeouts.git, 'cat-file', '-e', `${commit}^{commit}`);
 	} catch {
 		try {
-			git('fetch', '--quiet', 'origin', commit);
+			git(timeouts.fetch, 'fetch', '--quiet', 'origin', commit);
 		} catch {
 			// Not on origin either: rev-parse below finds nothing.
 		}
 	}
 	try {
-		return git('rev-parse', '--verify', '--quiet', `${commit}:app`) || null;
+		return git(timeouts.git, 'rev-parse', '--verify', '--quiet', `${commit}:app`) || null;
 	} catch {
 		return null;
 	}
@@ -303,11 +318,12 @@ function appTree(repo, commit) {
  * @param {string} repo
  * @param {string} built
  * @param {string} commit
+ * @param {Timeouts} timeouts
  */
-function sameAppTree(repo, built, commit) {
+function sameAppTree(repo, built, commit, timeouts) {
 	if (!SHA.test(built) || !SHA.test(commit)) return false;
-	const builtTree = appTree(repo, built);
-	return builtTree !== null && builtTree === appTree(repo, commit);
+	const builtTree = appTree(repo, built, timeouts);
+	return builtTree !== null && builtTree === appTree(repo, commit, timeouts);
 }
 
 /**
@@ -316,9 +332,10 @@ function sameAppTree(repo, built, commit) {
  * @param {string} commit The tagged commit.
  * @param {string} [repo] A clone to compare app/ trees in. Without it, only the tagged commit is
  *   live.
+ * @param {Timeouts} [timeouts] Limits for the git calls; a test passes small ones.
  * @returns {Status}
  */
-export function deploymentStatus(output, commit, repo) {
+export function deploymentStatus(output, commit, repo, timeouts = TIMEOUTS) {
 	const deployment = first(output);
 	const id = deployment ? word(deployment.id, '') || null : null;
 	const phase = word(deployment?.phase, 'UNKNOWN');
@@ -329,7 +346,7 @@ export function deploymentStatus(output, commit, repo) {
 	let outcome = 'waiting';
 	if (phase === 'ACTIVE') {
 		if (builtCommit === commit) outcome = 'live';
-		else if (repo && builtCommit && sameAppTree(repo, builtCommit, commit)) {
+		else if (repo && builtCommit && sameAppTree(repo, builtCommit, commit, timeouts)) {
 			return {
 				id,
 				phase,
