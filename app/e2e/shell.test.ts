@@ -239,7 +239,9 @@ test('from 1024px the side bar is the banner: the bell on the logo row, Sign out
 	// The same icon size, colour and hover.
 	const style = (button: typeof feedback) =>
 		button.evaluate((el) => {
-			const svg = el.querySelector('svg')!.getBoundingClientRect();
+			const svg = [...el.querySelectorAll('svg')]
+				.map((i) => i.getBoundingClientRect())
+				.find((r) => r.width > 0)!;
 			return { icon: svg.width, color: getComputedStyle(el).color };
 		});
 	expect(await style(feedback)).toEqual(await style(theme));

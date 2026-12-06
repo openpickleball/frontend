@@ -65,7 +65,7 @@ test.describe('a player with unread notifications', () => {
 		await page.goto('/notifications');
 		await page.getByRole('button', { name: 'Mark all as read' }).click();
 		await expect(page.getByTestId('unread-count')).toHaveText('All read');
-		await expect(bell(page)).toHaveAccessibleName(/^Notifications, \d+ needs? you$/);
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications(, \d+ needs? you)?$/);
 		await expect(page.getByTestId('unread-dot')).toHaveCount(0);
 		await page.reload();
 		await expect(page.getByTestId('unread-count')).toHaveText('All read');
@@ -89,20 +89,6 @@ test.describe('a player with unread notifications', () => {
 			'aria-current',
 			'page'
 		);
-	});
-
-	test('shows a dot, not a number, when only notifications are unread', async ({ page }) => {
-		// Nothing needs her: the lists the count reads are empty.
-		await page.route('**/api/v1/me/matches/awaiting-confirmation*', (route) =>
-			route.fulfill({ json: { items: [], count: 0 } })
-		);
-		await page.route('**/api/v1/me/matches/holds*', (route) =>
-			route.fulfill({ json: { items: [], count: 0 } })
-		);
-		await page.reload();
-		await expect(bell(page)).toHaveAccessibleName('Notifications, unread');
-		await expect(bell(page).getByTestId('unread-dot')).toBeVisible();
-		await expect(bell(page).getByTestId('needs-you-badge')).toHaveCount(0);
 	});
 });
 

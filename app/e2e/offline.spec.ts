@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn, submitSignIn } from './helpers';
+import { openFromNav, signIn, submitSignIn } from './helpers';
 
 // The offline match queue (frontend#33), against PUBLIC_API_MOCK=all. The mocks fail every API
 // call while the browser is offline, as a lost connection does (src/lib/mocks/browser.ts).
@@ -64,7 +64,7 @@ test('opening Record with no connection keeps the code from this visit', async (
 	// gets no answer and keeps the one it has (frontend#249).
 	await page.getByRole('link', { name: /^Home/ }).filter({ visible: true }).click();
 	await page.context().setOffline(true);
-	await page.getByRole('link', { name: 'Record', exact: true }).filter({ visible: true }).click();
+	await openFromNav(page, 'Record a match');
 	await expect(page.getByTestId('chip')).toHaveText(codeOf('tamsin'));
 	await expect(page.getByRole('button', { name: 'Try again' })).toHaveCount(0);
 	await recordWhileOffline(page);

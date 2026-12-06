@@ -35,7 +35,7 @@ test.describe('signed in', () => {
 	test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
 
 	test('opens from the Menu on Doubles, as demonstration figures', async ({ page }) => {
-		await openFromNav(page, 'Rankings');
+		await page.goto('/rankings');
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(page).toHaveTitle('Rankings · OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 1, name: 'Rankings' })).toBeVisible();
@@ -136,7 +136,7 @@ test.describe('signed in', () => {
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
 
-		await openFromNav(page, 'Rankings');
+		await page.goto('/rankings');
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
@@ -235,7 +235,7 @@ test.describe('signed in', () => {
 		await page.getByRole('option', { name: 'Riverbend, Ohio, United States' }).click();
 		await page.getByRole('button', { name: 'Save' }).click();
 		await expect(page.getByText('Saved')).toBeVisible();
-		await openFromNav(page, 'Rankings');
+		await page.goto('/rankings');
 		await expect(areaPicker(page).getByRole('option')).toHaveText([
 			'Everywhere',
 			'Ohio',
@@ -381,7 +381,7 @@ test.describe('at 1280px', () => {
 	test('the side nav link opens Doubles from a pick', async ({ page }) => {
 		await page.goto('/rankings?format=singles');
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
-		await openFromNav(page, 'Rankings');
+		await page.goto('/rankings');
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();

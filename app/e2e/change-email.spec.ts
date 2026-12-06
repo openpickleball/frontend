@@ -8,7 +8,7 @@ import { signIn } from './helpers';
 const NEW = 'new.address@example.net';
 
 async function openDetails(page: Page) {
-	await page.goto('/profile');
+	await page.goto('/settings');
 	await page.getByRole('link', { name: /^Profile details/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Profile details' })).toBeVisible();
 }

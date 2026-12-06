@@ -182,3 +182,15 @@ export async function addVirtualAuthenticator(page: Page, { verified = true } = 
 			(await cdp.send('WebAuthn.getCredentials', { authenticatorId })).credentials
 	};
 }
+
+/** Go to `path` by a client-side navigation, as a click on a link would, with no page load. */
+export async function clientNav(page: Page, path: string) {
+	await page.evaluate((href) => {
+		const link = document.createElement('a');
+		link.href = href;
+		link.textContent = 'client nav';
+		document.body.append(link);
+		link.click();
+		link.remove();
+	}, path);
+}

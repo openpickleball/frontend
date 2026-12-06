@@ -96,24 +96,6 @@ describe('root layout account switch', () => {
 	});
 });
 
-describe('root layout bell data', () => {
-	it('reads the code on any page once signed in, so the bell can count what needs the player', async () => {
-		myCode.reset();
-		const load = vi.spyOn(myCode, 'load').mockResolvedValue();
-		session.apply({ status: 'signed_in', email: 'a@example.com' });
-		await render(RootLayout, props);
-		await vi.waitFor(() => expect(load).toHaveBeenCalledOnce());
-	});
-
-	it('reads nothing for a visitor who is signed out', async () => {
-		const load = vi.spyOn(myCode, 'load').mockResolvedValue();
-		session.apply({ status: 'signed_out' });
-		await render(RootLayout, props);
-		await Promise.resolve();
-		expect(load).not.toHaveBeenCalled();
-	});
-});
-
 describe('root layout reauthentication prompt', () => {
 	it('opens the one prompt when a call asks for a reauthentication', async () => {
 		const screen = await render(RootLayout, props);

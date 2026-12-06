@@ -50,8 +50,8 @@ async function callApi(page: Page, method: 'GET' | 'POST', path: string, body?: 
 }
 
 test('signs in with a code, after a wrong one, a reload and a start over', async ({ page }) => {
-	await page.goto('/profile');
-	await expect(page).toHaveURL(/\/account\/login\?next=%2Fprofile$/);
+	await page.goto('/settings');
+	await expect(page).toHaveURL(/\/account\/login\?next=%2Fsettings$/);
 	await submitSignIn(page, TWO_FACTOR_EMAIL, MOCK_PASSWORD);
 	await expect(page.getByRole('heading', { level: 1, name: 'Enter your code' })).toBeVisible();
 
@@ -70,7 +70,7 @@ test('signs in with a code, after a wrong one, a reload and a start over', async
 
 	await page.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
 	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/profile$/);
+	await expect(page).toHaveURL(/\/settings$/);
 });
 
 test('signs in with a recovery code', async ({ page }) => {
@@ -218,7 +218,7 @@ test('mfa_required shows no setup toast on the two-factor page, and does on othe
 
 test('says nothing about organizers to a player who is not a member', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	for (const path of ['/profile', '/settings', '/profile/security', '/profile/two-factor']) {
+	for (const path of ['/settings', '/profile/security', '/profile/two-factor']) {
 		await page.goto(path);
 		await expect(
 			page
@@ -226,6 +226,7 @@ test('says nothing about organizers to a player who is not a member', async ({ p
 				.or(page.getByRole('link', { name: /^Profile details/ }))
 				.or(page.getByRole('link', { name: /^Two-factor authentication/ }))
 				.or(page.getByRole('button', { name: 'Turn on' }))
+				.first()
 		).toBeVisible();
 		// Settings has the one way in for every player, "Become an organizer" (#424). Nothing
 		// else on these pages names organizers.
