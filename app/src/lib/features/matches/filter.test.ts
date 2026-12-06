@@ -18,9 +18,7 @@ import { TAMSIN, sampleMatch, viewerMatch } from './testing.js';
 vi.mock('./services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./services.js')>()),
 	listMatches: vi.fn(),
-	listMyMatches: vi.fn(),
-	listAwaitingConfirmation: vi.fn(),
-	listMyHolds: vi.fn()
+	listMyMatches: vi.fn()
 }));
 const mocked = vi.mocked(services);
 
@@ -161,7 +159,6 @@ describe('fetcherFor', () => {
 		const all = STATE_FILTERS.map(({ value }) => value);
 		expect(await fetcherFor(() => all)(TAMSIN, 0, options)).toEqual({ items: [match], count: 26 });
 		expect(mocked.listMyMatches).not.toHaveBeenCalled();
-		expect(mocked.listAwaitingConfirmation).not.toHaveBeenCalled();
 	});
 
 	it.each(STATE_FILTERS.map(({ value }) => value).filter((value) => value !== 'needs-you'))(
@@ -197,11 +194,10 @@ describe('fetcherFor', () => {
 		needsYou.reset();
 		matchCache.setOwnerSource(() => TAMSIN);
 		const older = viewerMatch({}, { playedOn: '2026-11-01' });
-		mocked.listAwaitingConfirmation.mockImplementation(async (_offset, { cache } = {}) => {
+		mocked.listMyMatches.mockImplementation(async (_states, _offset, { cache } = {}) => {
 			cache?.rememberAll([older]);
 			return { items: [older], count: 1 };
 		});
-		mocked.listMyHolds.mockResolvedValue({ items: [], count: 0 });
 		expect(await fetcherFor(() => ['needs-you'])(TAMSIN, 0, options)).toEqual({
 			items: [older],
 			count: 1
@@ -210,21 +206,19 @@ describe('fetcherFor', () => {
 			items: [],
 			count: 1
 		});
-		// The app-wide cache, not the one passed in, so the count is the nav badge's count.
-		expect(mocked.listAwaitingConfirmation).toHaveBeenCalledWith(0, {
+		// The backend's show=needs-you, read in full on the app-wide cache, not the one passed in,
+		// so the count is the nav badge's count.
+		expect(mocked.listMyMatches).toHaveBeenCalledWith(['needs-you'], 0, {
 			limit: 100,
 			cache: matchCache
 		});
-		// Not the backend's show=needs-you (frontend#387).
-		expect(mocked.listMyMatches).not.toHaveBeenCalled();
 		matchCache.reset();
 	});
 
 	it('throws the Needs you failure, so the page can say it', async () => {
 		needsYou.reset();
 		const down = new Error('down');
-		mocked.listAwaitingConfirmation.mockRejectedValue(down);
-		mocked.listMyHolds.mockResolvedValue({ items: [], count: 0 });
+		mocked.listMyMatches.mockRejectedValue(down);
 		await expect(fetcherFor(() => ['needs-you'])(TAMSIN, 0, options)).rejects.toBe(down);
 	});
 });

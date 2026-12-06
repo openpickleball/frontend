@@ -7,9 +7,8 @@ import { listMatches, listMyMatches } from './services.js';
  *
  * - No pill on, or every pill on, lists every match the player is in, newest first: every match
  *   has exactly one `viewer_state`, so the six pills together are every match.
- * - Needs you alone is the app's `needsYou` list: the matches to confirm and the held matches the
- *   player's side has not vouched for, oldest first. It is the same list and count as Home's
- *   "Needs you" and the nav badge (frontend#387 moves all three to the backend together).
+ * - Needs you alone is the app-wide `needsYou` list, the backend's `show=needs-you`, oldest first.
+ *   It is the same list and count as the nav badge and the Notifications "Needs you" row.
  * - Any other choice is the backend's list (`GET me/matches`, backend#407), with `show` once per
  *   pill, newest first. A match in any of them is listed once.
  *

@@ -123,9 +123,9 @@ Acceptance criteria:
 
 Files: `app/src/lib/features/matches/needs-you.svelte.ts` and a new `needs-you.test.ts`, `filter.ts`, `filter.test.ts`, `index.ts`, `components/history-view.svelte.test.ts`, `app/e2e/matches.spec.ts`, this plan.
 
-- [ ] `needsYou` reads `show=needs-you`, test first.
-- [ ] Agreement test: e2e on every pill, and a unit test that the list keeps only `needs-you` matches.
-- [ ] Docs and comments.
+- [x] `needsYou` reads `show=needs-you`, test first.
+- [x] Agreement test: e2e on every pill, and a unit test that the list keeps only `needs-you` matches.
+- [x] Docs and comments.
 
 ## Proof
 

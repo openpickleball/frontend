@@ -1,23 +1,8 @@
 import { isAppError, type AppErrorKind } from '#lib/api/index.js';
-import { needsViewerConfirmation, type Match, type MatchCode } from '#lib/domain/index.js';
-import { matchCache, type HoldState, type MatchCache } from './cache.svelte.js';
+import type { Match, MatchCode } from '#lib/domain/index.js';
+import { matchCache, type MatchCache } from './cache.svelte.js';
 import type { ListStatus } from './list-view.svelte.js';
-import { listAwaitingConfirmation, listMyHolds } from './services.js';
-
-/** What a player can do about a match that needs them. */
-export type NeedsYouAction = 'confirm' | 'vouch';
-
-/**
- * What the player can do about a match: confirm it (or dispute it) when no one on their team has,
- * and vouch for it when it is on hold and their side has not vouched. Empty when nothing.
- */
-export function needsYouActions(match: Match, hold: HoldState | undefined): NeedsYouAction[] {
-	if (match.status === 'voided') return [];
-	const actions: NeedsYouAction[] = [];
-	if (needsViewerConfirmation(match)) actions.push('confirm');
-	if (hold && !hold.vouched) actions.push('vouch');
-	return actions;
-}
+import { listMyMatches } from './services.js';
 
 /** The codes once each, in their first order. */
 function unique(codes: MatchCode[]): MatchCode[] {
@@ -29,11 +14,11 @@ function oldestFirst(a: Match, b: Match): number {
 	return a.playedOn.localeCompare(b.playedOn) || a.createdAt.localeCompare(b.createdAt);
 }
 
-/** The largest page each list gives, so a full read needs few requests. */
+/** The largest page the list gives, so a full read needs few requests. */
 const PAGE = 100;
 
 /**
- * The most pages a full read asks for. The loop trusts each list's `count`, so a wrong count must
+ * The most pages a full read asks for. The loop trusts the list's `count`, so a wrong count must
  * not keep it asking forever. 1,000 matches is far more than any player has waiting.
  */
 const MAX_PAGES = 10;
@@ -52,19 +37,19 @@ async function readAll<T>(
 }
 
 /**
- * The matches that need the signed-in player: the ones to confirm and the held ones to vouch for,
- * oldest first. Home's "Needs you", the nav badge and the Matches "Needs you" option all read this
- * one list, so their numbers agree.
+ * The matches that need the signed-in player, oldest first: the backend's
+ * `GET me/matches?show=needs-you`, the matches whose `viewer_state` is `needs-you` (backend
+ * ADR 0100). The Matches "Needs you" pill, the nav badge and the Notifications "Needs you" row
+ * all read this one list, so their numbers agree, and each row's tag is a Needs you tag. The list
+ * is short by nature, so `load()` reads it in full, page by page.
  *
- * The backend's `GET me/matches?show=needs-you` exists, but it counts a few holds differently, so
- * the app keeps its own merged list and the badge, Home and the Needs you pill agree. `load()`
- * reads `GET me/matches/awaiting-confirmation` and `GET me/matches/holds` in full, page by page,
- * and merges them here. Both lists are short by nature. Switching all three to the backend's list
- * together is frontend#387.
+ * An organizer member's holds on matches they did not play are not in it: they are not the
+ * member's own matches (frontend#472).
  *
- * The lists put every match and hold in the cache, and `matches` reads them back from it. A
- * confirm or vouch on a match page updates the cache, so the match leaves the list at once. When
- * the signed-in player changes, the cache empties and so does the list.
+ * The list puts every match in the cache, and `matches` reads them back from it, keeping those
+ * whose `viewerState` is still `needs-you`. A confirm or vouch on a match page caches the match
+ * the API answers with, so the match leaves the list at once. When the signed-in player changes,
+ * the cache empties and so does the list.
  */
 export class NeedsYouView {
 	status = $state<ListStatus>('loading');
@@ -73,7 +58,7 @@ export class NeedsYouView {
 	/** The last load's failure, so a caller that needs it can throw it again. */
 	error: unknown = null;
 
-	// Codes from both lists.
+	// Codes from the backend's list, newest first.
 	#codes = $state.raw<MatchCode[]>([]);
 	#pending: Promise<void> | null = null;
 	#run = 0;
@@ -92,10 +77,7 @@ export class NeedsYouView {
 		const cache = this.#cache;
 		return this.#codes
 			.map((code) => cache.get(code))
-			.filter(
-				(match): match is Match =>
-					match !== undefined && needsYouActions(match, cache.holdOf(match.code)).length > 0
-			)
+			.filter((match): match is Match => match !== undefined && match.viewerState === 'needs-you')
 			.sort(oldestFirst);
 	}
 
@@ -105,7 +87,7 @@ export class NeedsYouView {
 	}
 
 	/**
-	 * Read both lists again. A load already in flight is shared, so Home, the nav badge and the
+	 * Read the list again. A load already in flight is shared, so Home, the nav badge and the
 	 * Matches filter ask once between them. It never throws: read `status` and `error`.
 	 */
 	load(): Promise<void> {
@@ -123,13 +105,11 @@ export class NeedsYouView {
 		const cache = this.#cache;
 		this.status = 'loading';
 		try {
-			const [awaiting, holds] = await Promise.all([
-				readAll((offset, limit) => listAwaitingConfirmation(offset, { limit, cache })),
-				readAll((offset, limit) => listMyHolds(offset, { limit, cache }))
-			]);
+			const listed = await readAll((offset, limit) =>
+				listMyMatches(['needs-you'], offset, { limit, cache })
+			);
 			if (run !== this.#run) return;
-			const held = holds.map((hold) => hold.match.code);
-			this.#codes = unique([...awaiting.map((match) => match.code), ...held]);
+			this.#codes = unique(listed.map((match) => match.code));
 			this.errorKind = null;
 			this.error = null;
 			this.status = 'ready';
