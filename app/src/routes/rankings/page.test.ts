@@ -12,13 +12,13 @@ const run = (search: string) => {
 };
 
 describe('/rankings', () => {
-	it('redirects to the Rankings view of Players', () => {
-		expect(run('')).toMatchObject({ status: 308, location: '/players?view=rankings' });
+	it('redirects to Players', () => {
+		expect(run('')).toMatchObject({ status: 308, location: '/players' });
 	});
 
 	it('keeps the format and area, and drops anything else', () => {
 		expect(run('?format=singles&area=city&region=Quenmarch')).toMatchObject({
-			location: '/players?view=rankings&format=singles&area=city'
+			location: '/players?format=singles&area=city'
 		});
 	});
 });

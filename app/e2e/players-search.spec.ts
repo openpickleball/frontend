@@ -37,7 +37,7 @@ test('finds a player by name, opens the profile, and Back keeps the search', asy
 	await expectNavCurrent(page, 'Players');
 
 	await page.goBack();
-	await expect(page).toHaveURL('/players');
+	await expect(page).toHaveURL('/players?q=ashd');
 	await expect(box).toHaveValue('ashd');
 	await expect(result).toBeVisible();
 });

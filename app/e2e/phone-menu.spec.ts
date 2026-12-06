@@ -141,7 +141,7 @@ test('Menu looks current on Record a match, Settings and its pages, and not on a
 	// Players is a tab. Matches and Notifications do not mark Menu.
 	await page.goto('/players');
 	await expectNavCurrent(page, 'Players');
-	await page.goto('/players?view=rankings');
+	await page.goto('/players?format=singles');
 	await expectNavCurrent(page, 'Players');
 	await page.goto('/notifications');
 	await expect(menu(page)).not.toHaveAttribute('data-current');

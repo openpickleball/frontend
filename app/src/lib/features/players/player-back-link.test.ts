@@ -24,19 +24,22 @@ describe('playerBackTarget', () => {
 		});
 	});
 
-	it('goes back to Rankings, keeping the format and area picked', () => {
+	it('keeps the format and area picked, with the search', () => {
 		expect(
-			playerBackTarget(arrival('link', '/players', '/players?view=rankings&format=singles'), paths)
+			playerBackTarget(
+				arrival('link', '/players', '/players?format=singles&area=city&q=kit'),
+				paths
+			)
 		).toEqual({
-			href: '/players?view=rankings&format=singles',
-			label: 'Rankings',
+			href: '/players?format=singles&area=city&q=kit',
+			label: 'Players',
 			back: true
 		});
 		expect(
-			playerBackTarget(arrival('popstate', '/players', '/players?view=rankings'), paths)
+			playerBackTarget(arrival('popstate', '/players', '/players?format=singles'), paths)
 		).toEqual({
-			href: '/players?view=rankings',
-			label: 'Rankings',
+			href: '/players?format=singles',
+			label: 'Players',
 			back: false
 		});
 	});
