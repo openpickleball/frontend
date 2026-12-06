@@ -198,14 +198,15 @@ What the run checks:
 - After approval, before it deploys anything:
   - `main`'s head is still the tagged commit.
   - No deployment is in progress or pending, and none created since the active one is still in a phase that is not final. An older deployment stuck in such a phase does not count.
-  - The app has an active deployment. A newer deployment that ended `ERROR`, `CANCELED` or `SUPERSEDED` blocks the release only when it carries a spec change that is not live: its spec differs from the active deployment's. Then the run refuses until that change is rolled back or fixed in the backend. A failed frontend release has the same spec, so it does not block the next tag.
+  - The app has an active deployment, with an id. A newer deployment that ended `ERROR`, `CANCELED` or `SUPERSEDED` blocks the release only when it carries a spec change that is not live: its spec differs from the active deployment's. Then the run refuses until that change is rolled back or fixed in the backend. A failed frontend release has the same spec, so it does not block the next tag.
   - The live spec and the active deployment's spec both exist and both have backend components (`services`, `workers`, `jobs`). Each component is in both, and names the same image digest in both.
+  - The live spec is the same as the spec the active deployment runs. Any other difference, such as an env value, a route or a size, is a spec change that is not live, so the run refuses until it is rolled back or deployed from the backend. The run never prints the spec.
 
   This keeps a frontend release from shipping a backend release that failed or was never approved. When a check fails, nothing deploys: wait for the other deployment to finish, or settle the backend's deploy, then rerun the job.
 
 - After the deploy: the new deployment is `ACTIVE` within 30 minutes, it built the tagged commit, and `https://app.openpb.org/` answers with status 200 (a redirect does not count). The run starts the deployment with a fresh build (`--force-rebuild`). If App Platform still records an older commit whose `app/` files are the same as the tag's, the run passes with a warning that names that commit. The run's summary shows the tag, the commit, the deployment, its phase, the commit it built and the result.
 
-The decisions are in `scripts/deploy-app.mjs`, tested in `src/deploy-app.test.ts` and `src/deploy-app-review.test.ts`.
+The decisions are in `scripts/deploy-app.mjs`, tested in `src/deploy-app*.test.ts`.
 
 Things to know:
 

@@ -1,6 +1,6 @@
 // The decisions of the release workflow (.github/workflows/deploy-app.yml, frontend#450), on
 // doctl's JSON. Node built-ins only, so the workflow runs it with no install. Tested in
-// src/deploy-app.test.ts.
+// src/deploy-app*.test.ts.
 //
 //   node scripts/deploy-app.mjs check <app.json> <deployments.json>
 //     0 when the app can be deployed, 1 with each problem on stderr.
@@ -126,8 +126,11 @@ const sameSpec = (one, other) =>
  * - no deployment created at or after the active one (other than it) that ended with another
  *   spec, which would be a spec change that is not live. One with the same spec, such as a
  *   failed frontend release, does not block;
+ * - an active deployment with an id;
  * - a live spec and an active deployment spec, each with backend components, and every backend
- *   component on the same image digest in both.
+ *   component on the same image digest in both;
+ * - a live spec equal to the active deployment's spec (canonical JSON), so no spec change is
+ *   waiting to go live.
  * @param {unknown} appOutput `doctl apps get <id> -o json`
  * @param {unknown} deploymentsOutput `doctl apps list-deployments <id> -o json`
  * @returns {string[]}
@@ -152,7 +155,10 @@ export function checkApp(appOutput, deploymentsOutput) {
 	const active = object(app.active_deployment);
 	const deployments = items(deploymentsOutput);
 	const activeId = active ? word(active.id, '') : '';
-	const listedActive = deployments.find((deployment) => word(deployment.id, '') === activeId);
+	// With no id, the active deployment matches no listed one, so nothing is compared with itself.
+	const listedActive = activeId
+		? deployments.find((deployment) => word(deployment.id, '') === activeId)
+		: undefined;
 	let since = listedActive ? created(listedActive) : NaN;
 	if (Number.isNaN(since) && active) since = created(active);
 	const timeless = active !== undefined && Number.isNaN(since);
@@ -174,7 +180,9 @@ export function checkApp(appOutput, deploymentsOutput) {
 	}
 
 	if (!active) return [...problems, 'the app has no active deployment'];
-	if (!listedActive) {
+	if (!activeId) {
+		problems.push('the active deployment has no id');
+	} else if (!listedActive) {
 		problems.push(
 			`the active deployment ${word(active.id, 'unknown')} is not in the deployment list`
 		);
@@ -185,6 +193,7 @@ export function checkApp(appOutput, deploymentsOutput) {
 	if (!liveSpec) problems.push('the app has no live spec');
 	if (!activeSpec) problems.push('the active deployment has no spec');
 	if (!liveSpec || !activeSpec) return problems;
+	const before = problems.length;
 	const live = components(liveSpec);
 	const running = components(activeSpec);
 	if (live.size === 0) problems.push('the live spec has no backend components');
@@ -204,6 +213,13 @@ export function checkApp(appOutput, deploymentsOutput) {
 		if (!live.has(name)) {
 			problems.push(`${name} is in the active deployment but not in the live spec`);
 		}
+	}
+	// Any other change, such as an env value, a route or a size: the live spec is ahead of what
+	// runs. Only checked when the components agree, which already explain a difference otherwise.
+	if (problems.length === before && canonical(liveSpec) !== canonical(activeSpec)) {
+		problems.push(
+			'the live spec differs from what the active deployment runs: a spec change is not live. Roll it back or deploy it from the backend first'
+		);
 	}
 	return problems;
 }
