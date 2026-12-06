@@ -14,7 +14,7 @@
 
 	/**
 	 * The Rating history page (frontend#408): every change to the picked format's rating, newest
-	 * first, 5 a page, with the format named under the title and no picker, with a back link to it that keeps
+	 * first, 5 a page, with the format named under the title and no picker, with a back link to Home that keeps
 	 * the pick.
 	 */
 	let {
@@ -55,10 +55,10 @@
 <div class="pt-4">
 	<Button
 		variant="link"
-		href={`${resolve(ROUTES.ratings)}${pick.query}`}
+		href={`${resolve(ROUTES.home)}${pick.query}`}
 		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
 	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" />Ratings
+		<ArrowLeftIcon class="size-4" aria-hidden="true" />Home
 	</Button>
 	<div class="pt-4">
 		<h1 class="page-title">Rating history</h1>

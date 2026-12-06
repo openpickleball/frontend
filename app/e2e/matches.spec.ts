@@ -10,7 +10,7 @@ import {
 	PLAYERS,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { signIn, signOut } from './helpers';
+import { clientNav, signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all (see playwright.config.ts), signed in as player@example.com
 // (Tamsin Vale), who has 28 matches: 20 on the first page, 8 on the second. Every test gets a new
@@ -99,95 +99,66 @@ function rowFor(page: Page, code: string) {
 }
 
 test.describe('home', () => {
-	test('leads with what needs her, then her ratings and record, with no code', async ({ page }) => {
-		await expect(page).toHaveTitle('OPEN Pickleball');
-		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-			'Needs you',
-			'Ratings',
-			'Your record'
-		]);
-		// The code is on Profile, not Home.
-		await expect(page.getByTestId('my-code')).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Copy code' })).toHaveCount(0);
+	test('is her own profile: name, code with Copy, links, ratings, stats and recent matches', async ({
+		page
+	}) => {
+		await expect(page).toHaveTitle('Tamsin Vale · OPEN Pickleball');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tamsin Vale');
+		// The same sections, in the same order, as her public profile. Made-up fixture data.
+		const sections = page.getByRole('heading', { level: 2 });
+		await expect(sections.first()).toHaveText('Current rating');
+		await expect(sections.last()).toHaveText('Recent matches');
+		await expect(page.getByRole('heading', { level: 2, name: 'Needs you' })).toHaveCount(0);
 
-		// Ratings: the tiles, the demonstration sentence and a Details link to the Ratings tab.
-		const ratings = page.getByRole('region', { name: 'Ratings' });
-		await expect(ratings.getByTestId('ratings').getByRole('listitem').first()).toBeVisible();
-		await expect(ratings.getByText(/demonstration numbers/)).toBeVisible();
-		await expect(ratings.getByRole('link', { name: 'Details' })).toHaveAttribute(
+		// The code with Copy, and the two links under the name.
+		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
+		await expect(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'See your public profile' })).toHaveAttribute(
 			'href',
-			'/ratings'
+			`/players/${tamsin.code}`
 		);
-		// Compact tiles: the format, the number and the badge. Reliability is on the Ratings tab.
-		await expect(ratings.getByText('Demonstration', { exact: true })).toHaveCount(1);
-		// Only Singles and Doubles: the breakdown stays on the Ratings tab.
-		await expect(ratings.getByTestId('ratings').getByRole('listitem')).toHaveCount(1);
-		await expect(ratings.getByText(/Mixed doubles|Women's doubles|Men's doubles/)).toHaveCount(0);
-		await expect(ratings.getByText(/Reliability/)).toHaveCount(0);
-		await expect(ratings.getByRole('button', { name: /reliability/ })).toHaveCount(0);
-
-		// Oldest first, each row's tags saying what she can do: vouch for the held match, confirm the
-		// rest.
-		const needsList = page.getByRole('list', { name: 'Needs you' });
-		await expect(needsList.getByTestId('match-row')).toHaveCount(3);
-		const hrefs = await needsList
-			.getByTestId('match-row')
-			.evaluateAll((rows) => rows.map((row) => row.getAttribute('href')));
-		expect(hrefs).toEqual([
-			`/matches/${HELD}`,
-			`/matches/${WAITING_ON_ME_TOO}`,
-			`/matches/${WAITING_ON_ME}`
-		]);
-		expect(await tagsIn(needsList.locator(`a[href$="/matches/${HELD}"]`))).toEqual([
-			'Needs your vouch'
-		]);
-		expect(await tagsIn(needsList.locator(`a[href$="/matches/${WAITING_ON_ME}"]`))).toEqual([
-			'Needs your confirmation'
-		]);
-		// All three fit, so there is no See all.
-		await expect(page.getByTestId('see-all-needs')).toHaveCount(0);
-
-		// No In progress and no counts of disputed or held matches: those are in All on Matches.
-		await expect(page.getByTestId('in-progress')).toHaveCount(0);
-		await expect(page.getByText(/\d+ disputed/)).toHaveCount(0);
-
-		// No Recent matches and no Record a match on Home: Record stays in the nav.
-		await expect(page.getByRole('list', { name: 'Recent matches' })).toHaveCount(0);
-		await expect(page.getByRole('main').getByRole('link', { name: 'Record a match' })).toHaveCount(
-			0
+		await expect(page.getByRole('link', { name: 'Edit details' })).toHaveAttribute(
+			'href',
+			'/profile/details'
 		);
+	});
 
-		// No match count next to Needs you: the nav opens Matches.
-		const needs = page.getByRole('region', { name: 'Needs you' });
-		await expect(needs.getByTestId('all-matches')).toHaveCount(0);
-		await page.getByRole('link', { name: 'Matches' }).filter({ visible: true }).first().click();
+	test('shows her 5 most recent matches, All matches, and a quiet Record a match link', async ({
+		page
+	}) => {
+		const recent = page.getByTestId('player-matches');
+		await expect(recent.getByTestId('feed-row')).toHaveCount(5);
+		// Each opens its match page, where she confirms, disputes or vouches.
+		await expect(recent.getByTestId('feed-link')).toHaveCount(5);
+		// No Show more on Home: All matches has the rest.
+		await expect(recent.getByRole('button', { name: 'Show more' })).toHaveCount(0);
+		await expect(recent.getByRole('link', { name: 'All matches' })).toHaveAttribute(
+			'href',
+			'/matches'
+		);
+		const record = page.getByRole('main').getByRole('link', { name: 'Record a match' });
+		await expect(record).toHaveAttribute('href', '/record');
+		// A text link, not a button.
+		await expect(
+			page.getByRole('main').getByRole('button', { name: 'Record a match' })
+		).toHaveCount(0);
+		await recent.getByRole('link', { name: 'All matches' }).click();
 		await expect(page).toHaveURL(/\/matches$/);
 	});
 
+	test('Edit details and See your public profile open their pages', async ({ page }) => {
+		await page.getByRole('link', { name: 'See your public profile' }).click();
+		await expect(page).toHaveURL(new RegExp(`/players/${tamsin.code}$`));
+		await page.goBack();
+		await page.getByRole('link', { name: 'Edit details' }).click();
+		await expect(page).toHaveURL(/\/profile\/details$/);
+	});
+
 	for (const width of [320, 1280]) {
-		test(`shows her record per format under the ratings, as sent, at ${width}px`, async ({
-			page
-		}) => {
+		test(`does not scroll sideways at ${width}px`, async ({ page }) => {
 			await page.setViewportSize({ width, height: 900 });
 			await page.reload();
-			const record = page.getByRole('region', { name: 'Your record' });
-			const rows = record.getByTestId('record').getByRole('listitem');
-			// Made-up fixture stats. Singles and Doubles first.
-			await expect(rows).toHaveText([
-				/^Singles\s*Wins\s*1\s*Losses\s*1\s*Played\s*2$/,
-				/^Doubles\s*Wins\s*122\s*Losses\s*90\s*Played\s*213$/
-			]);
-			// Home leaves out the doubles breakdown. The Ratings tab keeps it.
-			await expect(record.getByRole('group', { name: 'Doubles breakdown' })).toHaveCount(0);
-			await expect(record.getByTestId('record-breakdown')).toHaveCount(0);
-			await expect(record.getByText('Demonstration', { exact: true })).toBeVisible();
-			await expect(record.getByRole('link')).toHaveCount(0);
-			// Under Needs you and the rating tiles.
-			await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-				'Needs you',
-				'Ratings',
-				'Your record'
-			]);
+			await expect(page.getByTestId('player-matches')).toBeVisible();
 			const scroll = await page.evaluate(
 				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 			);
@@ -195,84 +166,50 @@ test.describe('home', () => {
 		});
 	}
 
-	test('keeps each rating tile, badge included, inside its edges on a 320px phone', async ({
-		page
-	}) => {
-		await page.setViewportSize({ width: 320, height: 740 });
-		await page.reload();
-		const tiles = page.getByTestId('ratings').getByRole('listitem');
-		await expect(tiles).toHaveCount(1);
-		const fits = await tiles.evaluateAll((items) =>
-			items.map((tile) => {
-				const box = tile.getBoundingClientRect();
-				return [...tile.querySelectorAll('*')].every((child) => {
-					const inner = child.getBoundingClientRect();
-					return inner.left >= box.left && inner.right <= box.right;
-				});
-			})
-		);
-		expect(fits).toEqual([true]);
-	});
-
-	test('Details opens the Ratings tab', async ({ page }) => {
-		await page
-			.getByRole('region', { name: 'Ratings' })
-			.getByRole('link', { name: 'Details' })
-			.click();
-		await expect(page).toHaveURL(/\/ratings$/);
-		await expect(page.getByRole('heading', { level: 1, name: 'Ratings' })).toBeVisible();
-	});
-
 	test('has no WCAG 2.1 AA violations, in either theme', async ({ page }) => {
 		for (const scheme of ['dark', 'light'] as const) {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto('/');
-			await expect(page.getByRole('list', { name: 'Needs you' })).toBeVisible();
+			await expect(page.getByTestId('player-matches')).toBeVisible();
 			await expectNoAxeViolations(page);
 		}
 	});
 });
 
 test.describe('home needs you count', () => {
-	test('shows the same count on the Home tab, on Home and in the Needs you filter', async ({
-		page
-	}) => {
-		const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-		await expect(tabBar.getByRole('link', { name: 'Home, 3 need you', exact: true })).toBeVisible();
-		await expect(tabBar.getByTestId('needs-you-badge')).toHaveText('3');
-		await expect(
-			page.getByRole('list', { name: 'Needs you' }).getByTestId('match-row')
-		).toHaveCount(3);
+	const bell = (page: Page) => page.getByTestId('notifications-bell').filter({ visible: true });
+
+	test('shows the same count on the bell and in the Needs you filter', async ({ page }) => {
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, 3 need you/);
+		await expect(bell(page).getByTestId('needs-you-badge')).toHaveText('3');
 
 		await page.goto('/matches?show=needs-you');
 		await expect(page.getByTestId('range')).toHaveText('1–3 of 3');
 		await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you, 3');
 		expect(await tagsIn(page.getByTestId('match-row').first())).toEqual(['Needs your vouch']);
 
-		// The side nav from 1024px carries the same badge.
+		// The side nav's logo row from 1024px carries the same bell, and Home has no badge.
 		await page.setViewportSize({ width: 1280, height: 800 });
+		await expect(bell(page).getByTestId('needs-you-badge')).toHaveText('3');
 		const side = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-		await expect(side.getByRole('link', { name: 'Home, 3 need you', exact: true })).toBeVisible();
-		await expect(side.getByTestId('needs-you-badge')).toHaveText('3');
+		await expect(side.getByTestId('needs-you-badge')).toHaveCount(0);
 	});
 
 	test('drops the count when she confirms a match, and clears it when nothing is left', async ({
 		page
 	}) => {
-		const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-		await expect(tabBar.getByTestId('needs-you-badge')).toHaveText('3');
+		await expect(bell(page).getByTestId('needs-you-badge')).toHaveText('3');
 
+		await page.goto('/matches?show=needs-you');
 		await rowFor(page, WAITING_ON_ME_TOO).click();
 		await page.getByRole('button', { name: 'Confirm score' }).click();
 		await expect(page.getByText('Confirmed. The match now counts.')).toBeVisible();
-		await expect(tabBar.getByRole('link', { name: 'Home, 2 need you', exact: true })).toBeVisible();
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, 2 need you/);
 
 		await page.goto(`/matches/${WAITING_ON_ME}`);
 		await page.getByRole('button', { name: 'Confirm score' }).click();
 		await expect(page.getByText('Confirmed. The match now counts.')).toBeVisible();
-		await expect(
-			tabBar.getByRole('link', { name: 'Home, 1 needs you', exact: true })
-		).toBeVisible();
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, 1 needs you/);
 
 		await page.goto(`/matches/${HELD}`);
 		await page.getByRole('button', { name: 'This match really happened' }).click();
@@ -281,49 +218,11 @@ test.describe('home needs you count', () => {
 			.getByRole('button', { name: 'Vouch for match' })
 			.click();
 		await expect(page.getByText(/^Vouched\./)).toBeVisible();
-		await expect(tabBar.getByTestId('needs-you-badge')).toHaveCount(0);
-		await expect(tabBar.getByRole('link', { name: 'Home', exact: true })).toBeVisible();
-
-		await tabBar.getByRole('link', { name: 'Home', exact: true }).click();
-		// With nothing pending, Home shows no Needs you group and no empty line.
-		await expect(page.getByRole('heading', { level: 2, name: 'Ratings' })).toBeVisible();
-		await expect(page.getByRole('heading', { level: 2, name: 'Needs you' })).toHaveCount(0);
-		await expect(page.getByText('Nothing to confirm or vouch for.')).toHaveCount(0);
-		await expect(page.getByRole('list', { name: 'Needs you' })).toHaveCount(0);
+		await expect(bell(page).getByTestId('needs-you-badge')).toHaveCount(0);
 
 		// The Needs you pill drops to 0 with the badge, and keeps its room.
 		await page.goto('/matches');
 		await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you, 0');
-	});
-
-	test('shows 3, then See all with the total, which opens the Needs you filter', async ({
-		page
-	}) => {
-		// Oren records a match against her, so a fourth match needs her confirmation.
-		await signOut(page);
-		await signIn(page, 'oren@example.com', MOCK_PASSWORD);
-		await page.goto('/record');
-		await page.getByRole('radio', { name: 'Singles' }).click();
-		const opponent = page.getByLabel('Your opponent: name or OPEN code');
-		await opponent.fill(tamsin.code);
-		await opponent.blur();
-		await expect(page.getByRole('button', { name: `Remove ${tamsin.code}` })).toBeVisible();
-		await page.getByLabel("Game 1, your team's points").fill('11');
-		await page.getByLabel("Game 1, opponents' points").fill('9');
-		await page.getByRole('button', { name: 'Record and confirm score' }).click();
-		await expect(page.getByText('Match recorded')).toBeVisible();
-		await signOut(page);
-		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-
-		const needsList = page.getByRole('list', { name: 'Needs you' });
-		await expect(needsList.getByTestId('match-row')).toHaveCount(3);
-		const seeAll = page.getByRole('link', { name: 'See all 4 in Matches' });
-		await expect(seeAll).toHaveAttribute('href', '/matches?show=needs-you');
-		await seeAll.click();
-		await expect(page).toHaveURL(/\/matches\?show=needs-you$/);
-		await expect(pill(page, 'Needs you')).toHaveAttribute('aria-pressed', 'true');
-		await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you, 4');
-		await expect(page.getByTestId('range')).toHaveText('1–4 of 4');
 	});
 });
 
@@ -611,7 +510,7 @@ test.describe('matches filter', () => {
 			page
 		}) => {
 			await page.setViewportSize({ width, height: 740 });
-			for (const path of ['/', '/matches', '/matches?show=waiting']) {
+			for (const path of ['/matches', '/matches?show=waiting']) {
 				await page.goto(path);
 				const rows = page.getByTestId('match-row');
 				await expect(rows.first()).toBeVisible();
@@ -640,6 +539,7 @@ test.describe('matches filter', () => {
 
 test.describe('match detail', () => {
 	test('confirms a match and shows the new status', async ({ page }) => {
+		await page.goto('/matches?show=needs-you');
 		await rowFor(page, WAITING_ON_ME_TOO).click();
 		await expect(page).toHaveURL(new RegExp(`/matches/${WAITING_ON_ME_TOO}$`));
 		await expect(
@@ -660,12 +560,10 @@ test.describe('match detail', () => {
 		await expect(page.getByRole('button', { name: 'Confirm score' })).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Dispute' })).toHaveCount(0);
 
-		// The home list no longer asks for it.
-		await page.getByRole('link', { name: /^Home/ }).filter({ visible: true }).first().click();
-		await expect(
-			page.getByRole('list', { name: 'Needs you' }).getByTestId('match-row')
-		).toHaveCount(2);
-		await page.getByRole('link', { name: 'Matches' }).filter({ visible: true }).first().click();
+		// The Needs you list no longer asks for it.
+		await page.goto('/matches?show=needs-you');
+		await expect(page.getByTestId('match-row')).toHaveCount(2);
+		await clientNav(page, '/matches');
 		await expect(
 			rowFor(page, WAITING_ON_ME_TOO).getByText('Confirmed', { exact: true })
 		).toBeVisible();
@@ -674,6 +572,7 @@ test.describe('match detail', () => {
 	test('confirms a match the other team has not, then waits for the other team', async ({
 		page
 	}) => {
+		await page.goto('/matches?show=needs-you');
 		await rowFor(page, WAITING_ON_ME).click();
 		// Bea's team confirmed it, Tamsin's has not.
 		await expect(page.getByText(/The other team confirmed this score/)).toBeVisible();
@@ -684,7 +583,6 @@ test.describe('match detail', () => {
 	test('says it is waiting for the other team when her team already confirmed', async ({
 		page
 	}) => {
-		// Home lists only what needs her, so open it from Matches.
 		await page.goto('/matches');
 		await rowFor(page, ALREADY_CONFIRMED_BY_ME).click();
 		// The API says her team confirmed, so there is nothing to press.
@@ -696,6 +594,7 @@ test.describe('match detail', () => {
 	});
 
 	test('shows her own decision after a dispute', async ({ page }) => {
+		await page.goto('/matches?show=needs-you');
 		await rowFor(page, WAITING_ON_ME).click();
 		await page.getByRole('button', { name: 'Dispute', exact: true }).click();
 		await page
@@ -703,14 +602,13 @@ test.describe('match detail', () => {
 			.getByRole('button', { name: 'Dispute score' })
 			.click();
 		await expect(page.getByText(/You said this score is wrong/)).toBeVisible();
-		// It leaves "Needs you" on home.
-		await page.getByRole('link', { name: /^Home/ }).filter({ visible: true }).first().click();
-		await expect(
-			page.getByRole('list', { name: 'Needs you' }).getByTestId('match-row')
-		).toHaveCount(2);
+		// It leaves "Needs you".
+		await page.goto('/matches?show=needs-you');
+		await expect(page.getByTestId('match-row')).toHaveCount(2);
 	});
 
 	test('disputes a match through the dialog, with Cancel focused first', async ({ page }) => {
+		await page.goto('/matches?show=needs-you');
 		await rowFor(page, WAITING_ON_ME).click();
 		await page.getByRole('button', { name: 'Dispute', exact: true }).click();
 
@@ -822,13 +720,10 @@ test.describe('disputes', () => {
 	test('shows her disputed matches in All, each tagged Disputed, and not under Needs you', async ({
 		page
 	}) => {
-		await expect(
-			page.getByRole('list', { name: 'Needs you' }).getByTestId('match-row')
-		).toHaveCount(3);
+		await page.goto('/matches?show=needs-you');
+		await expect(page.getByTestId('match-row')).toHaveCount(3);
 		for (const code of [MY_DISPUTE, STILL_DISPUTED, EVENT_DISPUTE, CLUB_DISPUTE]) {
-			await expect(
-				page.getByRole('list', { name: 'Needs you' }).locator(`a[href$="/matches/${code}"]`)
-			).toHaveCount(0);
+			await expect(rowFor(page, code)).toHaveCount(0);
 		}
 		await page.goto('/matches');
 		const list = page.getByRole('list', { name: 'Your matches' });
@@ -865,11 +760,9 @@ test.describe('disputes', () => {
 		// The tag at the top asks for her confirmation now, as the row does.
 		expect(await tagsIn(page.getByRole('main'))).toEqual(['Needs your confirmation']);
 
-		// Home: it now needs her confirmation.
-		await page.getByRole('link', { name: /^Home/ }).filter({ visible: true }).first().click();
-		const row = page
-			.getByRole('list', { name: 'Needs you' })
-			.locator(`a[href$="/matches/${MY_DISPUTE}"]`);
+		// Needs you: it now needs her confirmation.
+		await page.goto('/matches?show=needs-you');
+		const row = rowFor(page, MY_DISPUTE);
 		await expect(row).toBeVisible();
 		expect(await tagsIn(row)).toEqual(['Needs your confirmation']);
 	});
@@ -917,7 +810,8 @@ test.describe('holds', () => {
 	test('lists the held match she can vouch for under Needs you, and tags both holds in All', async ({
 		page
 	}) => {
-		const needsList = page.getByRole('list', { name: 'Needs you' });
+		await page.goto('/matches?show=needs-you');
+		const needsList = page.getByRole('main');
 		const heldRow = needsList.locator(`a[href$="/matches/${HELD}"]`);
 		// A held match keeps its status and asks for her vouch.
 		expect(await tagsIn(heldRow)).toEqual(['Needs your vouch']);
@@ -931,10 +825,8 @@ test.describe('holds', () => {
 	});
 
 	test('vouches for a held match through the dialog, and the hold ends', async ({ page }) => {
-		await page
-			.getByRole('list', { name: 'Needs you' })
-			.locator(`a[href$="/matches/${HELD}"]`)
-			.click();
+		await page.goto('/matches?show=needs-you');
+		await rowFor(page, HELD).click();
 		await expect(page).toHaveURL(new RegExp(`/matches/${HELD}$`));
 		const panel = page.getByTestId('status-panel');
 		await expect(panel).toHaveAttribute('data-held', 'true');
@@ -960,14 +852,10 @@ test.describe('holds', () => {
 		// The tags at the top say Confirmed alone now.
 		expect(await tagsIn(page.getByRole('main'))).toEqual(['Confirmed']);
 
-		// Home: it left Needs you.
-		await page.getByRole('link', { name: /^Home/ }).filter({ visible: true }).first().click();
-		await expect(
-			page.getByRole('list', { name: 'Needs you' }).getByTestId('match-row')
-		).toHaveCount(2);
-		await expect(
-			page.getByRole('list', { name: 'Needs you' }).locator(`a[href$="/matches/${HELD}"]`)
-		).toHaveCount(0);
+		// It left Needs you.
+		await page.goto('/matches?show=needs-you');
+		await expect(page.getByTestId('match-row')).toHaveCount(2);
+		await expect(rowFor(page, HELD)).toHaveCount(0);
 	});
 
 	test('says her team vouched already and offers nothing, from a link with nothing cached', async ({
@@ -980,13 +868,13 @@ test.describe('holds', () => {
 		await expect(actionButtons(panel)).toHaveCount(0);
 	});
 
-	test('has no WCAG 2.1 AA violations on home, a held match and the dialog, in either theme', async ({
+	test('has no WCAG 2.1 AA violations on Needs you, a held match and the dialog, in either theme', async ({
 		page
 	}) => {
 		for (const scheme of ['dark', 'light'] as const) {
 			await page.emulateMedia({ colorScheme: scheme });
-			await page.goto('/');
-			await expect(page.getByRole('list', { name: 'Needs you' })).toBeVisible();
+			await page.goto('/matches?show=needs-you');
+			await expect(page.getByTestId('match-row').first()).toBeVisible();
 			await expectNoAxeViolations(page);
 
 			await page.goto(`/matches/${HELD}`);
@@ -1315,9 +1203,9 @@ test.describe('match page header', () => {
 			`${format}, ${date.split(' ').slice(1).join(' ')} · OPEN Pickleball`
 		);
 		await expect(title.locator('..')).not.toContainText(/ (beat|lost to) /);
-		// The same tags as the match's row on Home and Matches.
+		// The same tags as the match's row on Matches.
 		expect(await tagsIn(page.getByRole('main'))).toEqual(['Needs your confirmation']);
-		await page.goto('/');
+		await page.goto('/matches?show=needs-you');
 		expect(await tagsIn(rowFor(page, WAITING_ON_ME))).toEqual(['Needs your confirmation']);
 	});
 
@@ -1350,20 +1238,25 @@ test.describe('match page back link', () => {
 		return page.locator('#main').getByRole('link', { name, exact: true });
 	}
 
-	function needsYouRow(page: Page, code: string) {
-		return page.getByRole('list', { name: 'Needs you' }).locator(`a[href$="/matches/${code}"]`);
+	/** The links of Home's recent matches. */
+	function recentLinks(page: Page) {
+		return page.getByTestId('player-matches').getByTestId('feed-link');
 	}
 
-	test('returns to Home from the Needs you list, by going back in history', async ({ page }) => {
-		await needsYouRow(page, WAITING_ON_ME).click();
-		await expect(page).toHaveURL(new RegExp(`/matches/${WAITING_ON_ME}$`));
+	test('opens a match from Home, and returns to Home by going back in history', async ({
+		page
+	}) => {
+		const first = recentLinks(page).first();
+		await expect(first).toHaveAttribute('href', /^\/matches\/M-/);
+		await first.click();
+		await expect(page).toHaveURL(/\/matches\/M-/);
 		const back = backLink(page, 'Home');
 		await expect(back).toHaveAttribute('href', '/');
 
 		const entries = await page.evaluate(() => history.length);
 		await back.click();
 		await expect(page).toHaveURL(/\/$/);
-		await expect(page.getByRole('list', { name: 'Needs you' })).toBeVisible();
+		await expect(page.getByTestId('player-matches')).toBeVisible();
 		// Back in history, not a new entry.
 		expect(await page.evaluate(() => history.length)).toBe(entries);
 
@@ -1416,17 +1309,18 @@ test.describe('match page back link', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
 	});
 
-	test('keeps Home after a correction, without going back to the form', async ({ page }) => {
-		await needsYouRow(page, WAITING_ON_ME_TOO).click();
-		await expect(backLink(page, 'Home')).toBeVisible();
+	test('keeps Matches after a correction, without going back to the form', async ({ page }) => {
+		await page.goto('/matches?show=needs-you');
+		await rowFor(page, WAITING_ON_ME_TOO).click();
+		await expect(backLink(page, 'Matches')).toBeVisible();
 		await page.getByRole('link', { name: 'Correct the score' }).click();
 
-		// The correction page goes back to the match, and the match still goes back to Home.
+		// The correction page goes back to the match, and the match still goes back to Matches.
 		const toMatch = page.locator('#main').getByRole('link', { name: 'Back to the match' });
 		await expect(toMatch).toHaveAttribute('href', `/matches/${WAITING_ON_ME_TOO}`);
 		await toMatch.click();
 		await expect(page).toHaveURL(new RegExp(`/matches/${WAITING_ON_ME_TOO}$`));
-		await expect(backLink(page, 'Home')).toHaveAttribute('href', '/');
+		await expect(backLink(page, 'Matches')).toHaveAttribute('href', '/matches?show=needs-you');
 
 		await page.getByRole('link', { name: 'Correct the score' }).click();
 		await page.getByLabel("Game 3, your team's points").fill('11');
@@ -1435,11 +1329,10 @@ test.describe('match page back link', () => {
 		await expect(page.getByText('Correction saved', { exact: true })).toBeVisible();
 		await expect(page).toHaveURL(/\/matches\/M-FXD/);
 
-		const back = backLink(page, 'Home');
-		await expect(back).toHaveAttribute('href', '/');
+		const back = backLink(page, 'Matches');
+		await expect(back).toHaveAttribute('href', '/matches?show=needs-you');
 		await back.click();
-		await expect(page).toHaveURL(/\/$/);
-		await expect(page.getByRole('list', { name: 'Needs you' })).toBeVisible();
+		await expect(page).toHaveURL(/\/matches\?show=needs-you$/);
 	});
 });
 
@@ -1504,7 +1397,7 @@ test.describe('scroll position on the way back', () => {
 	test('returns to the same place on Home, by the back link and the back button', async ({
 		page
 	}) => {
-		const rows = page.getByRole('list', { name: 'Needs you' }).getByRole('link');
+		const rows = page.getByTestId('player-matches').getByTestId('feed-link');
 		await expect(rows.first()).toBeVisible();
 
 		const y = await openLastRow(page, rows);
@@ -1537,13 +1430,13 @@ test.describe('scroll position on the way back', () => {
 		await page.goto('/matches');
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 		expect(await openLastRow(page, page.getByTestId('match-row'))).toBeGreaterThan(0);
-		await tab(page, 'Matches').click();
+		await clientNav(page, '/matches');
 		await expect(page).toHaveURL(/\/matches$/);
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 		expect(await scrollY(page)).toBe(0);
 
 		await page.goto('/');
-		const rows = page.getByRole('list', { name: 'Needs you' }).getByRole('link');
+		const rows = page.getByTestId('player-matches').getByTestId('feed-link');
 		await expect(rows.first()).toBeVisible();
 		expect(await openLastRow(page, rows)).toBeGreaterThan(0);
 		await tab(page, 'Home').click();

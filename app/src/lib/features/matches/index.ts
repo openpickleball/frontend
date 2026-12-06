@@ -69,14 +69,14 @@
  *
  * How to use it
  *
- * - Pages: `HomeView`, `HistoryView` (pass `page`, from 1, and `states`, the pills that are on)
+ * - Pages: `HistoryView` (pass `page`, from 1, and `states`, the pills that are on)
  *   and `MatchView` (pass the `code` from the address). Each waits for `myCode` and asks for it when needed. `SettleView` (pass the
  *   `code`) is the organizer's correction page, `/matches/{code}/settle`: it needs no `myCode`,
  *   only the memberships, and waits for them. `OrganizerDisputes` is the organizer area's
  *   "Disputes to settle" section, which waits for `myCode` for its rows.
- * - `HomeView` shows the code, the rating tiles, the record per format (`RecordStrip` from
- *   `features/players`), then Needs you. It shows no match count: "See all N in Matches" and the
- *   nav lead to Matches. It takes the `ratings` and `stats` loaders as optional props, for tests.
+ * - Home (`routes/+page.svelte`) is the player's own `PlayerProfile`, with `PlayerMatches` given
+ *   `cap` and `allHref` for its 5 recent matches and "All matches". Needs you is no longer on Home:
+ *   the nav badge reads `needsYou`.
  * - `rememberMatch(match)`: call it after `POST matches/` succeeds, before going to
  *   `/matches/{code}`. It puts the new match in the cache, so the detail page shows it at
  *   once while it reads the current state. Pass the match as `POST matches/` returned it. The
@@ -140,7 +140,6 @@
  *   keeps the matches it has read, so a page loaded again or Older then Newer reads none again,
  *   and drops what an earlier page still waits for. While a match loads, and when it fails or 404s, the row shows
  *   the day the change was recorded and still links. A recount or a removal stays the plain row.
- *   The Ratings route passes it into `RatingsPage` as the `moved` snippet.
  */
 export {
 	MatchCache,
@@ -235,7 +234,7 @@ export {
 	wonTag,
 	type MatchTag
 } from './format.js';
-export { default as HomeView } from './components/home-view.svelte';
+export { keepScroll } from './keep-scroll.svelte.js';
 export { default as HistoryView } from './components/history-view.svelte';
 export { default as MatchView } from './components/match-view.svelte';
 export { default as CorrectView } from './components/correct-view.svelte';

@@ -3,7 +3,6 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
-import { HomeView } from '#lib/features/matches/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import './layout.css';
 import ProfileDetails from './profile/details/+page.svelte';
@@ -62,17 +61,6 @@ function expectInsideColumn(column: HTMLElement, line: HTMLElement) {
 }
 
 describe('long names', () => {
-	it('break inside the column in the home greeting', async () => {
-		myCode.displayName = NAME;
-		const { container } = await render(HomeView);
-		const column = container as HTMLElement;
-		column.style.width = `${PHONE}px`;
-		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
-		const heading = column.querySelector('h1') as HTMLElement;
-		expect(heading.textContent).toBe(`Hi, ${NAME}`);
-		expectInsideColumn(column, heading);
-	});
-
 	it('break inside the column in the Profile details Name row', async () => {
 		// The row shows the name from GET me/player, not the one the gate holds.
 		myCode.displayName = 'Short Mock';

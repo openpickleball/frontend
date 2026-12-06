@@ -1,0 +1,53 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+	import BellIcon from '@lucide/svelte/icons/bell';
+	import { Button } from '#lib/ui/button/index.js';
+	import { cn } from '#lib/ui/utils.js';
+	import NavBadge from './nav-badge.svelte';
+	import UnreadDot from './unread-dot.svelte';
+	import { NOTIFICATIONS_HREF, bellName, isCurrent } from './nav.js';
+
+	/**
+	 * The bell: the way to Notifications, in the top bar below 1024px and alone at the right end of
+	 * the side nav's logo row from 1024px. It shows the Needs you count, or a dot when only
+	 * notifications are unread. Its name says the same, so the digits are for the eye only.
+	 */
+	let {
+		pathname,
+		needsYou = 0,
+		unread = false,
+		class: className
+	}: {
+		/** The current page, so the bell looks current on Notifications. */
+		pathname: string;
+		/** How many matches need the player. */
+		needsYou?: number;
+		/** A notification is unread. */
+		unread?: boolean;
+		class?: string;
+	} = $props();
+
+	const current = $derived(isCurrent({ href: NOTIFICATIONS_HREF }, pathname));
+</script>
+
+<!-- 44px target, like the theme toggle. -->
+<Button
+	variant="ghost"
+	size="icon"
+	href={resolve(NOTIFICATIONS_HREF)}
+	aria-label={bellName(needsYou, unread)}
+	aria-current={current ? 'page' : undefined}
+	class={cn(
+		'relative size-11 text-muted hover:text-secondary aria-[current=page]:text-secondary',
+		className
+	)}
+	data-testid="notifications-bell"
+>
+	<BellIcon class={current ? 'size-5 stroke-2' : 'size-5'} aria-hidden="true" />
+	{#if needsYou > 0}
+		<!-- Over the bell's top right, with a ring of the page color so it stands clear. -->
+		<NavBadge count={needsYou} class="absolute top-1 left-5 ring-2 ring-primary" />
+	{:else if unread}
+		<UnreadDot class="absolute top-2.5 right-2.5 ring-2 ring-primary" />
+	{/if}
+</Button>

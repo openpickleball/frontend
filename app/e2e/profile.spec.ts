@@ -1,6 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { buildCode } from '../src/lib/domain/codes';
 import { expect, test } from './fixtures';
 import { openFromNav, submitSignIn } from './helpers';
 import {
@@ -54,46 +53,7 @@ async function expectNoAxeViolations(page: Page) {
 test.describe('an account that has a player (me/player exists)', () => {
 	test.beforeEach(async ({ page }) => {
 		await signIn(page, VERIFIED_EMAIL);
-		await page.goto('/profile');
-	});
-
-	test('is the profile page: the code on one line, then Profile details and View your profile', async ({
-		page
-	}) => {
-		await expect(page).toHaveTitle('Profile · OPEN Pickleball');
-		await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
-		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
-		await expect(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
-		await expect(page.getByRole('heading', { level: 2 })).toHaveText(['About you']);
-		const main = page.getByRole('main');
-		await expect(main.getByRole('link', { name: /^Profile details/ })).toHaveAttribute(
-			'href',
-			'/profile/details'
-		);
-		await expect(main.getByRole('link', { name: /^View your profile/ })).toHaveAttribute(
-			'href',
-			`/players/${tamsin.code}`
-		);
-		// The settings are on Settings, and the name is on Profile details.
-		for (const name of ['Password and security', 'Profile visibility', 'Copy of your data']) {
-			await expect(main.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveCount(0);
-		}
-		await expect(main.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
-		await expect(main.getByTestId('app-version')).toHaveCount(0);
-		await expect(main.getByTestId('profile-name')).toHaveCount(0);
-		await expect(page.getByRole('switch')).toHaveCount(0);
-		await expect(page.getByRole('textbox')).toHaveCount(0);
-		// The match count and the ratings are on Home and the Ratings tab.
-		await expect(page.getByTestId('match-count')).toHaveCount(0);
-		await expect(page.getByTestId('ratings')).toHaveCount(0);
-		await expect(page.getByRole('region', { name: 'Ratings' })).toHaveCount(0);
-		await expect(page.getByRole('region', { name: 'Matches' })).toHaveCount(0);
-	});
-
-	test('View your profile opens your own page', async ({ page }) => {
-		await page.getByRole('link', { name: /^View your profile/ }).click();
-		await expect(page).toHaveURL(`/players/${tamsin.code}`);
-		await expect(page.getByRole('heading', { level: 1, name: tamsin.displayName })).toBeVisible();
+		await page.goto('/settings');
 	});
 
 	test('Settings has the groups, then Sign out, and no code or numbers', async ({ page }) => {
@@ -108,6 +68,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		]);
 		const main = page.getByRole('main');
 		for (const [name, href] of [
+			['Profile details', '/profile/details'],
 			['Password and security', '/profile/security'],
 			['Profile visibility', '/profile/privacy'],
 			['Copy of your data', '/profile/data']
@@ -117,7 +78,10 @@ test.describe('an account that has a player (me/player exists)', () => {
 				href
 			);
 		}
-		await expect(main.getByRole('link', { name: /^Profile details/ })).toHaveCount(0);
+		await expect(main.getByRole('link', { name: /^Profile details/ })).toHaveAttribute(
+			'href',
+			'/profile/details'
+		);
 		await expect(main.getByRole('link', { name: /^Terms of Service/ })).toHaveAttribute(
 			'target',
 			'_blank'
@@ -132,40 +96,6 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(main.getByTestId('my-code')).toHaveCount(0);
 		await expect(page.getByRole('switch')).toHaveCount(0);
 		await expect(page.getByRole('textbox')).toHaveCount(0);
-	});
-
-	test('reads me/player once, for the code', async ({ page }) => {
-		// `goto` in beforeEach returns at the load event, often before the page sends its read.
-		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
-
-		const reads: string[] = [];
-		page.on('request', (request) => {
-			if (request.method() === 'GET' && new URL(request.url()).pathname === '/api/v1/me/player') {
-				reads.push(request.url());
-			}
-		});
-		await page.reload();
-		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
-		await expect(page.getByRole('heading', { level: 2, name: 'About you' })).toBeVisible();
-		expect(reads).toHaveLength(1);
-	});
-
-	test('copies the code', async ({ page, context }) => {
-		await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-		await page.getByRole('button', { name: 'Copy code' }).click();
-		await expect(page.getByText('Code copied')).toBeVisible();
-		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(tamsin.code);
-	});
-
-	test('offers Copy code and no Share, even where the browser has a share sheet', async ({
-		page
-	}) => {
-		await page.addInitScript(() =>
-			Object.defineProperty(navigator, 'share', { configurable: true, value: async () => {} })
-		);
-		await page.reload();
-		await expect(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Share' })).toHaveCount(0);
 	});
 
 	test('has no Display name page any more', async ({ page }) => {
@@ -193,7 +123,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(name).toHaveAccessibleDescription(`Shown as ${initial}`);
 		await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-		await page.goto('/profile');
+		await page.goto('/settings');
 		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText(initial);
 
@@ -207,7 +137,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(name).toHaveAccessibleDescription(`Shown as ${tamsin.displayName}`);
 		await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
 		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-		await page.goto('/profile');
+		await page.goto('/settings');
 		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText(tamsin.displayName);
 	});
@@ -494,13 +424,6 @@ test.describe('an account that has a player (me/player exists)', () => {
 	});
 
 	for (const scheme of ['dark', 'light'] as const) {
-		test(`Profile has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
-			await page.emulateMedia({ colorScheme: scheme });
-			await expect(page.getByTestId('my-code')).toBeVisible();
-			await expect(page.getByRole('link', { name: /^View your profile/ })).toBeVisible();
-			await expectNoAxeViolations(page);
-		});
-
 		test(`Settings has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto('/settings');
@@ -521,26 +444,19 @@ test.describe('an account that has a player (me/player exists)', () => {
 	}
 });
 
-test('signs in, opens Profile and Settings and a page under each, goes back, and signs out', async ({
-	page
-}) => {
+test('signs in, opens Settings and a page under it, goes back, and signs out', async ({ page }) => {
 	await page.goto('/account/login');
 	await page.getByLabel('Email').fill(VERIFIED_EMAIL);
 	await page.getByLabel('Password').fill(MOCK_PASSWORD);
 	await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 	await expect(page).toHaveURL(/\/$/);
 
-	await openFromNav(page, 'Profile');
-	await expect(page).toHaveURL(/\/profile$/);
-	await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
-
-	await page.getByRole('link', { name: /^Profile details/ }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Profile details' })).toBeVisible();
-	await page.getByRole('main').getByRole('link', { name: 'Profile', exact: true }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
-
 	await openFromNav(page, 'Settings');
 	await expect(page).toHaveURL(/\/settings$/);
+	await page.getByRole('link', { name: /^Profile details/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Profile details' })).toBeVisible();
+	await page.getByRole('main').getByRole('link', { name: 'Settings', exact: true }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 	await page.getByRole('link', { name: /^Profile visibility/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Profile visibility' })).toBeVisible();
 	await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
@@ -548,354 +464,8 @@ test('signs in, opens Profile and Settings and a page under each, goes back, and
 
 	await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
 	await expect(page).toHaveURL(/\/account\/login$/);
-	await page.goto('/profile');
-	await expect(page).toHaveURL(/\/account\/login\?next=%2Fprofile$/);
-});
-
-test.describe('the Ratings tab', () => {
-	test.beforeEach(async ({ page }) => {
-		await signIn(page, VERIFIED_EMAIL);
-		await page.goto('/');
-	});
-
-	/** Picks a format in the picker at the top of the page. */
-	const pick = (page: Page, name: string) =>
-		page.getByTestId('format-picker').getByRole('radio', { name, exact: true }).click();
-
-	test('opens from the nav on Doubles > Overall, with the picker, the tile, Stats and the history', async ({
-		page
-	}) => {
-		const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-		await tabBar.getByRole('link', { name: 'Ratings' }).click();
-		await expect(page).toHaveURL(/\/ratings$/);
-		await expect(page).toHaveTitle('Ratings · OPEN Pickleball');
-		await expect(page.getByRole('heading', { level: 1, name: 'Ratings' })).toBeVisible();
-		await expect(tabBar.getByRole('link', { name: 'Ratings' })).toHaveAttribute(
-			'aria-current',
-			'page'
-		);
-		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
-			'Current rating',
-			'Stats',
-			'Rating history'
-		]);
-
-		// Two rows, each labelled where the player can see it. Row two offers her own division.
-		const picker = page.getByTestId('format-picker');
-		await expect(picker.getByRole('radiogroup')).toHaveCount(2);
-		await expect(picker.getByText('Format', { exact: true })).toBeVisible();
-		await expect(picker.getByText('Division', { exact: true })).toBeVisible();
-		await expect(picker.getByRole('radio')).toHaveText([
-			'Singles',
-			'Doubles',
-			'Overall',
-			'Mixed',
-			"Women's"
-		]);
-		await expect(picker.getByRole('radio', { name: 'Doubles' })).toBeChecked();
-		await expect(picker.getByRole('radio', { name: 'Overall' })).toBeChecked();
-
-		// Tamsin's overall doubles rating shows in the tile, under the boxed notice.
-		const current = page.getByRole('region', { name: 'Current rating' });
-		await expect(current.getByTestId('demonstration-notice')).toContainText(
-			'Demonstration numbers'
-		);
-		await expect(current.getByText("You don't have a Doubles rating yet.")).toHaveCount(0);
-		await expect(current.getByText('3.41', { exact: true })).toBeVisible();
-		// Her stats count every doubles match.
-		const stats = page.getByRole('region', { name: 'Stats' });
-		await expect(stats.getByRole('heading', { level: 3 })).toHaveText(/Doubles/);
-		await expect(stats.getByTestId('format-stats')).toContainText(/Played\s*213/);
-		const history = page.getByRole('region', { name: 'Rating history' });
-		await expect(history.getByText('No Doubles rating changes yet.')).toHaveCount(0);
-		await expect(history.getByTestId('rating-chart')).toHaveAttribute('data-format', 'doubles');
-		// No reliability line above the chart, and no Details link: this is the page it opens.
-		await expect(history.getByTestId('chart-reliability')).toHaveCount(0);
-		await expect(current.getByRole('link', { name: 'Details' })).toHaveCount(0);
-		await expect(page.getByRole('main')).not.toContainText(/OPEN rating/i);
-	});
-
-	test('moves the tile, Stats and the chart with the pick, and keeps it in the address', async ({
-		page
-	}) => {
-		await page.goto('/ratings');
-		const current = page.getByRole('region', { name: 'Current rating' });
-		const tiles = current.getByTestId('ratings').getByRole('listitem');
-		const stats = page.getByRole('region', { name: 'Stats' });
-		const chart = page.getByRole('region', { name: 'Rating history' }).getByTestId('rating-chart');
-
-		await pick(page, 'Mixed');
-		await expect(page).toHaveURL(/\/ratings\?format=mixed_doubles$/);
-		await expect(tiles).toHaveCount(1);
-		await expect(tiles).toContainText('Mixed doubles');
-		await expect(tiles).toContainText('3.42');
-		await expect(
-			tiles.getByRole('img', { name: 'Reliability 65 out of 100, reliable' })
-		).toBeVisible();
-		await expect(tiles).toContainText('212 matches');
-		await expect(tiles).toContainText('Last played 2 Nov 2026');
-		await expect(tiles).toContainText('Demonstration');
-		await expect(stats.getByTestId('format-stats')).toContainText(/Played\s*212/);
-		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
-
-		await pick(page, "Women's");
-		await expect(page).toHaveURL(/\/ratings\?format=doubles_women$/);
-		await expect(tiles).toContainText("Women's doubles");
-		await expect(tiles).toContainText('1 match');
-		await expect(tiles).not.toContainText('1 matches');
-		await expect(chart).toHaveAttribute('data-format', 'doubles_women');
-
-		// Singles hides row two. A recount took her singles rating away.
-		await pick(page, 'Singles');
-		await expect(page).toHaveURL(/\/ratings\?format=singles$/);
-		await expect(page.getByTestId('format-picker').getByRole('radiogroup')).toHaveCount(1);
-		await expect(current.getByText("You don't have a Singles rating yet.")).toBeVisible();
-		await expect(page.getByTestId('chart-removed')).toContainText('this rating no longer applies');
-
-		// The pick survives a reload, and Doubles > Overall leaves the address bare.
-		await page.reload();
-		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
-		await pick(page, 'Doubles');
-		await expect(page.getByRole('radio', { name: 'Overall' })).toBeChecked();
-		await expect(page).toHaveURL(/\/ratings$/);
-	});
-
-	for (const width of [320, 1280]) {
-		test(`shows her stats per format, as sent, with no sideways scroll at ${width}px`, async ({
-			page
-		}) => {
-			await page.setViewportSize({ width, height: 900 });
-			await page.goto('/ratings');
-			const stats = page.getByRole('region', { name: 'Stats' });
-			const block = stats.getByTestId('format-stats').getByRole('listitem');
-			// Made-up fixture stats, one format at a time, from the one picker at the top.
-			await expect(stats.getByRole('radio')).toHaveCount(0);
-			await expect(block).toHaveCount(1);
-			// Singles has no partner or opponent mean.
-			await pick(page, 'Singles');
-			await expect(stats.getByRole('heading', { level: 3 })).toHaveText(/Singles/);
-			await expect(block).not.toContainText(/Average (partner|opponent) rating/);
-			await pick(page, 'Doubles');
-			await pick(page, 'Mixed');
-			await expect(stats.getByRole('heading', { level: 3 })).toHaveText(/Mixed doubles/);
-			await expect(block).toContainText(/Played\s*212/);
-			await expect(block).toContainText(/Won\s*121/);
-			await expect(block).toContainText(/Lost\s*90/);
-			await expect(block).toContainText(
-				/Average partner rating\s*3\.60\s*Reliability: 75 out of 100/
-			);
-			await expect(block).toContainText('Demonstration');
-			// No partner rating counted in her women's doubles, so none shows.
-			await pick(page, "Women's");
-			await expect(block).toHaveAttribute('data-format', 'doubles_women');
-			await expect(block).not.toContainText('Average partner rating');
-			await expect(block).toContainText('Average opponent rating');
-			await expect(page.getByRole('main')).not.toContainText(/official/i);
-			await expect(page.getByRole('main')).not.toContainText(/OPEN rating/i);
-			// Each picker row stays on one line.
-			for (const group of await page.getByTestId('format-picker').getByRole('radiogroup').all()) {
-				const tops = await group
-					.getByRole('radio')
-					.evaluateAll((radios) => radios.map((r) => Math.round(r.getBoundingClientRect().top)));
-				expect(new Set(tops).size).toBe(1);
-			}
-			const scroll = await page.evaluate(
-				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-			);
-			expect(scroll).toBe(0);
-		});
-	}
-
-	test('charts the picked format by keyboard, as a chart or a table, with match links', async ({
-		page
-	}) => {
-		await page.goto('/ratings?format=mixed_doubles');
-		const history = page.getByRole('region', { name: 'Rating history' });
-		const chart = history.getByTestId('rating-chart');
-		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
-		// The chart has no format switcher of its own: the picker at the top moves it.
-		await expect(history.getByRole('group', { name: 'Format' })).toHaveCount(0);
-		await page.getByRole('radio', { name: 'Mixed' }).focus();
-		await page.keyboard.press('ArrowRight');
-		await expect(chart).toHaveAttribute('data-format', 'doubles_women');
-		await page.keyboard.press('ArrowLeft');
-		await expect(chart).toHaveAttribute('data-format', 'mixed_doubles');
-
-		// Show as: Chart | Table, a radio group next to the Demonstration label.
-		const showAs = history.getByRole('group', { name: 'Show as' });
-		await expect(showAs.getByRole('radio')).toHaveText(['Chart', 'Table']);
-		await expect(showAs.getByRole('radio', { name: 'Chart' })).toBeChecked();
-
-		// The linked points are one tab stop, on the newest. The arrow keys move between them, and
-		// each shows its numbers.
-		await chart.getByRole('link', { name: '17 Nov 2026: 3.42, +0.04' }).focus();
-		await page.keyboard.press('ArrowLeft');
-		await expect(chart.getByRole('link', { name: '14 Nov 2026: 3.40, +0.05' })).toBeFocused();
-		await expect(history.getByTestId('chart-tooltip')).toContainText('Reliability: 58 out of 100');
-
-		await showAs.getByRole('radio', { name: 'Table' }).click();
-		const table = history.getByRole('table');
-		// Newest first: two live updates and a recount.
-		await expect(table.getByRole('row')).toHaveCount(4);
-		await expect(table.getByRole('row').nth(1)).toContainText('17 Nov 2026');
-		await expect(table.getByRole('row').nth(2)).toContainText('Recounted');
-		const match = buildCode('match', 'ZZZ0000000G');
-		await table.getByRole('link', { name: 'Open the match of 14 Nov 2026: 3.40, +0.05' }).click();
-		await expect(page).toHaveURL(`/matches/${match}`);
-		// Back to the tab, with the pick kept.
-		const back = page.locator('#main').getByRole('link', { name: 'Ratings', exact: true });
-		await expect(back).toHaveAttribute('href', '/ratings?format=mixed_doubles');
-		await back.click();
-		await expect(page).toHaveURL(/\/ratings\?format=mixed_doubles$/);
-		await expect(page.getByRole('radio', { name: 'Mixed' })).toBeChecked();
-	});
-
-	test('links to Rating history from the section title, keeping the pick both ways', async ({
-		page
-	}) => {
-		await page.goto('/ratings');
-		await pick(page, 'Mixed');
-		const history = page.getByRole('region', { name: 'Rating history' });
-		const link = history.getByRole('link', { name: 'See what changed each rating' });
-		await expect(link).toHaveAttribute('href', '/ratings/history?format=mixed_doubles');
-		await link.click();
-		await expect(page).toHaveURL(/\/ratings\/history\?format=mixed_doubles$/);
-		await expect(page).toHaveTitle('Rating history · OPEN Pickleball');
-		await expect(page.getByRole('heading', { level: 1, name: 'Rating history' })).toBeVisible();
-		// The page names the format and has no picker.
-		await expect(page.getByTestId('history-format')).toHaveText('Mixed doubles');
-		await expect(page.getByRole('radio')).toHaveCount(0);
-
-		// The back link keeps the pick.
-		const back = page.getByRole('main').getByRole('link', { name: 'Ratings', exact: true });
-		await expect(back).toHaveAttribute('href', '/ratings?format=mixed_doubles');
-		await back.click();
-		await expect(page).toHaveURL(/\/ratings\?format=mixed_doubles$/);
-		await expect(page.getByRole('radio', { name: 'Mixed' })).toBeChecked();
-	});
-
-	test('lists only the picked format on Rating history, newest first', async ({ page }) => {
-		await page.goto('/ratings/history?format=mixed_doubles');
-		const list = page.getByTestId('rating-history');
-		const rows = list.getByRole('listitem');
-		// Her mixed doubles changes: a live update, a recount, a live update.
-		await expect(rows).toHaveCount(3);
-		// The newest came from her mixed doubles match with Oren on 15 Oct, confirmed later.
-		const first = rows.first();
-		const match = buildCode('match', 'ZZZ00000004');
-		await expect(first.getByRole('link')).toHaveAttribute('href', `/matches/${match}`);
-		await expect(first).toContainText('Played 15 Oct 2026');
-		await expect(first).toContainText('+0.04');
-		await expect(first).toContainText('3.42');
-		await expect(first).toContainText('Reliability: 65 out of 100');
-		await expect(first).toContainText('Demonstration');
-		// A recount reads in plain words: the date, not the format, under its title, then its icon.
-		const recount = rows.nth(1);
-		await expect(recount.getByTestId('history-plain-row')).toBeVisible();
-		await expect(recount).toContainText(/^\s*Recounted\s*Demonstration\s*16 Nov 2026/);
-		await expect(recount).not.toContainText('Mixed doubles');
-		await expect(recount.getByTestId('row-icon')).toHaveAttribute('data-kind', 'replay');
-		await expect(rows.nth(2)).toContainText('Played');
-		await expect(list.getByRole('button', { name: 'Older' })).toHaveCount(0);
-
-		await expect(page.getByTestId('history-format')).toHaveText('Mixed doubles');
-
-		// Singles: the rating a recount took away, then two live updates.
-		await page.goto('/ratings/history?format=singles');
-		await expect(page.getByTestId('history-format')).toHaveText('Singles');
-		await expect(rows).toHaveCount(3);
-		await expect(rows.first()).toContainText(/^\s*Removed\s*Demonstration\s*16 Nov 2026/);
-		await expect(rows.first()).toContainText('this rating no longer applies');
-		await expect(rows.first().getByTestId('row-icon')).toHaveAttribute('data-kind', 'removed');
-		// With no format it opens on Doubles: four live updates, each linking its match, and a
-		// recount.
-		await page.goto('/ratings/history');
-		await expect(page.getByTestId('history-format')).toHaveText('Doubles');
-		await expect(rows).toHaveCount(5);
-		await expect(rows.first().getByRole('link')).toHaveAttribute(
-			'href',
-			`/matches/${buildCode('match', 'ZZZ00000004')}`
-		);
-		await expect(rows.nth(1)).toContainText(/^\s*Recounted/);
-		await expect(page.getByRole('main')).not.toContainText(/OPEN rating|replay|engine/i);
-	});
-
-	test('a match opened from Rating history links back to Rating history', async ({ page }) => {
-		await page.goto('/ratings/history?format=mixed_doubles');
-		await page.getByTestId('rating-history').getByRole('link').first().click();
-		await expect(page).toHaveURL(/\/matches\/M-/);
-		const back = page.locator('#main').getByRole('link', { name: 'Rating history', exact: true });
-		await expect(back).toHaveAttribute('href', '/ratings/history?format=mixed_doubles');
-		await back.click();
-		await expect(page).toHaveURL(/\/ratings\/history\?format=mixed_doubles$/);
-		await expect(page.getByRole('heading', { level: 1, name: 'Rating history' })).toBeVisible();
-		await expect(page.getByTestId('history-format')).toHaveText('Mixed doubles');
-		// A plain click goes back in history, so there is no extra entry.
-		await page.goBack();
-		await expect(page).not.toHaveURL(/\/matches\/M-/);
-	});
-
-	test('takes Rating history by keyboard, each match row one link to its match', async ({
-		page
-	}) => {
-		await page.goto('/ratings/history?format=mixed_doubles');
-		const links = page.getByTestId('rating-history').getByRole('link');
-		// Two of the three came from one match each. The recount is not a link.
-		await expect(links).toHaveCount(2);
-		await expect(links.first()).toHaveAccessibleName(
-			/^Mixed doubles, played 15 Oct 2026, .+\. Change \+0\.04, rating after 3\.42, reliability 65 out of 100\. Demonstration\.$/
-		);
-		await links.first().focus();
-		await page.keyboard.press('Tab');
-		await expect(links.nth(1)).toBeFocused();
-		await page.keyboard.press('Enter');
-		await expect(page).toHaveURL(/\/matches\/M-/);
-	});
-
-	test('the old rating history address redirects to the tab', async ({ page }) => {
-		await page.goto('/profile/ratings');
-		await expect(page).toHaveURL(/\/ratings$/);
-		await expect(page.getByRole('heading', { level: 1, name: 'Ratings' })).toBeVisible();
-		await expect(page.getByTestId('format-picker')).toBeVisible();
-	});
-
-	test('fits Rating history at 320px with no sideways scroll', async ({ page }) => {
-		await page.setViewportSize({ width: 320, height: 800 });
-		await page.goto('/ratings/history?format=doubles_women');
-		await expect(page.getByTestId('rating-history').getByRole('listitem')).toHaveCount(2);
-		const scroll = await page.evaluate(
-			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-		);
-		expect(scroll).toBe(0);
-	});
-
-	for (const scheme of ['dark', 'light'] as const) {
-		test(`has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
-			await page.emulateMedia({ colorScheme: scheme });
-			await page.goto('/ratings?format=mixed_doubles');
-			await expect(page.getByTestId('ratings')).toBeVisible();
-			await expect(page.getByTestId('rating-chart')).toBeVisible();
-			await expectNoAxeViolations(page);
-		});
-
-		test(`Rating history has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
-			await page.emulateMedia({ colorScheme: scheme });
-			await page.goto('/ratings/history?format=mixed_doubles');
-			await expect(page.getByTestId('rating-history')).toBeVisible();
-			await expectNoAxeViolations(page);
-		});
-	}
-});
-
-test('a player with no rating history yet reads so', async ({ page }) => {
-	await signIn(page, 'kit@example.com');
-	await page.goto('/ratings');
-	await expect(
-		page
-			.getByRole('region', { name: 'Rating history' })
-			.getByText(/Nothing has changed your ratings yet/)
-	).toBeVisible();
-	await expect(page.getByRole('link', { name: 'See what changed each rating' })).toHaveCount(0);
+	await page.goto('/settings');
+	await expect(page).toHaveURL(/\/account\/login\?next=%2Fsettings$/);
 });
 
 test.describe('an account with no player and no signup details held', () => {
@@ -903,7 +473,7 @@ test.describe('an account with no player and no signup details held', () => {
 		// The fixture has no details stored with it (as an account from before ADR 0094), so the
 		// app must ask.
 		await signIn(page, UNVERIFIED_EMAIL, MOCK_KEYS.verifyEmail);
-		await page.goto('/profile');
+		await page.goto('/');
 	});
 
 	test('asks for the details, names each missing one, then shows the code', async ({ page }) => {
@@ -926,11 +496,11 @@ test.describe('an account with no player and no signup details held', () => {
 		await page.getByLabel('Last name').fill('Mock');
 		await page.getByRole('button', { name: 'Save and show my code' }).click();
 
-		await expect(page.getByTestId('my-code')).toHaveText(/^P-/);
 		await expect(page.getByRole('heading', { name: 'Finish your player profile' })).toHaveCount(0);
 		await page.reload();
-		await expect(page.getByTestId('my-code')).toHaveText(/^P-/);
+		await expect(page.getByRole('heading', { name: 'Finish your player profile' })).toHaveCount(0);
 		// The backend built the name from the first and last name.
+		await page.goto('/settings');
 		await page.getByRole('link', { name: /^Profile details/ }).click();
 		await expect(page.getByTestId('profile-name')).toContainText('Wren Mock');
 	});
@@ -952,7 +522,8 @@ test.describe('an account with no player and no signup details held', () => {
 		await page.getByLabel('First name').fill('Wren');
 		await page.getByLabel('Last name').fill('Mock');
 		await page.getByRole('button', { name: 'Save and show my code' }).click();
-		await expect(page.getByTestId('my-code')).toHaveText(/^P-/);
+		await expect(page.getByRole('heading', { name: 'Finish your player profile' })).toHaveCount(0);
+		await page.goto('/settings');
 		await page.getByRole('link', { name: /^Profile details/ }).click();
 		const nameRow = page.getByTestId('profile-name');
 		await expect(nameRow).toContainText('Wren M.');
@@ -1035,8 +606,8 @@ test.describe('an account with no player and no signup details held', () => {
 
 test('signed out, the profile sends the player to sign in and back', async ({ page }) => {
 	// The auth guard redirects before the page renders.
-	await page.goto('/profile');
-	await expect(page).toHaveURL(/\/account\/login\?next=%2Fprofile$/);
+	await page.goto('/settings');
+	await expect(page).toHaveURL(/\/account\/login\?next=%2Fsettings$/);
 	await expect(page.getByTestId('my-code')).toHaveCount(0);
 });
 
@@ -1046,12 +617,6 @@ for (const path of ['/settings', '/profile/details', '/profile/privacy', '/profi
 		await expect(page).toHaveURL(`/account/login?next=${encodeURIComponent(path)}`);
 	});
 }
-
-test('signed out, the Ratings page sends the player to sign in and back', async ({ page }) => {
-	await page.goto('/ratings');
-	await expect(page).toHaveURL(/\/account\/login\?next=%2Fratings$/);
-	await expect(page.getByTestId('format-picker')).toHaveCount(0);
-});
 
 test('signed out, Rating history sends the player to sign in and back, with the pick', async ({
 	page

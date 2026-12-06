@@ -3,7 +3,9 @@ import { render } from 'svelte/server';
 import type { Component } from 'svelte';
 import { isRedirect } from '@sveltejs/kit';
 import { ROUTES, buildCode } from '#lib/domain/index.js';
-import { load as oldRatingHistory } from './profile/ratings/+page.js';
+import { load as oldProfileRatings } from './profile/ratings/+page.js';
+import { load as oldProfile } from './profile/+page.js';
+import { load as oldRatings } from './ratings/+page.js';
 import appHtml from '../app.html?raw';
 import themeScript from '../../static/theme.js?raw';
 
@@ -17,21 +19,18 @@ const pages = import.meta.glob<{ default: Component }>(
 );
 
 const expected: Record<string, string> = {
-	'./+page.svelte': 'Home',
 	'./record/+page.svelte': 'Record a match',
 	'./matches/+page.svelte': 'Matches',
 	'./matches/[code]/+page.svelte': 'Match',
 	'./matches/[code]/correct/+page.svelte': 'Correct the score',
 	'./matches/[code]/settle/+page.svelte': 'Correct the score',
 	'./notifications/+page.svelte': 'Notifications',
-	'./profile/+page.svelte': 'Profile',
 	'./settings/+page.svelte': 'Settings',
 	'./profile/two-factor/+page.svelte': 'Two-factor authentication',
 	'./profile/details/+page.svelte': 'Profile details',
 	'./profile/privacy/+page.svelte': 'Profile visibility',
 	'./profile/security/+page.svelte': 'Password and security',
 	'./profile/data/+page.svelte': 'Copy of your data',
-	'./ratings/+page.svelte': 'Ratings',
 	'./ratings/history/+page.svelte': 'Rating history',
 	'./rankings/+page.svelte': 'Rankings',
 	'./players/+page.svelte': 'Players',
@@ -54,7 +53,7 @@ const expected: Record<string, string> = {
 const MATCH_CODE = buildCode('match', '7QK2H9WD3NF');
 const PLAYER_CODE = buildCode('player', '9HJD3XK');
 const propsFor = (path: string): Record<string, unknown> => {
-	if (path === './ratings/+page.svelte' || path === './ratings/history/+page.svelte') {
+	if (path === './ratings/history/+page.svelte') {
 		return { data: { format: null } };
 	}
 	if (path === './rankings/+page.svelte') {
@@ -83,15 +82,17 @@ const propsFor = (path: string): Record<string, unknown> => {
 
 describe('route pages', () => {
 	it('covers every route the shell links to', () => {
-		expect(Object.keys(pages).sort()).toEqual(Object.keys(expected).sort());
+		expect(Object.keys(pages).sort()).toEqual([...Object.keys(expected), './+page.svelte'].sort());
 	});
 
 	it('has a page for every path in ROUTES', () => {
 		// `account` is a layout, not a page, so it has no +page.svelte of its own. `dataExport` is
 		// the guarded base of the emailed link `/account/export/[key]`, which has a key.
-		const { account, dataExport, ...pagePaths } = ROUTES;
+		// `profile` and `ratings` are redirects to Home, so they have a +page.ts and no page.
+		const { account, dataExport, profile, ratings, ...pagePaths } = ROUTES;
 		expect(account).toBe('/account');
 		expect(dataExport).toBe('/account/export');
+		expect([profile, ratings]).toEqual(['/profile', '/ratings']);
 		for (const path of Object.values(pagePaths)) {
 			const file = path === '/' ? './+page.svelte' : `.${path}/+page.svelte`;
 			const reset = `.${path}/+page@.svelte`;
@@ -112,6 +113,14 @@ describe('route pages', () => {
 			expect(head).toMatch(/<title>[^<]*OPEN Pickleball<\/title>/);
 		});
 	}
+
+	it('has no h1 on Home until the player is found, because the name is the h1', () => {
+		// Home is the player's own profile: its h1 is the player's name, which the server render
+		// can't know. The e2e tests check the h1 once the profile has loaded.
+		const home = render(pages['./+page.svelte'].default);
+		expect(home.body).not.toMatch(/<h1[\s>]/);
+		expect(home.head).toContain('<title>OPEN Pickleball</title>');
+	});
 
 	it('puts the page number in the matches title, and no code in the match title', () => {
 		const history = render(pages['./matches/+page.svelte'].default, {
@@ -164,16 +173,33 @@ describe('route pages', () => {
 		expect(report.head).toContain('<title>Results file · OPEN Pickleball</title>');
 	});
 
-	it('sends the old rating history address to the Ratings page', () => {
-		let thrown: unknown;
+	/** What an old address's load throws: a redirect, as SvelteKit sees it. */
+	function redirectOf(run: () => unknown): unknown {
 		try {
-			// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the load needs no event
-			void oldRatingHistory({} as any);
+			run();
 		} catch (error) {
-			thrown = error;
+			return isRedirect(error) ? error : undefined;
 		}
-		expect(isRedirect(thrown)).toBe(true);
-		expect(thrown).toMatchObject({ status: 308, location: '/ratings' });
+		return undefined;
+	}
+	const url = (path: string) => ({ url: new URL(`http://localhost${path}`) }) as never;
+
+	it('sends /profile and /profile/ratings to Home', () => {
+		for (const load of [oldProfile, oldProfileRatings]) {
+			// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the load needs no event
+			expect(redirectOf(() => load({} as any))).toMatchObject({ status: 308, location: '/' });
+		}
+	});
+
+	it('sends /ratings to Home, keeping the format picked', () => {
+		expect(redirectOf(() => oldRatings(url('/ratings')))).toMatchObject({
+			status: 308,
+			location: '/'
+		});
+		expect(redirectOf(() => oldRatings(url('/ratings?format=singles')))).toMatchObject({
+			status: 308,
+			location: '/?format=singles'
+		});
 	});
 
 	it('keeps copy plain: no em dashes in any page', () => {

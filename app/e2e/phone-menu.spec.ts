@@ -4,14 +4,13 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { expectNavCurrent, mainNav, signIn } from './helpers';
 
-// Below 1024px the tab bar has Home, Record, Matches, Ratings and Menu. Menu opens a sheet from
-// the bottom with the pages that have no tab (Rankings, Players, Events, Profile, Settings) and the help links
-// (frontend#386).
+// Below 1024px the tab bar has Home, Players and Menu. Menu opens a sheet from the bottom with the
+// pages that have no tab (Record a match, Rankings, Events, Settings) and the help links (frontend#386).
 
 const menu = (page: Page) => mainNav(page).getByRole('button', { name: 'Menu' });
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
 
-/** The names of the tab bar's five items, in order. */
+/** The names of the tab bar's three items, in order. */
 function tabNames(page: Page) {
 	return mainNav(page)
 		.locator(':scope > a, :scope > button')
@@ -28,23 +27,22 @@ for (const [who, email] of [
 	['a player', VERIFIED_EMAIL],
 	['an organizer member', ORGANIZER_EMAIL]
 ] as const) {
-	test(`${who} gets the same five items in the tab bar`, async ({ page }) => {
+	test(`${who} gets the same three items in the tab bar`, async ({ page }) => {
 		await signIn(page, email, MOCK_PASSWORD);
-		expect(await tabNames(page)).toEqual(['Home', 'Record', 'Matches', 'Ratings', 'Menu']);
-		await expect(mainNav(page).getByRole('link', { name: 'Players' })).toHaveCount(0);
-		await expect(mainNav(page).getByRole('link', { name: 'Rankings' })).toHaveCount(0);
-		await expect(mainNav(page).getByRole('link', { name: 'Profile' })).toHaveCount(0);
-		await expect(mainNav(page).getByRole('link', { name: 'Events' })).toHaveCount(0);
+		expect(await tabNames(page)).toEqual(['Home', 'Players', 'Menu']);
+		for (const name of ['Record', 'Matches', 'Ratings', 'Rankings', 'Profile', 'Events']) {
+			await expect(mainNav(page).getByRole('link', { name })).toHaveCount(0);
+		}
 	});
 }
 
-test('the menu lists Rankings, Players, Profile, Settings and the help links for a player', async ({
+test('the menu lists Record a match, Rankings, Settings and the help links for a player', async ({
 	page
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
 	const more = sheet(page).getByRole('navigation', { name: 'More' });
-	await expect(more.getByRole('link')).toHaveText(['Rankings', 'Players', 'Profile', 'Settings']);
+	await expect(more.getByRole('link')).toHaveText(['Record a match', 'Rankings', 'Settings']);
 	await expect(sheet(page).getByRole('heading', { level: 3, name: 'Help' })).toBeVisible();
 	await expect(sheet(page).getByRole('button', { name: 'Send feedback' })).toBeVisible();
 	await expect(sheet(page).getByRole('link', { name: /^Help for/ })).toHaveText([
@@ -53,17 +51,16 @@ test('the menu lists Rankings, Players, Profile, Settings and the help links for
 	]);
 });
 
-test('the menu lists Events between Players and Profile, and organizer help, for a member', async ({
+test('the menu lists Events between Rankings and Settings, and organizer help, for a member', async ({
 	page
 }) => {
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
 	const more = sheet(page).getByRole('navigation', { name: 'More' });
 	await expect(more.getByRole('link')).toHaveText([
+		'Record a match',
 		'Rankings',
-		'Players',
 		'Events',
-		'Profile',
 		'Settings'
 	]);
 	await expect(sheet(page).getByRole('link', { name: /^Help for/ })).toHaveText([
@@ -81,7 +78,9 @@ test('focus moves into the sheet, and Escape closes it and gives focus back to M
 	await page.keyboard.press('Enter');
 	await expect(sheet(page)).toBeVisible();
 	await expect(menu(page)).toHaveAttribute('aria-expanded', 'true');
-	await expect(sheet(page).getByRole('link', { name: 'Rankings', exact: true })).toBeFocused();
+	await expect(
+		sheet(page).getByRole('link', { name: 'Record a match', exact: true })
+	).toBeFocused();
 	// Tab stays inside the sheet.
 	for (let i = 0; i < 8; i++) {
 		await page.keyboard.press('Tab');
@@ -115,34 +114,49 @@ test('the close button and the overlay close the sheet, and focus goes back to M
 test('choosing a page in the menu goes there and closes the sheet', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
-	await sheet(page).getByRole('link', { name: 'Profile' }).click();
-	await expect(page).toHaveURL(/\/profile$/);
-	await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+	await sheet(page).getByRole('link', { name: 'Record a match' }).click();
+	await expect(page).toHaveURL(/\/record$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Record a match' })).toBeVisible();
 	await expect(sheet(page)).toHaveCount(0);
 });
 
-test('Menu looks current on Rankings, Players, Profile, Settings and its pages, and not on a tab page', async ({
+test('Menu looks current on Record a match, Settings and its pages, and not on a tab page', async ({
 	page
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(menu(page)).not.toHaveAttribute('data-current');
 	await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(1);
-	await page.goto('/profile');
-	await expectNavCurrent(page, 'Profile');
+	await page.goto('/record');
+	await expectNavCurrent(page, 'Record a match');
 	// The tab bar marks no tab as the current page.
 	await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(0);
-	await page.goto('/profile/details');
-	await expectNavCurrent(page, 'Profile');
 	await page.goto('/settings');
 	await expectNavCurrent(page, 'Settings');
-	await page.goto('/profile/security');
-	await expectNavCurrent(page, 'Settings');
-	await page.goto('/account/sessions');
-	await expectNavCurrent(page, 'Settings');
+	for (const path of [
+		'/profile/details',
+		'/profile/security',
+		'/profile/two-factor',
+		'/profile/privacy',
+		'/profile/data',
+		'/account/sessions'
+	]) {
+		await page.goto(path);
+		await expectNavCurrent(page, 'Settings');
+	}
+	// Players is a tab. Matches and Notifications do not mark Menu.
 	await page.goto('/players');
 	await expectNavCurrent(page, 'Players');
 	await page.goto('/rankings');
 	await expectNavCurrent(page, 'Rankings');
+	await page.goto('/notifications');
+	await expect(menu(page)).not.toHaveAttribute('data-current');
+	await expect(mainNav(page).getByRole('link', { name: 'Home' })).toHaveAttribute(
+		'aria-current',
+		'page'
+	);
+	await page.goto('/matches');
+	await expect(menu(page)).not.toHaveAttribute('data-current');
+	await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(0);
 });
 
 test('the player reaches Settings from the menu at 320px, with no sideways scroll', async ({
@@ -161,17 +175,17 @@ test('the player reaches Settings from the menu at 320px, with no sideways scrol
 	).toBeLessThanOrEqual(0);
 });
 
-test('the player reaches Profile at 320px with no sideways scroll', async ({ page }) => {
+test('Record a match shows at 320px with no sideways scroll', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 640 });
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await page.goto('/profile');
-	await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+	await page.goto('/record');
+	await expect(page.getByRole('heading', { level: 1, name: 'Record a match' })).toBeVisible();
 	expect(
 		await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
 	).toBeLessThanOrEqual(0);
 });
 
-test('from 1024px the side nav reaches Settings, next to Profile', async ({ page }) => {
+test('from 1024px the side nav reaches Settings', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await mainNav(page).getByRole('link', { name: 'Settings', exact: true }).click();
@@ -200,7 +214,7 @@ test('at 320px the open sheet has 44px targets and no sideways scroll', async ({
 				return { name: item.textContent?.trim(), width: box.width, height: box.height };
 			})
 		);
-	expect(targets.length).toBe(10);
+	expect(targets.length).toBe(9);
 	for (const target of targets) {
 		expect(target.height, target.name).toBeGreaterThanOrEqual(44);
 		expect(target.width, target.name).toBeGreaterThanOrEqual(44);
@@ -248,20 +262,16 @@ for (const scheme of ['dark', 'light'] as const) {
 	});
 }
 
-test('from 1024px there is no Menu, and the side nav lists every page', async ({ page }) => {
+test('from 1024px there is no Menu, and the side nav lists the six pages', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	await expect(menu(page)).toHaveCount(0);
 	await expect(mainNav(page).getByRole('link')).toHaveText([
-		/^\s*Home/,
-		/^\s*Notifications/,
+		'Home',
 		'Record a match',
-		'Matches',
-		'Ratings',
-		'Rankings',
 		'Players',
+		'Rankings',
 		'Events',
-		'Profile',
 		'Settings'
 	]);
 });

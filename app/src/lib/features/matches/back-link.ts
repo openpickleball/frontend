@@ -20,16 +20,16 @@ export type Arrival = {
 };
 
 /**
- * The resolved addresses of Home, Matches, Ratings and Rating history, so this file needs no
+ * The resolved addresses of Home, Matches and Rating history, so this file needs no
  * `$app` import.
  */
-export type BackPaths = { home: string; matches: string; ratings: string; ratingHistory: string };
+export type BackPaths = { home: string; matches: string; ratingHistory: string };
 
 // Navigations that add a history entry after the page they came from. `popstate` is back or
 // forward, so the page it came from may be after this one in history. `enter` has no page before.
 const PUSHED = new Set(['link', 'goto', 'form']);
 
-/** The format picked on Ratings or Rating history (frontend#408), so the way back keeps it. */
+/** The format picked on Rating history (frontend#408), so the way back keeps it. */
 function formatQuery(url: URL): string {
 	const format = url.searchParams.get('format');
 	return format ? `?format=${encodeURIComponent(format)}` : '';
@@ -40,8 +40,7 @@ function formatQuery(url: URL): string {
  *
  * - From Home: "Home".
  * - From Matches: "Matches", with its filter and page.
- * - From the Ratings tab: "Ratings". From the Rating history page: "Rating history". Both keep
- *   the picked format.
+ * - From the Rating history page: "Rating history", keeping the picked format.
  * - From another player's profile: "Back", to that profile.
  * - From another match, or from the correction page after a correction: where that match's back
  *   link went (`remembered`), as a plain link. Going back in history would open the old match or
@@ -66,8 +65,6 @@ export function matchBackTarget(
 			const query = matchesQuery(statesFromSearch(search), pageFromSearch(search));
 			return { href: `${paths.matches}${query}`, label: 'Matches', back };
 		}
-		case '/ratings':
-			return { href: `${paths.ratings}${formatQuery(from.url)}`, label: 'Ratings', back };
 		case '/ratings/history':
 			return {
 				href: `${paths.ratingHistory}${formatQuery(from.url)}`,

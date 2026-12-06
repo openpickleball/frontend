@@ -12,10 +12,8 @@
 	} from '#lib/ui/empty/index.js';
 
 	let {
-		onHome = false,
 		class: className = 'mt-8'
 	}: {
-		onHome?: boolean;
 		/** The space above, which depends on what sits before it. */
 		class?: string;
 	} = $props();
@@ -29,17 +27,7 @@
 			</EmptyMedia>
 			<EmptyTitle id="empty-title">No matches yet</EmptyTitle>
 			<EmptyDescription>
-				{#if onHome}
-					<p>
-						Record your first match to start your history. You'll need the OPEN code of everyone who
-						played.
-					</p>
-					<p>Other players need your code to add you to a match they record.</p>
-				{:else}
-					<p>
-						Matches you record, and matches other players record with you in them, show up here.
-					</p>
-				{/if}
+				<p>Matches you record, and matches other players record with you in them, show up here.</p>
 			</EmptyDescription>
 		</EmptyHeader>
 		<EmptyContent>

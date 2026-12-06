@@ -5,9 +5,7 @@ import { openFromNav, signIn } from './helpers';
 
 const TABS = [
 	{ name: 'Home', path: '/' },
-	{ name: 'Record', path: '/record' },
-	{ name: 'Matches', path: '/matches' },
-	{ name: 'Ratings', path: '/ratings' }
+	{ name: 'Players', path: '/players' }
 ];
 
 /** Each tab's and Menu's size, how many lines its label takes, and whether it overflows. */
@@ -51,11 +49,7 @@ test('the tab bar navigates to each tab and aria-current follows', async ({ page
 	const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
 
 	for (const { name, path } of TABS) {
-		// Home's name ends with how many matches need the player, such as "Home, 3 need you".
-		const link = tabBar.getByRole('link', {
-			name: name === 'Home' ? /^Home(, \d+ needs? you)?$/ : name,
-			exact: true
-		});
+		const link = tabBar.getByRole('link', { name, exact: true });
 		await link.click();
 		await expect(page).toHaveURL(path);
 		await expect(tabBar.locator('[aria-current="page"]')).toHaveCount(1);
@@ -78,36 +72,40 @@ test('an unknown route shows a not-found page with a way home', async ({ page })
 	await expect(page).toHaveTitle(/^We couldn't find this page/);
 	await page.locator('#main').getByRole('link', { name: 'Back to home' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	await expect(page.getByRole('heading', { level: 2, name: 'Needs you' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 });
 
 for (const width of [320, 375]) {
-	test(`the five tabs fit a ${width}px phone: one line each, 44px targets, the badge inside`, async ({
+	test(`the three tabs fit a ${width}px phone: one line each, 44px targets, the count on the bell`, async ({
 		page
 	}) => {
 		await page.setViewportSize({ width, height: 740 });
 		await signInAsPlayer(page);
 		const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-		await expect(tabBar.getByTestId('needs-you-badge')).toBeVisible();
-		await expect(tabBar.getByRole('link')).toHaveCount(4);
+		// Home has no badge: the count is on the bell in the top bar.
+		await expect(tabBar.getByTestId('needs-you-badge')).toHaveCount(0);
+		await expect(tabBar.getByRole('link')).toHaveCount(2);
 		await expect(tabBar.getByRole('button', { name: 'Menu' })).toHaveCount(1);
 		const tabs = await measureTabs(tabBar);
-		expect(tabs).toHaveLength(5);
+		expect(tabs).toHaveLength(3);
 		for (const tab of tabs) {
 			expect(tab.width).toBeGreaterThanOrEqual(44);
 			expect(tab.height).toBeGreaterThanOrEqual(44);
 			expect(tab.lines).toBe(1);
 			expect(tab.overflow).toBe(false);
 		}
-		// The badge stays inside the Home tab.
-		const inside = await tabBar.evaluate((nav) => {
-			const badge = nav.querySelector('[data-testid="needs-you-badge"]')!.getBoundingClientRect();
-			const home = nav.querySelector('a')!.getBoundingClientRect();
+		const bell = page.getByRole('banner').getByTestId('notifications-bell');
+		await expect(bell.getByTestId('needs-you-badge')).toBeVisible();
+		expect((await bell.boundingBox())?.width).toBeGreaterThanOrEqual(44);
+		// The badge stays inside the bell's 44px box.
+		const inside = await bell.evaluate((link) => {
+			const badge = link.querySelector('[data-testid="needs-you-badge"]')!.getBoundingClientRect();
+			const box = link.getBoundingClientRect();
 			return (
-				badge.left >= home.left &&
-				badge.right <= home.right &&
-				badge.top >= home.top &&
-				badge.bottom <= home.bottom
+				badge.left >= box.left &&
+				badge.right <= box.right &&
+				badge.top >= box.top &&
+				badge.bottom <= box.bottom
 			);
 		});
 		expect(inside).toBe(true);
@@ -124,7 +122,7 @@ test("an organizer member's tab bar fits a 320px phone with each item current in
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
 	const menu = tabBar.getByRole('button', { name: 'Menu' });
-	await expect(tabBar.getByRole('link')).toHaveCount(4);
+	await expect(tabBar.getByRole('link')).toHaveCount(2);
 	await expect(tabBar.getByRole('link', { name: 'Events' })).toHaveCount(0);
 
 	async function fits(path: string) {
@@ -140,10 +138,7 @@ test("an organizer member's tab bar fits a 320px phone with each item current in
 	}
 
 	for (const { name, path } of TABS) {
-		const link = tabBar.getByRole('link', {
-			name: name === 'Home' ? /^Home(, \d+ needs? you)?$/ : name,
-			exact: true
-		});
+		const link = tabBar.getByRole('link', { name, exact: true });
 		await link.click();
 		await expect(page).toHaveURL(path);
 		await expect(link).toHaveAttribute('aria-current', 'page');
@@ -154,10 +149,9 @@ test("an organizer member's tab bar fits a 320px phone with each item current in
 	}
 	// A page in the menu: Menu is drawn current, semibold like a tab.
 	for (const [name, path] of [
+		['Record a match', '/record'],
 		['Rankings', '/rankings'],
-		['Players', '/players'],
 		['Events', '/organizer'],
-		['Profile', '/profile'],
 		['Settings', '/settings']
 	] as const) {
 		await openFromNav(page, name);
@@ -169,12 +163,13 @@ test("an organizer member's tab bar fits a 320px phone with each item current in
 	}
 });
 
-test('the top bar has no Profile link: Profile is in the Menu sheet', async ({ page }) => {
+test('the top bar has no Profile link, and the old Profile address opens Home', async ({
+	page
+}) => {
 	await signInAsPlayer(page);
 	await expect(page.getByRole('banner').getByRole('link', { name: 'Profile' })).toHaveCount(0);
-	await openFromNav(page, 'Profile');
-	await expect(page).toHaveURL('/profile');
-	await expect(page.getByRole('heading', { level: 1, name: 'Profile' })).toBeVisible();
+	await page.goto('/profile');
+	await expect(page).toHaveURL(/\/$/);
 });
 
 test('the account pages have no Profile link in the top bar', async ({ page }) => {
@@ -194,25 +189,80 @@ test('the top bar has the wordmark and a 44px theme toggle, and no Sign out', as
 	expect(box?.height).toBeGreaterThanOrEqual(44);
 });
 
-test('from 1024px the side bar is the banner, with the theme toggle and the one Sign out', async ({
+test('the top bar has the bell and a 44px theme toggle, and no Sign out', async ({ page }) => {
+	await signInAsPlayer(page);
+	const bar = page.getByRole('banner');
+	const toggle = bar.getByRole('button', { name: /^Switch to/ });
+	await expect(toggle).toBeVisible();
+	await expect(toggle).toHaveAttribute('title', /^Switch to/);
+	await expect(bar.getByTestId('notifications-bell')).toBeVisible();
+	await expect(bar.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
+	const box = await toggle.boundingBox();
+	expect(box?.width).toBeGreaterThanOrEqual(44);
+	expect(box?.height).toBeGreaterThanOrEqual(44);
+});
+
+test('from 1024px the side bar is the banner: the bell on the logo row, Sign out and two icon buttons in the foot', async ({
 	page
 }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await signInAsPlayer(page);
-	await page.goto('/profile');
+	await page.goto('/settings');
 	const bar = page.getByRole('banner');
 	await expect(bar).toHaveCount(1);
 	expect((await bar.boundingBox())?.width).toBe(256);
 	const nav = bar.getByRole('navigation', { name: 'Main' });
 	await expect(nav).toBeVisible();
+	await expect(nav.getByRole('link')).toHaveText([
+		'Home',
+		'Record a match',
+		'Players',
+		'Rankings',
+		'Settings'
+	]);
 	await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
-	await expect(nav.getByRole('link', { name: 'Profile' })).toHaveAttribute('aria-current', 'page');
-	const toggle = bar.getByRole('button', { name: /^Switch to/ });
-	await expect(toggle).toBeVisible();
-	expect((await toggle.boundingBox())?.width).toBeGreaterThanOrEqual(44);
-	await expect(bar.getByRole('button', { name: 'Sign out' })).toBeVisible();
-	// Profile's Sign out is for phones, so there is one Sign out on screen.
+	await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
+	// The Send feedback row is gone: feedback is an icon button.
+	await expect(nav.getByText('Send feedback')).toHaveCount(0);
+
+	const bell = bar.getByTestId('notifications-bell');
+	const feedback = bar.getByRole('button', { name: 'Send feedback' });
+	const theme = bar.getByRole('button', { name: /^Switch to/ });
+	const signOut = bar.getByRole('button', { name: 'Sign out' });
+	await expect(bell).toBeVisible();
+	await expect(feedback).toHaveAttribute('title', 'Send feedback');
+	await expect(theme).toHaveAttribute('title', /^Switch to/);
+	const [bellBox, feedbackBox, themeBox, signOutBox] = await Promise.all(
+		[bell, feedback, theme, signOut].map((item) => item.boundingBox())
+	);
+	// Sign out is on the left, then feedback, then theme.
+	expect(signOutBox!.x + signOutBox!.width).toBeLessThanOrEqual(feedbackBox!.x);
+	expect(feedbackBox!.x + feedbackBox!.width).toBeLessThanOrEqual(themeBox!.x + 0.5);
+	// The same size, and the right edge of the theme button lines up with the bell.
+	expect(feedbackBox!.width).toBe(themeBox!.width);
+	expect(feedbackBox!.height).toBe(themeBox!.height);
+	expect(themeBox!.width).toBeGreaterThanOrEqual(44);
+	expect(themeBox!.x + themeBox!.width).toBeCloseTo(bellBox!.x + bellBox!.width, 0);
+	// The same icon size, colour and hover.
+	const style = (button: typeof feedback) =>
+		button.evaluate((el) => {
+			const svg = [...el.querySelectorAll('svg')]
+				.map((i) => i.getBoundingClientRect())
+				.find((r) => r.width > 0)!;
+			return { icon: svg.width, color: getComputedStyle(el).color };
+		});
+	expect(await style(feedback)).toEqual(await style(theme));
+	// The bell is at the top, on the logo row.
+	expect(bellBox!.y).toBeLessThan(80);
+	// There is one Sign out on screen.
 	await expect(
 		page.getByRole('button', { name: 'Sign out' }).filter({ visible: true })
 	).toHaveCount(1);
+});
+
+test('the feedback icon button opens the feedback form', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await signInAsPlayer(page);
+	await page.getByRole('banner').getByRole('button', { name: 'Send feedback' }).click();
+	await expect(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
 });

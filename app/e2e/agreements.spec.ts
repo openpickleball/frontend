@@ -8,7 +8,7 @@ import {
 	VERIFIED_EMAIL,
 	type AgreementName
 } from '../src/lib/mocks/fixtures';
-import { mainNav, openFromNav, signIn } from './helpers';
+import { clientNav, openFromNav, signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all. `agreements@example.com` accepted older versions of both the
 // Terms of Service and the Privacy Policy, and `privacy@example.com` an older Privacy Policy
@@ -100,7 +100,7 @@ test('a version published mid-session holds the next call and takes focus', asyn
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(notice(page)).toHaveCount(0);
 	await moveAgreementVersion(page, 'privacy_policy');
-	await mainNav(page).getByRole('link', { name: 'Matches', exact: true }).click();
+	await clientNav(page, '/matches');
 	const heading = notice(page).getByRole('heading', { name: 'We updated our Privacy Policy' });
 	await expect(heading).toBeVisible();
 	await expect(heading).toBeFocused();

@@ -6,6 +6,6 @@
 	<title>Copy of your data · OPEN Pickleball</title>
 </svelte:head>
 
-<SettingsPage title="Copy of your data" back="settings">
+<SettingsPage title="Copy of your data">
 	<YourData class="mt-8" />
 </SettingsPage>
