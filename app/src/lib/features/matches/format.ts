@@ -3,6 +3,7 @@
  *
  * Scores use a plain hyphen ("11-7, 9-11, 11-5") and ranges an en dash ("1–20 of 47"). No em dashes.
  */
+import { formatDelta } from '#lib/features/players/index.js';
 import {
 	needsViewerConfirmation,
 	gameWinner,
@@ -264,17 +265,12 @@ export function matchCountLabel(count: number): string {
 	return count === 1 ? '1 match' : `${count} matches`;
 }
 
-/**
- * Points +/- in words: "+8 points", "−3 points" with a minus sign, which a screen reader reads
- * as "minus", or "0 points". "+1 point" for one.
- */
-export function pointsLabel(difference: number): string {
-	const sign = difference > 0 ? '+' : difference < 0 ? '−' : '';
-	const size = Math.abs(difference);
-	return `${sign}${size} ${size === 1 ? 'point' : 'points'}`;
+/** "Doubles · Sat 7 Nov": the format and the day, under a match's players. */
+export function matchSubtitle(match: Pick<Match, 'format' | 'playedOn'>): string {
+	return `${formatName(match.format)} · ${formatShortDate(match.playedOn)}`;
 }
 
-/** Where a match was played: the club's name, else the event's, else null. */
-export function facilityName(match: Pick<Match, 'club' | 'event'>): string | null {
-	return match.club?.name ?? match.event?.name ?? null;
+/** "Rating +0.04" or "Rating −0.03": a match's change to the player's own rating, as sent. */
+export function ratingChangeLabel(delta: number): string {
+	return `Rating ${formatDelta(delta)}`;
 }

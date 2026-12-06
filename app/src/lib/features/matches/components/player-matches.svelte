@@ -84,6 +84,7 @@
 		{match}
 		player={you}
 		href={linkRows ? resolve('/matches/[code]', { code: match.code }) : undefined}
+		ratingChange={linkRows}
 	/>
 {/snippet}
 

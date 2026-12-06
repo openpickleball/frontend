@@ -17,7 +17,6 @@ import { TAMSIN, sampleMatch, viewerMatch } from './testing.js';
 
 vi.mock('./services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./services.js')>()),
-	listMatches: vi.fn(),
 	listMyMatches: vi.fn()
 }));
 const mocked = vi.mocked(services);
@@ -148,17 +147,16 @@ describe('fetcherFor', () => {
 	const match = sampleMatch();
 
 	it('reads the history with no pill on', async () => {
-		mocked.listMatches.mockResolvedValue({ items: [match], count: 26 });
+		mocked.listMyMatches.mockResolvedValue({ items: [match], count: 26 });
 		expect(await fetcherFor(() => [])(TAMSIN, 20, options)).toEqual({ items: [match], count: 26 });
-		expect(mocked.listMatches).toHaveBeenCalledWith(TAMSIN, 20, options);
-		expect(mocked.listMyMatches).not.toHaveBeenCalled();
+		expect(mocked.listMyMatches).toHaveBeenCalledWith([], 20, options);
 	});
 
 	it('reads the history with every pill on, since together they are every match', async () => {
-		mocked.listMatches.mockResolvedValue({ items: [match], count: 26 });
+		mocked.listMyMatches.mockResolvedValue({ items: [match], count: 26 });
 		const all = STATE_FILTERS.map(({ value }) => value);
 		expect(await fetcherFor(() => all)(TAMSIN, 0, options)).toEqual({ items: [match], count: 26 });
-		expect(mocked.listMyMatches).not.toHaveBeenCalled();
+		expect(mocked.listMyMatches).toHaveBeenCalledWith([], 0, options);
 	});
 
 	it.each(STATE_FILTERS.map(({ value }) => value).filter((value) => value !== 'needs-you'))(
@@ -170,7 +168,6 @@ describe('fetcherFor', () => {
 				count: 3
 			});
 			expect(mocked.listMyMatches).toHaveBeenCalledWith([state], 20, options);
-			expect(mocked.listMatches).not.toHaveBeenCalled();
 		}
 	);
 

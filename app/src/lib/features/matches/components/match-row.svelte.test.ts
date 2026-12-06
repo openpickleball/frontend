@@ -163,3 +163,53 @@ describe('MatchRow tag', () => {
 		expect(badge?.className).not.toContain('text-warning');
 	});
 });
+
+describe('MatchRow event and rating change', () => {
+	const event = { code: 'E-TEST-0001', name: 'Autumn Ladder', organizer: 'O-TEST-0001' };
+
+	it('leads with the players and puts the format and date under them', async () => {
+		await renderRow(viewerMatch({ b: true }));
+		const row = page.getByTestId('match-row');
+		await expect
+			.element(row.getByTestId('row-players'))
+			.toHaveTextContent('With Oren Quill vs Bea Marlowe & Kit Ashdown');
+		await expect.element(row.getByText('Doubles · Sat 14 Nov', { exact: true })).toBeVisible();
+	});
+
+	it('shows no event line and no rating without them', async () => {
+		await renderRow(viewerMatch({ b: true }));
+		await expect.element(page.getByTestId('row-event')).not.toBeInTheDocument();
+		await expect.element(page.getByTestId('row-rating')).not.toBeInTheDocument();
+	});
+
+	it('names the event with a map pin', async () => {
+		await renderRow(viewerMatch({ b: true }, { event }));
+		await expect.element(page.getByTestId('row-event')).toHaveTextContent('Autumn Ladder');
+		expect(page.getByTestId('row-event').element().querySelector('svg')).not.toBeNull();
+	});
+
+	it('shows the rating change as sent, with a true minus sign for a loss', async () => {
+		const first = await render(MatchRow, {
+			match: viewerMatch(
+				{},
+				{ status: 'confirmed', ratingChange: { delta: 0.04, provisional: false } }
+			),
+			you: TAMSIN
+		});
+		await expect.element(page.getByTestId('row-rating')).toHaveTextContent('Rating +0.04');
+		await first.unmount();
+		await render(MatchRow, {
+			match: viewerMatch(
+				{},
+				{ status: 'confirmed', ratingChange: { delta: -0.03, provisional: false } }
+			),
+			you: TAMSIN
+		});
+		await expect.element(page.getByTestId('row-rating')).toHaveTextContent('Rating \u22120.03');
+	});
+
+	it('shows no rating when the backend sent null', async () => {
+		await renderRow(viewerMatch({}, { status: 'confirmed', ratingChange: null }));
+		await expect.element(page.getByTestId('row-rating')).not.toBeInTheDocument();
+	});
+});

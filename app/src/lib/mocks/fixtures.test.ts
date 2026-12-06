@@ -4,6 +4,7 @@ import { validateMatch } from '../domain/scores';
 import {
 	ACCOUNTS,
 	CLUB_MATCH,
+	COUNTED_EVENT_MATCH,
 	EVENT_MATCH,
 	GRANTED_CLUB,
 	LARKSPUR,
@@ -161,9 +162,11 @@ describe('fixtures', () => {
 
 	it('sends every other match with no event and no club', () => {
 		const store = createMockStore();
-		const named = [EVENT_MATCH, CLUB_MATCH].map((random) => buildCode('match', random));
+		const named = [EVENT_MATCH, CLUB_MATCH, COUNTED_EVENT_MATCH].map((random) =>
+			buildCode('match', random)
+		);
 		const others = store.state.matches.filter((m) => !named.includes(m.code));
-		expect(others).toHaveLength(store.state.matches.length - 2);
+		expect(others).toHaveLength(store.state.matches.length - 3);
 		for (const match of others) {
 			const out = store.matchOut(match, VERIFIED_EMAIL);
 			expect(out).toHaveProperty('event', null);

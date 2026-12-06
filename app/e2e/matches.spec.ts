@@ -146,6 +146,33 @@ test.describe('home', () => {
 		await expect(page).toHaveURL(/\/matches$/);
 	});
 
+	test('leads each recent match with the players, and shows her rating change on counted ones', async ({
+		page
+	}) => {
+		const recent = page.getByTestId('player-matches');
+		const rows = recent.getByTestId('feed-row');
+		// Newest first. Made-up fixture data: the 8 Nov match counted and cost her 0.03.
+		await expect(rows.first().getByTestId('feed-players')).toHaveText(
+			/With\s+Oren Quill\s+vs\s+Bea Marlowe\s+&\s+Kit Ashdown/
+		);
+		await expect(rows.first()).toContainText('Doubles · Sat 14 Nov');
+		const counted = rows.filter({ hasText: 'Doubles · Sun 8 Nov' });
+		await expect(counted.getByTestId('feed-rating')).toHaveText('Rating \u22120.03');
+		await expect(counted.getByTestId('feed-result')).toHaveText('Lost');
+		// A pending match has no change, and no row shows a point difference.
+		await expect(rows.first().getByTestId('feed-rating')).toHaveCount(0);
+		await expect(recent).not.toContainText('points');
+		// The date line opens the match page, and the names stay links to the players.
+		await expect(counted.getByTestId('feed-link')).toHaveAttribute(
+			'href',
+			`/matches/${matchCode('D9PW5KXE7RM')}`
+		);
+		await expect(rows.first().getByRole('link', { name: 'Oren Quill' })).toHaveAttribute(
+			'href',
+			/\/players\//
+		);
+	});
+
 	test('Edit details and See your public profile open their pages', async ({ page }) => {
 		await page.getByRole('link', { name: 'See your public profile' }).click();
 		await expect(page).toHaveURL(new RegExp(`/players/${tamsin.code}$`));
@@ -261,6 +288,27 @@ test.describe('match history', () => {
 		await page.getByRole('link', { name: 'Newer' }).click();
 		await expect(page).toHaveURL(/\/matches$/);
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
+	});
+
+	test('leads each row with the players, with the Event and the rating change under the date', async ({
+		page
+	}) => {
+		await page.goto('/matches');
+		const rows = page.getByTestId('match-row');
+		await expect(rows.first().getByTestId('row-players')).toHaveText(
+			'With Oren Quill vs Bea Marlowe & Kit Ashdown'
+		);
+		await expect(rows.first()).toContainText('Doubles · Sat 14 Nov');
+		// Made-up fixture data: a counted match under an Event, and one with no Event.
+		const withEvent = rows.filter({ hasText: 'Doubles · Sun 25 Oct' });
+		await expect(withEvent.getByTestId('row-event')).toHaveText('Larkspur Winter League');
+		await expect(withEvent.getByTestId('row-rating')).toHaveText('Rating +0.02');
+		const noEvent = rows.filter({ hasText: 'Doubles · Tue 27 Oct' });
+		await expect(noEvent.getByTestId('row-event')).toHaveCount(0);
+		await expect(noEvent.getByTestId('row-rating')).toHaveText('Rating +0.04');
+		// Not counted, so no change. And no point difference anywhere.
+		await expect(rows.first().getByTestId('row-rating')).toHaveCount(0);
+		await expect(page.getByRole('main')).not.toContainText(/\d points?\b/);
 	});
 
 	test('shows a page past the end as empty, with a way back', async ({ page }) => {

@@ -686,26 +686,38 @@ export interface paths {
 		 * @description The matches you played in, newest first, filtered by state.
 		 *
 		 *     Without show, every match you played in is listed, whatever its
-		 *     status. Each show value picks matches in one state:
+		 *     status. Each show value lists the matches whose viewer_state is that
+		 *     value, so a filter lists exactly the matches with that tag. A match
+		 *     can meet more than one of these, and then its viewer_state is the
+		 *     first it meets, in this order:
 		 *
+		 *     - voided: the match is voided.
+		 *     - disputed: the match is disputed.
 		 *     - needs-you: you have something to do. The match is pending and
 		 *       nobody on your team has confirmed it yet, or it is held as a
 		 *       possible duplicate and nobody on your team has vouched for it. Only
 		 *       a match with no Event and no Club, or one recorded during its
 		 *       organizer's trial, is ever held for you to vouch for.
+		 *     - on-hold: a possible duplicate hold keeps the match from counting,
+		 *       and your team has vouched for it or cannot vouch for it.
 		 *     - waiting: the match is pending, your team has confirmed it, and the
 		 *       other team has not yet.
-		 *     - disputed: the match is disputed.
-		 *     - on-hold: a possible duplicate hold keeps the match from counting,
-		 *       whoever may vouch for it.
-		 *     - confirmed: the match is confirmed. A confirmed match can also be on
-		 *       hold.
-		 *     - voided: the match is voided.
+		 *     - confirmed: the match is confirmed.
 		 *
-		 *     Repeat show to combine values: a match in any of them is listed. A
-		 *     match in more than one state is listed once, and count is the number
-		 *     of matches listed. An unknown value gets a 422. Only matches you
+		 *     Repeat show to combine values: a match with any of them is listed.
+		 *     Every value together lists every match you played in, each once, and
+		 *     count is the number of matches listed. An unknown value gets a 422. Only matches you
 		 *     played in are listed. An Account with no player gets an empty page.
+		 *
+		 *     Each match carries rating_change: the change it made to your rating in
+		 *     singles for a singles match and in overall doubles for every doubles
+		 *     match (plain, mixed, men's, or women's), exactly the delta your rating
+		 *     history shows for this match in that format, with the rating's
+		 *     provisional label and the demonstration
+		 *     label. Every rating is a demonstration rating while the engine is a
+		 *     demonstration package. It is null when the match does not count now
+		 *     (pending, disputed, voided, or on hold) and when no live update of
+		 *     your rating names it (not applied yet, or rated only by a replay).
 		 */
 		get: operations['list_my_matches'];
 		put?: never;
@@ -1520,8 +1532,16 @@ export interface paths {
 		};
 		/**
 		 * Get Organizer Verification Request
-		 * @description The open verification request's domain token and automated check
-		 *     states. For an admin member with MFA.
+		 * @description The open verification request's form, domain token, and automated
+		 *     check states. For an admin member with MFA.
+		 *
+		 *     `form` is the form as it stands now, with the field names
+		 *     `update_organizer_verification_request` takes, so it can be sent back
+		 *     with changes. `has_website` says whether it names a website; without
+		 *     one the domain check never runs. `website_host` is the stored
+		 *     website's host (lowercased, without a trailing dot), null without a
+		 *     website, for a scheme other than https, or for an IP address. It is
+		 *     not a promise that the domain check accepts the host.
 		 *
 		 *     To show OPEN moderators that the Organizer controls its website's
 		 *     domain, publish `expected_value` as a DNS TXT record named
@@ -1538,9 +1558,11 @@ export interface paths {
 		 * @description Ask OPEN moderators to verify the Organizer. For an admin member
 		 *     with MFA.
 		 *
-		 *     The structured form (#372) is shown to moderators, and to the
-		 *     submitting admin in their own data export; nothing of it is repeated
-		 *     in the answer. It needs at least one public event listing
+		 *     The structured form (#372) is shown to moderators, to the
+		 *     Organizer's admins while the request is open
+		 *     (`get_organizer_verification_request`), and to the submitting admin
+		 *     in their own data export; nothing of it is repeated in this answer.
+		 *     It needs at least one public event listing
 		 *     and all three attestations. A named Club that does not exist gets 422
 		 *     on ``clubs``. A moderator decides; nothing is verified automatically.
 		 *     To be verified, the Organizer needs a grant from at least one Club it
@@ -3075,7 +3097,7 @@ export interface components {
 			team_a: components['schemas']['ParticipantOut'][];
 			/** Team B */
 			team_b: components['schemas']['ParticipantOut'][];
-			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. The values mean what they mean in list_my_matches' show filter. */
+			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
 		};
 		/**
@@ -3957,8 +3979,36 @@ export interface components {
 			team_a: components['schemas']['ParticipantOut'][];
 			/** Team B */
 			team_b: components['schemas']['ParticipantOut'][];
-			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. The values mean what they mean in list_my_matches' show filter. */
+			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
+		};
+		/**
+		 * MatchRatingChangeOut
+		 * @description The change one match made to the viewer's own rating (issue #465).
+		 *
+		 *     It is the live update row of the viewer's rating history for that
+		 *     match, in ``singles`` or overall ``doubles``: the stored engine ``delta``
+		 *     and the row's ``provisional`` label, never computed here (hard rule 2).
+		 *     Every rating is a demonstration rating while the engine is a
+		 *     demonstration package.
+		 */
+		MatchRatingChangeOut: {
+			/**
+			 * Delta
+			 * @description The change the match made to your rating, in singles or overall doubles, as the engine gave it: the delta your rating history shows for this match in that rating format.
+			 */
+			delta: number;
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Provisional
+			 * @description The provisional label of the rating this change produced, as your rating history shows it: true when that rating held live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay.
+			 */
+			provisional: boolean;
 		};
 		/**
 		 * MatchStatus
@@ -4046,9 +4096,54 @@ export interface components {
 		 */
 		MyDecision: 'confirm' | 'dispute' | 'withdraw' | 'none';
 		/**
+		 * MyMatchOut
+		 * @description A match you played in, with the change it made to your rating.
+		 *
+		 *     ``rating_change`` is the change your rating history shows for this
+		 *     match, in singles or in overall doubles, with the rating's provisional
+		 *     label and the demonstration label. It is null when the match did not
+		 *     change your rating.
+		 */
+		MyMatchOut: {
+			best_of: components['schemas']['BestOf'];
+			club: components['schemas']['MatchClubOut'] | null;
+			/** Code */
+			code: string;
+			confirmed_by_team: components['schemas']['TeamConfirmationsOut'] | null;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			event: components['schemas']['MatchEventOut'] | null;
+			format: components['schemas']['MatchFormat'];
+			game_target: components['schemas']['GameTarget'];
+			/** Games */
+			games: components['schemas']['GameOut'][];
+			my_decision: components['schemas']['MyDecision'];
+			my_team: components['schemas']['Team'] | null;
+			/**
+			 * Played On
+			 * Format: date
+			 */
+			played_on: string;
+			/** @description The change this match made to your rating: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's). It is the delta your rating history shows for this match's live update in that rating format, never worked out again. Null when the match does not count now (pending, disputed, voided, or on hold), and when no live update of your rating in that format names it: not applied yet, or rated only by a replay of the ledger, whose changes name no match. A doubles match whose live update changed your mixed, men's, or women's doubles rating but names no change in overall doubles shows null too. */
+			rating_change: components['schemas']['MatchRatingChangeOut'] | null;
+			scoring_type: components['schemas']['ScoringType'];
+			status: components['schemas']['MatchStatus'];
+			/** Team A */
+			team_a: components['schemas']['ParticipantOut'][];
+			/** Team B */
+			team_b: components['schemas']['ParticipantOut'][];
+			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
+			viewer_state: components['schemas']['MyMatchState'] | null;
+		};
+		/**
 		 * MyMatchState
-		 * @description A state of a match you played in, as you see it. A match can be in
-		 *     more than one: a held confirmed match is both on-hold and confirmed.
+		 * @description A state of a match you played in, as you see it. A match can meet
+		 *     the conditions of more than one, such as a held confirmed match, but
+		 *     has one state: the first in this order whose conditions it meets:
+		 *     voided, disputed, needs-you, on-hold, waiting, confirmed.
 		 * @enum {string}
 		 */
 		MyMatchState: 'needs-you' | 'waiting' | 'disputed' | 'on-hold' | 'confirmed' | 'voided';
@@ -4374,17 +4469,22 @@ export interface components {
 		};
 		/**
 		 * OrganizerVerificationChecksOut
-		 * @description The open request's domain token and its automated check states
-		 *     (#373), for the Organizer's admins. To prove it controls its website's
-		 *     domain, the Organizer publishes ``expected_value`` either as a DNS TXT
-		 *     record named ``dns_record_name`` in front of its website's host (for
-		 *     ``https://example.com``, the record ``_open-verification.example.com``)
-		 *     or as a line of the file at ``well_known_path`` on that host. Each
-		 *     check is ``not_run``, ``passed``, or ``failed``, with when it last ran
-		 *     (null until then). No check verifies the Organizer: a moderator
-		 *     decides. Nothing of the form or the per-link results is shown.
-		 *     ``question`` is a moderator's open question (#394), null when none is
-		 *     open.
+		 * @description The open request's form, its domain token, and its automated check
+		 *     states (#373, #470), for the Organizer's admins. To prove it controls
+		 *     its website's domain, the Organizer publishes ``expected_value``
+		 *     either as a DNS TXT record named ``dns_record_name`` in front of its
+		 *     website's host (``website_host``: for ``https://example.com``, the
+		 *     record ``_open-verification.example.com``) or as a line of the file
+		 *     at ``well_known_path`` on that host. ``has_website`` says whether the
+		 *     form names a website: without one the domain check never runs.
+		 *     ``website_host`` is the stored website's host, lowercased and without
+		 *     a trailing dot, null when there is no website, the scheme is not
+		 *     https, or the host is an IP address; it is not a promise that the
+		 *     domain check accepts it. Each check is ``not_run``,
+		 *     ``passed``, or ``failed``, with when it last ran (null until then).
+		 *     No check verifies the Organizer: a moderator decides. The per-link
+		 *     results are never shown. ``question`` is a moderator's open question
+		 *     (#394), null when none is open.
 		 */
 		OrganizerVerificationChecksOut: {
 			/**
@@ -4401,14 +4501,54 @@ export interface components {
 			domain_token: string;
 			/** Expected Value */
 			expected_value: string;
+			form: components['schemas']['OrganizerVerificationFormOut'];
+			/** Has Website */
+			has_website: boolean;
 			listing_check: components['schemas']['CheckState'];
 			/** Listings Checked At */
 			listings_checked_at: string | null;
 			/** Organizer */
 			organizer: string;
 			question: components['schemas']['OrganizerVerificationQuestionOut'] | null;
+			/** Website Host */
+			website_host: string | null;
 			/** Well Known Path */
 			well_known_path: string;
+		};
+		/**
+		 * OrganizerVerificationFormOut
+		 * @description The open request's form as it stands now (#470). The field names
+		 *     are ``OrganizerVerificationRequestIn``'s, so the app can send it back
+		 *     with ``update_organizer_verification_request``. ``website`` is empty
+		 *     when there is none, and ``clubs`` holds the OPEN Codes of the named
+		 *     Clubs that exist now, in the order given (a Club deleted since is
+		 *     left out, so the form sent back unchanged passes the Club check).
+		 *     ``events_per_month``, ``matches_per_month``, and ``submission_method``
+		 *     are null only on a request stored without them (none made through
+		 *     this API).
+		 */
+		OrganizerVerificationFormOut: {
+			/** Attests Honest Results */
+			attests_honest_results: boolean;
+			/** Attests No Players Under 13 */
+			attests_no_players_under_13: boolean;
+			/** Attests Void And Unverify */
+			attests_void_and_unverify: boolean;
+			/** Clubs */
+			clubs: string[];
+			/** Event Links */
+			event_links: string[];
+			/** Events Per Month */
+			events_per_month: number | null;
+			/** Matches Per Month */
+			matches_per_month: number | null;
+			/** Note */
+			note: string;
+			/** Platform Name */
+			platform_name: string;
+			submission_method: components['schemas']['SubmissionMethod'] | null;
+			/** Website */
+			website: string;
 		};
 		/**
 		 * OrganizerVerificationQuestionOut
@@ -4435,7 +4575,8 @@ export interface components {
 		/**
 		 * OrganizerVerificationRequestIn
 		 * @description A request that moderators verify the Organizer (#372, ADR 0064).
-		 *     Moderators see it, and the submitting admin gets it in their own data
+		 *     Moderators see it, the Organizer's admins read the open request's
+		 *     form back (#470), and the submitting admin gets it in their own data
 		 *     export; no one else does. It never asks for a phone number, a street
 		 *     address, an ID document, or payment.
 		 *
@@ -4522,6 +4663,13 @@ export interface components {
 			count: number;
 			/** Items */
 			items: components['schemas']['MatchOut'][];
+		};
+		/** PagedMyMatchOut */
+		PagedMyMatchOut: {
+			/** Count */
+			count: number;
+			/** Items */
+			items: components['schemas']['MyMatchOut'][];
 		};
 		/** PagedPartnerApplicationOut */
 		PagedPartnerApplicationOut: {
@@ -6080,7 +6228,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `staff_deletion`: a staff Account cannot be deleted here. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -6271,7 +6419,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `create_limit`: you already have as many of these as an Account may create or own. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -6351,7 +6499,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `already_admin`: you are already an admin of this Club. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -6504,7 +6652,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `name_locked`: the name cannot change now (a verified Organizer, or a Club that an Event, a match, or a player names). */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -6653,7 +6801,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `last_admin`: the change would leave no admin with two-factor authentication. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -6736,7 +6884,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `open_invites_limit`: there are too many open invites. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -6889,7 +7037,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -7079,7 +7227,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. Code `conflict`: the match's status does not allow this change. It never says which status. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -7228,7 +7376,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -7311,7 +7459,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -7390,7 +7538,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -7473,7 +7621,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -7556,7 +7704,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -7635,7 +7783,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -7714,7 +7862,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -7894,7 +8042,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['PagedMatchOut'];
+					'application/json': components['schemas']['PagedMyMatchOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
@@ -8468,7 +8616,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `create_limit`: you already have as many of these as an Account may create or own. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -8619,7 +8767,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `application_revoked`: the application is revoked. Code `application_suspended`: the application is suspended. Code `scope_set_held`: the application already holds the Scope Set it asks for. Code `not_organizer_admin`: you no longer administer the application's owning Organizer. Code `organizer_changed`: the application's Organizer changed while you asked; try again. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -8906,7 +9054,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `push_off`: push notifications are off. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9156,7 +9304,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `event_not_saved`: the Event could not be saved; its Organizer or Club changed. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9233,7 +9381,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `event_protected`: a match or an upload names the Event. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9316,7 +9464,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `event_locked`: the Event's name and dates cannot change once a match names it. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9494,7 +9642,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `already_member`: you are already a member of this Organizer. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9623,7 +9771,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `create_limit`: you already have as many of these as an Account may create or own. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9706,7 +9854,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `name_locked`: the name cannot change now (a verified Organizer, or a Club that an Event, a match, or a player names). */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9859,7 +10007,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `open_invites_limit`: there are too many open invites. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -10008,7 +10156,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `last_admin`: the change would leave no admin with two-factor authentication. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -10093,7 +10241,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `last_admin`: the change would leave no admin with two-factor authentication. Code `admin_account_refused`: the member's Account cannot be an admin (inactive, or its login address is not verified). */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -10246,7 +10394,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `link_exists`: the Organizer already links this platform player ID or this Player for the application. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -10547,7 +10695,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `already_verified`: the Organizer is already verified. Code `request_open`: the Organizer already has an open request. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -10630,7 +10778,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `already_verified`: the Organizer is already verified. Code `no_open_question`: no moderator question is open, so the request cannot be updated. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -10853,7 +11001,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `report_open`: your earlier report on this Organizer is open. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -11008,7 +11156,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -11299,7 +11447,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -11386,7 +11534,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict */
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
 			409: {
 				headers: {
 					[name: string]: unknown;

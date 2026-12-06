@@ -3,8 +3,7 @@
 	import type { Match, PlayerCode } from '#lib/domain/index.js';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import {
-		formatName,
-		formatShortDate,
+		matchSubtitle,
 		matchTag,
 		resultWord,
 		rowLabel,
@@ -12,11 +11,12 @@
 		scoreLine,
 		viewpoint
 	} from '../format.js';
+	import MatchExtras from './match-extras.svelte';
 	import MatchTags from './match-tags.svelte';
 
 	/**
-	 * One match in a list, the same on Home's Needs you and on Matches: the format and date with the
-	 * score and the result, who played, then the tags. The whole row opens the match page, where
+	 * One match in a list, the same on Home's Needs you and on Matches: who played, the format and
+	 * date, the score and the result, then the Event, the rating change and the tags. The whole row opens the match page, where
 	 * Confirm, Dispute and Vouch are.
 	 */
 	let {
@@ -44,10 +44,10 @@
 	<div class="min-w-0 flex-1" aria-hidden="true">
 		<div class="flex items-start justify-between gap-4">
 			<div class="min-w-0">
-				<p class="font-semibold text-secondary">
-					{formatName(match.format)} · {formatShortDate(match.playedOn)}
+				<p class="font-semibold text-secondary" data-testid="row-players">
+					{rowPlayers(match, you)}
 				</p>
-				<p class="mt-1 text-sm text-muted" data-testid="row-players">{rowPlayers(match, you)}</p>
+				<p class="mt-1 text-sm text-muted">{matchSubtitle(match)}</p>
 			</div>
 			<div class="flex-none text-right">
 				<p
@@ -71,6 +71,13 @@
 					</p>
 				{/if}
 			</div>
+		</div>
+		<div class="mt-1">
+			<MatchExtras
+				event={match.event?.name ?? null}
+				delta={match.ratingChange?.delta}
+				testid="row"
+			/>
 		</div>
 		<MatchTags {tags} class="mt-2" />
 	</div>

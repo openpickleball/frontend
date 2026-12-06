@@ -128,9 +128,11 @@
  *   `PlayerMatches` is the "Matches" section: the rows in `MatchList` with its `row` snippet,
  *   "No matches yet.", `LoadError` with `own={false}`, and Show more, which moves focus to the
  *   first new row. `PlayerMatchRow` reads each match from the profile player's side (`sideOf`),
- *   never `viewerSide`: Won or Lost, the score, the points +/- (`pointsDifference`), partner and
- *   opponents linked to their profiles, and the club or else the event. It is not a link: only
- *   a match's players can open its page.
+ *   never `viewerSide`: the players first (partner and opponents linked to their profiles), the
+ *   score, then the format and date (`matchSubtitle`) with Won or Lost, then the Event with a map
+ *   pin (`MatchExtras`), and on the player's own matches ("linkRows") "Rating +0.04" from
+ *   `ratingChange`, which only `GET me/matches` sends. Home's feed reads that list
+ *   (`listMyMatches`). The row opens the match page only with `href`: only a match's players can.
  * - "What moved it" on the Ratings tab. `WhatMovedIt` takes the players feature's
  *   `RatingHistoryView` page and `onpage`, and draws `RatingHistory` with its `row` snippet: each
  *   live update with a match is one link to `/matches/{code}`, with the rating format, the day
@@ -159,6 +161,7 @@ export {
 	listMatches,
 	listMyDisputes,
 	listMyHolds,
+	listMyMatches,
 	listOrganizerDisputes,
 	listPlayerMatches,
 	findOrganizerDispute,

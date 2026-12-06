@@ -38,6 +38,9 @@ import {
 type Schemas = components['schemas'];
 
 export type MatchDto = Schemas['MatchOut'];
+/** A match from `GET me/matches`: a `MatchOut` plus the change it made to the player's rating. */
+export type MyMatchDto = Schemas['MyMatchOut'];
+export type PagedMyMatchDto = Schemas['PagedMyMatchOut'];
 export type ParticipantDto = Schemas['ParticipantOut'];
 export type GameDto = Schemas['GameOut'];
 export type PagedMatchDto = Schemas['PagedMatchOut'];
@@ -83,7 +86,7 @@ export function toGame(dto: GameDto): Game {
 	return { number: dto.number, teamA: dto.team_a, teamB: dto.team_b };
 }
 
-export function toMatch(dto: MatchDto): Match {
+export function toMatch(dto: MatchDto | MyMatchDto): Match {
 	const code = parseMatchCode(dto.code);
 	if (!code.ok) throw new MappingError('The API sent a match with an invalid OPEN code.');
 	const team = (side: Team['side'], players: readonly ParticipantDto[]): Team => ({
@@ -110,11 +113,19 @@ export function toMatch(dto: MatchDto): Match {
 				? null
 				: { code: dto.event.code, name: dto.event.name, organizer: dto.event.organizer },
 		club: dto.club === null ? null : { code: dto.club.code, name: dto.club.name },
-		viewerState: dto.viewer_state
+		viewerState: dto.viewer_state,
+		// Only `GET me/matches` sends it. Never worked out here.
+		...('rating_change' in dto
+			? {
+					ratingChange: dto.rating_change
+						? { delta: dto.rating_change.delta, provisional: dto.rating_change.provisional }
+						: null
+				}
+			: {})
 	};
 }
 
-export function toMatchPage(dto: PagedMatchDto): MatchPage {
+export function toMatchPage(dto: PagedMatchDto | PagedMyMatchDto): MatchPage {
 	return { items: dto.items.map(toMatch), count: dto.count };
 }
 

@@ -240,6 +240,21 @@ describe('toMatch', () => {
 	});
 });
 
+describe('toMatch rating change', () => {
+	it('carries the change `GET me/matches` sends, and null when the match does not count', () => {
+		const change = { delta: -0.03, demonstration: true as const, provisional: false };
+		expect(toMatch({ ...dto(), rating_change: change }).ratingChange).toEqual({
+			delta: -0.03,
+			provisional: false
+		});
+		expect(toMatch({ ...dto(), rating_change: null }).ratingChange).toBeNull();
+	});
+
+	it('leaves it out for a match from any other list', () => {
+		expect('ratingChange' in toMatch(dto())).toBe(false);
+	});
+});
+
 describe('toMatchPage', () => {
 	it('maps the items and keeps the count', () => {
 		const page = toMatchPage({ items: [dto(), dto({ status: 'confirmed' })], count: 47 });
