@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { resolve } from '$app/paths';
@@ -23,8 +24,19 @@
 	let {
 		feed,
 		player,
-		name
+		name,
+		cap,
+		allHref,
+		linkRows = false
 	}: {
+		/**
+		 * Show only this many rows, as "Recent matches", with no Show more. `allHref` is then the way
+		 * to the rest, in the section's aside.
+		 */
+		cap?: number;
+		allHref?: string;
+		/** Each row opens its match page. For the signed-in player's own profile only. */
+		linkRows?: boolean;
 		/** The parent owns it and loads the first page. */
 		feed: PlayerMatchFeed;
 		/** The profile player's code, as the backend sent it. The rows read the matches from it. */
@@ -68,7 +80,11 @@
 </script>
 
 {#snippet row(match: Match)}
-	<PlayerMatchRow {match} player={you} />
+	<PlayerMatchRow
+		{match}
+		player={you}
+		href={linkRows ? resolve('/matches/[code]', { code: match.code }) : undefined}
+	/>
 {/snippet}
 
 {#snippet count()}
@@ -77,10 +93,17 @@
 	{/if}
 {/snippet}
 
+{#snippet allMatches()}
+	<Button variant="link" href={allHref}>
+		All matches
+		<ArrowRightIcon aria-hidden="true" />
+	</Button>
+{/snippet}
+
 {#if feed.status !== 'hidden' && feed.status !== 'idle'}
 	<Section
-		title="Matches"
-		aside={count}
+		title={cap ? 'Recent matches' : 'Matches'}
+		aside={cap && allHref ? allMatches : count}
 		bind:ref={section}
 		tabindex={-1}
 		class="outline-none"
@@ -93,8 +116,13 @@
 		{:else if feed.count === 0 || feed.items.length === 0}
 			<p class="max-w-md text-muted">No matches yet.</p>
 		{:else}
-			<MatchList matches={feed.items} {row} label="Matches of {name}" underTitle />
-			{#if feed.hasMore || feed.moreStatus === 'error'}
+			<MatchList
+				matches={cap ? feed.items.slice(0, cap) : feed.items}
+				{row}
+				label="Matches of {name}"
+				underTitle
+			/>
+			{#if !cap && (feed.hasMore || feed.moreStatus === 'error')}
 				<div class="mt-4 grid gap-8">
 					{#if feed.moreStatus === 'error'}
 						<Alert variant={feed.moreErrorKind === 'network' ? 'default' : 'destructive'}>

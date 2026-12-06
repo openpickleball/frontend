@@ -27,7 +27,7 @@
  *   form, the refusal, the unverified email with Try again, or the two-factor explanation. Props set each page's copy.
  *   Matches, record and profile all use it, so loading, error and retry behavior lives in one
  *   place.
- * - `CodeStrip` is the player's code on one line with Copy code, at the top of Home and Profile.
+ * - `CodeStrip` is the player's code on one line with Copy code, at the top of Profile and, as `codeRow`, of Home.
  * - `ProfileView` is the profile page: the title, the code strip, then what the route passes
  *   as children, which is "About you" (Profile details and View your profile). The settings are
  *   on the Settings page (`/settings`), not here, and the player's numbers are on Home and the
@@ -39,17 +39,15 @@
  * - `myCode.status === 'signed-out'` means nobody is signed in. The route guard owns that.
  * - Ratings: `fetchRatings(code)` reads `GET players/{code}/ratings` (backend#53) and returns
  *   `null` on its 404. `RatingsCard` shows what the backend sent: every rating with its
- *   reliability and a Demonstration label (Home's `compact` tiles show only the format, the
- *   number and the badge), each tile the `Card` component's content part (`CardContent`).
+ *   reliability and a Demonstration label, each tile the `Card` component's content part (`CardContent`).
  *   Singles and Doubles are the main tiles. The doubles breakdown follows under a "Doubles
  *   breakdown" group label in quieter tiles (smaller figures), with no label when there is none,
  *   and `breakdown={false}` leaves it out, for a profile at `/players/[code]`; with only breakdown
  *   ratings it then says there is no Singles or Doubles rating yet. It computes nothing about a
- *   rating, and never calls a number an OPEN rating. Home shows it with a Details link to the
- *   Ratings page. `MyRatings` loads the ratings for one code at a time, and
+ *   rating, and never calls a number an OPEN rating. `MyRatings` loads the ratings for one code at a time, and
  *   drops late answers for an earlier code. `RatingsCard` takes an optional `name` (another
  *   player's display name): its loading, failure and empty lines then speak about that player,
- *   not "your" ratings. Without it, Home and the Ratings tab read as before.
+ *   not "your" ratings. Without it, the Ratings tab and Home read as before.
  * - Another player's profile at `ROUTES.player` (`/players/[code]`, guarded).
  *   `fetchPlayerProfile(code)` reads `GET players/{code}` (`get_player`) with the code as typed,
  *   and returns the name, code, city, region, gender division and age group the backend sent,
@@ -166,10 +164,7 @@
  *   format a figure for display. A tied match counts as played but as neither a win nor a loss,
  *   so nothing assumes wins and losses add up to played. `PlayerStatsView` loads them for one
  *   code, fits `ProfileSection`, drops late answers, and its `status` is `idle`, `loading`,
- *   `ready`, `hidden` (a 404) or `error` with `errorKind`. `RecordStrip` is Home's "Your
- *   record" ("Record" with a `name`): a row per format with Wins, Losses and Played in three
- *   equal columns, no total across formats, and one Demonstration badge. It fails in one line.
- *   `FormatStats` is "Stats": with `format`, that one format's block, or "No counted Mixed doubles
+ *   `ready`, `hidden` (a 404) or `error` with `errorKind`. `FormatStats` is "Stats": with `format`, that one format's block, or "No counted Mixed doubles
  *   matches yet." and so on, as the Ratings tab and a profile show it; without, a block per format with its Demonstration label,
  *   Played, Won, Lost, the share of points won and points per game won and lost, and for doubles
  *   the mean partner and opponent ratings, each with its reliability, when the backend sent
@@ -202,7 +197,7 @@
  *   the partner list has loaded, "You with {name} as partner": your item in that list, looked up
  *   by your code. `PartnerRecords` links each partner to their profile (the private item is plain
  *   text) and shows the first 5, then Show all partners, which moves focus to the 6th. Both use
- *   `RecordFigures` (Wins, Losses, Played, which `RecordStrip` uses too) and fail with
+ *   `RecordFigures` (Wins, Losses, Played, which the stats use too) and fail with
  *   `StatsAlert` and Try again, which puts focus on the section, or on the page title when the
  *   retry comes back hidden. Neither carries a rating, so neither has a Demonstration label or a
  *   reliability.
@@ -285,7 +280,6 @@ export { default as SettingsPage } from './settings-page.svelte';
 export { default as VisibilitySettings } from './visibility-settings.svelte';
 export { default as ProfileDetails } from './profile-details.svelte';
 export { default as RatingsCard } from './ratings-card.svelte';
-export { default as RecordStrip } from './record-strip.svelte';
 export { default as FormatStats } from './format-stats.svelte';
 export { default as RatingsPage } from './ratings-page.svelte';
 export { default as YourData } from './your-data.svelte';
