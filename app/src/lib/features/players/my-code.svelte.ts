@@ -62,6 +62,20 @@ export const DETAIL_FIELDS = [
 ];
 
 const SUBMIT_FAILED = 'Something went wrong on our side. Wait a moment, then try again.';
+const DETAILS_CHANGED = 'Your details changed. Check them again before you confirm.';
+
+/** Whether two reads of the waiting details are the same details. */
+function sameDetails(a: SignupDetails, b: SignupDetails): boolean {
+	return (
+		a.firstName === b.firstName &&
+		a.lastName === b.lastName &&
+		a.birthYear === b.birthYear &&
+		a.birthMonth === b.birthMonth &&
+		a.genderDivision === b.genderDivision &&
+		a.city === b.city &&
+		a.region === b.region
+	);
+}
 
 /**
  * The signed-in player's own OPEN code, from the backend (backend#124).
@@ -197,17 +211,40 @@ export class MyCode {
 	}
 
 	/**
-	 * Confirm the details shown with `confirm-details`: `POST me/player` with `{}`. A 422 for a
-	 * missing detail means they went meanwhile (30 days after sign-up), so the empty form opens.
-	 * Any other 422, and a failure to reach the server, keep the details on screen with
-	 * `detailProblem`.
+	 * Confirm the details shown with `confirm-details`: `POST me/player` with `{}`. It reads
+	 * `GET me/signup-details` again first and sends only when the answer is the details on
+	 * screen: another tab may have signed in another account meanwhile, and `{}` would confirm
+	 * that account's details, which nobody saw. Other details are shown to check instead, with a
+	 * problem line. No details, or a failed read, end as a load would.
+	 *
+	 * A 422 for a missing detail means they went meanwhile (30 days after sign-up), so the empty
+	 * form opens. Any other 422, and a failure to reach the server, keep the details on screen
+	 * with `detailProblem`.
 	 */
 	async confirmDetails(): Promise<void> {
 		if (this.status !== 'confirm-details' || this.sending) return;
 		const run = this.#run;
 		const send = this.#startSend();
+		const shown = this.signupDetails;
 		this.detailProblem = null;
 		try {
+			let again: SignupDetails | 'none';
+			try {
+				again = await this.#deps.fetchMySignupDetails();
+			} catch (error) {
+				if (run === this.#run) this.#clear(failureStatus(error));
+				return;
+			}
+			if (run !== this.#run) return;
+			if (again === 'none') {
+				await this.load();
+				return;
+			}
+			if (!shown || !sameDetails(again, shown)) {
+				this.signupDetails = again;
+				this.detailProblem = DETAILS_CHANGED;
+				return;
+			}
 			const result = await this.#create({});
 			if (run !== this.#run) return;
 			if (result.kind === 'needs-details') {

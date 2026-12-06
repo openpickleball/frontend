@@ -643,6 +643,8 @@ describe('myCode over these services', () => {
 		expect(calls).toEqual([
 			{ call: 'GET /api/v1/me/player', body: undefined },
 			{ call: 'GET /api/v1/me/signup-details', body: undefined },
+			// Read again just before the confirm, which sends only for the details on screen.
+			{ call: 'GET /api/v1/me/signup-details', body: undefined },
 			{ call: 'POST /api/v1/me/player', body: {} }
 		]);
 	});

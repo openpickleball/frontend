@@ -399,6 +399,27 @@ describe('myCode for an account with no player (backend#124, ADR 0094)', () => {
 			expect(mine.signupDetails).toBeNull();
 		});
 
+		it('sends nothing and ends as a load would when the read before it fails', async () => {
+			const failing = createMyCode({
+				fetchMyPlayer: async () => 'none',
+				fetchMySignupDetails: async () => {
+					detailReads += 1;
+					if (detailReads > 1) throw appError('unauthenticated', 401);
+					return WAITING;
+				},
+				createMyPlayer: (body) => {
+					posts.push(body);
+					return created();
+				}
+			});
+			detailReads = 0;
+			await failing.load();
+			await failing.confirmDetails();
+			expect(posts).toEqual([]);
+			expect(failing.status).toBe('signed-out');
+			expect(failing.signupDetails).toBeNull();
+		});
+
 		it('does nothing unless the details are shown to confirm', async () => {
 			const mine = make(['none'], created, 'none');
 			await mine.load();
