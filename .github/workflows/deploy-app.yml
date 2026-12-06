@@ -4,11 +4,14 @@ name: Deploy app
 # the `app` static site in the backend's App Platform app, built from
 # main's head whenever that app deploys. Push a tag vX.Y.Z on main's head:
 # the check job makes sure the tag is main's head, then the deploy job
-# waits for a reviewer of the production environment, refuses to start
-# while a deployment is in flight or the backend's live spec differs from
-# what runs, starts a deployment, and passes only when it goes live with
-# exactly the tagged commit (app/README.md, "Releases"). A run by hand
-# from a branch deploys nothing.
+# waits for a reviewer of the production environment and refuses to
+# start while a deployment is in flight, while a deployment newer than
+# the active one has failed, or while the live spec and the active
+# deployment differ in backend components or image digests. Then it
+# starts a deployment with a fresh build, and passes only when it goes
+# live with the tagged commit, or with a commit whose app/ files are the
+# same (app/README.md, "Releases"). A run by hand from a branch deploys
+# nothing.
 #
 # Every release redeploys the whole app: the backend services restart on
 # the digest they already run, and migrate runs and finds nothing.
@@ -94,9 +97,11 @@ jobs:
       COMMIT: ${{ needs.check.outputs.commit }}
       TAG: ${{ github.ref_name }}
     steps:
-      # Only for the script and .nvmrc, at the tagged commit.
+      # The script and .nvmrc at the tagged commit, and the full history,
+      # to compare the app/ files of a build with the tag's.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -109,16 +114,10 @@ jobs:
           no_auth: true
       - name: Check the inputs
         run: |
-          if [[ -z "$APP_ID" ]]; then
-            echo "::error::Set the production environment's variable DIGITALOCEAN_APP_ID."
-            exit 1
-          fi
           if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
             echo "::error::The check job gave no commit."
             exit 1
           fi
-        env:
-          APP_ID: ${{ vars.DIGITALOCEAN_APP_ID }}
       # The approval can come hours later. A merge since then would make
       # the deployment build a commit nobody tagged.
       - name: main's head is still the tagged commit
@@ -135,6 +134,10 @@ jobs:
       # component names and digests.
       - name: Check the app can be deployed
         run: |
+          if [[ -z "$APP_ID" ]]; then
+            echo "::error::Set the production environment's variable DIGITALOCEAN_APP_ID."
+            exit 1
+          fi
           umask 077
           work="$RUNNER_TEMP/deploy-app"
           mkdir -p "$work"
@@ -147,28 +150,39 @@ jobs:
               exit "$code"
             fi
           done
-          if ! node "$DEPLOY_SCRIPT" check "$work/get.json" "$work/list-deployments.json"; then
-            echo "::error::The app cannot be deployed now (see above). Wait for a deployment in flight to finish, or for the backend's deploy to settle, then rerun this job."
-            exit 1
-          fi
+          node "$DEPLOY_SCRIPT" check "$work/get.json" "$work/list-deployments.json" && code=0 || code=$?
+          case "$code" in
+            0) ;;
+            1) echo "::error::The app cannot be deployed now (see above). Wait for a deployment in flight to finish, or settle the backend's deploy, then rerun this job."
+               exit 1 ;;
+            *) echo "::error::doctl's output could not be read."
+               exit 1 ;;
+          esac
         env:
           DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
           APP_ID: ${{ vars.DIGITALOCEAN_APP_ID }}
       # The spec is unchanged, so a new deployment rebuilds the app from
       # main's head and restarts the backend on the digests it runs.
+      # --force-rebuild, because App Platform otherwise may reuse the
+      # last app build and its older commit (seen on 2026-12-04).
       - name: Start the deployment
         id: start
         run: |
           umask 077
           work="$RUNNER_TEMP/deploy-app"
           out="$work/start.json"
-          doctl apps create-deployment "$APP_ID" -o json > "$out" && code=0 || code=$?
+          doctl apps create-deployment "$APP_ID" --force-rebuild -o json > "$out" && code=0 || code=$?
           if (( code != 0 )); then
             node "$DEPLOY_SCRIPT" error "$out" | sed 's/^/::error::doctl: /' \
               || echo "::error::doctl failed, and its output could not be read."
             exit "$code"
           fi
-          if ! deployment=$(node "$DEPLOY_SCRIPT" id "$out"); then
+          deployment=$(node "$DEPLOY_SCRIPT" id "$out") && code=0 || code=$?
+          if (( code == 3 )); then
+            echo "::error::doctl's output could not be read. A deployment may have started: check the Activity tab."
+            exit 1
+          fi
+          if (( code != 0 )) || [[ -z "$deployment" ]]; then
             echo "::error::doctl started a deployment but gave no id. Check the Activity tab."
             exit 1
           fi
@@ -177,8 +191,9 @@ jobs:
         env:
           DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
           APP_ID: ${{ vars.DIGITALOCEAN_APP_ID }}
-      # Up to 30 minutes. A failed call is retried until the deadline. The
-      # phase and the built commit are recorded on every way out.
+      # Up to 30 minutes. A failed call is retried, with doctl's error
+      # detail shown, and five failures in a row end the run. The phase
+      # and the built commit are recorded on every way out.
       - name: Wait for the deployment
         id: wait
         run: |
@@ -186,31 +201,64 @@ jobs:
           work="$RUNNER_TEMP/deploy-app"
           out="$work/deployment.json"
           deadline=$((SECONDS + 30 * 60))
+          failures=0
           phase=""
           built=""
           record() {
             echo "phase=$phase" >> "$GITHUB_OUTPUT"
             echo "built=$built" >> "$GITHUB_OUTPUT"
           }
+          # The app/ tree of a commit, fetched if the checkout lacks it.
+          app_tree() {
+            if ! git cat-file -e "$1^{commit}" 2>/dev/null; then
+              git fetch --quiet origin "$1" 2>/dev/null || true
+            fi
+            git rev-parse --verify --quiet "$1:app" || true
+          }
           while :; do
             if doctl apps get-deployment "$APP_ID" "$DEPLOYMENT" -o json > "$out"; then
+              failures=0
               status=$(node "$DEPLOY_SCRIPT" status "$out" --commit "$COMMIT") && code=0 || code=$?
               echo "$status"
             else
-              echo "::warning::Could not read the deployment. Trying again."
+              failures=$((failures + 1))
+              detail=$(node "$DEPLOY_SCRIPT" error "$out" | tr '\n' ' ') \
+                || detail="its output could not be read."
+              echo "::warning::Could not read the deployment ($failures of 5). doctl: $detail"
+              if (( failures >= 5 )); then
+                record
+                echo "::error::Could not read the deployment 5 times in a row. doctl: $detail"
+                exit 1
+              fi
               status=""
               code=2
             fi
+            line=false
             if [[ "$status" =~ ^[^[:space:]]+\ [A-Z_]+\ [^[:space:]]+$ ]]; then
               read -r _ phase built <<<"$status"
+              line=true
             fi
             case "$code" in
               0) record
+                 if [[ "$line" != true ]]; then
+                   echo "::error::The status check passed but printed no status line."
+                   exit 1
+                 fi
                  exit 0 ;;
               1) record
                  case "$phase" in
                    ACTIVE)
-                     echo "::error::The deployment is live, but it built $built, not the tagged commit $COMMIT. main moved during the build, or App Platform reused an old build. Tag main's head for a new release, or revert on main and tag again." ;;
+                     # A build of another commit is fine when its app/
+                     # files are the tag's: the static site is the same.
+                     if [[ "$built" =~ ^[0-9a-f]{40}$ ]]; then
+                       built_tree=$(app_tree "$built")
+                       tag_tree=$(app_tree "$COMMIT")
+                       if [[ -n "$built_tree" && "$built_tree" == "$tag_tree" ]]; then
+                         echo "::warning::The build is commit $built, whose app/ files are the same as the tag's ($COMMIT)."
+                         exit 0
+                       fi
+                     fi
+                     echo "::error::The deployment is live, but it built $built, not the tagged commit $COMMIT, and its app/ files differ or could not be compared. main moved during the build, or App Platform reused an old build. Tag main's head for a new release, or revert on main and tag again." ;;
                    SUPERSEDED)
                      echo "::error::A newer deployment, maybe a backend deploy, took over before this one went live. Check the Activity tab for what is live now, then tag again if needed." ;;
                    *)
@@ -233,15 +281,22 @@ jobs:
           DIGITALOCEAN_ACCESS_TOKEN: ${{ secrets.DIGITALOCEAN_ACCESS_TOKEN }}
           APP_ID: ${{ vars.DIGITALOCEAN_APP_ID }}
           DEPLOYMENT: ${{ steps.start.outputs.deployment }}
+      # Only 200 counts: a redirect is not the app. Retried for about
+      # two and a half minutes.
       - name: Check the app answers
         id: ready
         run: |
-          if ! curl --fail --silent --show-error --output /dev/null \
-              --max-time 10 --retry 10 --retry-delay 15 --retry-all-errors \
-              "$APP_URL"; then
-            echo "::error::The new version is live, but $APP_URL never answered 200. Check the Activity tab."
-            exit 1
-          fi
+          for attempt in $(seq 1 10); do
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+              --max-time 10 "$APP_URL" || true)
+            if [[ "$code" == 200 ]]; then
+              exit 0
+            fi
+            echo "Attempt $attempt of 10: $APP_URL answered ${code:-nothing}."
+            sleep 15
+          done
+          echo "::error::The new version is live, but $APP_URL never answered 200. Check the Activity tab."
+          exit 1
       - name: Summary
         if: always()
         run: |
