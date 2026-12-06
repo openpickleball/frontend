@@ -235,6 +235,7 @@
 				failed={view.ratingsFailed}
 				breakdown={false}
 				under={stats?.status === 'ready' ? record : undefined}
+				hasRecord={(format) => !!stats?.stats?.formats.some((one) => one.format === format)}
 			/>
 		{/if}
 		{#if stats && ratingsHref}
