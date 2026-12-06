@@ -73,9 +73,12 @@
  *   It also takes an optional `stats` (`PlayerStatsView`), loaded as one more section, so the
  *   page waits for it and Try again loads it again, and shows it as "Stats" (`FormatStats`)
  *   below the rating, above `history`, the head-to-head, the partners and `children`, whichever
- *   are given. A stats 404 leaves it out. With `pick` (a `FormatPick` with the breakdown off),
- *   the format picker's row one sits above the rating, and the tile, Stats and the chart the
- *   route passes in `history` show the picked format, opening on Doubles (frontend#408). The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
+ *   are given. A stats 404 leaves it out. With `pick` (a `FormatPick` with the breakdown off) and
+ *   `detail`, the format picker's row one sits above the chart the route passes in `history`,
+ *   and Stats and the chart show the picked format, opening on Doubles (frontend#408). A profile
+ *   has no picker: "Current ratings" always shows a Singles tile and a Doubles tile, and a format
+ *   with no rating says "No Singles rating yet" in its tile. Each tile ends with that format's
+ *   record (`RecordLine`: Played, Won and Lost as the backend sent them, never added up). The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
  *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
  *   own code shows the same page; the breakdown stays on your Ratings tab.
@@ -92,11 +95,11 @@
  *   three short choices so neither wraps. `query` keeps the pick in the address (`?format=`,
  *   empty for Doubles > Overall). `addressPick` in `routes/players/[code]/ratings/`, for the
  *   Ratings and stats route, opens on the address's format and replaces the address on each pick,
- *   so a reload keeps it. The profile's "Ratings and stats" link carries the pick the same way.
+ *   so a reload keeps it. A profile has no picker.
  * - The Ratings and stats page is `/players/[code]/ratings`, `PlayerProfile` with `detail`: the
  *   player's name as the title, the picker, Rating history, the full Stats, Partners, and on your
- *   own page `OtherChanges`. The profile (Home and `/players/[code]`) keeps a quick line
- *   (`QuickStats`: Played, Won and Lost as the backend sent them, never added up) and a link to it.
+ *   own page `OtherChanges`. The profile (Home and `/players/[code]`) links to it as "Insights"
+ *   (`QuickStats`), under the tiles.
  *   `OtherChanges` lists the picked format's changes whose kind is not `live_update` (a recount,
  *   a removal), in the same change list, and is left out while there is none. `/ratings/history`
  *   redirects to your own page. The backend cannot filter its history by format, so `FormatHistory` reads the whole

@@ -14,6 +14,7 @@
 	import HeadToHead from './head-to-head.svelte';
 	import PartnerRecords from './partner-records.svelte';
 	import QuickStats from './quick-stats.svelte';
+	import RecordLine from './record-line.svelte';
 	import type { HeadToHeadView, PartnerStatsView } from './partner-stats.svelte.js';
 	import {
 		PlayerProfileView,
@@ -24,7 +25,7 @@
 	import { divisionAndAgeText } from './profile-copy.js';
 	import RatingsCard from './ratings-card.svelte';
 	import type { PlayerStatsView } from './stats.svelte.js';
-	import type { PlayerProfile, ProfileSection } from './types.js';
+	import type { PlayerProfile, ProfileSection, RatingFormat } from './types.js';
 
 	let {
 		code,
@@ -53,16 +54,16 @@
 		 */
 		section?: ProfileSection;
 		/**
-		 * The player's stats: a quick line under the rating tile, and on the Ratings and stats page
-		 * (`detail`) "Stats", Singles and Doubles only. The page loads them with the ratings and the
+		 * The player's stats: the record at the foot of each rating tile, and on the Ratings and
+		 * stats page (`detail`) "Stats", Singles and Doubles only. The page loads them with the ratings and the
 		 * section and waits for them, so nothing shows and then vanishes, and the page's Try again
 		 * loads them again. A 404 leaves them out.
 		 */
 		stats?: PlayerStatsView;
 		/**
-		 * The format picker's state, row one only (Singles or Doubles), shown above the ratings. It
-		 * drives the tile, the quick stats, and on the Ratings and stats page Stats and the chart the
-		 * page shows in `history` (frontend#408).
+		 * The format picker's state, for the Ratings and stats page (`detail`) only: shown above the
+		 * chart the page puts in `history`, and it drives Stats too (frontend#408). A profile has no
+		 * picker: it shows a Singles tile and a Doubles tile.
 		 */
 		pick?: FormatPick;
 		/**
@@ -81,13 +82,13 @@
 		/**
 		 * The Ratings and stats page (`/players/[code]/ratings`) instead of the profile: the name as
 		 * the title and nothing about who the player is, the picker, `history`, the full Stats and
-		 * Partners, then `children`. No rating tile. Head-to-head comes after Partners. The profile shows a quick line
-		 * and a link to this page instead.
+		 * Partners, then `children`. No rating tile. Head-to-head comes after Partners. The profile shows the record on each
+		 * tile and an "Insights" link to this page instead.
 		 */
 		detail?: boolean;
 		/**
-		 * The address of the player's Ratings and stats page, without the pick. The profile's
-		 * "Ratings and stats" link adds the picker's `?format=` to it. With `stats` and `pick`.
+		 * The address of the player's Ratings and stats page. The profile's "Insights" link goes to
+		 * it. With `stats`.
 		 */
 		ratingsHref?: string;
 		/**
@@ -109,7 +110,7 @@
 		loadingDelay?: number;
 		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
-		 * quick stats, or on the Ratings and stats page below Partners.
+		 * the Insights link, or on the Ratings and stats page below Partners.
 		 */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
@@ -163,6 +164,12 @@
 	{/if}
 </svelte:head>
 
+{#snippet record(format: RatingFormat)}
+	{#if stats && (format === 'singles' || format === 'doubles')}
+		<RecordLine view={stats} {format} />
+	{/if}
+{/snippet}
+
 {#if view.status === 'not-found'}
 	<NotFound headingId={TITLE_ID} />
 {:else if view.status === 'ready' && view.profile}
@@ -195,7 +202,7 @@
 			</p>
 		{/if}
 	{/if}
-	{#if pick && (showRatings || (stats && stats.status !== 'hidden'))}
+	{#if detail && pick && (showRatings || (stats && stats.status !== 'hidden'))}
 		<FormatPicker {pick} />
 	{/if}
 	{#if detail}
@@ -220,18 +227,18 @@
 	{:else}
 		{#if showRatings}
 			<RatingsCard
-				title={pick ? 'Current rating' : 'Current ratings'}
-				format={pick?.format}
+				title="Current ratings"
 				prominent
 				name={profile.displayName}
 				ratings={view.ratings}
 				loading={view.ratingsLoading}
 				failed={view.ratingsFailed}
 				breakdown={false}
+				under={stats?.status === 'ready' ? record : undefined}
 			/>
 		{/if}
-		{#if stats && pick && ratingsHref}
-			<QuickStats view={stats} format={pick.format} href={`${ratingsHref}${pick.query}`} />
+		{#if stats && ratingsHref}
+			<QuickStats view={stats} href={ratingsHref} />
 		{/if}
 	{/if}
 	{@render children?.(profile)}

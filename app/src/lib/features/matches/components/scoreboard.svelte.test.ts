@@ -1,72 +1,64 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { TAMSIN, games, kit, privatePlayer, sampleMatch, team, viewerMatch } from '../testing.js';
+import { OREN, TAMSIN, games, kit, privatePlayer, sampleMatch, team } from '../testing.js';
 import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import Scoreboard from './scoreboard.svelte';
 
 describe('Scoreboard', () => {
-	it('has a table for screen readers with a row per team and a column per game', async () => {
+	it('is one table, with a row per team and a column per game', async () => {
 		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
-		const table = screen.getByRole('table', { name: 'Score by game' });
-		await expect.element(table).toBeInTheDocument();
+		await expect.element(screen.getByRole('table', { name: 'Score by game' })).toBeInTheDocument();
 		await expect.element(screen.getByRole('columnheader', { name: 'Game 3' })).toBeInTheDocument();
-		await expect
-			.element(screen.getByRole('rowheader', { name: 'Tamsin Vale (you) and Oren Quill, winners' }))
-			.toBeInTheDocument();
-		await expect
-			.element(screen.getByRole('rowheader', { name: 'Bea Marlowe and Kit Ashdown' }))
-			.toBeInTheDocument();
-	});
-
-	it('uses the shared table for screen readers', async () => {
-		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
-		const table = screen.container.querySelector('[data-slot="table"]');
-		expect(table).not.toBeNull();
-		expect(table!.closest('[data-slot="table-container"]')).not.toBeNull();
-	});
-
-	it('keeps the hidden table out of the tab order', async () => {
-		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
-		const table = screen.container.querySelector('table');
-		expect(table!.closest('.sr-only')).not.toBeNull();
-		for (const box of screen.container.querySelectorAll('[data-slot="table-container"]')) {
-			expect(box.hasAttribute('tabindex')).toBe(false);
-			expect(box.getAttribute('role')).not.toBe('region');
-		}
-	});
-
-	it('does not make the hidden table a scroll box', async () => {
-		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
-		const box = screen.container.querySelector('[data-slot="table-container"]')!;
-		expect(getComputedStyle(box).overflowX).toBe('visible');
-	});
-
-	it("gives each team row one cell per game with that team's points", async () => {
-		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
-		const table = screen.container.querySelector('table')!;
-		const rows = [...table.querySelectorAll('tbody tr')].map((row) =>
-			[...row.querySelectorAll('td')].map((cell) => cell.textContent?.trim())
+		const rows = [...screen.container.querySelectorAll('[role="row"]')];
+		expect(rows).toHaveLength(3);
+		const points = [...screen.container.querySelectorAll('[data-testid="scoreboard-team"]')].map(
+			(row) => [...row.querySelectorAll('[role="cell"]')].map((cell) => cell.textContent?.trim())
 		);
-		expect(rows).toEqual([
+		expect(points).toEqual([
 			['11', '9', '11'],
 			['7', '11', '4']
 		]);
-		const columnHeads = [...table.querySelectorAll('thead th')];
-		expect(columnHeads.map((head) => head.getAttribute('scope'))).toEqual([
-			'col',
-			'col',
-			'col',
-			'col'
-		]);
-		const rowHeads = [...table.querySelectorAll('tbody th')];
-		expect(rowHeads.map((head) => head.getAttribute('scope'))).toEqual(['row', 'row']);
 	});
 
-	it('says the result in a sentence for screen readers', async () => {
-		const screen = await render(Scoreboard, { match: viewerMatch(), you: TAMSIN });
+	it('reads each team once, names and winner in the row header', async () => {
+		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
+		const [winners, others] = [...screen.container.querySelectorAll('[role="rowheader"]')].map(
+			(head) => head.textContent ?? ''
+		);
+		for (const part of ['Tamsin Vale (you)', 'Oren Quill', 'Won 2–1']) {
+			expect(winners).toContain(part);
+		}
+		for (const part of ['Bea Marlowe', 'Kit Ashdown']) expect(others).toContain(part);
+		expect(others).not.toContain('Won');
+	});
+
+	it('hides nothing from screen readers, so no part is read twice', async () => {
+		const screen = await render(Scoreboard, { match: sampleMatch(), you: TAMSIN });
+		expect(screen.container.querySelector('table')).toBeNull();
+		expect(screen.container.querySelector('.sr-only')).toBeNull();
+		const board = screen.container.querySelector('[role="table"]')!;
+		expect(board.closest('[aria-hidden="true"]')).toBeNull();
+		// Only the drawn "G1" label is hidden, and its column header says "Game 1" instead.
+		const hidden = [...board.querySelectorAll('[aria-hidden="true"]')];
+		expect(hidden.map((one) => one.textContent)).toEqual(['G1', 'G2', 'G3']);
+	});
+
+	it('links each named player to their profile, and not a private player', async () => {
+		const match = sampleMatch({ teamB: team('b', privatePlayer, kit) });
+		const screen = await render(Scoreboard, { match, you: TAMSIN });
+		const links = [...screen.container.querySelectorAll('a')].map((link) => [
+			link.textContent?.trim(),
+			link.getAttribute('href')
+		]);
+		expect(links).toEqual([
+			['Tamsin Vale', expect.stringMatching(/^\/players\/P-/)],
+			['Oren Quill', expect.stringMatching(/^\/players\/P-/)],
+			['Kit Ashdown', expect.stringMatching(/^\/players\/P-/)]
+		]);
+		await expect.element(screen.getByText('Private player')).toBeVisible();
 		await expect
-			.element(screen.getByTestId('scoreboard-result'))
-			.toHaveTextContent('You and Oren Quill beat Bea Marlowe and Kit Ashdown, 11-7, 9-11, 11-4.');
+			.element(screen.getByRole('link', { name: 'Oren Quill' }))
+			.toHaveAttribute('href', expect.stringContaining(OREN));
 	});
 
 	it('shows names only, with no player codes', async () => {

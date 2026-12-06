@@ -30,19 +30,17 @@ const ONLY_MIXED_STATS = {
 };
 
 describe('with breakdown off and only breakdown formats', () => {
-	it('RatingsCard says another player has no Singles or Doubles rating, not no rating', async () => {
+	it('RatingsCard shows a Singles and a Doubles tile with no rating, not "no rating"', async () => {
 		await render(RatingsCard, { ratings: ONLY_MIXED_RATING, breakdown: false, name: 'Oren Quill' });
-		await expect
-			.element(page.getByText("Oren Quill doesn't have a Singles or Doubles rating yet."))
-			.toBeVisible();
+		await expect.element(page.getByText('No Singles rating yet')).toBeVisible();
+		await expect.element(page.getByText('No Doubles rating yet')).toBeVisible();
 		await expect.element(page.getByText(/doesn't have a rating yet/)).not.toBeInTheDocument();
 	});
 
-	it('RatingsCard says the same to the player about their own ratings', async () => {
+	it('RatingsCard shows the same tiles to the player about their own ratings', async () => {
 		await render(RatingsCard, { ratings: ONLY_MIXED_RATING, breakdown: false });
-		await expect
-			.element(page.getByText("You don't have a Singles or Doubles rating yet."))
-			.toBeVisible();
+		await expect.element(page.getByText('No Singles rating yet')).toBeVisible();
+		await expect.element(page.getByText('No Doubles rating yet')).toBeVisible();
 	});
 
 	it('RatingsCard keeps the plain line when the answer has no rating at all', async () => {
