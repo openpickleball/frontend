@@ -134,9 +134,11 @@ export class MyCode {
 	#send = 0;
 	/**
 	 * The confirm or submit in flight, as a whole. A load waits for it before it reads anything.
-	 * It resolves true when the send showed its own outcome, false when it was dropped.
+	 * It resolves true when a load should keep what the send showed.
 	 */
 	#pending: Promise<boolean> | null = null;
+	/** The send in flight failed (`#failSend`), so a load waiting for it reads again. */
+	#sendFailed = false;
 
 	constructor(deps: MyCodeDeps) {
 		this.#deps = deps;
@@ -144,9 +146,12 @@ export class MyCode {
 
 	/**
 	 * Find the code, or the details the account needs to give. Safe to call again. During a
-	 * confirm or submit it waits for that send and keeps what it showed (the code, an age
-	 * refusal, the empty form or a problem line), since a read could otherwise find no player
-	 * yet and hide that outcome. It reads only when the send was dropped.
+	 * confirm or submit it waits for that send. It keeps what the send showed when that is an
+	 * answer about the details (the code, an age refusal, the empty form for a missing detail, a
+	 * 422 problem line or details that changed), since a read could otherwise find no player yet
+	 * and hide it. After a failed send (agreements, two-factor, signed out, unverified, or no
+	 * answer from the server) it reads again, since what the load was started for, such as an
+	 * accept, may have lifted it. If a reset or a newer read came meanwhile, that one decides.
 	 */
 	async load(): Promise<void> {
 		if (this.#pending) {
@@ -342,13 +347,14 @@ export class MyCode {
 	}
 
 	/**
-	 * Run a send as the one a load waits for. It showed its outcome unless a reset or a load of
-	 * its own (`#read`) moved the run on meanwhile. Never shared: sends refuse while one is in
-	 * flight, so no call is handed a create with another body.
+	 * Run a send as the one a load waits for. A load keeps its outcome unless it failed
+	 * (`#failSend`), or a reset or a read of its own (`#read`) moved the run on meanwhile. Never
+	 * shared: sends refuse while one is in flight, so no call is handed a create with another body.
 	 */
 	async #track(work: Promise<void>): Promise<void> {
 		const run = this.#run;
-		const pending = work.then(() => this.#run === run);
+		this.#sendFailed = false;
+		const pending = work.then(() => this.#run === run && !this.#sendFailed);
 		this.#pending = pending;
 		try {
 			await pending;
@@ -362,6 +368,7 @@ export class MyCode {
 	 * goes to its status, and anything else stays on the view with `detailProblem`.
 	 */
 	#failSend(error: unknown): void {
+		this.#sendFailed = true;
 		const status = failureStatus(error);
 		if (
 			status === 'signed-out' ||
