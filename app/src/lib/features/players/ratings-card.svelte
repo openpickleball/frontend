@@ -28,7 +28,8 @@
 		prominent = false,
 		name,
 		breakdown = true,
-		under
+		under,
+		hasRecord
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
 		ratings?: PlayerRatings | null;
@@ -57,6 +58,11 @@
 		 * record in that format. With it, a tile leaves out its own matches-played line.
 		 */
 		under?: Snippet<[RatingFormat]>;
+		/**
+		 * Whether \`under\` shows a record for a format. The tile's own matches-played line shows
+		 * unless it does, so a rating with no record still says how many matches it rests on.
+		 */
+		hasRecord?: (format: RatingFormat) => boolean;
 	} = $props();
 
 	// Singles and Doubles are the main tiles. The doubles breakdown follows under its own group
@@ -108,7 +114,7 @@
 			<span class="grid gap-1 text-sm text-muted">
 				<ReliabilityMeter value={rating.reliability} />
 				<!-- Only what the backend sent. It holds both back on a doubles category for another player. -->
-				{#if rating.matchesPlayed !== null && !under}
+				{#if rating.matchesPlayed !== null && !(under && hasRecord?.(rating.format))}
 					<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>
 				{/if}
 				{#if played}

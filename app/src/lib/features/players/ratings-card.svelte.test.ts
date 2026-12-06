@@ -286,6 +286,17 @@ describe('RatingsCard', () => {
 			await expect.element(screen.getByText(/Ratings come from/)).not.toBeInTheDocument();
 		});
 
+		it("keeps the tile's own matches line for a format with no record", async () => {
+			const under = createRawSnippet<[RatingFormat]>(() => ({ render: () => '<span></span>' }));
+			const screen = await render(RatingsCard, {
+				ratings: SINGLES_ONLY,
+				breakdown: false,
+				under,
+				hasRecord: () => false
+			});
+			expect(screen.container.textContent).toContain('31 matches');
+		});
+
 		it('shows no empty tiles while loading, after a failure or on a 404', async () => {
 			for (const props of [{ loading: true }, { failed: true }, { ratings: null }]) {
 				const screen = await render(RatingsCard, props);
@@ -298,7 +309,12 @@ describe('RatingsCard', () => {
 			const under = createRawSnippet<[RatingFormat]>((format) => ({
 				render: () => `<span data-testid="under">${format()}</span>`
 			}));
-			const screen = await render(RatingsCard, { ratings: SINGLES_ONLY, breakdown: false, under });
+			const screen = await render(RatingsCard, {
+				ratings: SINGLES_ONLY,
+				breakdown: false,
+				under,
+				hasRecord: () => true
+			});
 			expect(
 				screen
 					.getByTestId('under')

@@ -99,6 +99,32 @@ describe('PlayerProfile record and Insights link', () => {
 		await expect.element(page.getByTestId('record-line')).not.toBeInTheDocument();
 	});
 
+	it("keeps the tile's own matches line when the stats have no entry for its format", async () => {
+		await show(
+			new PlayerStatsView(async () => ({
+				demonstration: true,
+				formats: [formatStats({ format: 'mixed_doubles' })]
+			}))
+		);
+		await expect.element(page.getByTestId('ratings')).toBeVisible();
+		expect(text(tiles()[1])).toContain('12 matches');
+	});
+
+	it('keeps each Played, Won and Lost pair whole at 375px', async () => {
+		await page.viewport(375, 800);
+		await show(new PlayerStatsView(async () => STATS));
+		await expect.element(page.getByTestId('ratings')).toBeVisible();
+		for (const line of lines()) {
+			for (const pair of line.children) {
+				const rects = [...pair.getClientRects()];
+				expect(new Set(rects.map((rect) => Math.round(rect.top))).size).toBe(1);
+			}
+		}
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
+			document.documentElement.clientWidth
+		);
+	});
+
 	it('shows no record and no link on a 404, with no word about why', async () => {
 		await show(new PlayerStatsView(async () => null));
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
