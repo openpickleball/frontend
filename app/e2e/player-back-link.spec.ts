@@ -17,7 +17,7 @@ test('from Players, the back link says Players and keeps the search', async ({ p
 	await page.getByRole('main').getByRole('link', { name: kit.displayName }).click();
 	await expect(page).toHaveURL(`/players/${kit.code}`);
 	await page.getByRole('main').getByRole('link', { name: 'Players', exact: true }).click();
-	await expect(page).toHaveURL('/players');
+	await expect(page).toHaveURL('/players?q=ashd');
 	await expect(box).toHaveValue('ashd');
 });
 

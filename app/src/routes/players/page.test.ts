@@ -13,34 +13,36 @@ beforeEach(() => requireSession.mockClear());
 
 describe('/players load', () => {
 	it('needs a session', async () => {
-		await run('?view=rankings');
+		await run('');
 		expect(requireSession).toHaveBeenCalledTimes(1);
 	});
 
-	it('opens on Search, and reads any other view as Search', async () => {
-		expect(await run('')).toMatchObject({ view: 'search' });
-		expect(await run('?view=other')).toMatchObject({ view: 'search' });
+	it('opens with no search text, on Doubles everywhere', async () => {
+		expect(await run('')).toEqual({ q: '', format: 'doubles', area: 'everywhere' });
 	});
 
-	it('reads the Rankings view, the format and the area choice from the address', async () => {
-		expect(await run('?view=rankings&format=singles&area=city')).toEqual({
-			view: 'rankings',
+	it('reads the search text, the format and the area choice from the address', async () => {
+		expect(await run('?q=kit&format=singles&area=city')).toEqual({
+			q: 'kit',
 			format: 'singles',
 			area: 'city'
 		});
-		expect(await run('?view=rankings')).toEqual({
-			view: 'rankings',
-			format: 'doubles',
+	});
+
+	it('still opens from the old ?view=rankings address, ignoring the view', async () => {
+		expect(await run('?view=rankings&format=singles')).toEqual({
+			q: '',
+			format: 'singles',
 			area: 'everywhere'
 		});
 	});
 
 	it('never reads a place from the address: a typed region reads as everywhere', async () => {
-		expect(await run('?view=rankings&format=singles&region=Quenmarch')).toEqual({
-			view: 'rankings',
+		expect(await run('?format=singles&region=Quenmarch')).toEqual({
+			q: '',
 			format: 'singles',
 			area: 'everywhere'
 		});
-		expect(await run('?view=rankings&area=Quenmarch')).toMatchObject({ area: 'everywhere' });
+		expect(await run('?area=Quenmarch')).toMatchObject({ area: 'everywhere' });
 	});
 });

@@ -176,22 +176,6 @@ describe('root layout mfa_required notice', () => {
 	});
 });
 
-describe('root layout passkey offer (frontend#440)', () => {
-	it('shows the offer above the page after a sign-in, and not as a dialog', async () => {
-		session.apply({ status: 'signed_in', email: 'nopasskey@example.com' });
-		session.passkeys = 0;
-		session.passkeyOffer = true;
-		const screen = await render(RootLayout, props);
-		const offer = screen.getByRole('region', { name: 'Add a passkey' });
-		await expect.element(offer).toBeVisible();
-		const content = screen.getByText('page').element();
-		expect(
-			offer.element().compareDocumentPosition(content) & Node.DOCUMENT_POSITION_FOLLOWING
-		).toBeTruthy();
-		expect(screen.getByRole('dialog').query()).toBeNull();
-	});
-});
-
 describe('root layout organizer entry', () => {
 	const events = () => document.querySelectorAll('a[href="/organizer"]');
 

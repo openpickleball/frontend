@@ -2,7 +2,7 @@
  * Rankings: the established ratings in Singles or Doubles, best first, from `GET rankings`
  * (`list_rankings`, backend#436), everywhere or in the player's own region or city.
  *
- * - `RankingsPage` is the Rankings view of Players (`/players?view=rankings`): the Format picker (Singles | Doubles, opening
+ * - `RankingsPage` is the rankings part of Players (`/players`, under its search box): the Format picker (Singles | Doubles, opening
  *   on Doubles), the Area picker, then the list with its demonstration notice, Show more and the
  *   depth line, and a link to the privacy settings where players choose whether they appear. It
  *   takes the format and area to show and reports each pick with `onpick`, so the route keeps them
@@ -18,7 +18,7 @@
  *   dropped. Rows are shown as sent: the app sorts, ranks, filters and dedupes nothing, and never
  *   finds the viewer's place in the list. The backend decides who appears.
  * - `rankingAddress` and `parseRankingAddress` write and read the pick in the address
- *   (`?format=singles&area=city`, empty for Doubles everywhere). `playersAddress` and `parsePlayersView` add the view: `/players?view=rankings&format=singles`. The address keeps the choice,
+ *   (`?format=singles&area=city`, empty for Doubles everywhere). On Players the address also holds the search text (`?q=`). It keeps the choice,
  *   never the place, and a choice the player's place does not allow reads as everywhere.
  * - Every rank and rating is a demonstration figure, and nothing calls one an OPEN ranking or an
  *   OPEN rating.
@@ -38,11 +38,8 @@ export {
 	EVERYWHERE,
 	RANKING_DEPTH,
 	RANKING_FORMATS,
-	parsePlayersView,
 	parseRankingAddress,
-	playersAddress,
 	rankingAddress,
-	type PlayersView,
 	type RankingArea,
 	type RankingFormat
 } from './rankings.js';

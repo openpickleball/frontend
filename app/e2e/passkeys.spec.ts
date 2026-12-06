@@ -7,7 +7,9 @@ import {
 	PASSKEY_EMAIL,
 	TWO_FACTOR_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { addVirtualAuthenticator, signIn, signOut, submitSignIn } from './helpers';
+import { addVirtualAuthenticator, signIn, signOut, skipPasskeyStep, submitSignIn } from './helpers';
+
+test.use({ passkeys: true });
 
 // Runs against PUBLIC_API_MOCK=all, with a CDP virtual authenticator standing in for the
 // phone's screen lock. The mock checks the challenge, origin and type of each credential.
@@ -47,8 +49,8 @@ test('adds a passkey in Settings, then signs in with it alone', async ({ page })
 	await signOut(page);
 	await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
 	await expect(page).toHaveURL(/\/$/);
-	// A passkey account is never offered another one.
-	await expect(page.getByRole('region', { name: 'Add a passkey' })).toBeHidden();
+	// A sign-in with a passkey is never followed by the passkey step.
+	await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeHidden();
 });
 
 test('offers the passkey at the two-factor stage of an account with an app', async ({ page }) => {
@@ -57,6 +59,9 @@ test('offers the passkey at the two-factor stage of an account with an app', asy
 	await submitSignIn(page, TWO_FACTOR_EMAIL, MOCK_PASSWORD);
 	await page.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
 	await page.getByRole('button', { name: 'Continue' }).click();
+	// The step comes after the code.
+	await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeVisible();
+	await skipPasskeyStep(page);
 	await expect(page).toHaveURL(/\/$/);
 	await addPasskeyInSettings(page, 'Made-up laptop');
 
@@ -102,6 +107,8 @@ test('confirms it is the player with a passkey, renames it, and removes the last
 
 	await signOut(page);
 	await submitSignIn(page, PASSKEY_EMAIL, MOCK_PASSWORD);
+	// The last passkey is gone, so the step is offered again.
+	await skipPasskeyStep(page);
 	await expect(page).toHaveURL(/\/$/);
 });
 
@@ -118,29 +125,42 @@ test('says no passkey was used when the player cancels the sheet', async ({ page
 	await expect(page.getByLabel('Email', { exact: true })).toBeVisible();
 });
 
-test('offers a passkey after a sign-in, with Not now, and adds one', async ({ page }) => {
+test('a password sign-in shows the passkey step, and Not now goes on to the page', async ({
+	page
+}) => {
 	await addVirtualAuthenticator(page);
-	await signIn(page, PASSKEY_EMAIL, MOCK_PASSWORD);
-	const offer = page.getByRole('region', { name: 'Add a passkey' });
-	await expect(offer).toBeVisible();
-	expect((await axe(page)).violations).toEqual([]);
-	await offer.getByRole('button', { name: 'Not now' }).click();
-	await expect(offer).toBeHidden();
-
-	// It comes back on the next sign-in, not on a reload.
-	await page.reload();
-	await expect(page.getByRole('main')).toBeVisible();
-	await expect(offer).toBeHidden();
-	await signOut(page);
+	await page.goto('/account/login?next=/players');
 	await submitSignIn(page, PASSKEY_EMAIL, MOCK_PASSWORD);
-	await expect(offer).toBeVisible();
+	const step = page.getByRole('region', { name: 'Sign in faster next time' });
+	await expect(step).toBeVisible();
+	expect((await axe(page)).violations).toEqual([]);
+	await step.getByRole('button', { name: 'Not now' }).click();
+	await expect(page).toHaveURL(/\/players$/);
 
-	await offer.getByRole('button', { name: 'Add a passkey' }).click();
+	// Home does not offer it, and it comes back on the next sign-in, not on a reload.
+	await page.goto('/');
+	await expect(page.getByRole('main')).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Sign in faster next time' })).toBeHidden();
+	await signOut(page);
+	await page.goto('/account/login');
+	await submitSignIn(page, PASSKEY_EMAIL, MOCK_PASSWORD);
+	await expect(step).toBeVisible();
+});
+
+test('adds a passkey in the step, shows the recovery codes, and Continue goes on', async ({
+	page
+}) => {
+	const authenticator = await addVirtualAuthenticator(page);
+	await page.goto('/account/login?next=/players');
+	await submitSignIn(page, PASSKEY_EMAIL, MOCK_PASSWORD);
+	await page.getByRole('button', { name: 'Add a passkey' }).click();
 	await confirmWithPassword(page);
-	const added = page.getByRole('region', { name: 'Passkey added' });
+	const added = page.getByRole('region', { name: 'Your passkey was added' });
 	await expect(added.getByRole('list', { name: 'Recovery codes' })).toBeVisible();
-	await added.getByRole('button', { name: 'Done' }).click();
-	await expect(added).toBeHidden();
+	expect(await authenticator.credentials()).toHaveLength(1);
+	expect((await axe(page)).violations).toEqual([]);
+	await added.getByRole('button', { name: 'Continue' }).click();
+	await expect(page).toHaveURL(/\/players$/);
 });
 
 test('fits 320px and works by keyboard, with no axe violations', async ({ page }) => {
@@ -156,6 +176,7 @@ test('fits 320px and works by keyboard, with no axe violations', async ({ page }
 	await expect(page.getByLabel('Email', { exact: true })).toBeFocused();
 
 	await submitSignIn(page, PASSKEY_EMAIL, MOCK_PASSWORD);
+	await skipPasskeyStep(page);
 	await expect(page).toHaveURL(/\/$/);
 	await page.goto('/profile/two-factor');
 	const section = page.getByRole('region', { name: 'Passkeys' });

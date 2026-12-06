@@ -22,8 +22,7 @@ const PUSHED = new Set(['link', 'goto', 'form']);
  * Where a player page's back link goes.
  *
  * - From Profile: "Profile".
- * - From Players: "Players", with its search.
- * - From the Rankings view of Players: "Rankings", with the view, format and area in its address.
+ * - From Players: "Players", with its search, format and area in its address.
  * - From a match or another player's profile: "Back", to that page.
  * - Anything else, such as a shared link or a reload: "Players", as a plain link.
  */
@@ -36,9 +35,7 @@ export function playerBackTarget(arrival: PlayerArrival, paths: PlayerBackPaths)
 		case '/profile':
 			return { href: paths.profile, label: 'Profile', back };
 		case '/players': {
-			// Rankings is a view of Players, so the label says which view the player came from.
-			const label = from.url.searchParams.get('view') === 'rankings' ? 'Rankings' : 'Players';
-			return { href: `${paths.players}${from.url.search}`, label, back };
+			return { href: `${paths.players}${from.url.search}`, label: 'Players', back };
 		}
 		case '/matches/[code]':
 		case '/players/[code]':
