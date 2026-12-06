@@ -1,6 +1,6 @@
 # app/
 
-The full frontend, built with SvelteKit and Tailwind. It is not deployed yet: `plans/frontend-v1/` builds it, and hosting is tracked in frontend#22.
+The full frontend, built with SvelteKit and Tailwind. It is live at app.openpb.org, as a static site in the backend's App Platform app, and a `v*` tag on `main`'s head deploys it (see "Releases" in [README.md](README.md) and `plans/app-release-deploy/`).
 
 ## Commands
 

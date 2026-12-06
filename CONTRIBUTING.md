@@ -12,12 +12,12 @@ To set up the projects, follow the [README](README.md).
 
 ## What is in this repository
 
-| Folder    | What it is                                                |
-| --------- | --------------------------------------------------------- |
-| `site/`   | The static site live at openpb.org                        |
-| `app/`    | The full SvelteKit frontend, in development, not deployed |
-| `plans/`  | Plans for work that spans more than one pull request      |
-| `design/` | Design prototypes and the tools that export the logo      |
+| Folder    | What it is                                                                                   |
+| --------- | -------------------------------------------------------------------------------------------- |
+| `site/`   | The static site live at openpb.org                                                           |
+| `app/`    | The full SvelteKit frontend, live at app.openpb.org (a static build, released by a `v*` tag) |
+| `plans/`  | Plans for work that spans more than one pull request                                         |
+| `design/` | Design prototypes and the tools that export the logo                                         |
 
 `site/` and `app/` are separate projects, each with its own dependencies and lockfile. Run `pnpm` from inside the one you are changing. Both use Node 26 (`.nvmrc`) and pnpm.
 

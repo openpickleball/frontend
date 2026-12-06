@@ -171,7 +171,50 @@ print(Player.objects.get(account__email='your.email@example.com').public_code)
 
 ## Hosting on App Platform
 
-This section is a proposal. The app is not deployed yet (frontend#22), and nothing here has been checked against a real deploy. The spec it changes belongs to the backend repository, which owns it and checks it with its `config/tests/test_app_spec.py` and `doctl apps spec validate`.
+The app is live at `https://app.openpb.org/`. It is the `app` static site in the backend's App Platform app `open-backend-production`. The backend's `.do/production.yaml` is the source of truth for the spec: the backend repository owns it and checks it with its `config/tests/test_app_spec.py` and `doctl apps spec validate`. The spec block below is the addition as this repository proposed it, kept for its comments. When the two differ, the backend's file is right.
+
+### Releases
+
+A merge to `main` does not reach players. The app builds only when the backend's app deploys. To release:
+
+1. Merge to `main`, and let nothing else merge until the release is live.
+2. Tag `main`'s head and push the tag: `git fetch origin && git tag v1.2.3 origin/main && git push origin v1.2.3`.
+3. Approve the "deploy to production" job of the Deploy app run (`.github/workflows/deploy-app.yml`). Reviewers of the `production` environment can, and the environment accepts only `v*` tags. The environment lets administrators bypass its rules, so a repository admin can also deploy without the approval.
+
+The tag is not the app version that Settings shows. That is `version` in `app/package.json`, and a release does not change it. The commit Settings shows next to it is the commit the build was made from.
+
+This is not two-person control. While the environment's "Prevent self-review" setting is off, one maintainer can tag and approve their own release.
+
+The settings the maintainer owns:
+
+- The `production` environment on `openpickleball/frontend` has a required reviewer, accepts deployments only from `v*` tags, and holds the variable `DIGITALOCEAN_APP_ID` and the secret `DIGITALOCEAN_ACCESS_TOKEN`.
+- The token is its own DigitalOcean token, separate from the backend's. It is custom-scoped to `app:read` and `app:update`, plus `actions:read`, `regions:read` and `sizes:read`, which `app:update` requires. It has no database scopes, because the run only starts a deployment of the existing spec. This is not yet checked against a real run: if a release fails on a missing scope, create a new token that adds `database:read` and `database:update`.
+- To rotate the token, generate a new one with the same scopes, run `gh secret set DIGITALOCEAN_ACCESS_TOKEN --env production --repo openpickleball/frontend`, then delete the old token.
+- The "Protect release tags" ruleset on `v*` blocks creating, updating and deleting tags, and only repository admins bypass it. A tag push runs the workflow as it is at the tagged commit, which is why the ruleset restricts `v*` tags.
+
+What the run checks:
+
+- Before anyone is asked to approve: the tagged commit is `main`'s head.
+- After approval, before it deploys anything:
+  - `main`'s head is still the tagged commit.
+  - No deployment is in progress or pending, and none created since the active one is still in a phase that is not final. An older deployment stuck in such a phase does not count.
+  - The app has an active deployment, with an id. A newer deployment that ended `ERROR`, `CANCELED` or `SUPERSEDED` blocks the release only when it carries a spec change that is not live: its spec differs from the active deployment's. Then the run refuses until that change is rolled back or fixed in the backend. A failed frontend release has the same spec, so it does not block the next tag.
+  - The live spec and the active deployment's spec both exist and both have backend components (`services`, `workers`, `jobs`). Each component is in both, and names the same image digest in both.
+  - The live spec is the same as the spec the active deployment runs. Any other difference, such as an env value, a route or a size, is a spec change that is not live, so the run refuses until it is rolled back or deployed from the backend. The run never prints the spec.
+
+  This keeps a frontend release from shipping a backend release that failed or was never approved. When a check fails, nothing deploys: wait for the other deployment to finish, or settle the backend's deploy, then rerun the job.
+
+- After the deploy: the new deployment is `ACTIVE` within 30 minutes, it built the tagged commit, and `https://app.openpb.org/` answers with status 200 (a redirect does not count). The run starts the deployment with a fresh build (`--force-rebuild`). If App Platform records another commit whose `app/` files are the same as the tag's (an older one from a reused build, or a newer one when `main` moved during the build without changing `app/`), the run passes with a warning that names that commit. The run's summary shows the tag, the commit, the deployment, its phase, the commit it built and the result.
+
+The decisions are in `scripts/deploy-app.mjs`, tested in `src/deploy-app*.test.ts`.
+
+Things to know:
+
+- **Every release redeploys the whole app.** The backend's `web`, `worker` and `beat` restart on the digest they already run, and the `migrate` job runs and finds nothing to do.
+- **The build is always `main`'s head.** App Platform's git source has no commit field, so it builds the branch, not the tag. That is why the tag must be the head. If something that changes `app/` merges between the check and the build, the run fails on the commit check, but that commit is live. Tag the new head if it is fine, or revert it on `main` and tag again.
+- **Rolling back** means a revert on `main`, then a new tag on the new head. Running the workflow from an older tag does not roll back: that tag is not `main`'s head, so the run stops before approval.
+- **A backend deploy also ships the app.** The backend's deploy rebuilds the app from frontend `main`'s head too, so keep `main` ready to release.
+- A run by hand (Run workflow) from a `v*` tag repeats a release, for example after a refused check. The tag must still be `main`'s head. A run from a branch deploys nothing.
 
 ### Why the app joins the backend's app
 
@@ -187,11 +230,9 @@ static_sites:
     github:
       repo: openpickleball/frontend
       branch: main
-      # Off on purpose. A deployment may be app-wide (not checked in DigitalOcean's
-      # docs), so a frontend push could redeploy web, worker and beat from the
-      # GHCR main tag and run the PRE_DEPLOY migrate job. Frontend changes go
-      # live with a deliberate deploy of the production app. Revisit once
-      # backend#63 deploys by digest.
+      # Off on purpose. A deployment is app-wide: it restarts web, worker and
+      # beat and runs the PRE_DEPLOY migrate job. Frontend changes go live
+      # with a release (app/README.md, "Releases").
       deploy_on_push: false
     source_dir: app
     environment_slug: node-js
@@ -254,9 +295,11 @@ ingress:
         name: web
 ```
 
-### Backend steps (in the backend repository, not here)
+### Backend steps for the first deploy
 
-- `DJANGO_ALLOWED_HOSTS` is `${APP_DOMAIN}` only today. `app.openpb.org` must be allowed too (backend#183 sets the hosts).
+These were the open items in the backend repository before the first deploy. There is no record here of how each was checked. They are kept for a future change of host.
+
+- `DJANGO_ALLOWED_HOSTS` had to allow `app.openpb.org` as well as `${APP_DOMAIN}` (backend#183 sets the hosts).
 - Adding `static_sites`, `domains` and `ingress`, and changing `DJANGO_ALLOWED_HOSTS`, must also update the backend's `config/tests/test_app_spec.py`. `test_spec_has_exactly_the_components` limits the top-level keys, `BINDINGS` pins `DJANGO_ALLOWED_HOSTS` to `${APP_DOMAIN}`, and `test_env_values_are_exactly_the_planned_ones` checks every env value. The backend's gate for the spec is that test plus `doctl apps spec validate`.
 - Keep `SECURE_CONTENT_TYPE_NOSNIFF` on. `script-src 'self'` trusts every same-origin path, Django's included, so a response must never be run as a script because of a guessed type.
 - Not checked: adding a custom domain may change what `${APP_DOMAIN}` resolves to. Check it before relying on it for the allowed hosts.
@@ -271,9 +314,9 @@ CSRF needs no extra trusted origin. The app and Django share the origin, so the 
 
 `pnpm dev` and `pnpm preview` render pages on the fly, so they send the same policy as a response header, not the meta tag. In dev SvelteKit adds `'unsafe-inline'` to `style-src` and `style-src-attr` for Vite's injected styles. The built `index.html` is what App Platform serves.
 
-### Check on the first deploy
+### Open before the first deploy
 
-These could not be checked here:
+These could not be checked before the first deploy, and there is no record here of how each turned out. They are kept for a future change of host, and are worth checking again then:
 
 - The Node and pnpm versions the buildpack picks. The app needs Node 26 and the pnpm in `packageManager`. The `.nvmrc` sits at the repository root, outside `source_dir`, so the buildpack cannot see it. It reads `engines.node` in `package.json` instead, so check that the build log shows Node 26.
 - Cache headers on `service-worker.js`, `index.html` and `/theme.js`. All three keep the same name across builds, so they must be revalidated on every load, or players keep an old shell, an old policy or an old theme script until the cache expires. Files under `/_app/immutable/` can be cached for a long time.
