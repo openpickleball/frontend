@@ -10,9 +10,7 @@ const SAVED: MySettings = {
 	displayName: 'Fern Mock',
 	nameLocked: false,
 	privacy: {
-		match_history: 'signed_in',
 		stats: 'signed_in',
-		rating_history: 'signed_in',
 		home_club: 'private',
 		city_region: 'signed_in',
 		gender_division: 'signed_in',
@@ -21,7 +19,6 @@ const SAVED: MySettings = {
 		ranking: 'signed_in',
 		area_ranking: 'signed_in',
 		division_ranking: 'signed_in',
-		rating: 'signed_in',
 		name: 'full'
 	}
 };
@@ -68,18 +65,17 @@ describe('VisibilitySettings', () => {
 		await expect.element(screen.getByRole('textbox')).not.toBeInTheDocument();
 		const switches = screen.getByRole('switch').elements();
 		expect(switches[0]).toBe(screen.getByRole('switch', { name: NAME_SWITCH }).element());
-		const matches = screen.getByRole('switch', { name: 'Match history' });
-		await expect.element(matches).toBeChecked();
-		// Match history says which matches are shown, which the Matches page used to say.
-		await expect
-			.element(matches)
-			.toHaveAccessibleDescription(
-				'Signed-in players Other signed-in players see your confirmed matches.'
-			);
+		const stats = screen.getByRole('switch', { name: 'Stats' });
+		await expect.element(stats).toBeChecked();
+		await expect.element(stats).toHaveAccessibleDescription('Signed-in players');
+		// Matches, rating history and current ratings always show (backend ADR 0097): no switch.
+		for (const name of ['Match history', 'Rating history', 'Current ratings']) {
+			await expect.element(screen.getByRole('switch', { name })).not.toBeInTheDocument();
+		}
 		const club = screen.getByRole('switch', { name: 'Home club' });
 		await expect.element(club).not.toBeChecked();
 		await expect.element(club).toHaveAccessibleDescription('Only me');
-		expect(switches).toHaveLength(12);
+		expect(switches).toHaveLength(10);
 	});
 
 	it('shows the full name with the switch off, and the name other players see', async () => {
@@ -187,11 +183,11 @@ describe('VisibilitySettings', () => {
 
 	it('changes who can see a detail', async () => {
 		const { screen, updateMySettings } = await renderReady();
-		const matches = screen.getByRole('switch', { name: 'Match history' });
-		await matches.click();
-		await expect.element(matches).not.toBeChecked();
-		await expect.element(matches).toHaveAccessibleDescription('Only me');
-		expect(updateMySettings).toHaveBeenCalledWith({ privacy: { match_history: 'private' } });
+		const stats = screen.getByRole('switch', { name: 'Stats' });
+		await stats.click();
+		await expect.element(stats).not.toBeChecked();
+		await expect.element(stats).toHaveAccessibleDescription('Only me');
+		expect(updateMySettings).toHaveBeenCalledWith({ privacy: { stats: 'private' } });
 	});
 
 	it('puts the switch back and says why when the change fails', async () => {
@@ -212,65 +208,16 @@ describe('VisibilitySettings', () => {
 		await expect.element(stats).toBeChecked();
 	});
 
-	it('shows current ratings as always shown, with no switch, when they are shown', async () => {
+	it('says matches, rating history and current ratings are always shown, with no switch', async () => {
 		const { screen } = await renderReady();
-		const row = screen.getByTestId('privacy-rating-fixed');
+		const row = screen.getByTestId('privacy-history-fixed');
 		await expect.element(row).toBeVisible();
-		const text = row.element().textContent ?? '';
-		expect(text).toContain('Current ratings');
+		const text = (row.element().textContent ?? '').replace(/\s+/g, ' ');
+		expect(text).toContain('Matches and ratings');
 		expect(text).toContain('Signed-in players');
-		expect(text).toContain("Always shown. They can't be hidden.");
-		await expect
-			.element(screen.getByRole('switch', { name: 'Current ratings' }))
-			.not.toBeInTheDocument();
-	});
-
-	describe('current ratings kept private (joined at 13 to 17)', () => {
-		const PRIVATE: MySettings = {
-			...SAVED,
-			privacy: { ...SAVED.privacy, rating: 'private' }
-		};
-
-		async function renderPrivate(updateMySettings: (c: MySettingsChange) => Promise<MySettings>) {
-			return render(VisibilitySettings, {
-				deps: { fetchMySettings: async () => structuredClone(PRIVATE), updateMySettings }
-			});
-		}
-
-		it('offers a switch that only shows them, and says it cannot be undone', async () => {
-			const updateMySettings = vi.fn(async (change: MySettingsChange) => ({
-				...PRIVATE,
-				privacy: { ...PRIVATE.privacy, ...change.privacy }
-			}));
-			const screen = await renderPrivate(updateMySettings);
-			const ratings = screen.getByRole('switch', { name: 'Current ratings' });
-			await expect.element(ratings).not.toBeChecked();
-			await expect.element(ratings).toHaveAccessibleDescription(/Only me/);
-			await expect.element(ratings).toHaveAccessibleDescription(/can't be hidden again/);
-			await ratings.click();
-			expect(updateMySettings).toHaveBeenCalledWith({ privacy: { rating: 'signed_in' } });
-			await expect.element(screen.getByTestId('privacy-rating-fixed')).toBeVisible();
-		});
-
-		it("shows the backend's refusal and keeps them private", async () => {
-			const message = 'Current ratings can be shown to other players only from age 18.';
-			const screen = await renderPrivate(
-				vi.fn(async () => {
-					throw new AppError({
-						kind: 'validation',
-						status: 422,
-						code: 'validation_error',
-						message: 'Please check the highlighted fields.',
-						fields: { 'privacy.rating_visibility': [message] }
-					});
-				})
-			);
-			await screen.getByRole('switch', { name: 'Current ratings' }).click();
-			await expect.element(screen.getByText(message)).toBeVisible();
-			await expect
-				.element(screen.getByRole('switch', { name: 'Current ratings' }))
-				.not.toBeChecked();
-		});
+		expect(text).toContain(
+			"Your confirmed matches, rating history and current ratings. Always shown. They can't be hidden."
+		);
 	});
 
 	it('says the settings are not available yet when me/player has no player to read', async () => {

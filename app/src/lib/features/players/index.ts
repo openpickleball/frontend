@@ -90,8 +90,8 @@
  *   own code shows the same page; the breakdown stays on your Ratings tab.
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
- *   `null` on its 404 (an unknown code, an inactive account, or history kept private by
- *   `rating_history_visibility`; the player always sees their own).
+ *   `null` on its 404 (an unknown code or an inactive account). Every signed-in player sees it
+ *   (backend ADR 0097), without the doubles categories while the gender division is hidden.
  * - One format picker (frontend#408). `FormatPick` holds the one format the Ratings tab, the
  *   Rating history page and a player's profile show: row one Singles or Doubles, and with Doubles
  *   and the breakdown on, row two Overall (the Doubles rating), Mixed or the player's own
@@ -219,9 +219,10 @@
  *   locked while `name_format_locked` (13 to 17), and the backend refuses the full name then.
  *   A saved change shows the returned name through `myCode.showName`, so Home follows it.
  *   Profile details reads the name again each time it opens.
- *   Current ratings (`rating_visibility`) are shown as fixed when they are shown to signed-in
- *   players, which can't be undone. When they are private (a player who joined at 13 to 17),
- *   a switch offers to show them, and the backend's refusal before 18 is shown.
+ *   Matches, rating history and current ratings have no switch: a fixed row says every
+ *   signed-in player sees them (backend ADR 0097). Player search, City and region, Gender
+ *   division and Appear in rankings are locked off before 18 (`lockedOff`), and the backend's
+ *   refusal is shown if one gets through.
  * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
  *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, legal name, email
  *   (from `session.email`), birth month and year and gender division, as text. Each says why it

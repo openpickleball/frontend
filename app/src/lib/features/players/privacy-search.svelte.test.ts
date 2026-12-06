@@ -23,9 +23,7 @@ function settings(
 		displayName: nameLocked ? 'Fern M.' : 'Fern Mock',
 		nameLocked,
 		privacy: {
-			match_history: fallback,
 			stats: fallback,
-			rating_history: fallback,
 			home_club: fallback,
 			city_region: fallback,
 			gender_division: fallback,
@@ -34,7 +32,6 @@ function settings(
 			ranking: fallback,
 			area_ranking: fallback,
 			division_ranking: fallback,
-			rating: fallback,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
 	};
@@ -112,12 +109,12 @@ describe('the player search switch', () => {
 		await expect.element(search).toBeChecked();
 	});
 
-	it('comes after the age group and before current ratings', async () => {
+	it('comes after the age group and before matches and ratings', async () => {
 		const { screen } = await renderWith(settings('signed_in'));
 		const search = screen.getByRole('switch', { name: 'Player search' });
 		await expect.element(search).toBeVisible();
 		const age = screen.getByRole('switch', { name: 'Age group' }).element();
-		const rating = screen.getByTestId('privacy-rating-fixed').element();
+		const rating = screen.getByTestId('privacy-history-fixed').element();
 		const follows = (a: Element, b: Element) =>
 			Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
 		expect(follows(age, search.element())).toBe(true);

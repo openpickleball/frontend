@@ -328,17 +328,16 @@ test.describe('home needs you count', () => {
 });
 
 test.describe('match history', () => {
-	test('says who sees the matches on the Match history switch', async ({ page }) => {
+	test('says matches always show to signed-in players, with no switch to hide them', async ({
+		page
+	}) => {
 		await page.goto('/profile/privacy');
-		const setting = page.getByRole('switch', { name: 'Match history' });
-		await expect(setting).toBeChecked();
-		await expect(page.locator('#privacy-match_history-note')).toHaveText(
-			'Other signed-in players see your confirmed matches.'
+		const row = page.getByTestId('privacy-history-fixed');
+		await expect(row).toContainText('Matches and ratings');
+		await expect(row).toContainText(
+			"Your confirmed matches, rating history and current ratings. Always shown. They can't be hidden."
 		);
-		await setting.click();
-		await expect(setting).not.toBeChecked();
-		await expect(page.locator('#privacy-match_history-state')).toHaveText('Only me');
-		await expect(page.getByText(/Other signed-in players see/)).toHaveCount(0);
+		await expect(page.getByRole('switch', { name: 'Match history' })).toHaveCount(0);
 	});
 
 	test('pages forward and back', async ({ page }) => {

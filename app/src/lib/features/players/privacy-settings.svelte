@@ -3,7 +3,7 @@
 	import { Field, FieldDescription, FieldLabel } from '#lib/ui/field/index.js';
 	import { Switch } from '#lib/ui/switch/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { PRIVACY_ROWS, RANKING_ROWS, privacyNote } from './settings.js';
+	import { PRIVACY_ROWS, RANKING_ROWS, lockedOff, privacyNote } from './settings.js';
 	import type { Privacy, PrivacyKey } from './types.js';
 
 	let {
@@ -64,7 +64,11 @@
 		</li>
 		{#each PRIVACY_ROWS as row (row.key)}
 			{@const shown = privacy[row.key] === 'signed_in'}
-			<!-- The name lock is the backend's own "13 to 17" answer, so the app never works out an age. -->
+			<!--
+				The name lock is the backend's own "13 to 17" answer, so the app never works out an age.
+				The backend refuses widening a locked setting anyway: the disabled switch is only a
+				convenience.
+			-->
 			{@const note = privacyNote(row.key, shown, nameLocked)}
 			<li class="flex items-center justify-between gap-4 py-3">
 				<Field class="gap-0.5">
@@ -79,7 +83,7 @@
 				<Switch
 					id="privacy-{row.key}"
 					checked={shown}
-					disabled={row.key === 'search' && nameLocked && !shown}
+					disabled={lockedOff(row.key, shown, nameLocked)}
 					aria-describedby={note
 						? `privacy-${row.key}-state privacy-${row.key}-note`
 						: `privacy-${row.key}-state`}
@@ -88,36 +92,17 @@
 			</li>
 		{/each}
 		<!--
-			Current ratings have the backend's rules (ADR 0031): an adult's are always shown, and a
-			player who joined at 13 to 17 starts private and may show them from 18. Showing them
-			can't be undone. Only a private setting gets a switch, and the backend decides the age.
+			Every signed-in player sees these, minors included (backend ADR 0097), so they have no
+			switch. Only the mixed, men's and women's doubles ratings follow Gender division.
 		-->
-		{#if privacy.rating === 'private'}
-			<li class="flex items-center justify-between gap-4 py-3">
-				<Field class="gap-0.5">
-					<FieldLabel for="privacy-rating" class="font-semibold">Current ratings</FieldLabel>
-					<FieldDescription id="privacy-rating-state">Only me</FieldDescription>
-					<FieldDescription id="privacy-rating-note">
-						From age 18, you can show them to signed-in players. After that, they can't be hidden
-						again.
-					</FieldDescription>
-				</Field>
-				<Switch
-					id="privacy-rating"
-					checked={false}
-					aria-describedby="privacy-rating-state privacy-rating-note"
-					onCheckedChange={(on) => {
-						if (on) onchange('rating', 'signed_in');
-					}}
-				/>
-			</li>
-		{:else}
-			<li class="grid gap-0.5 py-3" data-testid="privacy-rating-fixed">
-				<span class="font-semibold text-secondary">Current ratings</span>
-				<span class="text-sm text-muted">Signed-in players</span>
-				<span class="text-sm text-muted">Always shown. They can't be hidden.</span>
-			</li>
-		{/if}
+		<li class="grid gap-0.5 py-3" data-testid="privacy-history-fixed">
+			<span class="font-semibold text-secondary">Matches and ratings</span>
+			<span class="text-sm text-muted">Signed-in players</span>
+			<span class="text-sm text-muted">
+				Your confirmed matches, rating history and current ratings. Always shown. They can't be
+				hidden.
+			</span>
+		</li>
 	</ul>
 
 	<Section title="Rankings" class="mt-8 max-w-md">
@@ -128,7 +113,8 @@
 		<!--
 			The backend decides who is listed and applies these (ADR 0077): the app only reads and saves
 			them. The main switch rules the other two, so they go off with it. Nobody aged 13 to 17 is
-			in a ranking, and the backend lets them set these anyway, so the switches stay usable.
+			in a ranking: the backend refuses turning the main switch on before 18 (ADR 0097), so it is
+			locked off like Player search. The other two stay usable, with no effect while it is off.
 		-->
 		<ul class="mt-4 grid divide-y divide-line border-b border-line">
 			{#each RANKING_ROWS as row (row.key)}
@@ -141,6 +127,7 @@
 					area ranking, or the player is 13 to 17. The switch keeps the saved setting.
 				-->
 				{@const listed = saved && !inheritsOff && !areaNeedsPlace && !nameLocked}
+				{@const locked = lockedOff(row.key, saved, nameLocked)}
 				<li class="flex items-center justify-between gap-4 py-3">
 					<Field class="gap-0.5">
 						<FieldLabel for="privacy-{row.key}" class="font-semibold">{row.label}</FieldLabel>
@@ -158,14 +145,14 @@
 						</FieldDescription>
 						{#if row.key === 'ranking' && nameLocked}
 							<FieldDescription id="privacy-ranking-minor">
-								You are in no ranking until you turn 18 and show your current ratings.
+								You stay out of rankings until you turn 18.
 							</FieldDescription>
 						{/if}
 					</Field>
 					<Switch
 						id="privacy-{row.key}"
 						checked={saved}
-						disabled={inheritsOff}
+						disabled={inheritsOff || locked}
 						aria-describedby={row.key === 'ranking' && nameLocked
 							? 'privacy-ranking-state privacy-ranking-note privacy-ranking-minor'
 							: `privacy-${row.key}-state privacy-${row.key}-note`}

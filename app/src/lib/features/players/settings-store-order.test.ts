@@ -6,9 +6,7 @@ import type { MySettings, Privacy } from './types.js';
 // the authority only for the setting it saved (finding F).
 
 const OPEN: Privacy = {
-	match_history: 'signed_in',
 	stats: 'signed_in',
-	rating_history: 'signed_in',
 	home_club: 'signed_in',
 	city_region: 'signed_in',
 	gender_division: 'signed_in',
@@ -17,7 +15,6 @@ const OPEN: Privacy = {
 	ranking: 'signed_in',
 	area_ranking: 'signed_in',
 	division_ranking: 'signed_in',
-	rating: 'signed_in',
 	name: 'full'
 };
 

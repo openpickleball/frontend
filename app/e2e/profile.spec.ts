@@ -320,25 +320,27 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.getByRole('link', { name: /^Profile visibility/ }).click();
 		await expect(page).toHaveURL(/\/profile\/privacy$/);
 		await expect(page).toHaveTitle('Profile visibility · OPEN Pickleball');
-		const matches = page.getByRole('switch', { name: 'Match history' });
-		await expect(matches).toBeChecked();
-		await expect(page.getByRole('switch')).toHaveCount(12);
-		// An adult's current ratings are always shown, so there is no switch for them.
-		await expect(page.getByTestId('privacy-rating-fixed')).toBeVisible();
-		await expect(page.getByRole('switch', { name: 'Current ratings' })).toHaveCount(0);
+		const stats = page.getByRole('switch', { name: 'Stats' });
+		await expect(stats).toBeChecked();
+		await expect(page.getByRole('switch')).toHaveCount(10);
+		// Matches, rating history and current ratings always show (ADR 0097): no switch for them.
+		await expect(page.getByTestId('privacy-history-fixed')).toBeVisible();
+		for (const name of ['Match history', 'Rating history', 'Current ratings']) {
+			await expect(page.getByRole('switch', { name })).toHaveCount(0);
+		}
 
-		await matches.click();
-		await expect(matches).not.toBeChecked();
-		await expect(page.locator('#privacy-match_history-state')).toHaveText('Only me');
+		await stats.click();
+		await expect(stats).not.toBeChecked();
+		await expect(page.locator('#privacy-stats-state')).toHaveText('Only me');
 
 		await page.reload();
-		await expect(page.getByRole('switch', { name: 'Match history' })).not.toBeChecked();
-		await expect(page.getByRole('switch', { name: 'Stats' })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Stats' })).not.toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Home club' })).toBeChecked();
 
 		// The keyboard works too.
-		await page.getByRole('switch', { name: 'Match history' }).focus();
+		await page.getByRole('switch', { name: 'Stats' }).focus();
 		await page.keyboard.press('Space');
-		await expect(page.getByRole('switch', { name: 'Match history' })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Stats' })).toBeChecked();
 	});
 
 	test('changes who sees the gender division and age group, and keeps both after a reload', async ({
@@ -350,7 +352,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		// An adult starts with both shown to signed-in players.
 		await expect(division).toBeChecked();
 		await expect(division).toHaveAccessibleDescription(
-			"Signed-in players Men's or women's. Hiding it doesn't hide a rating in men's or women's doubles."
+			"Signed-in players Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings from other players."
 		);
 		await expect(age).toBeChecked();
 		await expect(age).toHaveAccessibleDescription(
@@ -471,7 +473,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		page
 	}) => {
 		await page.goto('/profile/privacy');
-		await expect(page.getByRole('switch', { name: 'Match history' })).toBeVisible();
+		await expect(page.getByRole('switch', { name: 'Stats' })).toBeVisible();
 		const reads: string[] = [];
 		page.on('request', (request) => {
 			if (request.method() === 'GET' && new URL(request.url()).pathname === '/api/v1/me/player') {
@@ -479,7 +481,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 			}
 		});
 		await page.reload();
-		await expect(page.getByRole('switch', { name: 'Match history' })).toBeVisible();
+		await expect(page.getByRole('switch', { name: 'Stats' })).toBeVisible();
 		expect(reads).toHaveLength(2);
 	});
 
@@ -511,7 +513,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		}) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto('/profile/privacy');
-			await expect(page.getByRole('switch', { name: 'Match history' })).toBeVisible();
+			await expect(page.getByRole('switch', { name: 'Stats' })).toBeVisible();
 			await expect(page.getByRole('switch', { name: 'Age group' })).toBeVisible();
 			await expect(page.getByRole('switch', { name: 'Player search' })).toBeVisible();
 			await expectNoAxeViolations(page);
@@ -941,7 +943,7 @@ test.describe('an account with no player and no signup details held', () => {
 		});
 	}
 
-	test('a player aged 13 to 17 shows "First L." and keeps current ratings private until 18', async ({
+	test('a player aged 13 to 17 shows "First L." and has four settings locked off until 18', async ({
 		page
 	}) => {
 		await page.getByLabel('Month').selectOption('1');
@@ -965,21 +967,33 @@ test.describe('an account with no player and no signup details held', () => {
 		await expect(name).toHaveAccessibleDescription(
 			'Shown as Wren M. This stays on until you turn 18.'
 		);
-		const ratings = page.getByRole('switch', { name: 'Current ratings' });
-		await expect(ratings).not.toBeChecked();
-		await ratings.click();
-		// The backend's own refusal, and the switch goes back.
-		await expect(
-			page.getByText('Current ratings can be shown to other players only from age 18.')
-		).toBeVisible();
-		await expect(page.getByRole('switch', { name: 'Current ratings' })).not.toBeChecked();
+		// Matches, rating history and current ratings show to signed-in players at any age.
+		await expect(page.getByRole('switch', { name: 'Current ratings' })).toHaveCount(0);
+		await expect(page.getByTestId('privacy-history-fixed')).toContainText('Signed-in players');
+		// City and region, the gender division and rankings are locked off until 18 (ADR 0097).
+		const place = page.getByRole('switch', { name: 'City and region' });
+		await expect(place).not.toBeChecked();
+		await expect(place).toBeDisabled();
+		await expect(place).toHaveAccessibleDescription(
+			'Only me Your city and region stay hidden until you turn 18.'
+		);
+		const division = page.getByRole('switch', { name: 'Gender division' });
+		await expect(division).toBeDisabled();
+		await expect(division).toHaveAccessibleDescription(
+			"Only me Men's or women's. It stays hidden until you turn 18, and so do your mixed, men's and women's doubles ratings."
+		);
+		const rankings = page.getByRole('switch', { name: 'Appear in rankings', exact: true });
+		await expect(rankings).not.toBeChecked();
+		await expect(rankings).toBeDisabled();
+		await expect(rankings).toHaveAccessibleDescription(
+			/You stay out of rankings until you turn 18\./
+		);
 		// No age group until 18, but the choice is theirs now, and both start private.
 		const age = page.getByRole('switch', { name: 'Age group' });
 		await expect(age).not.toBeChecked();
 		await expect(age).toHaveAccessibleDescription(
 			'Only me You have no age group until you turn 18. This choice applies from then.'
 		);
-		await expect(page.getByRole('switch', { name: 'Gender division' })).not.toBeChecked();
 		await age.click();
 		await expect(age).toBeChecked();
 		await page.reload();

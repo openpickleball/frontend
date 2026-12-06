@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { AppError, allauthParams, type Api } from '#lib/api/index.js';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { cookieJarApi, server, useMockApi } from '#lib/mocks/node.js';
-import { mockStore } from '#lib/mocks/store.js';
 import { fetchPlayerStats } from './services.js';
 
 useMockApi();
@@ -76,15 +75,11 @@ describe('fetchPlayerStats', () => {
 		expect(await fetchPlayerStats(code(), { api })).toBeNull();
 	});
 
-	it("leaves out another player's partner and opponent averages when their match history is private", async () => {
-		const oren = mockStore.playerByCode(playerCode('oren'));
-		if (oren) oren.privacy.match_history_visibility = 'private';
-		const [doubles] = (await fetchPlayerStats(playerCode('oren'), { api }))?.formats ?? [];
-		expect(doubles.matchesPlayed).toBeGreaterThan(0);
-		expect(doubles.averagePartnerRating).toBeNull();
-		expect(doubles.averagePartnerReliability).toBeNull();
-		expect(doubles.averageOpponentRating).toBeNull();
-		expect(doubles.averageOpponentReliability).toBeNull();
+	it("gives another player's partner and opponent averages with their stats, needing no other setting", async () => {
+		const formats = (await fetchPlayerStats(playerCode('oren'), { api }))?.formats ?? [];
+		const doubles = formats.find((entry) => entry.format === 'doubles');
+		expect(doubles?.averagePartnerRating).toBe(3.42);
+		expect(doubles?.averageOpponentRating).toBe(3.71);
 	});
 
 	it('throws other failures', async () => {

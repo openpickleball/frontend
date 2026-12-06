@@ -208,9 +208,7 @@ describe('fetchMySettings', () => {
 			displayName: tamsin.displayName,
 			nameLocked: false,
 			privacy: {
-				match_history: 'signed_in',
 				stats: 'private',
-				rating_history: 'signed_in',
 				home_club: 'signed_in',
 				city_region: 'signed_in',
 				gender_division: 'signed_in',
@@ -219,7 +217,6 @@ describe('fetchMySettings', () => {
 				ranking: 'signed_in',
 				area_ranking: 'signed_in',
 				division_ranking: 'signed_in',
-				rating: 'signed_in',
 				name: 'full'
 			}
 		});
@@ -293,27 +290,27 @@ describe('updateMySettings', () => {
 		expect(mockStore.playerByCode(tamsin.code)?.privacy.search_visibility).toBe('private');
 	});
 
-	it("sends current ratings as rating_visibility, and keeps the backend's refusal", async () => {
-		const refused = updateMySettings({ privacy: { rating: 'private' } }, { api });
-		await expect(refused).rejects.toMatchObject({
-			status: 422,
-			fields: {
-				'privacy.rating_visibility': [
-					"Current ratings are always shown to signed-in players and can't be hidden."
-				]
-			}
-		});
+	it('sends the gender division as gender_division_visibility', async () => {
+		const saved = await updateMySettings({ privacy: { gender_division: 'private' } }, { api });
 		expect(calls[0]).toEqual({
 			call: 'PATCH /api/v1/me/player',
-			body: { privacy: { rating_visibility: 'private' } }
+			body: { privacy: { gender_division_visibility: 'private' } }
 		});
+		expect(saved.privacy.gender_division).toBe('private');
+	});
+
+	it('reads and sends none of the settings ADR 0097 retired', async () => {
+		const settings = await fetchMySettings({ api });
+		for (const key of ['match_history', 'rating_history', 'rating']) {
+			expect(settings?.privacy).not.toHaveProperty(key);
+		}
 	});
 
 	it('returns the settings the backend holds, with the name it built', async () => {
 		const saved = await updateMySettings({ privacy: { name: 'first_last_initial' } }, { api });
 		expect(saved.displayName).toBe('Tamsin V.');
 		expect(saved.privacy.name).toBe('first_last_initial');
-		expect(saved.privacy.match_history).toBe('signed_in');
+		expect(saved.privacy.stats).toBe('signed_in');
 		expect(mockStore.playerByCode(tamsin.code)?.displayName).toBe('Tamsin V.');
 	});
 
@@ -713,10 +710,14 @@ describe('fetchRatings', () => {
 		expect(await fetchRatings(code(), { api })).toBeNull();
 	});
 
-	it("is null for another player's private ratings (404)", async () => {
+	it("shows another player's ratings, but only singles and doubles while their division is hidden", async () => {
 		const bea = mockStore.playerByCode(playerCode('bea'));
-		if (bea) bea.privacy.rating_visibility = 'private';
-		expect(await fetchRatings(playerCode('bea'), { api })).toBeNull();
+		if (bea) bea.privacy.gender_division_visibility = 'private';
+		const shown = await fetchRatings(playerCode('bea'), { api });
+		expect(shown?.ratings.length).toBeGreaterThan(0);
+		for (const rating of shown?.ratings ?? []) {
+			expect(['singles', 'doubles']).toContain(rating.format);
+		}
 	});
 
 	it('throws other failures', async () => {
@@ -871,10 +872,13 @@ describe('fetchRatingHistory', () => {
 		expect(await fetchRatingHistory(code(), 0, { api })).toBeNull();
 	});
 
-	it("is null for another player's private history (404)", async () => {
+	it("shows another player's history, without the doubles categories while their division is hidden", async () => {
 		const bea = mockStore.playerByCode(playerCode('bea'));
-		if (bea) bea.privacy.rating_history_visibility = 'private';
-		expect(await fetchRatingHistory(playerCode('bea'), 0, { api })).toBeNull();
+		if (bea) bea.privacy.gender_division_visibility = 'private';
+		const page = await fetchRatingHistory(playerCode('bea'), 0, { api });
+		expect(page).not.toBeNull();
+		expect(page?.items.length).toBeGreaterThan(0);
+		for (const item of page?.items ?? []) expect(['singles', 'doubles']).toContain(item.format);
 	});
 
 	it('throws other failures', async () => {

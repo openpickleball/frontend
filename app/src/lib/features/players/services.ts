@@ -192,9 +192,7 @@ function toMySettings(dto: MyPlayerOut): MySettings {
 		displayName: dto.display_name,
 		nameLocked: dto.name_format_locked,
 		privacy: {
-			match_history: p.match_history_visibility,
 			stats: p.stats_visibility,
-			rating_history: p.rating_history_visibility,
 			home_club: p.home_club_visibility,
 			city_region: p.city_region_visibility,
 			gender_division: p.gender_division_visibility,
@@ -203,7 +201,6 @@ function toMySettings(dto: MyPlayerOut): MySettings {
 			ranking: p.ranking_visibility,
 			area_ranking: p.area_ranking_visibility,
 			division_ranking: p.division_ranking_visibility,
-			rating: p.rating_visibility,
 			name: p.name_format
 		}
 	};
@@ -340,8 +337,8 @@ export async function fetchRatings(
 /**
  * One page of a player's rating history, newest first, from `GET players/{code}/rating-history`
  * (`list_player_rating_history`, backend#53). `null` on a 404, which the backend sends alike for
- * an unknown code, an inactive account and history kept private by `rating_history_visibility`.
- * The player always sees their own. Throws an `AppError` for anything else.
+ * an unknown code and an inactive account. Every signed-in player sees it (backend ADR 0097),
+ * without the doubles categories while the gender division is hidden from them. Throws an `AppError` for anything else.
  */
 export async function fetchRatingHistory(
 	code: string,
@@ -385,8 +382,8 @@ export async function fetchPlayerStats(
 /**
  * A player's record with each partner, from `GET players/{code}/stats/partners`
  * (`list_player_partner_stats`), in the order sent. `null` on a 404, which the backend sends alike
- * for an unknown code, an inactive account, and partners kept private by `stats_visibility` or
- * `match_history_visibility`. The player always sees their own. Throws an `AppError` for anything
+ * for an unknown code, an inactive account, and partners kept private by `stats_visibility`
+ * (backend ADR 0097). The player always sees their own. Throws an `AppError` for anything
  * else.
  */
 export async function fetchPartnerStats(

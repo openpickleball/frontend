@@ -7,8 +7,8 @@ export type PlayerPageFetcher = (code: string, offset: number) => Promise<MatchP
 
 /**
  * `loading` before the first page and while it loads again. `hidden` is the 404: an unknown
- * code, an inactive account or a match history the player keeps private, which the backend
- * answers alike. `error` is any other failure.
+ * code or an inactive account, which the backend answers alike (no setting hides the matches,
+ * backend ADR 0097). `error` is any other failure.
  */
 export type FeedStatus = 'idle' | 'loading' | 'ready' | 'hidden' | 'error';
 
