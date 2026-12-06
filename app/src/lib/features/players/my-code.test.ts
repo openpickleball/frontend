@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppError } from '#lib/api/index.js';
 import { buildCode, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
-import { createMyCode, type MyCode } from './my-code.svelte.js';
+import { createMyCode, type MyCode, type MyCodeDeps } from './my-code.svelte.js';
 import type { CreateMyPlayerResult, PlayerCreateIn } from './services.js';
 import type { MyPlayer, SignupDetails } from './types.js';
 
