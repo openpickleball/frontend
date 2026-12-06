@@ -14,10 +14,4 @@ describe('+page.svelte', () => {
 		expect(head).toContain('content="Record and confirm your pickleball matches, always free."');
 		expect(head).not.toMatch(/rating/i);
 	});
-
-	it('has one heading, for the home screen', () => {
-		const { body } = render(Page);
-		expect(body.match(/<h1[\s>]/g)).toHaveLength(1);
-		expect(body).toMatch(/<h1[^>]*>Home<\/h1>/);
-	});
 });

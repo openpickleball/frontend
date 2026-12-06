@@ -35,6 +35,7 @@
 		headToHead,
 		history,
 		note,
+		codeRow,
 		loadingDelay = 0,
 		children
 	}: {
@@ -79,6 +80,11 @@
 		history?: Snippet<[PlayerProfile]>;
 		/** What shows right under the name and place, once the player is found. */
 		note?: Snippet<[PlayerProfile]>;
+		/**
+		 * Replaces the OPEN code line, for an owner's version of it, such as the code with Copy. It
+		 * brings its own line above and space above, like the one it replaces.
+		 */
+		codeRow?: Snippet<[PlayerProfile]>;
 		/**
 		 * Milliseconds to wait before the loading skeleton shows, so a fast load goes straight to the
 		 * profile. Screen readers hear the loading status at once.
@@ -156,10 +162,14 @@
 		</div>
 	</div>
 	{@render note?.(profile)}
-	<p class="mt-8 grid gap-1 border-t border-line pt-4">
-		<span class="label">OPEN code</span>
-		<span class="open-code text-xl break-all text-secondary">{profile.code}</span>
-	</p>
+	{#if codeRow}
+		{@render codeRow(profile)}
+	{:else}
+		<p class="mt-8 grid gap-1 border-t border-line pt-4">
+			<span class="label">OPEN code</span>
+			<span class="open-code text-xl break-all text-secondary">{profile.code}</span>
+		</p>
+	{/if}
 	{#if pick && (showRatings || (stats && stats.status !== 'hidden'))}
 		<FormatPicker {pick} />
 	{/if}

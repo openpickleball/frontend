@@ -41,6 +41,27 @@ describe('PlayerMatches', () => {
 		await expect.element(page.getByTestId('feed-shown')).toHaveTextContent('Showing 20 of 26');
 	});
 
+	it('with a cap shows "Recent matches", only that many rows, All matches and no Show more', async () => {
+		const feed = new PlayerMatchFeed(async (_code, offset) => page26(offset));
+		await feed.load(OREN);
+		await render(PlayerMatches, {
+			feed,
+			player: OREN,
+			name: 'Oren Quill',
+			cap: 5,
+			allHref: '/matches'
+		});
+		await expect
+			.element(page.getByRole('heading', { level: 2, name: 'Recent matches' }))
+			.toBeVisible();
+		expect(page.getByTestId('feed-row').elements()).toHaveLength(5);
+		await expect
+			.element(page.getByRole('link', { name: 'All matches' }))
+			.toHaveAttribute('href', '/matches');
+		await expect.element(page.getByRole('button', { name: 'Show more' })).not.toBeInTheDocument();
+		await expect.element(page.getByTestId('feed-shown')).not.toBeInTheDocument();
+	});
+
 	it('adds the next page with Show more by keyboard, then focuses the first new row', async () => {
 		const { feed } = await show(async (_code, offset) => page26(offset));
 		const more = page.getByRole('button', { name: 'Show more' });

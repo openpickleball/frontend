@@ -3,7 +3,6 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import FormatStats from './format-stats.svelte';
 import RatingsCard from './ratings-card.svelte';
-import RecordStrip from './record-strip.svelte';
 import { formatStats, loadedStats } from './stats-testing.js';
 import type { PlayerRatings } from './types.js';
 
@@ -57,14 +56,6 @@ describe('with breakdown off and only breakdown formats', () => {
 			.toBeVisible();
 	});
 
-	it('RecordStrip says no counted Singles or Doubles matches, not no counted matches', async () => {
-		await render(RecordStrip, { view: await loadedStats(ONLY_MIXED_STATS), breakdown: false });
-		await expect
-			.element(page.getByText('No counted Singles or Doubles matches yet.'))
-			.toBeVisible();
-		await expect.element(page.getByText('No counted matches yet.')).not.toBeInTheDocument();
-	});
-
 	it('FormatStats says no counted Singles or Doubles matches, not no counted matches', async () => {
 		await render(FormatStats, { view: await loadedStats(ONLY_MIXED_STATS), breakdown: false });
 		await expect
@@ -73,10 +64,9 @@ describe('with breakdown off and only breakdown formats', () => {
 		await expect.element(page.getByText('No counted matches yet.')).not.toBeInTheDocument();
 	});
 
-	it('both keep "No counted matches yet." when no match has counted at all', async () => {
+	it('FormatStats keeps "No counted matches yet." when no match has counted at all', async () => {
 		const empty = { demonstration: true, formats: [] };
-		await render(RecordStrip, { view: await loadedStats(empty), breakdown: false });
 		await render(FormatStats, { view: await loadedStats(empty), breakdown: false });
-		expect(page.getByText('No counted matches yet.').elements()).toHaveLength(2);
+		expect(page.getByText('No counted matches yet.').elements()).toHaveLength(1);
 	});
 });

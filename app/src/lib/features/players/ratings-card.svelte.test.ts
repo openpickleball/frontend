@@ -54,18 +54,6 @@ describe('RatingsCard', () => {
 		expect(second.textContent).not.toContain('Reliability: 65 out of 100');
 	});
 
-	it('links to the Ratings page with Details, as Home asks', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS, details: true });
-		await expect
-			.element(screen.getByRole('link', { name: 'Details' }))
-			.toHaveAttribute('href', '/ratings');
-	});
-
-	it('has no Details link on the Ratings page itself', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS });
-		await expect.element(screen.getByRole('link')).not.toBeInTheDocument();
-	});
-
 	it('takes another section title', async () => {
 		const screen = await render(RatingsCard, { ratings: RATINGS, title: 'Current ratings' });
 		await expect
@@ -144,12 +132,6 @@ describe('RatingsCard', () => {
 		await expect.element(screen.getByText(/Last played/)).not.toBeInTheDocument();
 	});
 
-	it('shows neither in the compact tiles', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS, compact: true });
-		await expect.element(screen.getByText(/Last played/)).not.toBeInTheDocument();
-		await expect.element(screen.getByText(/\d matches/)).not.toBeInTheDocument();
-	});
-
 	it('names an early estimate, a rating that can still change and imported reliability', async () => {
 		const screen = await render(RatingsCard, { ratings: RATINGS });
 		await expect.element(screen.getByText('Early estimate.')).toBeVisible();
@@ -168,23 +150,6 @@ describe('RatingsCard', () => {
 		for (const item of Object.values(RATING_TERMS)) {
 			await expect.element(popover.getByText(item.text)).toBeVisible();
 		}
-	});
-
-	it('shows only the format, the number and the badge in compact tiles, with no popover', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS, compact: true, details: true });
-		const tiles = screen.getByTestId('ratings').getByRole('listitem');
-		expect(tiles.elements()).toHaveLength(2);
-		expect(tiles.first().element().textContent?.replace(/\s+/g, ' ').trim()).toBe(
-			'Mixed doubles 3.42 Demonstration'
-		);
-		await expect.element(screen.getByText(/Reliability/)).not.toBeInTheDocument();
-		await expect.element(screen.getByRole('img', { name: /^Reliability/ })).not.toBeInTheDocument();
-		await expect.element(screen.getByText('Early estimate.')).not.toBeInTheDocument();
-		await expect
-			.element(screen.getByRole('button', { name: 'What does reliability mean?' }))
-			.not.toBeInTheDocument();
-		await expect.element(screen.getByText(/demonstration numbers while/)).toBeVisible();
-		await expect.element(screen.getByRole('link', { name: 'Details' })).toBeVisible();
 	});
 
 	it('explains only the lines the tiles show', async () => {

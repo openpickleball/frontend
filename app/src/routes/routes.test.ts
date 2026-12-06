@@ -17,7 +17,6 @@ const pages = import.meta.glob<{ default: Component }>(
 );
 
 const expected: Record<string, string> = {
-	'./+page.svelte': 'Home',
 	'./record/+page.svelte': 'Record a match',
 	'./matches/+page.svelte': 'Matches',
 	'./matches/[code]/+page.svelte': 'Match',
@@ -83,7 +82,7 @@ const propsFor = (path: string): Record<string, unknown> => {
 
 describe('route pages', () => {
 	it('covers every route the shell links to', () => {
-		expect(Object.keys(pages).sort()).toEqual(Object.keys(expected).sort());
+		expect(Object.keys(pages).sort()).toEqual([...Object.keys(expected), './+page.svelte'].sort());
 	});
 
 	it('has a page for every path in ROUTES', () => {
@@ -112,6 +111,14 @@ describe('route pages', () => {
 			expect(head).toMatch(/<title>[^<]*OPEN Pickleball<\/title>/);
 		});
 	}
+
+	it('has no h1 on Home until the player is found, because the name is the h1', () => {
+		// Home is the player's own profile: its h1 is the player's name, which the server render
+		// can't know. The e2e tests check the h1 once the profile has loaded.
+		const home = render(pages['./+page.svelte'].default);
+		expect(home.body).not.toMatch(/<h1[\s>]/);
+		expect(home.head).toContain('<title>OPEN Pickleball</title>');
+	});
 
 	it('puts the page number in the matches title, and no code in the match title', () => {
 		const history = render(pages['./matches/+page.svelte'].default, {

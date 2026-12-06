@@ -1,11 +1,7 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import InfoIcon from '@lucide/svelte/icons/info';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
-	import { Button } from '#lib/ui/button/index.js';
 	import { CardContent } from '#lib/ui/card/index.js';
 	import { InfoPopover, type InfoTerm } from '#lib/ui/info-popover/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
@@ -28,8 +24,6 @@
 		loading = false,
 		failed = false,
 		title = 'Ratings',
-		details = false,
-		compact = false,
 		prominent = false,
 		name,
 		breakdown = true,
@@ -42,13 +36,6 @@
 		failed?: boolean;
 		/** The section title. */
 		title?: string;
-		/** Link to the Ratings page next to the title, as Home does. */
-		details?: boolean;
-		/**
-		 * Tiles with only the format, the number and the Demonstration badge, and no reliability
-		 * popover, as on Home. The Ratings page shows the reliability lines and explains them.
-		 */
-		compact?: boolean;
 		/**
 		 * Say that the numbers are demonstration ones in a boxed notice, not a plain line. The
 		 * Ratings page does, because a tab of its own makes the numbers look more official.
@@ -117,29 +104,27 @@
 			>
 				{formatRating(rating.value)}
 			</span>
-			{#if !compact}
-				<span class="grid gap-1 text-sm text-muted">
-					<ReliabilityMeter value={rating.reliability} />
-					<!-- Only what the backend sent. It holds both back on a doubles category for another player. -->
-					{#if rating.matchesPlayed !== null}
-						<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>
-					{/if}
-					{#if played}
-						<span>{played}</span>
-					{/if}
-					{#if rating.importedReliability !== null}
-						<span>
-							Reliability from an external rating: {formatReliability(rating.importedReliability)}
-						</span>
-					{/if}
-					{#if !rating.established}
-						<span>Early estimate.</span>
-					{/if}
-					{#if rating.provisional}
-						<span>May still change.</span>
-					{/if}
-				</span>
-			{/if}
+			<span class="grid gap-1 text-sm text-muted">
+				<ReliabilityMeter value={rating.reliability} />
+				<!-- Only what the backend sent. It holds both back on a doubles category for another player. -->
+				{#if rating.matchesPlayed !== null}
+					<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>
+				{/if}
+				{#if played}
+					<span>{played}</span>
+				{/if}
+				{#if rating.importedReliability !== null}
+					<span>
+						Reliability from an external rating: {formatReliability(rating.importedReliability)}
+					</span>
+				{/if}
+				{#if !rating.established}
+					<span>Early estimate.</span>
+				{/if}
+				{#if rating.provisional}
+					<span>May still change.</span>
+				{/if}
+			</span>
 			{#if rating.demonstration}
 				<span><Badge variant="outline">Demonstration</Badge></span>
 			{/if}
@@ -147,16 +132,9 @@
 	</li>
 {/snippet}
 
-{#snippet detailsLink()}
-	<Button href={resolve(ROUTES.ratings)} variant="link">
-		Details
-		<ArrowRightIcon aria-hidden="true" />
-	</Button>
-{/snippet}
-
-<Section {title} aside={details ? detailsLink : undefined}>
+<Section {title}>
 	{#snippet info()}
-		{#if list.length > 0 && !compact}
+		{#if list.length > 0}
 			<InfoPopover label="What does reliability mean?" {terms} />
 		{/if}
 	{/snippet}

@@ -4,7 +4,7 @@
 	/**
 	 * Wins, Losses and Played, as the backend sent them, in three equal columns. A tied match counts
 	 * as played but as neither a win nor a loss, so the three need not add up. Nothing is worked out
-	 * here. `RecordStrip`, `PartnerRecords` and `HeadToHead` share it, so their columns line up.
+	 * here. `PartnerRecords` and `HeadToHead` share it, so their columns line up.
 	 */
 	let {
 		record,
