@@ -122,7 +122,11 @@ jobs:
       # the deployment build a commit nobody tagged.
       - name: main's head is still the tagged commit
         run: |
-          head=$(git ls-remote origin refs/heads/main | cut -f1)
+          if ! remote=$(git ls-remote origin refs/heads/main); then
+            echo "::error::Could not read main's head from GitHub. Rerun this job."
+            exit 1
+          fi
+          head=$(cut -f1 <<<"$remote")
           if [[ "$head" != "$COMMIT" ]]; then
             echo "::error::main moved to ${head:-nothing} since the tag. Tag main's head for a new release."
             exit 1
