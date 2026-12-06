@@ -19,7 +19,7 @@ A merge to `main` does not reach players: the `app` static site in the backend's
    - `main`'s head is no longer the tagged commit;
    - the app has a deployment in progress or pending (`in_progress_deployment`, `pending_deployment`, or any listed deployment created at or after the active one in a phase other than `ACTIVE`, `SUPERSEDED`, `ERROR`, `CANCELED`; an older deployment stuck in such a phase is ignored, so it cannot block every release);
    - a deployment created at or after the active one (an equal time with another id counts as newer) ended in a final phase with a spec that differs from the active deployment's spec, both read from `list-deployments` and compared as canonical JSON with sorted keys; a missing spec on either side counts as different. That is a spec change that is not live, which equal digests would not show. A newer failed deployment with the same spec, such as a failed frontend release, does not block the next tag. Spec content is never printed, only the id and phase. The check also refuses when the active deployment is not in the list, or has no readable time (one problem, not one per deployment);
-   - the app has no active deployment, the active deployment has no id (or a blank one), the live spec or the active deployment's spec is missing or has no backend components, or the image digest of any backend component (`services`, `workers`, `jobs`) in the live spec differs from the same component in the active deployment's spec, or a component is in one and not the other, or a component has no image digest (a tag or a git source would build something unapproved);
+   - the app has no active deployment, the active deployment has no id (or a blank one; then the newer-deployment rule is skipped, as with no readable time, so that is the one problem besides any deployment in flight), the live spec or the active deployment's spec is missing or has no backend components, or the image digest of any backend component (`services`, `workers`, `jobs`) in the live spec differs from the same component in the active deployment's spec, or a component is in one and not the other, or a component has no image digest (a tag or a git source would build something unapproved);
    - the live spec differs from the active deployment's spec (both from `apps get`, compared as canonical JSON with sorted keys), when the components and digests agree: any other spec change (an env value, a route, a size) is not live, even with no listed deployment for it. No spec content is printed. On the live app on 2026-12-05 both hash equal.
 
    This stops a frontend release from shipping a backend release that failed or was never approved.
@@ -37,7 +37,7 @@ A merge to `main` does not reach players: the `app` static site in the backend's
 - `app/src/deploy-app.test.ts` (new).
 - `app/README.md`, "Hosting on App Platform".
 - `app/AGENTS.md`, intro line; root `AGENTS.md`, `README.md` and `CONTRIBUTING.md`, the `app/` row; `site/AGENTS.md`, intro line.
-- `app/src/deploy-app-review.test.ts`, `app/src/deploy-app-review2.test.ts` and `app/src/deploy-app-review3.test.ts` (new, frozen): the findings of the three reviews of the script.
+- `app/src/deploy-app-review.test.ts`, `app/src/deploy-app-review2.test.ts`, `app/src/deploy-app-review3.test.ts` and `app/src/deploy-app-review4.test.ts` (new, frozen): the findings of the three reviews of the script, and a misleading message found in the live drive after the third.
 - `plans/app-release-deploy/plan.md` (this plan).
 
 ## Order of work

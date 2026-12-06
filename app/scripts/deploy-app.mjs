@@ -163,6 +163,8 @@ export function checkApp(appOutput, deploymentsOutput) {
 	if (Number.isNaN(since) && active) since = created(active);
 	const timeless = active !== undefined && Number.isNaN(since);
 	if (timeless) problems.push('the active deployment has no readable time');
+	// With no id or no time, newer deployments cannot be told from the active one, so the rule
+	// below is skipped and the run refuses on that problem alone.
 	// A time that cannot be read counts as not older, and an equal time with another id as newer,
 	// so the check stays on the safe side.
 	for (const deployment of deployments) {
@@ -172,7 +174,13 @@ export function checkApp(appOutput, deploymentsOutput) {
 		const phase = word(deployment.phase, 'UNKNOWN');
 		if (!DONE.includes(phase)) {
 			problems.push(`deployment ${id} is ${phase}`);
-		} else if (active && !timeless && id !== activeId && !sameSpec(deployment, listedActive)) {
+		} else if (
+			active &&
+			activeId &&
+			!timeless &&
+			id !== activeId &&
+			!sameSpec(deployment, listedActive)
+		) {
 			problems.push(
 				`deployment ${id} is newer than the active one and ended ${phase}: its spec change is not live. Roll it back or fix it in the backend first`
 			);
