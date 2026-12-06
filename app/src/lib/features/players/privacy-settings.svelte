@@ -3,7 +3,13 @@
 	import { Field, FieldDescription, FieldLabel } from '#lib/ui/field/index.js';
 	import { Switch } from '#lib/ui/switch/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { PRIVACY_ROWS, RANKING_ROWS, lockedOff, privacyNote } from './settings.js';
+	import {
+		CITY_REGION_FROM_18,
+		PRIVACY_ROWS,
+		RANKING_ROWS,
+		lockedOff,
+		privacyNote
+	} from './settings.js';
 	import type { Privacy, PrivacyKey } from './types.js';
 
 	let {
@@ -93,14 +99,16 @@
 		{/each}
 		<!--
 			Every signed-in player sees these, minors included (backend ADR 0097), so they have no
-			switch. Only the mixed, men's and women's doubles ratings follow Gender division.
+			switch. The mixed, men's and women's doubles ratings and their history rows follow Gender
+			division (`_shown_formats`), so the row names only singles and doubles.
 		-->
 		<li class="grid gap-0.5 py-3" data-testid="privacy-history-fixed">
 			<span class="font-semibold text-secondary">Matches and ratings</span>
 			<span class="text-sm text-muted">Signed-in players</span>
 			<span class="text-sm text-muted">
-				Your confirmed matches, rating history and current ratings. Always shown. They can't be
-				hidden.
+				Your confirmed matches, rating history and singles and doubles ratings. Always shown to
+				signed-in players. Your mixed, men's and women's doubles ratings follow Gender division
+				above.
 			</span>
 		</li>
 	</ul>
@@ -137,6 +145,9 @@
 						<FieldDescription id="privacy-{row.key}-note">
 							{#if inheritsOff}
 								Off while you appear in no rankings.
+							{:else if areaNeedsPlace && nameLocked}
+								<!-- City and region is locked off until 18, so don't point at it. -->
+								{CITY_REGION_FROM_18}
 							{:else if areaNeedsPlace}
 								Turn on City and region above to appear in these.
 							{:else}
@@ -145,7 +156,7 @@
 						</FieldDescription>
 						{#if row.key === 'ranking' && nameLocked}
 							<FieldDescription id="privacy-ranking-minor">
-								You stay out of rankings until you turn 18.
+								You can appear in rankings from age 18.
 							</FieldDescription>
 						{/if}
 					</Field>

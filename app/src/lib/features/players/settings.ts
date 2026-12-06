@@ -37,6 +37,12 @@ export const RANKING_ROWS: readonly { key: VisibilityKey; label: string; note: s
 ];
 
 /**
+ * The line for City and region while it is locked off. Nothing turns on by itself at 18 (backend
+ * ADR 0097): from then, the player may turn it on.
+ */
+export const CITY_REGION_FROM_18 = 'You can show your city and region from age 18.';
+
+/**
  * The settings the backend won't let a player aged 13 to 17 widen to signed-in players
  * (`_WIDEN_FROM_18_MESSAGES`, backend ADR 0097). Narrowing them always works.
  */
@@ -60,7 +66,8 @@ export function lockedOff(key: VisibilityKey, shown: boolean, nameLocked: boolea
 /**
  * The line under a privacy switch's state, or `null` for none. The gender division says what
  * else it hides, since a mixed, men's or women's doubles rating names it (backend ADR 0097). The
- * age group says it is a band, never the age. A setting locked before 18 says so while it is off.
+ * age group says it is a band, never the age. A setting locked before 18 says from when it can be
+ * turned on while it is off. Rankings don't read the gender division: they have their own settings.
  * `nameLocked` is the backend's `name_format_locked`, true while the player is 13 to 17: such a
  * player has no age group yet, but may still choose.
  */
@@ -72,11 +79,11 @@ export function privacyNote(
 	const locked = lockedOff(key, shown, nameLocked);
 	switch (key) {
 		case 'city_region':
-			return locked ? 'Your city and region stay hidden until you turn 18.' : null;
+			return locked ? CITY_REGION_FROM_18 : null;
 		case 'gender_division':
 			return locked
-				? "Men's or women's. It stays hidden until you turn 18, and so do your mixed, men's and women's doubles ratings."
-				: "Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings from other players.";
+				? "Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings."
+				: "Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
 		case 'age_group':
 			return nameLocked
 				? 'You have no age group until you turn 18. This choice applies from then.'
@@ -84,7 +91,7 @@ export function privacyNote(
 		case 'search':
 			if (!shown) {
 				return locked
-					? 'You stay out of search until you turn 18. Other players can still add you to a match by your OPEN Code.'
+					? 'You can be in player search from age 18. Other players can still add you to a match by your OPEN Code.'
 					: 'Other players can still add you to a match by your OPEN Code.';
 			}
 			return 'Other players can still add you to a match by your OPEN Code, and your profile still opens by code.';

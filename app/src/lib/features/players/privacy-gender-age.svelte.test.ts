@@ -10,9 +10,9 @@ import type { MySettings, MySettingsChange, Visibility } from './types.js';
 // 0080). Made-up players only.
 
 const DIVISION_NOTE =
-	"Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings from other players.";
+	"Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
 const DIVISION_LOCKED_NOTE =
-	"Men's or women's. It stays hidden until you turn 18, and so do your mixed, men's and women's doubles ratings.";
+	"Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
 const BANDS_NOTE = '18+, 35+, 50+ or 65+, never your exact age.';
 const UNDER_18_NOTE = 'You have no age group until you turn 18. This choice applies from then.';
 

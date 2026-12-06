@@ -46,9 +46,9 @@ describe('lockedOff', () => {
 
 describe('privacyNote', () => {
 	const DIVISION =
-		"Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings from other players.";
+		"Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
 	const DIVISION_LOCKED =
-		"Men's or women's. It stays hidden until you turn 18, and so do your mixed, men's and women's doubles ratings.";
+		"Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
 	const BANDS = '18+, 35+, 50+ or 65+, never your exact age.';
 	const UNDER_18 = 'You have no age group until you turn 18. This choice applies from then.';
 
@@ -65,7 +65,7 @@ describe('privacyNote', () => {
 
 	it('says a player aged 13 to 17 keeps the city and region hidden until 18', () => {
 		expect(privacyNote('city_region', false, true)).toBe(
-			'Your city and region stay hidden until you turn 18.'
+			'You can show your city and region from age 18.'
 		);
 		expect(privacyNote('city_region', true, true)).toBeNull();
 	});
@@ -91,7 +91,7 @@ describe('privacyNote', () => {
 
 	it('says a player aged 13 to 17 stays out of search until 18', () => {
 		expect(privacyNote('search', false, true)).toBe(
-			'You stay out of search until you turn 18. Other players can still add you to a match by your OPEN Code.'
+			'You can be in player search from age 18. Other players can still add you to a match by your OPEN Code.'
 		);
 	});
 

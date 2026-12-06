@@ -126,7 +126,7 @@ describe('the ranking switches', () => {
 		await expect.element(screen.getByRole('switch', { name: MAIN })).toBeEnabled();
 		await expect
 			.element(screen.getByRole('switch', { name: MAIN }))
-			.toHaveAccessibleDescription(/You stay out of rankings until you turn 18\./);
+			.toHaveAccessibleDescription(/You can appear in rankings from age 18\./);
 	});
 
 	it('lock the main switch off for a player aged 13 to 17, and say until when', async () => {
@@ -137,7 +137,7 @@ describe('the ranking switches', () => {
 		await expect
 			.element(main)
 			.toHaveAccessibleDescription(
-				'Left out Rankings list players by rating, with their name and OPEN Code. You stay out of rankings until you turn 18.'
+				'Left out Rankings list players by rating, with their name and OPEN Code. You can appear in rankings from age 18.'
 			);
 	});
 });

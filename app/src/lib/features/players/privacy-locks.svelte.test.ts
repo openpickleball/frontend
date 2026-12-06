@@ -57,17 +57,17 @@ afterEach(async () => {
 });
 
 describe('a player aged 13 to 17', () => {
-	it('gets the four locked settings off and disabled, each saying until when', async () => {
+	it('gets the four locked settings off and disabled, each saying from when', async () => {
 		const { screen } = await renderWith(settings(true));
 		for (const name of LOCKED) {
 			const row = screen.getByRole('switch', { name });
 			await expect.element(row).not.toBeChecked();
 			await expect.element(row).toBeDisabled();
-			await expect.element(row).toHaveAccessibleDescription(/until you turn 18/);
+			await expect.element(row).toHaveAccessibleDescription(/from age 18/);
 		}
 		await expect
 			.element(screen.getByRole('switch', { name: 'City and region' }))
-			.toHaveAccessibleDescription('Only me Your city and region stay hidden until you turn 18.');
+			.toHaveAccessibleDescription('Only me You can show your city and region from age 18.');
 	});
 
 	it('can still change every other setting', async () => {

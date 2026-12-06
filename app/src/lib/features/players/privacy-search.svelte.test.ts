@@ -12,7 +12,7 @@ const ON_NOTE =
 	'Other players can still add you to a match by your OPEN Code, and your profile still opens by code.';
 const OFF_NOTE = 'Other players can still add you to a match by your OPEN Code.';
 const UNDER_18_NOTE =
-	'You stay out of search until you turn 18. Other players can still add you to a match by your OPEN Code.';
+	'You can be in player search from age 18. Other players can still add you to a match by your OPEN Code.';
 
 function settings(
 	search: Visibility,

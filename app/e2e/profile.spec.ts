@@ -352,7 +352,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		// An adult starts with both shown to signed-in players.
 		await expect(division).toBeChecked();
 		await expect(division).toHaveAccessibleDescription(
-			"Signed-in players Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings from other players."
+			"Signed-in players Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings."
 		);
 		await expect(age).toBeChecked();
 		await expect(age).toHaveAccessibleDescription(
@@ -975,19 +975,17 @@ test.describe('an account with no player and no signup details held', () => {
 		await expect(place).not.toBeChecked();
 		await expect(place).toBeDisabled();
 		await expect(place).toHaveAccessibleDescription(
-			'Only me Your city and region stay hidden until you turn 18.'
+			'Only me You can show your city and region from age 18.'
 		);
 		const division = page.getByRole('switch', { name: 'Gender division' });
 		await expect(division).toBeDisabled();
 		await expect(division).toHaveAccessibleDescription(
-			"Only me Men's or women's. It stays hidden until you turn 18, and so do your mixed, men's and women's doubles ratings."
+			"Only me Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings."
 		);
 		const rankings = page.getByRole('switch', { name: 'Appear in rankings', exact: true });
 		await expect(rankings).not.toBeChecked();
 		await expect(rankings).toBeDisabled();
-		await expect(rankings).toHaveAccessibleDescription(
-			/You stay out of rankings until you turn 18\./
-		);
+		await expect(rankings).toHaveAccessibleDescription(/You can appear in rankings from age 18\./);
 		// No age group until 18, but the choice is theirs now, and both start private.
 		const age = page.getByRole('switch', { name: 'Age group' });
 		await expect(age).not.toBeChecked();
@@ -1003,7 +1001,7 @@ test.describe('an account with no player and no signup details held', () => {
 		await expect(search).not.toBeChecked();
 		await expect(search).toBeDisabled();
 		await expect(search).toHaveAccessibleDescription(
-			'Only me You stay out of search until you turn 18. Other players can still add you to a match by your OPEN Code.'
+			'Only me You can be in player search from age 18. Other players can still add you to a match by your OPEN Code.'
 		);
 		await expectNoAxeViolations(page);
 	});
