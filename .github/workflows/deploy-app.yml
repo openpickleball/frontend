@@ -201,7 +201,9 @@ jobs:
       # and the built commit are recorded on every way out. The script
       # decides the outcome. With --repo it also passes a build of
       # another commit whose app/ files are the tag's, and warns on
-      # stderr, which is shown here as a warning.
+      # stderr. Its stderr is shown as a warning when it passes, and as
+      # an error otherwise. Its git calls have time limits, so they end
+      # well within the deadline.
       - name: Wait for the deployment
         id: wait
         run: |
@@ -223,8 +225,14 @@ jobs:
               status=$(node "$DEPLOY_SCRIPT" status "$out" --commit "$COMMIT" \
                 --repo "$GITHUB_WORKSPACE" 2>"$warnings") && code=0 || code=$?
               echo "$status"
-              while IFS= read -r warning; do
-                echo "::warning::$warning"
+              # The script's stderr is a warning only on a pass (the
+              # same-app-tree note). Otherwise it says what went wrong.
+              level=warning
+              if (( code != 0 )); then
+                level=error
+              fi
+              while IFS= read -r message; do
+                echo "::$level::$message"
               done < "$warnings"
             else
               failures=$((failures + 1))

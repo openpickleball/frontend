@@ -204,7 +204,7 @@ What the run checks:
 
   This keeps a frontend release from shipping a backend release that failed or was never approved. When a check fails, nothing deploys: wait for the other deployment to finish, or settle the backend's deploy, then rerun the job.
 
-- After the deploy: the new deployment is `ACTIVE` within 30 minutes, it built the tagged commit, and `https://app.openpb.org/` answers with status 200 (a redirect does not count). The run starts the deployment with a fresh build (`--force-rebuild`). If App Platform still records an older commit whose `app/` files are the same as the tag's, the run passes with a warning that names that commit. The run's summary shows the tag, the commit, the deployment, its phase, the commit it built and the result.
+- After the deploy: the new deployment is `ACTIVE` within 30 minutes, it built the tagged commit, and `https://app.openpb.org/` answers with status 200 (a redirect does not count). The run starts the deployment with a fresh build (`--force-rebuild`). If App Platform records another commit whose `app/` files are the same as the tag's (an older one from a reused build, or a newer one when `main` moved during the build without changing `app/`), the run passes with a warning that names that commit. The run's summary shows the tag, the commit, the deployment, its phase, the commit it built and the result.
 
 The decisions are in `scripts/deploy-app.mjs`, tested in `src/deploy-app*.test.ts`.
 
