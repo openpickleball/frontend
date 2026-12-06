@@ -89,7 +89,7 @@ function sameDetails(a: SignupDetails, b: SignupDetails): boolean {
  * `submitDetails()` sends the form's values, which replace any stored ones. An age refusal is
  * `refused`, and a 403 (email not verified) is `unverified`. A 200 or 201 shows the player, and a
  * 409 from an older backend means it exists already, so it is read again. At most one confirm
- * or submit is in flight at a time (`sending`), a load waits for its create before it reads, and
+ * or submit is in flight at a time (`sending`), a load waits for that whole send and keeps its outcome, and
  * a late answer never overwrites a newer load.
  *
  * Any other failure of a load is `error`, with Try again: a 5xx or a 405. So is no answer
@@ -132,15 +132,34 @@ export class MyCode {
 	#run = 0;
 	/** Counts sends, so a send dropped by `reset()` never clears a newer one's `sending`. */
 	#send = 0;
-	/** The create in flight. A load waits for it before it reads anything. */
-	#creating: Promise<CreateMyPlayerResult> | null = null;
+	/**
+	 * The confirm or submit in flight, as a whole. A load waits for it before it reads anything.
+	 * It resolves true when the send showed its own outcome, false when it was dropped.
+	 */
+	#pending: Promise<boolean> | null = null;
 
 	constructor(deps: MyCodeDeps) {
 		this.#deps = deps;
 	}
 
-	/** Find the code, or the details the account needs to give. Safe to call again. */
+	/**
+	 * Find the code, or the details the account needs to give. Safe to call again. During a
+	 * confirm or submit it waits for that send and keeps what it showed (the code, an age
+	 * refusal, the empty form or a problem line), since a read could otherwise find no player
+	 * yet and hide that outcome. It reads only when the send was dropped.
+	 */
 	async load(): Promise<void> {
+		if (this.#pending) {
+			const before = this.#run;
+			const shown = await this.#pending;
+			// A reset, or a newer load, came meanwhile: it decides.
+			if (this.#run !== before || shown) return;
+		}
+		await this.#read();
+	}
+
+	/** Read `GET me/player`, then the details waiting, and show what they say. */
+	async #read(): Promise<void> {
 		const run = ++this.#run;
 		// A code from this visit stays on screen while it is asked for again, so the record form
 		// stays usable on a weak connection.
@@ -149,11 +168,6 @@ export class MyCode {
 		this.detailProblem = null;
 
 		try {
-			// A create in flight may commit between the two reads below, so wait for it: a
-			// player that exists would otherwise get the empty form. Its own failure is its
-			// caller's to show.
-			if (this.#creating) await this.#creating.catch(() => undefined);
-			if (run !== this.#run) return;
 			const found = await this.#deps.fetchMyPlayer();
 			if (run !== this.#run) return;
 			if (found === 'none') {
@@ -182,12 +196,16 @@ export class MyCode {
 	 */
 	async submitDetails(body: PlayerCreateIn): Promise<void> {
 		if (this.status !== 'needs-details' || this.sending) return;
+		await this.#track(this.#submit(body));
+	}
+
+	async #submit(body: PlayerCreateIn): Promise<void> {
 		const run = this.#run;
 		const send = this.#startSend();
 		this.detailErrors = {};
 		this.detailProblem = null;
 		try {
-			const result = await this.#create(body);
+			const result = await this.#deps.createMyPlayer(body);
 			if (run !== this.#run) return;
 			// On a submit, any 422 shows its messages on the form.
 			if (result.kind === 'needs-details' || result.kind === 'invalid') {
@@ -215,7 +233,7 @@ export class MyCode {
 	 * `GET me/signup-details` again first and sends only when the answer is the details on
 	 * screen: another tab may have signed in another account meanwhile, and `{}` would confirm
 	 * that account's details, which nobody saw. Other details are shown to check instead, with a
-	 * problem line. No details, or a failed read, end as a load would.
+	 * problem line. No details end as a load would. A failed read is a failed confirm.
 	 *
 	 * A 422 for a missing detail means they went meanwhile (30 days after sign-up), so the empty
 	 * form opens. Any other 422, and a failure to reach the server, keep the details on screen
@@ -223,6 +241,10 @@ export class MyCode {
 	 */
 	async confirmDetails(): Promise<void> {
 		if (this.status !== 'confirm-details' || this.sending) return;
+		await this.#track(this.#confirm());
+	}
+
+	async #confirm(): Promise<void> {
 		const run = this.#run;
 		const send = this.#startSend();
 		const shown = this.signupDetails;
@@ -232,12 +254,13 @@ export class MyCode {
 			try {
 				again = await this.#deps.fetchMySignupDetails();
 			} catch (error) {
-				if (run === this.#run) this.#clear(failureStatus(error));
+				// Offline or a 5xx keeps the details on screen with a problem line.
+				if (run === this.#run) this.#failSend(error);
 				return;
 			}
 			if (run !== this.#run) return;
 			if (again === 'none') {
-				await this.load();
+				await this.#read();
 				return;
 			}
 			if (!shown || !sameDetails(again, shown)) {
@@ -245,7 +268,7 @@ export class MyCode {
 				this.detailProblem = DETAILS_CHANGED;
 				return;
 			}
-			const result = await this.#create({});
+			const result = await this.#deps.createMyPlayer({});
 			if (run !== this.#run) return;
 			if (result.kind === 'needs-details') {
 				this.#clear('needs-details');
@@ -278,7 +301,7 @@ export class MyCode {
 		this.#run++;
 		this.#send++;
 		this.sending = false;
-		this.#creating = null;
+		this.#pending = null;
 		this.signupDetails = null;
 		this.detailErrors = {};
 		this.detailProblem = null;
@@ -318,13 +341,20 @@ export class MyCode {
 		if (send === this.#send) this.sending = false;
 	}
 
-	/** A new create, which a load waits for. Never shared: sends refuse while one is in flight. */
-	#create(body: PlayerCreateIn): Promise<CreateMyPlayerResult> {
-		const creating = this.#deps.createMyPlayer(body).finally(() => {
-			if (this.#creating === creating) this.#creating = null;
-		});
-		this.#creating = creating;
-		return creating;
+	/**
+	 * Run a send as the one a load waits for. It showed its outcome unless a reset or a load of
+	 * its own (`#read`) moved the run on meanwhile. Never shared: sends refuse while one is in
+	 * flight, so no call is handed a create with another body.
+	 */
+	async #track(work: Promise<void>): Promise<void> {
+		const run = this.#run;
+		const pending = work.then(() => this.#run === run);
+		this.#pending = pending;
+		try {
+			await pending;
+		} finally {
+			if (this.#pending === pending) this.#pending = null;
+		}
 	}
 
 	/**
