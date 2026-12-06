@@ -993,19 +993,30 @@ test.describe('an account with no player and no signup details held', () => {
 		await expectNoAxeViolations(page);
 	});
 
-	test('an under-13 birth year is refused, and stays refused after a reload', async ({ page }) => {
-		await page.getByLabel('Month').selectOption('6');
-		await page.getByLabel('Year').fill(String(new Date().getFullYear() - 5));
-		await page.getByRole('radio', { name: 'Man', exact: true }).click();
-		await page.getByLabel('First name').fill('Kid');
-		await page.getByLabel('Last name').fill('Mock');
-		await page.getByRole('button', { name: 'Save and show my code' }).click();
+	test('an under-13 birth year is refused, and the session stays refused after a reload', async ({
+		page
+	}) => {
+		/** Fill the form with a birth year and send it. */
+		async function send(year: number) {
+			await page.getByLabel('Month').selectOption('6');
+			await page.getByLabel('Year').fill(String(year));
+			await page.getByRole('radio', { name: 'Man', exact: true }).click();
+			await page.getByLabel('First name').fill('Kid');
+			await page.getByLabel('Last name').fill('Mock');
+			await page.getByRole('button', { name: 'Save and show my code' }).click();
+		}
+		await send(new Date().getFullYear() - 5);
 
 		const refusal = page.getByText("We can't create a player profile with these details.");
 		await expect(refusal).toBeVisible();
 		await expect(page.getByRole('button', { name: 'Save and show my code' })).toHaveCount(0);
+		// A load never creates (issue #448), so the app can't know of the refusal until it sends
+		// again. The backend still refuses the session, whatever is sent.
 		await page.reload();
+		await expect(page.getByRole('heading', { name: 'Finish your player profile' })).toBeVisible();
+		await send(1990);
 		await expect(refusal).toBeVisible();
+		await expect(page.getByTestId('my-code')).toHaveCount(0);
 	});
 });
 
