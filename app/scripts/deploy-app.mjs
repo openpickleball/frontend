@@ -8,12 +8,15 @@
 //     Prints the new deployment's id. 1 when there is none.
 //   node scripts/deploy-app.mjs error <doctl-output.json>
 //     Prints each errors[].detail on its own line, and nothing else of the output.
-//   node scripts/deploy-app.mjs status <deployment.json> --commit <sha>
+//   node scripts/deploy-app.mjs status <deployment.json> --commit <sha> [--repo <path>]
 //     Prints "<id> <phase> <built commit or none>". 0 live, 1 failed or wrong commit, 2 waiting.
+//     With --repo, an ACTIVE build of another commit whose app/ files are the tagged commit's
+//     is live, with a warning on stderr.
 //
 // Every command exits 3 when it cannot read its input or its arguments, and never prints the
 // input: the app JSON holds the spec's encrypted secret values. Only ids, phases, component
 // names, digests and commits are printed.
+import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
@@ -259,15 +262,63 @@ export function errorDetails(output) {
  * @property {string} phase
  * @property {string | null} builtCommit The `app` static site's source commit.
  * @property {'live' | 'wrong-commit' | 'failed' | 'waiting'} outcome
+ * @property {string} [warning] Set when the build is another commit with the same app/ files.
  */
+
+const SHA = /^[0-9a-f]{40}$/;
+
+/**
+ * The app/ tree of a commit in a repository, fetching the commit from origin if it is missing,
+ * or null. Git runs with an argument list, never a shell, and only on a validated hash.
+ * @param {string} repo
+ * @param {string} commit 40 lowercase hex.
+ * @returns {string | null}
+ */
+function appTree(repo, commit) {
+	/** @param {string[]} args */
+	const git = (...args) =>
+		execFileSync('git', ['-C', repo, ...args], {
+			encoding: 'utf8',
+			stdio: ['ignore', 'pipe', 'ignore']
+		}).trim();
+	try {
+		git('cat-file', '-e', `${commit}^{commit}`);
+	} catch {
+		try {
+			git('fetch', '--quiet', 'origin', commit);
+		} catch {
+			// Not on origin either: rev-parse below finds nothing.
+		}
+	}
+	try {
+		return git('rev-parse', '--verify', '--quiet', `${commit}:app`) || null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Whether two commits have the same app/ files. False when either is not 40 lowercase hex, so no
+ * other value reaches git, or when either tree cannot be read.
+ * @param {string} repo
+ * @param {string} built
+ * @param {string} commit
+ */
+function sameAppTree(repo, built, commit) {
+	if (!SHA.test(built) || !SHA.test(commit)) return false;
+	const builtTree = appTree(repo, built);
+	return builtTree !== null && builtTree === appTree(repo, commit);
+}
 
 /**
  * Where a deployment stands, from `doctl apps get-deployment <app> <id> -o json`.
  * @param {unknown} output
  * @param {string} commit The tagged commit.
+ * @param {string} [repo] A clone to compare app/ trees in. Without it, only the tagged commit is
+ *   live.
  * @returns {Status}
  */
-export function deploymentStatus(output, commit) {
+export function deploymentStatus(output, commit, repo) {
 	const deployment = first(output);
 	const id = deployment ? word(deployment.id, '') || null : null;
 	const phase = word(deployment?.phase, 'UNKNOWN');
@@ -276,8 +327,18 @@ export function deploymentStatus(output, commit) {
 	const builtCommit = typeof hash === 'string' && hash ? word(hash, '') : null;
 	/** @type {Status['outcome']} */
 	let outcome = 'waiting';
-	if (phase === 'ACTIVE') outcome = builtCommit === commit ? 'live' : 'wrong-commit';
-	else if (FAILED.includes(phase)) outcome = 'failed';
+	if (phase === 'ACTIVE') {
+		if (builtCommit === commit) outcome = 'live';
+		else if (repo && builtCommit && sameAppTree(repo, builtCommit, commit)) {
+			return {
+				id,
+				phase,
+				builtCommit,
+				outcome: 'live',
+				warning: `The build is commit ${builtCommit}, whose app/ files are the same as the tag's (${commit}).`
+			};
+		} else outcome = 'wrong-commit';
+	} else if (FAILED.includes(phase)) outcome = 'failed';
 	return { id, phase, builtCommit, outcome };
 }
 
@@ -336,8 +397,12 @@ async function main(args) {
 			const flag = rest.indexOf('--commit');
 			const commit = flag === -1 ? undefined : rest[flag + 1];
 			if (!commit) throw new Unreadable('status needs --commit <sha>');
-			const status = deploymentStatus(await readJson(rest[0]), commit);
+			const repoFlag = rest.indexOf('--repo');
+			const repo = repoFlag === -1 ? undefined : rest[repoFlag + 1];
+			if (repoFlag !== -1 && !repo) throw new Unreadable('--repo needs a path');
+			const status = deploymentStatus(await readJson(rest[0]), commit, repo);
 			console.log(`${status.id ?? 'unknown'} ${status.phase} ${status.builtCommit ?? 'none'}`);
+			if (status.warning) console.error(status.warning);
 			return { live: 0, 'wrong-commit': 1, failed: 1, waiting: 2 }[status.outcome];
 		}
 		default:

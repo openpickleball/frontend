@@ -198,7 +198,10 @@ jobs:
           APP_ID: ${{ vars.DIGITALOCEAN_APP_ID }}
       # Up to 30 minutes. A failed call is retried, with doctl's error
       # detail shown, and five failures in a row end the run. The phase
-      # and the built commit are recorded on every way out.
+      # and the built commit are recorded on every way out. The script
+      # decides the outcome. With --repo it also passes a build of
+      # another commit whose app/ files are the tag's, and warns on
+      # stderr, which is shown here as a warning.
       - name: Wait for the deployment
         id: wait
         run: |
@@ -213,18 +216,16 @@ jobs:
             echo "phase=$phase" >> "$GITHUB_OUTPUT"
             echo "built=$built" >> "$GITHUB_OUTPUT"
           }
-          # The app/ tree of a commit, fetched if the checkout lacks it.
-          app_tree() {
-            if ! git cat-file -e "$1^{commit}" 2>/dev/null; then
-              git fetch --quiet origin "$1" 2>/dev/null || true
-            fi
-            git rev-parse --verify --quiet "$1:app" || true
-          }
+          warnings="$work/status-warnings.txt"
           while :; do
             if doctl apps get-deployment "$APP_ID" "$DEPLOYMENT" -o json > "$out"; then
               failures=0
-              status=$(node "$DEPLOY_SCRIPT" status "$out" --commit "$COMMIT") && code=0 || code=$?
+              status=$(node "$DEPLOY_SCRIPT" status "$out" --commit "$COMMIT" \
+                --repo "$GITHUB_WORKSPACE" 2>"$warnings") && code=0 || code=$?
               echo "$status"
+              while IFS= read -r warning; do
+                echo "::warning::$warning"
+              done < "$warnings"
             else
               failures=$((failures + 1))
               detail=$(node "$DEPLOY_SCRIPT" error "$out" | tr '\n' ' ') \
@@ -253,16 +254,6 @@ jobs:
               1) record
                  case "$phase" in
                    ACTIVE)
-                     # A build of another commit is fine when its app/
-                     # files are the tag's: the static site is the same.
-                     if [[ "$built" =~ ^[0-9a-f]{40}$ ]]; then
-                       built_tree=$(app_tree "$built")
-                       tag_tree=$(app_tree "$COMMIT")
-                       if [[ -n "$built_tree" && "$built_tree" == "$tag_tree" ]]; then
-                         echo "::warning::The build is commit $built, whose app/ files are the same as the tag's ($COMMIT)."
-                         exit 0
-                       fi
-                     fi
                      echo "::error::The deployment is live, but it built $built, not the tagged commit $COMMIT, and its app/ files differ or could not be compared. main moved during the build, or App Platform reused an old build. Tag main's head for a new release, or revert on main and tag again." ;;
                    SUPERSEDED)
                      echo "::error::A newer deployment, maybe a backend deploy, took over before this one went live. Check the Activity tab for what is live now, then tag again if needed." ;;
