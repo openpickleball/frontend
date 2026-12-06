@@ -27,7 +27,7 @@ const WAITING: SignupDetails = {
 };
 
 const INTRO =
-	"You gave these details when you signed up. Your password changed before you confirmed your email, so check that they are yours before we create your player profile. You can't change your name, birth month and year or gender division later.";
+	"You gave these details when you signed up. Check that they are yours before we create your player profile. We ask when, for example, your password changed before you confirmed your email. You can't change your name, birth month and year or gender division later.";
 
 let load: ReturnType<typeof vi.spyOn>;
 

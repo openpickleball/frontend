@@ -147,14 +147,15 @@
 		</section>
 	{/if}
 {:else if myCode.status === 'confirm-details' && myCode.signupDetails}
-	<!-- The password changed before the email was confirmed, so these may be a stranger's: the
-		player checks them before they become set-once details (backend ADR 0094). -->
+	<!-- Verifying made no player from these, most often because the password changed first, so
+		they may be a stranger's: the player checks them before they become set-once details
+		(backend ADR 0094). -->
 	<Section title="Check your details" headingId="confirm-details-heading" class={fallbackClass}>
 		<div class="grid gap-8">
 			<p class="max-w-md text-muted">
-				You gave these details when you signed up. Your password changed before you confirmed your
-				email, so check that they are yours before we create your player profile. You can't change
-				your name, birth month and year or gender division later.
+				You gave these details when you signed up. Check that they are yours before we create your
+				player profile. We ask when, for example, your password changed before you confirmed your
+				email. You can't change your name, birth month and year or gender division later.
 			</p>
 			<dl class="grid max-w-md gap-4">
 				{#each detailRows(myCode.signupDetails) as row (row.term)}
