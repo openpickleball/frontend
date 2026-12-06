@@ -1,10 +1,10 @@
-import { requireSession } from '#lib/features/auth/index.js';
-import { parseRankingAddress } from '#lib/features/rankings/index.js';
+import { redirect } from '@sveltejs/kit';
+import { resolve } from '$app/paths';
+import { ROUTES } from '#lib/domain/index.js';
+import { playersAddress } from '#lib/features/rankings/index.js';
 import type { PageLoad } from './$types';
 
-// Signed-in only, like /players. The format and area picked are kept in the address, so a reload
-// and Back from a player's profile show the same ranking.
-export const load: PageLoad = async ({ url }) => {
-	await requireSession(url);
-	return parseRankingAddress(url.searchParams);
+// Rankings is a view of Players now. Old links land on it, keeping the format and area picked.
+export const load: PageLoad = ({ url }) => {
+	redirect(308, `${resolve(ROUTES.players)}${playersAddress('rankings', url.searchParams)}`);
 };

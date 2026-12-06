@@ -5,7 +5,7 @@ import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks
 import { expectNavCurrent, mainNav, signIn } from './helpers';
 
 // Below 1024px the tab bar has Home, Players and Menu. Menu opens a sheet from the bottom with the
-// pages that have no tab (Record a match, Rankings, Events, Settings) and the help links (frontend#386).
+// pages that have no tab (Record a match, Events, Settings) and the help links (frontend#386).
 
 const menu = (page: Page) => mainNav(page).getByRole('button', { name: 'Menu' });
 const sheet = (page: Page) => page.getByRole('dialog', { name: 'Menu' });
@@ -36,13 +36,13 @@ for (const [who, email] of [
 	});
 }
 
-test('the menu lists Record a match, Rankings, Settings and the help links for a player', async ({
+test('the menu lists Record a match, Settings and the help links for a player', async ({
 	page
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
 	const more = sheet(page).getByRole('navigation', { name: 'More' });
-	await expect(more.getByRole('link')).toHaveText(['Record a match', 'Rankings', 'Settings']);
+	await expect(more.getByRole('link')).toHaveText(['Record a match', 'Settings']);
 	await expect(sheet(page).getByRole('heading', { level: 3, name: 'Help' })).toBeVisible();
 	await expect(sheet(page).getByRole('button', { name: 'Send feedback' })).toBeVisible();
 	await expect(sheet(page).getByRole('link', { name: /^Help for/ })).toHaveText([
@@ -51,18 +51,13 @@ test('the menu lists Record a match, Rankings, Settings and the help links for a
 	]);
 });
 
-test('the menu lists Events between Rankings and Settings, and organizer help, for a member', async ({
+test('the menu lists Events before Settings, and organizer help, for a member', async ({
 	page
 }) => {
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	await menu(page).click();
 	const more = sheet(page).getByRole('navigation', { name: 'More' });
-	await expect(more.getByRole('link')).toHaveText([
-		'Record a match',
-		'Rankings',
-		'Events',
-		'Settings'
-	]);
+	await expect(more.getByRole('link')).toHaveText(['Record a match', 'Events', 'Settings']);
 	await expect(sheet(page).getByRole('link', { name: /^Help for/ })).toHaveText([
 		'Help for players',
 		'Help for organizers',
@@ -146,8 +141,8 @@ test('Menu looks current on Record a match, Settings and its pages, and not on a
 	// Players is a tab. Matches and Notifications do not mark Menu.
 	await page.goto('/players');
 	await expectNavCurrent(page, 'Players');
-	await page.goto('/rankings');
-	await expectNavCurrent(page, 'Rankings');
+	await page.goto('/players?view=rankings');
+	await expectNavCurrent(page, 'Players');
 	await page.goto('/notifications');
 	await expect(menu(page)).not.toHaveAttribute('data-current');
 	await expect(mainNav(page).getByRole('link', { name: 'Home' })).toHaveAttribute(
@@ -214,7 +209,7 @@ test('at 320px the open sheet has 44px targets and no sideways scroll', async ({
 				return { name: item.textContent?.trim(), width: box.width, height: box.height };
 			})
 		);
-	expect(targets.length).toBe(9);
+	expect(targets.length).toBe(8);
 	for (const target of targets) {
 		expect(target.height, target.name).toBeGreaterThanOrEqual(44);
 		expect(target.width, target.name).toBeGreaterThanOrEqual(44);
@@ -262,7 +257,7 @@ for (const scheme of ['dark', 'light'] as const) {
 	});
 }
 
-test('from 1024px there is no Menu, and the side nav lists the six pages', async ({ page }) => {
+test('from 1024px there is no Menu, and the side nav lists the five pages', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	await expect(menu(page)).toHaveCount(0);
@@ -270,7 +265,6 @@ test('from 1024px there is no Menu, and the side nav lists the six pages', async
 		'Home',
 		'Record a match',
 		'Players',
-		'Rankings',
 		'Events',
 		'Settings'
 	]);
