@@ -877,7 +877,6 @@ export type CreatePlayerResult =
 	/** `created` is false when the account had its player already (a 200). */
 	| { ok: true; player: MockPlayer; created: boolean }
 	| { ok: false; kind: 'unverified' }
-	| { ok: false; kind: 'conflict' }
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] };
 
 /**
@@ -976,7 +975,10 @@ export function createMockStore() {
 		return state.counter;
 	}
 
-	/** Remove the details kept for an account: its stored row and its session hold. */
+	/**
+	 * Remove the details kept for an account: its stored row and the session hold bound to it
+	 * (backend `_take_hold`). A hold bound to another account, or to none, stays.
+	 */
 	function dropSignupDetails(account: MockAccount): void {
 		delete account.signupDetails;
 		if (state.signupHold?.email === account.email) state.signupHold = null;
@@ -2167,7 +2169,6 @@ export function createMockStore() {
 			const existing = playerOfAccount(email);
 			if (existing) {
 				dropSignupDetails(account);
-				state.signupHold = null;
 				return { ok: true, player: existing, created: false };
 			}
 			if (state.signupRefused) return { ok: false, kind: 'validation', issues: [AGE_REFUSAL] };
@@ -2216,7 +2217,6 @@ export function createMockStore() {
 				return { ok: false, kind: 'validation', issues: made.issues };
 			}
 			dropSignupDetails(account);
-			state.signupHold = null;
 			return { ok: true, player: made.player, created: true };
 		},
 

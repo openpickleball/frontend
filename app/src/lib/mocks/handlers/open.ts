@@ -813,11 +813,7 @@ export function createOpenHandlers(store: MockStore) {
 						ninjaError(403, 'forbidden', 'Verify your email address before creating your player.')
 					);
 				}
-				return response.untyped(
-					result.kind === 'conflict'
-						? ninjaError(409, 'conflict', 'This account already has a player.')
-						: validationError(result.issues)
-				);
+				return response.untyped(validationError(result.issues));
 			}
 			// 200 with the player an account has already (backend ADR 0094), 201 for a new one.
 			return response(result.created ? 201 : 200).json(store.myPlayerOut(result.player));
