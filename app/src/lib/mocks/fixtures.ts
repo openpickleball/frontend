@@ -303,11 +303,8 @@ export type FixturePlayer = {
 
 const signedIn: PrivacyOut = {
 	city_region_visibility: 'signed_in',
-	match_history_visibility: 'signed_in',
-	rating_history_visibility: 'signed_in',
 	stats_visibility: 'signed_in',
 	home_club_visibility: 'signed_in',
-	rating_visibility: 'signed_in',
 	gender_division_visibility: 'signed_in',
 	age_group_visibility: 'signed_in',
 	search_visibility: 'signed_in',
@@ -402,19 +399,15 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		{ born: [1990, 1], division: 'mens', place: ['Plinthaven', 'Ostrevain'] },
 		{ ...signedIn, city_region_visibility: 'private' }
 	),
-	// Keeps the match history, the rating history and the stats to themselves: other players get
-	// a 404 for each.
+	// Keeps the stats and the gender division to themselves: other players get a 404 for the
+	// stats, and only her singles and doubles ratings. Her matches and rating history show to every
+	// signed-in player (backend ADR 0097).
 	player(
 		'nell',
 		'G3QY6JZ',
 		'Nell Brightwater',
 		{ born: [1983, 5], division: 'womens', place: ['Brindlequay', ''] },
-		{
-			...signedIn,
-			match_history_visibility: 'private',
-			rating_history_visibility: 'private',
-			stats_visibility: 'private'
-		}
+		{ ...signedIn, stats_visibility: 'private', gender_division_visibility: 'private' }
 	),
 	// The one private player: an inactive account, so everyone else sees "Private player".
 	player('saul', 'W8KN4FT', 'Saul Pemberly', { born: [1972, 12], division: 'mens' })

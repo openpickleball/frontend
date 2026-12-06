@@ -80,8 +80,7 @@ import {
 	nameFormatIssues,
 	privacyNullIssues,
 	profileIssues,
-	ratingVisibilityIssues,
-	searchVisibilityIssues,
+	widenBefore18Issues,
 	signupNameIssues,
 	type NameFormat,
 	type PlayerCreateIn,
@@ -888,11 +887,8 @@ function startingPrivacy(minor: boolean, nameLocked: boolean): PrivacyOut {
 	return {
 		name_format: nameLocked ? 'first_last_initial' : 'full',
 		city_region_visibility: visibility,
-		match_history_visibility: visibility,
-		rating_history_visibility: visibility,
 		stats_visibility: visibility,
 		home_club_visibility: visibility,
-		rating_visibility: visibility,
 		gender_division_visibility: visibility,
 		age_group_visibility: visibility,
 		search_visibility: visibility,
@@ -919,7 +915,9 @@ function isMockPlayer(value: unknown): boolean {
 		typeof player.region === 'string' &&
 		typeof player.privacy === 'object' &&
 		player.privacy !== null &&
-		'rating_visibility' in player.privacy &&
+		// A snapshot from before backend ADR 0097 still has the retired settings: drop it.
+		!('rating_visibility' in player.privacy) &&
+		'gender_division_visibility' in player.privacy &&
 		'name_format' in player.privacy &&
 		'search_visibility' in player.privacy &&
 		!('homeClub' in player)
@@ -2032,7 +2030,7 @@ export function createMockStore() {
 			exports.splice(index, 1);
 			const player = playerOfAccount(email);
 			return {
-				format_version: '1',
+				format_version: '2',
 				generated_at: new Date().toISOString(),
 				account: {
 					email: account.email,
@@ -2228,24 +2226,18 @@ export function createMockStore() {
 			const { privacy, ...profile } = body;
 			const { issues, clean } = profileIssues(profile);
 			if (issues.length > 0) return issues;
-			const ratingIssues = ratingVisibilityIssues(
-				player.privacy.rating_visibility,
-				isMinor(player.birthYear, player.birthMonth),
-				privacy
-			);
-			if (ratingIssues.length > 0) return ratingIssues;
 			const formatIssues = nameFormatIssues(
 				player.privacy.name_format,
 				isNameFormatLocked(player.birthYear, player.birthMonth),
 				privacy
 			);
 			if (formatIssues.length > 0) return formatIssues;
-			const searchIssues = searchVisibilityIssues(
-				player.privacy.search_visibility,
+			const widenIssues = widenBefore18Issues(
+				player.privacy,
 				isNameFormatLocked(player.birthYear, player.birthMonth),
 				privacy
 			);
-			if (searchIssues.length > 0) return searchIssues;
+			if (widenIssues.length > 0) return widenIssues;
 			const privacyIssues = privacyNullIssues(privacy);
 			if (privacyIssues.length > 0) return privacyIssues;
 			if (clean.city != null) player.city = clean.city;
@@ -2300,28 +2292,48 @@ export function createMockStore() {
 
 		/**
 		 * `get_player_ratings`: a player's current ratings as the viewer sees them, or undefined
-		 * (a 404) for an unknown or inactive player, and for another viewer when the player's
-		 * `rating_visibility` is private. The player always sees their own.
+		 * (a 404) for an unknown or inactive player. Every signed-in viewer sees them (backend ADR
+		 * 0097), but another viewer gets the doubles categories only while the gender division is
+		 * shown to them (`_shown_formats`).
 		 */
 		ratingsFor(code: string, viewerEmail: string): PlayerRatingsOut | undefined {
 			const player = playerByCode(code);
 			if (!player || !this.isListed(player)) return undefined;
 			const own = player.accountEmail === viewerEmail;
-			if (!own && player.privacy.rating_visibility !== 'signed_in') return undefined;
+			const all = structuredClone(state.ratings[code] ?? {});
+			const ratings = this.showsCategories(player, viewerEmail)
+				? all
+				: { singles: all.singles, doubles: all.doubles };
+			for (const format of Object.keys(ratings) as (keyof RatingsByFormat)[]) {
+				if (!ratings[format]) delete ratings[format];
+			}
 			return {
 				code: player.code,
 				profile_url: `${PUBLIC_PROFILE_URL}${player.code}`,
 				demonstration: true,
-				ratings: hideDoublesCategoryStats(structuredClone(state.ratings[code] ?? {}), own)
+				ratings: hideDoublesCategoryStats(ratings, own)
 			};
+		},
+
+		/**
+		 * `_shown_formats`: whether the viewer may see a player's ratings in the doubles
+		 * categories (mixed, men's and women's), which name the gender division (backend ADR
+		 * 0097). The player always does, anyone else only while the division is shown to them.
+		 */
+		showsCategories(player: MockPlayer, viewerEmail: string): boolean {
+			if (player.accountEmail === viewerEmail) return true;
+			return (
+				accountByEmail(viewerEmail)?.active === true &&
+				player.privacy.gender_division_visibility === 'signed_in'
+			);
 		},
 
 		/**
 		 * `get_player_stats`: a player's stats as the viewer sees them, or undefined (a 404) for an
 		 * unknown or inactive player, and for another viewer when `stats_visibility` is private.
 		 * The player always sees their own, in every format. Anyone else gets singles and overall
-		 * doubles only, and the partner and opponent means only while the player's match history is
-		 * shown to them. The stats are fixed fixture data: recording a match here changes nothing.
+		 * doubles only. The partner and opponent means need no other setting (backend ADR 0097).
+		 * The stats are fixed fixture data: recording a match here changes nothing.
 		 */
 		statsFor(code: string, viewerEmail: string): PlayerStatsOut | undefined {
 			const player = playerByCode(code);
@@ -2331,20 +2343,10 @@ export function createMockStore() {
 			const key = PLAYERS.find((p) => p.code === code)?.key;
 			const all: StatsByFormat = structuredClone((key && STATS[key]) || {});
 			if (own) return { code: player.code, demonstration: true, stats: all };
-			const means = player.privacy.match_history_visibility === 'signed_in';
 			const shown: StatsByFormat = {};
 			for (const format of ['singles', 'doubles'] as const) {
 				const entry = all[format];
-				if (!entry) continue;
-				shown[format] = means
-					? entry
-					: {
-							...entry,
-							average_partner_rating: null,
-							average_partner_reliability: null,
-							average_opponent_rating: null,
-							average_opponent_reliability: null
-						};
+				if (entry) shown[format] = entry;
 			}
 			return { code: player.code, demonstration: true, stats: shown };
 		},
@@ -2352,8 +2354,10 @@ export function createMockStore() {
 		/**
 		 * `list_player_rating_history`: one page of a player's rating history, newest first, or
 		 * undefined (a 404) for an unknown code, and for another viewer when the player's account
-		 * is inactive or `rating_history_visibility` is private. The player always sees their own,
-		 * with every match. Anyone else sees a match only as the backend shows it (`showsMatchTo`).
+		 * is inactive. Every signed-in viewer sees it (backend ADR 0097). The player always sees
+		 * their own, with every match. Anyone else gets the doubles categories' rows only while the
+		 * gender division is shown to them, and sees a match only as the backend shows it
+		 * (`showsMatchTo`).
 		 * The history is fixed fixture data: recording a match here adds no change.
 		 */
 		ratingHistoryFor(
@@ -2365,14 +2369,12 @@ export function createMockStore() {
 			const player = playerByCode(code);
 			if (!player) return undefined;
 			const own = player.accountEmail === viewerEmail;
-			if (
-				!own &&
-				(!this.isListed(player) || player.privacy.rating_history_visibility !== 'signed_in')
-			) {
-				return undefined;
-			}
+			if (!own && !this.isListed(player)) return undefined;
 			const key = PLAYERS.find((p) => p.code === code)?.key;
-			const all = (key && RATING_HISTORY[key]) || [];
+			const categories = this.showsCategories(player, viewerEmail);
+			const all = ((key && RATING_HISTORY[key]) || []).filter(
+				(item) => categories || item.rating_format === 'singles' || item.rating_format === 'doubles'
+			);
 			const items = structuredClone(all.slice(offset, offset + limit)).map((item) =>
 				own || this.showsMatchTo(item, player, viewerEmail) ? item : { ...item, match: null }
 			);
@@ -2382,9 +2384,9 @@ export function createMockStore() {
 		/**
 		 * Whether another viewer sees the match behind a history row, as the backend decides it
 		 * (backend#359, `_visible_match` in apps/ratings/api.py): only for a live update from a
-		 * singles match that is confirmed now, while the player's match history is shown to the
-		 * viewer and the opponent's current ratings and rating history are both shown too. A hold
-		 * is not checked. A doubles match's code is never shown to anyone but the player, because
+		 * singles match that is confirmed now, while the opponent's account is active, so their
+		 * ratings are shown to the viewer (`rating_shown_to`, backend ADR 0097). A hold is not
+		 * checked. A doubles match's code is never shown to anyone but the player, because
 		 * it would name their partner and opponents.
 		 */
 		showsMatchTo(item: RatingHistoryItemOut, player: MockPlayer, viewerEmail: string): boolean {
@@ -2395,16 +2397,11 @@ export function createMockStore() {
 			if (!match || match.format !== 'singles' || match.status !== 'confirmed') {
 				return false;
 			}
-			if (player.privacy.match_history_visibility !== 'signed_in') return false;
 			const opponentCode = [...match.teamA, ...match.teamB].find((c) => c !== player.code);
 			const opponent = opponentCode ? playerByCode(opponentCode) : undefined;
 			if (!opponent) return false;
 			if (opponent.accountEmail === viewerEmail) return true;
-			return (
-				this.isListed(opponent) &&
-				opponent.privacy.rating_visibility === 'signed_in' &&
-				opponent.privacy.rating_history_visibility === 'signed_in'
-			);
+			return this.isListed(opponent);
 		},
 
 		// Matches
@@ -2655,7 +2652,7 @@ export function createMockStore() {
 
 		/**
 		 * `list_player_matches`. The player sees every status. Anyone else signed in sees
-		 * confirmed matches only, and a 404 when the history is private or the account inactive.
+		 * confirmed matches only (backend ADR 0097), and a 404 when the account is inactive.
 		 */
 		listPlayerMatches(
 			viewerEmail: string,
@@ -2666,12 +2663,7 @@ export function createMockStore() {
 			const player = playerByCode(code);
 			if (!player) return { ok: false, kind: 'not_found' };
 			const isOwn = player.accountEmail === viewerEmail;
-			if (
-				!isOwn &&
-				(!this.isListed(player) || player.privacy.match_history_visibility !== 'signed_in')
-			) {
-				return { ok: false, kind: 'not_found' };
-			}
+			if (!isOwn && !this.isListed(player)) return { ok: false, kind: 'not_found' };
 			const all = state.matches
 				.filter((m) => [...m.teamA, ...m.teamB].includes(code))
 				.filter((m) => isOwn || m.status === 'confirmed')

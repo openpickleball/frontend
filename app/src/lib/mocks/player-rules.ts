@@ -208,13 +208,14 @@ const BIRTH_FIELDS = ['birth_year', 'birth_month'];
 export const GENDER_DIVISIONS = ['mens', 'womens'] as const;
 export const VISIBILITIES = ['signed_in', 'private'] as const;
 export const NAME_FORMATS = ['full', 'first_last_initial'] as const;
+/**
+ * `PlayerPrivacy.FIELDS`. ADR 0097 retired `match_history_visibility`,
+ * `rating_history_visibility` and `rating_visibility`, so they are unknown keys now.
+ */
 export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 	'city_region_visibility',
-	'match_history_visibility',
-	'rating_history_visibility',
 	'stats_visibility',
 	'home_club_visibility',
-	'rating_visibility',
 	'gender_division_visibility',
 	'age_group_visibility',
 	'search_visibility',
@@ -223,11 +224,6 @@ export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 	'division_ranking_visibility',
 	'name_format'
 ];
-
-export const RATINGS_ALWAYS_SHOWN =
-	"Current ratings are always shown to signed-in players and can't be hidden.";
-export const RATINGS_SHOWN_FROM_18 =
-	'Current ratings can be shown to other players only from age 18.';
 
 const CREATE_KEYS = new Set([...STRING_FIELDS, ...BIRTH_FIELDS]);
 const UPDATE_KEYS = new Set(['city', 'region', 'privacy']);
@@ -329,25 +325,6 @@ export function updateSchemaIssues(body: unknown): FieldIssue[] {
 }
 
 /**
- * The backend's rule for `rating_visibility` (`_refuse_rating_visibility`), checked before the
- * other privacy settings. The stored value is always accepted. Hiding current ratings is refused
- * for everyone, and showing them is refused for a player aged 13 to 17.
- */
-export function ratingVisibilityIssues(
-	stored: PrivacyOut['rating_visibility'],
-	minor: boolean,
-	privacy: unknown
-): FieldIssue[] {
-	if (!isObject(privacy) || !Object.hasOwn(privacy, 'rating_visibility')) return [];
-	const value = privacy.rating_visibility;
-	const field = 'body.privacy.rating_visibility';
-	if (value === stored) return [];
-	if (value === 'private') return [issue(field, 'invalid', RATINGS_ALWAYS_SHOWN)];
-	if (value === 'signed_in' && minor) return [issue(field, 'invalid', RATINGS_SHOWN_FROM_18)];
-	return [];
-}
-
-/**
  * The backend's rule for `name_format` (`_refuse_name_format`): the stored value is always
  * accepted, and `full` is refused while the name format is locked (13 to 17).
  */
@@ -362,22 +339,35 @@ export function nameFormatIssues(
 	return [issue('body.privacy.name_format', 'invalid', FULL_NAME_FROM_18)];
 }
 
-/** The backend's message for widening `search_visibility` while the player is 13 to 17. */
-export const SEARCH_FROM_18 = 'You can be found in player search only from age 18.';
+/**
+ * The backend's `_WIDEN_FROM_18_MESSAGES`: the settings a player aged 13 to 17 may not widen to
+ * signed-in players, in the backend's order, each with its fixed refusal.
+ */
+export const WIDEN_FROM_18 = {
+	search_visibility: 'You can be found in player search only from age 18.',
+	city_region_visibility: 'Your city and region can be shown to other players only from age 18.',
+	ranking_visibility: 'You can appear in rankings only from age 18.',
+	gender_division_visibility: 'Your gender division can be shown to other players only from age 18.'
+} as const;
 
 /**
- * The backend's rule for `search_visibility`: the stored value is always accepted, narrowing to
- * private always works, and `signed_in` is refused while the player is 13 to 17 (locked).
+ * The backend's `_refuse_widening_before_18`, for each setting in `WIDEN_FROM_18`: the stored
+ * value is always accepted, narrowing to private always works, and `signed_in` is refused while
+ * the player is 13 to 17 (locked). The backend stops at the first refusal.
  */
-export function searchVisibilityIssues(
-	stored: PrivacyOut['search_visibility'],
+export function widenBefore18Issues(
+	stored: PrivacyOut,
 	locked: boolean,
 	privacy: unknown
 ): FieldIssue[] {
-	if (!isObject(privacy) || !Object.hasOwn(privacy, 'search_visibility')) return [];
-	const value = privacy.search_visibility;
-	if (value === stored || value !== 'signed_in' || !locked) return [];
-	return [issue('body.privacy.search_visibility', 'invalid', SEARCH_FROM_18)];
+	if (!locked || !isObject(privacy)) return [];
+	for (const [name, message] of Object.entries(WIDEN_FROM_18)) {
+		if (!Object.hasOwn(privacy, name)) continue;
+		const value = privacy[name];
+		if (value === stored[name as keyof typeof WIDEN_FROM_18] || value !== 'signed_in') continue;
+		return [issue(`body.privacy.${name}`, 'invalid', message)];
+	}
+	return [];
 }
 
 /** The privacy model's check: a setting sent as null is refused, like any non-null column. */

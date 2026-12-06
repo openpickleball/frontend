@@ -885,8 +885,8 @@ export function createOpenHandlers(store: MockStore) {
 			return response(200).json(stats);
 		}),
 
-		// `list_player_rating_history`: an unknown or malformed code, an inactive account and
-		// history the player keeps private all get the same 404. Paged with `limit` and `offset`.
+		// `list_player_rating_history`: an unknown or malformed code and an inactive account get
+		// the same 404 (no setting hides the history, ADR 0097). Paged with `limit` and `offset`.
 		http.get('/api/v1/players/{code}/rating-history', ({ request, cookies, params, response }) => {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);

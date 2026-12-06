@@ -26,9 +26,8 @@ type Result = 'win' | 'loss' | 'tie';
  * serves them, because the real backend has both endpoints.
  */
 export function createPlayerStatsHandlers(store: MockStore) {
-	const shown = (player: MockPlayer) =>
-		player.privacy.stats_visibility === 'signed_in' &&
-		player.privacy.match_history_visibility === 'signed_in';
+	// Stats alone decide it now: the match history has no setting (backend ADR 0097).
+	const shown = (player: MockPlayer) => player.privacy.stats_visibility === 'signed_in';
 
 	/** A listed player for a code in any form, or undefined for an unknown or inactive one. */
 	function listed(raw: string): MockPlayer | undefined {

@@ -11,7 +11,7 @@ import { mockStore } from './store';
 useMockApi();
 
 const code = (key: string) => PLAYERS.find((p) => p.key === key)!.code;
-const privatize = (key: string, setting: 'stats_visibility' | 'match_history_visibility') => {
+const privatize = (key: string, setting: 'stats_visibility') => {
 	mockStore.playerByCode(code(key))!.privacy[setting] = 'private';
 };
 
@@ -162,7 +162,6 @@ describe('GET players/{code}/stats/partners', () => {
 
 		it('always shows your own, even with your settings private', async () => {
 			privatize('tamsin', 'stats_visibility');
-			privatize('tamsin', 'match_history_visibility');
 			const { data } = await partnersOf(code('tamsin'));
 			expect(data?.partners.map((item) => item.partner.display_name)).toEqual([
 				'Rosa Fenwick',
@@ -182,18 +181,15 @@ describe('GET players/{code}/stats/partners', () => {
 			expect((await partnersOf(code('bea'))).data).toEqual({ code: code('bea'), partners: [] });
 		});
 
-		it.each([
-			['private stats', () => privatize('oren', 'stats_visibility')],
-			['a private match history', () => privatize('oren', 'match_history_visibility')]
-		])("is a 404 for another player's partners with %s", async (_, change) => {
-			change();
+		it("is a 404 for another player's partners with private stats", async () => {
+			privatize('oren', 'stats_visibility');
 			expect((await partnersOf(code('oren'))).response.status).toBe(404);
 		});
 
 		it.each([
 			['an inactive account', () => code('saul')],
 			['an unknown code', () => 'P-AAAA-AAAA'],
-			['a player who keeps both private', () => code('nell')]
+			['a player who keeps the stats private', () => code('nell')]
 		])('is a 404 for %s', async (_, player) => {
 			expect((await partnersOf(player())).response.status).toBe(404);
 		});
@@ -289,17 +285,14 @@ describe('GET players/{code}/stats/head-to-head/{opponent_code}', () => {
 			expect(response.status).toBe(200);
 		});
 
-		it.each([
-			["the other player's private stats", () => privatize('bea', 'stats_visibility')],
-			['your private match history', () => privatize('tamsin', 'match_history_visibility')]
-		])('is still shown to you with %s', async (_, change) => {
-			change();
+		it("is still shown to you with the other player's private stats", async () => {
+			privatize('bea', 'stats_visibility');
 			expect((await headToHead(code('tamsin'), code('bea'))).response.status).toBe(200);
 		});
 
-		it('shows two other players only when both keep their stats and matches shown', async () => {
+		it('shows two other players only while both keep their stats shown', async () => {
 			expect((await headToHead(code('oren'), code('kit'))).response.status).toBe(200);
-			privatize('kit', 'match_history_visibility');
+			privatize('kit', 'stats_visibility');
 			expect((await headToHead(code('oren'), code('kit'))).response.status).toBe(404);
 			expect((await headToHead(code('oren'), code('nell'))).response.status).toBe(404);
 		});
