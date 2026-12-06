@@ -89,7 +89,7 @@
  *   empty for Doubles > Overall). `addressPick(path)` in `routes/ratings/`, for the Rating history route, opens on the
  *   address's format and replaces the address on each pick, so the link between the pages, a
  *   back link from a match and a reload keep it.
- * - `RatingHistoryPage` is the Rating history page at `/ratings/history`: a back link to Ratings (which opens Home)
+ * - `RatingHistoryPage` is the Rating history page at `/ratings/history`: a back link to Home
  *   with the pick, the title, the picked format's name (no picker, frontend#414), then its changes, newest first, 5 a
  *   page. The backend cannot filter its history by format, so `FormatHistory` reads the whole
  *   history the chart reads (`RatingHistorySeries`, the latest 500 at most, with a line saying so

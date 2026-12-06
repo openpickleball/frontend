@@ -68,11 +68,11 @@ afterEach(() => {
 });
 
 describe('RatingHistoryPage (frontend#408)', () => {
-	it('has a back link to Ratings and the title, and names Doubles with no pick', async () => {
+	it('has a back link to Home and the title, and names Doubles with no pick', async () => {
 		await render(RatingHistoryPage, parts());
 		await expect
-			.element(page.getByRole('link', { name: 'Ratings' }))
-			.toHaveAttribute('href', '/ratings');
+			.element(page.getByRole('link', { name: 'Home', exact: true }))
+			.toHaveAttribute('href', '/');
 		await expect
 			.element(page.getByRole('heading', { level: 1, name: 'Rating history' }))
 			.toBeVisible();
@@ -118,8 +118,8 @@ describe('RatingHistoryPage (frontend#408)', () => {
 		const pick = new FormatPick({ format: 'doubles_women', division: () => 'doubles_women' });
 		await render(RatingHistoryPage, parts(pick));
 		await expect
-			.element(page.getByRole('link', { name: 'Ratings' }))
-			.toHaveAttribute('href', '/ratings?format=doubles_women');
+			.element(page.getByRole('link', { name: 'Home', exact: true }))
+			.toHaveAttribute('href', '/?format=doubles_women');
 		await expect.poll(() => rows().elements()).toHaveLength(1);
 		await expect.poll(() => rows().first().element().textContent).toContain('Removed');
 	});
