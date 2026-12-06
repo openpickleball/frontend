@@ -8,9 +8,8 @@
 </script>
 
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import {
-		ROUTES,
 		otherSide,
 		sideOf,
 		winner,
@@ -18,17 +17,16 @@
 		type Player,
 		type PlayerCode
 	} from '#lib/domain/index.js';
-	import { Button } from '#lib/ui/button/index.js';
 	import { STATUS_LABELS, matchSubtitle, scoreLine } from '../format.js';
 	import MatchExtras from './match-extras.svelte';
 	import MatchTags from './match-tags.svelte';
 
 	/**
 	 * One match on a player's profile, read from that player's side, not the signed-in player's:
-	 * who played with and against them (each linking to their profile), the score, the format and
-	 * date with the result, the Event, and on the player's own matches the change to their rating.
-	 * Unlike `MatchRow`, the row is not a link: only the match's players can open the match page,
-	 * and the names are links of their own. With `href`, the format, date and result line opens it.
+	 * who played with and against them (names in plain text), the score, the format and date with
+	 * the result, the Event, and on the player's own matches the change to their rating. The row is
+	 * not a link, because only the match's players can open the match page. With `href`, the whole
+	 * row opens it.
 	 */
 	let {
 		match,
@@ -38,8 +36,8 @@
 	}: {
 		match: Match;
 		/**
-		 * Makes the first line (the result, format, date and score) a link to the match page. Only
-		 * for the signed-in player's own matches, where the match page is theirs to act on.
+		 * Makes the whole row a link to the match page. Only for the signed-in player's own matches,
+		 * where the match page is theirs to act on.
 		 */
 		href?: string;
 		/**
@@ -66,28 +64,11 @@
 {#snippet names(players: readonly Player[])}
 	{#each players as one, index (index)}
 		{#if index > 0}{AND}{/if}
-		{#if one.code}
-			<Button
-				href={resolve(ROUTES.player, { code: one.code })}
-				variant="link"
-				size="inline"
-				class="text-sm wrap-anywhere"
-			>
-				{one.displayName}
-			</Button>
-		{:else}
-			<span>{one.displayName}</span>
-		{/if}
+		<span class="wrap-anywhere">{one.displayName}</span>
 	{/each}
 {/snippet}
 
-<article
-	id={feedRowId(match.code)}
-	tabindex="-1"
-	class="grid gap-1 py-4 outline-none focus-visible:focus-ring"
-	data-testid="feed-row"
-	data-status={match.status}
->
+{#snippet body()}
 	<div class="flex items-baseline justify-between gap-4">
 		<p class="min-w-0 font-semibold text-secondary" data-testid="feed-players">
 			{#if side === null}
@@ -108,15 +89,7 @@
 			{scoreLine(match, side ?? 'a')}
 		</p>
 	</div>
-	<svelte:element
-		this={href ? 'a' : 'div'}
-		{href}
-		class={[
-			'flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm',
-			href && 'rounded-lg hover:bg-surface active:bg-surface'
-		]}
-		data-testid={href ? 'feed-link' : undefined}
-	>
+	<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
 		<p class="text-muted">{matchSubtitle(match)}</p>
 		{#if result}
 			<span
@@ -126,7 +99,7 @@
 				{result}
 			</span>
 		{/if}
-	</svelte:element>
+	</div>
 	<MatchExtras
 		event={match.event?.name ?? null}
 		delta={ratingChange ? match.ratingChange?.delta : null}
@@ -136,4 +109,35 @@
 		<!-- Only the player themselves is sent matches that are not confirmed. -->
 		<MatchTags tags={[{ label: STATUS_LABELS[match.status], tone: match.status }]} class="mt-1" />
 	{/if}
-</article>
+{/snippet}
+
+{#if href}
+	<!-- Your own matches: the whole row opens the match, like a row on Matches. -->
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- the parent passes `href` already resolved -->
+	<a
+		{href}
+		id={feedRowId(match.code)}
+		class="group -mx-2 flex items-center gap-2 rounded-lg px-2 py-4 hover:bg-surface active:bg-surface"
+		data-testid="feed-row"
+		data-status={match.status}
+	>
+		<div class="grid min-w-0 flex-1 gap-1">
+			{@render body()}
+		</div>
+		<ChevronRight
+			class="size-4 flex-none text-faint group-hover:text-secondary motion-safe:transition motion-safe:group-hover:translate-x-0.5"
+			aria-hidden="true"
+		/>
+	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
+{:else}
+	<article
+		id={feedRowId(match.code)}
+		tabindex="-1"
+		class="grid gap-1 py-4 outline-none focus-visible:focus-ring"
+		data-testid="feed-row"
+		data-status={match.status}
+	>
+		{@render body()}
+	</article>
+{/if}

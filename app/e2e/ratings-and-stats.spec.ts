@@ -3,7 +3,7 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn } from './helpers';
 
-// Your own Ratings and stats page (frontend#477), reached from Home's "Ratings and stats" link, and
+// Your own Ratings and stats page (frontend#477), reached from Home's "Insights" link, and
 // the old /ratings/history address, which redirects to it. Runs against PUBLIC_API_MOCK=all,
 // signed in as Tamsin Vale (player@example.com). Her made-up changes: Doubles has four live
 // updates and a recount, Mixed doubles two live updates and a recount, Singles a removal and two
@@ -21,23 +21,18 @@ const stats = (page: Page) => page.getByRole('region', { name: 'Stats' }).getByR
 const chart = (page: Page) => page.getByTestId('rating-chart');
 const other = (page: Page) => page.getByTestId('other-changes').getByRole('listitem');
 
-test('Home links to Ratings and stats, keeping the picked format, and back goes to Home', async ({
-	page
-}) => {
-	const link = page.getByRole('link', { name: 'Ratings and stats' });
+test('Home links to Insights, which opens on Doubles, and back goes to Home', async ({ page }) => {
+	const link = page.getByRole('link', { name: 'Insights' });
 	await expect(link).toHaveAttribute('href', PAGE);
-	await picker(page).getByRole('radio', { name: 'Singles' }).click();
-	await expect(link).toHaveAttribute('href', `${PAGE}?format=singles`);
-	await expect(page.getByTestId('quick-stats')).toHaveText(
-		/Played\s+\d+\s+·\s+Won\s+\d+\s+·\s+Lost\s+\d+/
-	);
+	await expect(page.getByTestId('format-picker')).toHaveCount(0);
+	await expect(page.getByTestId('record-line')).toHaveCount(2);
 	await expect(page.getByRole('link', { name: 'Every change' })).toHaveCount(0);
 	await link.click();
-	await expect(page).toHaveURL(/\/ratings\?format=singles$/);
+	await expect(page).toHaveURL(/\/ratings$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
-	await expect(picker(page).getByRole('radio', { name: 'Singles' })).toBeChecked();
-	await expect(stats(page)).toHaveAttribute('data-format', 'singles');
-	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
+	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
+	await expect(stats(page)).toHaveAttribute('data-format', 'doubles');
+	await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
 
 	// Home is current in the nav, and the back link goes Home.
 	await expect(

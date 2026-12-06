@@ -10,7 +10,6 @@
 	} from '#lib/features/matches/index.js';
 	import {
 		CodeStrip,
-		FormatPick,
 		OwnCodeGate,
 		PlayerProfile,
 		PlayerStatsView,
@@ -27,7 +26,6 @@
 	const feed = new PlayerMatchFeed(async (_code, offset) => listMyMatches([], offset));
 	const section = combineSections(feed);
 	const stats = new PlayerStatsView();
-	const pick = new FormatPick({ breakdown: false });
 
 	// Back on Home, the page returns to where the player left it once the whole profile has
 	// rendered and has its full height. The recent matches are its last part.
@@ -51,7 +49,6 @@
 			code={mine}
 			{section}
 			{stats}
-			{pick}
 			ratingsHref={resolve(ROUTES.playerRatings, { code: mine })}
 			loadingDelay={250}
 		>

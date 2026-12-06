@@ -84,6 +84,20 @@ describe('HistoryView title', () => {
 	});
 });
 
+describe('HistoryView back link', () => {
+	it('has a Home link above the title, as other pages do', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 1 });
+		await renderView({ page: 1 });
+
+		const back = page.getByRole('link', { name: 'Home' });
+		await expect.element(back).toHaveAttribute('href', '/');
+		const title = page.getByRole('heading', { level: 1, name: 'Matches' });
+		expect(
+			back.element().compareDocumentPosition(title.element()) & Node.DOCUMENT_POSITION_FOLLOWING
+		).toBeTruthy();
+	});
+});
+
 describe('HistoryView tags', () => {
 	it('shows one tag per row, from viewer_state, without reading the holds list', async () => {
 		matchCache.setOwnerSource(() => myCode.code);

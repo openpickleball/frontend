@@ -106,7 +106,7 @@ test.describe('home', () => {
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tamsin Vale');
 		// The same sections, in the same order, as her public profile. Made-up fixture data.
 		const sections = page.getByRole('heading', { level: 2 });
-		await expect(sections.first()).toHaveText('Current rating');
+		await expect(sections.first()).toHaveText('Current ratings');
 		await expect(sections.last()).toHaveText('Recent matches');
 		await expect(page.getByRole('heading', { level: 2, name: 'Needs you' })).toHaveCount(0);
 
@@ -126,8 +126,11 @@ test.describe('home', () => {
 	test('shows her 5 most recent matches, and All matches', async ({ page }) => {
 		const recent = page.getByTestId('player-matches');
 		await expect(recent.getByTestId('feed-row')).toHaveCount(5);
-		// Each opens its match page, where she confirms, disputes or vouches.
-		await expect(recent.getByTestId('feed-link')).toHaveCount(5);
+		// Each opens its match page, where she confirms, disputes or vouches: the whole row is the
+		// link.
+		for (const row of await recent.getByTestId('feed-row').all()) {
+			expect(await row.evaluate((element) => element.tagName)).toBe('A');
+		}
 		// No Show more on Home: All matches has the rest.
 		await expect(recent.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 		await expect(recent.getByRole('link', { name: 'All matches' })).toHaveAttribute(
@@ -158,15 +161,9 @@ test.describe('home', () => {
 		// A pending match has no change, and no row shows a point difference.
 		await expect(rows.first().getByTestId('feed-rating')).toHaveCount(0);
 		await expect(recent).not.toContainText('points');
-		// The date line opens the match page, and the names stay links to the players.
-		await expect(counted.getByTestId('feed-link')).toHaveAttribute(
-			'href',
-			`/matches/${matchCode('D9PW5KXE7RM')}`
-		);
-		await expect(rows.first().getByRole('link', { name: 'Oren Quill' })).toHaveAttribute(
-			'href',
-			/\/players\//
-		);
+		// The whole row opens the match page, and the names are plain text, not links.
+		await expect(counted).toHaveAttribute('href', `/matches/${matchCode('D9PW5KXE7RM')}`);
+		await expect(rows.first().getByRole('link', { name: 'Oren Quill' })).toHaveCount(0);
 	});
 
 	test('Edit details and See your public profile open their pages', async ({ page }) => {
@@ -260,6 +257,15 @@ test.describe('match history', () => {
 			"Your confirmed matches, rating history and singles and doubles ratings. Always shown to signed-in players. Your mixed, men's and women's doubles ratings follow Gender division above."
 		);
 		await expect(page.getByRole('switch', { name: 'Match history' })).toHaveCount(0);
+	});
+
+	test('has a Home back link above the title, like other pages', async ({ page }) => {
+		await page.goto('/matches');
+		await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+		const back = page.locator('#main').getByRole('link', { name: 'Home', exact: true });
+		await expect(back).toHaveAttribute('href', '/');
+		await back.click();
+		await expect(page).toHaveURL(/\/$/);
 	});
 
 	test('pages forward and back', async ({ page }) => {
@@ -767,11 +773,29 @@ test.describe('match detail', () => {
 		await expectNoAxeViolations(page);
 	});
 
-	test('shows a hidden table of the score for screen readers', async ({ page }) => {
+	test('reads the score once, as one table the eye and a screen reader share', async ({ page }) => {
 		await page.goto(`/matches/${WAITING_ON_ME}`);
 		const table = page.getByRole('table', { name: 'Score by game' });
+		await expect(table).toBeVisible();
 		await expect(table.getByRole('row')).toHaveCount(3);
 		await expect(table.getByRole('rowheader').first()).toContainText('Tamsin Vale (you)');
+		// Nothing on the page repeats the board for screen readers.
+		const score = page.getByRole('region', { name: 'Score', exact: true });
+		await expect(score.getByRole('table')).toHaveCount(1);
+		await expect(score.locator('[aria-hidden="true"]')).toHaveCount(
+			await score.locator('[role="columnheader"] [aria-hidden="true"]').count()
+		);
+	});
+
+	test('links each named player on the scoreboard to their profile', async ({ page }) => {
+		await page.goto(`/matches/${WAITING_ON_ME}`);
+		const score = page.getByRole('region', { name: 'Score', exact: true });
+		const links = score.getByRole('link');
+		await expect(links.first()).toHaveAttribute('href', /^\/players\/P-/);
+		expect(await links.count()).toBeGreaterThanOrEqual(2);
+		await links.first().click();
+		await expect(page).toHaveURL(/\/players\/P-/);
+		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 	});
 
 	test('says so when the code is not one of her matches', async ({ page }) => {
@@ -1005,7 +1029,11 @@ test.describe('corrections', () => {
 		await expect(panel).toHaveAttribute('data-status', 'pending');
 		await expect(panel.getByText(/You just corrected this match/)).toBeVisible();
 		await expect(page.getByRole('heading', { name: 'Waiting for the other team' })).toBeVisible();
-		await expect(page.getByText('8-11, 11-6, 11-8')).toBeVisible();
+		const yours = page
+			.getByRole('table', { name: 'Score by game' })
+			.getByRole('row')
+			.filter({ hasText: 'Tamsin Vale' });
+		await expect(yours.getByRole('cell')).toHaveText(['8', '11', '11']);
 
 		// Back to the old match within the visit: it is voided and links to the correction.
 		await page.getByRole('link', { name: 'Matches', exact: true }).first().click();
@@ -1304,16 +1332,12 @@ test.describe('match page header', () => {
 		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(WAITING_ON_ME);
 	});
 
-	test('shows names on the scoreboard with no player codes, and says the result to screen readers', async ({
-		page
-	}) => {
+	test('shows names on the scoreboard with no player codes', async ({ page }) => {
 		await page.goto(`/matches/${WAITING_ON_ME}`);
 		const score = page.getByRole('region', { name: 'Score', exact: true });
 		await expect(score.getByText(`${tamsin.displayName} (you)`, { exact: true })).toBeVisible();
 		await expect(score.getByText(/^P-/)).toHaveCount(0);
-		await expect(score.getByTestId('scoreboard-result')).toHaveText(
-			/^You and .+ (beat|lost to) .+, \d+-\d+(, \d+-\d+)*\.$/
-		);
+		await expect(score.getByTestId('scoreboard-result')).toHaveCount(0);
 	});
 });
 
@@ -1325,7 +1349,7 @@ test.describe('match page back link', () => {
 
 	/** The links of Home's recent matches. */
 	function recentLinks(page: Page) {
-		return page.getByTestId('player-matches').getByTestId('feed-link');
+		return page.getByTestId('player-matches').getByTestId('feed-row');
 	}
 
 	test('opens a match from Home, and returns to Home by going back in history', async ({
@@ -1482,7 +1506,7 @@ test.describe('scroll position on the way back', () => {
 	test('returns to the same place on Home, by the back link and the back button', async ({
 		page
 	}) => {
-		const rows = page.getByTestId('player-matches').getByTestId('feed-link');
+		const rows = page.getByTestId('player-matches').getByTestId('feed-row');
 		await expect(rows.first()).toBeVisible();
 
 		const y = await openLastRow(page, rows);
@@ -1521,7 +1545,7 @@ test.describe('scroll position on the way back', () => {
 		expect(await scrollY(page)).toBe(0);
 
 		await page.goto('/');
-		const rows = page.getByTestId('player-matches').getByTestId('feed-link');
+		const rows = page.getByTestId('player-matches').getByTestId('feed-row');
 		await expect(rows.first()).toBeVisible();
 		expect(await openLastRow(page, rows)).toBeGreaterThan(0);
 		await tab(page, 'Home').click();
