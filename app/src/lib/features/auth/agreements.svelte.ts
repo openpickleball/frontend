@@ -304,8 +304,8 @@ export const agreements = new AgreementsStore();
  * the changed agreements. A refusal while nobody is signed in is ignored. `onAccepted` runs once
  * the hold is over, so the caller can run what it blocked again. `background` lists the reads
  * `onAccepted` runs again itself, each a path with an optional query (`isBackground`): any other
- * refused read is the page's own, and moves `agreements.revision`. The root layout calls it once. Returns a function that stops
- * watching.
+ * refused read is the page's own, and moves `agreements.revision`. The root layout calls it once.
+ * Returns a function that stops watching.
  */
 export function watchAgreementsRequired(
 	onAccepted: () => void,
