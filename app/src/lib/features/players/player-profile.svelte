@@ -13,6 +13,7 @@
 	import FormatStats from './format-stats.svelte';
 	import HeadToHead from './head-to-head.svelte';
 	import PartnerRecords from './partner-records.svelte';
+	import QuickStats from './quick-stats.svelte';
 	import type { HeadToHeadView, PartnerStatsView } from './partner-stats.svelte.js';
 	import {
 		PlayerProfileView,
@@ -33,6 +34,8 @@
 		pick,
 		partners,
 		headToHead,
+		detail = false,
+		ratingsHref,
 		history,
 		note,
 		codeRow,
@@ -50,32 +53,46 @@
 		 */
 		section?: ProfileSection;
 		/**
-		 * The player's stats, shown as "Stats" below the ratings: Singles and Doubles only. The page
-		 * loads them with the ratings and the section and waits for them, so the section never shows
-		 * and then vanishes, and the page's Try again loads them again. A 404 leaves it out.
+		 * The player's stats: a quick line under the rating tile, and on the Ratings and stats page
+		 * (`detail`) "Stats", Singles and Doubles only. The page loads them with the ratings and the
+		 * section and waits for them, so nothing shows and then vanishes, and the page's Try again
+		 * loads them again. A 404 leaves them out.
 		 */
 		stats?: PlayerStatsView;
 		/**
 		 * The format picker's state, row one only (Singles or Doubles), shown above the ratings. It
-		 * drives the tile, Stats and the chart the page shows in `history` (frontend#408).
+		 * drives the tile, the quick stats, and on the Ratings and stats page Stats and the chart the
+		 * page shows in `history` (frontend#408).
 		 */
 		pick?: FormatPick;
 		/**
-		 * The player's partners, shown as "Partners" after the head-to-head. Loaded with the stats as
-		 * one more section, so the page waits for it and Try again loads it again. A 404 leaves it
-		 * out.
+		 * The player's partners, shown as "Partners" on the Ratings and stats page (`detail`), and
+		 * the partner group of Head-to-head there. Loaded with the stats as one more section,
+		 * so the page waits for it and Try again loads it again. A 404 leaves it out.
 		 */
 		partners?: PartnerStatsView;
 		/**
-		 * Your record with the player, shown as "Head-to-head" after Stats and `history`. Loaded as
+		 * Your record with the player, shown as "Head-to-head" after Partners on the Ratings and
+		 * stats page (`detail`), not on the profile. Loaded as
 		 * one more section. Left out on your own profile and on a 404. Its partner group shows only
 		 * with `partners`.
 		 */
 		headToHead?: HeadToHeadView;
 		/**
-		 * What shows right after Stats once the player is found, given the profile, such as the
-		 * rating history, whose chart the picker drives. Head-to-head and Partners come after it, so
-		 * the parts the picker drives stay together.
+		 * The Ratings and stats page (`/players/[code]/ratings`) instead of the profile: the name as
+		 * the title and nothing about who the player is, the picker, `history`, the full Stats and
+		 * Partners, then `children`. No rating tile. Head-to-head comes after Partners. The profile shows a quick line
+		 * and a link to this page instead.
+		 */
+		detail?: boolean;
+		/**
+		 * The address of the player's Ratings and stats page, without the pick. The profile's
+		 * "Ratings and stats" link adds the picker's `?format=` to it. With `stats` and `pick`.
+		 */
+		ratingsHref?: string;
+		/**
+		 * On the Ratings and stats page (`detail`), what shows right after the picker, given the
+		 * profile: the rating history, whose chart the picker drives. Stats and Partners come after it.
 		 */
 		history?: Snippet<[PlayerProfile]>;
 		/** What shows right under the name and place, once the player is found. */
@@ -92,7 +109,7 @@
 		loadingDelay?: number;
 		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
-		 * whichever of Stats, `history`, Head-to-head and Partners are given.
+		 * quick stats, or on the Ratings and stats page below Partners.
 		 */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
@@ -129,7 +146,11 @@
 	}
 
 	const title = $derived(
-		view.status === 'ready' && view.profile ? view.profile.displayName : 'Player'
+		view.status === 'ready' && view.profile
+			? detail
+				? `Ratings and stats · ${view.profile.displayName}`
+				: view.profile.displayName
+			: 'Player'
 	);
 	// The page is ready only once the ratings have settled, so a 404 hides the section from the
 	// start. A failure and an empty list are shown.
@@ -146,62 +167,72 @@
 	<NotFound headingId={TITLE_ID} />
 {:else if view.status === 'ready' && view.profile}
 	{@const profile = view.profile}
-	<div class="flex items-center gap-4 pt-4">
-		<!-- The name is right next to it, so the initials say nothing more to a screen reader. -->
-		<Avatar class="size-16" aria-hidden="true">
-			<AvatarFallback class="text-xl">{initials(profile.displayName)}</AvatarFallback>
-		</Avatar>
-		<div class="grid min-w-0 gap-1">
-			<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">{profile.displayName}</h1>
-			{#if place}
-				<p class="text-muted wrap-anywhere" data-testid="player-place">{place}</p>
-			{/if}
-			{#if divisionAndAge}
-				<p class="text-muted wrap-anywhere" data-testid="player-division-age">{divisionAndAge}</p>
-			{/if}
-		</div>
-	</div>
-	{@render note?.(profile)}
-	{#if codeRow}
-		{@render codeRow(profile)}
+	{#if detail}
+		<h1 id={TITLE_ID} tabindex="-1" class="page-title pt-4 outline-none">{profile.displayName}</h1>
 	{:else}
-		<p class="mt-8 grid gap-1 border-t border-line pt-4">
-			<span class="label">OPEN code</span>
-			<span class="open-code text-xl break-all text-secondary">{profile.code}</span>
-		</p>
+		<div class="flex items-center gap-4 pt-4">
+			<!-- The name is right next to it, so the initials say nothing more to a screen reader. -->
+			<Avatar class="size-16" aria-hidden="true">
+				<AvatarFallback class="text-xl">{initials(profile.displayName)}</AvatarFallback>
+			</Avatar>
+			<div class="grid min-w-0 gap-1">
+				<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">{profile.displayName}</h1>
+				{#if place}
+					<p class="text-muted wrap-anywhere" data-testid="player-place">{place}</p>
+				{/if}
+				{#if divisionAndAge}
+					<p class="text-muted wrap-anywhere" data-testid="player-division-age">{divisionAndAge}</p>
+				{/if}
+			</div>
+		</div>
+		{@render note?.(profile)}
+		{#if codeRow}
+			{@render codeRow(profile)}
+		{:else}
+			<p class="mt-8 grid gap-1 border-t border-line pt-4">
+				<span class="label">OPEN code</span>
+				<span class="open-code text-xl break-all text-secondary">{profile.code}</span>
+			</p>
+		{/if}
 	{/if}
 	{#if pick && (showRatings || (stats && stats.status !== 'hidden'))}
 		<FormatPicker {pick} />
 	{/if}
-	{#if showRatings}
-		<RatingsCard
-			title={pick ? 'Current rating' : 'Current ratings'}
-			format={pick?.format}
-			prominent
-			name={profile.displayName}
-			ratings={view.ratings}
-			loading={view.ratingsLoading}
-			failed={view.ratingsFailed}
-			breakdown={false}
-		/>
-	{/if}
-	{#if stats}
-		<!-- Singles and Doubles only, and reliability shows once, on the tiles above (maintainer
-		     rules, 2026-11-29). -->
-		<FormatStats
-			view={stats}
-			name={profile.displayName}
-			breakdown={false}
-			reliability={false}
-			format={pick?.format}
-		/>
-	{/if}
-	{@render history?.(profile)}
-	{#if headToHead}
-		<HeadToHead view={headToHead} {partners} name={profile.displayName} />
-	{/if}
-	{#if partners}
-		<PartnerRecords view={partners} name={profile.displayName} />
+	{#if detail}
+		{@render history?.(profile)}
+		{#if stats}
+			<!-- Singles and Doubles only, and reliability shows once, on the tile on the profile
+			     (maintainer rules, 2026-11-29). -->
+			<FormatStats
+				view={stats}
+				name={profile.displayName}
+				breakdown={false}
+				reliability={false}
+				format={pick?.format}
+			/>
+		{/if}
+		{#if partners}
+			<PartnerRecords view={partners} name={profile.displayName} />
+		{/if}
+		{#if headToHead}
+			<HeadToHead view={headToHead} {partners} name={profile.displayName} />
+		{/if}
+	{:else}
+		{#if showRatings}
+			<RatingsCard
+				title={pick ? 'Current rating' : 'Current ratings'}
+				format={pick?.format}
+				prominent
+				name={profile.displayName}
+				ratings={view.ratings}
+				loading={view.ratingsLoading}
+				failed={view.ratingsFailed}
+				breakdown={false}
+			/>
+		{/if}
+		{#if stats && pick && ratingsHref}
+			<QuickStats view={stats} format={pick.format} href={`${ratingsHref}${pick.query}`} />
+		{/if}
 	{/if}
 	{@render children?.(profile)}
 {:else}

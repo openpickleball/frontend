@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A player's profile as the route puts it together, with the picker driving the rating
+	// A player's Ratings and stats page as the route puts it together, with the picker driving the rating
 	// history chart in `history`, for the browser tests.
 	import type { FormatPick } from './format-pick.svelte.js';
 	import PlayerProfile from './player-profile.svelte';
@@ -23,7 +23,7 @@
 	} = $props();
 </script>
 
-<PlayerProfile {code} {deps} {stats} {pick}>
+<PlayerProfile {code} {deps} {stats} {pick} detail>
 	{#snippet history(profile)}
 		<PlayerRatingHistory {series} player={profile.code} mine={null} format={pick.format} />
 	{/snippet}

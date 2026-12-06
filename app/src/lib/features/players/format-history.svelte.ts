@@ -28,12 +28,21 @@ export class FormatHistory implements HistoryPage {
 	#format: () => RatingFormat;
 	/** The page asked for, and the format it was asked for in. */
 	#at = $state<{ format: RatingFormat | null; offset: number }>({ format: null, offset: 0 });
-	#all = $derived.by(() => this.#series.items.filter((change) => change.format === this.#format()));
+	#keep: (change: RatingChange) => boolean;
+	#all = $derived.by(() =>
+		this.#series.items.filter((change) => change.format === this.#format() && this.#keep(change))
+	);
 	#items = $derived.by(() => this.#all.slice(this.offset, this.offset + HISTORY_PAGE_SIZE));
 
-	constructor(series: RatingHistorySeries, format: () => RatingFormat) {
+	/** With `keep`, only the changes it accepts, such as the ones no match made. */
+	constructor(
+		series: RatingHistorySeries,
+		format: () => RatingFormat,
+		keep: (change: RatingChange) => boolean = () => true
+	) {
 		this.#series = series;
 		this.#format = format;
+		this.#keep = keep;
 	}
 
 	get status(): SeriesStatus {

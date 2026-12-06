@@ -42,6 +42,7 @@ export function playerBackTarget(arrival: PlayerArrival, paths: PlayerBackPaths)
 		}
 		case '/matches/[code]':
 		case '/players/[code]':
+		case '/players/[code]/ratings':
 			return { href: `${from.url.pathname}${from.url.search}`, label: 'Back', back };
 		default:
 			return fallback;

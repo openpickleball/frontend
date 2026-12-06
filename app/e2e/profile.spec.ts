@@ -618,15 +618,16 @@ for (const path of ['/settings', '/profile/details', '/profile/privacy', '/profi
 	});
 }
 
-test('signed out, Rating history sends the player to sign in and back, with the pick', async ({
+test('signed out, the old Rating history address sends the player to sign in and back, with the pick', async ({
 	page
 }) => {
 	await page.goto('/ratings/history?format=singles');
 	await expect(page).toHaveURL(/\/account\/login\?next=%2Fratings%2Fhistory%3Fformat%3Dsingles$/);
 	await expect(page.getByTestId('rating-history')).toHaveCount(0);
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await expect(page).toHaveURL(/\/ratings\/history\?format=singles$/);
-	await expect(page.getByTestId('history-format')).toHaveText('Singles');
+	// Then on to the player's own Ratings and stats page, with the pick.
+	await expect(page).toHaveURL(/\/players\/P-[A-Z0-9-]+\/ratings\?format=singles$/);
+	await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 });
 
 test('signed out, the old rating history address goes to sign in too', async ({ page }) => {

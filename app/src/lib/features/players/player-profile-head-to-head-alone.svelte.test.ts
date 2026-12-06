@@ -26,7 +26,7 @@ describe('PlayerProfile with a head-to-head and no partner list', () => {
 	it('shows the Head-to-head it loaded, with no partner group', async () => {
 		const fetch = vi.fn<HeadToHeadFetcher>(async () => HEAD_TO_HEAD);
 		const headToHead = new HeadToHeadView({ viewer: async () => VIEWER_CODE, fetch });
-		await render(PlayerProfile, { code: PROFILE_CODE, deps, headToHead });
+		await render(PlayerProfile, { code: PROFILE_CODE, deps, headToHead, detail: true });
 		const section = page.getByRole('region', { name: 'Head-to-head' });
 		await expect.element(section).toBeVisible();
 		expect(fetch).toHaveBeenCalledTimes(1);

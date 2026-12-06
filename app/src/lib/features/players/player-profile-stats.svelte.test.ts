@@ -10,7 +10,8 @@ import { STATS, formatStats, statsFailure } from './stats-testing.js';
 import { PlayerStatsView, type StatsFetcher } from './stats.svelte.js';
 import type { PlayerRatings, PlayerStats, Rating } from './types.js';
 
-// Another player's stats on their profile: Singles and Doubles only, as the backend sent them.
+// A player's stats on their Ratings and stats page (`detail`): Singles and Doubles only, as the
+// backend sent them. The profile shows a quick line instead (`quick-stats.svelte.test.ts`).
 // Made-up players and numbers.
 
 const CODE = 'P-9HJD-3XKB';
@@ -59,9 +60,13 @@ function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 	};
 }
 
-async function profileWith(fetch: StatsFetcher, more: Partial<PlayerProfileDeps> = {}) {
+async function profileWith(
+	fetch: StatsFetcher,
+	more: Partial<PlayerProfileDeps> = {},
+	detail = true
+) {
 	const stats = new PlayerStatsView(fetch);
-	const screen = await render(PlayerProfile, { code: CODE, deps: deps(more), stats });
+	const screen = await render(PlayerProfile, { code: CODE, deps: deps(more), stats, detail });
 	return { screen, stats };
 }
 
@@ -69,22 +74,26 @@ const statsSection = () => page.getByRole('region', { name: 'Stats' });
 const blocks = () => page.getByTestId('format-stats').getByRole('listitem');
 
 describe('PlayerProfile stats', () => {
-	it('shows Stats between Current ratings and what the route puts below', async () => {
+	it('shows Stats, then what the route puts below', async () => {
 		const children = createRawSnippet(() => ({
 			render: () => '<p data-testid="below">Rating history</p>'
 		}));
 		const stats = new PlayerStatsView(async () => STATS);
-		const screen = await render(PlayerProfile, { code: CODE, deps: deps(), stats, children });
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps(),
+			stats,
+			children,
+			detail: true
+		});
 		await expect.element(statsSection()).toBeVisible();
 		const headings = screen
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((heading) => heading.textContent?.trim());
-		expect(headings).toEqual(['Current ratings', 'Stats']);
+		expect(headings).toEqual(['Stats']);
 		const section = statsSection().element();
 		const below = screen.getByTestId('below').element();
-		const tiles = screen.getByTestId('ratings').element();
-		expect(tiles.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 		expect(section.compareDocumentPosition(below) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
@@ -101,37 +110,38 @@ describe('PlayerProfile stats', () => {
 		expect(statsSection().element().textContent).not.toMatch(/OPEN rating|official/i);
 	});
 
-	it('leaves the breakdown out of the stats and the tiles, even when the backend sent it', async () => {
+	it('leaves the breakdown out of the stats, even when the backend sent it', async () => {
 		const { screen } = await profileWith(async () => WITH_MIXED);
 		await expect.element(statsSection()).toBeVisible();
 		expect(screen.container.textContent).not.toMatch(/Mixed doubles|Doubles breakdown/);
-		expect(screen.getByTestId('ratings').element().textContent).toContain('3.21');
-		expect(screen.getByTestId('ratings').element().textContent).not.toContain('3.42');
 	});
 
-	it('shows reliability only on the rating tiles', async () => {
+	it('has no rating tile, which is on the profile', async () => {
+		const { screen } = await profileWith(async () => STATS);
+		await expect.element(statsSection()).toBeVisible();
+		await expect.element(screen.getByTestId('ratings')).not.toBeInTheDocument();
+	});
+
+	it('shows no reliability', async () => {
 		await profileWith(async () => STATS);
 		await expect.element(statsSection()).toBeVisible();
 		expect(statsSection().element().textContent).not.toMatch(/Reliability/);
 		await expect
 			.element(statsSection().getByRole('img', { name: /^Reliability/ }))
 			.not.toBeInTheDocument();
-		await expect
-			.element(
-				page
-					.getByTestId('ratings')
-					.getByRole('img', { name: 'Reliability 64 out of 100, reliable' })
-			)
-			.toBeVisible();
 	});
 
 	it('says the player has no Singles or Doubles rating when the tiles are only breakdown', async () => {
-		await profileWith(async () => STATS, {
-			fetchRatings: async () => ({
-				demonstration: true,
-				ratings: [rating('mixed_doubles', 3.42)]
-			})
-		});
+		await profileWith(
+			async () => STATS,
+			{
+				fetchRatings: async () => ({
+					demonstration: true,
+					ratings: [rating('mixed_doubles', 3.42)]
+				})
+			},
+			false
+		);
 		await expect
 			.element(page.getByText("Oren Quill doesn't have a Singles or Doubles rating yet."))
 			.toBeVisible();
@@ -139,7 +149,7 @@ describe('PlayerProfile stats', () => {
 
 	it('leaves the section out on a 404, with no word about why', async () => {
 		const { screen } = await profileWith(async () => null);
-		await expect.element(screen.getByTestId('ratings')).toBeVisible();
+		await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible();
 		await expect.element(statsSection()).not.toBeInTheDocument();
 		expect(screen.container.textContent).not.toMatch(/stats|private|hidden/i);
 	});
@@ -163,9 +173,10 @@ describe('PlayerProfile stats', () => {
 		let answer!: (stats: PlayerStats | null) => void;
 		const { screen } = await profileWith(() => new Promise((resolve) => (answer = resolve)));
 		await expect.element(screen.getByText('Loading this player…')).toBeVisible();
-		await expect.element(screen.getByTestId('ratings')).not.toBeInTheDocument();
+		const name = screen.getByRole('heading', { level: 1, name: 'Oren Quill' });
+		await expect.element(name).not.toBeInTheDocument();
 		answer(null);
-		await expect.element(screen.getByTestId('ratings')).toBeVisible();
+		await expect.element(name).toBeVisible();
 		await expect.element(statsSection()).not.toBeInTheDocument();
 	});
 
@@ -174,9 +185,9 @@ describe('PlayerProfile stats', () => {
 		const stats = new PlayerStatsView(
 			(code) => new Promise((resolve) => (answers[code] = resolve))
 		);
-		const screen = await render(PlayerProfile, { code: CODE, deps: deps(), stats });
+		const screen = await render(PlayerProfile, { code: CODE, deps: deps(), stats, detail: true });
 		await expect.poll(() => answers[CODE]).toBeTypeOf('function');
-		await screen.rerender({ code: OTHER, deps: deps(), stats });
+		await screen.rerender({ code: OTHER, deps: deps(), stats, detail: true });
 		await expect.poll(() => answers[OTHER]).toBeTypeOf('function');
 		answers[OTHER]({ demonstration: true, formats: [] });
 		await expect.element(statsSection().getByText('No counted matches yet.')).toBeVisible();

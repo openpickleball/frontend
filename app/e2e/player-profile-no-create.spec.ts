@@ -47,8 +47,9 @@ test('viewing a profile with a fresh session sends no write for your own player'
 	});
 	await signInQuietly(page, 'organizer@example.com');
 	await page.goto(`/players/${oren.code}`);
-	await expect(page.getByRole('region', { name: 'Rating history' })).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Matches' })).toBeVisible();
+	await page.goto(`/players/${oren.code}/ratings`);
+	await expect(page.getByRole('region', { name: 'Rating history' })).toBeVisible();
 	// Give a late write the time to go out before checking there was none.
 	await page.waitForLoadState('networkidle');
 	expect(writes).toEqual([]);

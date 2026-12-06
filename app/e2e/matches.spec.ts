@@ -123,9 +123,7 @@ test.describe('home', () => {
 		);
 	});
 
-	test('shows her 5 most recent matches, All matches, and a quiet Record a match link', async ({
-		page
-	}) => {
+	test('shows her 5 most recent matches, and All matches', async ({ page }) => {
 		const recent = page.getByTestId('player-matches');
 		await expect(recent.getByTestId('feed-row')).toHaveCount(5);
 		// Each opens its match page, where she confirms, disputes or vouches.
@@ -136,12 +134,10 @@ test.describe('home', () => {
 			'href',
 			'/matches'
 		);
-		const record = page.getByRole('main').getByRole('link', { name: 'Record a match' });
-		await expect(record).toHaveAttribute('href', '/record');
-		// A text link, not a button.
-		await expect(
-			page.getByRole('main').getByRole('button', { name: 'Record a match' })
-		).toHaveCount(0);
+		// Record a match is in the nav, not on Home.
+		await expect(page.getByRole('main').getByRole('link', { name: 'Record a match' })).toHaveCount(
+			0
+		);
 		await recent.getByRole('link', { name: 'All matches' }).click();
 		await expect(page).toHaveURL(/\/matches$/);
 	});

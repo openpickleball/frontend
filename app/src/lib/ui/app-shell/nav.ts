@@ -90,25 +90,50 @@ const SETTINGS_PAGES: readonly string[] = [
 const under = (pathname: string, base: string) =>
 	pathname === base || pathname.startsWith(`${base}/`);
 
+/**
+ * True on the player's own Ratings and stats page, `/players/{code}/ratings`, which belongs to
+ * Home. Another player's page is under Players. The code is compared without case, so a typed
+ * lower-case address matches too.
+ */
+function ownRatingsPage(pathname: string, ownCode: string | null): boolean {
+	if (ownCode === null) return false;
+	const match = /^\/players\/([^/]+)\/ratings\/?$/.exec(pathname);
+	if (!match) return false;
+	try {
+		return decodeURIComponent(match[1]).toUpperCase() === ownCode.toUpperCase();
+	} catch {
+		return false;
+	}
+}
+
 /** Pages that belong to Home: the bell's Notifications page and the old profile address. */
 const HOME_PAGES: readonly string[] = ['/notifications', '/profile/ratings'];
 
 /**
  * True when `pathname` is the item's page or a page under it. Home is `/`, Notifications (the
  * bell's page) and the old profile addresses, which redirect to it.
+ * Home also marks the player's own Ratings and stats page (pass `ownCode`), and Players the
+ * Ratings and stats page of any other player.
  * Settings also matches its pages that live elsewhere. Matches, Ratings and Rating history have no
  * item, so they mark none.
  */
-export function isCurrent(item: { href: string }, pathname: string): boolean {
+export function isCurrent(
+	item: { href: string },
+	pathname: string,
+	ownCode: string | null = null
+): boolean {
+	const ownRatings = ownRatingsPage(pathname, ownCode);
 	const inSettings = SETTINGS_PAGES.some((page) => under(pathname, page));
 	if (item.href === '/') {
 		return (
 			pathname === '/' ||
 			pathname === '/profile' ||
+			ownRatings ||
 			HOME_PAGES.some((page) => under(pathname, page))
 		);
 	}
 	if (item.href === '/settings') return inSettings || under(pathname, item.href);
 	if (inSettings) return false;
+	if (item.href === '/players' && ownRatings) return false;
 	return under(pathname, item.href);
 }

@@ -17,7 +17,7 @@ import { STATS } from './stats-testing.js';
 import { PlayerStatsView } from './stats.svelte.js';
 import type { HeadToHead, PartnerStats } from './types.js';
 
-// The Head-to-head and Partners sections on a profile. Made-up players and records.
+// The Partners and Head-to-head sections on a Ratings and stats page. Made-up players and records.
 
 function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 	return {
@@ -48,7 +48,7 @@ const h2h = () => page.getByRole('region', { name: 'Head-to-head' });
 const partnersSection = () => page.getByRole('region', { name: 'Partners' });
 
 describe('PlayerProfile partners and head-to-head', () => {
-	it('shows the rating history right after Stats, then Head-to-head, Partners and the rest', async () => {
+	it('shows the rating history, Stats, Partners, Head-to-head and the rest, in that order', async () => {
 		// Stats' format switcher drives the chart, so nothing sits between them (frontend#398).
 		const history = createRawSnippet(() => ({
 			render: () => '<h2 data-testid="history">Rating history</h2>'
@@ -57,6 +57,7 @@ describe('PlayerProfile partners and head-to-head', () => {
 			render: () => '<h2 data-testid="below">Matches</h2>'
 		}));
 		const screen = await render(PlayerProfile, {
+			detail: true,
 			code: PROFILE_CODE,
 			deps: deps(),
 			stats: new PlayerStatsView(async () => STATS),
@@ -69,18 +70,12 @@ describe('PlayerProfile partners and head-to-head', () => {
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((heading) => heading.textContent?.trim());
-		expect(headings).toEqual([
-			'Current ratings',
-			'Stats',
-			'Rating history',
-			'Head-to-head',
-			'Partners',
-			'Matches'
-		]);
+		expect(headings).toEqual(['Rating history', 'Stats', 'Partners', 'Head-to-head', 'Matches']);
 	});
 
-	it('shows Head-to-head and Partners right after Stats when there is no rating history', async () => {
+	it('shows Partners and Head-to-head right after Stats when there is no rating history', async () => {
 		const screen = await render(PlayerProfile, {
+			detail: true,
 			code: PROFILE_CODE,
 			deps: deps(),
 			stats: new PlayerStatsView(async () => STATS),
@@ -91,13 +86,14 @@ describe('PlayerProfile partners and head-to-head', () => {
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((heading) => heading.textContent?.trim());
-		expect(headings).toEqual(['Current ratings', 'Stats', 'Head-to-head', 'Partners']);
+		expect(headings).toEqual(['Stats', 'Partners', 'Head-to-head']);
 	});
 
 	it('waits for the partners and the head-to-head before it shows the player', async () => {
 		let answerPartners!: (value: PartnerStats | null) => void;
 		let answerH2h!: (value: HeadToHead | null) => void;
 		const screen = await render(PlayerProfile, {
+			detail: true,
 			code: PROFILE_CODE,
 			deps: deps(),
 			...views(
@@ -112,7 +108,7 @@ describe('PlayerProfile partners and head-to-head', () => {
 		await expect.element(screen.getByText('Loading this player…')).toBeVisible();
 		answerH2h(null);
 		await expect
-			.element(screen.getByRole('heading', { level: 2, name: 'Current ratings' }))
+			.element(screen.getByRole('heading', { level: 1, name: 'Oren Quill' }))
 			.toBeVisible();
 		await expect.element(h2h()).not.toBeInTheDocument();
 		await expect.element(partnersSection()).not.toBeInTheDocument();
@@ -129,6 +125,7 @@ describe('PlayerProfile partners and head-to-head', () => {
 		const partnerFetch = vi.fn<PartnerStatsFetcher>(async () => PARTNERS);
 		const h2hFetch = vi.fn<HeadToHeadFetcher>(async () => HEAD_TO_HEAD);
 		await render(PlayerProfile, {
+			detail: true,
 			code: PROFILE_CODE,
 			deps: deps({ fetchProfile }),
 			...views(partnerFetch, h2hFetch)
@@ -143,6 +140,7 @@ describe('PlayerProfile partners and head-to-head', () => {
 	it('shows Partners and no Head-to-head on your own profile', async () => {
 		const h2hFetch = vi.fn<HeadToHeadFetcher>(async () => HEAD_TO_HEAD);
 		await render(PlayerProfile, {
+			detail: true,
 			code: VIEWER_CODE.toLowerCase(),
 			deps: deps(),
 			...views(async () => PARTNERS, h2hFetch)
@@ -155,9 +153,14 @@ describe('PlayerProfile partners and head-to-head', () => {
 	it('drops a late answer for an earlier player', async () => {
 		const answers: Record<string, (value: PartnerStats) => void> = {};
 		const parts = views((code) => new Promise((resolve) => (answers[code] = resolve)));
-		const screen = await render(PlayerProfile, { code: PROFILE_CODE, deps: deps(), ...parts });
+		const screen = await render(PlayerProfile, {
+			code: PROFILE_CODE,
+			deps: deps(),
+			...parts,
+			detail: true
+		});
 		await expect.poll(() => answers[PROFILE_CODE]).toBeTypeOf('function');
-		await screen.rerender({ code: VIEWER_CODE, deps: deps(), ...parts });
+		await screen.rerender({ code: VIEWER_CODE, deps: deps(), ...parts, detail: true });
 		await expect.poll(() => answers[VIEWER_CODE]).toBeTypeOf('function');
 		answers[VIEWER_CODE]({ partners: [] });
 		await expect
