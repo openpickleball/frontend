@@ -8,7 +8,7 @@
 </script>
 
 <!-- Mobile only: from 1024px the side nav takes over. Home, Players and Menu, for every player. The
-     rest of the nav (Record a match, Events for an organizer member, Settings) is in the Menu sheet.
+     rest of the nav (Record a match, Rankings, Events for an organizer member, Settings) is in the Menu sheet.
      The current tab is semibold and drops the letter spacing, like Menu. -->
 <nav
 	aria-label="Main"

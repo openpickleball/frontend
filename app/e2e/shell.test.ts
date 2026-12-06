@@ -150,6 +150,7 @@ test("an organizer member's tab bar fits a 320px phone with each item current in
 	// A page in the menu: Menu is drawn current, semibold like a tab.
 	for (const [name, path] of [
 		['Record a match', '/record'],
+		['Rankings', '/rankings'],
 		['Events', '/organizer'],
 		['Settings', '/settings']
 	] as const) {
@@ -212,7 +213,13 @@ test('from 1024px the side bar is the banner: the bell on the logo row, Sign out
 	expect((await bar.boundingBox())?.width).toBe(256);
 	const nav = bar.getByRole('navigation', { name: 'Main' });
 	await expect(nav).toBeVisible();
-	await expect(nav.getByRole('link')).toHaveText(['Home', 'Record a match', 'Players', 'Settings']);
+	await expect(nav.getByRole('link')).toHaveText([
+		'Home',
+		'Record a match',
+		'Players',
+		'Rankings',
+		'Settings'
+	]);
 	await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
 	await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
 	// The Send feedback row is gone: feedback is an icon button.

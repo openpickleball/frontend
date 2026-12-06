@@ -1,4 +1,4 @@
-export type NavIconName = 'home' | 'record' | 'players' | 'events' | 'settings';
+export type NavIconName = 'home' | 'record' | 'players' | 'rankings' | 'events' | 'settings';
 
 export interface NavItem {
 	icon: NavIconName;
@@ -6,7 +6,7 @@ export interface NavItem {
 	label: string;
 	/** The label in the side nav, where there is room for more words. */
 	sideLabel: string;
-	href: '/' | '/record' | '/players' | '/organizer' | '/settings';
+	href: '/' | '/record' | '/players' | '/rankings' | '/organizer' | '/settings';
 }
 
 /** Settings: the last item of the side nav and of the Menu sheet. */
@@ -19,13 +19,16 @@ export const SETTINGS_ITEM: NavItem = {
 
 /**
  * The nav's pages. Below 1024px they are split into `TAB_ITEMS` and `menuItems`. Matches,
- * Ratings, Rankings, Profile and Notifications have no item: Home holds the profile and the
- * ratings, Players holds Rankings, and the bell opens Notifications.
+ * Ratings, Profile and Notifications have no item: Home holds the profile and the ratings, and
+ * the bell opens Notifications. Rankings keeps an item until it moves into Players (frontend#464),
+ * so it stays reachable.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
 	{ icon: 'home', label: 'Home', sideLabel: 'Home', href: '/' },
 	{ icon: 'record', label: 'Record', sideLabel: 'Record a match', href: '/record' },
 	{ icon: 'players', label: 'Players', sideLabel: 'Players', href: '/players' },
+	// Temporary: frontend#464 puts Rankings inside Players and removes this item.
+	{ icon: 'rankings', label: 'Rankings', sideLabel: 'Rankings', href: '/rankings' },
 	SETTINGS_ITEM
 ];
 
@@ -95,7 +98,7 @@ const HOME_PAGES: readonly string[] = ['/notifications', '/profile/ratings'];
 
 /**
  * True when `pathname` is the item's page or a page under it. Home is `/`, Notifications (the
- * bell's page) and the old profile addresses, which redirect to it. Players also owns `/rankings`.
+ * bell's page) and the old profile addresses, which redirect to it.
  * Settings also matches its pages that live elsewhere. Matches, Ratings and Rating history have no
  * item, so they mark none.
  */
@@ -110,6 +113,5 @@ export function isCurrent(item: { href: string }, pathname: string): boolean {
 	}
 	if (item.href === '/settings') return inSettings || under(pathname, item.href);
 	if (inSettings) return false;
-	if (item.href === '/players') return under(pathname, item.href) || under(pathname, '/rankings');
 	return under(pathname, item.href);
 }

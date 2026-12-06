@@ -93,8 +93,8 @@ function isPhone(page: Page) {
 	return (page.viewportSize()?.width ?? 0) < 1024;
 }
 
-/** The nav pages that are not tabs: Record a match, Settings, and Events for an organizer member. */
-type MenuPage = 'Record a match' | 'Settings' | 'Events';
+/** The nav pages that are not tabs: Record a match, Rankings (until frontend#464), Settings, and Events for an organizer member. */
+type MenuPage = 'Record a match' | 'Rankings' | 'Settings' | 'Events';
 
 /**
  * The page links that are not tabs (Record a match, Settings, and Events for an organizer member).

@@ -65,7 +65,7 @@ test.describe('a player with unread notifications', () => {
 		await page.goto('/notifications');
 		await page.getByRole('button', { name: 'Mark all as read' }).click();
 		await expect(page.getByTestId('unread-count')).toHaveText('All read');
-		await expect(bell(page)).toHaveAccessibleName(/^Notifications(, \d+ needs? you)?$/);
+		await expect(bell(page)).toHaveAccessibleName(/^Notifications, \d+ needs? you$/);
 		await expect(page.getByTestId('unread-dot')).toHaveCount(0);
 		await page.reload();
 		await expect(page.getByTestId('unread-count')).toHaveText('All read');
@@ -90,6 +90,22 @@ test.describe('a player with unread notifications', () => {
 			'page'
 		);
 	});
+});
+
+test('a fresh load of Players shows the bell count, with no page that loads the code first', async ({
+	page
+}) => {
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await page.goto('/players');
+	await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
+	await expect(bell(page)).toHaveAccessibleName(/^Notifications, 3 need you/);
+	await expect(bell(page).getByTestId('needs-you-badge')).toHaveText('3');
+});
+
+test('a fresh load of Notifications shows the bell count too', async ({ page }) => {
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await page.goto('/notifications');
+	await expect(bell(page).getByTestId('needs-you-badge')).toHaveText('3');
 });
 
 test('a player with no notifications sees the empty state and no dot', async ({ page }) => {

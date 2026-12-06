@@ -179,9 +179,7 @@ test.describe('home', () => {
 test.describe('home needs you count', () => {
 	const bell = (page: Page) => page.getByTestId('notifications-bell').filter({ visible: true });
 
-	test('shows the same count on the bell and in the Needs you filter', async ({
-		page
-	}) => {
+	test('shows the same count on the bell and in the Needs you filter', async ({ page }) => {
 		await expect(bell(page)).toHaveAccessibleName(/^Notifications, 3 need you/);
 		await expect(bell(page).getByTestId('needs-you-badge')).toHaveText('3');
 
