@@ -89,8 +89,9 @@ function sameDetails(a: SignupDetails, b: SignupDetails): boolean {
  * `submitDetails()` sends the form's values, which replace any stored ones. An age refusal is
  * `refused`, and a 403 (email not verified) is `unverified`. A 200 or 201 shows the player, and a
  * 409 from an older backend means it exists already, so it is read again. At most one confirm
- * or submit is in flight at a time (`sending`), a load waits for that whole send and keeps its outcome, and
- * a late answer never overwrites a newer load.
+ * or submit is in flight at a time (`sending`). A load waits for that whole send: it keeps the
+ * send's outcome after an answer about the details, and reads again after a failed send. A late
+ * answer never overwrites a newer load.
  *
  * Any other failure of a load is `error`, with Try again: a 5xx or a 405. So is no answer
  * (offline) when no code is known yet. A confirm or submit that fails that way keeps its view
