@@ -95,17 +95,24 @@
 
 	let detailsArea = $state<HTMLElement | null>(null);
 
+	/** Move focus to the details form's first field, once it shows in place of the buttons. */
+	async function focusForm() {
+		await tick();
+		detailsArea?.querySelector<HTMLElement>('select, input')?.focus();
+	}
+
 	async function confirmDetails() {
 		if (myCode.sending) return;
 		await myCode.confirmDetails();
+		// The details went meanwhile, so the empty form replaced the focused button.
+		if (myCode.status === 'needs-details') await focusForm();
 	}
 
 	/** Open the filled-in form, and move focus to its first field, since the buttons are gone. */
 	async function changeDetails() {
 		if (myCode.sending) return;
 		myCode.changeDetails();
-		await tick();
-		detailsArea?.querySelector<HTMLElement>('select, input')?.focus();
+		await focusForm();
 	}
 </script>
 
