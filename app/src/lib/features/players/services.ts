@@ -316,8 +316,9 @@ export async function fetchPlayerProfile(
 
 /**
  * A player's current ratings, from `GET players/{code}/ratings` (backend#53). `null` on a 404,
- * which the backend sends alike for an unknown code, a hidden player and an inactive account.
- * Throws an `AppError` for anything else.
+ * which the backend sends alike for an unknown code and an inactive account. Every signed-in
+ * player sees them (backend ADR 0097), only singles and doubles while the gender division is
+ * hidden from them. Throws an `AppError` for anything else.
  */
 export async function fetchRatings(
 	code: string,
@@ -338,7 +339,8 @@ export async function fetchRatings(
  * One page of a player's rating history, newest first, from `GET players/{code}/rating-history`
  * (`list_player_rating_history`, backend#53). `null` on a 404, which the backend sends alike for
  * an unknown code and an inactive account. Every signed-in player sees it (backend ADR 0097),
- * without the doubles categories while the gender division is hidden from them. Throws an `AppError` for anything else.
+ * without the doubles categories while the gender division is hidden from them. Throws an
+ * `AppError` for anything else.
  */
 export async function fetchRatingHistory(
 	code: string,

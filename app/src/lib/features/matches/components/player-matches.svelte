@@ -112,7 +112,7 @@
 									see more matches.
 								</AlertDescription>
 							{:else if feed.moreErrorKind === 'not_found'}
-								<!-- The backend answers a history made private and an unknown code alike: never say which. -->
+								<!-- The backend answers an account gone inactive and an unknown code alike: never say which. -->
 								<CircleAlertIcon aria-hidden="true" />
 								<AlertTitle>More matches didn't load.</AlertTitle>
 								<AlertDescription>

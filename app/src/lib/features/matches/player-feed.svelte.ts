@@ -103,7 +103,7 @@ export class PlayerMatchFeed {
 		try {
 			const page = await this.#fetch(code, offset);
 			if (run !== this.#run) return null;
-			// A 404 now (the history was hidden since the first page) is a failure of Show more: the
+			// A 404 now (the account went inactive since the first page) is a failure of Show more: the
 			// rows already shown stay, and the section does not vanish under the player's focus.
 			if (!page) {
 				this.moreErrorKind = 'not_found';

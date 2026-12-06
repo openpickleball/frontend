@@ -120,8 +120,8 @@ export function createPlayerStatsHandlers(store: MockStore) {
 	}
 
 	return [
-		// The player always sees their own. Anyone else only while the player's stats and match
-		// history are both shown to signed-in players.
+		// The player always sees their own. Anyone else only while the player's stats are shown to
+		// signed-in players (the match history has no setting, ADR 0097).
 		http.get('/api/v1/players/{code}/stats/partners', ({ params, response }) => {
 			const account = store.currentAccount();
 			if (!account) return response.untyped(unauthorized());
@@ -134,7 +134,7 @@ export function createPlayerStatsHandlers(store: MockStore) {
 		}),
 
 		// Either of the two players sees it while the other's account is active. Anyone else only
-		// while both players' stats and match history are shown to signed-in players. The same code
+		// while both players' stats are shown to signed-in players. The same code
 		// twice is zero records, as the backend sends it.
 		http.get(
 			'/api/v1/players/{code}/stats/head-to-head/{opponent_code}',

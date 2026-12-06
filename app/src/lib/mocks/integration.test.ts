@@ -1505,8 +1505,8 @@ describe('list_player_rating_history', () => {
 	});
 
 	describe('to anyone else', () => {
-		// Tamsin's singles live updates: against Oren (9 Nov), who shows his ratings and rating
-		// history, and against Nell (7 Nov), who keeps her rating history private.
+		// Tamsin's singles live updates: against Oren (9 Nov) and against Nell (7 Nov). Both
+		// accounts are active, so their ratings are shown to every signed-in player (ADR 0097).
 		const changeOn = (items: { recorded_at: string; match: string | null }[], day: string) =>
 			items.find((item) => item.recorded_at.startsWith(day))!;
 		const otherView = async (email = 'bea@example.com') =>

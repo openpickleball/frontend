@@ -54,8 +54,8 @@ export async function listMatches(
 /**
  * One page of any player's matches, newest first, for their profile, with the code as typed:
  * the backend decides what it accepts. The player sees every status, anyone else confirmed
- * matches only. `null` on a 404, which the backend sends alike for an unknown code, an inactive
- * account and a match history kept private, so a 404 never says which. Throws an `AppError` for
+ * matches only (backend ADR 0097: no setting hides them). `null` on a 404, which the backend
+ * sends alike for an unknown code and an inactive account, so a 404 never says which. Throws an `AppError` for
  * anything else. The matches stay out of the cache: it holds the signed-in player's own matches.
  */
 export async function listPlayerMatches(

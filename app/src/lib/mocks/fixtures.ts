@@ -1189,8 +1189,9 @@ function change(
  * removed). Each of her live updates names the match that made it: one of her confirmed matches in
  * `MATCHES`, not held, of the change's format and played no later than the change was recorded.
  * A mixed, men's or women's doubles match also counts toward overall Doubles in the backend, so
- * her Doubles live updates name her doubles matches of any kind, her mixed ones included. Her mixed doubles matches are with Oren against Rosa and Idris. Her singles are against Nell,
- * who keeps her rating history private, and Oren, who shows his. A player left out has no
+ * her Doubles live updates name her doubles matches of any kind, her mixed ones included. Her
+ * mixed doubles matches are with Oren against Rosa and Idris. Her singles are against Nell and
+ * Oren, whose ratings every signed-in player sees (backend ADR 0097). A player left out has no
  * history yet.
  */
 export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryItemOut[]>> = {
