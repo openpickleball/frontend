@@ -10,7 +10,7 @@
 
 <!-- Any signed-in player, member or not: the layout's guard sends everyone else to sign in. The
      backend decides who may create an organizer. -->
-<SettingsPage title={BECOME_ORGANIZER} back="settings">
+<SettingsPage title={BECOME_ORGANIZER}>
 	{#if session.isSignedIn}
 		<CreateOrganizer />
 	{/if}

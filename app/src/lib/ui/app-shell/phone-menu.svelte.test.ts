@@ -15,7 +15,7 @@ describe('PhoneMenu', () => {
 	const menu = () => page.getByRole('button', { name: 'Menu' });
 	const sheet = () => page.getByRole('dialog', { name: 'Menu' });
 
-	it('opens a sheet with Rankings, Players, Profile, Settings and the help links for a player', async () => {
+	it('opens a sheet with Record a match, Rankings, Settings and the help links for a player', async () => {
 		render(PhoneMenu, { pathname: '/' });
 		await expect.element(menu()).toHaveAttribute('aria-expanded', 'false');
 		await menu().click();
@@ -23,9 +23,8 @@ describe('PhoneMenu', () => {
 		await expect.element(menu()).toHaveAttribute('aria-expanded', 'true');
 		const links = sheet().getByRole('navigation', { name: 'More' }).getByRole('link');
 		expect(links.elements().map((link) => link.textContent?.trim())).toEqual([
+			'Record a match',
 			'Rankings',
-			'Players',
-			'Profile',
 			'Settings'
 		]);
 		await expect.element(sheet().getByRole('heading', { level: 3, name: 'Help' })).toBeVisible();
@@ -37,16 +36,15 @@ describe('PhoneMenu', () => {
 		expect(sheet().getByRole('link', { name: 'Help for organizers' }).elements()).toHaveLength(0);
 	});
 
-	it('adds Events between Players and Profile, and organizer help, for an organizer member', async () => {
+	it('adds Events between Rankings and Settings, and organizer help, for an organizer member', async () => {
 		render(PhoneMenu, { pathname: '/', organizer: true });
 		await menu().click();
 		const links = sheet().getByRole('navigation', { name: 'More' }).getByRole('link');
 		await expect.element(links.nth(2)).toHaveTextContent('Events');
 		expect(links.elements().map((link) => link.getAttribute('href'))).toEqual([
+			'/record',
 			'/rankings',
-			'/players',
 			'/organizer',
-			'/profile',
 			'/settings'
 		]);
 		await expect.element(sheet().getByRole('link', { name: 'Help for organizers' })).toBeVisible();
@@ -80,7 +78,7 @@ describe('PhoneMenu', () => {
 	it('closes when a page link is chosen', async () => {
 		render(PhoneMenu, { pathname: '/' });
 		await menu().click();
-		await sheet().getByRole('link', { name: 'Profile' }).click();
+		await sheet().getByRole('link', { name: 'Record a match' }).click();
 		await expect.element(sheet()).not.toBeInTheDocument();
 	});
 
@@ -92,11 +90,11 @@ describe('PhoneMenu', () => {
 			.element(sheet().getByRole('link', { name: 'Events' }))
 			.toHaveAttribute('aria-current', 'page');
 		await expect
-			.element(sheet().getByRole('link', { name: 'Profile' }))
+			.element(sheet().getByRole('link', { name: 'Settings' }))
 			.not.toHaveAttribute('aria-current');
 	});
 
-	it('marks Settings, not Profile, on a settings page, and Menu looks current', async () => {
+	it('marks Settings on a settings page, and Menu looks current', async () => {
 		render(PhoneMenu, { pathname: '/profile/privacy' });
 		await expect.element(menu()).toHaveAttribute('data-current');
 		await menu().click();
@@ -104,7 +102,7 @@ describe('PhoneMenu', () => {
 			.element(sheet().getByRole('link', { name: 'Settings' }))
 			.toHaveAttribute('aria-current', 'page');
 		await expect
-			.element(sheet().getByRole('link', { name: 'Profile' }))
+			.element(sheet().getByRole('link', { name: 'Record a match' }))
 			.not.toHaveAttribute('aria-current');
 	});
 
@@ -116,7 +114,7 @@ describe('PhoneMenu', () => {
 	});
 
 	it('does not look current on a tab page', async () => {
-		render(PhoneMenu, { pathname: '/matches', organizer: true });
+		render(PhoneMenu, { pathname: '/players', organizer: true });
 		await expect.element(menu()).not.toHaveAttribute('data-current');
 	});
 });

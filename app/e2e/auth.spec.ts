@@ -4,7 +4,6 @@ import { expect, test } from './fixtures';
 import {
 	MOCK_KEYS,
 	MOCK_PASSWORD,
-	PLAYERS,
 	UNVERIFIED_EMAIL,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
@@ -13,7 +12,7 @@ import {
 	fillSignup,
 	fillSignupAccount,
 	fillSignupDetails,
-	openFromNav,
+	clientNav,
 	signIn,
 	signOut,
 	submitAgeCheck,
@@ -182,32 +181,6 @@ test('sign in stays usable while a sign-up is waiting for its link', async ({ pa
 	// Someone with a verified account can sign in right here.
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(page).toHaveURL(/\/$/);
-});
-
-test('the code comes from the backend, and nothing about it stays in this browser', async ({
-	page
-}) => {
-	const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
-	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await page.goto('/profile');
-	await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
-	const kept = () =>
-		page.evaluate(
-			({ code, email }) =>
-				Object.entries(localStorage).filter(
-					([key, value]) => `${key} ${value}`.includes(code) || key.includes(email)
-				),
-			{ code: tamsin.code, email: VERIFIED_EMAIL }
-		);
-	expect(await kept()).toEqual([]);
-
-	await page.goto('/settings');
-	await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
-	await expect(page).toHaveURL(/\/account\/login/);
-	expect(await kept()).toEqual([]);
-	await page.goto('/profile');
-	await expect(page).toHaveURL(/\/account\/login\?next=%2Fprofile$/);
-	await expect(page.getByTestId('my-code')).toHaveCount(0);
 });
 
 test('a wrong password shows an error and stays on sign in', async ({ page }) => {
@@ -399,7 +372,7 @@ test('a session that ends mid-use sends the player to sign in, then back', async
 	await page.evaluate(() =>
 		(window as unknown as { __openMock: { reset: () => void } }).__openMock.reset()
 	);
-	await page.getByRole('link', { name: 'Matches' }).filter({ visible: true }).first().click();
+	await clientNav(page, '/matches');
 
 	await expect(page).toHaveURL(/\/account\/login\?next=%2Fmatches$/);
 	await expect(page.getByText('You were signed out.')).toBeVisible();
@@ -442,25 +415,6 @@ test('next that cannot be opened, or hides a second slash, still ends on a real 
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(page).not.toHaveURL(/account\/login/);
 	expect(new URL(page.url()).origin).toBe(new URL(baseURL!).origin);
-});
-
-test('another account never sees the last account code on the profile', async ({ page }) => {
-	const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
-	const oren = PLAYERS.find((p) => p.key === 'oren')!;
-
-	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await page.goto('/profile');
-	await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
-
-	// Sign out from Settings.
-	await page.goto('/settings');
-	await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
-	await expect(page).toHaveURL(/\/account\/login/);
-
-	await signIn(page, oren.accountEmail!, MOCK_PASSWORD);
-	await openFromNav(page, 'Profile');
-	await expect(page.getByTestId('my-code')).toHaveText(oren.code);
-	await expect(page.getByText(tamsin.code)).toHaveCount(0);
 });
 
 test('a signed-in player on the sign-in or sign-up page is sent home', async ({

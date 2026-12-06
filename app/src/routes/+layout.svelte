@@ -63,7 +63,16 @@
 		lastAccount = account;
 	});
 
-	// The Home badge counts what needs the player. Read it once their code is known. Home and the
+	// The bell counts what needs the player on every page, so the code is read here (read only,
+	// nothing is created) when no page has asked for it yet. The match cache is keyed by it. The
+	// account pages have no bell.
+	$effect(() => {
+		if (session.isSignedIn && !isAccountPath(page.url.pathname) && myCode.status === 'idle') {
+			untrack(() => void myCode.peek());
+		}
+	});
+
+	// The bell counts what needs the player. Read it once their code is known. Home and the
 	// Needs you filter read it again, and a confirm or vouch updates it through the cache.
 	$effect(() => {
 		if (session.isSignedIn && myCode.status === 'ready' && myCode.code) {
@@ -71,7 +80,7 @@
 		}
 	});
 
-	// The nav's unread dot. The Notifications page reads the list again when it opens.
+	// The bell's unread dot. The Notifications page reads the list again when it opens.
 	$effect(() => {
 		if (session.isSignedIn) untrack(() => void notifications.load());
 	});

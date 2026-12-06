@@ -60,7 +60,7 @@
 				<CodeStrip code={mine} />
 			{/snippet}
 			{#snippet history(profile)}
-				<PlayerRatingHistory {series} player={profile.code} {mine} format={pick.format} />
+				<PlayerRatingHistory {series} player={profile.code} {mine} format={pick.format} {aside} />
 			{/snippet}
 			{#snippet children(profile)}
 				<PlayerMatches
@@ -85,3 +85,11 @@
 		</PlayerProfile>
 	{/snippet}
 </OwnCodeGate>
+
+<!-- Beside the Rating history title, on Home only: every change, in the picked format. -->
+{#snippet aside()}
+	<Button variant="link" href={`${resolve(ROUTES.ratingHistory)}${pick.query}`}>
+		Every change
+		<ArrowRightIcon aria-hidden="true" />
+	</Button>
+{/snippet}

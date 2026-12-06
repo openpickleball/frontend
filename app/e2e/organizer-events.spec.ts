@@ -78,7 +78,7 @@ test('a player who is not a member never sees the area or calls the Event operat
 	});
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	const links = await navLinks(page);
-	await expect(links.getByRole('link', { name: 'Profile' })).toBeVisible();
+	await expect(links.getByRole('link', { name: 'Settings' })).toBeVisible();
 	await expect(links.getByRole('link', { name: 'Events' })).toHaveCount(0);
 	await page.keyboard.press('Escape');
 	await page.goto('/organizer');
@@ -173,6 +173,6 @@ test('a member taken out of every organizer loses the area on the next load', as
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND })).toBeVisible();
 	const links = await navLinks(page);
-	await expect(links.getByRole('link', { name: 'Profile' })).toBeVisible();
+	await expect(links.getByRole('link', { name: 'Settings' })).toBeVisible();
 	await expect(links.getByRole('link', { name: 'Events' })).toHaveCount(0);
 });

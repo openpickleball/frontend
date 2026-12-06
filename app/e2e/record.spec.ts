@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { clientNav, signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all (see playwright.config.ts). Every test gets a new browser
 // context, so the mock backend starts from its seed data each time.
@@ -92,7 +92,7 @@ test('keeps the draft through a reload and drops it once the match is recorded',
 	await expect(page.getByLabel("Game 2, opponents' points")).toHaveValue('8');
 
 	// Leaving by a link and coming back keeps them too.
-	await page.getByRole('link', { name: 'Matches' }).first().click();
+	await clientNav(page, '/matches');
 	await expect(page).toHaveURL(/\/matches$/);
 	await page.goBack();
 	await expect(page.getByRole('button', { name: `Remove ${codeOf('kit')}` })).toBeVisible();

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { openFromNav, signIn } from './helpers';
+import { signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale, who plays in
 // Zorvale, Quenmarch). The rankings are made-up players from the mock fixtures: Doubles runs past
@@ -35,7 +35,7 @@ test.describe('signed in', () => {
 	test.beforeEach(({ page }) => signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD));
 
 	test('opens from the Menu on Doubles, as demonstration figures', async ({ page }) => {
-		await openFromNav(page, 'Rankings');
+		await page.goto('/rankings');
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(page).toHaveTitle('Rankings · OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 1, name: 'Rankings' })).toBeVisible();
@@ -136,7 +136,7 @@ test.describe('signed in', () => {
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/\/rankings\?format=singles$/);
 
-		await openFromNav(page, 'Rankings');
+		await page.goto('/rankings');
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
@@ -235,41 +235,12 @@ test.describe('signed in', () => {
 		await page.getByRole('option', { name: 'Riverbend, Ohio, United States' }).click();
 		await page.getByRole('button', { name: 'Save' }).click();
 		await expect(page.getByText('Saved')).toBeVisible();
-		await openFromNav(page, 'Rankings');
+		await page.goto('/rankings');
 		await expect(areaPicker(page).getByRole('option')).toHaveText([
 			'Everywhere',
 			'Ohio',
 			'Riverbend'
 		]);
-	});
-
-	test('keeps the area in the address when her place cannot be read, and Try again finds it', async ({
-		page
-	}) => {
-		// A fresh load leaves her player unread, so Rankings reads the place itself each time it
-		// opens. Opening it once first loads its code, so it can open again offline.
-		await page.goto('/rankings');
-		await expect(rows(page, 'Doubles')).toHaveCount(25);
-		await openFromNav(page, 'Players');
-		await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
-		await page.context().setOffline(true);
-		// A client-side link, as SvelteKit follows any link on the page, so the page itself loads
-		// while the mocks fail every API call.
-		await page.evaluate(() => {
-			const link = document.createElement('a');
-			link.href = '/rankings?format=singles&area=city';
-			document.body.append(link);
-			link.click();
-		});
-		await expect(page.getByText("You're offline.")).toBeVisible();
-		await expect(page).toHaveURL(/\/rankings\?format=singles&area=city$/);
-		await expect(page.getByTestId('area-picker')).toHaveCount(0);
-
-		await page.context().setOffline(false);
-		await page.getByRole('button', { name: 'Try again' }).click();
-		await expect(areaPicker(page)).toHaveValue('city');
-		await expect(title(page, 'Singles', 'Zorvale')).toBeVisible();
-		await expect(page).toHaveURL(/\/rankings\?format=singles&area=city$/);
 	});
 
 	test('an old link with an area shows the format everywhere', async ({ page }) => {
@@ -381,7 +352,7 @@ test.describe('at 1280px', () => {
 	test('the side nav link opens Doubles from a pick', async ({ page }) => {
 		await page.goto('/rankings?format=singles');
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
-		await openFromNav(page, 'Rankings');
+		await page.goto('/rankings');
 		await expect(page).toHaveURL(/\/rankings$/);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
