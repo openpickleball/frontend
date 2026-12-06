@@ -57,11 +57,17 @@ const deployment = (id: string, phase: string, commit?: string) => ({
 	static_sites: commit === undefined ? [] : [{ name: 'app', source_commit_hash: commit }]
 });
 
+// Older than the active deployment, so a failed one among them does not block a release.
+const older = (entry: ReturnType<typeof deployment>) => ({
+	...entry,
+	created_at: '2025-12-31T00:00:00Z'
+});
+
 const history = [
 	deployment(ACTIVE_ID, 'ACTIVE', OLD_COMMIT),
-	deployment('44444444-4444-4444-8444-444444444444', 'SUPERSEDED', OLD_COMMIT),
-	deployment('55555555-5555-4555-8555-555555555555', 'ERROR'),
-	deployment('66666666-6666-4666-8666-666666666666', 'CANCELED')
+	older(deployment('44444444-4444-4444-8444-444444444444', 'SUPERSEDED', OLD_COMMIT)),
+	older(deployment('55555555-5555-4555-8555-555555555555', 'ERROR')),
+	older(deployment('66666666-6666-4666-8666-666666666666', 'CANCELED'))
 ];
 
 describe('checkApp', () => {
