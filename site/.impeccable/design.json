@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T00:00:00Z",
+  "generatedAt": "2026-12-07T16:48:36Z",
   "title": "Design System: OPEN Pickleball (openpb.org)",
   "extensions": {
     "colorMeta": {
@@ -169,17 +169,17 @@
       {
         "name": "art-land",
         "value": "(min-aspect-ratio: 1/1)",
-        "source": "site/src/input.css"
+        "source": "src/input.css"
       },
       {
         "name": "art-wide",
         "value": "(min-aspect-ratio: 2/1)",
-        "source": "site/src/input.css"
+        "source": "src/input.css"
       },
       {
         "name": "short",
         "value": "(max-height: 480px)",
-        "source": "site/src/input.css"
+        "source": "src/input.css"
       }
     ],
     "artDirection": [
@@ -285,7 +285,7 @@
       },
       {
         "name": "The Green Ball Rule",
-        "body": "Pickleball green appears only in the ivory theme's horizon image. The `#ball-green` SVG filter in `index.html` makes it: a gradient map from black to pickleball green. It is not a color token, and nothing else on the page is green.",
+        "body": "Pickleball green appears only in the ivory theme's horizon image. The `#ball-green` SVG filter in `public/index.html` makes it: a gradient map from black to pickleball green. It is not a color token, and nothing else on the page is green.",
         "section": "colors"
       },
       {
@@ -310,7 +310,7 @@
       "**Do** split sections and list items with a 1px Line rule.",
       "**Do** keep one filled button per screen and make every other action a text link.",
       "**Do** give every new motion a reduced-motion fallback that shows the same content standing still.",
-      "**Do** prefer Tailwind's default scales. Use a bracket value only where the \"Tailwind values\" section of `site/AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose."
+      "**Do** prefer Tailwind's default scales. Use a bracket value only where the \"Tailwind values\" section of `AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose."
     ],
     "donts": [
       "**Don't** use Krona One for headlines, labels or buttons.",

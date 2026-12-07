@@ -1,8 +1,9 @@
 ---
 name: OPEN Pickleball (openpb.org)
 description: The public site at openpb.org. Black and ivory, one wordmark face, ruled lists.
-# Colors and fonts come from site/src/input.css. Type sizes and spacing marked
-# "index.html" come from classes in site/public/index.html. Values marked
+# Paths are relative to this file's folder. Colors and fonts come from
+# src/input.css. Type sizes and spacing marked "public/index.html" come from
+# classes in that file. Values marked
 # "Tailwind default" come from Tailwind's default theme, as do the font weights
 # (400, 500, 600) and the line heights 1 and 1.5.
 colors:
@@ -15,19 +16,19 @@ colors:
 typography:
   display:
     fontFamily: "Krona One, sans-serif"
-    fontSize: "clamp(42px, 5.6vw, 80px)" # index.html
+    fontSize: "clamp(42px, 5.6vw, 80px)" # public/index.html
     fontWeight: 400
     lineHeight: 1
     letterSpacing: "0.1em" # Tailwind default, tracking-widest
   headline:
     fontFamily: "Instrument Sans, sans-serif"
-    fontSize: "clamp(30px, 3.6vw, 48px)" # index.html
+    fontSize: "clamp(30px, 3.6vw, 48px)" # public/index.html
     fontWeight: 500
     lineHeight: 1
     letterSpacing: "-0.025em" # Tailwind default, tracking-tight
   hero:
     fontFamily: "Instrument Sans, sans-serif"
-    fontSize: "clamp(20px, 1.7vw, 24px)" # index.html
+    fontSize: "clamp(20px, 1.7vw, 24px)" # public/index.html
     fontWeight: 400
     lineHeight: 1.375 # Tailwind default, leading-snug
   title:
@@ -37,12 +38,12 @@ typography:
     lineHeight: 1.4 # Tailwind default, text-xl
   lead:
     fontFamily: "Instrument Sans, sans-serif"
-    fontSize: "clamp(17px, 1.5vw, 20px)" # index.html
+    fontSize: "clamp(17px, 1.5vw, 20px)" # public/index.html
     fontWeight: 400
     lineHeight: 1.5
   lead-compact:
     fontFamily: "Instrument Sans, sans-serif"
-    fontSize: "clamp(17px, 1.4vw, 19px)" # index.html
+    fontSize: "clamp(17px, 1.4vw, 19px)" # public/index.html
     fontWeight: 400
     lineHeight: 1.5
   body:
@@ -66,7 +67,7 @@ rounded:
 spacing:
   gutter: "clamp(20px, 4vw, 56px)"
   content: "1240px" # the wrap utility
-  section: "clamp(72px, 11vw, 148px)" # index.html
+  section: "clamp(72px, 11vw, 148px)" # public/index.html
 components:
   button-primary:
     backgroundColor: "{colors.secondary}"
@@ -100,7 +101,7 @@ components:
 
 # Design System: OPEN Pickleball (openpb.org)
 
-This file records the site in `site/` as it is built today. The tokens come from `site/src/input.css`. The sizes and components come from the classes in `site/public/index.html`, `404.html`, `terms/index.html` and `privacy/index.html`. Values that are Tailwind defaults are marked as such. When the code and this file disagree, the code wins, and this file is updated in the same PR.
+This file records the site in this folder as it is built today. File paths here are relative to this folder. The tokens come from `src/input.css`. The sizes and components come from the classes in `public/index.html`, `public/404.html`, `public/terms/index.html` and `public/privacy/index.html`, and the theme toggle from `public/assets/js/theme-toggle.js`. Values that are Tailwind defaults are marked as such. When the code and this file disagree, the code wins, and this file is updated in the same PR.
 
 ## Overview
 
@@ -140,7 +141,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 
 **The Token Rule.** Every color comes from a token. Use `text-muted`, `border-line` and so on, never a hex value in markup. For anything else that differs between themes, use the `light:` variant.
 
-**The Green Ball Rule.** Pickleball green appears only in the ivory theme's horizon image. The `#ball-green` SVG filter in `index.html` makes it: a gradient map from black to pickleball green. It is not a color token, and nothing else on the page is green.
+**The Green Ball Rule.** Pickleball green appears only in the ivory theme's horizon image. The `#ball-green` SVG filter in `public/index.html` makes it: a gradient map from black to pickleball green. It is not a color token, and nothing else on the page is green.
 
 ## Typography
 
@@ -256,7 +257,7 @@ Browsers without CSS scroll-driven animations, and anyone who prefers reduced mo
 - **Do** split sections and list items with a 1px Line rule.
 - **Do** keep one filled button per screen and make every other action a text link.
 - **Do** give every new motion a reduced-motion fallback that shows the same content standing still.
-- **Do** prefer Tailwind's default scales. Use a bracket value only where the "Tailwind values" section of `site/AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose.
+- **Do** prefer Tailwind's default scales. Use a bracket value only where the "Tailwind values" section of `AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose.
 
 ### Don't:
 

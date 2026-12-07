@@ -19,7 +19,8 @@ The public page at openpb.org. The app is live separately, at app.openpb.org.
 ## Design record
 
 - `PRODUCT.md` (who the site is for and what it may say) and `DESIGN.md` (its colors, type, layout, components and motion) live in `site/`, with `DESIGN.md`'s sidecar at `.impeccable/design.json`. They describe openpb.org only, not the app.
-- Run impeccable from `site/`, so it finds these files.
+- Run impeccable from `site/`, so it finds these files. From the repo root, pass `--target site/...`, for example `impeccable context --target site/public/index.html`. A bare run from the root finds no record and asks to create a new one there.
+- File paths in the two files and the sidecar are relative to `site/`.
 - A change to a color token, font or pattern that `DESIGN.md` describes updates `DESIGN.md` and its sidecar in the same PR.
 
 ## Tailwind values

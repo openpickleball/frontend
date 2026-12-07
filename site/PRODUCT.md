@@ -2,7 +2,7 @@
 
 <!-- impeccable:product-schema 1 -->
 
-This record covers openpb.org, the public site in `site/`. The app at app.openpb.org has its own code and is not covered here.
+This record covers openpb.org, the public site in this folder. File paths here are relative to this folder. The app at app.openpb.org has its own code and is not covered here.
 
 ## Platform
 
@@ -34,7 +34,7 @@ No OPEN rating is live yet. The site does not show, label or describe anything a
 
 ## Capabilities and Constraints
 
-- A static site on GitHub Pages. Only `site/public/` is published, and a merge to `main` that changes `site/` deploys it.
+- A static site on GitHub Pages. Only `public/` is published, and a merge to `main` that changes this folder deploys it.
 - One home page, plus Terms of Service at `/terms/`, the Privacy Policy at `/privacy/` and a 404 page. `/about/` only redirects to `/#about`.
 - Only say what is true today. A promise about the future is worded with "will". The site adds no copy or graphics about the rating method, data or roadmap until they are published.
 - The site never names a competing rating system and makes no comparison with one. It says "standard external rating system" or "external rating" if it must.
@@ -48,12 +48,12 @@ No OPEN rating is live yet. The site does not show, label or describe anything a
 - Copy uses plain, short sentences for players, not developers. No emojis and no em dashes.
 - Visible text spells "open-source" with a hyphen.
 - Copy says "player", "match" and "organizer", not generic words like "user".
-- The logo is `public/assets/img/mark.svg`. Its history is in `plans/about-redesign/`.
+- The logo is `public/assets/img/mark.svg`. Its history is in `../plans/about-redesign/`.
 
 ## Evidence on Hand
 
 - The project's public commitments: the mission charter, `GOVERNANCE.md` and `ROADMAP.md` in the organization's `.github` repository, and `public/funding.json`.
-- The site's copy decisions: `plans/site-content-v2/` and `plans/expanded-home-page/`.
+- The site's copy decisions: `../plans/site-content-v2/` and `../plans/expanded-home-page/`.
 - There are no testimonials, player counts, partner logos or accuracy figures. None may be invented.
 
 ## Product Principles
