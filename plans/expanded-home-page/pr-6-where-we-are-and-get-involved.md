@@ -62,6 +62,7 @@ The implementer repeats this check on the day the PR opens (criterion 5).
 - `site/DESIGN.md` and `site/.impeccable/design.json`: Sections in order, the Get involved description, the "Don't add graphics for ... a roadmap" line, and any type, icon or component role the new section adds.
 - `plans/expanded-home-page/plan.md`: tick PR 6, a new Decision for this PR, Copy if any wording changed, and the status per criterion 8.
 - `plans/open-story/plan.md`: only if the Tally form has all three options (criterion 8).
+- `CONTRIBUTING.md`: its "Only say what is true today" line, to match the rule in `site/AGENTS.md` (Decision 10).
 - This file: Decisions as the work goes.
 
 ## Order of work
@@ -121,3 +122,4 @@ No automated tests exist for `site/`. Proof:
     - `site/DESIGN.md` called the dot and ring the same size, but the ring (radius 5 plus a 1.5 stroke) was 11.5 units across against the dot's 10. The ring's radius is now 4.25, so both are 10 units across, and the record gives the radii.
     - Nit: Risks called Where we are the tenth section. Counting the hero it is the ninth, and `#help` is the tenth.
     - The maintainer kept "Run events or an app? Send us your match results." as planned.
+    - Review round 2 (delta review, Compliance): the round 1 wording of `CONTRIBUTING.md` dropped the roadmap from the bar and allowed "what is done and what is next" without the limits in `site/AGENTS.md` and `site/PRODUCT.md`. It now bars the rating method, rating data and the roadmap until published, and allows Where we are to list what is done and what is next, with no dates and no method. `CONTRIBUTING.md` is added to Files that change. The comment above `#status` now says "the app and the published documents win" in full.

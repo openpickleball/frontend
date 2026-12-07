@@ -91,7 +91,7 @@ The tools are the source of truth for style. Do not argue formatting in review: 
 
 These conventions are the ones a tool cannot check:
 
-- **Only say what is true today.** No OPEN rating is live. Do not describe the rating method or rating data on the site until they are published, and do not label anything an OPEN rating. The home page may say how a match reaches a rating and list what is done and what is next (see `site/AGENTS.md`).
+- **Only say what is true today.** No OPEN rating is live. Do not describe the rating method, rating data or the roadmap on the site until they are published, and do not label anything an OPEN rating. The home page may say how a match reaches a rating, and Where we are may list what is done and what is next, with no dates and no method (see `site/AGENTS.md`).
 - **Do not name competing rating systems** in code, copy, docs, design notes, issues, or comments. Say "standard external rating system" or "external rating".
 - **Write for players.** Visitors are pickleball players, not developers. Use plain, short sentences. No emojis and no em dashes.
 - **Links that leave openpb.org** open in a new tab with `target="_blank" rel="noopener"` and a visually hidden "(opens in a new tab)".
