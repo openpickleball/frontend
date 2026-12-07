@@ -252,7 +252,7 @@
 
       <!--
         What we promise: the first section below the teaser. The charter's five terms, in its order.
-        It opens with the lead, which has no room in the teaser on phones and short screens.
+        It opens with the lead, which does not fit in the teaser at most sizes (see plans/expanded-home-page/).
       -->
       <section id="promises" tabindex="-1" aria-labelledby="promises-title" class="outline-none pt-[clamp(96px,13vw,176px)] pb-[clamp(72px,11vw,148px)]">
         <div class="wrap">
@@ -274,11 +274,11 @@
           <!-- Ruled rows: the number and title on the left, the promise on the right from md. -->
           <ol class="mt-[clamp(56px,7vw,96px)] grid gap-8">
             <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
-              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted">1</span>Free, forever.</h3>
+              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted" aria-hidden="true">1</span> Free, forever.</h3>
               <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">Every rating, stat and ranking is free. No subscriptions, no paid tiers, no ads.</p>
             </li>
             <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
-              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted">2</span>Open.</h3>
+              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted" aria-hidden="true">2</span> Open.</h3>
               <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">
                 OPEN's code is public, so anyone can read it and run it. The rules for how a rating is worked out will
                 be published, and anyone will be able to check a rating against them. Changes to the rules will be
@@ -286,15 +286,15 @@
               </p>
             </li>
             <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
-              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted">3</span>No company or person will control it.</h3>
+              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted" aria-hidden="true">3</span> No company or person will control it.</h3>
               <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">No company, sponsor or person will own or control OPEN, the founder included.</p>
             </li>
             <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
-              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted">4</span>Your data goes with you.</h3>
+              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted" aria-hidden="true">4</span> Your data goes with you.</h3>
               <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">Download your match and rating history whenever you want.</p>
             </li>
             <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
-              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted">5</span>One standard.</h3>
+              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted" aria-hidden="true">5</span> One standard.</h3>
               <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">
                 Anyone can copy the code. Only tools that follow the published rules will be able to show an OPEN
                 rating, so it means the same thing everywhere.
@@ -489,31 +489,44 @@
       });
 
       // The hero links glide down slowly enough to watch the ball sink, then move focus to their section.
-      // Reduced motion jumps.
+      // Reduced motion jumps. One glide runs at a time: a new click cancels the running one and starts
+      // from where the page is, so the page never snaps back and smooth anchor scrolling comes back after.
       (function () {
         var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+        var html = document.documentElement;
+        var frame = 0;
+        var savedBehavior = null;
         document.querySelectorAll("a[data-glide]").forEach(function (link) {
           link.addEventListener("click", function (event) {
             var target = document.querySelector(link.getAttribute("href"));
             if (!target || reduce.matches) return;
             event.preventDefault();
-            var html = document.documentElement;
+            if (frame) cancelAnimationFrame(frame);
+            if (savedBehavior === null) savedBehavior = html.style.scrollBehavior;
+            html.style.scrollBehavior = "auto";
             var start = window.scrollY;
-            var end = target.getBoundingClientRect().top + start - parseFloat(getComputedStyle(html).scrollPaddingTop || 0);
+            // Clamped to the bottom, so a section the page can't bring to the top still eases to a stop.
+            var end = Math.min(
+              target.getBoundingClientRect().top + start - parseFloat(getComputedStyle(html).scrollPaddingTop || 0),
+              html.scrollHeight - window.innerHeight
+            );
             var duration = 1200;
             var t0 = performance.now();
-            var previous = html.style.scrollBehavior;
-            html.style.scrollBehavior = "auto";
             function step(now) {
               var t = Math.min(1, (now - t0) / duration);
               var eased = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
               window.scrollTo(0, start + (end - start) * eased);
-              if (t < 1) return requestAnimationFrame(step);
-              html.style.scrollBehavior = previous;
+              if (t < 1) {
+                frame = requestAnimationFrame(step);
+                return;
+              }
+              frame = 0;
+              html.style.scrollBehavior = savedBehavior;
+              savedBehavior = null;
               history.pushState(null, "", link.getAttribute("href"));
               target.focus({ preventScroll: true });
             }
-            requestAnimationFrame(step);
+            frame = requestAnimationFrame(step);
           });
         });
       })();

@@ -170,9 +170,9 @@ The legal pages style their long text with the `legal` utility: a 42rem measure,
 ## Layout
 
 - **Column:** content sits in the `wrap` column, at most 1240px wide plus the gutter on each side. The gutter is `clamp(20px, 4vw, 56px)`.
-- **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant for screens 480px tall or less, which applies only with landscape or wide (portrait has none). Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom. The top row holds the wordmark, the `h1` and the two hero links, and nothing more: the lead does not fit there on phones and short screens, so it opens What we promise instead. On short screens the copy's spacing tightens (`short:`) so it stays in the row.
+- **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant for screens 480px tall or less. The rows change for short screens only with landscape or wide (portrait has no short rows). Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom. The top row holds the wordmark, the `h1` and the two hero links, and nothing more: the lead does not fit in the teaser at most sizes (it overflowed at five of six sizes measured, see `../plans/expanded-home-page/`), so it opens What we promise instead. On any screen 480px tall or less, portrait too, the copy's spacing tightens (`short:`) so it stays in the row.
 - **Sections:** stacked, each with `clamp(72px, 11vw, 148px)` of space above and below and a rule on top. The first section, `#promises` (What we promise), has more space above it and no rule, because the teaser leads into it.
-- **Lists:** one column below `md` (768px), then two or three columns, depending on the list. The promises list stays one column of ruled rows. From `md`, each row puts the number and title in the left 5 of 12 columns and the promise in the right 7. Breakpoints are Tailwind defaults.
+- **Lists:** one column below `md` (768px). From `md`, the Built in the open list has three columns. The promises list stays one column of ruled rows. From `md`, each row puts the number and title in the left 5 of 12 columns and the promise in the right 7. Breakpoints are Tailwind defaults.
 - **Measure:** intro paragraphs are at most `max-w-2xl`, and section titles at most 20 characters.
 - **Header:** on the home page, 64px tall (`h-16`) and fixed. It is hidden while the teaser fills the screen and shows once most of the teaser has scrolled away. It also shows while one of its links has keyboard focus, and it stays visible without JavaScript. The nav has About (to `#promises`) and Get involved. Below `md`, it shows only Get involved. On the legal pages, the header is the same height but not fixed.
 
@@ -227,7 +227,7 @@ A boxed callout on the Terms and Privacy pages: Surface background, Line border,
 
 ### Footer
 
-On the home page: the mark and wordmark with a one-line description, then columns under small uppercase labels, then a legal bar in Faint text with a rule above it. On the Terms and Privacy pages, the footer is only the legal bar, which adds a Home link.
+On the home page: the mark and wordmark with a one-line description, then columns under small uppercase labels, then a legal bar in Faint text with a rule above it. On the Terms and Privacy pages, the footer is only the legal bar. It adds a Home link and has no Charter link.
 
 ### Horizon (signature)
 

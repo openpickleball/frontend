@@ -4,7 +4,7 @@
 
 ## Goal
 
-`openpickleball/frontend` is the one repository for OPEN's web frontend. It serves one page at openpb.org: the Horizon teaser with the about content below it (`/about/` redirects to `/#about`). It also carries the SvelteKit app in `app/`, plans and agent tooling. The app is not deployed yet; `plans/frontend-v1/` covers building it.
+`openpickleball/frontend` is the one repository for OPEN's web frontend. It serves one page at openpb.org: the Horizon teaser with the about content below it (`/about/` redirects to `/#promises`). It also carries the SvelteKit app in `app/`, plans and agent tooling. The app is not deployed yet; `plans/frontend-v1/` covers building it.
 
 ## Steps
 
@@ -22,6 +22,6 @@
 ## Decisions
 
 - The canonical domain will be the bare openpb.org, because it is shorter and reads better in link previews. Once it is the custom domain under Settings → Pages, GitHub redirects www.openpb.org to it. Switching the custom domain is the step above; www is still the custom domain today.
-- The old page lived at `/about/`. Its content now sits under the teaser on `/`, and `/about/` redirects to `/#about` (see `plans/about-redesign/`).
+- The old page lived at `/about/`. Its content now sits under the teaser on `/`, and `/about/` redirects to `/#about` (see `plans/about-redesign/`). `plans/expanded-home-page/` (frontend#498) later moved the target to `/#promises`.
 - `.vscode/` stays ignored, so open-ui's `app/.vscode/` settings were not brought over.
 - The teaser's GitHub link points to `openpickleball/frontend`. It doubles as the visible source link the AGPL requires on the home page.

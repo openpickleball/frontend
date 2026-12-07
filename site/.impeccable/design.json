@@ -74,7 +74,7 @@
       },
       "title": {
         "displayName": "List item title",
-        "purpose": "The title of each ruled list item."
+        "purpose": "The title of each ruled list item, and the number before each promise."
       },
       "lead": {
         "displayName": "Lead",
@@ -153,11 +153,6 @@
       {
         "name": "md",
         "value": "768px",
-        "source": "Tailwind default"
-      },
-      {
-        "name": "lg",
-        "value": "1024px",
         "source": "Tailwind default"
       },
       {
