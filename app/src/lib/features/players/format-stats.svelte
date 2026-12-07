@@ -101,6 +101,10 @@
 	{/if}
 {/snippet}
 
+{#snippet demoAside()}
+	<Badge variant="outline">Demonstration</Badge>
+{/snippet}
+
 {#snippet figures(entry: FormatStats, quiet: boolean)}
 	<dl class="grid grid-cols-2 gap-4 @md:grid-cols-3">
 		{@render figure('Played', String(entry.matchesPlayed), quiet)}
@@ -135,7 +139,13 @@
 {/snippet}
 
 {#if view.status !== 'idle' && view.status !== 'hidden'}
-	<Section bind:ref={root} {title} tabindex={-1} class="outline-none">
+	<Section
+		bind:ref={root}
+		{title}
+		tabindex={-1}
+		class="outline-none"
+		aside={chosen?.demonstration ? demoAside : undefined}
+	>
 		{#if view.status === 'loading'}
 			<LoadingState label={name ? 'Loading stats…' : 'Loading your stats…'} />
 		{:else if view.status === 'error'}
@@ -156,16 +166,10 @@
 			<!-- A container, so the figures count columns by the width they have, not the window's. -->
 			<div class="@container grid gap-8" data-testid="format-stats">
 				{#if chosen}
-					<!-- A list of one, like the stacked view, with no breakdown label: the picker names
-					     the format. -->
+					<!-- A list of one, like the stacked view, with no format heading: the picker names
+					     the format. Its Demonstration label sits next to the Stats title instead. -->
 					<ul class="grid gap-8">
 						<li class="grid gap-4" data-format={chosen.format}>
-							<div class="flex flex-wrap items-center gap-3">
-								<h3 class="text-base font-semibold text-secondary">
-									{FORMAT_LABELS[chosen.format]}
-								</h3>
-								{@render demo(chosen)}
-							</div>
 							{@render figures(chosen, false)}
 						</li>
 					</ul>

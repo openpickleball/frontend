@@ -1,6 +1,6 @@
 # Profile and Insights
 
-**Status:** active
+**Status:** done
 
 ## Goal
 
@@ -12,9 +12,11 @@ A player's profile (Home and `/players/[code]`) is short and calm: the name, a S
 - [x] #485 Turn Ratings and stats into Insights with an Every change page
 - [x] #486 Move Partners to its own page under Insights
 - [x] #487 Show rankings and search on one Players page
+- [x] #504 Tidy the Insights headings and Every change rows (follow-up to #485)
 
 ## Decisions
 
+- 2026-12-07, follow-up to #485 (#504): on Insights the Stats block drops its format heading ("Singles" or "Doubles"), because the format picker above already names the format. Its Demonstration label moves next to the Stats title, as Head-to-head already does with its picked format. Stats with no picked format keeps its format headings. On Every change each row drops "Rating after: X · Reliability: N out of 100" (and "Rating removed" with it). The row still shows "Rating +0.04" as the backend sent it, and no rating is worked out in the frontend.
 - 2026-12-06, maintainer, approved from mocks built in real code: a profile has no format picker. "Current ratings" always shows a Singles tile and a Doubles tile. Each tile ends with that format's "Played N · Won N · Lost N", taken from the backend stats as sent and never added up (`RecordLine`). The "Ratings and stats" link becomes "Insights". This replaces the #408 rule that a profile has row one of the picker (`plans/home-ratings-profile/`). The link still opens `/players/[code]/ratings`, and the picker stays on that page until #485.
 - 2026-12-06, review: both tiles always show once the ratings have loaded. A format with no rating says "No Singles rating yet" or "No Doubles rating yet" in its tile, and that tile still ends with the format's record when the stats have one. With no rating at all, the line "Ratings come from confirmed matches." follows the two tiles. Loading, a failure and a 404 still show their own line and no tiles. When the stats are there, the record replaces the tile's own "N matches" line, so the same count is not shown twice.
 - 2026-12-06, maintainer: player names in a match row (`PlayerMatchRow`) are plain text. On Home the whole row opens the match, with a chevron, like a row on Matches. On a public profile a row is not a link, because only the match's players can open the match page.

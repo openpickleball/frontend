@@ -236,12 +236,14 @@ describe('FormatStats', () => {
 	});
 
 	describe('with one picked format (frontend#408)', () => {
-		it("shows that format's block alone, titled with its format and labelled Demonstration", async () => {
+		it("shows that format's block alone, with no format heading, and labelled Demonstration by the Stats title", async () => {
 			await render(FormatStats, { view: await loadedStats(STATS), format: 'singles' });
 			await expect.element(blocks().first()).toBeVisible();
 			expect(blocks().elements()).toHaveLength(1);
 			expect(blocks().element().getAttribute('data-format')).toBe('singles');
-			expect(text(page.getByRole('heading', { level: 3 }).element())).toBe('Singles');
+			expect(page.getByRole('heading', { level: 3 }).elements()).toHaveLength(0);
+			const region = page.getByRole('region', { name: 'Stats' }).element();
+			expect(region.querySelector('h2')?.parentElement?.textContent).toContain('Demonstration');
 			await expect.element(page.getByText('Demonstration', { exact: true })).toBeVisible();
 		});
 

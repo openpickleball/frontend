@@ -88,6 +88,9 @@ test('the chart has no Chart or Table switch, then an Every change link, then St
 		.locator('[data-testid="player-rating-history"], [data-testid="format-stats"]')
 		.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
 	expect(order).toEqual(['player-rating-history', 'format-stats']);
+	// The picker names the format, so Stats has no format heading.
+	const statsRegion = page.getByRole('region', { name: 'Stats' });
+	await expect(statsRegion.getByRole('heading', { level: 3 })).toHaveCount(0);
 	const link = page.getByRole('link', { name: 'Every change' });
 	await expect(link).toHaveAttribute('href', `${PAGE}/history`);
 	await picker(page).getByRole('radio', { name: 'Singles' }).click();
@@ -114,6 +117,8 @@ test('Every change lists each change in the picked format, with the change as se
 	await expect(page.getByTestId('every-change').getByText('Recounted')).toBeVisible();
 	await expect(page.getByTestId('history-delta').first()).toHaveText(/^[+−]\d\.\d\d$/);
 	await expect(page.getByTestId('every-change')).toContainText(/Rating [+−]\d\.\d\d/);
+	// Each row shows the change only: no rating after it and no reliability line.
+	await expect(page.getByTestId('every-change')).not.toContainText(/Rating after|Reliability: \d/);
 	await expect(page.getByRole('main')).not.toContainText(/OPEN rating|replay|engine/i);
 	// A match update opens its match on your own page, and a recount does not link.
 	await expect(page.getByTestId('history-match-link').first()).toHaveAttribute(
