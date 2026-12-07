@@ -10,7 +10,7 @@ Domain skills: impeccable, invoke in PR 1 (`/impeccable init`) and when building
 
 The home page at openpb.org tells players what OPEN promises, how it works, what they never pay for, what happens to their data, who runs OPEN and how it is paid for, and where the project stands today. It speaks to organizers and apps that could send match results with the same weight as players. Every line is true today or a promise worded with "will", and nothing on the page is called an OPEN rating.
 
-The source is the landing page copy draft of December 6, 2026, copy edited and fact checked in #492. This plan fixes seven more lines that the check in #492 missed (see "Copy fixes after #492" under Decisions).
+The source is the landing page copy draft of December 6, 2026, copy edited and fact checked in #492. This plan fixes nine more lines that the check in #492 missed, and records its other wording changes (see "Copy fixes after #492" and "Other wording changes from #492" under Decisions).
 
 ## Acceptance criteria (whole project)
 
@@ -35,17 +35,17 @@ Order, top to bottom, with each section's id. The nav and the skip link point to
 | Section | Id | Layout | PR |
 | --- | --- | --- | --- |
 | Hero | `#top` | One screen, as today. New `h1` and lead, two quiet text links in place of "Learn more" | 2, links finished in 4 |
-| What we promise | `#promises` | Numbered list of five, numbered as the charter's terms | 2 |
+| What we promise | `#promises` | Numbered list of five, in the charter's order | 2 |
 | How it works | `#how` | Three steps in a row from `md`, stacked below, step number large | 3 |
 | Free, all of it | `#free` | Plain checklist in two columns from `md`, one check icon, no cards | 3 |
-| Players and organizers | `#partners` | Nothing to give up and For organizers and apps, two columns from `md`, each with its own heading | 4 |
+| Players and organizers | `#players-and-organizers` | Nothing to give up and For organizers and apps, two columns from `md`, each with its own heading. The For organizers and apps column has the id `#partners` | 4 |
 | Your data is yours | `#data` | Three short items and a Privacy Policy link | 5 |
 | Built in the open | `#open-source` | Kept as it is | none |
 | Who runs OPEN | `#who` | Governance and funding in one section, two parts | 5 |
 | Where we are | `#status` | Two lists, Done and Next, state marked by a word and an icon, not color alone | 6 |
 | Get involved | `#help` | Four asks, one filled button | 6 |
 
-Nav: About (`#promises`), For organizers (`#partners`, from PR 4), Get involved (`#help`). Below `md`, only Get involved shows, as today. The Open-source nav link goes: three links is the most the bar holds.
+Nav: About (`#promises`), For organizers (`#partners`, from PR 4), Get involved (`#help`). Below `md`, only Get involved shows, as today. The Open-source nav link goes in PR 2, so the nav doesn't change shape twice. In PRs 2 and 3 the nav has two links, About and Get involved, and For organizers joins in PR 4. Three links is the most the bar holds.
 
 ## Copy
 
@@ -63,13 +63,15 @@ Links, one style, equal weight: **I'm a player** (to `#promises`) · **I run eve
 
 `h2`: **What we promise**
 
-These promises are in OPEN's public charter. Changing one takes 30 days of public comment and a two-thirds vote of OPEN's board, and a change can't weaken them.
+These five promises come from OPEN's public charter, in plain words. Once OPEN's board is seated, changing one will take 30 days of public comment and a two-thirds vote of the board, and a change can never weaken them. Until then, the charter's wording can only be corrected or clarified, in public.
 
-1. **Free, forever.** Every rating, stat and ranking is free. No subscriptions, no paid tiers, no ads. Players are never asked for money.
-2. **Open.** OPEN's code is public, so anyone can read it and run it. The rules for how a rating is worked out will be published, and anyone will be able to check a rating against them.
-3. **No owner.** No company, sponsor or person will own OPEN or sway ratings, the founder included.
+1. **Free, forever.** Every rating, stat and ranking is free. No subscriptions, no paid tiers, no ads.
+2. **Open.** OPEN's code is public, so anyone can read it and run it. The rules for how a rating is worked out will be published, and anyone will be able to check a rating against them. Changes to the rules will be proposed and discussed in public, and anyone can comment.
+3. **No one in control.** No company, sponsor or person will own or control OPEN, the founder included.
 4. **Your data goes with you.** Download your match and rating history whenever you want.
 5. **One standard.** Anyone can copy the code. Only tools that follow the published rules will be able to show an OPEN rating, so it means the same thing everywhere.
+
+Under the list, in PR 2 only: Before anyone relies on an OPEN rating, we'll test it on real matches and publish how accurate it is. PR 3 moves this line to How it works.
 
 Link: Read the charter (to `CHARTER.md` on GitHub, new tab).
 
@@ -77,7 +79,7 @@ Link: Read the charter (to `CHARTER.md` on GitHub, new tab).
 
 `h2`: **How it works**
 
-1. **You play.** You record the match in the app and both teams confirm the score. Or your organizer or a partner app sends in the result, and you're told so you can dispute it if it's wrong.
+1. **You play.** You record the match in the app and both teams confirm the score. Or your organizer uploads the results, and you're told so you can dispute a score that's wrong. Partner apps will be able to send results too.
 2. **The open code rates every match.** The same public code runs for every player, every time.
 3. **You see your rating, free.** Check it, follow it and download it. If you want to know how it was worked out, the code is public.
 
@@ -97,17 +99,17 @@ Nothing is held back for a paid tier, because there isn't one.
 
 Your rating is not for sale. No one can pay to raise it.
 
-### Players and organizers (`#partners`, PR 4)
+### Players and organizers (`#players-and-organizers`, PR 4)
 
 Left column, `h2`: **Nothing to give up**
 
-OPEN works alongside the ratings you already have. Your matches count in one more place, and this one is free.
+OPEN works alongside the ratings you already have. Your matches count in one more place.
 
 - **Keep your current rating.** Your record elsewhere stays where it is.
-- **Your OPEN rating builds from new matches.** Every match you play adds to it.
-- **Use both.** Check whichever you like. OPEN will never ask you to leave anything.
+- **Your OPEN rating will build from new matches.** Every match sent to OPEN will count toward it.
+- **Use both.** OPEN will never ask you to leave anything.
 
-Right column, `h2`: **For organizers and apps**
+Right column (`#partners`), `h2`: **For organizers and apps**
 
 **Send your matches. Pay nothing.**
 
@@ -117,14 +119,13 @@ What you get:
 
 - Free tools to send results, and free public APIs once they ship
 - A listing on openpb.org, which we will build
-- Less dependence on any one company for your ratings
 
 The same for everyone:
 
 - **One tier.** There are no premium partners. Money buys no early access and no extra say.
 - **No extra say.** Organizers and apps get no more say over ratings, the rules or governance than anyone else.
 
-Button: **Get in touch** (the Tally form `Kp50eD`, popup). This is the second filled button on the page, so it uses the outline style, not the filled one (see Decisions).
+Button: **Get in touch** (the Tally form `Kp50eD`, popup). This is the page's second Tally button. It uses the outline style, so Get involved keeps the one filled button (see Decisions).
 
 ### Your data is yours (`#data`, PR 5)
 
@@ -132,7 +133,7 @@ Button: **Get in touch** (the Tally form `Kp50eD`, popup). This is the second fi
 
 - **Take it with you.** Download your full match and rating history any time, as a file you can keep.
 - **Never sold.** We never sell your data.
-- **Leave cleanly.** Delete your account and your name, email and personal details go. Your matches stay, shown as "Private player", so your past opponents' ratings stay right.
+- **Leave cleanly.** Delete your account in the app and your name, email and personal details go. Your matches stay, shown as "Private player", so your past opponents' ratings stay right.
 
 Link: Privacy Policy (`/privacy/`).
 
@@ -184,9 +185,11 @@ Check both lists against `ROADMAP.md` and the app before every PR that touches t
 
 `h2`: **Be part of it from the start** (unchanged)
 
+Intro, in place of "OPEN is being built right now, by players, for players...": OPEN is being built right now. The people who join early will shape what it becomes.
+
 - **Run events or an app?** Send us your match results.
-- **Write code or work with data?** Help on GitHub. [See the code]
-- **Want to help run OPEN?** We're looking for people to serve on OPEN's first board. It will be nominated in public, with 30 days for anyone to comment.
+- **Write code or work with data?** Help on GitHub, with a See the code link (new tab).
+- **Want to help run OPEN?** We're looking for people to serve on OPEN's first board: players, club and event organizers, developers, and people who know ratings or statistics. It will be nominated in public, with 30 days for anyone to comment.
 - **Just love the game?** Get updates as OPEN grows.
 
 One filled **Get involved** button (the Tally form `Kp50eD`) for the three asks that aren't GitHub, then "or email info@openpb.org", as today.
@@ -199,27 +202,30 @@ The legal bar gains a Charter link (to `CHARTER.md`, new tab). Everything else s
 
 ## Steps
 
-Every PR changes `site/public/index.html`, so they land one after another, never in parallel. Each is its own issue under #492, run with `/work-issue`, and each updates `site/AGENTS.md` for what it changes.
+PRs 2 to 6 change `site/public/index.html`, so they land one after another, in order, never in parallel. PR 1 and PR 1b don't touch the page and only need to land before PR 2. Each PR is its own issue under #492, run with `/work-issue`, and each updates `site/AGENTS.md` for what it changes.
 
 - [ ] **PR 0, this plan** (#496).
 - [ ] **PR 1, design record** (#497): run `/impeccable init` and record the current system in the files it writes: black and ivory themes, Krona One for the wordmark only, Instrument Sans everywhere else, ruled lists, the scroll reveal, one filled button per screen. No change to the page.
-- [ ] **PR 2, hero and promises** (#498): new hero `h1`, lead and two links (the organizer link goes to `#help` for now). What we promise replaces the About section and its four pillars, with id `promises`. The skip link, the nav's About link and the `/about/` redirect point to `#promises`. The "Learn more" glide moves to both hero links. Footer tagline and Charter link. The Open-source nav link goes.
-- [ ] **PR 3, how it works and free** (#499): How it works and Free, all of it, after What we promise.
-- [ ] **PR 4, players and organizers** (#500): the two-column section with id `partners`. The hero's organizer link and the new For organizers nav link point to it.
-- [ ] **PR 5, data and who runs OPEN** (#501): Your data is yours before Built in the open, Who runs OPEN after it.
-- [ ] **PR 6, where we are and get involved** (#502): Where we are, and Get involved rewritten with four asks. Then set this plan's status to `done`.
+- [ ] **PR 1b, legal pages** (#503): a new version of the Privacy Policy and Terms of Service that matches the live app: player accounts are open, the delete button exists, and organizers can upload results. Partner apps stay future. It merges before PR 2, because PR 2's promise 4 and later sections describe the app as working today.
+- [ ] **PR 2, hero and promises** (#498): new hero `h1`, lead and two links (the organizer link goes to `#help` for now). What we promise replaces the About section and its four pillars, with id `promises`. The skip link, the nav's About link and the `/about/` redirect point to `#promises`. The "Learn more" glide moves to both hero links. `#promises` and `#help` (while the organizer link targets it) get `tabindex="-1"` and `outline-none`, because the glide script and the skip link call `focus()` on the target. The Proven first line stays under the promises list until PR 3. Footer tagline and Charter link. The Open-source nav link goes. If the lead doesn't fit in the hero on short or narrow screens, it moves out of the hero to open What we promise, and the hero keeps the `h1` and the two links. The live drive decides, and the PR records which under Decisions.
+- [ ] **PR 3, how it works and free** (#499): How it works and Free, all of it, after What we promise. The Proven first line moves to the end of How it works. Rewrite the rule in `site/AGENTS.md` that bars copy about the rating method, data or roadmap, so it allows How it works as planned: how a match reaches a rating, with no method.
+- [ ] **PR 4, players and organizers** (#500): the two-column section with id `players-and-organizers` and an accessible name. The For organizers and apps column has the id `partners`, with `tabindex="-1"` and `outline-none` as in PR 2. The hero's organizer link and the new For organizers nav link point to `#partners`, so on phones, where the columns stack with players first, they land on organizer copy.
+- [ ] **PR 5, data and who runs OPEN** (#501): Your data is yours before Built in the open, Who runs OPEN after it. It waits until `.github` PR #46 has merged, because Who runs OPEN links to `GOVERNANCE.md` next to "We're setting up a home for donations" (Decision 3).
+- [ ] **PR 6, where we are and get involved** (#502): Where we are, and Get involved rewritten with four asks. Rewrite the same `site/AGENTS.md` rule so it allows Where we are. Add a general rule to `site/AGENTS.md`: a time-bound line on the page is checked again when an event makes it false, such as the board being seated, the rules being published, a fiscal host being found or an API shipping. Then set this plan's status to `done`.
+- [ ] **Maintainer, outside the repo:** update `ROADMAP.md` in `.github` before PR 6. It still lists organizer upload tools as Next, the public app as Later and the privacy policy as not published.
 
 ## Risks
 
 - **A line goes stale between this plan and its PR.** The charter, governance, roadmap and policy can change. Criterion 8 makes each PR check its copy again on the day.
 - **The page gets long.** Ten sections can bury the reader. The layouts differ from section to section on purpose, and two pairs share a section (players and organizers, governance and funding). If a PR's live drive shows a section adds nothing, the PR raises it rather than shipping it.
-- **The old `#about` anchor.** Links from outside to `openpb.org/#about` land at the top of the page after PR 2. The hero says what About said, so a visitor loses nothing. The `/about/` redirect moves to `/#promises`.
-- **Hero fit.** The hero is fitted to the render at many aspect ratios. A two-line `h1`, a lead and two links must still fit in the top band at 320px wide and on short screens. PR 2's live drive covers `short:` screens as well as the widths in criterion 5.
+- **The old `#about` anchor.** Links from outside to `openpb.org/#about` land at the top of the page after PR 2. The hero and What we promise carry most of what About said. Some About lines are dropped (Decision 7): the vision line, "It's not a company, and there's nothing to sell", "Your rating decides which events you can enter...", "It's a rating for every player..." and "After every match, you'll be able to see what changed your rating and why". The `/about/` redirect moves to `/#promises`.
+- **Hero fit.** The hero is fitted to the render at many aspect ratios. A two-line `h1`, a lead and two links must still fit in the top band at 320px wide and on short screens. At 320 by 568 the top grid row is about 248px, and the wordmark, a two-line `h1`, a lead of about seven lines and the links need about 400px. If the lead doesn't fit, it moves out of the hero to open What we promise, and the hero keeps the `h1` and the two links. PR 2's live drive decides and records which. It covers `short:` screens as well as the widths in criterion 5.
 - **"I run events or an app" before PR 4.** It points to Get involved, whose "Share match results" ask speaks to organizers and apps, so the link is true from PR 2.
-- **The listing on openpb.org.** The page promises it. Building it is a separate issue, opened with PR 4, so the promise has an owner.
+- **The listing on openpb.org.** The page promises it. Building it is a separate issue, opened with PR 4, so the promise has an owner. The listing shows only organizers that opt in, and it needs a Privacy Policy update, in its own issue, before it ships (Decision 5).
 - **The Tally form.** Get in touch and the three Get involved asks share `Kp50eD`. The form needs an option for each ask (board, match results, updates). Checking that is a maintainer step outside the repo, listed in PR 4 and PR 6.
+- **The fiscal host in `GOVERNANCE.md`.** It still says Open Source Collective holds the funds. PR 5 waits until `.github` PR #46 has merged (Decision 3).
 
-What this plan doesn't do: no new third-party service, cookie or storage, so no Privacy Policy change. No email signup tool. No donate button. No link to the app, since it is used for testing. No age-group rankings, partner review criteria or industry working group, since none exists.
+What this plan doesn't do: no new third-party service, cookie or storage. The only Privacy Policy change is PR 1b, plus the update the listing needs before it ships (Decision 5). No email signup tool. No donate button. No link to the app, since it is used for testing. No age-group rankings, partner review criteria or industry working group, since none exists.
 
 ## Proof
 
@@ -227,31 +233,64 @@ There are no automated tests for `site/`. Each PR proves its part by:
 
 - `pnpm build` in `site/`.
 - Live drive with the `site` entry of `.claude/launch.json` (port 4173): screenshots of each changed section at 320, 375, 768, 1024 and 1440 wide in black and ivory, once with reduced motion, and the hero on a short screen (PR 2). `scrollWidth` never exceeds the window. Every new link reaches its target, and external links open a new tab.
-- A grep of the added lines for em dashes, emoji, "open source" without the hyphen, and the words "OPEN rating" outside a "will" sentence.
+- A grep of the added lines for em dashes, emoji and "open source" without the hyphen.
+- A grep of the added lines for "OPEN rating", with each hit read by hand: it must be a promise ("will", "we'll") or a condition ("before any OPEN rating goes live").
 - The copy check of criterion 8, with the date and the documents read.
 
 This plan (PR 0) was checked on December 6, 2026 against `CHARTER.md`, `GOVERNANCE.md` and `ROADMAP.md` at the head of `openpickleball/.github` main, the Privacy Policy in `site/public/privacy/index.html` and `site/public/funding.json` at `a226a73d`.
 
 ## Decisions
 
-1. **No comparisons.** The page does not compare OPEN with other rating systems, even without names. The `plans/site-content-v2/` decision stands. The draft's comparison lines and the "without the paywall" headline are out. "Nothing to give up" says OPEN works alongside other ratings, which names nothing and ranks nothing.
+1. **No comparisons.** The page does not compare OPEN with other rating systems, even without names. The `plans/site-content-v2/` decision stands. The draft's comparison lines and the "without the paywall" headline are out. "Nothing to give up" says OPEN works alongside other ratings, which names nothing and ranks nothing. Two more lines are cut because they compare on price and ownership: "and this one is free" after "Your matches count in one more place", and "Less dependence on any one company for your ratings". "Works alongside", "Keep your current rating" and "Already reporting somewhere else?" stay, because they rank nothing.
 2. **Charter's five terms.** What we promise explains `CHARTER.md`'s five terms in plain words, in its order. "No one can buy influence" goes to Who runs OPEN, backed by `GOVERNANCE.md` ("Donors, grant makers, and sponsors get no seat or say because of their support").
-3. **Fiscal host.** Open Source Collective declined and OPEN is reapplying. The Open Collective links and claims came off the site and `funding.json` in #493. The funding part says a home for donations is being set up. `GOVERNANCE.md` and `.github` #7 are updated in the `.github` repo.
+3. **Fiscal host.** Open Source Collective declined and OPEN is reapplying. The Open Collective links and claims came off the site and `funding.json` in #493. The funding part says a home for donations is being set up. `GOVERNANCE.md` and `.github` #7 still describe Open Source Collective. They will be updated in the `.github` repo (`.github` PR #46). PR 5 (#501) waits until that has merged, because it links to `GOVERNANCE.md` next to "We're setting up a home for donations".
 4. **No link to the app.** Anyone can sign up at app.openpb.org, but it is used for testing and sign-ups aren't encouraged yet. "I'm a player" scrolls to What we promise, and Where we are says the app is in testing. For organizers points to the Tally form, not the app's `/organizer/new`.
-5. **Partner promises.** The page promises a listing on openpb.org, worded with "will", and an issue for building it opens with PR 4. The review criteria line is cut until criteria are published. The industry working group is cut because none exists.
+5. **Partner promises.** The page promises a listing on openpb.org, worded with "will", and an issue for building it opens with PR 4. The review criteria line is cut until criteria are published. The industry working group is cut because none exists. The listing shows only organizers that opt in. It would show organizer names, which the Privacy Policy limits to the people who act for the organizer and staff, and a name may be a person's. So the listing needs a Privacy Policy update, in its own issue, before it ships.
 6. **Audience.** Players and organizers or apps get equal weight, starting with the hero's two links, which share one style. This reverses the players-first audience decision of `plans/open-story/` (frontend#309). "The 99%" stays off the page.
-7. **About becomes What we promise.** Reverses the `plans/site-content-v2/` and `plans/open-story/` About decisions: the "A rating that belongs to the players" headline, the vision line "A rating built by players, checked by anyone, owned by no company", the About intro and the four pillars (Free, Transparent, Community-driven, Proven first) come off the page in PR 2. Their content moves: the intro to the hero lead, the pillars to the five promises, and Proven first to the end of How it works. The id is `promises`, as #492 names it, and the nav label stays "About".
+7. **About becomes What we promise.** Reverses the `plans/site-content-v2/` and `plans/open-story/` About decisions. The "A rating that belongs to the players" headline, the vision line, the About intro and the four pillars (Free, Transparent, Community-driven, Proven first) come off the page in PR 2. Where each line goes:
+    - The intro's first sentence goes to the hero lead.
+    - The vision line "A rating built by players, checked by anyone, owned by no company" is dropped. Promises 2 and 3 say the same in the charter's terms.
+    - "It's not a company, and there's nothing to sell" is dropped. The hero has no room for it (see "Hero fit" under Risks), and promise 3 and Not for sale carry the idea.
+    - "Your rating decides which events you can enter and who you play with, so you should be able to see how it works" is dropped. Promise 2 says the code is public and the rules will be.
+    - "It's a rating for every player, from your first open play to your first tournament" is dropped. The hero's two links speak to every player and to organizers.
+    - Free goes to promise 1. "Players are never asked for money" goes to the funding part, as "Players are never asked to give". "One free rating that any club, league or app will be able to use" goes to promise 5, One standard.
+    - Transparent: "After every match, you'll be able to see what changed your rating and why" is dropped. How it works step 3 says what is true today: you see your rating, and the code is public. "Any change to how ratings work will be proposed and discussed in public" goes to promise 2.
+    - Community-driven goes to promises 3 and 4 and the funding part.
+    - Proven first stays under the promises list in PR 2, and PR 3 moves it to the end of How it works.
+
+   The id is `promises`, as #492 names it, and the nav label stays "About".
 8. **How it works comes back.** Reverses the `plans/site-content-v2/` decision to remove How it works until the rating spec is published. The new section describes how a match reaches a rating, which is true today, and not the rating method, which is not published. It names no factors, no scale and no formula.
-9. **The roadmap comes back as Where we are.** Reverses the `plans/site-content-v2/` decision to keep the roadmap off the site. Where we are lists only what is done and the next steps in `ROADMAP.md`, with no dates.
+9. **The roadmap comes back as Where we are.** Reverses the `plans/site-content-v2/` decision to keep the roadmap off the site. Done lists what is live or published, checked against the app and the site. Next follows `ROADMAP.md`'s Now and Required items, plus first organizers sending real results. There are no dates. `ROADMAP.md` is stale: it still lists organizer upload tools as Next, the public app as Later and the privacy policy as not published. Updating it is a maintainer step (see Steps).
 10. **Governance status on the page.** Reverses the `plans/site-content-v2/` decision not to show it. Who runs OPEN says the founder is interim steward today, which is the true status, and that the board takes over by December 31, 2027.
 11. **One filled button per screen.** For organizers and apps has the second Tally button on the page, so it uses an outline style, and Get involved keeps the one filled button. The hero links are text links.
-12. **Nav.** About, For organizers, Get involved. The Open-source nav link goes in PR 2: the bar holds three links, and For organizers serves half the audience. Built in the open stays on the page.
-13. **Copy fixes after #492.** Seven lines of the edited copy in #492 were still not true or not backed, and this plan fixes them:
+12. **Nav.** About, For organizers, Get involved. The Open-source nav link goes in PR 2, so the nav doesn't change shape twice. In PRs 2 and 3 the nav has two links, About and Get involved, and For organizers joins in PR 4. The bar holds three links at most, and For organizers serves half the audience. Built in the open stays on the page.
+13. **Copy fixes after #492.** Nine lines of the edited copy in #492 were still not true or not backed, and this plan fixes them:
     - Hero: "Just ratings anyone can check" claims a check that needs the unpublished rules. Now: "Its code is public, so anyone can check how it works."
-    - What we promise: "a change can only make them stronger". `GOVERNANCE.md` lets an amendment clarify or strengthen a term, and never weaken or remove one. Now: "a change can't weaken them". The amendment steps are given as the governance gives them: 30 days of public comment and a two-thirds vote of the board.
+    - What we promise, intro: "a change can only make them stronger". `GOVERNANCE.md` lets an amendment clarify or strengthen a term, and never weaken or remove one. An amendment needs 30 days of public proposal and a two-thirds vote of the full board, and there is no board yet. Before it is seated, the steward can only correct errors or clarify the charter's wording, through a public pull request. Now the intro says the promises come from the charter, gives the amendment steps for once the board is seated, says "a change can never weaken them", and says that until then the wording can only be corrected or clarified, in public.
+    - What we promise, promises 1 and 3: "Players are never asked for money" is not in the charter, so it leaves promise 1 and stays in the funding part. "No owner ... or sway ratings" claims more than the charter says. Now promise 3 is "No one in control", in the charter's words: no company, sponsor or person will own or control OPEN, the founder included.
     - What we promise, One standard: "Only conforming tools can show an OPEN rating" in the present. The conformance requirements are still to be defined (`ROADMAP.md`). Now: "will be able to show".
-    - How it works, step 1: "Both teams confirm the score" is true only for a match a player records. A match an organizer or partner app sends is not confirmed by both teams. The players are told, so they can dispute it (Privacy Policy). Now the step says both.
+    - How it works, step 1: "Both teams confirm the score" is true only for a match a player records. A match an organizer or partner app sends is not confirmed by both teams. The players are told, so they can dispute it (Privacy Policy). Now the step says both. Partner apps don't send results today (`ROADMAP.md` lists it as Next), so the step says they will be able to.
+    - Nothing to give up: "Your OPEN rating builds from new matches. Every match you play adds to it." calls something an OPEN rating in the present. Now: "Your OPEN rating will build from new matches. Every match sent to OPEN will count toward it." "Check whichever you like" goes too, and "Use both" keeps only "OPEN will never ask you to leave anything".
     - Free, all of it: "Nobody can buy, boost or reset one" claims more than any document backs. Now: "No one can pay to raise it", which the charter's no paid tiers and the governance's no say for donors back.
     - Who runs OPEN: "The board will include players..." promises seats `GOVERNANCE.md` only says the board "should represent". Now: "is meant to represent".
     - Funding: "OPEN costs little to run, so it can stay free without depending on one funder" is not backed by any published document, so it is out until a budget is public. "Cheap to run" leaves the heading.
-14. **Plan name.** `plans/expanded-home-page/`, worked through issue #496 because #492 spans several PRs and each PR here closes an issue. #492 stays open as the parent and closes with the last PR. The seven issues #496 to #502 are sub-issues of #492.
+14. **Plan name.** `plans/expanded-home-page/`, worked through issue #496 because #492 spans several PRs and each PR here closes an issue. #492 stays open as the parent and closes with the last PR. The issues #496 to #503 are sub-issues of #492.
+15. **Legal pages first (PR 1b, #503).** The Privacy Policy and Terms still say player accounts are not open, and the policy says the delete button is not built yet. But the app is live with sign-up, export, deletion (#265) and organizer upload. The maintainer chose a new PR that updates both pages before PR 2, because PR 2's promise 4 and later sections describe the app as working today. Partner apps stay future in the policy.
+16. **Other wording changes from #492.** The Copy section asks for every wording change to be recorded. These change #492's copy without fixing a false line:
+    - The Free intro is replaced with "Nothing is held back for a paid tier, because there isn't one." "The good stuff is the whole point" implied that others hold it back.
+    - The kickers "Your history goes where you go", "Early, and building in the open" and "Here is where things stand" are dropped. The site keeps section titles without kickers (the frontend#281 reversal in `plans/site-content-v2/`).
+    - The live dashboard line is dropped. No dashboard exists, and it promised money figures before OPEN has a fiscal host.
+    - "anyone can check" becomes "will be able to check", because the rules are not published.
+    - "Donations are gifts" becomes "will be gifts", because OPEN can't take donations yet.
+    - "the founder included" is added, in the charter's words.
+    - How OPEN is paid for is merged into Who runs OPEN, so governance and funding answer one question in one section.
+    - Get involved keeps its current `h2` and one button, not a button for each of the four asks, because of the one filled button rule (Decision 11).
+    - The board ask adds that the board will be nominated in public with 30 days for comment, as `GOVERNANCE.md` says. It lists the seats again, as the current page does and #492 asked.
+    - The Get involved intro "OPEN is being built right now, by players, for players..." becomes "OPEN is being built right now. The people who join early will shape what it becomes." in PR 6, for the equal-weight audience (Decision 6).
+    - "Delete your account" becomes "Delete your account in the app", so it reads as the button that PR 1b describes.
+17. **More reversals of `plans/site-content-v2/`.** Besides Decisions 7 to 10 and 12:
+    - The charter link comes back, as "Read the charter" under the promises and a Charter link in the footer, because the promises now explain the charter.
+    - "including the founder" comes back, in the charter's words.
+    - Get involved gains a GitHub link, and the page gains a second Tally button in For organizers and apps. This reverses "the Get involved section has only that button" and "GitHub links live in the footer".
+    - Get involved goes from two asks to four.
+    - The nav changes (Decision 12).
