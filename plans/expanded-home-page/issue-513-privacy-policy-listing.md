@@ -13,6 +13,7 @@ Domain skills: impeccable, not applicable because no color, type, layout or comp
 3. An entry comes off openpb.org within 7 days after the listing is turned off or the organizer is deleted.
 4. The backend opt-in and the listing are not built. The policy says so, and words every listing line with "will", as the site's "only say what is true today" rule requires.
 5. The policy names both buttons that open Tally form `Kp50eD`, "Get involved" and "Get in touch" (maintainer comment on #513), so accounts accept one new version.
+6. Only an admin aged 18 or older can turn the listing on (decided 2026-12-07, after review). Any admin can turn it off.
 
 One addition the maintainer approved (2026-12-07): an organizer that is one person and whose only member deletes their account has its name replaced with a placeholder (backend ADR 0048), but its OPEN Code still points to that person. The policy will say its entry also comes off within 7 days then.
 
@@ -26,6 +27,9 @@ One addition the maintainer approved (2026-12-07): an organizer that is one pers
 6. Every place that named the "Get involved" form names both "Get involved" and "Get in touch".
 7. The version reads "Version 12 · Effective December 7, 2026".
 8. `pnpm build` in `site/` passes, and the page reads correctly in the black and ivory themes and with reduced motion.
+9. Only an admin aged 18 or older can turn the listing on: the organizer listing item and "Your choices" both say so.
+10. "Deleting your account", the Organizers item, says a listed organizer's entry will come off within 7 days, once the listing is built.
+11. The organizer listing item says that anyone who sees an organizer's OPEN Code on a match will be able to find its name, and that this names the person when the organizer is one person.
 
 ## Files that change
 
@@ -49,26 +53,30 @@ All edits are in `site/public/privacy/index.html` unless noted. Keep the existin
 6. "If you run events or act for a club": after `<li>Whether an organizer is verified, when, and which staff or moderator account verified it.</li>`, add:
    ```html
    <li>
-     <strong>The organizer listing.</strong> OPEN will list organizers on openpb.org. It isn't built yet. An organizer
-     will be listed only if one of its admins turns the listing on in the app, and any of its admins will be able to turn
-     it off there. The listing will show the organizer's name and OPEN Code to anyone who visits openpb.org. OPEN will
-     store whether the listing is on. An organizer's entry will come off openpb.org within 7 days after the listing is
-     turned off, the organizer is deleted, or its only member deletes their account.
+     <strong>The organizer listing.</strong> OPEN will list organizers on openpb.org. The listing isn't built yet. An
+     organizer will be listed only if one of its admins aged 18 or older turns the listing on in the app, and any of
+     its admins will be able to turn it off there. The listing will show the organizer's name and OPEN Code to anyone
+     who visits openpb.org. Anyone who sees the organizer's OPEN Code on a match will then be able to find its name.
+     If the organizer is one person, that names the person. OPEN will store whether the listing is on. An organizer's
+     entry will come off openpb.org within 7 days after the listing is turned off, the organizer is deleted, or its
+     only member deletes their account.
    </li>
    ```
-7. "Who can see what", the organizer item. After `An organizer's name:</strong> the people who act for it, and staff.` insert ` Once the organizer listing is built, anyone will see the name and OPEN Code of an organizer whose admins turn the listing on.` Keep the rest of the item.
+7. "Who can see what", the organizer item. At the end of the item, after `never by email address.`, add ` Once the organizer listing is built, anyone will see the name and OPEN Code of an organizer that an admin has listed.` Keep the rest of the item. (Review: inserting it after the name's sentence made "Its OPEN Code: the same people" read as "anyone".)
+8a. "Deleting your account", the Organizers item: at the end, add ` If the organizer is listed on openpb.org, once the listing is built, its entry will come off within 7 days.`
 8. "How long we keep it": add a last item, `An organizer's entry in the listing on openpb.org, once the listing is built, will come off within 7 days after the listing is turned off, the organizer is deleted, or its only member deletes their account.`
-9. "Your choices": before `<li>Change your details in your profile.</li>`, add `<li>If you are an admin of an organizer, you will be able to turn its listing on openpb.org on or off in the app, once the listing is built.</li>`
-10. `plans/legal-pages/plan.md`: after the Version 11 entry, add `- Version 12 (2026-12-07, frontend#513, plans/expanded-home-page/issue-513-privacy-policy-listing.md): the policy says OPEN will list organizers on openpb.org that an admin opts in, showing the name and OPEN Code to anyone, with entries removed within 7 days after opt-out, deletion, or the only member's account deletion, and that the listing isn't built. It names both buttons that open the home page's Tally form, "Get involved" and "Get in touch". The backend's PRIVACY_POLICY_VERSION must go to 12 in the same release.`
+9. "Your choices": before `<li>Change your details in your profile.</li>`, add `<li>If you are an admin of an organizer, you will be able to turn its listing on openpb.org off in the app, and on from age 18, once the listing is built.</li>`
+10. `plans/legal-pages/plan.md`: after the Version 11 entry, add a Version 12 entry: frontend#513 and this plan's path (in backticks); OPEN will list organizers on openpb.org that an admin aged 18 or older opts in, showing the name and OPEN Code to anyone, with entries removed within 7 days after opt-out, deletion, or the only member's account deletion, and the listing isn't built; both buttons that open the home page's Tally form are named; checked against backend `main` at b17c4699 (inventory rows `clubs.Organizer.name` and `clubs.Organizer.public_code`, ADR 0048); the effective date is the PR date, as for Version 11; and the backend's `PRIVACY_POLICY_VERSION` must go to 12 in the same release.
 11. `plans/expanded-home-page/plan.md`, Decision 5: append `#513 updated the policy (Version 12), worded with "will" because the backend opt-in isn't built.`
 12. `pnpm build` in `site/`, then check `/privacy/` in both themes and with reduced motion.
 
 ## Risks
 
 - Saying the listing exists. Every new line uses "will" or "once the listing is built". A grep for the new sentences checks it.
-- Drift between the three places that state the 7-day removal (organizer item, How long, Who can see what states visibility only). They use the same wording.
+- Drift between the places that state the 7-day removal (organizer item, How long, Deleting your account; Who can see what states visibility only). They use the same wording.
+- Drift on the age rule between the organizer item and Your choices. Both say an admin aged 18 or older turns it on.
 - Missing a "Get involved" form mention. Proof below counts them.
-- The backend's `PRIVACY_POLICY_VERSION` stays at 11 until a deploy changes it, so accounts are not asked to accept Version 12 until then. The PR says so. Changing it is outside this repo.
+- The backend's `PRIVACY_POLICY_VERSION` (default in `config/settings.py`, which an environment variable can override) must go to 12 for accounts to be asked to accept Version 12. Changing it is outside this repo. The PR says so.
 - Not done here: the backend opt-in, its inventory row, and the listing itself (#512).
 
 ## Proof
