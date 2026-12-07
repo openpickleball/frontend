@@ -74,11 +74,11 @@
       },
       "title": {
         "displayName": "List item title",
-        "purpose": "The title of each list item that has its title on its own line, including each How it works step and each item in Nothing to give up, and the number before each promise."
+        "purpose": "The title of each list item that has its title on its own line, including each How it works step and each item in Nothing to give up and Your data is yours, and the number before each promise. The two part titles in Who runs OPEN (h3) use it too."
       },
       "lead": {
         "displayName": "Lead",
-        "purpose": "The paragraph that opens What we promise, the intro under its title, the intro under Free, all of it, the intro under Nothing to give up, the line \"Send your matches. Pay nothing.\" (semibold, Ink) and the paragraph under it in For organizers and apps, and the first paragraph under the Open-source title."
+        "purpose": "The paragraph that opens What we promise, the intro under its title, the intro under Free, all of it, the intro under Nothing to give up, the line \"Send your matches. Pay nothing.\" (semibold, Ink) and the paragraph under it in For organizers and apps, the first paragraph under the Open-source title, and the paragraphs in Who runs OPEN."
       },
       "lead-compact": {
         "displayName": "Lead compact",
@@ -244,7 +244,7 @@
       "name": "Ruled List Item",
       "kind": "card",
       "refersTo": "ruled-list-item",
-      "description": "The site's main pattern: a 1px rule on top, then, for most items, a title and muted text. No box. The promises list puts its Muted number before the title. The How it works steps are three in a row from md, one column below, each with a large Muted number (the Headline size, tabular figures) on its own line above the title. Both numbers are aria-hidden, and the list keeps role=\"list\" so the position is still read. Nothing to give up is a ruled list of three titles over their bodies. For organizers and apps has two short ruled lists of Body rows (pt-4, no Title-size heading) under h3 group labels, and the rows in \"The same for everyone:\" start with a bold title inline.",
+      "description": "The site's main pattern: a 1px rule on top, then, for most items, a title and muted text. No box. The promises list puts its Muted number before the title. The How it works steps are three in a row from md, one column below, each with a large Muted number (the Headline size, tabular figures) on its own line above the title. Both numbers are aria-hidden, and the list keeps role=\"list\" so the position is still read. Nothing to give up and Your data is yours are ruled lists of three titles over their bodies. For organizers and apps has two short ruled lists of Body rows (pt-4, no Title-size heading) under h3 group labels, and the rows in \"The same for everyone:\" start with a bold title inline, as do the three rows in Who runs OPEN.",
       "html": "<ul class=\"ds-ruled\"><li><h3>Free, forever.</h3><p>Every rating, stat and ranking is free.</p></li></ul>",
       "css": ".ds-ruled { list-style: none; margin: 0; padding: 0; } .ds-ruled li { border-top: 1px solid var(--color-line); padding-top: 1.25rem; } .ds-ruled h3 { margin: 0; font-family: var(--font-body); font-size: 1.25rem; line-height: 1.4; font-weight: 600; color: var(--color-secondary); } .ds-ruled p { margin: 0.625rem 0 0; line-height: 1.5; color: var(--color-muted); }"
     },
@@ -273,7 +273,7 @@
   ],
   "narrative": {
     "northStar": "The Horizon",
-    "overview": "The site opens on one image: the curved surface of a pickleball rising like a planet out of black, with the OPEN wordmark above it. The rest of the page is plain: text on a page color, thin rules between sections and almost no decoration. The image already says \"pickleball\", so the type and layout can stay simple.\n\nThe page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, or two columns side by side in Players and organizers, with lists ruled at the top of each item, except the checklist in Free, all of it, which has no rules.\n\nThere are two themes, black and ivory, and both are complete. In ivory, the ball turns pickleball green on an ivory page. The system setting picks the theme until the visitor picks one with the toggle.",
+    "overview": "The site opens on one image: the curved surface of a pickleball rising like a planet out of black, with the OPEN wordmark above it. The rest of the page is plain: text on a page color, thin rules between sections and almost no decoration. The image already says \"pickleball\", so the type and layout can stay simple.\n\nThe page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, or columns side by side in Players and organizers, Your data is yours and Who runs OPEN, with lists ruled at the top of each item, except the checklist in Free, all of it, which has no rules.\n\nThere are two themes, black and ivory, and both are complete. In ivory, the ball turns pickleball green on an ivory page. The system setting picks the theme until the visitor picks one with the toggle.",
     "keyCharacteristics": [
       "Two full themes, black and ivory, from one set of color tokens.",
       "One display face, Krona One, used only for the OPEN wordmark. Instrument Sans for everything else.",
