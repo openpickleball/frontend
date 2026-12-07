@@ -1,9 +1,10 @@
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import RatingsCard from './ratings-card.svelte';
 import { RATING_TERMS } from './ratings.js';
-import type { PlayerRatings, Rating } from './types.js';
+import type { PlayerRatings, Rating, RatingFormat } from './types.js';
 
 function rating(more: Partial<Rating>): Rating {
 	return {
@@ -38,7 +39,7 @@ const RATINGS: PlayerRatings = {
 describe('RatingsCard', () => {
 	it('shows every format in a tile of the same size', async () => {
 		const screen = await render(RatingsCard, { ratings: RATINGS });
-		const tiles = screen.getByTestId('ratings').getByRole('listitem');
+		const tiles = screen.getByRole('group', { name: 'Doubles breakdown' }).getByRole('listitem');
 		expect(tiles.elements()).toHaveLength(2);
 		// No tile is singled out: each has the same classes, name, number and reliability.
 		const [first, second] = tiles.elements();
@@ -225,41 +226,50 @@ describe('RatingsCard', () => {
 
 		it('shows the tiles as without a name', async () => {
 			const screen = await render(RatingsCard, { name: 'Oren Quill', ratings: RATINGS });
-			expect(screen.getByTestId('ratings').getByRole('listitem').elements()).toHaveLength(2);
+			expect(screen.getByTestId('ratings').getByRole('listitem').elements()).toHaveLength(4);
 		});
 	});
 
-	describe('with one picked format (frontend#408)', () => {
-		it("shows that format's tile alone, with its Demonstration badge", async () => {
-			const screen = await render(RatingsCard, { ratings: RATINGS, format: 'doubles_women' });
-			const tiles = screen.getByTestId('ratings').getByRole('listitem');
-			expect(tiles.elements()).toHaveLength(1);
-			expect(tiles.element().textContent).toContain("Women's doubles");
-			expect(tiles.element().textContent).toContain('3.31');
-			expect(tiles.element().textContent).toContain('Demonstration');
-			await expect.element(screen.getByText('Doubles breakdown')).not.toBeInTheDocument();
+	describe('Singles and Doubles always have a tile', () => {
+		const SINGLES_ONLY: PlayerRatings = {
+			demonstration: true,
+			ratings: [rating({ format: 'singles', value: 3.05 })]
+		};
+
+		it('says "No Doubles rating yet" in the tile of a format with no rating', async () => {
+			const screen = await render(RatingsCard, { ratings: SINGLES_ONLY, breakdown: false });
+			const [singles, doubles] = screen
+				.getByTestId('ratings-main')
+				.getByRole('listitem')
+				.elements();
+			expect(singles.textContent).toContain('3.05');
+			expect(doubles.textContent).toContain('Doubles');
+			expect(doubles.textContent).toContain('No Doubles rating yet');
+			expect(singles.textContent).not.toContain('No Singles rating yet');
 		});
 
-		it('says so when there is no rating in it yet', async () => {
-			const screen = await render(RatingsCard, { ratings: RATINGS, format: 'singles' });
-			await expect.element(screen.getByText("You don't have a Singles rating yet.")).toBeVisible();
-			screen.unmount();
-			const theirs = await render(RatingsCard, {
-				ratings: RATINGS,
-				format: 'doubles',
-				name: 'Oren Quill'
-			});
-			await expect
-				.element(theirs.getByText("Oren Quill doesn't have a Doubles rating yet."))
-				.toBeVisible();
-		});
-
-		it('says where ratings come from when there is none in any format', async () => {
+		it('says "No Singles rating yet" when only Doubles is rated, for another player too', async () => {
 			const screen = await render(RatingsCard, {
-				ratings: { demonstration: true, ratings: [] },
-				format: 'doubles',
-				name: 'Oren Quill'
+				name: 'Oren Quill',
+				breakdown: false,
+				ratings: { demonstration: true, ratings: [rating({ format: 'doubles', value: 3.5 })] }
 			});
+			const tiles = screen.getByTestId('ratings-main').getByRole('listitem').elements();
+			expect(tiles).toHaveLength(2);
+			expect(tiles[0].textContent).toContain('No Singles rating yet');
+			expect(tiles[1].textContent).toContain('3.50');
+		});
+
+		it('shows two empty tiles, and where ratings come from, when there is no rating at all', async () => {
+			const screen = await render(RatingsCard, {
+				name: 'Oren Quill',
+				ratings: { demonstration: true, ratings: [] }
+			});
+			const tiles = screen.getByTestId('ratings-main').getByRole('listitem').elements();
+			expect(tiles.map((tile) => tile.textContent?.trim())).toEqual([
+				'Singles No Singles rating yet',
+				'Doubles No Doubles rating yet'
+			]);
 			await expect
 				.element(
 					screen.getByText(
@@ -267,6 +277,52 @@ describe('RatingsCard', () => {
 					)
 				)
 				.toBeVisible();
+		});
+
+		it('shows the empty tiles even when the player has only breakdown ratings', async () => {
+			const screen = await render(RatingsCard, { ratings: RATINGS, breakdown: false });
+			await expect.element(screen.getByText('No Singles rating yet')).toBeVisible();
+			await expect.element(screen.getByText('No Doubles rating yet')).toBeVisible();
+			await expect.element(screen.getByText(/Ratings come from/)).not.toBeInTheDocument();
+		});
+
+		it("keeps the tile's own matches line for a format with no record", async () => {
+			const under = createRawSnippet<[RatingFormat]>(() => ({ render: () => '<span></span>' }));
+			const screen = await render(RatingsCard, {
+				ratings: SINGLES_ONLY,
+				breakdown: false,
+				under,
+				hasRecord: () => false
+			});
+			expect(screen.container.textContent).toContain('31 matches');
+		});
+
+		it('shows no empty tiles while loading, after a failure or on a 404', async () => {
+			for (const props of [{ loading: true }, { failed: true }, { ratings: null }]) {
+				const screen = await render(RatingsCard, props);
+				await expect.element(screen.getByText(/rating yet/)).not.toBeInTheDocument();
+				screen.unmount();
+			}
+		});
+
+		it('puts what the parent gives at the foot of every Singles and Doubles tile, empty or not', async () => {
+			const under = createRawSnippet<[RatingFormat]>((format) => ({
+				render: () => `<span data-testid="under">${format()}</span>`
+			}));
+			const screen = await render(RatingsCard, {
+				ratings: SINGLES_ONLY,
+				breakdown: false,
+				under,
+				hasRecord: () => true
+			});
+			expect(
+				screen
+					.getByTestId('under')
+					.elements()
+					.map((one) => one.textContent)
+			).toEqual(['singles', 'doubles']);
+			// The record replaces the tile's own matches-played line.
+			expect(screen.container.textContent).not.toContain('31 matches');
 		});
 	});
 

@@ -6,7 +6,6 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { PlayerMatchFeed, PlayerMatches, backLink } from '#lib/features/matches/index.js';
 	import {
-		FormatPick,
 		PlayerProfile,
 		PlayerStatsView,
 		combineSections,
@@ -25,9 +24,6 @@
 	const section = combineSections(feed);
 	// The stats are the players feature's own, so the profile loads and waits for them itself.
 	const stats = new PlayerStatsView();
-	// One picker for the tile and the quick stats: Singles or Doubles, opening on Doubles
-	// (frontend#408).
-	const pick = new FormatPick({ breakdown: false });
 	// Back to where the player came from: Profile, Players, a match or another profile. It shows
 	// while the page loads and when the load fails, so it lives here, not in the profile.
 	const paths = () => ({ profile: resolve(ROUTES.profile), players: resolve(ROUTES.players) });
@@ -68,7 +64,6 @@
 	code={params.code}
 	{section}
 	{stats}
-	{pick}
 	ratingsHref={resolve(ROUTES.playerRatings, { code: params.code })}
 	loadingDelay={250}
 >

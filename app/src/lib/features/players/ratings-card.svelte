@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
@@ -27,7 +28,8 @@
 		prominent = false,
 		name,
 		breakdown = true,
-		format
+		under,
+		hasRecord
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
 		ratings?: PlayerRatings | null;
@@ -52,10 +54,15 @@
 		 */
 		breakdown?: boolean;
 		/**
-		 * The one format a page's picker shows (frontend#408): its tile alone, at most `max-w-md`
-		 * wide, or a line saying there is none yet. Left out, every format shows, as on Home.
+		 * What shows at the foot of each Singles and Doubles tile, given its format: a profile's
+		 * record in that format. With it, a tile leaves out its own matches-played line.
 		 */
-		format?: RatingFormat;
+		under?: Snippet<[RatingFormat]>;
+		/**
+		 * Whether \`under\` shows a record for a format. The tile's own matches-played line shows
+		 * unless it does, so a rating with no record still says how many matches it rests on.
+		 */
+		hasRecord?: (format: RatingFormat) => boolean;
 	} = $props();
 
 	// Singles and Doubles are the main tiles. The doubles breakdown follows under its own group
@@ -64,22 +71,22 @@
 	const sent = $derived(ratings?.ratings ?? []);
 	const pick = (formats: readonly RatingFormat[]) =>
 		formats.flatMap((format) => sent.filter((rating) => rating.format === format));
-	const main = $derived(pick(format ? [format] : MAIN_FORMATS));
-	const extra = $derived(breakdown && !format ? pick(BREAKDOWN_FORMATS) : []);
+	const main = $derived(pick(MAIN_FORMATS));
+	const extra = $derived(breakdown ? pick(BREAKDOWN_FORMATS) : []);
 	const list = $derived([...main, ...extra]);
+	// Singles and Doubles always have a tile once the ratings are here. A format with no rating
+	// says so in its tile (maintainer rule, 2026-12-06).
+	const slots = $derived(
+		MAIN_FORMATS.map((one) => ({ format: one, rating: sent.find((r) => r.format === one) ?? null }))
+	);
 	const breakdownId = $props.id();
 	// One column below 320px of room (a 320px phone), where a Demonstration badge is wider than
-	// half the row. Two from there, three from sm. One picked format is one tile, no wider than a
-	// paragraph.
-	const grid = $derived(
-		format ? 'grid max-w-md gap-4' : 'grid grid-cols-1 gap-4 @xs:grid-cols-2 sm:grid-cols-3'
-	);
+	// half the row. Two from there, three from sm.
+	const grid = 'grid grid-cols-1 gap-4 @xs:grid-cols-2 sm:grid-cols-3';
 	const demonstration = $derived(
 		ratings !== null && (ratings.demonstration || list.some((rating) => rating.demonstration))
 	);
-	// With a picked format, the notice stays while the player holds any rating, even none in the
-	// picked one, since the stats and chart below are demonstration numbers too.
-	const notice = $derived(demonstration && (format ? sent.length : list.length) > 0);
+	const notice = $derived(demonstration && list.length > 0);
 	// One popover for the section, not one per tile. It explains the lines the tiles show.
 	const terms = $derived<InfoTerm[]>([
 		RATING_TERMS.reliability,
@@ -107,7 +114,7 @@
 			<span class="grid gap-1 text-sm text-muted">
 				<ReliabilityMeter value={rating.reliability} />
 				<!-- Only what the backend sent. It holds both back on a doubles category for another player. -->
-				{#if rating.matchesPlayed !== null}
+				{#if rating.matchesPlayed !== null && !(under && hasRecord?.(rating.format))}
 					<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>
 				{/if}
 				{#if played}
@@ -128,6 +135,19 @@
 			{#if rating.demonstration}
 				<span><Badge variant="outline">Demonstration</Badge></span>
 			{/if}
+			{#if !quiet}
+				{@render under?.(rating.format)}
+			{/if}
+		</CardContent>
+	</li>
+{/snippet}
+
+{#snippet empty(one: RatingFormat)}
+	<li>
+		<CardContent class="h-full content-start gap-2 rounded-lg border border-line p-4">
+			<span class="font-medium text-secondary">{FORMAT_LABELS[one]}</span>
+			<span class="text-muted" data-testid="no-rating">No {FORMAT_LABELS[one]} rating yet</span>
+			{@render under?.(one)}
 		</CardContent>
 	</li>
 {/snippet}
@@ -163,38 +183,25 @@
 			</p>
 		{:else if !ratings}
 			<p class="max-w-md text-muted">There are no ratings to show.</p>
-		{:else if format && list.length === 0 && sent.length > 0}
-			<!-- Ratings in other formats, not the picked one. With none at all, the line below says
-			     where ratings come from. -->
-			<p class="max-w-md text-muted wrap-anywhere">
-				{name ? `${name} doesn't` : "You don't"} have a {FORMAT_LABELS[format]} rating yet.
-			</p>
-		{:else if list.length === 0 && sent.length > 0}
-			<!-- Only breakdown ratings, with the breakdown left out: the player has ratings, just not
-			     these. -->
-			<p class="max-w-md text-muted wrap-anywhere">
-				{#if name}
-					{name} doesn't have a Singles or Doubles rating yet.
-				{:else}
-					You don't have a Singles or Doubles rating yet.
-				{/if}
-			</p>
-		{:else if list.length === 0}
-			<p class="max-w-md text-muted wrap-anywhere">
-				{#if name}
-					{name} doesn't have a rating yet. Ratings come from confirmed matches.
-				{:else}
-					You don't have a rating yet. Ratings come from your confirmed matches.
-				{/if}
-			</p>
 		{:else}
 			<div class="grid gap-8" data-testid="ratings">
-				{#if main.length > 0}
-					<ul class={grid} data-testid="ratings-main">
-						{#each main as rating (rating.format)}
-							{@render tile(rating, false)}
-						{/each}
-					</ul>
+				<ul class={grid} data-testid="ratings-main">
+					{#each slots as slot (slot.format)}
+						{#if slot.rating}
+							{@render tile(slot.rating, false)}
+						{:else}
+							{@render empty(slot.format)}
+						{/if}
+					{/each}
+				</ul>
+				{#if sent.length === 0}
+					<p class="max-w-md text-muted wrap-anywhere">
+						{#if name}
+							{name} doesn't have a rating yet. Ratings come from confirmed matches.
+						{:else}
+							You don't have a rating yet. Ratings come from your confirmed matches.
+						{/if}
+					</p>
 				{/if}
 				{#if extra.length > 0}
 					<!-- A group label, not a section title: the breakdown reads as secondary. -->

@@ -9,12 +9,11 @@ import { signIn } from './helpers';
 
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
 
-const picker = (page: Page) => page.getByTestId('format-picker');
-const tile = (page: Page) => page.getByTestId('ratings').getByRole('listitem');
+const tile = (page: Page) => page.getByTestId('ratings-main').getByRole('listitem');
 
 test.beforeEach(async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await expect(picker(page)).toBeVisible();
+	await expect(page.getByTestId('ratings')).toBeVisible();
 });
 
 test('copies the code', async ({ page, context }) => {
@@ -48,18 +47,23 @@ test('reads me/player once on a fresh load', async ({ page }) => {
 	expect(reads).toHaveLength(1);
 });
 
-test('opens on Doubles, and moves the quick stats with the keyboard', async ({ page }) => {
-	const quick = page.getByTestId('quick-stats');
-	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
-	await expect(tile(page)).toContainText('Doubles');
-	const doubles = await quick.textContent();
-	await picker(page).getByRole('radio', { name: 'Doubles' }).focus();
-	await page.keyboard.press('ArrowLeft');
-	await expect(picker(page).getByRole('radio', { name: 'Singles' })).toBeChecked();
-	await expect(quick).not.toHaveText(doubles!);
-	await page.keyboard.press('ArrowRight');
-	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
-	await expect(quick).toHaveText(doubles!);
+test('has no picker: a Singles tile and a Doubles tile, each ending with its record', async ({
+	page
+}) => {
+	await expect(page.getByTestId('format-picker')).toHaveCount(0);
+	await expect(page.getByRole('radio')).toHaveCount(0);
+	await expect(tile(page)).toHaveCount(2);
+	await expect(tile(page).first()).toContainText('Singles');
+	await expect(tile(page).nth(1)).toContainText('Doubles');
+	for (const one of await tile(page).all()) {
+		await expect(one.getByTestId('record-line')).toHaveText(
+			/Played\s+\d+\s+Won\s+\d+\s+Lost\s+\d+/
+		);
+	}
+	await expect(page.getByRole('link', { name: 'Insights' })).toHaveAttribute(
+		'href',
+		`/players/${tamsin.code}/ratings`
+	);
 	// The full stats, Partners and the chart are on Ratings and stats, not Home.
 	await expect(page.getByRole('region', { name: 'Stats' })).toHaveCount(0);
 	await expect(page.getByRole('region', { name: 'Partners' })).toHaveCount(0);
@@ -67,14 +71,8 @@ test('opens on Doubles, and moves the quick stats with the keyboard', async ({ p
 });
 
 for (const width of [320, 375]) {
-	test(`keeps the picker on one line with no sideways scroll at ${width}px`, async ({ page }) => {
+	test(`has no sideways scroll at ${width}px`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 800 });
-		for (const group of await picker(page).getByRole('radiogroup').all()) {
-			const tops = await group
-				.getByRole('radio')
-				.evaluateAll((radios) => radios.map((r) => Math.round(r.getBoundingClientRect().top)));
-			expect(new Set(tops).size).toBe(1);
-		}
 		expect(
 			await page.evaluate(
 				() => document.documentElement.scrollWidth <= document.documentElement.clientWidth
@@ -82,6 +80,17 @@ for (const width of [320, 375]) {
 		).toBe(true);
 	});
 }
+
+test('opens the match from anywhere on a recent match row on Home', async ({ page }) => {
+	const row = page.getByTestId('feed-row').first();
+	await expect(row).toBeVisible();
+	await expect(row).toHaveAttribute('href', /^\/matches\/M-/);
+	expect(await row.evaluate((element) => element.tagName)).toBe('A');
+	// The names are plain text, not links of their own.
+	await expect(row.getByRole('link')).toHaveCount(0);
+	await row.click();
+	await expect(page).toHaveURL(/\/matches\/M-/);
+});
 
 test('opens the reliability popover below its button, over the tiles, not the page title', async ({
 	page

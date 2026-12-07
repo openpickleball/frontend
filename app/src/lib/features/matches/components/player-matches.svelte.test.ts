@@ -65,9 +65,10 @@ describe('PlayerMatches', () => {
 	it('opens each match page from its row only with linkRows', async () => {
 		const feed = new PlayerMatchFeed(async (_code, offset) => page26(offset));
 		await feed.load(OREN);
-		await render(PlayerMatches, { feed, player: OREN, name: 'Oren Quill' });
+		const plain = await render(PlayerMatches, { feed, player: OREN, name: 'Oren Quill' });
 		await expect.element(page.getByTestId('feed-row').first()).toBeVisible();
-		expect(page.getByTestId('feed-link').elements()).toHaveLength(0);
+		expect(page.getByRole('link').elements()).toHaveLength(0);
+		await plain.unmount();
 		await render(PlayerMatches, {
 			feed,
 			player: OREN,
@@ -75,8 +76,9 @@ describe('PlayerMatches', () => {
 			cap: 5,
 			linkRows: true
 		});
-		const links = page.getByTestId('feed-link');
+		const links = page.getByTestId('feed-row');
 		expect(links.elements()).toHaveLength(5);
+		for (const row of links.elements()) expect(row.tagName).toBe('A');
 		await expect.element(links.first()).toHaveAttribute('href', `/matches/${feed.items[0].code}`);
 	});
 

@@ -5,7 +5,6 @@ import type { Match, Player, PlayerCode } from '#lib/domain/index.js';
 import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import {
 	BEA,
-	KIT,
 	OREN,
 	TAMSIN,
 	bea,
@@ -59,14 +58,11 @@ describe('PlayerMatchRow', () => {
 		expect(page.getByTestId('feed-row').element().textContent).not.toMatch(/points?\b/);
 	});
 
-	it("links each partner and opponent to their profile, but not the profile's player", async () => {
+	it('shows the partner and opponents as plain text, with no link on a public profile', async () => {
 		await renderRow(CONFIRMED, TAMSIN);
-		const links = page.getByRole('link').elements() as HTMLAnchorElement[];
-		expect(links.map((link) => [link.textContent?.trim(), link.getAttribute('href')])).toEqual([
-			['Oren Quill', `/players/${OREN}`],
-			['Bea Marlowe', `/players/${BEA}`],
-			['Kit Ashdown', `/players/${KIT}`]
-		]);
+		expect(page.getByRole('link').elements()).toHaveLength(0);
+		expect(text('feed-players')).toBe('With Oren Quill vs Bea Marlowe & Kit Ashdown');
+		expect(page.getByTestId('feed-row').element().tagName).toBe('ARTICLE');
 	});
 
 	it('reads "Vs" in singles, and leaves a private player as plain text', async () => {
@@ -157,16 +153,25 @@ describe('PlayerMatchRow', () => {
 		expect(hrefs.some((href) => href?.startsWith('/matches/'))).toBe(false);
 	});
 
-	it('keeps the names as links and opens the match page from the date line with an href', async () => {
+	it('makes the whole row the link to the match page with an href, names still plain', async () => {
 		const href = `/matches/${CONFIRMED.code}`;
 		await renderRow(CONFIRMED, TAMSIN, { href });
-		const link = page.getByTestId('feed-link');
-		await expect.element(link).toHaveAttribute('href', href);
-		expect(link.element().textContent).toContain('Doubles · Sat 14 Nov');
-		const hrefs = (page.getByRole('link').elements() as HTMLAnchorElement[]).map((a) =>
-			a.getAttribute('href')
-		);
-		expect(hrefs).toEqual([`/players/${OREN}`, `/players/${BEA}`, `/players/${KIT}`, href]);
+		const links = page.getByRole('link').elements() as HTMLAnchorElement[];
+		expect(links).toHaveLength(1);
+		const row = page.getByTestId('feed-row');
+		expect(row.element()).toBe(links[0]);
+		await expect.element(row).toHaveAttribute('href', href);
+		const inside = links[0].textContent?.replace(/\s+/g, ' ');
+		for (const part of [
+			'Oren Quill',
+			'Bea Marlowe',
+			'Kit Ashdown',
+			'Doubles · Sat 14 Nov',
+			'Won'
+		]) {
+			expect(inside).toContain(part);
+		}
+		expect(text('feed-players')).toBe('With Oren Quill vs Bea Marlowe & Kit Ashdown');
 	});
 
 	it('fits long names and five games in a 320px column', async () => {
