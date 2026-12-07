@@ -55,7 +55,7 @@ Only these changes. Everything else stays word for word.
 4. "This website, openpb.org": remove "This part applies today." It only set the website apart from the parts that did not apply yet.
 5. Remove each `<p>This applies once player accounts open.</p>` (Player accounts, Ages, How long we keep it, Your choices) and `<p>This applies once the app opens at app.openpb.org.</p>` (In the OPEN app).
 6. "Who can see what" and "Getting a copy of your data": remove the opening sentence "This applies once player accounts open." and keep the rest of each paragraph.
-7. The "Test ratings." item under what OPEN creates becomes: "Demonstration ratings. OPEN calculates ratings from matches. It keeps your current ratings and a history of each change, marked as demonstration ratings. With each rating it keeps how many matches you played in that format and when you last played. No OPEN rating is published yet."
+7. The "Test ratings." item under "What OPEN records" becomes: "Demonstration ratings. OPEN calculates ratings from matches. It keeps your current ratings and a history of each change, marked as demonstration ratings. With each rating it keeps how many matches you played in that format and when you last played. No OPEN rating is published yet."
 8. Stats: "the average current test rating of your partners and of your opponents" becomes "the average current rating of your partners and of your opponents".
 9. The rating engine's working copy: "To calculate test ratings" becomes "To calculate demonstration ratings".
 10. Ratings under "Who can see what": "OPEN's test ratings follow these rules" becomes "OPEN's demonstration ratings follow these rules".
@@ -70,7 +70,7 @@ Only these changes. Everything else stays word for word.
 18. Services we use: "Resend will send account email." becomes "Resend sends account email." It sends account email today.
 19. Keeping your data safe: "openpb.org uses HTTPS, and so will the OPEN app." becomes "openpb.org and the OPEN app use HTTPS." The app is live on HTTPS.
 20. Cookies and browser storage, On openpb.org: remove "This part applies today.", for the same reason as item 4.
-21. Cookies and browser storage, In the OPEN app: "An OPEN app installed on a phone sends the same session and device marker as tokens in its requests, instead of cookies." becomes "OPEN has no app in an app store yet. When it does, that app will send the same session and device marker as tokens in its requests, instead of cookies." No native app exists, and the installed web app uses the cookies. The token lines under "What OPEN creates" stay as they are.
+21. Cookies and browser storage, In the OPEN app: "An OPEN app installed on a phone sends the same session and device marker as tokens in its requests, instead of cookies." becomes "OPEN has no app in an app store yet. When it does, that app will send the same session and device marker as tokens in its requests, instead of cookies." No native app exists, and the installed web app uses the cookies. The Sign-in alerts paragraph ("whether it was a web browser or the OPEN app", "reinstalling the app counts as a new device") stays as it is.
 22. Rankings under "Who can see what": "on the Rankings page in the app" becomes "on the Players page in the app". `app/src/routes/rankings/+page.ts` redirects to `/players`, where rankings now live.
 
 ## Terms of Service
@@ -85,7 +85,7 @@ Ratings ("No OPEN rating is published yet. Once ratings are published, ...") sta
 
 ## Order of work
 
-1. Edit `site/public/privacy/index.html` (Privacy Policy 1 to 16).
+1. Edit `site/public/privacy/index.html` (Privacy Policy 1 to 22).
 2. Edit `site/public/terms/index.html` (Terms 1 to 5).
 3. Run humanizer on the changed sentences. A wording change it suggests must keep the facts above, and is recorded under Decisions here.
 4. Add the Decision to `plans/legal-pages/plan.md`, and tick PR 1b in `plans/expanded-home-page/plan.md`.
@@ -102,7 +102,7 @@ What this plan doesn't do: no change to what OPEN collects, who sees it or how l
 
 ## Proof
 
-- Criteria 1, 3, 5 and 9: the grep in criterion 9 over both pages. On `main` at 1d6e9b64, `grep -ciE` with that pattern counts 21 lines in the Privacy Policy and 9 in the Terms. After the change it finds none. The widened pattern (review round) found 5 more lines in the Privacy Policy at 459833d4 and none in the Terms. After the fixes it finds none on either page. `grep -n "Partner apps" -A4 site/public/privacy/index.html` shows the future wording.
+- Criteria 1, 3, 5 and 9: the grep in criterion 9 over both pages. On `main` at 1d6e9b64, `grep -ciE` with the original pattern counted 21 lines in the Privacy Policy and 9 in the Terms, and the widened pattern (review round) counts 27 and 9 there. At 459833d4 the widened pattern still found 5 lines in the Privacy Policy and none in the Terms. After the fixes it finds none on either page. `grep -n "Partner apps" -A4 site/public/privacy/index.html` shows the future wording.
 - Criterion 2: the Deleting your account item names Settings, Delete your account, typing delete and the confirm step.
 - Criterion 4: `grep -n "Version" site/public/{privacy,terms}/index.html` shows Version 11 and Version 4 with December 7, 2026.
 - Criterion 7: `git diff` touches only the lines listed above. A reviewer reads the diff for any change to what is collected, who sees it or how long it is kept.
