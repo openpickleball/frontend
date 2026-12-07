@@ -29,7 +29,7 @@ No OPEN rating is live yet. The site does not show, label or describe anything a
 ## Operating Context
 
 - Visitors are often on a phone.
-- Interest goes through one Tally form (`Kp50eD`), which opens as a popup. Without the Tally script, the link opens the form in a new tab. Visitors who would rather write can use info@openpb.org.
+- Interest goes through one Tally form (`Kp50eD`), which opens as a popup from two buttons: Get involved, and Get in touch in For organizers and apps. Without the Tally script, each link opens the form in a new tab. Visitors who would rather write can use info@openpb.org.
 - Links that leave openpb.org open in a new tab.
 
 ## Capabilities and Constraints

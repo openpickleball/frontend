@@ -78,6 +78,11 @@ components:
   button-primary-hover:
     backgroundColor: "{colors.muted}"
     textColor: "{colors.primary}"
+  button-outline: # its Line border, Muted on hover, is in the sidecar's CSS
+    textColor: "{colors.secondary}"
+    typography: "{typography.button}"
+    rounded: "{rounded.full}"
+    padding: "0.875rem 1.75rem" # Tailwind default, px-7 py-3.5
   icon-button:
     textColor: "{colors.muted}"
     rounded: "{rounded.full}"
@@ -109,7 +114,7 @@ This file records the site in this folder as it is built today. File paths here 
 
 The site opens on one image: the curved surface of a pickleball rising like a planet out of black, with the OPEN wordmark above it. The rest of the page is plain: text on a page color, thin rules between sections and almost no decoration. The image already says "pickleball", so the type and layout can stay simple.
 
-The page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, with lists ruled at the top of each item, except the checklist in Free, all of it, which has no rules.
+The page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, or two columns side by side in Players and organizers, with lists ruled at the top of each item, except the checklist in Free, all of it, which has no rules.
 
 There are two themes, black and ivory, and both are complete. In ivory, the ball turns pickleball green on an ivory page. The system setting picks the theme until the visitor picks one with the toggle.
 
@@ -118,7 +123,7 @@ There are two themes, black and ivory, and both are complete. In ivory, the ball
 - Two full themes, black and ivory, from one set of color tokens.
 - One display face, Krona One, used only for the OPEN wordmark. Instrument Sans for everything else.
 - The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items, except the unruled checklist in Free, all of it.
-- One filled button per screen. Everything else is a text link.
+- One filled button per screen. The only other button is an outline pill. Everything else is a text link.
 - Only the teaser exit and the scroll reveal follow the scroll. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition.
 
 ## Colors
@@ -128,13 +133,13 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 ### Primary
 
 - **Page** (`primary`): the page background in both themes, and the text color on the filled button. Black in the black theme, a warm ivory in the ivory theme. It is also the `theme-color` meta value for each theme.
-- **Ink** (`secondary`): the wordmark, headlines, links, the checklist in Free, all of it (text and check icon) and the filled button's background. White on black, a near-black brown on ivory.
+- **Ink** (`secondary`): the wordmark, headlines, links, the checklist in Free, all of it (text and check icon), the outline button's text and the filled button's background. White on black, a near-black brown on ivory.
 
 ### Neutral
 
-- **Muted** (`muted`): body copy under a headline, the numbers in the promises list and the How it works steps, the About nav link, the footer text (its column labels are Ink), and the filled button's hover. Most paragraph text on the page is this color.
+- **Muted** (`muted`): body copy under a headline, the numbers in the promises list and the How it works steps, the About and For organizers nav links, the footer text (its column labels are Ink), the filled button's hover and the outline button's border on hover. Most paragraph text on the page is this color.
 - **Faint** (`faint`): fine print only, such as the footer's legal bar and the version line on the legal pages.
-- **Line** (`line`): every rule and border: section dividers, the top rule on list items, the footer bar, the icon button ring and the note panel's border.
+- **Line** (`line`): every rule and border: section dividers, the top rule on list items, the footer bar, the icon button ring, the outline button's border and the note panel's border.
 - **Surface** (`surface`): raised panels. Today only the note at the top of the Terms and Privacy pages uses it.
 
 ### Named Rules
@@ -155,10 +160,10 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 - **Display** (400, `clamp(42px, 5.6vw, 80px)`, line height 1): the OPEN wordmark on the teaser and the 404 page. The header and footer wordmarks use the same face at smaller sizes.
 - **Headline** (500, `clamp(30px, 3.6vw, 48px)`, line height 1, tight tracking): each section title, and the title on the legal pages. Kept to 20 characters wide. The large number over each How it works step uses the same size and weight, in Muted with tabular figures. It is Instrument Sans, never Krona One.
 - **Hero** (400, `clamp(20px, 1.7vw, 24px)`, line height 1.375): the teaser's `h1` under the wordmark, and the 404 message.
-- **Title** (600, 1.25rem, Tailwind's `text-xl`): the title of each list item, including each How it works step, and the number before each promise.
-- **Lead** (400, `clamp(17px, 1.5vw, 20px)`, line height 1.5): the paragraph that opens What we promise (in Ink), the intro under its title, the intro under Free, all of it, and the first paragraph under the Open-source title. The second Open-source paragraph is Body size, at most `max-w-xl` wide.
+- **Title** (600, 1.25rem, Tailwind's `text-xl`): the title of each list item that has its title on its own line, including each How it works step and each item in Nothing to give up, and the number before each promise.
+- **Lead** (400, `clamp(17px, 1.5vw, 20px)`, line height 1.5): the paragraph that opens What we promise (in Ink), the intro under its title, the intro under Free, all of it, the intro under Nothing to give up, the line "Send your matches. Pay nothing." (semibold, Ink) and the paragraph under it in For organizers and apps, and the first paragraph under the Open-source title. The second Open-source paragraph is Body size, at most `max-w-xl` wide.
 - **Lead compact** (400, `clamp(17px, 1.4vw, 19px)`, line height 1.5): the line under the How it works steps (demonstration ratings, then testing before anyone relies on an OPEN rating), the checklist and its closing line in Free, all of it, and the intro and the list of asks in Get involved.
-- **Body** (400, 1rem, line height 1.5): list item text and everything else.
+- **Body** (400, 1rem, line height 1.5): list item text and everything else. The group labels "What you get:" and "The same for everyone:" in For organizers and apps are `h3`s at this size, semibold, in Ink.
 - **Label** (400, 11px, 0.14em tracking, uppercase): the small uppercase headings over the footer columns. It is uppercase text, not small caps. It is in the body face, never the display face.
 
 The legal pages style their long text with the `legal` utility: a 42rem measure, line height 1.65, `h2` at 1.375rem and `h3` at 1.0625rem.
@@ -171,10 +176,10 @@ The legal pages style their long text with the `legal` utility: a 42rem measure,
 
 - **Column:** content sits in the `wrap` column, at most 1240px wide plus the gutter on each side. The gutter is `clamp(20px, 4vw, 56px)`.
 - **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant for screens 480px tall or less. The rows change for short screens only with landscape or wide (portrait has no short rows). Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom. The top row holds the wordmark, the `h1` and the two hero links, and nothing more: the lead does not fit in the teaser at most sizes (it overflowed at five of six sizes measured, see `../plans/expanded-home-page/`), so it opens What we promise instead. On any screen 480px tall or less, portrait too, the copy's spacing tightens (`short:`) so it stays in the row.
-- **Sections:** stacked, each with `clamp(72px, 11vw, 148px)` of space above and below and a rule on top. In order: `#promises` (What we promise), `#how` (How it works), `#free` (Free, all of it), `#open-source` (Built in the open) and `#help` (Get involved). The first section, `#promises`, has more space above it and no rule, because the teaser leads into it. It ends with its list and "Read the charter".
-- **Lists:** one column below `md` (768px). From `md`, the How it works steps and the Built in the open list have three columns, and the Free, all of it checklist has two, at most `max-w-4xl` wide. The promises list stays one column of ruled rows. From `md`, each row puts the number and title in the left 5 of 12 columns and the promise in the right 7. Breakpoints are Tailwind defaults.
+- **Sections:** stacked, each with `clamp(72px, 11vw, 148px)` of space above and below and a rule on top. In order: `#promises` (What we promise), `#how` (How it works), `#free` (Free, all of it), `#players-and-organizers` (Nothing to give up and For organizers and apps, two columns from `md`, stacked below it with Nothing to give up first; the right column is `#partners`), `#open-source` (Built in the open) and `#help` (Get involved). The first section, `#promises`, has more space above it and no rule, because the teaser leads into it. It ends with its list and "Read the charter".
+- **Lists:** one column below `md` (768px). From `md`, the How it works steps and the Built in the open list have three columns, the Free, all of it checklist has two, at most `max-w-4xl` wide, and Players and organizers has two columns across the full column, each with its own `h2`, their tops in line. The promises list stays one column of ruled rows. From `md`, each row puts the number and title in the left 5 of 12 columns and the promise in the right 7. Breakpoints are Tailwind defaults.
 - **Measure:** intro paragraphs are at most `max-w-2xl`, and section titles at most 20 characters.
-- **Header:** on the home page, 64px tall (`h-16`) and fixed. It is hidden while the teaser fills the screen and shows once most of the teaser has scrolled away. It also shows while one of its links has keyboard focus, and it stays visible without JavaScript. The nav has About (to `#promises`) and Get involved. Below `md`, it shows only Get involved. On the legal pages, the header is the same height but not fixed.
+- **Header:** on the home page, 64px tall (`h-16`) and fixed. It is hidden while the teaser fills the screen and shows once most of the teaser has scrolled away. It also shows while one of its links has keyboard focus, and it stays visible without JavaScript. The nav has About (to `#promises`), For organizers (to `#partners`) and Get involved (to `#help`). Below `md`, it shows only Get involved. On the legal pages, the header is the same height but not fixed.
 
 ## Elevation & Depth
 
@@ -186,7 +191,7 @@ The site is flat. There are no shadows. Depth comes from the horizon image and f
 
 ## Shapes
 
-The site is mostly square. Sections and list items have no box at all, only a 1px rule on top. Round shapes are kept for things you press: the filled button is a full pill, and the icon buttons (the theme toggle, the GitHub link in the footer) are circles. The note panel on the legal pages has gently rounded corners (0.5rem, Tailwind's `rounded-lg`). The logo mark is drawn as a CSS mask, so it takes the text color in both themes.
+The site is mostly square. Sections and list items have no box at all, only a 1px rule on top. Round shapes are kept for things you press: the filled and outline buttons are full pills, and the icon buttons (the theme toggle, the GitHub link in the footer) are circles. The note panel on the legal pages has gently rounded corners (0.5rem, Tailwind's `rounded-lg`). The logo mark is drawn as a CSS mask, so it takes the text color in both themes.
 
 ## Components
 
@@ -194,22 +199,23 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 
 - **Shape:** a full pill (Tailwind's `rounded-full`).
 - **Primary:** the Ink color with Page-colored text, semibold, 0.875rem by 1.75rem of padding, followed by an arrow. It is the "Get involved" button, which opens the interest form.
-- **Hover / Focus:** the background turns Muted on hover, and the arrow moves 4px right. Focus shows a 2px outline in the Ink color, 4px out.
+- **Outline:** no fill, Ink text and a 1px Line border, with the Primary's type, padding, arrow and focus outline. The border turns Muted on hover. It is "Get in touch" in For organizers and apps, which opens the same form. The Line ring is faint, most of all in ivory, so the label and arrow carry it, as on the footer's GitHub ring.
+- **Hover / Focus:** the filled button's background turns Muted on hover (the outline button's border does), and the arrow moves 4px right. Focus shows a 2px outline in the Ink color, 4px out.
 - **Icon button:** a 36px circle with a Muted icon that turns Ink on hover (the theme toggle). The footer's GitHub link is a 40px circle with a Line ring that turns Muted on hover.
 
-**The One Button Rule.** A screen has at most one filled button. Every other action is a text link. The skip link is also filled, but it stays off screen until it gets keyboard focus.
+**The One Button Rule.** A screen has at most one filled button. A second button on the page is an outline pill. Every other action is a text link. The skip link is also filled, but it stays off screen until it gets keyboard focus.
 
 ### Links
 
 - **Text link:** Ink, underlined with a 4px offset. Hover turns it Muted.
-- **Arrow link:** a link followed by "→" that moves 4px right on hover, used for "Get involved" in the header and on the button.
-- **Nav link:** small, with wide tracking. About is Muted, turning Ink on hover. Get involved is Ink, turning Muted on hover, with an arrow.
-- **Focus:** the wordmark links (header, teaser and footer), body links, the footer's GitHub link and the theme toggle show a 2px outline in the current color, offset 4px (2px on the toggle). The filled button's 2px outline is Ink, offset 4px. The header's nav links and the footer's text links use the browser's own focus ring.
-- **Hero links:** "I'm a player" (to `#promises`) and "I run events or an app" (to `#help`), under the teaser's `h1`. Two text links of equal weight, side by side, wrapping on a narrow screen. Neither is a button.
+- **Arrow link:** a link followed by "→" that moves 4px right on hover, used for "Get involved" in the header and on the filled button, and for "Get in touch" on the outline button.
+- **Nav link:** small, with wide tracking. About and For organizers are Muted, turning Ink on hover. Get involved is Ink, turning Muted on hover, with an arrow.
+- **Focus:** the wordmark links (header, teaser and footer), body links, the footer's GitHub link and the theme toggle show a 2px outline in the current color, offset 4px (2px on the toggle). The filled and outline buttons' 2px outline is Ink, offset 4px. The header's nav links and the footer's text links use the browser's own focus ring.
+- **Hero links:** "I'm a player" (to `#promises`) and "I run events or an app" (to `#partners`), under the teaser's `h1`. Two text links of equal weight, side by side, wrapping on a narrow screen. Neither is a button.
 
 ### Ruled list
 
-This is the site's main pattern. Each item has a 1px Line rule on top and 1.25rem of space below it, then a Title and Muted body text. The promises list is an ordered list whose titles start with their number in Muted. The How it works steps are an ordered list with the number on its own line above the title, at the Headline size. Both numbers are hidden from screen readers, because the list gives the position. The promises list and the steps carry `role="list"`, because Safari drops list semantics from a list with no markers (the checklist below does too). There is no box, no background and no icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
+This is the site's main pattern. Each item has a 1px Line rule on top. Most items then have 1.25rem of space, a Title and Muted body text. The rows in For organizers and apps, described below, are the exception. The promises list is an ordered list whose titles start with their number in Muted. The How it works steps are an ordered list with the number on its own line above the title, at the Headline size. Both numbers are hidden from screen readers, because the list gives the position. Nothing to give up is a ruled list of three, each a Title over its body. For organizers and apps has two short ruled lists under group labels, with Body rows (`pt-4`) and no Title, and in "The same for everyone:" each row starts with a bold title inline. The promises list, the steps and the lists in Players and organizers carry `role="list"`, because Safari drops list semantics from a list with no markers (the checklist below does too). There is no box, no background and no icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
 
 ### Checklist
 
@@ -243,9 +249,9 @@ The teaser exit and the scroll reveal follow the scroll. The rest runs on a clic
 
 - **Teaser exit:** the wordmark and headline fade and lift 10vh. The ball sinks 30%, grows to 1.08 and dims (brightness 0.15 in black, opacity 0.15 in ivory). A gradient fades the ball's lower edge into the page color. Scroll-driven: it runs only where the browser supports CSS scroll-driven animations and reduced motion is not set.
 - **Scroll reveal:** most section titles, intros, list items and closing lines fade up 32px as they enter the screen. Same condition as the teaser exit.
-- **Glide:** clicking a hero link scrolls to its section (`#promises` or `#help`) over 1.2 seconds with an ease-in-out curve, so the teaser exit plays, then moves focus to the section. Both sections have `tabindex="-1"` for that. It is a script. Reduced motion jumps.
+- **Glide:** clicking a hero link scrolls to its target (the `#promises` section or the `#partners` column) over 1.2 seconds with an ease-in-out curve, so the teaser exit plays, then moves focus to it. Both targets have `tabindex="-1"` for that, and no other element on the home page has one. It is a script. Reduced motion jumps.
 - **Theme crossfade:** 0.5 seconds, ease-in-out, with a view transition where the browser has one. Reduced motion switches at once.
-- **Arrow nudge:** the arrow after "Get involved" moves 4px right on hover over 0.2 seconds. Reduced motion drops the transition, so the arrow still moves 4px but at once.
+- **Arrow nudge:** the arrow after "Get involved" and "Get in touch" moves 4px right on hover over 0.2 seconds. Reduced motion drops the transition, so the arrow still moves 4px but at once.
 - **Header show:** the home page header fades and slides 0.5rem into place over 300ms. Reduced motion drops the transition, so it appears at once.
 - **Smooth anchor scrolling:** on the home page only. The Terms and Privacy pages have no `scroll-smooth`. On the home page, the skip link, the header's nav links and the wordmark links to `#top` scroll smoothly (`scroll-smooth` on the root, only without reduced motion). It does not need scroll-driven animations. `scroll-pt-20` (5rem) keeps the target clear of the fixed header. Reduced motion jumps.
 
@@ -258,7 +264,7 @@ Browsers without CSS scroll-driven animations, and anyone who prefers reduced mo
 - **Do** take every color from a token, and check each change in both themes.
 - **Do** use Instrument Sans for all text except the word OPEN.
 - **Do** split sections and list items with a 1px Line rule. The checklist in Free, all of it is the one list without rules.
-- **Do** keep one filled button per screen and make every other action a text link.
+- **Do** keep one filled button per screen. A second button is an outline pill, and every other action is a text link.
 - **Do** give every new motion a reduced-motion fallback that shows the same content standing still.
 - **Do** prefer Tailwind's default scales. Use a bracket value only where the "Tailwind values" section of `AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose.
 
