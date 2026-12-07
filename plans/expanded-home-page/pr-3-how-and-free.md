@@ -70,4 +70,9 @@ No automated tests exist for `site/`. Proof:
 
 ## Decisions
 
-None yet.
+1. **No wording changes.** humanizer found no line that a change would make plainer. The short step titles and "No ads, ever" are list labels, not a run of punchy fragments, so the copy is the project plan's, word for word.
+2. **Step number size.** The number over each step uses the Headline size and weight (`clamp(30px, 3.6vw, 48px)`, 500), in Muted with `tabular-nums`, so it adds no new type role. It sits on its own line above the `h3`, `mt-6` from the title.
+3. **Checklist size and width.** The checklist items use the Lead compact size, like the asks in Get involved, so the short items carry weight without cards. The list is at most `max-w-4xl` wide, so the two columns stay close together at 1440. The icon is `size-5` with `mt-1`, and takes Ink from the list through `currentColor`.
+4. **Closing lines in Muted.** "Your rating is not for sale. No one can pay to raise it." is Lead compact in Muted, like the line under the How it works steps. The checklist above it is in Ink, so the Muted line reads as a closing note, not a sixth item.
+5. **"Read the charter" spacing.** With the Proven first line gone, the link sits `mt-12` under the promises list, the space the line had.
+6. **The rule in `site/AGENTS.md`.** It now allows copy about how a match reaches a rating, and still bars the rating method (its factors, scale or formula), rating data and the roadmap until they are published. It points to `plans/expanded-home-page/` Decision 8 in place of `plans/site-content-v2/`. `site/PRODUCT.md` says the same.
