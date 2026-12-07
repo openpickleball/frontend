@@ -1,6 +1,6 @@
 # Remove Open Collective claims (issue #493)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Low. Static copy in three HTML pages and one JSON manifest, with no logic. Every criterion is checked by grep, schema validation and a look at the pages.
 
@@ -69,13 +69,20 @@ Measured on `origin/main` (2026-12-06):
 - Current `funding.json` validates (`check-jsonschema ... ok -- validation done`).
 - A copy with `funding.channels = []`, the plan `inactive` and plan `channels = []` also validates (`ok -- validation done`). The schema sets no `minItems` on either list.
 
+Red, on the unchanged branch (2026-12-06): the check script exits 1 at its first line. The grep finds 6 matches in 4 files: the pillar link (`index.html:280`), the footer link on `/`, `/privacy/` and `/terms/`, and `funding.json` lines 10, 83 and 84.
+
+Green, after the edits:
+- Check script exits 0 (`check-jsonschema`: `ok -- validation done`).
+- `pnpm build` in `site/`: `tailwindcss v4.3.5`, done with no errors.
+- Live look, `site/public/` served on port 4179 (4173 was left free for the `site` entry), reduced motion, `prefers-color-scheme` black and ivory, 375 and 1440 wide: on `/`, `/privacy/` and `/terms/`, `document.querySelectorAll('a[href*="opencollective"]').length` is 0. The Community-driven pillar has no link and reads "No company, sponsor, or individual will ever own OPEN or sway ratings. Your ratings and match history are always yours to download. When OPEN can take donations, every dollar in and out will be public." The legal bar is "© 2026 OPEN contributors, (Home,) Site source (AGPL-3.0), Licensing and trademark, Terms, Privacy, Cookies", one row at 1440 and wrapped cleanly at 375, with no horizontal scroll.
+
 ## Steps
 
-- [ ] Red check recorded
-- [ ] HTML pages edited
-- [ ] `funding.json` edited and valid
-- [ ] site-content-v2 decision updated
-- [ ] Check script green, build green, live look done
+- [x] Red check recorded
+- [x] HTML pages edited
+- [x] `funding.json` edited and valid
+- [x] site-content-v2 decision updated
+- [x] Check script green, build green, live look done
 
 ## Decisions
 
