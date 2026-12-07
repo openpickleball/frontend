@@ -95,6 +95,7 @@
         </a>
         <nav aria-label="Main" class="flex gap-[clamp(16px,2.4vw,32px)] text-sm tracking-wide text-muted">
           <a href="#promises" class="max-md:hidden hover:text-secondary">About</a>
+          <a href="#partners" class="max-md:hidden hover:text-secondary">For organizers</a>
           <a href="#help" class="arrow-link text-secondary hover:text-muted">Get involved</a>
         </nav>
       </div>
@@ -241,7 +242,7 @@
               >I'm a player</a
             >
             <a
-              href="#help"
+              href="#partners"
               data-glide
               class="text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
               >I run events or an app</a
@@ -385,6 +386,79 @@
         </div>
       </section>
 
+      <!--
+        Players and organizers: two columns from md, stacked below it with Nothing to give up first.
+        The right column is #partners, the target of the hero's organizer link and the nav's For organizers,
+        so it can take focus after the glide.
+      -->
+      <section id="players-and-organizers" aria-label="Players and organizers" class="border-t border-line py-[clamp(72px,11vw,148px)]">
+        <div class="wrap grid gap-x-16 gap-y-[clamp(56px,7vw,96px)] md:grid-cols-2">
+          <div>
+            <h2 class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
+              Nothing to give up
+            </h2>
+            <p class="reveal mt-7 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+              OPEN works alongside the ratings you already have. Your matches count in one more place.
+            </p>
+            <!-- Ruled rows, a title over its body. role="list" keeps the list in Safari, which drops it without list markers. -->
+            <ul role="list" class="mt-12 grid gap-8">
+              <li class="reveal border-t border-line pt-5">
+                <h3 class="text-xl font-semibold">Keep your current rating.</h3>
+                <p class="mt-2.5 leading-normal text-pretty text-muted">Your record elsewhere stays where it is.</p>
+              </li>
+              <li class="reveal border-t border-line pt-5">
+                <h3 class="text-xl font-semibold">Your OPEN rating will build from new matches.</h3>
+                <p class="mt-2.5 leading-normal text-pretty text-muted">Each match that counts will add to it.</p>
+              </li>
+              <li class="reveal border-t border-line pt-5">
+                <h3 class="text-xl font-semibold">Use both.</h3>
+                <p class="mt-2.5 leading-normal text-pretty text-muted">OPEN will never ask you to leave anything.</p>
+              </li>
+            </ul>
+          </div>
+
+          <div id="partners" tabindex="-1" aria-labelledby="partners-title" role="group" class="outline-none">
+            <h2 id="partners-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
+              For organizers and apps
+            </h2>
+            <p class="reveal mt-7 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal font-semibold text-pretty text-secondary">
+              Send your matches. Pay nothing.
+            </p>
+            <p class="reveal mt-4 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+              OPEN asks organizers and apps for match results, never money. Organizers can upload results in the app
+              today. A public results API for apps will follow. Already reporting somewhere else? Keep doing it, and send
+              results to OPEN too. No fees, no exclusivity and no contracts that lock you in.
+            </p>
+            <!-- Two groups of ruled rows under a group label. role="list" keeps each list in Safari. -->
+            <h3 class="reveal mt-12 font-semibold text-secondary">What you get:</h3>
+            <ul role="list" class="mt-4 grid gap-4 leading-normal text-pretty text-muted">
+              <li class="reveal border-t border-line pt-4">Free tools to send results, and free public APIs once they ship</li>
+              <li class="reveal border-t border-line pt-4">A listing on openpb.org, which we will build</li>
+            </ul>
+            <h3 class="reveal mt-10 font-semibold text-secondary">The same for everyone:</h3>
+            <ul role="list" class="mt-4 grid gap-4 leading-normal text-pretty text-muted">
+              <li class="reveal border-t border-line pt-4">
+                <strong class="font-semibold text-secondary">One tier.</strong> There are no premium partners. Money buys
+                no early access and no extra say.
+              </li>
+              <li class="reveal border-t border-line pt-4">
+                <strong class="font-semibold text-secondary">No extra say.</strong> Organizers and apps get no more say
+                over how ratings are worked out, the rules or governance than anyone else.
+              </li>
+            </ul>
+            <!-- Opens the same Tally form as Get involved, as a popup. Without the Tally script, it opens the form in a new tab. Outlined, so Get involved stays the page's one filled button. -->
+            <a
+              href="https://tally.so/r/Kp50eD"
+              target="_blank"
+              rel="noopener"
+              data-tally-form="Kp50eD"
+              class="reveal arrow-link mt-12 rounded-full border border-line px-7 py-3.5 text-base font-semibold text-secondary hover:border-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary"
+              >Get in touch<span class="sr-only"> (opens a form)</span></a
+            >
+          </div>
+        </div>
+      </section>
+
       <!-- Open-source: what it means, in plain words, and why OPEN is built that way. -->
       <section id="open-source" aria-labelledby="open-source-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
         <div class="wrap">
@@ -441,8 +515,7 @@
         </div>
       </section>
 
-      <!-- tabindex lets the hero's organizer link move focus here after its glide. -->
-      <section id="help" tabindex="-1" aria-labelledby="help-title" class="outline-none border-t border-line py-[clamp(72px,11vw,148px)]">
+      <section id="help" aria-labelledby="help-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
         <div class="wrap">
           <h2 id="help-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
             Be part of it from the start
@@ -549,8 +622,8 @@
         update();
       })();
 
-      // "Get involved" opens the Tally form as a popup once Tally's script has loaded.
-      // Until then, or if it never loads, the link opens the form in a new tab.
+      // "Get involved" and "Get in touch" open the Tally form as a popup once Tally's script has loaded.
+      // Until then, or if it never loads, each link opens the form in a new tab.
       document.querySelectorAll("a[data-tally-form]").forEach(function (link) {
         link.addEventListener("click", function (event) {
           if (!window.Tally) return;
