@@ -54,18 +54,21 @@ describe('isCurrent', () => {
 		expect(isCurrent(players, '/playersx')).toBe(false);
 	});
 
-	it("marks Home on the player's own Ratings and stats page, and Players on another player's", () => {
+	it("marks Home on the player's own Insights page, and Players on another player's", () => {
 		const own = 'P-9HJD-3XKB';
-		for (const path of [`/players/${own}/ratings`, `/players/${own.toLowerCase()}/ratings`]) {
+		for (const path of [`/players/${own}/insights`, `/players/${own.toLowerCase()}/insights`]) {
 			expect(isCurrent(home, path, own), path).toBe(true);
 			expect(isCurrent(players, path, own), path).toBe(false);
 		}
-		const other = '/players/P-4RWN-8TQX/ratings';
+		// Its Every change page belongs to the same item.
+		expect(isCurrent(home, `/players/${own}/insights/history`, own)).toBe(true);
+		expect(isCurrent(players, `/players/${own}/insights/history`, own)).toBe(false);
+		const other = '/players/P-4RWN-8TQX/insights';
 		expect(isCurrent(home, other, own)).toBe(false);
 		expect(isCurrent(players, other, own)).toBe(true);
 		// Without your code (not known yet), every player's page is under Players.
-		expect(isCurrent(home, `/players/${own}/ratings`)).toBe(false);
-		expect(isCurrent(players, `/players/${own}/ratings`)).toBe(true);
+		expect(isCurrent(home, `/players/${own}/insights`)).toBe(false);
+		expect(isCurrent(players, `/players/${own}/insights`)).toBe(true);
 		// Your profile page itself stays under Players.
 		expect(isCurrent(players, `/players/${own}`, own)).toBe(true);
 		expect(isCurrent(home, `/players/${own}`, own)).toBe(false);

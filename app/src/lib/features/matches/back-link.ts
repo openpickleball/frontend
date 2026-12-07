@@ -33,7 +33,7 @@ const PUSHED = new Set(['link', 'goto', 'form']);
  *
  * - From Home: "Home".
  * - From Matches: "Matches", with its filter and page.
- * - From another player's profile or a Ratings and stats page: "Back", to that page.
+ * - From another player's profile or an Insights page: "Back", to that page.
  * - From another match, or from the correction page after a correction: where that match's back
  *   link went (`remembered`), as a plain link. Going back in history would open the old match or
  *   the correction form again.
@@ -59,7 +59,8 @@ export function matchBackTarget(
 		}
 		// The label is "Back" because the profile's name would need a read of its own.
 		case '/players/[code]':
-		case '/players/[code]/ratings':
+		case '/players/[code]/insights':
+		case '/players/[code]/insights/history':
 			return { href: `${from.url.pathname}${from.url.search}`, label: 'Back', back };
 		case '/matches/[code]':
 		case '/matches/[code]/correct': {

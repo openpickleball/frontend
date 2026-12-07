@@ -25,7 +25,7 @@
 		/** A notification is unread: the bell shows a dot, when nothing needs the player. */
 		unread?: boolean;
 		organizer?: boolean;
-		/** The player's own code, so their Ratings and stats page marks Home. */
+		/** The player's own code, so their Insights page marks Home. */
 		ownCode?: string | null;
 	} = $props();
 

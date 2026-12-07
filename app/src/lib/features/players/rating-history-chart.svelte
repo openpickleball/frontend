@@ -49,7 +49,8 @@
 		variant,
 		breakdown = true,
 		reliability = true,
-		format: picked
+		format: picked,
+		switcher = true
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -80,6 +81,8 @@
 		 * Left out, the chart shows the format of the newest change.
 		 */
 		format?: RatingFormat;
+		/** The Chart | Table switch. Off shows the chart alone. */
+		switcher?: boolean;
 	} = $props();
 
 	const items = $derived(breakdown ? series.items : mainFormatChanges(series.items));
@@ -295,12 +298,16 @@
 		     width as their smallest size, so the chart could never narrow after it was drawn wide. -->
 		<div class="grid min-w-0 gap-4" data-testid="rating-history-chart">
 			<div class="flex flex-wrap items-end justify-between gap-4">
-				<Segmented
-					name="{uid}-view"
-					label="Show as"
-					options={VIEWS}
-					bind:value={() => (asTable ? 'table' : 'chart'), (value) => (asTable = value === 'table')}
-				/>
+				{#if switcher}
+					<Segmented
+						name="{uid}-view"
+						label="Show as"
+						options={VIEWS}
+						bind:value={
+							() => (asTable ? 'table' : 'chart'), (value) => (asTable = value === 'table')
+						}
+					/>
+				{/if}
 				{#if demonstration}
 					<Badge variant="outline">Demonstration</Badge>
 				{/if}
@@ -369,7 +376,9 @@
 				>
 					<figcaption class="sr-only">
 						{FORMAT_LABELS[format]} rating over time, {plotted.length}
-						{plotted.length === 1 ? 'change' : 'changes'}. Show as Table lists each one.
+						{plotted.length === 1 ? 'change' : 'changes'}.{switcher
+							? ' Show as Table lists each one.'
+							: ''}
 					</figcaption>
 					{#if width > 0 && axis}
 						<svg

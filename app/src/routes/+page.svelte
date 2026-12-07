@@ -49,7 +49,7 @@
 			code={mine}
 			{section}
 			{stats}
-			ratingsHref={resolve(ROUTES.playerRatings, { code: mine })}
+			ratingsHref={resolve(ROUTES.playerInsights, { code: mine })}
 			loadingDelay={250}
 		>
 			{#snippet note()}

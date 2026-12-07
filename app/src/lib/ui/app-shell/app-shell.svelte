@@ -27,7 +27,7 @@
 		unread?: boolean;
 		/** An organizer member: the navs add the Events entry. Display only. */
 		organizer?: boolean;
-		/** The player's own code, so their Ratings and stats page marks Home. Display only. */
+		/** The player's own code, so their Insights page marks Home. Display only. */
 		ownCode?: string | null;
 	} = $props();
 </script>

@@ -72,7 +72,7 @@
  *   history in `history`, so the chart sits right below Stats, and the matches in `children`.
  *   It also takes an optional `stats` (`PlayerStatsView`), loaded as one more section, so the
  *   page waits for it and Try again loads it again, and shows it as "Stats" (`FormatStats`)
- *   below the rating, above `history`, the head-to-head, the partners and `children`, whichever
+ *   below the rating, above `history`, the head-to-head and `children`, whichever
  *   are given. A stats 404 leaves it out. With `pick` (a `FormatPick` with the breakdown off) and
  *   `detail`, the format picker's row one sits above the chart the route passes in `history`,
  *   and Stats and the chart show the picked format, opening on Doubles (frontend#408). A profile
@@ -93,16 +93,19 @@
  *   It opens on Doubles > Overall. A division that is not the player's own falls back to Overall.
  *   `FormatPicker` draws it as one `Segmented` per row, "Format" and "Division", each of at most
  *   three short choices so neither wraps. `query` keeps the pick in the address (`?format=`,
- *   empty for Doubles > Overall). `addressPick` in `routes/players/[code]/ratings/`, for the
- *   Ratings and stats route, opens on the address's format and replaces the address on each pick,
+ *   empty for Doubles > Overall). `addressPick` in `routes/players/[code]/insights/`, for the
+ *   Insights routes, opens on the address's format and replaces the address on each pick,
  *   so a reload keeps it. A profile has no picker.
- * - The Ratings and stats page is `/players/[code]/ratings`, `PlayerProfile` with `detail`: the
- *   player's name as the title, the picker, Rating history, the full Stats, Partners, and on your
- *   own page `OtherChanges`. The profile (Home and `/players/[code]`) links to it as "Insights"
- *   (`QuickStats`), under the tiles.
- *   `OtherChanges` lists the picked format's changes whose kind is not `live_update` (a recount,
- *   a removal), in the same change list, and is left out while there is none. `/ratings/history`
- *   redirects to your own page. The backend cannot filter its history by format, so `FormatHistory` reads the whole
+ * - The Insights page is `/players/[code]/insights`, `PlayerProfile` with `detail`: the player's
+ *   name as the title, the picker, the Rating history chart alone (no Chart or Table switch), an
+ *   "Every change" link, the full Stats, and Head-to-head in the picked format (no format heading
+ *   repeats the picker). Partners and "Other changes" are not on it. The profile (Home and
+ *   `/players/[code]`) links to it as "Insights" (`QuickStats`), under the tiles.
+ *   `/players/[code]/insights/history` is "Every change": the picker, then `EveryChange`, every
+ *   change in the picked format, recounts and removals among the updates after a match, in the
+ *   same change list. A row shows its change as sent ("Rating +0.04"), and on your own page a
+ *   row for a match update opens that match. `/players/[code]/ratings` and `/ratings/history`
+ *   redirect to Insights, keeping `?format=`. The backend cannot filter its history by format, so `FormatHistory` reads the whole
  *   history the chart reads (`RatingHistorySeries`, the latest 500 at most, with a line saying so
  *   when there were more) and keeps the picked format's changes in the order sent; a new pick
  *   starts on its first page. It fits `HistoryPage`, which `RatingHistory` lists with Newer and
@@ -282,7 +285,7 @@ export { default as DataExportDownload } from './data-export-download.svelte';
 export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
 export { FORMAT_PARAM, FormatPick, parseFormat } from './format-pick.svelte.js';
-export { default as OtherChanges } from './other-changes.svelte';
+export { default as EveryChange } from './every-change.svelte';
 export type {
 	HeadToHead,
 	MySettings,

@@ -12,7 +12,6 @@
 	import FormatPicker from './format-picker.svelte';
 	import FormatStats from './format-stats.svelte';
 	import HeadToHead from './head-to-head.svelte';
-	import PartnerRecords from './partner-records.svelte';
 	import QuickStats from './quick-stats.svelte';
 	import RecordLine from './record-line.svelte';
 	import type { HeadToHeadView, PartnerStatsView } from './partner-stats.svelte.js';
@@ -37,6 +36,7 @@
 		headToHead,
 		detail = false,
 		ratingsHref,
+		pageName,
 		history,
 		note,
 		codeRow,
@@ -54,46 +54,49 @@
 		 */
 		section?: ProfileSection;
 		/**
-		 * The player's stats: the record at the foot of each rating tile, and on the Ratings and
-		 * stats page (`detail`) "Stats", Singles and Doubles only. The page loads them with the ratings and the
+		 * The player's stats: the record at the foot of each rating tile, and on the Insights page
+		 * (`detail`) "Stats", Singles and Doubles only. The page loads them with the ratings and the
 		 * section and waits for them, so nothing shows and then vanishes, and the page's Try again
 		 * loads them again. A 404 leaves them out.
 		 */
 		stats?: PlayerStatsView;
 		/**
-		 * The format picker's state, for the Ratings and stats page (`detail`) only: shown above the
+		 * The format picker's state, for the Insights page (`detail`) only: shown above the
 		 * chart the page puts in `history`, and it drives Stats too (frontend#408). A profile has no
 		 * picker: it shows a Singles tile and a Doubles tile.
 		 */
 		pick?: FormatPick;
 		/**
-		 * The player's partners, shown as "Partners" on the Ratings and stats page (`detail`), and
-		 * the partner group of Head-to-head there. Loaded with the stats as one more section,
-		 * so the page waits for it and Try again loads it again. A 404 leaves it out.
+		 * The player's partners, for the "You with them as partner" group of Head-to-head on the
+		 * Insights page (`detail`). They have no section of their own there. Loaded with the stats as
+		 * one more section, so the page waits for it and Try again loads it again. A 404 leaves it
+		 * out.
 		 */
 		partners?: PartnerStatsView;
 		/**
-		 * Your record with the player, shown as "Head-to-head" after Partners on the Ratings and
-		 * stats page (`detail`), not on the profile. Loaded as
-		 * one more section. Left out on your own profile and on a 404. Its partner group shows only
+		 * Your record with the player, shown as "Head-to-head" after Stats on the Insights
+		 * page (`detail`), not on the profile, for the picked format. Loaded as one more section. Left out on your own profile and on a 404. Its partner group shows only
 		 * with `partners`.
 		 */
 		headToHead?: HeadToHeadView;
 		/**
-		 * The Ratings and stats page (`/players/[code]/ratings`) instead of the profile: the name as
+		 * The Insights page (`/players/[code]/insights`) instead of the profile: the name as
 		 * the title and nothing about who the player is, the picker, `history`, the full Stats and
-		 * Partners, then `children`. No rating tile. Head-to-head comes after Partners. The profile shows the record on each
-		 * tile and an "Insights" link to this page instead.
+		 * Head-to-head, then `children`. No rating tile. The profile shows the record on each tile
+		 * and an "Insights" link to this page instead.
 		 */
 		detail?: boolean;
 		/**
-		 * The address of the player's Ratings and stats page. The profile's "Insights" link goes to
-		 * it. With `stats`.
+		 * The address of the player's Insights page. The profile's "Insights" link goes to it. With
+		 * `stats`.
 		 */
 		ratingsHref?: string;
+		/** On a detail page, the page's name above the player's name: "Insights", "Every change". */
+		pageName?: string;
 		/**
-		 * On the Ratings and stats page (`detail`), what shows right after the picker, given the
-		 * profile: the rating history, whose chart the picker drives. Stats and Partners come after it.
+		 * On the Insights page (`detail`), what shows right after the picker, given the
+		 * profile: the rating history, whose chart the picker drives. Stats and Head-to-head come
+		 * after it.
 		 */
 		history?: Snippet<[PlayerProfile]>;
 		/** What shows right under the name and place, once the player is found. */
@@ -110,7 +113,7 @@
 		loadingDelay?: number;
 		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
-		 * the Insights link, or on the Ratings and stats page below Partners.
+		 * the Insights link, or on the Insights page below Head-to-head.
 		 */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
@@ -149,7 +152,7 @@
 	const title = $derived(
 		view.status === 'ready' && view.profile
 			? detail
-				? `Ratings and stats · ${view.profile.displayName}`
+				? `${pageName ?? 'Insights'} · ${view.profile.displayName}`
 				: view.profile.displayName
 			: 'Player'
 	);
@@ -175,7 +178,10 @@
 {:else if view.status === 'ready' && view.profile}
 	{@const profile = view.profile}
 	{#if detail}
-		<h1 id={TITLE_ID} tabindex="-1" class="page-title pt-4 outline-none">{profile.displayName}</h1>
+		<div class="grid gap-1 pt-4">
+			<p class="label">{pageName ?? 'Insights'}</p>
+			<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">{profile.displayName}</h1>
+		</div>
 	{:else}
 		<div class="flex items-center gap-4 pt-4">
 			<!-- The name is right next to it, so the initials say nothing more to a screen reader. -->
@@ -218,11 +224,8 @@
 				format={pick?.format}
 			/>
 		{/if}
-		{#if partners}
-			<PartnerRecords view={partners} name={profile.displayName} />
-		{/if}
 		{#if headToHead}
-			<HeadToHead view={headToHead} {partners} name={profile.displayName} />
+			<HeadToHead view={headToHead} {partners} name={profile.displayName} format={pick?.format} />
 		{/if}
 	{:else}
 		{#if showRatings}

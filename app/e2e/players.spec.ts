@@ -130,14 +130,14 @@ test.describe('signed in', () => {
 	});
 
 	for (const width of [320, 1280]) {
-		test(`shows another player's Singles and Doubles stats on Ratings and stats at ${width}px`, async ({
+		test(`shows another player's Singles and Doubles stats on Insights at ${width}px`, async ({
 			page
 		}) => {
 			await page.setViewportSize({ width, height: 900 });
-			await page.goto(`/players/${oren.code}/ratings`);
+			await page.goto(`/players/${oren.code}/insights`);
 			const stats = page.getByRole('region', { name: 'Stats' });
 			await expect(stats).toBeVisible();
-			// Below the rating history, on the Ratings and stats page.
+			// Below the rating history, on the Insights page.
 			const order = await page
 				.locator('[data-testid="format-stats"], [data-testid="player-rating-history"]')
 				.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
@@ -183,26 +183,26 @@ test.describe('signed in', () => {
 				.getByRole('listitem')
 				.getByRole('img', { name: /^Reliability \d+ out of 100, / })
 		).toBeVisible();
-		// The Ratings and stats page has no tile, so no reliability at all.
-		await page.goto(`/players/${oren.code}/ratings`);
+		// The Insights page has no tile, so no reliability at all.
+		await page.goto(`/players/${oren.code}/insights`);
 		await expect(page.getByRole('region', { name: 'Stats' })).toBeVisible();
 		await expect(page.getByTestId('rating-chart')).toBeVisible();
 		expect(await outside('[data-testid="none"]')).toEqual([]);
 	});
 
-	test('a match opened from Ratings and stats links back to that page', async ({ page }) => {
-		// Only your own Ratings and stats page has match links, in the rating history chart. Her
+	test('a match opened from Insights links back to that page', async ({ page }) => {
+		// Only your own Insights page has match links, in the rating history chart. Her
 		// links are in Singles.
-		await page.goto(`/players/${tamsin.code}/ratings`);
+		await page.goto(`/players/${tamsin.code}/insights`);
 		await page.getByTestId('format-picker').getByRole('radio', { name: 'Singles' }).click();
 		const chart = page.getByRole('region', { name: 'Rating history' }).getByTestId('rating-chart');
 		await chart.getByRole('link', { name: '9 Nov 2026: 2.95, −0.05' }).focus();
 		await page.keyboard.press('Enter');
 		await expect(page).toHaveURL(/\/matches\/M-/);
 		const back = page.locator('#main').getByRole('link', { name: 'Back', exact: true });
-		await expect(back).toHaveAttribute('href', `/players/${tamsin.code}/ratings?format=singles`);
+		await expect(back).toHaveAttribute('href', `/players/${tamsin.code}/insights?format=singles`);
 		await back.click();
-		await expect(page).toHaveURL(`/players/${tamsin.code}/ratings?format=singles`);
+		await expect(page).toHaveURL(`/players/${tamsin.code}/insights?format=singles`);
 		await expect(page.getByRole('region', { name: 'Rating history' })).toBeVisible();
 	});
 
@@ -215,7 +215,7 @@ test.describe('signed in', () => {
 	});
 
 	test('says when another player has no counted match yet', async ({ page }) => {
-		await page.goto(`/players/${idris.code}/ratings`);
+		await page.goto(`/players/${idris.code}/insights`);
 		const stats = page.getByRole('region', { name: 'Stats' });
 		await expect(stats.getByText('No counted matches yet.')).toBeVisible();
 	});
@@ -257,7 +257,7 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('region', { name: 'Stats' })).toHaveCount(0);
 		await expect(page.getByRole('link', { name: 'Insights' })).toHaveAttribute(
 			'href',
-			`/players/${tamsin.code}/ratings`
+			`/players/${tamsin.code}/insights`
 		);
 	});
 
@@ -314,10 +314,10 @@ test.describe('signed in', () => {
 		await expect(feed.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 	});
 
-	test('charts your own rating history on Ratings and stats, each point linking its match', async ({
+	test('charts your own rating history on Insights, each point linking its match', async ({
 		page
 	}) => {
-		await page.goto(`/players/${tamsin.code}/ratings`);
+		await page.goto(`/players/${tamsin.code}/insights`);
 		const history = page.getByRole('region', { name: 'Rating history' });
 		const chart = history.getByTestId('rating-chart');
 		// The profile charts only Singles and Doubles, your own too. It opens on Doubles, where she
@@ -342,14 +342,14 @@ test.describe('signed in', () => {
 	test('shows the rating history of a player who once kept it private (ADR 0097)', async ({
 		page
 	}) => {
-		await page.goto(`/players/${nell.code}/ratings`);
+		await page.goto(`/players/${nell.code}/insights`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Nell Brightwater' })).toBeVisible();
 		await expect(page.getByTestId('player-rating-history')).toBeVisible();
 		await expect(page.locator('main')).not.toContainText(/private(?! player)/i);
 	});
 
 	test('says when another player has no rating changes yet', async ({ page }) => {
-		await page.goto(`/players/${idris.code}/ratings`);
+		await page.goto(`/players/${idris.code}/insights`);
 		const history = page.getByRole('region', { name: 'Rating history' });
 		await expect(history.getByText('No rating changes yet.')).toBeVisible();
 	});
@@ -357,49 +357,39 @@ test.describe('signed in', () => {
 	const figures = (row: Locator) => row.locator('dd').allTextContents();
 
 	for (const width of [320, 1280]) {
-		test(`shows the player's partners and your head-to-head on Ratings and stats at ${width}px`, async ({
+		test(`shows your head-to-head on Insights in the picked format at ${width}px`, async ({
 			page
 		}) => {
 			await page.setViewportSize({ width, height: 900 });
-			await page.goto(`/players/${oren.code}/ratings`);
+			await page.goto(`/players/${oren.code}/insights`);
 			const h2h = page.getByRole('region', { name: 'Head-to-head' });
-			const partners = page.getByRole('region', { name: 'Partners' });
-			await expect(partners).toBeVisible();
-			// The rating history, Stats, Partners, then Head-to-head.
+			await expect(h2h).toBeVisible();
+			// The rating history, Stats, then Head-to-head. Partners have a page of their own.
 			const order = await page
 				.locator(
 					'[data-testid="format-stats"], [data-testid="head-to-head"], [data-testid="partner-records"], [data-testid="player-rating-history"]'
 				)
 				.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
-			expect(order).toEqual([
-				'player-rating-history',
-				'format-stats',
-				'partner-records',
-				'head-to-head'
-			]);
-			// From Tamsin's side, Singles and Doubles only, from the counted matches in his feed below:
-			// she won their singles match, and they won a doubles match each.
+			expect(order).toEqual(['player-rating-history', 'format-stats', 'head-to-head']);
+			await expect(page.getByRole('region', { name: 'Partners' })).toHaveCount(0);
+			// From Tamsin's side, in Doubles first: they won a doubles match each, with no heading
+			// that repeats the picker.
 			const against = h2h.getByRole('group', { name: 'You against Oren Quill' });
 			const rows = against.getByRole('listitem');
-			await expect(rows).toHaveCount(2);
-			await expect(rows.nth(0)).toContainText('Singles');
-			expect(await figures(rows.nth(0))).toEqual(['1', '0', '1']);
-			await expect(rows.nth(1)).toContainText('Doubles');
-			expect(await figures(rows.nth(1))).toEqual(['1', '1', '2']);
+			await expect(rows).toHaveCount(1);
+			await expect(rows.nth(0)).not.toContainText(/Singles|Doubles/);
+			expect(await figures(rows.nth(0))).toEqual(['1', '1', '2']);
 			// Their held match together does not count yet.
 			const together = h2h.getByRole('group', { name: 'You with Oren Quill as partner' });
 			expect(await figures(together)).toEqual(['2', '0', '2']);
-			// His partners, most matches first, then most wins.
-			const items = partners.getByRole('listitem');
-			await expect(items).toHaveCount(2);
-			await expect(items.nth(0).getByRole('link', { name: 'Tamsin Vale' })).toBeVisible();
-			expect(await figures(items.nth(0))).toEqual(['2', '0', '2']);
-			await expect(items.nth(1).getByRole('link', { name: 'Nell Brightwater' })).toBeVisible();
-			expect(await figures(items.nth(1))).toEqual(['1', '1', '2']);
-			await expect(partners.getByRole('button', { name: 'Show all partners' })).toHaveCount(0);
-			for (const part of [h2h, partners]) {
-				await expect(part).not.toContainText(/Demonstration|Reliability|Overall|Mixed doubles/);
-			}
+			// Singles: she won their singles match, and there is no partner group.
+			await page.getByTestId('format-picker').getByRole('radio', { name: 'Singles' }).click();
+			await expect(rows).toHaveCount(1);
+			expect(await figures(rows.nth(0))).toEqual(['1', '0', '1']);
+			await expect(h2h.getByRole('group', { name: 'You with Oren Quill as partner' })).toHaveCount(
+				0
+			);
+			await expect(h2h).not.toContainText(/Demonstration|Reliability|Overall|Mixed doubles/);
 			await expect(page.locator('main')).not.toContainText(/OPEN rating|official/i);
 			expect(
 				await page.evaluate(
@@ -409,75 +399,58 @@ test.describe('signed in', () => {
 		});
 	}
 
-	test("opens a partner's profile from the list by keyboard", async ({ page }) => {
-		await page.goto(`/players/${idris.code}/ratings`);
-		const partners = page.getByRole('region', { name: 'Partners' });
-		// Saul's account is inactive, so he is the Private player item, last and not a link.
-		await expect(partners.getByRole('listitem').last()).toContainText('Private player');
-		await expect(partners.getByRole('listitem').last().getByRole('link')).toHaveCount(0);
-		await partners.getByRole('link', { name: 'Kit Ashdown' }).focus();
-		await page.keyboard.press('Enter');
-		await expect(page).toHaveURL(`/players/${kit.code}`);
+	test('reaches a profile from a match, and its Insights page shows the head-to-head', async ({
+		page
+	}) => {
+		await page.goto(`/players/${kit.code}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Kit Ashdown' })).toBeVisible();
-		// The profile has no Head-to-head: it is on his Ratings and stats page.
+		// The profile has no Head-to-head: it is on his Insights page.
 		await expect(page.getByRole('region', { name: 'Head-to-head' })).toHaveCount(0);
 		await page.getByRole('link', { name: 'Insights' }).click();
-		await expect(page).toHaveURL(`/players/${kit.code}/ratings`);
+		await expect(page).toHaveURL(`/players/${kit.code}/insights`);
 		const h2h = page.getByRole('region', { name: 'Head-to-head' });
 		const rows = h2h.getByRole('group', { name: 'You against Kit Ashdown' }).getByRole('listitem');
-		expect(await figures(rows.nth(0))).toEqual(['1', '0', '1']);
-		expect(await figures(rows.nth(1))).toEqual(['3', '0', '3']);
+		expect(await figures(rows.nth(0))).toEqual(['3', '0', '3']);
 		const together = h2h.getByRole('group', { name: 'You with Kit Ashdown as partner' });
 		expect(await figures(together)).toEqual(['1', '0', '1']);
 	});
 
-	test('leaves the partners out when they are kept private, and never says why', async ({
+	test('leaves the partner group out when the partners are kept private, and never says why', async ({
 		page
 	}) => {
-		await page.goto(`/players/${nell.code}/ratings`);
+		await page.goto(`/players/${nell.code}/insights`);
 		// Tamsin is one of the two, so she sees the head-to-head. Nell's partner list is hidden,
 		// so the partner group is left out too.
 		const h2h = page.getByRole('region', { name: 'Head-to-head' });
 		const rows = h2h
 			.getByRole('group', { name: 'You against Nell Brightwater' })
 			.getByRole('listitem');
-		await expect(rows).toHaveCount(2);
-		expect(await figures(rows.nth(0))).toEqual(['1', '0', '1']);
-		expect(await figures(rows.nth(1))).toEqual(['1', '1', '2']);
+		await expect(rows).toHaveCount(1);
+		expect(await figures(rows.nth(0))).toEqual(['1', '1', '2']);
 		await expect(page.getByRole('region', { name: 'Partners' })).toHaveCount(0);
 		await expect(h2h).not.toContainText(/partner/i);
 		// "Private player" names an inactive account in her match feed, not a hint about Nell.
 		await expect(page.locator('main')).not.toContainText(/private(?! player)|stats/i);
 	});
 
-	test('shows your own partners, no head-to-head and Other changes on your own page', async ({
+	test('shows no Partners, no head-to-head and no Other changes on your own page', async ({
 		page
 	}) => {
-		await page.goto(`/players/${tamsin.code}/ratings`);
-		const partners = page.getByRole('region', { name: 'Partners' });
-		// Five partners: all of them show, with no Show all.
-		await expect(partners.getByRole('listitem')).toHaveCount(5);
-		await expect(partners.getByRole('button', { name: 'Show all partners' })).toHaveCount(0);
-		await expect(page.getByRole('region', { name: 'Head-to-head' })).toHaveCount(0);
-		// Doubles has a recount, which no match made.
-		await expect(page.getByTestId('other-changes')).toContainText('Recounted');
-	});
-
-	test("shows no Other changes on another player's page", async ({ page }) => {
-		await page.goto(`/players/${oren.code}/ratings`);
+		await page.goto(`/players/${tamsin.code}/insights`);
 		await expect(page.getByRole('region', { name: 'Stats' })).toBeVisible();
-		await expect(page.getByTestId('other-changes')).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Partners' })).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Head-to-head' })).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: 'Other changes' })).toHaveCount(0);
 	});
 
 	test("links Insights back to the player's profile, and Home on your own", async ({ page }) => {
 		await page.goto(`/players/${oren.code}`);
 		await page.getByRole('link', { name: 'Insights' }).click();
-		await expect(page).toHaveURL(`/players/${oren.code}/ratings`);
+		await expect(page).toHaveURL(`/players/${oren.code}/insights`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
 		const back = page.locator('#main').getByRole('link', { name: 'Profile', exact: true });
 		await expect(back).toHaveAttribute('href', `/players/${oren.code}`);
-		await page.goto(`/players/${tamsin.code}/ratings`);
+		await page.goto(`/players/${tamsin.code}/insights`);
 		const home = page.locator('#main').getByRole('link', { name: 'Home', exact: true });
 		await expect(home).toHaveAttribute('href', '/');
 		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
@@ -496,14 +469,11 @@ test.describe('signed in', () => {
 			expect(results.violations).toEqual([]);
 		});
 
-		test(`a loaded Ratings and stats page has no WCAG 2.1 AA violations (${scheme})`, async ({
-			page
-		}) => {
+		test(`a loaded Insights page has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 			await page.emulateMedia({ colorScheme: scheme });
-			await page.goto(`/players/${oren.code}/ratings`);
+			await page.goto(`/players/${oren.code}/insights`);
 			await expect(page.getByTestId('format-stats')).toBeVisible();
 			await expect(page.getByTestId('head-to-head')).toBeVisible();
-			await expect(page.getByTestId('partner-records').getByRole('listitem')).toHaveCount(2);
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 				.analyze();
@@ -516,7 +486,7 @@ test("charts another player's Singles and Doubles history with no match links", 
 	page
 }) => {
 	await signIn(page, 'oren@example.com', MOCK_PASSWORD);
-	await page.goto(`/players/${tamsin.code}/ratings`);
+	await page.goto(`/players/${tamsin.code}/insights`);
 	const history = page.getByRole('region', { name: 'Rating history', exact: true });
 	const chart = history.getByTestId('rating-chart');
 	// Her mixed and women's doubles are her own breakdown, so only her singles is charted, though a
@@ -528,12 +498,8 @@ test("charts another player's Singles and Doubles history with no match links", 
 	);
 	await expect(history.getByText('Demonstration', { exact: true })).toBeVisible();
 	await expect(chart.locator('a, [tabindex]')).toHaveCount(0);
-	// Points link their match only on your own profile, so the table has no links here.
-	await history.getByRole('radio', { name: 'Table' }).click();
-	const table = history.getByRole('table');
-	await expect(table.getByRole('row')).toHaveCount(4);
-	await expect(table.getByRole('link')).toHaveCount(0);
-	await expect(table.getByRole('columnheader', { name: 'Reliability' })).toHaveCount(0);
+	// The chart stands alone, with no table to switch to.
+	await expect(history.getByRole('radio', { name: 'Table' })).toHaveCount(0);
 	for (const part of [page.getByTestId('format-stats'), history]) {
 		await expect(part).not.toContainText(/Mixed doubles|Women's doubles|Doubles breakdown/);
 	}

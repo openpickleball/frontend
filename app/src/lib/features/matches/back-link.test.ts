@@ -79,11 +79,22 @@ describe('matchBackTarget', () => {
 		expect(target).toEqual({ href: '/matches', label: 'Matches', back: true });
 	});
 
-	it('goes back to a Ratings and stats page, with its picked format, labelled Back', () => {
-		const address = '/players/P-ABC/ratings?format=singles';
+	it('goes back to an Insights page, with its picked format, labelled Back', () => {
+		const address = '/players/P-ABC/insights?format=singles';
 		expect(
 			matchBackTarget(
-				arrival('link', from('/players/[code]/ratings', address, { code: 'P-ABC' })),
+				arrival('link', from('/players/[code]/insights', address, { code: 'P-ABC' })),
+				paths,
+				nothing
+			)
+		).toEqual({ href: address, label: 'Back', back: true });
+	});
+
+	it('goes back to an Every change page, with its picked format, labelled Back', () => {
+		const address = '/players/P-ABC/insights/history?format=singles';
+		expect(
+			matchBackTarget(
+				arrival('link', from('/players/[code]/insights/history', address, { code: 'P-ABC' })),
 				paths,
 				nothing
 			)

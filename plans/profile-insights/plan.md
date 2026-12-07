@@ -9,9 +9,9 @@ A player's profile (Home and `/players/[code]`) is short and calm: the name, a S
 ## Steps
 
 - [x] #484 Drop the format picker from profiles and tidy match rows
-- [ ] #485 Turn Ratings and stats into Insights with an Every change page
+- [x] #485 Turn Ratings and stats into Insights with an Every change page
 - [ ] #486 Move Partners to its own page under Insights
-- [ ] #487 Show rankings and search on one Players page
+- [x] #487 Show rankings and search on one Players page
 
 ## Decisions
 
@@ -22,3 +22,4 @@ A player's profile (Home and `/players/[code]`) is short and calm: the name, a S
 - 2026-12-06, review: the scoreboard is read once by a screen reader. The drawn board is the accessible one: it has the roles of a table (`table`, `row`, `columnheader`, `rowheader`, `cell`), so a team's names (the links), the "Won 2–1" tag and the points are read together. The hidden table and the hidden result sentence are gone, because links inside a visually hidden copy would be tab stops nobody can see. The drawn "G1" labels are hidden from screen readers and the column header says "Game 1" instead.
 - 2026-12-06, maintainer: `/matches` has a "Home" back link above its title, like other pages.
 - 2026-12-06, maintainer, approved from mocks (#487): on the Players page a query of 3 or more characters hides the format and area pickers and the rankings, because search does not filter by format or area. Clearing the box brings them back on the same picks.
+- 2026-12-06, maintainer, approved from mocks (#485): Ratings and stats is Insights, at `/players/[code]/insights`. `/players/[code]/ratings` and `/ratings/history` redirect there, keeping `?format=`. The page follows one picker: the rating chart alone (no Chart or Table switch), an "Every change" link, Stats, then Head-to-head in the picked format, with no repeated format heading. "Other changes" and Partners leave it (Partners move in #486). `/players/[code]/insights/history` is "Every change": every change in the picked format, recounts mixed in, each row showing the change as sent ("Rating +0.04"). On your own page a match update opens its match.

@@ -4,7 +4,7 @@ import { page } from '$app/state';
 import { FormatPick, parseFormat } from '#lib/features/players/index.js';
 
 /**
- * The pick for a Ratings and stats page, Singles or Doubles, on the format in the address
+ * The pick for an Insights page, Singles or Doubles, on the format in the address
  * (`?format=`, which the page's `load` reads), else Doubles (frontend#408). The address is the
  * source of truth: each pick replaces it with a real navigation, with no new history entry, and
  * the pick follows it after any navigation (a link, Back, Forward), so a reload, the profile's
