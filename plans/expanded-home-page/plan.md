@@ -202,12 +202,12 @@ The legal bar gains a Charter link (to `CHARTER.md`, new tab). Everything else s
 Every PR changes `site/public/index.html`, so they land one after another, never in parallel. Each is its own issue under #492, run with `/work-issue`, and each updates `site/AGENTS.md` for what it changes.
 
 - [ ] **PR 0, this plan** (#496).
-- [ ] **PR 1, design record** ([#PR1]): run `/impeccable init` and record the current system in the files it writes: black and ivory themes, Krona One for the wordmark only, Instrument Sans everywhere else, ruled lists, the scroll reveal, one filled button per screen. No change to the page.
-- [ ] **PR 2, hero and promises** ([#PR2]): new hero `h1`, lead and two links (the organizer link goes to `#help` for now). What we promise replaces the About section and its four pillars, with id `promises`. The skip link, the nav's About link and the `/about/` redirect point to `#promises`. The "Learn more" glide moves to both hero links. Footer tagline and Charter link. The Open-source nav link goes.
-- [ ] **PR 3, how it works and free** ([#PR3]): How it works and Free, all of it, after What we promise.
-- [ ] **PR 4, players and organizers** ([#PR4]): the two-column section with id `partners`. The hero's organizer link and the new For organizers nav link point to it.
-- [ ] **PR 5, data and who runs OPEN** ([#PR5]): Your data is yours before Built in the open, Who runs OPEN after it.
-- [ ] **PR 6, where we are and get involved** ([#PR6]): Where we are, and Get involved rewritten with four asks. Then set this plan's status to `done`.
+- [ ] **PR 1, design record** (#497): run `/impeccable init` and record the current system in the files it writes: black and ivory themes, Krona One for the wordmark only, Instrument Sans everywhere else, ruled lists, the scroll reveal, one filled button per screen. No change to the page.
+- [ ] **PR 2, hero and promises** (#498): new hero `h1`, lead and two links (the organizer link goes to `#help` for now). What we promise replaces the About section and its four pillars, with id `promises`. The skip link, the nav's About link and the `/about/` redirect point to `#promises`. The "Learn more" glide moves to both hero links. Footer tagline and Charter link. The Open-source nav link goes.
+- [ ] **PR 3, how it works and free** (#499): How it works and Free, all of it, after What we promise.
+- [ ] **PR 4, players and organizers** (#500): the two-column section with id `partners`. The hero's organizer link and the new For organizers nav link point to it.
+- [ ] **PR 5, data and who runs OPEN** (#501): Your data is yours before Built in the open, Who runs OPEN after it.
+- [ ] **PR 6, where we are and get involved** (#502): Where we are, and Get involved rewritten with four asks. Then set this plan's status to `done`.
 
 ## Risks
 
@@ -254,4 +254,4 @@ This plan (PR 0) was checked on December 6, 2026 against `CHARTER.md`, `GOVERNAN
     - Free, all of it: "Nobody can buy, boost or reset one" claims more than any document backs. Now: "No one can pay to raise it", which the charter's no paid tiers and the governance's no say for donors back.
     - Who runs OPEN: "The board will include players..." promises seats `GOVERNANCE.md` only says the board "should represent". Now: "is meant to represent".
     - Funding: "OPEN costs little to run, so it can stay free without depending on one funder" is not backed by any published document, so it is out until a budget is public. "Cheap to run" leaves the heading.
-14. **Plan name.** `plans/expanded-home-page/`, worked through issue #496 because #492 spans several PRs and each PR here closes an issue. #492 stays open as the parent and closes with the last PR.
+14. **Plan name.** `plans/expanded-home-page/`, worked through issue #496 because #492 spans several PRs and each PR here closes an issue. #492 stays open as the parent and closes with the last PR. The seven issues #496 to #502 are sub-issues of #492.
