@@ -109,7 +109,7 @@ This file records the site in this folder as it is built today. File paths here 
 
 The site opens on one image: the curved surface of a pickleball rising like a planet out of black, with the OPEN wordmark above it. The rest of the page is plain: text on a page color, thin rules between sections and almost no decoration. The image already says "pickleball", so the type and layout can stay simple.
 
-The page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, with lists ruled at the top of each item.
+The page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, with lists ruled at the top of each item, except the checklist in Free, all of it, which has no rules.
 
 There are two themes, black and ivory, and both are complete. In ivory, the ball turns pickleball green on an ivory page. The system setting picks the theme until the visitor picks one with the toggle.
 
@@ -117,7 +117,7 @@ There are two themes, black and ivory, and both are complete. In ivory, the ball
 
 - Two full themes, black and ivory, from one set of color tokens.
 - One display face, Krona One, used only for the OPEN wordmark. Instrument Sans for everything else.
-- The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items.
+- The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items, except the unruled checklist in Free, all of it.
 - One filled button per screen. Everything else is a text link.
 - Only the teaser exit and the scroll reveal follow the scroll. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition.
 
@@ -209,11 +209,11 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 
 ### Ruled list
 
-This is the site's main pattern. Each item has a 1px Line rule on top and 1.25rem of space below it, then a Title and Muted body text. The promises list is an ordered list whose titles start with their number in Muted. The How it works steps are an ordered list with the number on its own line above the title, at the Headline size. Both numbers are hidden from screen readers, because the list gives the position. There is no box, no background and no icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
+This is the site's main pattern. Each item has a 1px Line rule on top and 1.25rem of space below it, then a Title and Muted body text. The promises list is an ordered list whose titles start with their number in Muted. The How it works steps are an ordered list with the number on its own line above the title, at the Headline size. Both numbers are hidden from screen readers, because the list gives the position. The promises list, the steps and the checklist carry `role="list"`, because Safari drops list semantics from a list with no markers. There is no box, no background and no icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
 
 ### Checklist
 
-Free, all of it lists what is free as a plain checklist: no rule, no box, no background. Each item is a row with a check icon, then the text, both in Ink at the Lead compact size. The icon is an inline SVG stroke drawn like the theme toggle's icons (1.5 stroke, `currentColor`, `aria-hidden`), sized to the text (`size-5`). Every item has the same icon, so it carries no meaning of its own. It is the only list on the site with an icon.
+Free, all of it lists what is free as a plain checklist: no rule, no box, no background. Each item is a row with a check icon, then the text, both in Ink at the Lead compact size. The icon is an inline SVG stroke drawn like the theme toggle's icons (1.5 stroke, `currentColor`, `aria-hidden`), sized to the text (`size-5`). Every item has the same icon, so it carries no meaning of its own. It is the only list in the page's sections whose items each start with an icon.
 
 ### Navigation
 
@@ -257,7 +257,7 @@ Browsers without CSS scroll-driven animations, and anyone who prefers reduced mo
 
 - **Do** take every color from a token, and check each change in both themes.
 - **Do** use Instrument Sans for all text except the word OPEN.
-- **Do** split sections and list items with a 1px Line rule.
+- **Do** split sections and list items with a 1px Line rule. The checklist in Free, all of it is the one list without rules.
 - **Do** keep one filled button per screen and make every other action a text link.
 - **Do** give every new motion a reduced-motion fallback that shows the same content standing still.
 - **Do** prefer Tailwind's default scales. Use a bracket value only where the "Tailwind values" section of `AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose.

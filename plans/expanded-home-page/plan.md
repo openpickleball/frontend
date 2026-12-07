@@ -79,8 +79,8 @@ Link: Read the charter (to `CHARTER.md` on GitHub, new tab).
 
 `h2`: **How it works**
 
-1. **You play.** You record the match in the app and both teams confirm the score. Or your organizer uploads the results, and you're told so you can dispute a score that's wrong. Partner apps will be able to send results too.
-2. **The open code rates each confirmed match.** The same public code runs for every player, every time.
+1. **You play.** You record the match in the app and both teams confirm the score. Or your organizer uploads the results, and you're told about each match. Partner apps will be able to send results too.
+2. **The open code rates each match that counts.** The same public code runs for every player, every time.
 3. **You see your rating, free.** Check it, follow it and download it. If you want to know how it was worked out, the code is public.
 
 Today every rating in the app is a demonstration rating, and the app labels it so. Before anyone relies on an OPEN rating, we'll test it on real matches and publish how accurate it is.
@@ -95,7 +95,7 @@ Nothing is held back for a paid tier, because there isn't one.
 - Your stats: wins, losses and points, and your record with your partners and against your opponents
 - Rankings everywhere, in your region and in your city
 - No ads, ever
-- Disputing a wrong score
+- Disputing a wrong score before you confirm it
 
 Your rating is not for sale. No one can pay to raise it.
 
@@ -285,6 +285,9 @@ This plan (PR 0) was checked on December 6, 2026 against `CHARTER.md`, `GOVERNAN
     - Funding: "Donations are gifts" is not true while OPEN can't take donations. Now: "Donations will be gifts. They will buy no tier, no access and no say."
     - How it works and Where we are: "test rating" is not what the app says. The app labels every rating "Demonstration". Now: "Today every rating in the app is a demonstration rating, and the app labels it so", and Done says "running with demonstration ratings".
     - Funding: "OPEN costs little to run, so it can stay free without depending on one funder" is not backed by any published document, so it is out until a budget is public. "Cheap to run" leaves the heading.
+    - How it works, step 1 (PR 3, maintainer's decision): "you're told so you can dispute a score that's wrong" promised a dispute the app does not offer: it has no Dispute on a match that is already confirmed. Now: "you're told about each match". frontend#510 will let players dispute a confirmed match, and the dispute wording comes back when it ships.
+    - How it works, step 2 (PR 3, maintainer's decision): "rates each confirmed match" is not true for held matches or matches from organizers that aren't verified, which are confirmed but don't count. Now: "rates each match that counts".
+    - Free, all of it (PR 3, maintainer's decision): "Disputing a wrong score" claimed more than the app does, because a player can dispute a score only before confirming it. Now: "Disputing a wrong score before you confirm it". It goes back to the shorter line when frontend#510 ships.
 14. **Plan name.** `plans/expanded-home-page/`, worked through issue #496 because #492 spans several PRs and each PR here closes an issue. #492 stays open as the parent and closes with the last PR. The issues #496 to #503 are sub-issues of #492.
 15. **Legal pages first (PR 1b, #503).** The Privacy Policy and Terms still say player accounts are not open, and the policy says the delete button is not built yet. But the app is live with sign-up, export, deletion (#265) and organizer upload. The maintainer chose a new PR that updates both pages before PR 2, because PR 2's promise 4 and later sections describe the app as working today. Partner apps stay future in the policy.
 16. **Other wording changes from #492.** The Copy section asks for every wording change to be recorded. These change #492's copy without fixing a false line:
@@ -306,4 +309,4 @@ This plan (PR 0) was checked on December 6, 2026 against `CHARTER.md`, `GOVERNAN
     - Get involved goes from two asks to four.
     - The nav changes (Decision 12).
 18. **Hero fit (PR 2).** The lead did not fit in the hero, so it opens What we promise, above its `h2`, and the hero keeps the wordmark, the `h1` and the two links. With the lead in the hero, the copy outgrew the top grid row and the hero grew past one screen at five of six sizes: 320x568 (copy 322px in a 248px row, hero 737px), 375x667 (322 in 291, hero 737), 1024x768 (290 in 264, hero 846), 1440x900 (362 in 309, hero 1053) and 900x430 (282 in 174, hero 765). Only 768x1024 fit. Without it, every size is one screen and the copy clears the crest by 14px (900x430) to 258px (768x1024). Short screens also tighten the hero's spacing, because even the copy without the lead overflowed at 900x430, as it already does on `main`. Details in `pr-2-hero-and-promises.md`. No wording changed.
-19. **How it works and Free (PR 3).** No wording changed: humanizer found no line that a change would make plainer. The step numbers reuse the Headline size in Muted, the checklist uses the Lead compact size in Ink with one stroke check icon (the site's first list icon, recorded in `site/DESIGN.md`), and Free's closing line is Muted. The `site/AGENTS.md` rule now allows how a match reaches a rating and still bars the method, rating data and the roadmap. Details in `pr-3-how-and-free.md`.
+19. **How it works and Free (PR 3).** humanizer found no line that a change would make plainer. Review then fixed three lines that claimed more than the app does (see Decision 13). The step numbers reuse the Headline size in Muted, the checklist uses the Lead compact size in Ink with one stroke check icon (the site's first list icon, recorded in `site/DESIGN.md`), and Free's closing line is Muted. The `site/AGENTS.md` rule now allows how a match reaches a rating and still bars the method, rating data and the roadmap. Details in `pr-3-how-and-free.md`.
