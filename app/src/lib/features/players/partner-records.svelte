@@ -17,12 +17,15 @@
 	 */
 	let {
 		view,
-		name
+		name,
+		intro
 	}: {
 		/** The partners. The parent owns it and loads it. */
 		view: PartnerStatsView;
 		/** The profile player's display name, for the list's label. */
 		name: string;
+		/** A short line under the title, before the list. */
+		intro?: string;
 	} = $props();
 
 	/** Rows shown before Show all partners. */
@@ -74,6 +77,9 @@
 		{:else if partners.length === 0}
 			<p class="max-w-md text-muted">No counted doubles matches yet.</p>
 		{:else}
+			{#if intro}
+				<p class="mb-4 max-w-md text-muted">{intro}</p>
+			{/if}
 			<ul class="grid divide-y divide-line" aria-label="Partners of {name}">
 				{#each shown as item, index (item.partner.code ?? `private-${index}`)}
 					<li

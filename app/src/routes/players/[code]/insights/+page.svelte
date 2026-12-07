@@ -107,4 +107,10 @@
 			{/snippet}
 		</PlayerRatingHistory>
 	{/snippet}
+	<div class="mt-8">
+		<Button variant="link" href={resolve(ROUTES.playerInsightsPartners, { code })} class="-ml-1">
+			{own ? 'Who you play well with' : 'Who they play well with'}
+			<ArrowRightIcon aria-hidden="true" />
+		</Button>
+	</div>
 </PlayerProfile>

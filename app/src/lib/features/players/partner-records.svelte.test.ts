@@ -66,6 +66,20 @@ describe('PartnerRecords', () => {
 		);
 	});
 
+	it('shows the intro line above the list when one is given', async () => {
+		// `intro` is also a Svelte render option, so it goes under `props`.
+		await render(PartnerRecords, {
+			props: {
+				view: await loadedPartners(PARTNERS),
+				name: NAME,
+				intro: 'Your record with each partner you have played doubles with.'
+			}
+		});
+		await expect
+			.element(section().getByText('Your record with each partner you have played doubles with.'))
+			.toBeVisible();
+	});
+
 	it('shows the first 5, and Show all partners shows the rest by keyboard, focusing the 6th', async () => {
 		await render(PartnerRecords, { view: await loadedPartners(manyPartners(7)), name: NAME });
 		await expect.element(rows().first()).toBeVisible();
