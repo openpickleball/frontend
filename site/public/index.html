@@ -601,25 +601,116 @@
         </div>
       </section>
 
+      <!--
+        Where we are: what is done and what is next, no dates and no method. Each line is time-bound, so check both
+        lists against ROADMAP.md in the organization's .github repository and the app whenever the page changes
+        (see site/AGENTS.md). Where ROADMAP.md disagrees with the app or a published document, the app and the published documents win. From md, Done and Next sit
+        side by side in 5 and 7 of 12 columns. The list heading and the icon carry the state, never color alone. The dot (r=5) and the ring (r=4.25 with a 1.5 stroke) have the same outer size.
+      -->
+      <section id="status" aria-labelledby="status-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
+        <div class="wrap">
+          <h2 id="status-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
+            Where we are
+          </h2>
+          <p class="reveal mt-7 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+            OPEN is just getting started, and we'd rather say so.
+          </p>
+          <div class="mt-[clamp(56px,7vw,96px)] grid gap-x-12 gap-y-[clamp(56px,7vw,96px)] md:grid-cols-12">
+            <div class="md:col-span-5">
+              <h3 id="status-done" class="reveal text-xl font-semibold">Done</h3>
+              <!-- Ruled rows, each with a filled dot hidden from screen readers. role="list" keeps the list in Safari. -->
+              <ul role="list" aria-labelledby="status-done" class="mt-6 grid gap-4 leading-normal text-pretty text-muted">
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
+                  <span>Rating engine built, and running with demonstration ratings</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
+                  <span>App built and in testing</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
+                  <span>Code published on GitHub</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
+                  <span>Charter, Terms of Service and Privacy Policy published</span>
+                </li>
+              </ul>
+            </div>
+            <div class="md:col-span-7">
+              <h3 id="status-next" class="reveal text-xl font-semibold">Next</h3>
+              <!-- The same rows, each with an open ring hidden from screen readers. -->
+              <ul role="list" aria-labelledby="status-next" class="mt-6 grid gap-4 leading-normal text-pretty text-muted">
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
+                  <span>Publish the first rating rules</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
+                  <span>Test ratings on real matches and publish how accurate they are</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
+                  <span>Seat OPEN's first board</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
+                  <span>Set the rules a tool must follow to show an OPEN rating or use the OPEN name</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
+                  <span>A results API for apps</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
+                  <span>A ratings and stats API, so any app can show ratings and stats for free</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
+                  <span>Organizer tools to confirm starting ratings</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
+                  <span>First organizers sending real results</span>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Get involved: four asks, then the page's one filled button. The GitHub ask has its own link instead. -->
       <section id="help" aria-labelledby="help-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
         <div class="wrap">
           <h2 id="help-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
             Be part of it from the start
           </h2>
           <p class="mt-5 max-w-2xl text-[clamp(17px,1.4vw,19px)] leading-normal text-pretty text-muted">
-            OPEN is being built right now, by players, for players. The people who join early will shape what it
-            becomes.
+            OPEN is being built right now. The people who join early will shape what it becomes.
           </p>
-          <ul class="mt-8 grid max-w-2xl gap-4 text-[clamp(17px,1.4vw,19px)] leading-normal text-pretty text-muted">
+          <!-- Each ask opens with a bold lead-in. role="list" keeps the list in Safari, which drops it without list markers. -->
+          <ul role="list" class="mt-8 grid max-w-2xl gap-4 text-[clamp(17px,1.4vw,19px)] leading-normal text-pretty text-muted">
             <li>
-              <strong class="font-semibold text-secondary">Help run OPEN.</strong> We're looking for people to serve on
-              OPEN's first board: players, club and event organizers, developers, and people who know ratings or
-              statistics. The first board will be nominated in public, with 30 days for anyone to comment.
+              <strong class="font-semibold text-secondary">Run events or an app?</strong> Send us your match results.
             </li>
             <li>
-              <strong class="font-semibold text-secondary">Share match results.</strong> Before any OPEN rating goes
-              live, we need real match results to test it. If you organize events or run a pickleball app, we'd like to
-              talk.
+              <strong class="font-semibold text-secondary">Write code or work with data?</strong> Help on GitHub.
+              <a
+                href="https://github.com/openpickleball"
+                target="_blank"
+                rel="noopener"
+                class="text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                >See the code<span class="sr-only"> (opens in a new tab)</span></a
+              >
+            </li>
+            <li>
+              <strong class="font-semibold text-secondary">Want to help run OPEN?</strong> We're looking for people to
+              serve on OPEN's first board: players, club and event organizers, developers, and people who know ratings
+              or statistics. It will be nominated in public, with 30 days for anyone to comment.
+            </li>
+            <li>
+              <strong class="font-semibold text-secondary">Just love the game?</strong> Get updates as OPEN grows.
             </li>
           </ul>
           <div class="reveal mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
