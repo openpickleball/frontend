@@ -489,13 +489,30 @@
       });
 
       // The hero links glide down slowly enough to watch the ball sink, then move focus to their section.
-      // Reduced motion jumps. One glide runs at a time: a new click cancels the running one and starts
-      // from where the page is, so the page never snaps back and smooth anchor scrolling comes back after.
+      // Reduced motion jumps. One glide runs at a time: a new hero link click cancels the running one and
+      // starts from where the page is. The player takes over by wheel, touch, a key or any other in-page
+      // link: that stops the glide where it is, with no hash and no focus change, and puts back the
+      // page's own scroll behavior first, so that link scrolls as it normally does.
       (function () {
         var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
         var html = document.documentElement;
         var frame = 0;
         var savedBehavior = null;
+        function stop() {
+          if (!frame) return;
+          cancelAnimationFrame(frame);
+          frame = 0;
+          html.style.scrollBehavior = savedBehavior;
+          savedBehavior = null;
+        }
+        ["wheel", "touchstart", "keydown"].forEach(function (type) {
+          window.addEventListener(type, stop, { passive: true });
+        });
+        // Capture phase, so the scroll behavior is back before the browser follows the link.
+        document.addEventListener("click", function (event) {
+          var anchor = event.target.closest && event.target.closest('a[href^="#"]');
+          if (anchor && !anchor.hasAttribute("data-glide")) stop();
+        }, true);
         document.querySelectorAll("a[data-glide]").forEach(function (link) {
           link.addEventListener("click", function (event) {
             var target = document.querySelector(link.getAttribute("href"));
