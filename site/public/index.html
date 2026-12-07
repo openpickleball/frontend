@@ -71,7 +71,7 @@
   </head>
   <body class="bg-primary font-body text-secondary antialiased">
     <a
-      href="#about"
+      href="#promises"
       class="fixed top-3 left-4 z-30 -translate-y-20 bg-secondary px-4 py-2.5 text-primary focus:translate-y-0"
       >Skip to content</a
     >
@@ -94,8 +94,7 @@
           <span class="-mr-[0.1em] font-display text-lg leading-none tracking-widest">OPEN</span>
         </a>
         <nav aria-label="Main" class="flex gap-[clamp(16px,2.4vw,32px)] text-sm tracking-wide text-muted">
-          <a href="#about" class="max-md:hidden hover:text-secondary">About</a>
-          <a href="#open-source" class="max-md:hidden hover:text-secondary">Open-source</a>
+          <a href="#promises" class="max-md:hidden hover:text-secondary">About</a>
           <a href="#help" class="arrow-link text-secondary hover:text-muted">Get involved</a>
         </nav>
       </div>
@@ -226,63 +225,92 @@
           />
         </picture>
 
-        <div class="hero-copy row-start-1 self-center px-6 py-3 text-center">
+        <div class="hero-copy row-start-1 self-center px-6 py-3 text-center short:py-1">
           <a
             href="#top"
             class="-mr-[0.1em] inline-flex items-center gap-[0.32em] font-display text-[clamp(42px,5.6vw,80px)] leading-none tracking-widest hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
             ><span class="mark size-[1.25em]" aria-hidden="true"></span>OPEN</a
           >
-          <h1 class="mt-7 text-[clamp(20px,1.7vw,24px)] leading-snug text-balance">
-            Your pickleball rating, always free.
-          </h1>
-          <a
-            href="#about"
-            data-glide
-            class="mt-4 inline-block text-base tracking-wide shimmer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
-            >Learn more</a
-          >
+          <h1 class="mt-7 text-[clamp(20px,1.7vw,24px)] leading-snug text-balance short:mt-4">Your rating belongs to you.</h1>
+          <!-- Two links of equal weight, one for each audience. Both glide down. -->
+          <div class="mt-5 short:mt-3 flex flex-wrap justify-center gap-x-6 gap-y-2 text-base">
+            <a
+              href="#promises"
+              data-glide
+              class="text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+              >I'm a player</a
+            >
+            <a
+              href="#help"
+              data-glide
+              class="text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+              >I run events or an app</a
+            >
+          </div>
         </div>
       </section>
 
-      <!-- About: the first section below the teaser. -->
-      <section id="about" tabindex="-1" aria-labelledby="about-title" class="outline-none pt-[clamp(96px,13vw,176px)] pb-[clamp(72px,11vw,148px)]">
+      <!--
+        What we promise: the first section below the teaser. The charter's five terms, in its order.
+        It opens with the lead, which has no room in the teaser on phones and short screens.
+      -->
+      <section id="promises" tabindex="-1" aria-labelledby="promises-title" class="outline-none pt-[clamp(96px,13vw,176px)] pb-[clamp(72px,11vw,148px)]">
         <div class="wrap">
+          <p class="reveal max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-secondary">
+            OPEN is a free, open-source pickleball rating system built by volunteers. No subscriptions, no ads, no
+            investors. Its code is public, so anyone can check how it works.
+          </p>
           <h2
-            id="about-title"
-            class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance"
+            id="promises-title"
+            class="reveal mt-16 max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance"
           >
-            A rating that belongs to the players
+            What we promise
           </h2>
-          <p class="reveal mt-7 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-secondary">
-            A rating built by players, checked by anyone, owned by no company.
+          <p class="reveal mt-7 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+            These five promises come from OPEN's public charter, in plain words. Once OPEN's board is seated, changing
+            one will take 30 days of public comment and a two-thirds vote of the board, and a change can never weaken
+            them. Until then, the charter's wording can only be corrected or clarified, in public.
           </p>
-          <p class="reveal mt-5 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
-            OPEN, the Open Pickleball Evaluation Network, is a free pickleball rating system built by volunteers. It's
-            not a company, and there's nothing to sell. Your rating decides which events you can enter and who you play
-            with, so you should be able to see how it works. It's a rating for every player, from your first open play
-            to your first tournament.
-          </p>
-          <ul class="mt-[clamp(56px,7vw,96px)] grid gap-10 md:grid-cols-2 lg:grid-cols-4">
-            <li class="reveal border-t border-line pt-5">
-              <h3 class="text-xl font-semibold">Free</h3>
-              <p class="mt-2.5 leading-normal text-muted">No subscriptions, paid upgrades, or ads. Players are never asked for money, in the app or at events. One free rating that any club, league or app will be able to use.</p>
+          <!-- Ruled rows: the number and title on the left, the promise on the right from md. -->
+          <ol class="mt-[clamp(56px,7vw,96px)] grid gap-8">
+            <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
+              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted">1</span>Free, forever.</h3>
+              <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">Every rating, stat and ranking is free. No subscriptions, no paid tiers, no ads.</p>
             </li>
-            <li class="reveal border-t border-line pt-5">
-              <h3 class="text-xl font-semibold">Transparent</h3>
-              <p class="mt-2.5 leading-normal text-muted">After every match, you'll be able to see what changed your rating and why. Any change to how ratings work will be proposed and discussed in public, and anyone can comment.</p>
-            </li>
-            <li class="reveal border-t border-line pt-5">
-              <h3 class="text-xl font-semibold">Community-driven</h3>
-              <p class="mt-2.5 leading-normal text-muted">
-                No company, sponsor, or individual will ever own OPEN or sway ratings. Your ratings and match history
-                are always yours to download. When OPEN can take donations, every dollar in and out will be public.
+            <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
+              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted">2</span>Open.</h3>
+              <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">
+                OPEN's code is public, so anyone can read it and run it. The rules for how a rating is worked out will
+                be published, and anyone will be able to check a rating against them. Changes to the rules will be
+                proposed and discussed in public, and anyone can comment.
               </p>
             </li>
-            <li class="reveal border-t border-line pt-5">
-              <h3 class="text-xl font-semibold">Proven first</h3>
-              <p class="mt-2.5 leading-normal text-muted">Before anyone relies on an OPEN rating, we'll test it on real matches and publish how accurate it is.</p>
+            <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
+              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted">3</span>No company or person will control it.</h3>
+              <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">No company, sponsor or person will own or control OPEN, the founder included.</p>
             </li>
-          </ul>
+            <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
+              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted">4</span>Your data goes with you.</h3>
+              <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">Download your match and rating history whenever you want.</p>
+            </li>
+            <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
+              <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted">5</span>One standard.</h3>
+              <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">
+                Anyone can copy the code. Only tools that follow the published rules will be able to show an OPEN
+                rating, so it means the same thing everywhere.
+              </p>
+            </li>
+          </ol>
+          <p class="reveal mt-12 max-w-2xl text-[clamp(17px,1.4vw,19px)] leading-normal text-pretty text-muted">
+            Before anyone relies on an OPEN rating, we'll test it on real matches and publish how accurate it is.
+          </p>
+          <a
+            href="https://github.com/openpickleball/.github/blob/main/CHARTER.md"
+            target="_blank"
+            rel="noopener"
+            class="reveal mt-4 inline-block text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+            >Read the charter<span class="sr-only"> (opens in a new tab)</span></a
+          >
         </div>
       </section>
 
@@ -342,7 +370,8 @@
         </div>
       </section>
 
-      <section id="help" aria-labelledby="help-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
+      <!-- tabindex lets the hero's organizer link move focus here after its glide. -->
+      <section id="help" tabindex="-1" aria-labelledby="help-title" class="outline-none border-t border-line py-[clamp(72px,11vw,148px)]">
         <div class="wrap">
           <h2 id="help-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
             Be part of it from the start
@@ -393,7 +422,7 @@
             <span class="mark size-6" aria-hidden="true"></span>
             <span class="font-display leading-none tracking-widest">OPEN</span>
           </a>
-          <p class="max-w-xs leading-relaxed">Open Pickleball Evaluation Network. A free pickleball rating system, driven by the community.</p>
+          <p class="max-w-xs leading-relaxed">Open Pickleball Evaluation Network. A free, open-source pickleball rating system, driven by the community.</p>
         </div>
         <div>
           <h2 class="label mb-3.5 text-secondary">Follow us</h2>
@@ -419,6 +448,7 @@
           <span>© 2026 OPEN contributors</span>
           <a class="hover:text-secondary" href="https://github.com/openpickleball/frontend" target="_blank" rel="noopener">Site source (AGPL-3.0)<span class="sr-only"> (opens in a new tab)</span></a>
           <a class="hover:text-secondary" href="https://github.com/openpickleball/.github/blob/main/LICENSING.md" target="_blank" rel="noopener">Licensing and trademark<span class="sr-only"> (opens in a new tab)</span></a>
+          <a class="hover:text-secondary" href="https://github.com/openpickleball/.github/blob/main/CHARTER.md" target="_blank" rel="noopener">Charter<span class="sr-only"> (opens in a new tab)</span></a>
           <a class="hover:text-secondary" href="/terms/">Terms</a>
           <a class="hover:text-secondary" href="/privacy/">Privacy</a>
           <a class="hover:text-secondary" href="/privacy/#cookies">Cookies</a>
@@ -458,7 +488,8 @@
         });
       });
 
-      // "Learn more" glides down slowly enough to watch the ball sink. Reduced motion jumps.
+      // The hero links glide down slowly enough to watch the ball sink, then move focus to their section.
+      // Reduced motion jumps.
       (function () {
         var reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
         document.querySelectorAll("a[data-glide]").forEach(function (link) {

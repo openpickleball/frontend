@@ -132,7 +132,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 
 ### Neutral
 
-- **Muted** (`muted`): body copy under a headline, the About and Open-source nav links, the footer text (its column labels are Ink), and the filled button's hover. Most paragraph text on the page is this color.
+- **Muted** (`muted`): body copy under a headline, the numbers in the promises list, the About nav link, the footer text (its column labels are Ink), and the filled button's hover. Most paragraph text on the page is this color.
 - **Faint** (`faint`): fine print only, such as the footer's legal bar and the version line on the legal pages.
 - **Line** (`line`): every rule and border: section dividers, the top rule on list items, the footer bar, the icon button ring and the note panel's border.
 - **Surface** (`surface`): raised panels. Today only the note at the top of the Terms and Privacy pages uses it.
@@ -155,9 +155,9 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 - **Display** (400, `clamp(42px, 5.6vw, 80px)`, line height 1): the OPEN wordmark on the teaser and the 404 page. The header and footer wordmarks use the same face at smaller sizes.
 - **Headline** (500, `clamp(30px, 3.6vw, 48px)`, line height 1, tight tracking): each section title, and the title on the legal pages. Kept to 20 characters wide.
 - **Hero** (400, `clamp(20px, 1.7vw, 24px)`, line height 1.375): the teaser's `h1` under the wordmark, and the 404 message.
-- **Title** (600, 1.25rem, Tailwind's `text-xl`): the title of each list item.
-- **Lead** (400, `clamp(17px, 1.5vw, 20px)`, line height 1.5): the paragraphs under the About title and the first paragraph under the Open-source title. The second Open-source paragraph is Body size, at most `max-w-xl` wide.
-- **Lead compact** (400, `clamp(17px, 1.4vw, 19px)`, line height 1.5): the intro and the list of asks in Get involved.
+- **Title** (600, 1.25rem, Tailwind's `text-xl`): the title of each list item, and the number before each promise.
+- **Lead** (400, `clamp(17px, 1.5vw, 20px)`, line height 1.5): the paragraph that opens What we promise (in Ink), the intro under its title, and the first paragraph under the Open-source title. The second Open-source paragraph is Body size, at most `max-w-xl` wide.
+- **Lead compact** (400, `clamp(17px, 1.4vw, 19px)`, line height 1.5): the line under the promises list, and the intro and the list of asks in Get involved.
 - **Body** (400, 1rem, line height 1.5): list item text and everything else.
 - **Label** (400, 11px, 0.14em tracking, uppercase): the small uppercase headings over the footer columns. It is uppercase text, not small caps. It is in the body face, never the display face.
 
@@ -170,11 +170,11 @@ The legal pages style their long text with the `legal` utility: a 42rem measure,
 ## Layout
 
 - **Column:** content sits in the `wrap` column, at most 1240px wide plus the gutter on each side. The gutter is `clamp(20px, 4vw, 56px)`.
-- **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant for screens 480px tall or less, which applies only with landscape or wide (portrait has none). Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom.
-- **Sections:** stacked, each with `clamp(72px, 11vw, 148px)` of space above and below and a rule on top. The first section, `#about`, has more space above it and no rule, because the teaser leads into it.
-- **Lists:** one column below `md` (768px), then two, three or four columns, depending on the list. The About list is four from `lg` (1024px). Breakpoints are Tailwind defaults.
+- **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant for screens 480px tall or less, which applies only with landscape or wide (portrait has none). Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom. The top row holds the wordmark, the `h1` and the two hero links, and nothing more: the lead does not fit there on phones and short screens, so it opens What we promise instead. On short screens the copy's spacing tightens (`short:`) so it stays in the row.
+- **Sections:** stacked, each with `clamp(72px, 11vw, 148px)` of space above and below and a rule on top. The first section, `#promises` (What we promise), has more space above it and no rule, because the teaser leads into it.
+- **Lists:** one column below `md` (768px), then two or three columns, depending on the list. The promises list stays one column of ruled rows. From `md`, each row puts the number and title in the left 5 of 12 columns and the promise in the right 7. Breakpoints are Tailwind defaults.
 - **Measure:** intro paragraphs are at most `max-w-2xl`, and section titles at most 20 characters.
-- **Header:** on the home page, 64px tall (`h-16`) and fixed. It is hidden while the teaser fills the screen and shows once most of the teaser has scrolled away. It also shows while one of its links has keyboard focus, and it stays visible without JavaScript. Below `md`, the nav shows only Get involved. On the legal pages, the header is the same height but not fixed.
+- **Header:** on the home page, 64px tall (`h-16`) and fixed. It is hidden while the teaser fills the screen and shows once most of the teaser has scrolled away. It also shows while one of its links has keyboard focus, and it stays visible without JavaScript. The nav has About (to `#promises`) and Get involved. Below `md`, it shows only Get involved. On the legal pages, the header is the same height but not fixed.
 
 ## Elevation & Depth
 
@@ -203,13 +203,13 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 
 - **Text link:** Ink, underlined with a 4px offset. Hover turns it Muted.
 - **Arrow link:** a link followed by "→" that moves 4px right on hover, used for "Get involved" in the header and on the button.
-- **Nav link:** small, with wide tracking. About and Open-source are Muted, turning Ink on hover. Get involved is Ink, turning Muted on hover, with an arrow.
+- **Nav link:** small, with wide tracking. About is Muted, turning Ink on hover. Get involved is Ink, turning Muted on hover, with an arrow.
 - **Focus:** the wordmark links (header, teaser and footer), body links, the footer's GitHub link and the theme toggle show a 2px outline in the current color, offset 4px (2px on the toggle). The filled button's 2px outline is Ink, offset 4px. The header's nav links and the footer's text links use the browser's own focus ring.
-- **"Learn more":** the teaser's link down to the first section. A slow highlight sweeps across its Muted text. Hover, focus and reduced motion show plain text.
+- **Hero links:** "I'm a player" (to `#promises`) and "I run events or an app" (to `#help`), under the teaser's `h1`. Two text links of equal weight, side by side, wrapping on a narrow screen. Neither is a button.
 
 ### Ruled list
 
-This is the site's main pattern. Each item has a 1px Line rule on top and 1.25rem of space below it, then a Title and Muted body text. There is no box, no background and no icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
+This is the site's main pattern. Each item has a 1px Line rule on top and 1.25rem of space below it, then a Title and Muted body text. The promises list is an ordered list whose titles start with their number in Muted. There is no box, no background and no icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
 
 ### Navigation
 
@@ -235,13 +235,12 @@ The teaser image. One render per aspect ratio (tall, land and wide), in AVIF and
 
 ### Motion
 
-The teaser exit and the scroll reveal follow the scroll. The rest runs on a click, a hover, a loop or the header's show and hide. Each motion has its own condition:
+The teaser exit and the scroll reveal follow the scroll. The rest runs on a click, a hover or the header's show and hide. Each motion has its own condition:
 
 - **Teaser exit:** the wordmark and headline fade and lift 10vh. The ball sinks 30%, grows to 1.08 and dims (brightness 0.15 in black, opacity 0.15 in ivory). A gradient fades the ball's lower edge into the page color. Scroll-driven: it runs only where the browser supports CSS scroll-driven animations and reduced motion is not set.
 - **Scroll reveal:** most section titles, intros and list items fade up 32px as they enter the screen. Same condition as the teaser exit.
-- **Glide:** clicking "Learn more" scrolls to `#about` over 1.2 seconds with an ease-in-out curve, so the teaser exit plays. It is a script. Reduced motion jumps.
+- **Glide:** clicking a hero link scrolls to its section (`#promises` or `#help`) over 1.2 seconds with an ease-in-out curve, so the teaser exit plays, then moves focus to the section. Both sections have `tabindex="-1"` for that. It is a script. Reduced motion jumps.
 - **Theme crossfade:** 0.5 seconds, ease-in-out, with a view transition where the browser has one. Reduced motion switches at once.
-- **Shimmer:** a highlight sweeps across "Learn more" every 3.2 seconds, in a loop. Hover, focus and reduced motion show plain text.
 - **Arrow nudge:** the arrow after "Get involved" moves 4px right on hover over 0.2 seconds. Reduced motion drops the transition, so the arrow still moves 4px but at once.
 - **Header show:** the home page header fades and slides 0.5rem into place over 300ms. Reduced motion drops the transition, so it appears at once.
 - **Smooth anchor scrolling:** on the home page only. The Terms and Privacy pages have no `scroll-smooth`. On the home page, the skip link, the header's nav links and the wordmark links to `#top` scroll smoothly (`scroll-smooth` on the root, only without reduced motion). It does not need scroll-driven animations. `scroll-pt-20` (5rem) keeps the target clear of the fixed header. Reduced motion jumps.

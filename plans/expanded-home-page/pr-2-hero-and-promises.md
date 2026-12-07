@@ -10,7 +10,7 @@ Domain skills: impeccable, invoke for the hero and the What we promise layout, w
 
 From #498 and the project plan's step PR 2:
 
-1. The hero `h1` is "Your rating belongs to you." Under it, the lead: "OPEN is a free, open-source pickleball rating system built by volunteers. No subscriptions, no ads, no investors. Its code is public, so anyone can check how it works." (unless criterion 7 moves it).
+1. The hero `h1` is "Your rating belongs to you." Under it, the lead: "OPEN is a free, open-source pickleball rating system built by volunteers. No subscriptions, no ads, no investors. Its code is public, so anyone can check how it works." (criterion 7 moved it, see Decisions).
 2. "Learn more" is gone. In its place, two text links in one style and of equal weight: "I'm a player" to `#promises` and "I run events or an app" to `#help`. Both glide (`data-glide`), and reduced motion jumps.
 3. A section with id `promises` replaces `#about`, its `h2`, intro and four pillars. It has the `h2` "What we promise", the intro paragraph, an ordered list of the five promises in the charter's order with the wording in the project plan, then the line "Before anyone relies on an OPEN rating, we'll test it on real matches and publish how accurate it is.", then a "Read the charter" link to `https://github.com/openpickleball/.github/blob/main/CHARTER.md` that opens a new tab with the hidden "(opens in a new tab)". It is the first section after the teaser: more space above, no rule on top, as `#about` had. It has `tabindex="-1"` and `outline-none`, and `aria-labelledby` its `h2`.
 4. `#help` has `tabindex="-1"` and `outline-none`, because the hero's organizer link glides to it and the glide calls `focus()`.
@@ -47,7 +47,7 @@ From #498 and the project plan's step PR 2:
 ## Design
 
 - Hero links: text links, same size and color, side by side with a gap, wrapping to two lines on a narrow screen. Neither one is a button (the One Button Rule: Get involved keeps the only filled button). Both use the site's text link style (Ink, underlined, 4px offset, hover Muted), and the shimmer goes, with its CSS and its `DESIGN.md` entries (the maintainer chose this when approving the plan). impeccable may refine spacing and size within `DESIGN.md`.
-- Lead: Muted, the Lead compact size, `max-w-md` or similar so it keeps a short measure under the `h1`.
+- Lead: it did not fit in the hero (Decision 1), so it opens What we promise above the `h2`, at the Lead size in Ink, `max-w-2xl`, like the first paragraph About had.
 - `h1`: keeps today's size and style.
 - What we promise: the site's section pattern (title, intro in Muted at the Lead size, `max-w-2xl`). The list is an `<ol>` of ruled items, one column, number shown before each item's title, each item a bold title and Muted body. Five items do not split evenly into columns, and the numbers carry the order. The Proven first line and Read the charter follow the list. `reveal` on the title, intro and items, as About had.
 
@@ -73,4 +73,15 @@ No automated tests exist for `site/`. Proof:
 
 ## Decisions
 
-Filled in as the work goes.
+1. **Hero fit: the lead moves out of the hero.** It opens What we promise, above the `h2`, at the Lead size in Ink, so the first thing under the teaser says what OPEN is. The hero keeps the wordmark, the `h1` and the two links. Measured in the live drive with the lead in the hero (black theme, same in ivory), as the copy's height against the top grid row, and the hero's height against the screen. The crest sits at the image's object-position share of the hero (56% tall, 44% land, 40% wide, the tops of the mask circles):
+    - 320x568: copy 322px, row 248px. The hero grew to 737px, so the ball dropped below the fold.
+    - 375x667: copy 322px, row 291px. The hero grew to 737px.
+    - 768x1024: copy 273px, row 447px. Fits, 214px clear of the crest.
+    - 1024x768: copy 290px, row 264px. The hero grew to 846px.
+    - 1440x900: copy 362px, row 309px. The hero grew to 1053px.
+    - 900x430: copy 282px, row 174px. The hero grew to 765px.
+
+   It overflowed at five of the six sizes, so it moved. Without the lead, every size is one screen tall and the copy clears the crest: 320x568 103px, 375x667 137px, 768x1024 258px, 1024x768 105px, 1440x900 124px, 900x430 14px (after decision 2).
+2. **Short screens tighten the hero spacing.** Even without the lead, the copy was 193px in a 174px row at 900x430 and grew the hero to 525px. `main` overflows there too (the old copy measured 189px, the hero 514px), but criterion 7 asks for a fit. On `short:` screens the copy's padding drops from `py-3` to `py-1`, the `h1` margin from `mt-7` to `mt-4` and the links' margin from `mt-5` to `mt-3`. The copy is then 157px and the hero 430px.
+3. **Humanizer:** no line changed. The copy is short and concrete, with no inflated words, no dashes and no filler, so nothing could be made plainer.
+4. **Promises layout:** from `md`, each ruled row puts the number and title in 5 of 12 columns and the promise in the other 7, so five rows of short text use the width without a sixth empty column. Below `md`, the title sits above the promise. Numbers are Muted text inside each `h3`.
