@@ -1,6 +1,6 @@
 # Plan: Update the Privacy Policy for the organizer listing (issue #513)
 
-Part of `plans/expanded-home-page/plan.md`, Decision 5. Status: in progress.
+Part of `plans/expanded-home-page/plan.md`, Decision 5. Status: done.
 
 Risk tier: Medium. Copy only, in one static page, but it changes what the policy says about who sees an organizer's name, and the version bump makes every account accept the policy again.
 
