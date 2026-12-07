@@ -91,13 +91,13 @@ const under = (pathname: string, base: string) =>
 	pathname === base || pathname.startsWith(`${base}/`);
 
 /**
- * True on the player's own Insights page, `/players/{code}/insights` (and its Every change page), which belongs to
- * Home. Another player's page is under Players. The code is compared without case, so a typed
+ * True on the player's own Insights page, `/players/{code}/insights` (and its Every change and
+ * Partners pages), which belongs to Home. Another player's page is under Players. The code is compared without case, so a typed
  * lower-case address matches too.
  */
 function ownInsightsPage(pathname: string, ownCode: string | null): boolean {
 	if (ownCode === null) return false;
-	const match = /^\/players\/([^/]+)\/insights(?:\/history)?\/?$/.exec(pathname);
+	const match = /^\/players\/([^/]+)\/insights(?:\/(?:history|partners))?\/?$/.exec(pathname);
 	if (!match) return false;
 	try {
 		return decodeURIComponent(match[1]).toUpperCase() === ownCode.toUpperCase();

@@ -10,6 +10,7 @@ import { signIn } from './helpers';
 // live updates. The page offers Singles and Doubles only.
 
 const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
+const oren = PLAYERS.find((p) => p.key === 'oren')!;
 const PAGE = `/players/${tamsin.code}/insights`;
 
 test.beforeEach(async ({ page }) => {
@@ -192,3 +193,41 @@ for (const width of [320, 375]) {
 		expect(scroll).toBe(0);
 	});
 }
+
+// Who you play well with (frontend#486): Insights links to the partner list, which goes back to Insights.
+test('Insights links to the partner list, and its back link returns to Insights', async ({
+	page
+}) => {
+	await page.goto(PAGE);
+	const link = page.getByRole('link', { name: 'Who you play well with' });
+	await expect(link).toHaveAttribute('href', `${PAGE}/partners`);
+	await link.click();
+	await expect(page).toHaveURL(`${PAGE}/partners`);
+	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
+	await expect(page.getByTestId('format-picker')).toHaveCount(0);
+	const partners = page.getByRole('region', { name: 'Partners' });
+	await expect(partners).toBeVisible();
+	await expect(
+		partners.getByText('Your record with each partner you have played doubles with.')
+	).toBeVisible();
+	await expect(partners.getByRole('link', { name: oren.displayName })).toHaveAttribute(
+		'href',
+		`/players/${oren.code}`
+	);
+	await expect(
+		page.locator('#main').getByRole('link', { name: 'Insights', exact: true })
+	).toHaveAttribute('href', PAGE);
+	await page.locator('#main').getByRole('link', { name: 'Insights', exact: true }).click();
+	await expect(page).toHaveURL(PAGE);
+});
+
+test("another player's Insights page links to their partners as Who they play well with", async ({
+	page
+}) => {
+	await page.goto(`/players/${oren.code}/insights`);
+	await expect(page.getByRole('link', { name: 'Who they play well with' })).toHaveAttribute(
+		'href',
+		`/players/${oren.code}/insights/partners`
+	);
+	await expect(page.getByRole('link', { name: 'Who you play well with' })).toHaveCount(0);
+});

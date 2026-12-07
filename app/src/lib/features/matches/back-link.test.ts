@@ -101,6 +101,17 @@ describe('matchBackTarget', () => {
 		).toEqual({ href: address, label: 'Back', back: true });
 	});
 
+	it('goes back to the Partners page, labelled Back', () => {
+		const address = '/players/P-ABC/insights/partners';
+		expect(
+			matchBackTarget(
+				arrival('link', from('/players/[code]/insights/partners', address, { code: 'P-ABC' })),
+				paths,
+				nothing
+			)
+		).toEqual({ href: address, label: 'Back', back: true });
+	});
+
 	it("goes back to another player's profile, labelled Back", () => {
 		const target = matchBackTarget(
 			arrival('link', from('/players/[code]', '/players/P-ABC', { code: 'P-ABC' })),

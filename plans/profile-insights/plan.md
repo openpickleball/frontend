@@ -10,7 +10,7 @@ A player's profile (Home and `/players/[code]`) is short and calm: the name, a S
 
 - [x] #484 Drop the format picker from profiles and tidy match rows
 - [x] #485 Turn Ratings and stats into Insights with an Every change page
-- [ ] #486 Move Partners to its own page under Insights
+- [x] #486 Move Partners to its own page under Insights
 - [x] #487 Show rankings and search on one Players page
 
 ## Decisions

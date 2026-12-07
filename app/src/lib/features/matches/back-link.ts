@@ -61,6 +61,7 @@ export function matchBackTarget(
 		case '/players/[code]':
 		case '/players/[code]/insights':
 		case '/players/[code]/insights/history':
+		case '/players/[code]/insights/partners':
 			return { href: `${from.url.pathname}${from.url.search}`, label: 'Back', back };
 		case '/matches/[code]':
 		case '/matches/[code]/correct': {

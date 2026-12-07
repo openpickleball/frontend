@@ -286,6 +286,7 @@ export { SettingsStore, type SettingsDeps } from './settings-store.svelte.js';
 export { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
 export { FORMAT_PARAM, FormatPick, parseFormat } from './format-pick.svelte.js';
 export { default as EveryChange } from './every-change.svelte';
+export { default as PartnerRecords } from './partner-records.svelte';
 export type {
 	HeadToHead,
 	MySettings,

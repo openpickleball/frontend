@@ -57,6 +57,17 @@ describe('playerBackTarget', () => {
 		});
 	});
 
+	it('says Back after the Partners page, to that page', () => {
+		const address = '/players/P-1/insights/partners';
+		expect(
+			playerBackTarget(arrival('link', '/players/[code]/insights/partners', address), paths)
+		).toEqual({
+			href: address,
+			label: 'Back',
+			back: true
+		});
+	});
+
 	it('is a plain link, not history, after back or forward', () => {
 		expect(playerBackTarget(arrival('popstate', '/profile'), paths).back).toBe(false);
 	});
