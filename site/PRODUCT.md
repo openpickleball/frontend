@@ -1,0 +1,64 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+This record covers openpb.org, the public site in `site/`. The app at app.openpb.org has its own code and is not covered here.
+
+## Platform
+
+web
+
+## Users
+
+Pickleball players who visit openpb.org, often on a phone. They want to know what OPEN is and whether they can trust it.
+
+Organizers, and apps that could send match results, are a second audience. They get the same weight as players.
+
+## Product Purpose
+
+OPEN is an open-source pickleball rating standard. The site explains it and collects interest.
+
+Success is a visitor who understands what OPEN is, sees why it can be trusted, and either leaves their interest through the form or knows how to follow along.
+
+## Positioning
+
+OPEN is always free for players. It has no ads and no paid tiers, and players can always export their data. Its code is public, so anyone can check how it works.
+
+No OPEN rating is live yet. The site does not show, label or describe anything as an OPEN rating.
+
+## Operating Context
+
+- Visitors arrive from a shared link or a search, mostly on a phone, and read the page top to bottom.
+- Interest goes through one Tally form (`Kp50eD`), which opens as a popup. Without the Tally script, the link opens the form in a new tab. Visitors who would rather write can use info@openpb.org.
+- Links that leave openpb.org open in a new tab.
+
+## Capabilities and Constraints
+
+- A static site on GitHub Pages. Only `site/public/` is published, and a merge to `main` that changes `site/` deploys it.
+- One home page, plus Terms of Service at `/terms/`, the Privacy Policy at `/privacy/` and a 404 page. `/about/` only redirects to `/#about`.
+- Only say what is true today. A promise about the future is worded with "will". The site adds no copy or graphics about the rating method, data or roadmap until they are published.
+- The site never names a competing rating system and makes no comparison with one. It says "standard external rating system" or "external rating" if it must.
+- No paid tiers, premium features, ads or payment flows (the mission charter).
+- Every cookie, storage key and third-party script on the site is listed in the Privacy Policy's "Cookies and browser storage" section.
+- The code is AGPL-3.0-or-later, and the footer links to the site's source.
+
+## Brand Commitments
+
+- The name is OPEN, short for Open Pickleball Evaluation Network.
+- Copy uses plain, short sentences for players, not developers. No emojis and no em dashes.
+- Visible text spells "open-source" with a hyphen.
+- Copy says "player", "match" and "organizer", not generic words like "user".
+- The logo is `public/assets/img/mark.svg`. Its history is in `plans/about-redesign/`.
+
+## Evidence on Hand
+
+- The project's public commitments: the mission charter, `GOVERNANCE.md` and `ROADMAP.md` in the organization's `.github` repository, and `public/funding.json`.
+- The site's copy decisions: `plans/site-content-v2/` and `plans/expanded-home-page/`.
+- There are no testimonials, player counts, partner logos or accuracy figures. None may be invented.
+
+## Product Principles
+
+1. Say only what is true today. Word a promise with "will".
+2. Write for players first, and give organizers and apps the same weight.
+3. Earn trust by showing the work: public code, public plans, public decisions.
+4. Never ask a player for money, and never sell to them.
