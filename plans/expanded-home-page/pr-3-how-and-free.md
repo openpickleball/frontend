@@ -12,7 +12,7 @@ From #499 and the project plan's step PR 3:
 
 1. A section with id `how`, after `#promises` and before `#open-source`, has the `h2` "How it works" and an ordered list of the three steps with the wording in the project plan ("You play.", "The open code rates each match that counts.", "You see your rating, free."), each a bold title and its body. Under the list: "Today every rating in the app is a demonstration rating, and the app labels it so. Before anyone relies on an OPEN rating, we'll test it on real matches and publish how accurate it is."
 2. Layout of `#how`: three steps in a row from `md`, stacked below `md`, each with its step number shown large. The number is hidden from screen readers, because the `<ol>` gives the position.
-3. A section with id `free`, right after `#how`, has the `h2` "Free, all of it", the intro "Nothing is held back for a paid tier, because there isn't one.", a list of the five items in the project plan's wording and order (the last is "Disputing a wrong score before you confirm it"), then the line "Your rating is not for sale. No one can pay to raise it."
+3. A section with id `free`, right after `#how`, has the `h2` "Free, all of it", the intro "Nothing is held back for a paid tier, because there isn't one.", a list of the five items in the project plan's wording and order (the last is "Disputing a wrong score before your team confirms it"), then the line "Your rating is not for sale. No one can pay to raise it."
 4. Layout of `#free`: a plain checklist, two columns from `md`, one column below. Each item has the same check icon, an inline SVG with `aria-hidden="true"` in `currentColor`. No cards, no boxes, no backgrounds.
 5. The Proven first line ("Before anyone relies on an OPEN rating, ...") is gone from `#promises`, which ends with its list and "Read the charter". It appears once on the page, in `#how`.
 6. Both new sections follow the site's section pattern: a rule on top, `clamp(72px, 11vw, 148px)` above and below, `aria-labelledby` their `h2`, `reveal` on the title and the items. Neither gets `tabindex`, because nothing glides to them. Colors come from tokens only and both themes read right.
@@ -54,7 +54,7 @@ From #499 and the project plan's step PR 3:
 - **Step 1 says organizers upload results today.** True in the app, and the Privacy Policy (PR 1b) says so, but `ROADMAP.md` still lists organizer upload as Next. The project plan makes the maintainer's `ROADMAP.md` update a step outside the repo. The PR says the check found it stale.
 - **"Rankings everywhere, in your region and in your city".** True in the app: the rankings area picker has Everywhere, region and city. The copy check confirms it again.
 - **The page gets long.** Two more sections. The live drive judges whether each adds something (project Risks).
-- **The check icon** is the site's first list icon. `DESIGN.md` says lists have no icon, so the doc changes with the page.
+- **The check icon** makes the checklist the only list in the page's sections whose items each start with an icon. `DESIGN.md` said lists have no icon, so the doc changes with the page.
 
 Not done here: no change to the hero, nav, skip link, footer, meta descriptions, Built in the open or Get involved. No `#partners`.
 
@@ -99,6 +99,19 @@ $ Ruled List Item sidecar How it works (finding 6)
 0
 ```
 
+Review round 1, the same copy and `role="list"` checks after the fixes (with review round 2's change to the last Free item):
+
+```
+$ grep -n copy (finding 1)
+327:                and you're told about each match. Partner apps will be able to send results too.
+332:              <h3 class="mt-6 text-xl font-semibold">The open code rates each match that counts.</h3>
+379:              <span>Disputing a wrong score before your team confirms it</span>
+$ grep -n role="list" (finding 2)
+275:          <ol role="list" class="mt-[clamp(56px,7vw,96px)] grid gap-8">
+321:          <ol role="list" class="mt-[clamp(56px,7vw,96px)] grid gap-10 md:gr
+360:          <ul role="list" class="mt-[clamp(56px,7vw,96px)] grid max-w-4xl ga
+```
+
 ## Decisions
 
 1. **humanizer made no wording changes.** It found no line that a change would make plainer. The short step titles and "No ads, ever" are list labels, not a run of punchy fragments. Review changed three lines (Decision 7).
@@ -107,6 +120,6 @@ $ Ruled List Item sidecar How it works (finding 6)
 4. **Closing lines in Muted.** "Your rating is not for sale. No one can pay to raise it." is Lead compact in Muted, like the line under the How it works steps. The checklist above it is in Ink, so the Muted line reads as a closing note, not a sixth item.
 5. **"Read the charter" spacing.** With the Proven first line gone, the link sits `mt-12` under the promises list, the space the line had.
 6. **The rule in `site/AGENTS.md`.** It now allows copy about how a match reaches a rating, and still bars the rating method (its factors, scale or formula), rating data and the roadmap until they are published. It points to `plans/expanded-home-page/` Decision 8 in place of `plans/site-content-v2/`. `site/PRODUCT.md` says the same.
-7. **Three lines fixed after review (maintainer's decision).** The app offers no Dispute on a confirmed match, and held matches and matches from organizers that aren't verified are confirmed but don't count. So step 1's "and you're told so you can dispute a score that's wrong" became "and you're told about each match", step 2's title "The open code rates each confirmed match." became "The open code rates each match that counts.", and the Free item "Disputing a wrong score" became "Disputing a wrong score before you confirm it". frontend#510 will let players dispute a confirmed match, and the dispute wording comes back when it ships. The project plan's Copy section and Decision 13 say the same.
+7. **Three lines fixed after review (maintainer's decision).** The app offers no Dispute on a confirmed match, and held matches and matches from organizers that aren't verified are confirmed but don't count. So step 1's "and you're told so you can dispute a score that's wrong" became "and you're told about each match", step 2's title "The open code rates each confirmed match." became "The open code rates each match that counts.", and the Free item "Disputing a wrong score" became "Disputing a wrong score before your team confirms it". Confirmation is per team, and recording a match counts as the recorder's team confirming, so in doubles the recorder's partner never gets Dispute (review round 2 corrected "before you confirm it"). frontend#510 will let players dispute a confirmed match, and the dispute wording comes back when it ships. The project plan's Copy section and Decision 13 say the same.
 8. **`role="list"` on the three numbered or checked lists.** Safari with VoiceOver drops list semantics from a list styled without markers. The #promises `<ol>`, the #how `<ol>` and the #free `<ul>` carry `role="list"`, because their numbers are `aria-hidden` and rely on the list to give the position, and the checklist's icons say nothing.
 9. **Design record exceptions.** `site/DESIGN.md` and its sidecar said every list is ruled. They now name the Free checklist as the one unruled list, call it the only list in the page's sections whose items each start with an icon (the footer's Follow us list holds the GitHub icon link), and the sidecar's Ruled List Item and reveal entries match `DESIGN.md`.
