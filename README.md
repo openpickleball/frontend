@@ -8,7 +8,7 @@ The public app for [OPEN](https://github.com/openpickleball), the Open Picklebal
 
 | Folder  | What it is                                                      | Status                                         |
 | ------- | --------------------------------------------------------------- | ---------------------------------------------- |
-| `site/` | Static site: the teaser at `/` with the about sections below it | Live on GitHub Pages for now                   |
+| `site/` | Static site: the teaser at `/` with the sections below it       | Live on GitHub Pages for now                   |
 | `app/`  | Full frontend: SvelteKit + Tailwind, a static build (no server) | Live at app.openpb.org, released by a `v*` tag |
 
 The two are independent projects, each with its own dependencies and lockfile. Work in `app/` never affects the live site. Both use Node 26 (`.nvmrc`) and pnpm.

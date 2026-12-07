@@ -209,7 +209,7 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 
 ### Ruled list
 
-This is the site's main pattern. Each item has a 1px Line rule on top and 1.25rem of space below it, then a Title and Muted body text. The promises list is an ordered list whose titles start with their number in Muted. The How it works steps are an ordered list with the number on its own line above the title, at the Headline size. Both numbers are hidden from screen readers, because the list gives the position. The promises list, the steps and the checklist carry `role="list"`, because Safari drops list semantics from a list with no markers. There is no box, no background and no icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
+This is the site's main pattern. Each item has a 1px Line rule on top and 1.25rem of space below it, then a Title and Muted body text. The promises list is an ordered list whose titles start with their number in Muted. The How it works steps are an ordered list with the number on its own line above the title, at the Headline size. Both numbers are hidden from screen readers, because the list gives the position. The promises list and the steps carry `role="list"`, because Safari drops list semantics from a list with no markers (the checklist below does too). There is no box, no background and no icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
 
 ### Checklist
 
