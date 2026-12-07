@@ -62,9 +62,9 @@ test('has no picker: a Singles tile and a Doubles tile, each ending with its rec
 	}
 	await expect(page.getByRole('link', { name: 'Insights' })).toHaveAttribute(
 		'href',
-		`/players/${tamsin.code}/ratings`
+		`/players/${tamsin.code}/insights`
 	);
-	// The full stats, Partners and the chart are on Ratings and stats, not Home.
+	// The full stats, Partners and the chart are on Insights, not Home.
 	await expect(page.getByRole('region', { name: 'Stats' })).toHaveCount(0);
 	await expect(page.getByRole('region', { name: 'Partners' })).toHaveCount(0);
 	await expect(page.getByTestId('rating-chart')).toHaveCount(0);

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import { parsePlayerCode } from '#lib/domain/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import RatingHistoryChart from './rating-history-chart.svelte';
@@ -6,7 +7,7 @@
 	import type { RatingFormat } from './types.js';
 
 	/**
-	 * The "Rating history" section of a player's profile, below the current ratings. The profile
+	 * The "Rating history" section of a player's Insights page: the chart alone, with no Chart or Table switch (the Every change page lists each change). The profile
 	 * loads the series and waits for it, so this shows what came back. A 404 (an unknown code or
 	 * an inactive account, which the backend answers alike) leaves the section out and never says
 	 * why. It charts only Singles and Doubles and shows no
@@ -16,7 +17,8 @@
 		series,
 		player,
 		mine,
-		format
+		format,
+		after
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -26,6 +28,8 @@
 		mine: string | null;
 		/** The format the profile's picker shows, Singles or Doubles (frontend#408). */
 		format?: RatingFormat;
+		/** What shows under the chart, such as the link to every change. */
+		after?: Snippet;
 	} = $props();
 
 	// The backend shows a match page only to its players, so only your own points link to it.
@@ -49,6 +53,8 @@
 			breakdown={false}
 			reliability={false}
 			{format}
+			switcher={false}
 		/>
+		{@render after?.()}
 	</Section>
 {/if}

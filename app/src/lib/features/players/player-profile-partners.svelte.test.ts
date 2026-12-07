@@ -17,7 +17,8 @@ import { STATS } from './stats-testing.js';
 import { PlayerStatsView } from './stats.svelte.js';
 import type { HeadToHead, PartnerStats } from './types.js';
 
-// The Partners and Head-to-head sections on a Ratings and stats page. Made-up players and records.
+// The Head-to-head section on an Insights page. Partners are not a section there: they only feed
+// its "You with them as partner" group. Made-up players and records.
 
 function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 	return {
@@ -47,8 +48,8 @@ function views(
 const h2h = () => page.getByRole('region', { name: 'Head-to-head' });
 const partnersSection = () => page.getByRole('region', { name: 'Partners' });
 
-describe('PlayerProfile partners and head-to-head', () => {
-	it('shows the rating history, Stats, Partners, Head-to-head and the rest, in that order', async () => {
+describe('PlayerProfile head-to-head', () => {
+	it('shows the rating history, Stats, Head-to-head and the rest, in that order', async () => {
 		// Stats' format switcher drives the chart, so nothing sits between them (frontend#398).
 		const history = createRawSnippet(() => ({
 			render: () => '<h2 data-testid="history">Rating history</h2>'
@@ -65,15 +66,15 @@ describe('PlayerProfile partners and head-to-head', () => {
 			history,
 			children
 		});
-		await expect.element(partnersSection()).toBeVisible();
+		await expect.element(h2h()).toBeVisible();
 		const headings = screen
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((heading) => heading.textContent?.trim());
-		expect(headings).toEqual(['Rating history', 'Stats', 'Partners', 'Head-to-head', 'Matches']);
+		expect(headings).toEqual(['Rating history', 'Stats', 'Head-to-head', 'Matches']);
 	});
 
-	it('shows Partners and Head-to-head right after Stats when there is no rating history', async () => {
+	it('shows Head-to-head right after Stats when there is no rating history', async () => {
 		const screen = await render(PlayerProfile, {
 			detail: true,
 			code: PROFILE_CODE,
@@ -81,12 +82,12 @@ describe('PlayerProfile partners and head-to-head', () => {
 			stats: new PlayerStatsView(async () => STATS),
 			...views()
 		});
-		await expect.element(partnersSection()).toBeVisible();
+		await expect.element(h2h()).toBeVisible();
 		const headings = screen
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((heading) => heading.textContent?.trim());
-		expect(headings).toEqual(['Stats', 'Partners', 'Head-to-head']);
+		expect(headings).toEqual(['Stats', 'Head-to-head']);
 	});
 
 	it('waits for the partners and the head-to-head before it shows the player', async () => {
@@ -132,12 +133,11 @@ describe('PlayerProfile partners and head-to-head', () => {
 		});
 		await page.getByRole('button', { name: 'Try again' }).click();
 		await expect.element(h2h()).toBeVisible();
-		await expect.element(partnersSection()).toBeVisible();
 		expect(partnerFetch).toHaveBeenCalledTimes(2);
 		expect(h2hFetch).toHaveBeenCalledTimes(2);
 	});
 
-	it('shows Partners and no Head-to-head on your own profile', async () => {
+	it('shows no Head-to-head and no Partners on your own profile', async () => {
 		const h2hFetch = vi.fn<HeadToHeadFetcher>(async () => HEAD_TO_HEAD);
 		await render(PlayerProfile, {
 			detail: true,
@@ -145,29 +145,9 @@ describe('PlayerProfile partners and head-to-head', () => {
 			deps: deps(),
 			...views(async () => PARTNERS, h2hFetch)
 		});
-		await expect.element(partnersSection()).toBeVisible();
+		await expect.element(page.getByRole('heading', { level: 1 })).toBeVisible();
+		await expect.element(partnersSection()).not.toBeInTheDocument();
 		await expect.element(h2h()).not.toBeInTheDocument();
 		expect(h2hFetch).not.toHaveBeenCalled();
-	});
-
-	it('drops a late answer for an earlier player', async () => {
-		const answers: Record<string, (value: PartnerStats) => void> = {};
-		const parts = views((code) => new Promise((resolve) => (answers[code] = resolve)));
-		const screen = await render(PlayerProfile, {
-			code: PROFILE_CODE,
-			deps: deps(),
-			...parts,
-			detail: true
-		});
-		await expect.poll(() => answers[PROFILE_CODE]).toBeTypeOf('function');
-		await screen.rerender({ code: VIEWER_CODE, deps: deps(), ...parts, detail: true });
-		await expect.poll(() => answers[VIEWER_CODE]).toBeTypeOf('function');
-		answers[VIEWER_CODE]({ partners: [] });
-		await expect
-			.element(partnersSection().getByText('No counted doubles matches yet.'))
-			.toBeVisible();
-		answers[PROFILE_CODE](PARTNERS);
-		await new Promise((resolve) => setTimeout(resolve, 50));
-		expect(partnersSection().getByRole('listitem').elements()).toHaveLength(0);
 	});
 });

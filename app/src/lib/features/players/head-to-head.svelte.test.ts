@@ -56,6 +56,33 @@ describe('HeadToHead', () => {
 		);
 	});
 
+	it('shows only the picked format, with no format heading of its own', async () => {
+		await render(HeadToHead, {
+			view: await loadedHeadToHead(HEAD_TO_HEAD),
+			partners: await loadedPartners(PARTNERS),
+			name: NAME,
+			format: 'doubles'
+		});
+		await expect.element(against()).toBeVisible();
+		expect(against().getByRole('listitem').elements().map(text)).toEqual([
+			'Wins 7 Losses 5 Played 12'
+		]);
+		await expect.element(together()).toBeVisible();
+	});
+
+	it('shows the Singles record alone, and no partner group, with Singles picked', async () => {
+		await render(HeadToHead, {
+			view: await loadedHeadToHead(HEAD_TO_HEAD),
+			partners: await loadedPartners(PARTNERS),
+			name: NAME,
+			format: 'singles'
+		});
+		await expect
+			.element(against().getByText(`You haven't played against ${NAME} yet.`))
+			.toBeVisible();
+		await expect.element(together()).not.toBeInTheDocument();
+	});
+
 	it('says when the two have not played against each other yet', async () => {
 		await render(HeadToHead, {
 			view: await loadedHeadToHead(NO_HEAD_TO_HEAD),

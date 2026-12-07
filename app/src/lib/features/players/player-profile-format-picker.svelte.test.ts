@@ -10,7 +10,7 @@ import { STATS, formatStats } from './stats-testing.js';
 import { PlayerStatsView } from './stats.svelte.js';
 import type { PlayerRatings, PlayerStats, Rating, RatingChange, RatingFormat } from './types.js';
 
-// Another player's Ratings and stats page with the format picker, row one only (frontend#408). Made-up player
+// Another player's Insights page with the format picker, row one only (frontend#408). Made-up player
 // and numbers.
 
 const CODE = 'P-9HJD-3XKB';

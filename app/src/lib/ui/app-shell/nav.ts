@@ -91,13 +91,13 @@ const under = (pathname: string, base: string) =>
 	pathname === base || pathname.startsWith(`${base}/`);
 
 /**
- * True on the player's own Ratings and stats page, `/players/{code}/ratings`, which belongs to
+ * True on the player's own Insights page, `/players/{code}/insights` (and its Every change page), which belongs to
  * Home. Another player's page is under Players. The code is compared without case, so a typed
  * lower-case address matches too.
  */
-function ownRatingsPage(pathname: string, ownCode: string | null): boolean {
+function ownInsightsPage(pathname: string, ownCode: string | null): boolean {
 	if (ownCode === null) return false;
-	const match = /^\/players\/([^/]+)\/ratings\/?$/.exec(pathname);
+	const match = /^\/players\/([^/]+)\/insights(?:\/history)?\/?$/.exec(pathname);
 	if (!match) return false;
 	try {
 		return decodeURIComponent(match[1]).toUpperCase() === ownCode.toUpperCase();
@@ -112,8 +112,8 @@ const HOME_PAGES: readonly string[] = ['/notifications', '/profile/ratings'];
 /**
  * True when `pathname` is the item's page or a page under it. Home is `/`, Notifications (the
  * bell's page) and the old profile addresses, which redirect to it.
- * Home also marks the player's own Ratings and stats page (pass `ownCode`), and Players the
- * Ratings and stats page of any other player.
+ * Home also marks the player's own Insights page (pass `ownCode`), and Players the
+ * Insights page of any other player.
  * Settings also matches its pages that live elsewhere. Matches, Ratings and Rating history have no
  * item, so they mark none.
  */
@@ -122,7 +122,7 @@ export function isCurrent(
 	pathname: string,
 	ownCode: string | null = null
 ): boolean {
-	const ownRatings = ownRatingsPage(pathname, ownCode);
+	const ownRatings = ownInsightsPage(pathname, ownCode);
 	const inSettings = SETTINGS_PAGES.some((page) => under(pathname, page));
 	if (item.href === '/') {
 		return (

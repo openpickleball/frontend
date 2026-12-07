@@ -18,6 +18,7 @@
 		formatReliability,
 		historyRangeLabel
 	} from './ratings.js';
+	import { formatDelta } from './rating-history-chart.js';
 	import type { HistoryPage } from './format-history.svelte.js';
 	import type { RatingChange } from './types.js';
 
@@ -38,7 +39,7 @@
 		empty?: string;
 		/**
 		 * Draws a row in place of the plain one, given the change and the plain row (`plain`) to
-		 * fall back on. The Rating history page (in `features/matches`) links each match.
+		 * fall back on. Every change links each match on your own page.
 		 */
 		row?: Snippet<[change: RatingChange, plain: Snippet]>;
 	} = $props();
@@ -122,6 +123,14 @@
 			<span class="grid gap-1 text-sm text-muted">
 				<time datetime={change.recordedAt}>{formatRecordedAt(change.recordedAt)}</time>
 				<span class="max-w-md">{CHANGE_KINDS[change.kind].text}</span>
+				{#if change.delta !== null}
+					<!-- The change as the backend sent it. -->
+					<span>
+						Rating <span class="tabular-nums" data-testid="history-delta">
+							{formatDelta(change.delta)}
+						</span>
+					</span>
+				{/if}
 				<span>
 					{change.kind === 'removed' ? 'Rating removed' : 'Rating after'}:
 					<span class="tabular-nums">{formatRating(change.value)}</span>

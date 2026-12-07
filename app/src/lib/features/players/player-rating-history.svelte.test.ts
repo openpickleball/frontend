@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
@@ -88,9 +89,22 @@ describe('PlayerRatingHistory', () => {
 		const series = await loaded([CHANGE]);
 		const screen = await render(PlayerRatingHistory, { series, player: OREN, mine: OREN });
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		await page.getByRole('radio', { name: 'Table' }).click();
-		await expect.element(page.getByRole('table')).toBeVisible();
 		expect(screen.container.textContent).not.toMatch(/Reliability|out of 100/);
+	});
+
+	it('shows the chart alone, with no Chart or Table switch', async () => {
+		const series = await loaded([CHANGE]);
+		await render(PlayerRatingHistory, { series, player: OREN, mine: OREN });
+		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
+		expect(page.getByRole('radio', { name: 'Table' }).elements()).toHaveLength(0);
+		expect(page.getByRole('table').elements()).toHaveLength(0);
+	});
+
+	it('shows what the page puts under the chart', async () => {
+		const series = await loaded([CHANGE]);
+		const after = createRawSnippet(() => ({ render: () => '<a href="/x">Every change</a>' }));
+		await render(PlayerRatingHistory, { series, player: OREN, mine: OREN, after });
+		await expect.element(page.getByRole('link', { name: 'Every change' })).toBeVisible();
 	});
 
 	it('says when there are no changes yet', async () => {

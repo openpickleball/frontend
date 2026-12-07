@@ -64,7 +64,7 @@
 	code={params.code}
 	{section}
 	{stats}
-	ratingsHref={resolve(ROUTES.playerRatings, { code: params.code })}
+	ratingsHref={resolve(ROUTES.playerInsights, { code: params.code })}
 	loadingDelay={250}
 >
 	<!-- On your own page only, and only a note: the page hides nothing by your settings. -->

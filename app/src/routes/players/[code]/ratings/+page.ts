@@ -1,9 +1,13 @@
-import { FORMAT_PARAM } from '#lib/features/players/index.js';
-import { requireSession } from '#lib/features/auth/index.js';
+import { redirect } from '@sveltejs/kit';
+import { resolve } from '$app/paths';
+import { ROUTES } from '#lib/domain/index.js';
+import { FORMAT_PARAM, parseFormat } from '#lib/features/players/index.js';
 import type { PageLoad } from './$types';
 
-// The format picked in the address (frontend#408). Signed-in players only, like the profile.
-export const load: PageLoad = async ({ url }) => {
-	await requireSession(url);
-	return { format: url.searchParams.get(FORMAT_PARAM) };
+// Ratings and stats is Insights now. Old links land there, keeping the format picked
+// (frontend#485).
+export const load: PageLoad = ({ params, url }) => {
+	const format = parseFormat(url.searchParams.get(FORMAT_PARAM));
+	const query = format ? `?${new URLSearchParams({ [FORMAT_PARAM]: format })}` : '';
+	redirect(308, `${resolve(ROUTES.playerInsights, { code: params.code })}${query}`);
 };

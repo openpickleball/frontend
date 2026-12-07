@@ -1,5 +1,5 @@
 <script lang="ts">
-	// A player's Ratings and stats page as the route puts it together, with the picker driving the rating
+	// A player's Insights page as the route puts it together, with the picker driving the rating
 	// history chart in `history`, for the browser tests.
 	import type { FormatPick } from './format-pick.svelte.js';
 	import PlayerProfile from './player-profile.svelte';

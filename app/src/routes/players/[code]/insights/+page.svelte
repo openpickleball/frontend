@@ -2,11 +2,11 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
 		HeadToHeadView,
-		OtherChanges,
 		PartnerStatsView,
 		PlayerProfile,
 		PlayerRatingHistory,
@@ -27,8 +27,9 @@
 	// with the code itself.
 	const code = $derived(params.code);
 
-	// The rating history, the stats and the partners, each loaded with the profile and waited for,
-	// so the page never shows one and then a 404 takes it away.
+	// The rating history, the stats and the head-to-head, each loaded with the profile and waited
+	// for, so the page never shows one and then a 404 takes it away. The partners load for the
+	// "You with them as partner" line of the head-to-head.
 	const series = new RatingHistorySeries();
 	const stats = new PlayerStatsView();
 	const partners = new PartnerStatsView();
@@ -36,14 +37,13 @@
 	// own page. A failed read shows in the section with Try again.
 	const headToHead = new HeadToHeadView({ viewer: () => ownPlayerCode(myCode.code) });
 	const section = combineSections(series, stats, partners, headToHead);
-	// One picker for the chart and Stats: Singles or Doubles, kept in the address (frontend#408).
+	// One picker for everything below it: Singles or Doubles, kept in the address (frontend#408).
 	const pick = addressPick(
-		() => resolve(ROUTES.playerRatings, { code }),
+		() => resolve(ROUTES.playerInsights, { code }),
 		() => data.format
 	);
 
-	// Your own page links each chart point to its match and adds "Other changes", so the page
-	// needs your code: the one already known, or else a read of your player. It never creates one.
+	// Your own page links each chart point to its match, so the page needs your code: the one already known, or else a read of your player. It never creates one.
 	let mine = $state<string | null>(null);
 	$effect(() => {
 		const known = myCode.code;
@@ -80,13 +80,31 @@
 	</Button>
 </div>
 
-<PlayerProfile {code} {section} {pick} {stats} {partners} {headToHead} detail loadingDelay={250}>
+<PlayerProfile
+	{code}
+	{section}
+	{pick}
+	{stats}
+	{partners}
+	{headToHead}
+	detail
+	pageName="Insights"
+	loadingDelay={250}
+>
 	{#snippet history(profile)}
-		<PlayerRatingHistory {series} player={profile.code} {mine} format={pick.format} />
-	{/snippet}
-	{#snippet children(profile)}
-		{#if mine === profile.code}
-			<OtherChanges {series} format={pick.format} />
-		{/if}
+		<PlayerRatingHistory {series} player={profile.code} {mine} format={pick.format}>
+			{#snippet after()}
+				<div class="mt-4">
+					<Button
+						variant="link"
+						href={`${resolve(ROUTES.playerInsightsHistory, { code })}${pick.query}`}
+						class="-ml-1"
+					>
+						Every change
+						<ArrowRightIcon aria-hidden="true" />
+					</Button>
+				</div>
+			{/snippet}
+		</PlayerRatingHistory>
 	{/snippet}
 </PlayerProfile>

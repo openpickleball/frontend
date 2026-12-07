@@ -625,8 +625,8 @@ test('signed out, the old Rating history address sends the player to sign in and
 	await expect(page).toHaveURL(/\/account\/login\?next=%2Fratings%2Fhistory%3Fformat%3Dsingles$/);
 	await expect(page.getByTestId('rating-history')).toHaveCount(0);
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	// Then on to the player's own Ratings and stats page, with the pick.
-	await expect(page).toHaveURL(/\/players\/P-[A-Z0-9-]+\/ratings\?format=singles$/);
+	// Then on to the player's own Insights page, with the pick.
+	await expect(page).toHaveURL(/\/players\/P-[A-Z0-9-]+\/insights\?format=singles$/);
 	await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 });
 

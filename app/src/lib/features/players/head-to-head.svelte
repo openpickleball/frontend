@@ -17,7 +17,8 @@
 	let {
 		view,
 		partners,
-		name
+		name,
+		format
 	}: {
 		/** The head-to-head. The parent owns it and loads it. It holds your code. */
 		view: HeadToHeadView;
@@ -28,12 +29,24 @@
 		partners?: PartnerStatsView;
 		/** The profile player's display name. */
 		name: string;
+		/**
+		 * The format the page's picker shows. The record is Singles or Doubles only, as the backend
+		 * sent it, and the partner group shows with Doubles. Without it, both formats show, each
+		 * under its name.
+		 */
+		format?: string;
 	} = $props();
 
 	const record = $derived(view.record);
-	const played = $derived(
-		record !== null && (record.singles.matchesPlayed > 0 || record.doubles.matchesPlayed > 0)
+	const rows = $derived(
+		record === null
+			? []
+			: [
+					{ label: 'Singles', format: 'singles', record: record.singles },
+					{ label: 'Doubles', format: 'doubles', record: record.doubles }
+				].filter((row) => !format || row.format === format)
 	);
+	const played = $derived(rows.some((row) => row.record.matchesPlayed > 0));
 	// A lookup of one item the backend sent, not a figure worked out here.
 	const together = $derived(
 		partners?.status === 'ready' && view.viewer !== null
@@ -80,14 +93,15 @@
 					</h3>
 					{#if played}
 						<ul class="grid divide-y divide-line">
-							<li class="grid gap-2 py-4">
-								<span class="font-medium text-secondary">Singles</span>
-								<RecordFigures record={record.singles} />
-							</li>
-							<li class="grid gap-2 py-4">
-								<span class="font-medium text-secondary">Doubles</span>
-								<RecordFigures record={record.doubles} />
-							</li>
+							{#each rows as row (row.format)}
+								<li class="grid gap-2 py-4">
+									<!-- With a picked format the picker names it, so no heading repeats it. -->
+									{#if !format}
+										<span class="font-medium text-secondary">{row.label}</span>
+									{/if}
+									<RecordFigures record={row.record} />
+								</li>
+							{/each}
 						</ul>
 					{:else}
 						<p class="mt-4 max-w-md text-muted wrap-anywhere">
@@ -95,7 +109,7 @@
 						</p>
 					{/if}
 				</div>
-				{#if together !== undefined}
+				{#if together !== undefined && format !== 'singles'}
 					<div role="group" aria-labelledby="{groupId}-together">
 						<h3
 							id="{groupId}-together"

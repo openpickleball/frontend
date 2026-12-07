@@ -10,7 +10,7 @@ import { STATS, formatStats, statsFailure } from './stats-testing.js';
 import { PlayerStatsView, type StatsFetcher } from './stats.svelte.js';
 import type { PlayerRatings, PlayerStats, Rating } from './types.js';
 
-// A player's stats on their Ratings and stats page (`detail`): Singles and Doubles only, as the
+// A player's stats on their Insights page (`detail`): Singles and Doubles only, as the
 // backend sent them. The profile shows a quick line instead (`quick-stats.svelte.test.ts`).
 // Made-up players and numbers.
 

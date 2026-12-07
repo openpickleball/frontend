@@ -11,7 +11,7 @@ import { PlayerStatsView } from './stats.svelte.js';
 // numbers.
 
 const CODE = 'P-9HJD-3XKB';
-const HREF = `/players/${CODE}/ratings`;
+const HREF = `/players/${CODE}/insights`;
 
 const deps: PlayerProfileDeps = {
 	fetchProfile: async (code) => ({

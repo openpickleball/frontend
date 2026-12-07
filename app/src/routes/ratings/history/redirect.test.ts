@@ -5,7 +5,7 @@ import { myCode } from '#lib/features/players/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 import { load } from './+page.js';
 
-// /ratings/history is part of the player's own Ratings and stats page now. A made-up player.
+// /ratings/history is part of the player's own Insights page now. A made-up player.
 
 const CODE = buildCode('player', '4RWN8TQ') as PlayerCode;
 const url = (path: string) => ({ url: new URL(`http://localhost${path}`) }) as never;
@@ -22,11 +22,11 @@ async function redirectOf(path: string): Promise<unknown> {
 afterEach(() => myCode.reset());
 
 describe('/ratings/history', () => {
-	it("goes to the player's own Ratings and stats page", async () => {
+	it("goes to the player's own Insights page", async () => {
 		myCode.code = CODE;
 		expect(await redirectOf('/ratings/history')).toMatchObject({
 			status: 308,
-			location: `/players/${CODE}/ratings`
+			location: `/players/${CODE}/insights`
 		});
 	});
 
@@ -34,14 +34,14 @@ describe('/ratings/history', () => {
 		myCode.code = CODE;
 		expect(await redirectOf('/ratings/history?format=singles')).toMatchObject({
 			status: 308,
-			location: `/players/${CODE}/ratings?format=singles`
+			location: `/players/${CODE}/insights?format=singles`
 		});
 	});
 
 	it('drops a format the app does not know', async () => {
 		myCode.code = CODE;
 		expect(await redirectOf('/ratings/history?format=nonsense')).toMatchObject({
-			location: `/players/${CODE}/ratings`
+			location: `/players/${CODE}/insights`
 		});
 	});
 });
