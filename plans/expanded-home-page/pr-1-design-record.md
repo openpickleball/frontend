@@ -66,5 +66,5 @@ There are no automated tests in `site/`, and this change adds no behavior to tes
 - Criterion 5: the baseline and after hashes from step 1 match, `git diff --stat origin/main -- site/public site/src` is empty, and `pnpm build` passes.
 - Criterion 3: a script lists every color hex and font name in the frontmatter of `site/DESIGN.md` and checks each appears in `site/src/input.css`.
 - Criteria 1, 2, 4, 6, 7: read the files. `impeccable foundations site` reports both files found. `node -e 'JSON.parse(require("fs").readFileSync("site/.impeccable/design.json","utf8"))'` passes.
-- Criterion 8: `grep -n "—" site/PRODUCT.md site/DESIGN.md site/AGENTS.md` finds nothing.
+- Criterion 8: `grep -nP '\x{2014}' site/PRODUCT.md site/DESIGN.md site/AGENTS.md` finds nothing.
 - Live drive: none beyond the hashes, because the page is unchanged. The gate fully covers the change.

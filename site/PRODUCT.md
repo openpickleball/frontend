@@ -59,6 +59,6 @@ No OPEN rating is live yet. The site does not show, label or describe anything a
 ## Product Principles
 
 1. Say only what is true today. Word a promise with "will".
-2. Write for players first, and give organizers and apps the same weight.
+2. Write for players, and give organizers and apps the same weight.
 3. Earn trust by showing the work: public code, public plans, public decisions.
 4. Never ask a player for money, and never sell to them.

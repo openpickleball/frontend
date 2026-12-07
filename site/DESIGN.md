@@ -118,7 +118,7 @@ There are two themes, black and ivory, and both are complete. In ivory, the ball
 - One display face, Krona One, used only for the OPEN wordmark. Instrument Sans for everything else.
 - The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items.
 - One filled button per screen. Everything else is a text link.
-- Motion follows the scroll, and reduced motion gets the same page standing still.
+- Only the teaser exit and the scroll reveal follow the scroll. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition.
 
 ## Colors
 
@@ -169,7 +169,7 @@ The legal pages style their long text with the `legal` utility: a 42rem measure,
 ## Layout
 
 - **Column:** content sits in the `wrap` column, at most 1240px wide plus the gutter on each side. The gutter is `clamp(20px, 4vw, 56px)`.
-- **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant for screens under 480px tall, which applies only with landscape or wide (portrait has none). Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom.
+- **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant for screens 480px tall or less, which applies only with landscape or wide (portrait has none). Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom.
 - **Sections:** stacked, each with `clamp(72px, 11vw, 148px)` of space above and below and a rule on top. The first section, `#about`, has more space above it and no rule, because the teaser leads into it.
 - **Lists:** one column below `md` (768px), then two, three or four columns, depending on the list. The About list is four from `lg` (1024px). Breakpoints are Tailwind defaults.
 - **Measure:** intro paragraphs are at most `max-w-2xl`, and section titles at most 20 characters.
@@ -202,7 +202,7 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 
 - **Text link:** Ink, underlined with a 4px offset. Hover turns it Muted.
 - **Arrow link:** a link followed by "→" that moves 4px right on hover, used for "Get involved" in the header and on the button.
-- **Nav link:** small, with wide tracking, Muted, turning Ink on hover.
+- **Nav link:** small, with wide tracking. About and Open-source are Muted, turning Ink on hover. Get involved is Ink, turning Muted on hover, with an arrow.
 - **Focus:** the wordmark links (header, teaser and footer), body links, the footer's GitHub link and the theme toggle show a 2px outline in the current color, offset 4px (2px on the toggle). The filled button's 2px outline is Ink, offset 4px. The header's nav links and the footer's text links use the browser's own focus ring.
 - **"Learn more":** the teaser's link down to the first section. A slow highlight sweeps across its Muted text. Hover, focus and reduced motion show plain text.
 
@@ -243,6 +243,7 @@ The teaser exit and the scroll reveal follow the scroll. The rest runs on a clic
 - **Shimmer:** a highlight sweeps across "Learn more" every 3.2 seconds, in a loop. Hover, focus and reduced motion show plain text.
 - **Arrow nudge:** the arrow after "Get involved" moves 4px right on hover over 0.2 seconds. Reduced motion drops the transition, so the arrow still moves 4px but at once.
 - **Header show:** the home page header fades and slides 0.5rem into place over 300ms. Reduced motion drops the transition, so it appears at once.
+- **Smooth anchor scrolling:** the skip link, the header's nav links and the wordmark links to `#top` scroll smoothly (`scroll-smooth` on the root, only without reduced motion). It does not need scroll-driven animations. `scroll-pt-20` (5rem) keeps the target clear of the fixed header. Reduced motion jumps.
 
 Browsers without CSS scroll-driven animations, and anyone who prefers reduced motion, get the same page with the teaser and sections standing still.
 
@@ -255,7 +256,7 @@ Browsers without CSS scroll-driven animations, and anyone who prefers reduced mo
 - **Do** split sections and list items with a 1px Line rule.
 - **Do** keep one filled button per screen and make every other action a text link.
 - **Do** give every new motion a reduced-motion fallback that shows the same content standing still.
-- **Do** prefer Tailwind's default scales. Use a bracket value only where the site already does (fluid `clamp()` sizes, the art grid rows, the image positions), and say why in a comment.
+- **Do** prefer Tailwind's default scales. Use a bracket value only where the site already does (fluid `clamp()` sizes and gaps, `-mr-[0.1em]`, `gap-[0.32em]` and `size-[1.25em]` relative to the wordmark, `max-w-[20ch]` for headings, the header's `pr-[calc(...)]` that clears the toggle, the footer's `md:grid-cols-[1.6fr_1fr_1fr]`, the art grid rows and the image positions), and say why in a comment.
 
 ### Don't:
 

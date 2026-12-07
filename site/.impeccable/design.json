@@ -146,9 +146,15 @@
         "value": "opacity 0 to 1 and translate -0.5rem to 0, 300ms",
         "purpose": "The fixed header appears once most of the teaser has scrolled away.",
         "condition": "A script toggles data-hidden on scroll. Does not need scroll-driven animations. With reduced motion the transition is removed, so the header appears and hides at once."
+      },
+      {
+        "name": "smooth-anchor-scroll",
+        "value": "scroll-behavior: smooth on the root (motion-safe:scroll-smooth), scroll-padding-top 5rem (scroll-pt-20)",
+        "purpose": "The skip link, the header's nav links and the wordmark links to #top scroll smoothly. The scroll padding keeps the target clear of the fixed header.",
+        "condition": "Does not need scroll-driven animations. Off with reduced motion, which jumps."
       }
     ],
-    "reducedMotion": "Each motion carries its own condition. Only the teaser exit, its edge fade and the scroll reveal depend on CSS scroll-driven animations. Without them, or with reduced motion, the teaser and sections stand still and show the same content.",
+    "reducedMotion": "Each motion carries its own condition. Only the teaser exit, its edge fade and the scroll reveal depend on CSS scroll-driven animations. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition.",
     "breakpoints": [
       {
         "name": "md",
@@ -269,7 +275,7 @@
       "One display face, Krona One, used only for the OPEN wordmark. Instrument Sans for everything else.",
       "The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items.",
       "One filled button per screen. Everything else is a text link.",
-      "Motion follows the scroll, and reduced motion gets the same page standing still."
+      "Only the teaser exit and the scroll reveal follow the scroll. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition."
     ],
     "rules": [
       {
@@ -304,7 +310,7 @@
       "**Do** split sections and list items with a 1px Line rule.",
       "**Do** keep one filled button per screen and make every other action a text link.",
       "**Do** give every new motion a reduced-motion fallback that shows the same content standing still.",
-      "**Do** prefer Tailwind's default scales. Use a bracket value only where the site already does (fluid `clamp()` sizes, the art grid rows, the image positions), and say why in a comment."
+      "**Do** prefer Tailwind's default scales. Use a bracket value only where the site already does (fluid `clamp()` sizes and gaps, `-mr-[0.1em]`, `gap-[0.32em]` and `size-[1.25em]` relative to the wordmark, `max-w-[20ch]` for headings, the header's `pr-[calc(...)]` that clears the toggle, the footer's `md:grid-cols-[1.6fr_1fr_1fr]`, the art grid rows and the image positions), and say why in a comment."
     ],
     "donts": [
       "**Don't** use Krona One for headlines, labels or buttons.",
