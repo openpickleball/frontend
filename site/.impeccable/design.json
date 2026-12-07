@@ -150,7 +150,7 @@
       {
         "name": "smooth-anchor-scroll",
         "value": "scroll-behavior: smooth on the root (motion-safe:scroll-smooth), scroll-padding-top 5rem (scroll-pt-20)",
-        "purpose": "The skip link, the header's nav links and the wordmark links to #top scroll smoothly. The scroll padding keeps the target clear of the fixed header.",
+        "purpose": "On the home page only (the Terms and Privacy pages have no scroll-smooth). The skip link, the header's nav links and the wordmark links to #top scroll smoothly. The scroll padding keeps the target clear of the fixed header.",
         "condition": "Does not need scroll-driven animations. Off with reduced motion, which jumps."
       }
     ],
@@ -310,7 +310,7 @@
       "**Do** split sections and list items with a 1px Line rule.",
       "**Do** keep one filled button per screen and make every other action a text link.",
       "**Do** give every new motion a reduced-motion fallback that shows the same content standing still.",
-      "**Do** prefer Tailwind's default scales. Use a bracket value only where the site already does (fluid `clamp()` sizes and gaps, `-mr-[0.1em]`, `gap-[0.32em]` and `size-[1.25em]` relative to the wordmark, `max-w-[20ch]` for headings, the header's `pr-[calc(...)]` that clears the toggle, the footer's `md:grid-cols-[1.6fr_1fr_1fr]`, the art grid rows and the image positions), and say why in a comment."
+      "**Do** prefer Tailwind's default scales. Use a bracket value only where the \"Tailwind values\" section of `site/AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose."
     ],
     "donts": [
       "**Don't** use Krona One for headlines, labels or buttons.",

@@ -131,7 +131,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 
 ### Neutral
 
-- **Muted** (`muted`): body copy under a headline, the nav links, the footer, and the filled button's hover. Most paragraph text on the page is this color.
+- **Muted** (`muted`): body copy under a headline, the About and Open-source nav links, the footer text (its column labels are Ink), and the filled button's hover. Most paragraph text on the page is this color.
 - **Faint** (`faint`): fine print only, such as the footer's legal bar and the version line on the legal pages.
 - **Line** (`line`): every rule and border: section dividers, the top rule on list items, the footer bar, the icon button ring and the note panel's border.
 - **Surface** (`surface`): raised panels. Today only the note at the top of the Terms and Privacy pages uses it.
@@ -243,7 +243,7 @@ The teaser exit and the scroll reveal follow the scroll. The rest runs on a clic
 - **Shimmer:** a highlight sweeps across "Learn more" every 3.2 seconds, in a loop. Hover, focus and reduced motion show plain text.
 - **Arrow nudge:** the arrow after "Get involved" moves 4px right on hover over 0.2 seconds. Reduced motion drops the transition, so the arrow still moves 4px but at once.
 - **Header show:** the home page header fades and slides 0.5rem into place over 300ms. Reduced motion drops the transition, so it appears at once.
-- **Smooth anchor scrolling:** the skip link, the header's nav links and the wordmark links to `#top` scroll smoothly (`scroll-smooth` on the root, only without reduced motion). It does not need scroll-driven animations. `scroll-pt-20` (5rem) keeps the target clear of the fixed header. Reduced motion jumps.
+- **Smooth anchor scrolling:** on the home page only. The Terms and Privacy pages have no `scroll-smooth`. On the home page, the skip link, the header's nav links and the wordmark links to `#top` scroll smoothly (`scroll-smooth` on the root, only without reduced motion). It does not need scroll-driven animations. `scroll-pt-20` (5rem) keeps the target clear of the fixed header. Reduced motion jumps.
 
 Browsers without CSS scroll-driven animations, and anyone who prefers reduced motion, get the same page with the teaser and sections standing still.
 
@@ -256,7 +256,7 @@ Browsers without CSS scroll-driven animations, and anyone who prefers reduced mo
 - **Do** split sections and list items with a 1px Line rule.
 - **Do** keep one filled button per screen and make every other action a text link.
 - **Do** give every new motion a reduced-motion fallback that shows the same content standing still.
-- **Do** prefer Tailwind's default scales. Use a bracket value only where the site already does (fluid `clamp()` sizes and gaps, `-mr-[0.1em]`, `gap-[0.32em]` and `size-[1.25em]` relative to the wordmark, `max-w-[20ch]` for headings, the header's `pr-[calc(...)]` that clears the toggle, the footer's `md:grid-cols-[1.6fr_1fr_1fr]`, the art grid rows and the image positions), and say why in a comment.
+- **Do** prefer Tailwind's default scales. Use a bracket value only where the "Tailwind values" section of `site/AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose.
 
 ### Don't:
 
