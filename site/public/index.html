@@ -271,8 +271,8 @@
             one will take 30 days of public comment and a two-thirds vote of the board, and a change can never weaken
             them. Until then, the charter's wording can only be corrected or clarified, in public.
           </p>
-          <!-- Ruled rows: the number and title on the left, the promise on the right from md. -->
-          <ol class="mt-[clamp(56px,7vw,96px)] grid gap-8">
+          <!-- Ruled rows: the number and title on the left, the promise on the right from md. role="list" keeps the list in Safari, which drops it without list markers, and the hidden numbers rely on it. -->
+          <ol role="list" class="mt-[clamp(56px,7vw,96px)] grid gap-8">
             <li class="reveal grid gap-x-6 gap-y-2.5 border-t border-line pt-5 md:grid-cols-12">
               <h3 class="flex gap-4 text-xl font-semibold md:col-span-5"><span class="tabular-nums text-muted" aria-hidden="true">1</span> Free, forever.</h3>
               <p class="max-w-2xl leading-normal text-pretty text-muted md:col-span-7">Every rating, stat and ranking is free. No subscriptions, no paid tiers, no ads.</p>
@@ -301,16 +301,87 @@
               </p>
             </li>
           </ol>
-          <p class="reveal mt-12 max-w-2xl text-[clamp(17px,1.4vw,19px)] leading-normal text-pretty text-muted">
-            Before anyone relies on an OPEN rating, we'll test it on real matches and publish how accurate it is.
-          </p>
           <a
             href="https://github.com/openpickleball/.github/blob/main/CHARTER.md"
             target="_blank"
             rel="noopener"
-            class="reveal mt-4 inline-block text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+            class="reveal mt-12 inline-block text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
             >Read the charter<span class="sr-only"> (opens in a new tab)</span></a
           >
+        </div>
+      </section>
+
+      <!-- How it works: how a match reaches a rating. The flow only, never the rating method. -->
+      <section id="how" aria-labelledby="how-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
+        <div class="wrap">
+          <h2 id="how-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
+            How it works
+          </h2>
+          <!-- Three steps in a row from md. The number is hidden from screen readers, because the list gives the position. role="list" keeps the list in Safari. -->
+          <ol role="list" class="mt-[clamp(56px,7vw,96px)] grid gap-10 md:grid-cols-3">
+            <li class="reveal border-t border-line pt-5">
+              <span class="block text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight tabular-nums text-muted" aria-hidden="true">1</span>
+              <h3 class="mt-6 text-xl font-semibold">You play.</h3>
+              <p class="mt-2.5 leading-normal text-pretty text-muted">
+                You record the match in the app and both teams confirm the score. Or your organizer uploads the results,
+                and you're told about each match. Partner apps will be able to send results too.
+              </p>
+            </li>
+            <li class="reveal border-t border-line pt-5">
+              <span class="block text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight tabular-nums text-muted" aria-hidden="true">2</span>
+              <h3 class="mt-6 text-xl font-semibold">The open code rates each match that counts.</h3>
+              <p class="mt-2.5 leading-normal text-pretty text-muted">The same public code runs for every player, every time.</p>
+            </li>
+            <li class="reveal border-t border-line pt-5">
+              <span class="block text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight tabular-nums text-muted" aria-hidden="true">3</span>
+              <h3 class="mt-6 text-xl font-semibold">You see your rating, free.</h3>
+              <p class="mt-2.5 leading-normal text-pretty text-muted">
+                Check it, follow it and download it. If you want to know how it was worked out, the code is public.
+              </p>
+            </li>
+          </ol>
+          <p class="reveal mt-12 max-w-2xl text-[clamp(17px,1.4vw,19px)] leading-normal text-pretty text-muted">
+            Today every rating in the app is a demonstration rating, and the app labels it so.
+            Before anyone relies on an OPEN rating, we'll test it on real matches and publish how accurate it is.
+          </p>
+        </div>
+      </section>
+
+      <!-- Free, all of it: a plain checklist, no cards. -->
+      <section id="free" aria-labelledby="free-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
+        <div class="wrap">
+          <h2 id="free-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
+            Free, all of it
+          </h2>
+          <p class="reveal mt-7 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+            Nothing is held back for a paid tier, because there isn't one.
+          </p>
+          <!-- Two columns from md. Every item has the same check, hidden from screen readers. role="list" keeps the list in Safari. -->
+          <ul role="list" class="mt-[clamp(56px,7vw,96px)] grid max-w-4xl gap-x-10 gap-y-5 text-[clamp(17px,1.4vw,19px)] leading-normal text-pretty text-secondary md:grid-cols-2">
+            <li class="reveal flex gap-3">
+              <svg class="mt-1 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.75l6 6 9-13.5" /></svg>
+              <span>Your rating and its full history</span>
+            </li>
+            <li class="reveal flex gap-3">
+              <svg class="mt-1 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.75l6 6 9-13.5" /></svg>
+              <span>Your stats: wins, losses and points, and your record with your partners and against your opponents</span>
+            </li>
+            <li class="reveal flex gap-3">
+              <svg class="mt-1 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.75l6 6 9-13.5" /></svg>
+              <span>Rankings everywhere, in your region and in your city</span>
+            </li>
+            <li class="reveal flex gap-3">
+              <svg class="mt-1 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.75l6 6 9-13.5" /></svg>
+              <span>No ads, ever</span>
+            </li>
+            <li class="reveal flex gap-3">
+              <svg class="mt-1 size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4.5 12.75l6 6 9-13.5" /></svg>
+              <span>Disputing a wrong score before your team confirms it</span>
+            </li>
+          </ul>
+          <p class="reveal mt-12 max-w-2xl text-[clamp(17px,1.4vw,19px)] leading-normal text-pretty text-muted">
+            Your rating is not for sale. No one can pay to raise it.
+          </p>
         </div>
       </section>
 

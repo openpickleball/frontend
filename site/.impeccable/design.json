@@ -66,7 +66,7 @@
       },
       "headline": {
         "displayName": "Section title",
-        "purpose": "Each section title and the legal page titles."
+        "purpose": "Each section title and the legal page titles, and, in Muted with tabular figures, the large number over each How it works step."
       },
       "hero": {
         "displayName": "Teaser headline",
@@ -74,15 +74,15 @@
       },
       "title": {
         "displayName": "List item title",
-        "purpose": "The title of each ruled list item, and the number before each promise."
+        "purpose": "The title of each ruled list item, including each How it works step, and the number before each promise."
       },
       "lead": {
         "displayName": "Lead",
-        "purpose": "The paragraph that opens What we promise, the intro under its title, and the first paragraph under the Open-source title."
+        "purpose": "The paragraph that opens What we promise, the intro under its title, the intro under Free, all of it, and the first paragraph under the Open-source title."
       },
       "lead-compact": {
         "displayName": "Lead compact",
-        "purpose": "The line under the promises list, and the intro and the list of asks in Get involved."
+        "purpose": "The line under the How it works steps, the checklist and its closing line in Free, all of it, and the intro and the list of asks in Get involved."
       },
       "body": {
         "displayName": "Body",
@@ -114,7 +114,7 @@
       {
         "name": "reveal",
         "value": "scroll-driven, animation-timeline view(), from opacity 0 and translate 0 32px over entry 0% to 100%",
-        "purpose": "Section titles, intros and list items fade up as they arrive.",
+        "purpose": "Most section titles, intros, list items and closing lines fade up 32px as they enter the screen.",
         "condition": "Runs only with CSS scroll-driven animations (@supports (animation-timeline: view())) and prefers-reduced-motion: no-preference. Otherwise off."
       },
       {
@@ -236,9 +236,16 @@
       "name": "Ruled List Item",
       "kind": "card",
       "refersTo": "ruled-list-item",
-      "description": "The site's main pattern: a 1px rule on top, a title, then muted text. No box.",
+      "description": "The site's main pattern: a 1px rule on top, a title, then muted text. No box. The promises list puts its Muted number before the title. The How it works steps are three in a row from md, one column below, each with a large Muted number (the Headline size, tabular figures) on its own line above the title. Both numbers are aria-hidden, and the list keeps role=\"list\" so the position is still read.",
       "html": "<ul class=\"ds-ruled\"><li><h3>Free, forever.</h3><p>Every rating, stat and ranking is free.</p></li></ul>",
       "css": ".ds-ruled { list-style: none; margin: 0; padding: 0; } .ds-ruled li { border-top: 1px solid var(--color-line); padding-top: 1.25rem; } .ds-ruled h3 { margin: 0; font-family: var(--font-body); font-size: 1.25rem; line-height: 1.4; font-weight: 600; color: var(--color-secondary); } .ds-ruled p { margin: 0.625rem 0 0; line-height: 1.5; color: var(--color-muted); }"
+    },
+    {
+      "name": "Checklist",
+      "kind": "custom",
+      "description": "Free, all of it: a plain list of what is free, two columns from md. Each item is the same stroke check (1.5 stroke, currentColor, aria-hidden) then the text, both in Ink. No rule, no box, no background. The only list in the page's sections whose items each start with an icon.",
+      "html": "<ul class=\"ds-checklist\"><li><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4.5 12.75l6 6 9-13.5\"/></svg><span>No ads, ever</span></li></ul>",
+      "css": ".ds-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem 2.5rem; max-width: 56rem; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.5; color: var(--color-secondary); } @media (min-width: 768px) { .ds-checklist { grid-template-columns: repeat(2, minmax(0, 1fr)); } } .ds-checklist li { display: flex; gap: 0.75rem; } .ds-checklist svg { flex-shrink: 0; width: 1.25rem; height: 1.25rem; margin-top: 0.25rem; }"
     },
     {
       "name": "Note",
@@ -258,11 +265,11 @@
   ],
   "narrative": {
     "northStar": "The Horizon",
-    "overview": "The site opens on one image: the curved surface of a pickleball rising like a planet out of black, with the OPEN wordmark above it. The rest of the page is plain: text on a page color, thin rules between sections and almost no decoration. The image already says \"pickleball\", so the type and layout can stay simple.\n\nThe page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, with lists ruled at the top of each item.\n\nThere are two themes, black and ivory, and both are complete. In ivory, the ball turns pickleball green on an ivory page. The system setting picks the theme until the visitor picks one with the toggle.",
+    "overview": "The site opens on one image: the curved surface of a pickleball rising like a planet out of black, with the OPEN wordmark above it. The rest of the page is plain: text on a page color, thin rules between sections and almost no decoration. The image already says \"pickleball\", so the type and layout can stay simple.\n\nThe page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, with lists ruled at the top of each item, except the checklist in Free, all of it, which has no rules.\n\nThere are two themes, black and ivory, and both are complete. In ivory, the ball turns pickleball green on an ivory page. The system setting picks the theme until the visitor picks one with the toggle.",
     "keyCharacteristics": [
       "Two full themes, black and ivory, from one set of color tokens.",
       "One display face, Krona One, used only for the OPEN wordmark. Instrument Sans for everything else.",
-      "The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items.",
+      "The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items, except the unruled checklist in Free, all of it.",
       "One filled button per screen. Everything else is a text link.",
       "Only the teaser exit and the scroll reveal follow the scroll. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition."
     ],
@@ -296,7 +303,7 @@
     "dos": [
       "**Do** take every color from a token, and check each change in both themes.",
       "**Do** use Instrument Sans for all text except the word OPEN.",
-      "**Do** split sections and list items with a 1px Line rule.",
+      "**Do** split sections and list items with a 1px Line rule. The checklist in Free, all of it is the one list without rules.",
       "**Do** keep one filled button per screen and make every other action a text link.",
       "**Do** give every new motion a reduced-motion fallback that shows the same content standing still.",
       "**Do** prefer Tailwind's default scales. Use a bracket value only where the \"Tailwind values\" section of `AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose."

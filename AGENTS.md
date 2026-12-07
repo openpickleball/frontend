@@ -2,7 +2,7 @@
 
 | Folder   | What it is                                                     | Guide                              |
 | -------- | -------------------------------------------------------------- | ---------------------------------- |
-| `site/`  | Static site live on GitHub Pages: teaser and about at `/`, plus `/terms/` and `/privacy/` | [site/AGENTS.md](site/AGENTS.md)   |
+| `site/`  | Static site live on GitHub Pages: teaser and the sections below it at `/`, plus `/terms/` and `/privacy/` | [site/AGENTS.md](site/AGENTS.md)   |
 | `app/`   | Full SvelteKit frontend, live at app.openpb.org                | [app/AGENTS.md](app/AGENTS.md)     |
 | `plans/` | Plans for multi-PR units of work                               | [plans/AGENTS.md](plans/AGENTS.md) |
 

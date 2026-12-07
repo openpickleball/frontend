@@ -36,7 +36,7 @@ No OPEN rating is live yet. The site does not show, label or describe anything a
 
 - A static site on GitHub Pages. Only `public/` is published, and a merge to `main` that changes this folder deploys it.
 - One home page, plus Terms of Service at `/terms/`, the Privacy Policy at `/privacy/` and a 404 page. `/about/` only redirects to `/#promises`.
-- Only say what is true today. A promise about the future is worded with "will". The site adds no copy or graphics about the rating method, data or roadmap until they are published.
+- Only say what is true today. A promise about the future is worded with "will". The site may say how a match reaches a rating, but adds no copy or graphics about the rating method (its factors, scale or formula), rating data or the roadmap until they are published.
 - The site never names a competing rating system and makes no comparison with one. It says "standard external rating system" or "external rating" if it must.
 - No paid tiers, premium features, ads or payment flows (the mission charter).
 - Every cookie, storage key and third-party script on the site is listed in the Privacy Policy's "Cookies and browser storage" section.

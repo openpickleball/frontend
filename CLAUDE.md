@@ -24,7 +24,7 @@
 
 ## Copy on openpb.org
 
-Visitors are pickleball players, not developers. Write in plain language, and only describe what exists today. No OPEN rating is live yet. See the Decisions in `plans/site-content-v2/plan.md` before changing any wording.
+Visitors are pickleball players, not developers. Write in plain language, and only describe what exists today. No OPEN rating is live yet. See the Decisions in `plans/expanded-home-page/plan.md` and `plans/site-content-v2/plan.md` before changing any wording. Where they disagree, `plans/expanded-home-page/` is newer and wins.
 
 ## Git exception
 
