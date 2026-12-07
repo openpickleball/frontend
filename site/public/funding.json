@@ -62,7 +62,7 @@
     {
       "guid": "open-frontend",
       "name": "OPEN Frontend",
-      "description": "The public website at openpb.org and the OPEN web app, built with SvelteKit, TypeScript, and Tailwind. The app is in development and not deployed yet. It will give players free player profiles, clubs, rankings, match history, data export, and a clear explanation of how each rating was calculated. Apps for Android and iOS are planned later.",
+      "description": "The public website at openpb.org and the OPEN web app, built with SvelteKit, TypeScript, and Tailwind. The app is live at app.openpb.org and still in early development. It will give players free player profiles, clubs, rankings, match history, data export, and a clear explanation of how each rating was calculated. Apps for Android and iOS are planned later.",
       "webpageUrl": {
         "url": "https://www.openpb.org",
         "wellKnown": ""
