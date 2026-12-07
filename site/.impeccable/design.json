@@ -1,0 +1,323 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T16:48:36Z",
+  "title": "Design System: OPEN Pickleball (openpb.org)",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Page",
+        "canonical": "light-dark(#f7f3e8, #000000)",
+        "themes": {
+          "ivory": "#f7f3e8",
+          "black": "#000000"
+        }
+      },
+      "secondary": {
+        "role": "primary",
+        "displayName": "Ink",
+        "canonical": "light-dark(#17150f, #ffffff)",
+        "themes": {
+          "ivory": "#17150f",
+          "black": "#ffffff"
+        }
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted",
+        "canonical": "light-dark(#4d493f, #bdbdbd)",
+        "themes": {
+          "ivory": "#4d493f",
+          "black": "#bdbdbd"
+        }
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line",
+        "canonical": "light-dark(#d8d1bf, #3d3d3d)",
+        "themes": {
+          "ivory": "#d8d1bf",
+          "black": "#3d3d3d"
+        }
+      },
+      "faint": {
+        "role": "neutral",
+        "displayName": "Faint",
+        "canonical": "light-dark(#6c6658, #8a8a8a)",
+        "themes": {
+          "ivory": "#6c6658",
+          "black": "#8a8a8a"
+        }
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "light-dark(#fcfaf3, #0d0d0d)",
+        "themes": {
+          "ivory": "#fcfaf3",
+          "black": "#0d0d0d"
+        }
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Wordmark",
+        "purpose": "The word OPEN only, in Krona One."
+      },
+      "headline": {
+        "displayName": "Section title",
+        "purpose": "Each section title and the legal page titles."
+      },
+      "hero": {
+        "displayName": "Teaser headline",
+        "purpose": "The teaser's h1 and the 404 message."
+      },
+      "title": {
+        "displayName": "List item title",
+        "purpose": "The title of each ruled list item."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "The paragraphs under the About title and the first paragraph under the Open-source title."
+      },
+      "lead-compact": {
+        "displayName": "Lead compact",
+        "purpose": "The intro and the list of asks in Get involved."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "List item text and everything else."
+      },
+      "button": {
+        "displayName": "Button",
+        "purpose": "The filled button's label, semibold."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Small uppercase headings over the footer columns, in the body face. Uppercase text, not small caps."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "teaser-exit",
+        "value": "scroll-driven, view-timeline --hero; copy: opacity 0 and translate 0 -10vh over exit 0% to 45%; art: translate 0 30%, scale 1.08, brightness(0.15) (ivory: opacity(0.15)) over exit 0% to 100%",
+        "purpose": "The wordmark lifts away and the ball sinks and dims as the teaser scrolls off.",
+        "condition": "Runs only with CSS scroll-driven animations (@supports (animation-timeline: view())) and prefers-reduced-motion: no-preference. Otherwise off."
+      },
+      {
+        "name": "teaser-edge-fade",
+        "value": "scroll-driven, linear-gradient(to top, var(--color-primary) 12%, transparent 70%) fades in over exit 0% to 35%",
+        "purpose": "Hides the cut at the bottom of the teaser.",
+        "condition": "Runs only with CSS scroll-driven animations (@supports (animation-timeline: view())) and prefers-reduced-motion: no-preference. Otherwise off."
+      },
+      {
+        "name": "reveal",
+        "value": "scroll-driven, animation-timeline view(), from opacity 0 and translate 0 32px over entry 0% to 100%",
+        "purpose": "Section titles, intros and list items fade up as they arrive.",
+        "condition": "Runs only with CSS scroll-driven animations (@supports (animation-timeline: view())) and prefers-reduced-motion: no-preference. Otherwise off."
+      },
+      {
+        "name": "glide",
+        "value": "1200ms, cubic ease-in-out (4t^3, then 1 - (-2t + 2)^3 / 2)",
+        "purpose": "\"Learn more\" scrolls to #about slowly enough to watch the teaser exit.",
+        "condition": "A script on click. Does not need scroll-driven animations. With reduced motion it jumps."
+      },
+      {
+        "name": "theme-crossfade",
+        "value": "view transition, 0.5s ease-in-out",
+        "purpose": "The page crossfades when the theme toggle is pressed.",
+        "condition": "Uses document.startViewTransition where the browser has it. Does not need scroll-driven animations. With reduced motion, or without view transitions, the theme switches at once."
+      },
+      {
+        "name": "shimmer",
+        "value": "3.2s ease-in-out infinite, background-position 100% 0 to 0 0",
+        "purpose": "A slow highlight across \"Learn more\".",
+        "condition": "Does not need scroll-driven animations. Off with reduced motion, and on hover and focus, which show plain text."
+      },
+      {
+        "name": "arrow-nudge",
+        "value": "translate 4px 0, 0.2s",
+        "purpose": "The arrow after a link moves right on hover.",
+        "condition": "Does not need scroll-driven animations. With reduced motion the transition is removed, but the arrow still shifts 4px on hover, at once."
+      },
+      {
+        "name": "header-show",
+        "value": "opacity 0 to 1 and translate -0.5rem to 0, 300ms",
+        "purpose": "The fixed header appears once most of the teaser has scrolled away.",
+        "condition": "A script toggles data-hidden on scroll. Does not need scroll-driven animations. With reduced motion the transition is removed, so the header appears and hides at once."
+      },
+      {
+        "name": "smooth-anchor-scroll",
+        "value": "scroll-behavior: smooth on the root (motion-safe:scroll-smooth), scroll-padding-top 5rem (scroll-pt-20)",
+        "purpose": "On the home page only (the Terms and Privacy pages have no scroll-smooth). The skip link, the header's nav links and the wordmark links to #top scroll smoothly. The scroll padding keeps the target clear of the fixed header.",
+        "condition": "Does not need scroll-driven animations. Off with reduced motion, which jumps."
+      }
+    ],
+    "reducedMotion": "Each motion carries its own condition. Only the teaser exit, its edge fade and the scroll reveal depend on CSS scroll-driven animations. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition.",
+    "breakpoints": [
+      {
+        "name": "md",
+        "value": "768px",
+        "source": "Tailwind default"
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "source": "Tailwind default"
+      },
+      {
+        "name": "art-land",
+        "value": "(min-aspect-ratio: 1/1)",
+        "source": "src/input.css"
+      },
+      {
+        "name": "art-wide",
+        "value": "(min-aspect-ratio: 2/1)",
+        "source": "src/input.css"
+      },
+      {
+        "name": "short",
+        "value": "(max-height: 480px)",
+        "source": "src/input.css"
+      }
+    ],
+    "artDirection": [
+      {
+        "variant": "portrait (base)",
+        "rows": "43.68fr 12.32fr 44fr",
+        "objectPosition": "47% 56%",
+        "render": "horizon-tall, 2048x5120"
+      },
+      {
+        "variant": "art-land",
+        "rows": "34.32fr 9.68fr 56fr",
+        "objectPosition": "50% 44%",
+        "render": "horizon-land, 3840x3840"
+      },
+      {
+        "variant": "art-wide",
+        "rows": "31.2fr 8.8fr 60fr",
+        "objectPosition": "50% 40%",
+        "render": "horizon-wide, 3840x1920"
+      },
+      {
+        "variant": "short + art-land",
+        "rows": "40.48fr 3.52fr 56fr"
+      },
+      {
+        "variant": "short + art-wide",
+        "rows": "36.8fr 3.2fr 60fr"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one filled button on a screen: Get involved.",
+      "html": "<a class=\"ds-btn-primary\" href=\"#\">Get involved</a>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; gap: 10px; border-radius: calc(infinity * 1px); background: var(--color-secondary); color: var(--color-primary); padding: 0.875rem 1.75rem; font-family: var(--font-body); font-size: 1rem; font-weight: 600; text-decoration: none; } .ds-btn-primary::after { content: \"\\2192\"; transition: translate 0.2s; } .ds-btn-primary:hover { background: var(--color-muted); } .ds-btn-primary:hover::after { translate: 4px 0; } .ds-btn-primary:focus-visible { outline: 2px solid var(--color-secondary); outline-offset: 4px; }"
+    },
+    {
+      "name": "Theme Toggle",
+      "kind": "button",
+      "refersTo": "icon-button",
+      "description": "A 36px circle with a sun in the black theme and a moon in the ivory theme.",
+      "html": "<button class=\"ds-icon-btn\" type=\"button\" aria-label=\"Switch to light theme\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"4.25\"/><path d=\"M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4\"/></svg></button>",
+      "css": ".ds-icon-btn { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: calc(infinity * 1px); background: transparent; color: var(--color-muted); transition: color 0.15s; } .ds-icon-btn svg { width: 1.125rem; height: 1.125rem; } .ds-icon-btn:hover { color: var(--color-secondary); } .ds-icon-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Link",
+      "kind": "custom",
+      "refersTo": "text-link",
+      "description": "An underlined body link, such as See the code.",
+      "html": "<a class=\"ds-link\" href=\"#\">See the code</a>",
+      "css": ".ds-link { color: var(--color-secondary); text-decoration: underline; text-underline-offset: 4px; } .ds-link:hover { color: var(--color-muted); } .ds-link:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "The fixed header: mark and wordmark on the left, nav links on the right, the page color at 80% with a blur.",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-nav-brand\" href=\"#\">OPEN</a><nav class=\"ds-nav-links\"><a href=\"#\">About</a><a href=\"#\">Open-source</a><a class=\"ds-nav-cta\" href=\"#\">Get involved</a></nav></header>",
+      "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; height: 4rem; padding-inline: var(--spacing-gutter); background: color-mix(in oklab, var(--color-primary) 80%, transparent); backdrop-filter: blur(12px); } .ds-nav-brand { font-family: var(--font-display); font-size: 1.125rem; line-height: 1; letter-spacing: 0.1em; color: var(--color-secondary); text-decoration: none; } .ds-nav-links { display: flex; gap: clamp(16px, 2.4vw, 32px); font-size: 0.875rem; letter-spacing: 0.025em; } .ds-nav-links a { color: var(--color-muted); text-decoration: none; } .ds-nav-links a:hover { color: var(--color-secondary); } .ds-nav-links .ds-nav-cta { color: var(--color-secondary); } .ds-nav-links .ds-nav-cta::after { content: \" \\2192\"; } .ds-nav-links .ds-nav-cta:hover { color: var(--color-muted); }"
+    },
+    {
+      "name": "Ruled List Item",
+      "kind": "card",
+      "refersTo": "ruled-list-item",
+      "description": "The site's main pattern: a 1px rule on top, a title, then muted text. No box.",
+      "html": "<ul class=\"ds-ruled\"><li><h3>Free</h3><p>No subscriptions, paid upgrades, or ads.</p></li></ul>",
+      "css": ".ds-ruled { list-style: none; margin: 0; padding: 0; } .ds-ruled li { border-top: 1px solid var(--color-line); padding-top: 1.25rem; } .ds-ruled h3 { margin: 0; font-family: var(--font-body); font-size: 1.25rem; line-height: 1.4; font-weight: 600; color: var(--color-secondary); } .ds-ruled p { margin: 0.625rem 0 0; line-height: 1.5; color: var(--color-muted); }"
+    },
+    {
+      "name": "Note",
+      "kind": "card",
+      "refersTo": "note",
+      "description": "The boxed callout on the Terms and Privacy pages.",
+      "html": "<div class=\"ds-note\" role=\"note\"><p><strong>Player accounts are not open yet.</strong> Today, only the parts about using this website apply.</p></div>",
+      "css": ".ds-note { max-width: 42rem; border: 1px solid var(--color-line); border-radius: 0.5rem; background: var(--color-surface); padding: 1.25rem; line-height: 1.625; color: var(--color-muted); } .ds-note strong { font-weight: 600; color: var(--color-secondary); }"
+    },
+    {
+      "name": "Footer Label",
+      "kind": "custom",
+      "description": "Small uppercase spaced text in the body face over a footer column.",
+      "html": "<h2 class=\"ds-label\">Contact</h2>",
+      "css": ".ds-label { margin: 0; font-family: var(--font-body); font-size: 11px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-secondary); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Horizon",
+    "overview": "The site opens on one image: the curved surface of a pickleball rising like a planet out of black, with the OPEN wordmark above it. The rest of the page is plain: text on a page color, thin rules between sections and almost no decoration. The image already says \"pickleball\", so the type and layout can stay simple.\n\nThe page is one long read. The teaser fills the first screen. Scrolling down, the wordmark lifts away and the ball sinks and dims into the page color, so the black above it carries straight on into the sections below. Those sections are text in a wide column, with lists ruled at the top of each item.\n\nThere are two themes, black and ivory, and both are complete. In ivory, the ball turns pickleball green on an ivory page. The system setting picks the theme until the visitor picks one with the toggle.",
+    "keyCharacteristics": [
+      "Two full themes, black and ivory, from one set of color tokens.",
+      "One display face, Krona One, used only for the OPEN wordmark. Instrument Sans for everything else.",
+      "The site is flat, with no shadows and no cards on the home page. Thin rules split sections and list items.",
+      "One filled button per screen. Everything else is a text link.",
+      "Only the teaser exit and the scroll reveal follow the scroll. With reduced motion the page stands still, except that the arrow still shifts 4px and the header still shows and hides, both without a transition."
+    ],
+    "rules": [
+      {
+        "name": "The Token Rule",
+        "body": "Every color comes from a token. Use `text-muted`, `border-line` and so on, never a hex value in markup. For anything else that differs between themes, use the `light:` variant.",
+        "section": "colors"
+      },
+      {
+        "name": "The Green Ball Rule",
+        "body": "Pickleball green appears only in the ivory theme's horizon image. The `#ball-green` SVG filter in `public/index.html` makes it: a gradient map from black to pickleball green. It is not a color token, and nothing else on the page is green.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Wordmark Rule",
+        "body": "Krona One sets the word OPEN and nothing else. Headlines, labels and buttons use Instrument Sans.",
+        "section": "typography"
+      },
+      {
+        "name": "The No Shadow Rule",
+        "body": "Nothing on the site casts a shadow. Separate things with a rule, space or the `surface` color.",
+        "section": "elevation"
+      },
+      {
+        "name": "The One Button Rule",
+        "body": "A screen has at most one filled button. Every other action is a text link. The skip link is also filled, but it stays off screen until it gets keyboard focus.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** take every color from a token, and check each change in both themes.",
+      "**Do** use Instrument Sans for all text except the word OPEN.",
+      "**Do** split sections and list items with a 1px Line rule.",
+      "**Do** keep one filled button per screen and make every other action a text link.",
+      "**Do** give every new motion a reduced-motion fallback that shows the same content standing still.",
+      "**Do** prefer Tailwind's default scales. Use a bracket value only where the \"Tailwind values\" section of `AGENTS.md` allows it: a value that needs `env()` or `calc()`, with a comment saying why, or one of the values it lists as left on purpose."
+    ],
+    "donts": [
+      "**Don't** use Krona One for headlines, labels or buttons.",
+      "**Don't** add shadows, cards or boxed sections to the home page.",
+      "**Don't** add a second filled button to a screen.",
+      "**Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only.",
+      "**Don't** add graphics for ratings, data or a roadmap until they are published."
+    ]
+  }
+}
