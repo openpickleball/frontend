@@ -229,7 +229,7 @@
       "name": "Text Link",
       "kind": "custom",
       "refersTo": "text-link",
-      "description": "An underlined body link, such as See the code.",
+      "description": "An underlined body link in Ink that turns Muted on hover. Read the charter, See the code, Licensing and trademark and How OPEN is governed open GitHub in a new tab. Privacy Policy, in Your data is yours, stays in the same tab.",
       "html": "<a class=\"ds-link\" href=\"#\">See the code</a>",
       "css": ".ds-link { color: var(--color-secondary); text-decoration: underline; text-underline-offset: 4px; } .ds-link:hover { color: var(--color-muted); } .ds-link:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }"
     },

@@ -206,7 +206,7 @@ The legal bar gains a Charter link (to `CHARTER.md`, new tab). Everything else s
 
 ## Steps
 
-PRs 2 to 6 change `site/public/index.html`, so they land one after another, in order, never in parallel. PR 1 and PR 1b don't touch the page and only need to land before PR 2. Whichever of PR 1 and PR 1b merges first sets this plan's status to `active`. Because they land in order, PR 6 also waits on PR 5's `GOVERNANCE.md` gate. Each PR is its own issue under #492, run with `/work-issue`, and each updates `site/AGENTS.md` for what it changes.
+PRs 2 to 6 change `site/public/index.html`, so they land one after another, in order, never in parallel. PR 1 and PR 1b don't touch the page and only need to land before PR 2. Whichever of PR 1 and PR 1b merges first sets this plan's status to `active`. Because they land in order, PR 6 also waited on PR 5's `GOVERNANCE.md` gate, which was met when `.github` PR #46 merged on December 7, 2026. Each PR is its own issue under #492, run with `/work-issue`, and each updates `site/AGENTS.md` for what it changes.
 
 - [x] **PR 0, this plan** (#496).
 - [x] **PR 1, design record** (#497): run `/impeccable init` and record the current system in the files it writes: black and ivory themes, Krona One for the wordmark only, Instrument Sans everywhere else, ruled lists, the scroll reveal, one filled button per screen. No change to the page.
