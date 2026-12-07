@@ -459,6 +459,40 @@
         </div>
       </section>
 
+      <!-- Your data is yours: a quick stop. From md, the title sits on the left and the rows on the right, so it doesn't repeat the columns around it. -->
+      <section id="data" aria-labelledby="data-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
+        <div class="wrap grid gap-x-12 gap-y-12 md:grid-cols-12">
+          <h2 id="data-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance md:col-span-5 md:self-start">
+            Your data is yours
+          </h2>
+          <div class="md:col-span-7">
+            <!-- Ruled rows, a title over its body. role="list" keeps the list in Safari, which drops it without list markers. -->
+            <ul role="list" class="grid gap-8">
+              <li class="reveal border-t border-line pt-5">
+                <h3 class="text-xl font-semibold">Take it with you.</h3>
+                <p class="mt-2.5 max-w-2xl leading-normal text-pretty text-muted">Download your full match and rating history any time, as a file you can keep.</p>
+              </li>
+              <li class="reveal border-t border-line pt-5">
+                <h3 class="text-xl font-semibold">Never sold.</h3>
+                <p class="mt-2.5 max-w-2xl leading-normal text-pretty text-muted">We never sell your data.</p>
+              </li>
+              <li class="reveal border-t border-line pt-5">
+                <h3 class="text-xl font-semibold">Leave cleanly.</h3>
+                <p class="mt-2.5 max-w-2xl leading-normal text-pretty text-muted">
+                  Delete your account in the app and your name, email and personal details go. Your matches stay, shown
+                  as "Private player", so your past opponents' ratings stay right.
+                </p>
+              </li>
+            </ul>
+            <a
+              href="/privacy/"
+              class="reveal mt-12 inline-block text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+              >Privacy Policy</a
+            >
+          </div>
+        </div>
+      </section>
+
       <!-- Open-source: what it means, in plain words, and why OPEN is built that way. -->
       <section id="open-source" aria-labelledby="open-source-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
         <div class="wrap">
@@ -512,6 +546,58 @@
               </p>
             </li>
           </ul>
+        </div>
+      </section>
+
+      <!--
+        Who runs OPEN: governance and funding, two parts under one title. From md, the parts sit side by side,
+        governance wider. No donate or ledger link until OPEN has a fiscal host (see plans/expanded-home-page/).
+      -->
+      <section id="who" aria-labelledby="who-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
+        <div class="wrap">
+          <h2 id="who-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
+            Who runs OPEN
+          </h2>
+          <div class="mt-[clamp(56px,7vw,96px)] grid gap-x-12 gap-y-[clamp(56px,7vw,96px)] md:grid-cols-12">
+            <div class="md:col-span-7">
+              <h3 class="reveal text-xl font-semibold">Built to stay independent</h3>
+              <p class="reveal mt-4 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+                Today the founder runs OPEN as interim steward, under a written charter and public rules. A five-person
+                board will take over before any OPEN rating goes live, and no later than December 31, 2027.
+              </p>
+              <!-- Ruled rows, each opening with a bold title inline. role="list" keeps the list in Safari. -->
+              <ul role="list" class="mt-8 grid gap-4 leading-normal text-pretty text-muted">
+                <li class="reveal border-t border-line pt-4">
+                  <strong class="font-semibold text-secondary">No seat is for sale.</strong> Donors and sponsors get no
+                  seat or say for their support.
+                </li>
+                <li class="reveal border-t border-line pt-4">
+                  <strong class="font-semibold text-secondary">No company can take control.</strong> No more than one
+                  board member can work for the same company, and members don't vote on anything they have a stake in.
+                </li>
+                <li class="reveal border-t border-line pt-4">
+                  <strong class="font-semibold text-secondary">More than one kind of voice.</strong> The board is meant
+                  to represent players, club and event organizers, developers, and people who know ratings or statistics.
+                </li>
+              </ul>
+              <a
+                href="https://github.com/openpickleball/.github/blob/main/GOVERNANCE.md"
+                target="_blank"
+                rel="noopener"
+                class="reveal mt-8 inline-block text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+                >How OPEN is governed<span class="sr-only"> (opens in a new tab)</span></a
+              >
+            </div>
+            <div class="md:col-span-5">
+              <h3 class="reveal text-xl font-semibold">Not for sale</h3>
+              <p class="reveal mt-4 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+                Donations will be gifts. They will buy no tier, no access and no say. Players are never asked to give.
+              </p>
+              <p class="reveal mt-4 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+                We're setting up a home for donations. When it's ready, every dollar in and out will be public.
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 
