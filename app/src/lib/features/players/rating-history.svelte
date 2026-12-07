@@ -13,7 +13,6 @@
 	import {
 		CHANGE_KINDS,
 		HISTORY_PAGE_SIZE,
-		formatRating,
 		formatRecordedAt,
 		formatReliability,
 		historyRangeLabel
@@ -131,12 +130,6 @@
 						</span>
 					</span>
 				{/if}
-				<span>
-					{change.kind === 'removed' ? 'Rating removed' : 'Rating after'}:
-					<span class="tabular-nums">{formatRating(change.value)}</span>
-					<span aria-hidden="true">·</span>
-					Reliability: {formatReliability(change.reliability)}
-				</span>
 				{#if change.importedReliability !== null}
 					<span>
 						Reliability from an external rating: {formatReliability(change.importedReliability)}

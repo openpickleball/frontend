@@ -149,7 +149,9 @@ test.describe('signed in', () => {
 			await expect(blocks).toContainText('48');
 			await expect(blocks).toContainText('Average partner rating');
 			await expect(blocks).toContainText('3.42');
-			await expect(blocks.getByText('Demonstration')).toBeVisible();
+			// The picker names the format, so no format heading; the Demonstration label is by the Stats title.
+			await expect(stats.getByRole('heading', { level: 3 })).toHaveCount(0);
+			await expect(stats.getByText('Demonstration', { exact: true })).toBeVisible();
 			await expect(stats).not.toContainText(/Men's doubles|Doubles breakdown|Reliability/);
 			await expect(page.locator('main')).not.toContainText(/OPEN rating|official/i);
 			expect(
