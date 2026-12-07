@@ -388,8 +388,8 @@
 
       <!--
         Players and organizers: two columns from md, stacked below it with Nothing to give up first.
-        The right column is #partners, the target of the hero's organizer link and the nav's For organizers,
-        so it can take focus after the glide.
+        The right column is #partners, the target of the hero's organizer link and the nav's For organizers.
+        It can take focus, so the hero link's glide moves focus to it. The nav link is a plain anchor jump.
       -->
       <section id="players-and-organizers" aria-label="Players and organizers" class="border-t border-line py-[clamp(72px,11vw,148px)]">
         <div class="wrap grid gap-x-16 gap-y-[clamp(56px,7vw,96px)] md:grid-cols-2">
@@ -398,7 +398,7 @@
               Nothing to give up
             </h2>
             <p class="reveal mt-7 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
-              OPEN works alongside the ratings you already have. Your matches count in one more place.
+              You don't have to pick one rating. Send your matches to OPEN and to every other rating you use.
             </p>
             <!-- Ruled rows, a title over its body. role="list" keeps the list in Safari, which drops it without list markers. -->
             <ul role="list" class="mt-12 grid gap-8">
@@ -411,7 +411,7 @@
                 <p class="mt-2.5 leading-normal text-pretty text-muted">Each match that counts will add to it.</p>
               </li>
               <li class="reveal border-t border-line pt-5">
-                <h3 class="text-xl font-semibold">Use both.</h3>
+                <h3 class="text-xl font-semibold">Use as many as you like.</h3>
                 <p class="mt-2.5 leading-normal text-pretty text-muted">OPEN will never ask you to leave anything.</p>
               </li>
             </ul>
@@ -632,7 +632,7 @@
         });
       });
 
-      // The hero links glide down slowly enough to watch the ball sink, then move focus to their section.
+      // The hero links glide down slowly enough to watch the ball sink, then move focus to their target.
       // Reduced motion jumps. One glide runs at a time: a new hero link click cancels the running one and
       // starts from where the page is. The player takes over by wheel, touch, a key or any other in-page
       // link: that stops the glide where it is, with no hash and no focus change, and puts back the
