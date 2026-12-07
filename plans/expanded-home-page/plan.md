@@ -1,6 +1,6 @@
 # Expanded home page (issue #492)
 
-**Status:** planned
+**Status:** active
 
 Risk tier: High. The home page deploys to openpb.org on merge, so a wrong line goes live. Nothing in `site/` has automated tests: layout, both themes and the scroll animation are proven only by looking. Each PR changes copy that is already live, and the whole project touches every section of `site/public/index.html`.
 
@@ -209,7 +209,7 @@ The legal bar gains a Charter link (to `CHARTER.md`, new tab). Everything else s
 PRs 2 to 6 change `site/public/index.html`, so they land one after another, in order, never in parallel. PR 1 and PR 1b don't touch the page and only need to land before PR 2. Whichever of PR 1 and PR 1b merges first sets this plan's status to `active`. Because they land in order, PR 6 also waits on PR 5's `GOVERNANCE.md` gate. Each PR is its own issue under #492, run with `/work-issue`, and each updates `site/AGENTS.md` for what it changes.
 
 - [x] **PR 0, this plan** (#496).
-- [ ] **PR 1, design record** (#497): run `/impeccable init` and record the current system in the files it writes: black and ivory themes, Krona One for the wordmark only, Instrument Sans everywhere else, ruled lists, the scroll reveal, one filled button per screen. No change to the page.
+- [x] **PR 1, design record** (#497): run `/impeccable init` and record the current system in the files it writes: black and ivory themes, Krona One for the wordmark only, Instrument Sans everywhere else, ruled lists, the scroll reveal, one filled button per screen. No change to the page.
 - [ ] **PR 1b, legal pages** (#503): a new version of the Privacy Policy and Terms of Service that matches the live app: player accounts are open, the delete button exists, and organizers can upload results. Partner apps stay future. It merges before PR 2, because PR 2's promise 4 and later sections describe the app as working today.
 - [ ] **Maintainer, outside the repo:** update `ROADMAP.md` in `.github` before PR 2, because PR 2's promise 4 and the later sections describe the app, data export and organizer upload as working today, and criterion 8 checks each PR against `ROADMAP.md`. Its Next item for organizer tools still lists uploading results as not built. It also lists data export and the public app as Later and the privacy policy as not published.
 - [ ] **PR 2, hero and promises** (#498): new hero `h1`, lead and two links (the organizer link goes to `#help` for now). What we promise replaces the About section and its four pillars, with id `promises`. The skip link, the nav's About link and the `/about/` redirect point to `#promises`. The "Learn more" glide moves to both hero links. `#promises` gets `tabindex="-1"` and `outline-none`, because the glide script calls `focus()` on it and the skip link targets it. `#help` gets `tabindex="-1"` and `outline-none` while the hero's organizer link glides to it. The Proven first line stays under the promises list until PR 3. Footer tagline and Charter link. The Open-source nav link goes. If the lead doesn't fit in the hero on short or narrow screens, it moves out of the hero to open What we promise, and the hero keeps the `h1` and the two links. The live drive decides, and the PR records which under Decisions.
