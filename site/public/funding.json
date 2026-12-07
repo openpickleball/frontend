@@ -7,7 +7,7 @@
     "name": "OPEN (Open Pickleball Evaluation Network)",
     "email": "info@openpb.org",
     "phone": "",
-    "description": "OPEN is a volunteer, community-governed group building a free and open source rating standard for pickleball. A rating decides which events a player can enter, who they get matched with, and how they see their own progress, so it should be open to inspection. OPEN publishes its rating spec, its reference engine, and the platform that will serve ratings, so that players, clubs, leagues, and tournaments can see how a rating is calculated, question it, and take their record with them. OPEN is in early development and no OPEN rating is live yet. Our funding rules are fixed by our mission charter: ratings are free forever, players are never asked for money, there are no paid tiers, premium features, or ads, donors and sponsors get no say over ratings, and every dollar in and out is published on Open Collective.",
+    "description": "OPEN is a volunteer, community-governed group building a free and open source rating standard for pickleball. A rating decides which events a player can enter, who they get matched with, and how they see their own progress, so it should be open to inspection. OPEN publishes its rating spec, its reference engine, and the platform that will serve ratings, so that players, clubs, leagues, and tournaments can see how a rating is calculated, question it, and take their record with them. OPEN is in early development and no OPEN rating is live yet. Our funding rules are fixed by our mission charter: ratings are free forever, players are never asked for money, there are no paid tiers, premium features, or ads, donors and sponsors get no say over ratings, and every dollar in and out will be public. OPEN can't take donations yet: it is setting up a fiscal host.",
     "webpageUrl": {
       "url": "https://www.openpb.org",
       "wellKnown": ""
@@ -62,7 +62,7 @@
     {
       "guid": "open-frontend",
       "name": "OPEN Frontend",
-      "description": "The public website at openpb.org and the OPEN web app, built with SvelteKit, TypeScript, and Tailwind. The app is in development and not deployed yet. It will give players free player profiles, clubs, rankings, match history, data export, and a clear explanation of how each rating was calculated. Apps for Android and iOS are planned later.",
+      "description": "The public website at openpb.org and the OPEN web app, built with SvelteKit, TypeScript, and Tailwind. The app is live at app.openpb.org and still in early development. It will give players free player profiles, clubs, rankings, match history, data export, and a clear explanation of how each rating was calculated. Apps for Android and iOS are planned later.",
       "webpageUrl": {
         "url": "https://www.openpb.org",
         "wellKnown": ""
@@ -76,24 +76,17 @@
     }
   ],
   "funding": {
-    "channels": [
-      {
-        "guid": "open-collective",
-        "type": "payment-provider",
-        "address": "https://opencollective.com/open-pickleball",
-        "description": "Open Source Collective, a nonprofit fiscal host, holds OPEN's funds. Every dollar in and out is public on our Open Collective page, and every expense needs a receipt and approval from a second admin."
-      }
-    ],
+    "channels": [],
     "plans": [
       {
         "guid": "first-year",
-        "status": "active",
+        "status": "inactive",
         "name": "First year of infrastructure",
-        "description": "One year of hosting for development, staging, and production (managed PostgreSQL, Valkey, and app hosting), email delivery, domain names, development tools for volunteer contributors, and accessibility and security work. No funds go to salaries, advertising, or any paid feature.",
+        "description": "One year of hosting for development, staging, and production (managed PostgreSQL, Valkey, and app hosting), email delivery, domain names, development tools for volunteer contributors, and accessibility and security work. No funds go to salaries, advertising, or any paid feature. OPEN can't take donations for this plan until it has a fiscal host.",
         "amount": 10000,
         "currency": "USD",
         "frequency": "one-time",
-        "channels": ["open-collective"]
+        "channels": []
       }
     ],
     "history": []
