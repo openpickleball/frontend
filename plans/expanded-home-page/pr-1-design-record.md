@@ -24,7 +24,7 @@ Domain skills: impeccable, invoke (`init` writes `PRODUCT.md`, `document` writes
    - ruled lists;
    - the scroll reveal, and that reduced motion and browsers without scroll-driven animations get the same page standing still;
    - one filled button per screen.
-3. Every token value in `site/DESIGN.md`'s frontmatter appears in `site/src/input.css` (or, for a value the CSS takes from a Tailwind default, the doc says so). No value is invented.
+3. Every token value in `site/DESIGN.md`'s frontmatter appears in `site/src/input.css` (or, for a value the CSS takes from a Tailwind default or a type size or spacing set by a class in `site/public/index.html`, the doc says so). No value is invented. (Changed during the work: the type sizes and section spacing are `clamp()` classes in `index.html`, not values in `input.css`.)
 4. `site/.impeccable/design.json` exists and follows the sidecar schema of the impeccable version used, carrying only what the frontmatter cannot hold (motion, breakpoints and art-direction variants, component snippets).
 5. No file under `site/public/` or `site/src/` changes, and `pnpm build` in `site/` passes. The built `site/public/assets/css/main.css` is identical before and after.
 6. `plans/expanded-home-page/plan.md`: status set to `active` (issue #503 has not merged), and the PR 1 step ticked.
