@@ -38,7 +38,7 @@ Domain skills: impeccable, invoke (`init` writes `PRODUCT.md`, `document` writes
 - `site/.impeccable/design.json` (new)
 - `site/AGENTS.md`
 - `plans/expanded-home-page/plan.md`
-- `plans/expanded-home-page/pr-1-design-record.md` (this plan, ticked as the work lands)
+- `plans/expanded-home-page/pr-1-design-record.md` (this plan, which records the decisions and proof)
 
 ## Order of work
 

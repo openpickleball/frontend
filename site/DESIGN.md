@@ -40,10 +40,20 @@ typography:
     fontSize: "clamp(17px, 1.5vw, 20px)" # index.html
     fontWeight: 400
     lineHeight: 1.5
+  lead-compact:
+    fontFamily: "Instrument Sans, sans-serif"
+    fontSize: "clamp(17px, 1.4vw, 19px)" # index.html
+    fontWeight: 400
+    lineHeight: 1.5
   body:
     fontFamily: "Instrument Sans, sans-serif"
     fontSize: "1rem" # Tailwind default, text-base
     fontWeight: 400
+    lineHeight: 1.5
+  button:
+    fontFamily: "Instrument Sans, sans-serif"
+    fontSize: "1rem" # Tailwind default, text-base
+    fontWeight: 600
     lineHeight: 1.5
   label:
     fontFamily: "Instrument Sans, sans-serif"
@@ -61,7 +71,7 @@ components:
   button-primary:
     backgroundColor: "{colors.secondary}"
     textColor: "{colors.primary}"
-    typography: "{typography.body}"
+    typography: "{typography.button}"
     rounded: "{rounded.full}"
     padding: "0.875rem 1.75rem" # Tailwind default, px-7 py-3.5
   button-primary-hover:
@@ -79,7 +89,7 @@ components:
   text-link-hover:
     textColor: "{colors.muted}"
   ruled-list-item:
-    textColor: "{colors.muted}"
+    textColor: "{colors.secondary}"
     padding: "1.25rem 0 0" # Tailwind default, pt-5
   note:
     backgroundColor: "{colors.surface}"
@@ -130,7 +140,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 
 **The Token Rule.** Every color comes from a token. Use `text-muted`, `border-line` and so on, never a hex value in markup. For anything else that differs between themes, use the `light:` variant.
 
-**The Green Ball Rule.** Pickleball green appears only in the ivory theme's horizon image, made by the `#ball-green` SVG filter in `index.html`. It is not a color token, and nothing else on the page is green.
+**The Green Ball Rule.** Pickleball green appears only in the ivory theme's horizon image. The `#ball-green` SVG filter in `index.html` makes it: a gradient map from black to pickleball green. It is not a color token, and nothing else on the page is green.
 
 ## Typography
 
@@ -145,9 +155,10 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 - **Headline** (500, `clamp(30px, 3.6vw, 48px)`, line height 1, tight tracking): each section title, and the title on the legal pages. Kept to 20 characters wide.
 - **Hero** (400, `clamp(20px, 1.7vw, 24px)`, line height 1.375): the teaser's `h1` under the wordmark, and the 404 message.
 - **Title** (600, 1.25rem, Tailwind's `text-xl`): the title of each list item.
-- **Lead** (400, `clamp(17px, 1.5vw, 20px)`, line height 1.5): the paragraph under a section title.
+- **Lead** (400, `clamp(17px, 1.5vw, 20px)`, line height 1.5): the paragraphs under the About title and the first paragraph under the Open-source title. The second Open-source paragraph is Body size, at most `max-w-xl` wide.
+- **Lead compact** (400, `clamp(17px, 1.4vw, 19px)`, line height 1.5): the intro and the list of asks in Get involved.
 - **Body** (400, 1rem, line height 1.5): list item text and everything else.
-- **Label** (400, 11px, 0.14em tracking, uppercase): the small capitals over the footer columns. It is in the body face, never the display face.
+- **Label** (400, 11px, 0.14em tracking, uppercase): the small uppercase headings over the footer columns. It is uppercase text, not small caps. It is in the body face, never the display face.
 
 The legal pages style their long text with the `legal` utility: a 42rem measure, line height 1.65, `h2` at 1.375rem and `h3` at 1.0625rem.
 
@@ -158,15 +169,15 @@ The legal pages style their long text with the `legal` utility: a 42rem measure,
 ## Layout
 
 - **Column:** content sits in the `wrap` column, at most 1240px wide plus the gutter on each side. The gutter is `clamp(20px, 4vw, 56px)`.
-- **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant under 480px tall. Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom.
+- **Teaser:** one screen tall (`min-h-svh`). A three-row grid puts the wordmark and headline above the ball's crest. The rows and the image's crop change with the aspect ratio, not the width: portrait by default, landscape from 1:1, wide from 2:1, and a short variant for screens under 480px tall, which applies only with landscape or wide (portrait has none). Each render has the aspect ratio at the low end of its range, so wider screens crop only the top and bottom.
 - **Sections:** stacked, each with `clamp(72px, 11vw, 148px)` of space above and below and a rule on top. The first section, `#about`, has more space above it and no rule, because the teaser leads into it.
 - **Lists:** one column below `md` (768px), then two, three or four columns, depending on the list. The About list is four from `lg` (1024px). Breakpoints are Tailwind defaults.
 - **Measure:** intro paragraphs are at most `max-w-2xl`, and section titles at most 20 characters.
-- **Header:** 64px tall (`h-16`), fixed. It is hidden while the teaser fills the screen and shows once most of the teaser has scrolled away. Below `md`, the nav shows only Get involved.
+- **Header:** on the home page, 64px tall (`h-16`) and fixed. It is hidden while the teaser fills the screen and shows once most of the teaser has scrolled away. It also shows while one of its links has keyboard focus, and it stays visible without JavaScript. Below `md`, the nav shows only Get involved. On the legal pages, the header is the same height but not fixed.
 
 ## Elevation & Depth
 
-The site is flat. There are no shadows. Depth comes from the horizon image and from the scroll motion, not from raised surfaces. The fixed header is the only layered element: the page color at 80% over a medium backdrop blur. Panels, where they exist, are set apart with the `surface` color and a `line` border, not a shadow.
+The site is flat. There are no shadows. Depth comes from the horizon image and from the scroll motion, not from raised surfaces. Three things stay fixed above the page on the home page. The header (`z-20`) is the page color at 80% over a medium backdrop blur. The theme toggle's row (`z-30`) sits above it, so the toggle stays reachable over the teaser. The skip link (`z-30`) is off screen until it gets keyboard focus. Panels, where they exist, are set apart with the `surface` color and a `line` border, not a shadow.
 
 ### Named Rules
 
@@ -192,7 +203,7 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 - **Text link:** Ink, underlined with a 4px offset. Hover turns it Muted.
 - **Arrow link:** a link followed by "→" that moves 4px right on hover, used for "Get involved" in the header and on the button.
 - **Nav link:** small, with wide tracking, Muted, turning Ink on hover.
-- **Focus:** the wordmark links, body links, the button and the theme toggle show a 2px outline in the current color, offset 4px (2px on the toggle). Nav and footer links use the browser's own focus ring.
+- **Focus:** the wordmark links (header, teaser and footer), body links, the footer's GitHub link and the theme toggle show a 2px outline in the current color, offset 4px (2px on the toggle). The filled button's 2px outline is Ink, offset 4px. The header's nav links and the footer's text links use the browser's own focus ring.
 - **"Learn more":** the teaser's link down to the first section. A slow highlight sweeps across its Muted text. Hover, focus and reduced motion show plain text.
 
 ### Ruled list
@@ -201,7 +212,9 @@ This is the site's main pattern. Each item has a 1px Line rule on top and 1.25re
 
 ### Navigation
 
-A fixed bar with the mark and the OPEN wordmark on the left and the nav links on the right. It sits on the page color at 80% with a backdrop blur. The theme toggle is fixed in the top right corner on its own, so it stays reachable over the teaser while the bar is hidden. On the legal pages the bar is static, with a rule below it.
+On the home page, a fixed bar with the mark and the OPEN wordmark on the left and the nav links on the right. It sits on the page color at 80% with a backdrop blur. The theme toggle is fixed in the top right corner on its own, so it stays reachable over the teaser while the bar is hidden.
+
+On the Terms and Privacy pages, the bar is static, with a rule below it. It has the mark and wordmark, linking home, and the theme toggle inside the bar on the right. It has no nav links.
 
 ### Theme toggle
 
@@ -213,22 +226,25 @@ A boxed callout on the Terms and Privacy pages: Surface background, Line border,
 
 ### Footer
 
-The mark and wordmark with a one-line description, then columns under small capital labels, then a legal bar in Faint text above a rule.
+On the home page: the mark and wordmark with a one-line description, then columns under small uppercase labels, then a legal bar in Faint text with a rule above it. On the Terms and Privacy pages, the footer is only the legal bar, which adds a Home link.
 
 ### Horizon (signature)
 
-The teaser image. One render per aspect ratio (tall, land and wide), in AVIF and JPEG at several widths. The image's crop holds the ball's crest at the same height across sizes. In the ivory theme, the `#ball-green` filter maps the render's black to pickleball green, and a circle mask per render hides the black around the ball, so the ivory page shows through.
+The teaser image. One render per aspect ratio (tall, land and wide), in AVIF and JPEG at several widths. The image's crop holds the ball's crest at the same height across sizes. In the ivory theme, the `#ball-green` filter is a gradient map from black to pickleball green. It removes the color, then maps dark to light onto near-black through to a yellow-green. Black stays near-black, so a circle mask per render hides the black around the ball and the ivory page shows through.
 
 ### Motion
 
-All motion is driven by the scroll and turns off for reduced motion.
+The teaser exit and the scroll reveal follow the scroll. The rest runs on a click, a hover, a loop or the header's show and hide. Each motion has its own condition:
 
-- **Teaser exit:** the wordmark and headline fade and lift 10vh. The ball sinks 30%, grows to 1.08 and dims (brightness 0.15 in black, opacity 0.15 in ivory). A gradient fades the ball's lower edge into the page color.
-- **Scroll reveal:** most section titles, intros and list items fade up 32px as they enter the screen.
-- **Glide:** "Learn more" scrolls to `#about` over 1.2 seconds with an ease-in-out curve, so the teaser exit plays. Reduced motion jumps.
-- **Theme crossfade:** 0.5 seconds, ease-in-out.
+- **Teaser exit:** the wordmark and headline fade and lift 10vh. The ball sinks 30%, grows to 1.08 and dims (brightness 0.15 in black, opacity 0.15 in ivory). A gradient fades the ball's lower edge into the page color. Scroll-driven: it runs only where the browser supports CSS scroll-driven animations and reduced motion is not set.
+- **Scroll reveal:** most section titles, intros and list items fade up 32px as they enter the screen. Same condition as the teaser exit.
+- **Glide:** clicking "Learn more" scrolls to `#about` over 1.2 seconds with an ease-in-out curve, so the teaser exit plays. It is a script. Reduced motion jumps.
+- **Theme crossfade:** 0.5 seconds, ease-in-out, with a view transition where the browser has one. Reduced motion switches at once.
+- **Shimmer:** a highlight sweeps across "Learn more" every 3.2 seconds, in a loop. Hover, focus and reduced motion show plain text.
+- **Arrow nudge:** the arrow after "Get involved" moves 4px right on hover over 0.2 seconds. Reduced motion drops the transition, so the arrow still moves 4px but at once.
+- **Header show:** the home page header fades and slides 0.5rem into place over 300ms. Reduced motion drops the transition, so it appears at once.
 
-Browsers without CSS scroll-driven animations, and anyone who prefers reduced motion, get the same page standing still.
+Browsers without CSS scroll-driven animations, and anyone who prefers reduced motion, get the same page with the teaser and sections standing still.
 
 ## Do's and Don'ts
 

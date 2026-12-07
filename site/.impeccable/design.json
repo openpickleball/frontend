@@ -78,15 +78,23 @@
       },
       "lead": {
         "displayName": "Lead",
-        "purpose": "The paragraph under a section title."
+        "purpose": "The paragraphs under the About title and the first paragraph under the Open-source title."
+      },
+      "lead-compact": {
+        "displayName": "Lead compact",
+        "purpose": "The intro and the list of asks in Get involved."
       },
       "body": {
         "displayName": "Body",
         "purpose": "List item text and everything else."
       },
+      "button": {
+        "displayName": "Button",
+        "purpose": "The filled button's label, semibold."
+      },
       "label": {
         "displayName": "Label",
-        "purpose": "Small capitals over the footer columns, uppercase, in the body face."
+        "purpose": "Small uppercase headings over the footer columns, in the body face. Uppercase text, not small caps."
       }
     },
     "shadows": [],
@@ -94,45 +102,53 @@
       {
         "name": "teaser-exit",
         "value": "scroll-driven, view-timeline --hero; copy: opacity 0 and translate 0 -10vh over exit 0% to 45%; art: translate 0 30%, scale 1.08, brightness(0.15) (ivory: opacity(0.15)) over exit 0% to 100%",
-        "purpose": "The wordmark lifts away and the ball sinks and dims as the teaser scrolls off."
+        "purpose": "The wordmark lifts away and the ball sinks and dims as the teaser scrolls off.",
+        "condition": "Runs only with CSS scroll-driven animations (@supports (animation-timeline: view())) and prefers-reduced-motion: no-preference. Otherwise off."
       },
       {
         "name": "teaser-edge-fade",
         "value": "scroll-driven, linear-gradient(to top, var(--color-primary) 12%, transparent 70%) fades in over exit 0% to 35%",
-        "purpose": "Hides the cut at the bottom of the teaser."
+        "purpose": "Hides the cut at the bottom of the teaser.",
+        "condition": "Runs only with CSS scroll-driven animations (@supports (animation-timeline: view())) and prefers-reduced-motion: no-preference. Otherwise off."
       },
       {
         "name": "reveal",
         "value": "scroll-driven, animation-timeline view(), from opacity 0 and translate 0 32px over entry 0% to 100%",
-        "purpose": "Section titles, intros and list items fade up as they arrive."
+        "purpose": "Section titles, intros and list items fade up as they arrive.",
+        "condition": "Runs only with CSS scroll-driven animations (@supports (animation-timeline: view())) and prefers-reduced-motion: no-preference. Otherwise off."
       },
       {
         "name": "glide",
         "value": "1200ms, cubic ease-in-out (4t^3, then 1 - (-2t + 2)^3 / 2)",
-        "purpose": "\"Learn more\" scrolls to #about slowly enough to watch the teaser exit."
+        "purpose": "\"Learn more\" scrolls to #about slowly enough to watch the teaser exit.",
+        "condition": "A script on click. Does not need scroll-driven animations. With reduced motion it jumps."
       },
       {
         "name": "theme-crossfade",
         "value": "view transition, 0.5s ease-in-out",
-        "purpose": "The page crossfades when the theme toggle is pressed."
+        "purpose": "The page crossfades when the theme toggle is pressed.",
+        "condition": "Uses document.startViewTransition where the browser has it. Does not need scroll-driven animations. With reduced motion, or without view transitions, the theme switches at once."
       },
       {
         "name": "shimmer",
         "value": "3.2s ease-in-out infinite, background-position 100% 0 to 0 0",
-        "purpose": "A slow highlight across \"Learn more\"."
+        "purpose": "A slow highlight across \"Learn more\".",
+        "condition": "Does not need scroll-driven animations. Off with reduced motion, and on hover and focus, which show plain text."
       },
       {
         "name": "arrow-nudge",
         "value": "translate 4px 0, 0.2s",
-        "purpose": "The arrow after a link moves right on hover."
+        "purpose": "The arrow after a link moves right on hover.",
+        "condition": "Does not need scroll-driven animations. With reduced motion the transition is removed, but the arrow still shifts 4px on hover, at once."
       },
       {
         "name": "header-show",
-        "value": "opacity and translate, 300ms",
-        "purpose": "The fixed header appears once most of the teaser has scrolled away."
+        "value": "opacity 0 to 1 and translate -0.5rem to 0, 300ms",
+        "purpose": "The fixed header appears once most of the teaser has scrolled away.",
+        "condition": "A script toggles data-hidden on scroll. Does not need scroll-driven animations. With reduced motion the transition is removed, so the header appears and hides at once."
       }
     ],
-    "reducedMotion": "With prefers-reduced-motion, or without CSS scroll-driven animations, every motion above is off and the page is the same, standing still. The glide jumps and the theme switches at once.",
+    "reducedMotion": "Each motion carries its own condition. Only the teaser exit, its edge fade and the scroll reveal depend on CSS scroll-driven animations. Without them, or with reduced motion, the teaser and sections stand still and show the same content.",
     "breakpoints": [
       {
         "name": "md",
@@ -240,7 +256,7 @@
     {
       "name": "Footer Label",
       "kind": "custom",
-      "description": "Small spaced capitals in the body face over a footer column.",
+      "description": "Small uppercase spaced text in the body face over a footer column.",
       "html": "<h2 class=\"ds-label\">Contact</h2>",
       "css": ".ds-label { margin: 0; font-family: var(--font-body); font-size: 11px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase; color: var(--color-secondary); }"
     }
@@ -263,7 +279,7 @@
       },
       {
         "name": "The Green Ball Rule",
-        "body": "Pickleball green appears only in the ivory theme's horizon image, made by the `#ball-green` SVG filter in `index.html`. It is not a color token, and nothing else on the page is green.",
+        "body": "Pickleball green appears only in the ivory theme's horizon image. The `#ball-green` SVG filter in `index.html` makes it: a gradient map from black to pickleball green. It is not a color token, and nothing else on the page is green.",
         "section": "colors"
       },
       {

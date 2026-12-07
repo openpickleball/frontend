@@ -28,7 +28,7 @@ No OPEN rating is live yet. The site does not show, label or describe anything a
 
 ## Operating Context
 
-- Visitors arrive from a shared link or a search, mostly on a phone, and read the page top to bottom.
+- Visitors are often on a phone.
 - Interest goes through one Tally form (`Kp50eD`), which opens as a popup. Without the Tally script, the link opens the form in a new tab. Visitors who would rather write can use info@openpb.org.
 - Links that leave openpb.org open in a new tab.
 
