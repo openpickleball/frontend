@@ -191,7 +191,7 @@ The site is flat. There are no shadows. Depth comes from the horizon image and f
 
 ## Shapes
 
-The site is mostly square. Sections and list items have no box at all, only a 1px rule on top. Round shapes are kept for things you press: the filled and outline buttons are full pills, and the icon buttons (the theme toggle, the GitHub link in the footer) are circles. The note panel on the legal pages has gently rounded corners (0.5rem, Tailwind's `rounded-lg`). The logo mark is drawn as a CSS mask, so it takes the text color in both themes.
+The site is mostly square. Sections and list items have no box at all, only a 1px rule on top. Round shapes are kept for things you press, plus the small status marks in Where we are: the filled and outline buttons are full pills, the icon buttons (the theme toggle, the GitHub link in the footer) are circles, and the status marks are a dot and a ring. The note panel on the legal pages has gently rounded corners (0.5rem, Tailwind's `rounded-lg`). The logo mark is drawn as a CSS mask, so it takes the text color in both themes.
 
 ## Components
 
@@ -216,7 +216,7 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 
 ### Ruled list
 
-This is the site's main pattern. Each item has a 1px Line rule on top. Most items then have 1.25rem of space, a Title and Muted body text. The rows in For organizers and apps and in Who runs OPEN, described below, are the exception. The promises list is an ordered list whose titles start with their number in Muted. The How it works steps are an ordered list with the number on its own line above the title, at the Headline size. Both numbers are hidden from screen readers, because the list gives the position. Nothing to give up and Your data is yours are ruled lists of three, each a Title over its body. For organizers and apps has two short ruled lists under group labels, with Body rows (`pt-4`) and no Title, and in "The same for everyone:" each row starts with a bold title inline. Built to stay independent, in Who runs OPEN, has the same Body rows with a bold title inline. The two lists in Where we are have the same Body rows, each opening with an icon (see Status marks below), under an `h3` at Title size that names the state. The promises list, the steps and the lists in Players and organizers, Your data is yours, Who runs OPEN, Where we are and Get involved carry `role="list"`, because Safari drops list semantics from a list with no markers (the checklist below does too). There is no box and no background, and only the Where we are rows have an icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
+This is the site's main pattern. Each item has a 1px Line rule on top. Most items then have 1.25rem of space, a Title and Muted body text. The rows in For organizers and apps, in Who runs OPEN and in Where we are, described below, are the exception. The promises list is an ordered list whose titles start with their number in Muted. The How it works steps are an ordered list with the number on its own line above the title, at the Headline size. Both numbers are hidden from screen readers, because the list gives the position. Nothing to give up and Your data is yours are ruled lists of three, each a Title over its body. For organizers and apps has two short ruled lists under group labels, with Body rows (`pt-4`) and no Title, and in "The same for everyone:" each row starts with a bold title inline. Built to stay independent, in Who runs OPEN, has the same Body rows with a bold title inline. The two lists in Where we are have the same Body rows, each opening with an icon (see Status marks below), under an `h3` at Title size that names the state. The promises list, the steps and the lists in Players and organizers, Your data is yours, Who runs OPEN, Where we are and Get involved carry `role="list"`, because Safari drops list semantics from a list with no markers (the checklist below does too). There is no box and no background, and only the Where we are rows have an icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
 
 ### Checklist
 
@@ -224,7 +224,7 @@ Free, all of it lists what is free as a plain checklist: no rule, no box, no bac
 
 ### Status marks
 
-Where we are marks each item's state with an icon as well as its list heading, never with color alone. Done has a filled dot and Next an open ring of the same size, both in Ink, `size-5`, drawn as inline SVG (the ring with a 1.5 stroke, `currentColor`) and hidden from screen readers. Neither is a check, so a Done item does not read as one of the free things in the checklist above. There are no dates and no progress bar.
+Where we are marks each item's state with an icon as well as its list heading, never with color alone. Done has a filled dot and Next an open ring of the same outer size (the dot's radius is 5, and the ring's is 4.25 with a 1.5 stroke, in a 24 unit box), both in Ink, `size-5`, drawn as inline SVG with `currentColor` and hidden from screen readers. Neither is a check, so a Done item does not read as one of the free things in the checklist above. There are no dates and no progress bar.
 
 ### Navigation
 
