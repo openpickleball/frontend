@@ -21,12 +21,12 @@ From #503:
 
 Added by this plan:
 
-9. No line on either page says accounts or the app are still to come: `grep -niE "once (the |player )?(accounts|app|button)|will be at|not open|applies once|not built|test rating|Profile, then|Once the app is out"` over both pages finds nothing.
+9. No line on either page says accounts or the app are still to come: `grep -niE "once (the |player )?(accounts|app|button)|will be at|not open|applies once|not built|test rating|Profile, then|Once the app is out|This part applies today|will run the servers|will send account email|so will the OPEN app|Rankings page"` over both pages finds nothing.
 10. No em dashes, no emojis, and no new "OPEN rating" claim that one is live.
 
 ## Facts checked (December 7, 2026)
 
-Against frontend `main` at 1d6e9b64 and backend `main` at 4aac28a:
+The pages were checked against the app and the backend for the lines this plan changes, not against every inventory row. Against frontend `main` at 1d6e9b64 and backend `main` at 4aac28a:
 
 - **Delete button.** `app/src/routes/settings/+page.svelte`: Settings, section "Your data", row "Delete your account". The dialog (`app/src/lib/features/auth/components/delete-account-dialog.svelte`) says what goes and what stays, asks the player to type `delete`, then deletes through `withReauth`, which may ask the player to confirm it's them. If the account must have two-factor sign-in and has none, it sends the player to set it up. A staff account can't be deleted there and is told to email info@openpb.org. Backend: `DELETE` in `apps/accounts/api.py` calls `apps/accounts/deletion.py` `delete_account`. Staff can also delete an account through the admin (`apps/accounts/admin.py`), so "email us and we will delete it" stays true.
 - **Export path.** Settings, section "Your data", row "Copy of your data" (`/profile/data`). Profile no longer holds it.
@@ -60,11 +60,18 @@ Only these changes. Everything else stays word for word.
 9. The rating engine's working copy: "To calculate test ratings" becomes "To calculate demonstration ratings".
 10. Ratings under "Who can see what": "OPEN's test ratings follow these rules" becomes "OPEN's demonstration ratings follow these rules".
 11. Rankings: "Every rating there is one of OPEN's test ratings, and the app marks each rating and rank as a demonstration" becomes "Every rating there is one of OPEN's demonstration ratings, and the app marks each rating and rank as a demonstration".
-12. Partner apps: the paragraph becomes: "Approved partner apps, such as club or tournament software, will be able to send in match results for a club that has allowed them to. No partner app sends results yet. We don't share player data with partners today. We will update this policy before we do. We will never share the identity or rating of a player aged 13 to 17 with a partner."
-13. Deleting your account, first item, becomes: "You can delete your account in the app. Go to Settings, then Delete your account, and type the word delete to confirm. The app may first ask you to confirm it's you, with your password, a two-factor code or a passkey. If OPEN requires two-factor sign-in for your account, you need to set it up first. A staff account can't be deleted in the app. You can also email info@openpb.org (as a `mailto:` link) and we will delete your account for you."
+12. Partner apps: the paragraph becomes: "Approved partner apps, such as club or tournament software, will be able to send in match results for an organizer that has allowed them to. No partner app sends results yet. We don't share player data with partners today. We will update this policy before we do. We will never share the identity or rating of a player aged 13 to 17 with a partner."
+13. Deleting your account, first item, becomes: "You can delete your account in the app. Go to Settings, then Delete your account, type the word delete and press Delete account. The app may then ask you to confirm it's you, with your password, a two-factor code or a passkey. If OPEN requires two-factor sign-in for your account, you need to set it up first. A staff account can't be deleted in the app. You can also email info@openpb.org (as a `mailto:` link) and we will delete your account for you."
 14. Getting a copy of your data: "In the app, go to Profile, then Copy of your data" becomes "In the app, go to Settings, then Copy of your data".
 15. What the copy holds: "your test ratings and their history" becomes "your demonstration ratings and their history".
 16. Your choices: "Once the app is out, you can see and end your sessions, and add two-factor sign-in or passkeys, in your account settings." becomes "In the app, under Settings, then Password and security, you can see and end your sessions, and add two-factor sign-in or passkeys."
+
+17. Services we use: "DigitalOcean will run the servers and the database behind player accounts." becomes "DigitalOcean runs the servers and the database behind player accounts." It runs them today.
+18. Services we use: "Resend will send account email." becomes "Resend sends account email." It sends account email today.
+19. Keeping your data safe: "openpb.org uses HTTPS, and so will the OPEN app." becomes "openpb.org and the OPEN app use HTTPS." The app is live on HTTPS.
+20. Cookies and browser storage, On openpb.org: remove "This part applies today.", for the same reason as item 4.
+21. Cookies and browser storage, In the OPEN app: "An OPEN app installed on a phone sends the same session and device marker as tokens in its requests, instead of cookies." becomes "OPEN has no app in an app store yet. When it does, that app will send the same session and device marker as tokens in its requests, instead of cookies." No native app exists, and the installed web app uses the cookies. The token lines under "What OPEN creates" stay as they are.
+22. Rankings under "Who can see what": "on the Rankings page in the app" becomes "on the Players page in the app". `app/src/routes/rankings/+page.ts` redirects to `/players`, where rankings now live.
 
 ## Terms of Service
 
@@ -95,9 +102,14 @@ What this plan doesn't do: no change to what OPEN collects, who sees it or how l
 
 ## Proof
 
-- Criteria 1, 3, 5 and 9: the grep in criterion 9 over both pages. On `main` at 1d6e9b64, `grep -ciE` with that pattern counts 21 lines in the Privacy Policy and 9 in the Terms. After the change it finds none. `grep -n "Partner apps" -A4 site/public/privacy/index.html` shows the future wording.
+- Criteria 1, 3, 5 and 9: the grep in criterion 9 over both pages. On `main` at 1d6e9b64, `grep -ciE` with that pattern counts 21 lines in the Privacy Policy and 9 in the Terms. After the change it finds none. The widened pattern (review round) found 5 more lines in the Privacy Policy at 459833d4 and none in the Terms. After the fixes it finds none on either page. `grep -n "Partner apps" -A4 site/public/privacy/index.html` shows the future wording.
 - Criterion 2: the Deleting your account item names Settings, Delete your account, typing delete and the confirm step.
 - Criterion 4: `grep -n "Version" site/public/{privacy,terms}/index.html` shows Version 11 and Version 4 with December 7, 2026.
 - Criterion 7: `git diff` touches only the lines listed above. A reviewer reads the diff for any change to what is collected, who sees it or how long it is kept.
 - Criteria 8 and 10: `pnpm build` in `site/`. `grep -nP '\x{2014}'` over both pages finds nothing. `grep -n "OPEN rating"` hits read by hand.
 - Live drive (Medium, drive the changed path): serve `site/public/` (the `site` entry, port 4173), open `/privacy/` and `/terms/` at 320 and 1440 wide in black and ivory. Screenshots of the top of each page (version line, no note box), and of the Deleting your account and Partner apps parts. Every link in the changed lines works: `mailto:info@openpb.org`, `/privacy/` from the Terms. `scrollWidth` never exceeds the window. `/` still loads and links to both pages.
+
+## Decisions
+
+- The review round added Privacy items 17 to 22 and changed items 12 and 13 (source: review finders, confirmed against the code). Items 17 to 20 are future wording the first grep missed, so criterion 9's pattern now covers them. Item 21: there is no app in an app store. Item 22: rankings moved into Players. Item 12: an organizer, not a club, allows a partner app (backend `OrganizerApplicationGrant`). Item 13: the identity check comes after the player types delete and presses Delete account (`delete-account-dialog.svelte` calls `withReauth` only then).
+- Humanizer suggested no wording change. Every changed sentence uses the wording above.
