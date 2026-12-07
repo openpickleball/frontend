@@ -74,15 +74,15 @@
       },
       "title": {
         "displayName": "List item title",
-        "purpose": "The title of each ruled list item."
+        "purpose": "The title of each ruled list item, and the number before each promise."
       },
       "lead": {
         "displayName": "Lead",
-        "purpose": "The paragraphs under the About title and the first paragraph under the Open-source title."
+        "purpose": "The paragraph that opens What we promise, the intro under its title, and the first paragraph under the Open-source title."
       },
       "lead-compact": {
         "displayName": "Lead compact",
-        "purpose": "The intro and the list of asks in Get involved."
+        "purpose": "The line under the promises list, and the intro and the list of asks in Get involved."
       },
       "body": {
         "displayName": "Body",
@@ -120,7 +120,7 @@
       {
         "name": "glide",
         "value": "1200ms, cubic ease-in-out (4t^3, then 1 - (-2t + 2)^3 / 2)",
-        "purpose": "\"Learn more\" scrolls to #about slowly enough to watch the teaser exit.",
+        "purpose": "The hero links scroll to #promises (I'm a player) and #help (I run events or an app) slowly enough to watch the teaser exit, then move focus to the section.",
         "condition": "A script on click. Does not need scroll-driven animations. With reduced motion it jumps."
       },
       {
@@ -128,12 +128,6 @@
         "value": "view transition, 0.5s ease-in-out",
         "purpose": "The page crossfades when the theme toggle is pressed.",
         "condition": "Uses document.startViewTransition where the browser has it. Does not need scroll-driven animations. With reduced motion, or without view transitions, the theme switches at once."
-      },
-      {
-        "name": "shimmer",
-        "value": "3.2s ease-in-out infinite, background-position 100% 0 to 0 0",
-        "purpose": "A slow highlight across \"Learn more\".",
-        "condition": "Does not need scroll-driven animations. Off with reduced motion, and on hover and focus, which show plain text."
       },
       {
         "name": "arrow-nudge",
@@ -159,11 +153,6 @@
       {
         "name": "md",
         "value": "768px",
-        "source": "Tailwind default"
-      },
-      {
-        "name": "lg",
-        "value": "1024px",
         "source": "Tailwind default"
       },
       {
@@ -240,7 +229,7 @@
       "name": "Navigation",
       "kind": "nav",
       "description": "The fixed header: mark and wordmark on the left, nav links on the right, the page color at 80% with a blur.",
-      "html": "<header class=\"ds-nav\"><a class=\"ds-nav-brand\" href=\"#\">OPEN</a><nav class=\"ds-nav-links\"><a href=\"#\">About</a><a href=\"#\">Open-source</a><a class=\"ds-nav-cta\" href=\"#\">Get involved</a></nav></header>",
+      "html": "<header class=\"ds-nav\"><a class=\"ds-nav-brand\" href=\"#\">OPEN</a><nav class=\"ds-nav-links\"><a href=\"#\">About</a><a class=\"ds-nav-cta\" href=\"#\">Get involved</a></nav></header>",
       "css": ".ds-nav { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; height: 4rem; padding-inline: var(--spacing-gutter); background: color-mix(in oklab, var(--color-primary) 80%, transparent); backdrop-filter: blur(12px); } .ds-nav-brand { font-family: var(--font-display); font-size: 1.125rem; line-height: 1; letter-spacing: 0.1em; color: var(--color-secondary); text-decoration: none; } .ds-nav-links { display: flex; gap: clamp(16px, 2.4vw, 32px); font-size: 0.875rem; letter-spacing: 0.025em; } .ds-nav-links a { color: var(--color-muted); text-decoration: none; } .ds-nav-links a:hover { color: var(--color-secondary); } .ds-nav-links .ds-nav-cta { color: var(--color-secondary); } .ds-nav-links .ds-nav-cta::after { content: \" \\2192\"; } .ds-nav-links .ds-nav-cta:hover { color: var(--color-muted); }"
     },
     {
@@ -248,7 +237,7 @@
       "kind": "card",
       "refersTo": "ruled-list-item",
       "description": "The site's main pattern: a 1px rule on top, a title, then muted text. No box.",
-      "html": "<ul class=\"ds-ruled\"><li><h3>Free</h3><p>No subscriptions, paid upgrades, or ads.</p></li></ul>",
+      "html": "<ul class=\"ds-ruled\"><li><h3>Free, forever.</h3><p>Every rating, stat and ranking is free.</p></li></ul>",
       "css": ".ds-ruled { list-style: none; margin: 0; padding: 0; } .ds-ruled li { border-top: 1px solid var(--color-line); padding-top: 1.25rem; } .ds-ruled h3 { margin: 0; font-family: var(--font-body); font-size: 1.25rem; line-height: 1.4; font-weight: 600; color: var(--color-secondary); } .ds-ruled p { margin: 0.625rem 0 0; line-height: 1.5; color: var(--color-muted); }"
     },
     {
