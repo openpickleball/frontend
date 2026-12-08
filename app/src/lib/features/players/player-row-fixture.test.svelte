@@ -3,8 +3,9 @@
 	import PlayerRow, { type PlayerRowRating } from './player-row.svelte';
 
 	let props: {
-		code: string;
+		code: string | null;
 		name: string;
+		record?: { matchesPlayed: number; wins: number; losses: number };
 		rank?: number;
 		place?: string;
 		note?: string;

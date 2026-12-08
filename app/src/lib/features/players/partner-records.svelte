@@ -1,12 +1,9 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { resolve } from '$app/paths';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
-	import { Section } from '#lib/ui/section/index.js';
 	import type { PartnerStatsView } from './partner-stats.svelte.js';
-	import RecordFigures from './record-figures.svelte';
+	import PlayerRow from './player-row.svelte';
 	import StatsAlert from './stats-alert.svelte';
 
 	/**
@@ -58,11 +55,12 @@
 </script>
 
 {#if view.status !== 'idle' && view.status !== 'hidden'}
-	<Section
-		bind:ref={root}
-		title="Partners"
-		tabindex={-1}
-		class="outline-none"
+	<!-- The label above the name already says what the page is, so there is no section title. -->
+	<section
+		bind:this={root}
+		aria-label="Partners"
+		tabindex="-1"
+		class="pt-8 outline-none"
 		data-testid="partner-records"
 	>
 		{#if view.status === 'loading'}
@@ -80,29 +78,14 @@
 			{#if intro}
 				<p class="mb-4 max-w-md text-muted">{intro}</p>
 			{/if}
-			<ul class="grid divide-y divide-line" aria-label="Partners of {name}">
+			<ul class="grid" aria-label="Partners of {name}">
 				{#each shown as item, index (item.partner.code ?? `private-${index}`)}
-					<li
+					<PlayerRow
 						id="{rowId}-{index}"
-						tabindex="-1"
-						class="grid gap-2 py-4 outline-none focus-visible:focus-ring"
-					>
-						{#if item.partner.code}
-							<Button
-								href={resolve(ROUTES.player, { code: item.partner.code })}
-								variant="link"
-								size="inline"
-								class="justify-self-start font-medium wrap-anywhere"
-							>
-								{item.partner.displayName}
-							</Button>
-						{:else}
-							<span class="font-medium text-secondary wrap-anywhere">
-								{item.partner.displayName}
-							</span>
-						{/if}
-						<RecordFigures record={item} />
-					</li>
+						code={item.partner.code}
+						name={item.partner.displayName}
+						record={item}
+					/>
 				{/each}
 			</ul>
 			{#if !all && partners.length > FIRST}
@@ -111,5 +94,5 @@
 				</div>
 			{/if}
 		{/if}
-	</Section>
+	</section>
 {/if}

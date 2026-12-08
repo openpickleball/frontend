@@ -35,25 +35,31 @@ afterEach(() => {
 });
 
 describe('PartnerRecords', () => {
-	it('shows a row per partner, in the order sent, with Wins, Losses and Played as sent', async () => {
+	it('shows a row per partner, in the order sent, with Played, Won and Lost as sent', async () => {
 		await render(PartnerRecords, { view: await loadedPartners(PARTNERS), name: NAME });
 		await expect.element(section()).toBeVisible();
 		expect(rows().elements().map(text)).toEqual([
-			'Kit Ashdown Wins 24 Losses 14 Played 38',
-			'Tamsin Vale Wins 5 Losses 3 Played 8',
-			'Private player Wins 1 Losses 1 Played 2'
+			'KA Kit Ashdown Played 38 Won 24 Lost 14',
+			'TV Tamsin Vale Played 8 Won 5 Lost 3',
+			'PP Private player Played 2 Won 1 Lost 1'
 		]);
 	});
 
 	it('links each partner to their profile, and the private item to nothing', async () => {
 		await render(PartnerRecords, { view: await loadedPartners(PARTNERS), name: NAME });
-		const kit = section().getByRole('link', { name: 'Kit Ashdown' });
+		const kit = section().getByRole('link', { name: /^Kit Ashdown/ });
 		await expect
 			.element(kit)
 			.toHaveAttribute('href', `/players/${PARTNERS.partners[0].partner.code}`);
-		await expect.element(section().getByRole('link', { name: 'Tamsin Vale' })).toBeVisible();
+		await expect.element(section().getByRole('link', { name: /^Tamsin Vale/ })).toBeVisible();
 		expect(section().getByRole('link').elements()).toHaveLength(2);
 		await expect.element(section().getByText('Private player')).toBeVisible();
+	});
+
+	it('has no visible section title, since the page label already names the page', async () => {
+		await render(PartnerRecords, { view: await loadedPartners(PARTNERS), name: NAME });
+		await expect.element(section()).toBeVisible();
+		expect(page.getByRole('heading').elements()).toHaveLength(0);
 	});
 
 	it('adds nothing up and says nothing about a rating', async () => {
@@ -88,7 +94,8 @@ describe('PartnerRecords', () => {
 		(more.element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => rows().elements().length).toBe(7);
-		await expect.poll(() => document.activeElement).toBe(rows().elements()[5]);
+		await expect.poll(() => rows().elements()[5]?.contains(document.activeElement)).toBe(true);
+		expect(rows().elements()[5].contains(document.activeElement)).toBe(true);
 		expect(text(rows().elements()[5])).toContain('Partner 6');
 		await expect.element(more).not.toBeInTheDocument();
 	});
@@ -104,9 +111,9 @@ describe('PartnerRecords', () => {
 		await render(PartnerRecords, { view: await loadedPartners(PARTNERS), name: NAME });
 		await expect.element(rows().first()).toBeVisible();
 		await userEvent.tab();
-		expect(document.activeElement?.textContent?.trim()).toBe('Kit Ashdown');
+		expect(document.activeElement?.textContent).toContain('Kit Ashdown');
 		await userEvent.tab();
-		expect(document.activeElement?.textContent?.trim()).toBe('Tamsin Vale');
+		expect(document.activeElement?.textContent).toContain('Tamsin Vale');
 	});
 
 	it('says when no doubles match has counted yet', async () => {
