@@ -391,9 +391,11 @@ export interface paths {
 		};
 		/**
 		 * Get Match
-		 * @description One match you played in, by its OPEN Code, in any status.
+		 * @description One match you played in, by its OPEN Code, in any status, with the
+		 *     change it made to your rating.
 		 *
 		 *     Anyone who did not play in the match gets 404, as for an unknown code.
+		 *     The rating change is your own, as in your match list.
 		 */
 		get: operations['get_match'];
 		put?: never;
@@ -618,6 +620,28 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Linked Player
+		 * @description The player who linked their OPEN account to your application
+		 *     through Log in with OPEN: their OPEN Code and public profile URL, and
+		 *     nothing else. Needs a token the player issued, with `profile:read`.
+		 */
+		get: operations['get_linked_player'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/export': {
 		parameters: {
 			query?: never;
@@ -674,6 +698,120 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/link-requests/{handle}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Link Request
+		 * @description A pending Log in with OPEN request of yours, by its handle: the
+		 *     application, its owner, and the scopes it asks for. Another Account's,
+		 *     an expired, or an unknown handle is a 404.
+		 */
+		get: operations['get_link_request'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/link-requests/{handle}/approve': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Approve Link Request
+		 * @description Approve a pending Log in with OPEN request of yours. Returns the URL
+		 *     to send the browser to, with the authorization code. Also stores your
+		 *     consent to the app, so its later requests for scopes you have allowed
+		 *     it skip this page. A player under 18, or without a Player, gets
+		 *     403 ``link_not_allowed`` and may deny instead. Works once; then, or
+		 *     for another Account's, an expired, or an unknown handle, a 404.
+		 */
+		post: operations['approve_link_request'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/link-requests/{handle}/deny': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Deny Link Request
+		 * @description Deny a pending Log in with OPEN request of yours. Returns the URL to
+		 *     send the browser to, with ``error=access_denied``. Works once; then,
+		 *     or for another Account's, an expired, or an unknown handle, a 404.
+		 */
+		post: operations['deny_link_request'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/linked-apps': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Linked Apps
+		 * @description The apps you linked to your OPEN account through Log in with OPEN,
+		 *     oldest first: who owns each, what it may see, when you linked it, and
+		 *     when it last got a token for you.
+		 */
+		get: operations['list_linked_apps'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/linked-apps/{client_id}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Revoke Linked App
+		 * @description Remove an app you linked. Its tokens and codes for you stop working
+		 *     at once, your consent is forgotten, so it must ask you again, and its
+		 *     own player ID for you is removed. An app not linked to you, or an
+		 *     unknown client ID, is a 404.
+		 */
+		delete: operations['revoke_linked_app'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/matches': {
 		parameters: {
 			query?: never;
@@ -711,7 +849,9 @@ export interface paths {
 		 *
 		 *     Each match carries rating_change: the change it made to your rating in
 		 *     singles for a singles match and in overall doubles for every doubles
-		 *     match (plain, mixed, men's, or women's), exactly the delta your rating
+		 *     match (plain, mixed, men's, or women's; overall doubles is the official
+		 *     rating, and the mixed, men's, and women's values are category stats),
+		 *     exactly the delta your rating
 		 *     history shows for this match in that format, with the rating's
 		 *     provisional label and the demonstration
 		 *     label. Every rating is a demonstration rating while the engine is a
@@ -922,7 +1062,10 @@ export interface paths {
 		 * @description Register a Partner Application that you own.
 		 *
 		 *     Your login address must be verified (403 otherwise). The application
-		 *     is a confidential client that gets tokens with client credentials. It
+		 *     is a confidential client that gets tokens with client credentials,
+		 *     and, once separately approved for Log in with OPEN, tokens for
+		 *     players who approve it, sent to one of its `redirect_uris` (at least
+		 *     one, all https, needed for that approval). It
 		 *     starts unapproved, in the sandbox: it gets no token until an OPEN
 		 *     moderator approves it, after you ask for production access with
 		 *     `request_partner_production_access`. The answer holds the client
@@ -964,6 +1107,75 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/partner-applications/{client_id}/client-secret': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Rotate Partner Client Secret
+		 * @description Give your application a new client secret.
+		 *
+		 *     Needs two-factor authentication (403 `mfa_required`) and a recent
+		 *     two-factor step (403 `reauthentication_required`), checked before the
+		 *     application is looked up. The answer holds the new client secret,
+		 *     once: store it now, since OPEN keeps only its hash and never shows it
+		 *     again. Sent with Cache-Control: no-store. The old secret still gets
+		 *     tokens until `previous_secret_expires_at` (24 hours by default), so
+		 *     you can switch without downtime, and tokens already issued keep
+		 *     working. Rotating again during that time ends the older secret at
+		 *     once: only one previous secret is kept. So every call rotates again:
+		 *     if you retry a call whose answer you lost, the secret in the lost
+		 *     answer becomes the previous one and the secret you still hold stops
+		 *     at once. Switch to the secret in the retry's answer right away. If
+		 *     you rotate because a secret leaked, also end the old one at once with
+		 *     `revoke_previous_partner_client_secret`, or it keeps getting tokens
+		 *     until `previous_secret_expires_at`. Allowed while the application
+		 *     is unapproved or suspended; 409 for a revoked one. Another Account's
+		 *     application, or an unknown client ID, is a 404.
+		 */
+		post: operations['rotate_partner_client_secret'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/partner-applications/{client_id}/previous-client-secret': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Revoke Previous Partner Client Secret
+		 * @description End your application's previous client secret now.
+		 *
+		 *     Use it once every copy of your application holds the new secret, or
+		 *     at once if the old one leaked. Needs two-factor authentication (403
+		 *     `mfa_required`) and a recent two-factor step (403
+		 *     `reauthentication_required`), checked before the application is
+		 *     looked up. The old secret stops getting tokens at once, and every
+		 *     token of the application ends, since OPEN cannot tell which secret
+		 *     obtained it: get a new token with the new secret. Answers the
+		 *     application, with `previous_secret_expires_at` null. 409 when no
+		 *     previous secret still works, or for a revoked application. Another
+		 *     Account's application, or an unknown client ID, is a 404.
+		 */
+		delete: operations['revoke_previous_partner_client_secret'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/partner-applications/{client_id}/production-request': {
 		parameters: {
 			query?: never;
@@ -993,6 +1205,35 @@ export interface paths {
 		 *     Account's application, or an unknown client ID, is a 404.
 		 */
 		post: operations['request_partner_production_access'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/platform-link': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Set Platform Link
+		 * @description Link your own player ID to the player who linked their OPEN account
+		 *     to your application, with the token they issued (`profile:read`).
+		 *     Send it after the token exchange, from your server.
+		 *
+		 *     201 when the link is made, 200 when this player already has it. A
+		 *     player has one ID per application, and an ID names one player: 409
+		 *     `platform_link_taken` for another ID for this player, or an ID
+		 *     another player linked; nothing changes then. The player's own link
+		 *     replaces an organizer's link for the same ID to another player in
+		 *     your match submissions and rating lookups, for every organizer.
+		 */
+		put: operations['set_platform_link'];
+		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1032,7 +1273,7 @@ export interface paths {
 		 *     ADR 0022). Read from the body, the first and last name, birth year
 		 *     and month, and gender division are required, the names with signup's
 		 *     checks. ``home_club``, an optional Club OPEN Code, is read from the
-		 *     body either way. The legal name is "First Last", and the display name
+		 *     body either way. The display name
 		 *     is built from the names: "First Last" for an adult, "First L." for a
 		 *     player aged 13 to 17 (ADR 0062). The stored and held details are
 		 *     removed once the Player exists (on a 200 too), so a create refused
@@ -1051,8 +1292,8 @@ export interface paths {
 		 *
 		 *     Only the fields sent change. The birth year and month and the gender
 		 *     division are set once, when the Player is created: sending any of
-		 *     them gets a 422, whatever the value (ADR 0023). So do the display name
-		 *     and the legal name, which are built from the first and last name given
+		 *     them gets a 422, whatever the value (ADR 0023). So does the display name,
+		 *     which is built from the first and last name given
 		 *     at signup: ``privacy.name_format`` chooses "First Last" or "First L."
 		 *     and rebuilds the display name, and ``full`` is refused while the
 		 *     player is 13 to 17 (``name_format_locked``, ADR 0062). ``home_club``
@@ -1063,6 +1304,44 @@ export interface paths {
 		 *     only). 404 when the Account has no Player.
 		 */
 		patch: operations['update_my_player'];
+		trace?: never;
+	};
+	'/api/v1/me/player/picture': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Upload My Player Picture
+		 * @description Set the signed-in Account's own profile picture, replacing any.
+		 *
+		 *     ``file`` is a JPEG, PNG, or WebP picture of one frame, at most 5 MiB
+		 *     and 25 megapixels; anything else gets 422, and a larger body 413.
+		 *     OPEN stores it as two square WebP sizes with no metadata (no location
+		 *     or camera details), never the file as sent. 403 while pictures are
+		 *     off, while the player is 13 to 17 or their birth year and month are
+		 *     not known, and after a moderator blocked uploads
+		 *     (``picture_upload_allowed`` is false then). 404 when the Account has
+		 *     no Player. 503 when the picture storage fails; nothing is kept then.
+		 *     Limited per Account to a few uploads a day; past that the answer is
+		 *     429 with a Retry-After header.
+		 */
+		post: operations['upload_my_player_picture'];
+		/**
+		 * Delete My Player Picture
+		 * @description Remove the signed-in Account's own profile picture.
+		 *
+		 *     204 whether or not there was one. Works while pictures are off too.
+		 *     The stored picture is deleted. 404 when the Account has no Player.
+		 */
+		delete: operations['delete_my_player_picture'];
+		options?: never;
+		head?: never;
+		patch?: never;
 		trace?: never;
 	};
 	'/api/v1/me/push-subscriptions': {
@@ -1313,6 +1592,69 @@ export interface paths {
 		patch: operations['update_organizer'];
 		trace?: never;
 	};
+	'/api/v1/organizer/organizers/{code}/application-grants': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Grant Organizer Application
+		 * @description Let a Partner Application submit matches for the Organizer's
+		 *     Events, by its client_id. For an admin of a verified Organizer with
+		 *     two-factor authentication.
+		 *
+		 *     Only an approved application out of the sandbox can be granted; any
+		 *     other client_id gets the same 422. 409 when the Organizer already
+		 *     owns or granted it.
+		 *
+		 *     A two-factor step older than a few minutes gets 403
+		 *     `reauthentication_required`: confirm your two-factor method again
+		 *     (`auth/2fa/reauthenticate` with a code, or
+		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
+		 */
+		post: operations['grant_organizer_application'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/organizer/organizers/{code}/application-grants/{application}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Remove Organizer Application Grant
+		 * @description Stop a Partner Application from acting for the Organizer.
+		 *     ``application`` is its client_id. For an admin with two-factor
+		 *     authentication, verified or not.
+		 *
+		 *     Matches already recorded stay. The application's next submission,
+		 *     correction, or void for the Organizer's Events is refused. An
+		 *     application the Organizer owns has no grant to remove: 404, as for
+		 *     an unknown one.
+		 *
+		 *     A two-factor step older than a few minutes gets 403
+		 *     `reauthentication_required`: confirm your two-factor method again
+		 *     (`auth/2fa/reauthenticate` with a code, or
+		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
+		 */
+		delete: operations['remove_organizer_application_grant'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/organizer/organizers/{code}/club-grants': {
 		parameters: {
 			query?: never;
@@ -1440,6 +1782,33 @@ export interface paths {
 		patch: operations['change_organizer_member_role'];
 		trace?: never;
 	};
+	'/api/v1/organizer/organizers/{code}/partner-applications': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Organizer Partner Applications
+		 * @description The Partner Applications that act for the Organizer: the ones it
+		 *     owns, then the ones it granted, each by client_id.
+		 *
+		 *     Suspended and revoked applications stay listed, with their grants,
+		 *     so an admin can still remove a grant. Only an `active` one may act.
+		 *
+		 *     For a member (either role) with two-factor authentication, verified
+		 *     or not.
+		 */
+		get: operations['list_organizer_partner_applications'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/organizer/organizers/{code}/platform-player-links': {
 		parameters: {
 			query?: never;
@@ -1507,7 +1876,9 @@ export interface paths {
 		/**
 		 * Confirm Platform Player Link
 		 * @description Confirm the Organizer's link for the application and Player, so it
-		 *     resolves in submissions for the Organizer's Events.
+		 *     resolves in submissions for the Organizer's Events. A superseded link
+		 *     (the player linked that ID to their own Account through Log in with
+		 *     OPEN) never resolves, confirmed or not.
 		 *
 		 *     The body names the platform player ID you checked: a link with
 		 *     another ID gets 404, so a link removed and made again meanwhile is
@@ -1885,6 +2256,32 @@ export interface paths {
 		patch: operations['update_partner_match'];
 		trace?: never;
 	};
+	'/api/v1/partner/organizers': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Partner Organizers
+		 * @description The Organizers your application acts for: the one that owns it,
+		 *     then each that granted it, by OPEN Code.
+		 *
+		 *     Your application submits matches only for the Events of a verified
+		 *     Organizer in this list. An Organizer grants your application from
+		 *     its own side, with your client_id. The token needs `matches:write` or
+		 *     `matches:read`.
+		 */
+		get: operations['list_partner_organizers'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/partner/players/{code}/rating-history': {
 		parameters: {
 			query?: never;
@@ -1937,8 +2334,9 @@ export interface paths {
 		 *     event. The reliability rules for players with only self-reported matches
 		 *     will tighten later, so their reliability may drop. Every rating is a
 		 *     demonstration rating while the engine is a demonstration package. Only
-		 *     the singles and doubles ratings are shown: a mixed, men's, or women's
-		 *     doubles rating would name the player's gender division. A player OPEN
+		 *     the singles and doubles ratings are shown, the two official OPEN
+		 *     ratings: a mixed, men's, or women's doubles category stat would name the
+		 *     player's gender division. A player OPEN
 		 *     does not share with partners gets the same 404 as an unknown or
 		 *     malformed code.
 		 */
@@ -1975,8 +2373,9 @@ export interface paths {
 		 *     event. The reliability rules for players with only self-reported matches
 		 *     will tighten later, so their reliability may drop. Every rating is a
 		 *     demonstration rating while the engine is a demonstration package. Only
-		 *     the singles and doubles ratings are shown: a mixed, men's, or women's
-		 *     doubles rating would name the player's gender division.
+		 *     the singles and doubles ratings are shown, the two official OPEN
+		 *     ratings: a mixed, men's, or women's doubles category stat would name the
+		 *     player's gender division.
 		 *
 		 *     A 422 refuses no values, more than 100, platform player IDs without
 		 *     an organizer, and an organizer that is unknown or does not own or
@@ -2031,9 +2430,9 @@ export interface paths {
 		 *     matches from an organized event. The reliability rules for players with
 		 *     only self-reported matches will tighten later, so their reliability may
 		 *     drop. Every rating is a demonstration rating while the engine is a
-		 *     demonstration package. Only the singles and doubles ratings are shown: a
-		 *     mixed, men's, or women's doubles rating would name the player's gender
-		 *     division.
+		 *     demonstration package. Only the singles and doubles ratings are shown,
+		 *     the two official OPEN ratings: a mixed, men's, or women's doubles
+		 *     category stat would name the player's gender division.
 		 *
 		 *     A 422 refuses no values, more than 100 (before any value is read),
 		 *     platform player IDs without an organizer, and an organizer that is
@@ -2069,7 +2468,8 @@ export interface paths {
 		 *     Each result carries the player's city and region only while the player's
 		 *     own setting shows them to you, exactly as their profile does, and their
 		 *     current singles and doubles ratings, exactly as the rating lookup does
-		 *     (your own result also has your doubles category ratings). A player who
+		 *     without the lookup's percentile (your own result also has your doubles
+		 *     category stats). A player who
 		 *     joined at 13 to 17 shows no city or region, at 18 too, until they change
 		 *     that setting. Each rating comes with its reliability: the OPEN standard
 		 *     requires any app that shows an OPEN rating to show its reliability next
@@ -2141,6 +2541,62 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/players/{code}/picture/reports': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Report Player Picture
+		 * @description Report a player's profile picture to OPEN Moderators.
+		 *
+		 *     For a signed-in Account with a Player, about a picture it can see now.
+		 *     The same 404 answers an unknown player, one with no picture or one
+		 *     hidden from the Account, the Account's own picture, and an Account
+		 *     with no Player. 409 while the Account's earlier report on this
+		 *     player's picture is open. 403 while pictures are off. Limited per
+		 *     Account to a few reports a day; past that the answer is 429 with a
+		 *     Retry-After header. The player never learns who reported them.
+		 */
+		post: operations['report_player_picture'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/players/{code}/picture/{version}/{size}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Player Picture
+		 * @description One size of a player's profile picture, as WebP.
+		 *
+		 *     Use the URLs in a profile's ``picture``. The same 404 answers an
+		 *     unknown player, a version that is not the current picture's (replaced
+		 *     or removed), a picture the player's privacy settings hide from the
+		 *     viewer, an inactive player, and pictures being off. The answer may be
+		 *     kept only by the viewer's own browser, which must check it again each
+		 *     time: send its ETag back in ``If-None-Match`` to get 304. 503 when
+		 *     the picture storage fails.
+		 */
+		get: operations['get_player_picture'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/players/{code}/rating-history': {
 		parameters: {
 			query?: never;
@@ -2153,6 +2609,10 @@ export interface paths {
 		 * @description Every change to a player's ratings you may see, newest first: every
 		 *     format for the player, and for anyone else singles and doubles, plus
 		 *     the doubles categories while the gender division is shown to them.
+		 *
+		 *     Singles and doubles are the two official OPEN ratings. Changes in mixed,
+		 *     men's, and women's doubles are changes to category stats, not to an
+		 *     official OPEN rating: each item's official says which.
 		 *
 		 *     Each change comes with its reliability: the OPEN standard requires any
 		 *     app that shows an OPEN rating to show its reliability next to it. A
@@ -2199,10 +2659,14 @@ export interface paths {
 		 * Get Player Ratings
 		 * @description A player's current Ratings, one per rating format the player has.
 		 *
-		 *     Every signed-in player sees them, players aged 13 to 17 included. Anyone
-		 *     else gets the mixed, men's, and women's doubles ratings only while the
-		 *     player's gender division setting shows them the division, since those
-		 *     formats name it; otherwise only singles and doubles. Each rating comes
+		 *     Singles and doubles are the two official OPEN ratings. Mixed, men's,
+		 *     and women's doubles are category stats, not official OPEN ratings:
+		 *     each item's official says which, so the app can show the category
+		 *     stats apart. Every signed-in player sees them, players aged 13 to 17
+		 *     included. Anyone else gets the mixed, men's, and women's doubles
+		 *     category stats only while the player's gender division setting shows
+		 *     them the division, since those formats name it; otherwise only singles
+		 *     and doubles. Each rating comes
 		 *     with its reliability: the OPEN standard requires any app that shows an
 		 *     OPEN rating to show its reliability next to it. A rating that is not
 		 *     established is shown as provisional. Confirmed self-reported matches
@@ -2216,6 +2680,16 @@ export interface paths {
 		 *     women's doubles. An unknown or malformed code and a player whose Account
 		 *     is inactive get the same 404. With ``view_as=signed_in``, the player
 		 *     sees their own ratings as another signed-in player sees them.
+		 *
+		 *     Singles and doubles also carry a percentile: the share of the other
+		 *     players in that rating's population rated lower, from 0 to 100: 100
+		 *     only when the rating is above every other player's in the population,
+		 *     0 when no other rating is lower; equal ratings get the same value. It is
+		 *     a stat, not a rating, refreshed every 15 minutes, and the same for
+		 *     every viewer. It is null on mixed, men's, and women's doubles, and
+		 *     whenever the player is not in the population: a rating that is not
+		 *     established or is provisional, a player who left rankings, every
+		 *     player aged 13 to 17, or fewer than 5 players in the rating format.
 		 */
 		get: operations['get_player_ratings'];
 		put?: never;
@@ -2244,7 +2718,9 @@ export interface paths {
 		 *     that shows an OPEN rating to show its reliability next to it. Every
 		 *     rating is a demonstration rating while the engine is a demonstration
 		 *     package. A doubles match counts under its own rating format and under
-		 *     overall doubles. Only ratings the viewer may see go into a mean.
+		 *     overall doubles. Only ratings the viewer may see go into a mean. Singles
+		 *     and doubles are the two official OPEN ratings; mixed, men's, and
+		 *     women's doubles entries are category stats.
 		 *
 		 *     The player sees their own stats, in every rating format, unless they
 		 *     ask for a preview with ``view_as``.
@@ -2375,14 +2851,15 @@ export interface paths {
 		};
 		/**
 		 * List Rankings
-		 * @description The established ratings in one rating format, best first.
+		 * @description The established ratings in one official rating, best first.
 		 *
-		 *     Optionally only players in one region, or one city in a region, who
-		 *     show their city and region to signed-in players. A player appears only
-		 *     while their Account is active, they have not left rankings (privacy
-		 *     ranking_visibility, and area_ranking_visibility for an area,
-		 *     division_ranking_visibility for men's and women's doubles), and the
-		 *     engine labels their rating established. Players aged 13 to 17 never
+		 *     Only the two official OPEN ratings, singles and doubles, have rankings.
+		 *     Mixed, men's, and women's doubles are category stats and have none:
+		 *     rating_format mixed_doubles, doubles_men, or doubles_women gets 422. Optionally only players in one region, or one
+		 *     city in a region, who show their city and region to signed-in players.
+		 *     A player appears only while their Account is active, they have not left
+		 *     rankings (privacy ranking_visibility, and area_ranking_visibility for an
+		 *     area), and the engine labels their rating established. Players aged 13 to 17 never
 		 *     appear: ranking_visibility starts private for them and cannot be
 		 *     changed to signed_in before 18. Turning 18 adds no one: a player
 		 *     appears only once they choose to join rankings. The viewer's own
@@ -2481,6 +2958,32 @@ export interface components {
 			/** Agreements */
 			agreements: components['schemas']['AgreementStatusOut'][];
 		};
+		/**
+		 * ApplicationGrantIn
+		 * @description The application to grant, by its client_id (#231). Any client_id
+		 *     that cannot be granted gets the same 422, which never says why.
+		 */
+		ApplicationGrantIn: {
+			/**
+			 * Application
+			 * @description The application's client_id.
+			 */
+			application: string;
+		};
+		/**
+		 * ApplicationStatus
+		 * @description Whether an application may act now (#517).
+		 *
+		 *     ``revoked`` and ``suspended`` follow ``revoked_at`` and
+		 *     ``suspended_at``. ``active`` is ``PartnerApplication.is_approved``:
+		 *     approved, and out of the sandbox unless this is a sandbox
+		 *     deployment. ``pending`` is every other application, which may not
+		 *     act yet: never approved, its first approval pending or rejected, or
+		 *     an approved row still marked as a sandbox one outside a sandbox
+		 *     deployment.
+		 * @enum {string}
+		 */
+		ApplicationStatus: 'pending' | 'active' | 'suspended' | 'revoked';
 		/**
 		 * AuditActor
 		 * @description Who acted, without naming another Account.
@@ -2697,12 +3200,16 @@ export interface components {
 			 * Format Version
 			 * @constant
 			 */
-			format_version: '2';
+			format_version: '4';
 			/**
 			 * Generated At
 			 * Format: date-time
 			 */
 			generated_at: string;
+			/** Link Consents */
+			link_consents: components['schemas']['ExportLinkConsentOut'][];
+			/** Linked Apps */
+			linked_apps: components['schemas']['ExportLinkedAppOut'][];
 			/** Matches */
 			matches: components['schemas']['ExportMatchOut'][];
 			/** Mfa Methods */
@@ -2719,9 +3226,13 @@ export interface components {
 			organizer_verification_requests: components['schemas']['ExportVerificationRequestOut'][];
 			/** Partner Applications */
 			partner_applications: components['schemas']['ExportPartnerApplicationOut'][];
+			/** Picture Reports */
+			picture_reports: components['schemas']['ExportPictureReportOut'][];
 			/** Platform Player Links */
 			platform_player_links: components['schemas']['ExportPlatformPlayerLinkOut'][];
 			profile: components['schemas']['MyPlayerOut'] | null;
+			/** @description The player's own profile picture, while they have one; null otherwise. */
+			profile_picture: components['schemas']['ExportProfilePictureOut'] | null;
 			/** Push Subscriptions */
 			push_subscriptions: components['schemas']['ExportPushSubscriptionOut'][];
 			/** Rating History */
@@ -3023,6 +3534,68 @@ export interface components {
 			verified: boolean;
 		};
 		/**
+		 * ExportLinkConsentOut
+		 * @description The player's remembered consent to one Partner Application (#76,
+		 *     ADR 0116): the scopes it may get without the consent page again.
+		 */
+		ExportLinkConsentOut: {
+			/**
+			 * Application
+			 * @description The application's client_id.
+			 */
+			application: string;
+			/**
+			 * First Granted At
+			 * Format: date-time
+			 * @description When the player first allowed it since its current approval.
+			 */
+			first_granted_at: string;
+			/**
+			 * Granted At
+			 * Format: date-time
+			 * @description When the player last allowed it.
+			 */
+			granted_at: string;
+			/**
+			 * Scope
+			 * @description The allowed scopes, sorted, space separated.
+			 */
+			scope: string;
+		};
+		/**
+		 * ExportLinkedAppOut
+		 * @description An app the player linked through Log in with OPEN (#77, ADR 0117),
+		 *     as the connected apps page lists it.
+		 */
+		ExportLinkedAppOut: {
+			/**
+			 * Application
+			 * @description The application's client_id.
+			 */
+			application: string;
+			/**
+			 * Last Used At
+			 * @description When it last got a token for the player; null for never.
+			 */
+			last_used_at: string | null;
+			/**
+			 * Linked At
+			 * Format: date-time
+			 * @description When the player linked it.
+			 */
+			linked_at: string;
+			/**
+			 * Name
+			 * @description The application's name.
+			 */
+			name: string;
+			/**
+			 * Scope
+			 * @description The scopes it holds, sorted, space separated; empty for none.
+			 */
+			scope: string;
+		};
+		/**
 		 * ExportMFAMethodOut
 		 * @description One two-factor method: its type, a passkey's name, and its dates,
 		 *     never its secret or credential.
@@ -3237,6 +3810,25 @@ export interface components {
 			updated: string;
 		};
 		/**
+		 * ExportPictureReportOut
+		 * @description A Picture Report the Account filed (#169, ADR 0107).
+		 */
+		ExportPictureReportOut: {
+			/** Closed At */
+			closed_at: string | null;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/**
+			 * Player
+			 * @description The reported Player's OPEN Code.
+			 */
+			player: string;
+			reason: components['schemas']['PictureReportReason'];
+		};
+		/**
 		 * ExportPlatformPlayerLinkOut
 		 * @description A Partner Application's own player ID for the Account's Player
 		 *     (#82): confirmed or not, and who made it, as an Organizer's OPEN Code.
@@ -3264,6 +3856,34 @@ export interface components {
 			platform_player_id: string;
 			/** Source */
 			source: string;
+			/**
+			 * Superseded At
+			 * @description When the player's own link for the same platform player ID replaced this Organizer's link (#75); it then no longer counts.
+			 */
+			superseded_at: string | null;
+		};
+		/**
+		 * ExportProfilePictureOut
+		 * @description The player's own profile picture (#169, ADR 0107): its 512 pixel
+		 *     square, as stored, base64 encoded.
+		 */
+		ExportProfilePictureOut: {
+			/**
+			 * Content Type
+			 * @constant
+			 */
+			content_type: 'image/webp';
+			/**
+			 * Data
+			 * @description The image bytes, base64 encoded.
+			 */
+			data: string;
+			/**
+			 * Size
+			 * @description Its width and height in pixels.
+			 * @constant
+			 */
+			size: 512;
 		};
 		/**
 		 * ExportPushSubscriptionOut
@@ -3330,6 +3950,11 @@ export interface components {
 			match: string | null;
 			/** Matches Played */
 			matches_played: number;
+			/**
+			 * Official
+			 * @description True for the two official OPEN ratings, singles and doubles. False for mixed, men's, and women's doubles: those are category stats, not official OPEN ratings, and have no ranking. Show them as stats, apart from the official ratings.
+			 */
+			official: boolean;
 			/** Parameter Fingerprint */
 			parameter_fingerprint: string;
 			/**
@@ -3361,6 +3986,8 @@ export interface components {
 			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			reliability_level: components['schemas']['ReliabilityLevel'];
 			/**
 			 * Spec Version
 			 * @description The OPEN rating spec version the rating follows.
@@ -3402,6 +4029,11 @@ export interface components {
 			live_updates_since_recalculation: number;
 			/** Matches Played */
 			matches_played: number;
+			/**
+			 * Official
+			 * @description True for the two official OPEN ratings, singles and doubles. False for mixed, men's, and women's doubles: those are category stats, not official OPEN ratings, and have no ranking. Show them as stats, apart from the official ratings.
+			 */
+			official: boolean;
 			/** Parameter Fingerprint */
 			parameter_fingerprint: string;
 			/**
@@ -3426,6 +4058,8 @@ export interface components {
 			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			reliability_level: components['schemas']['ReliabilityLevel'];
 			/**
 			 * Spec Version
 			 * @description The OPEN rating spec version the rating follows.
@@ -3813,11 +4447,98 @@ export interface components {
 		};
 		JsonValue: unknown;
 		/**
+		 * LinkOwnerOut
+		 * @description Who owns the application: an Organizer, by OPEN Code and name, or
+		 *     a platform (both null).
+		 */
+		LinkOwnerOut: {
+			/**
+			 * Kind
+			 * @enum {string}
+			 */
+			kind: 'organizer' | 'platform';
+			/** Name */
+			name: string | null;
+			/** Organizer */
+			organizer: string | null;
+		};
+		/**
+		 * LinkRedirectOut
+		 * @description Where to send the browser: the application's redirect URI with the
+		 *     authorization code or an OAuth error, the ``state``, and ``iss``.
+		 */
+		LinkRedirectOut: {
+			/** Redirect To */
+			redirect_to: string;
+		};
+		/**
+		 * LinkRequestOut
+		 * @description A pending Log in with OPEN request, as the consent page shows it.
+		 */
+		LinkRequestOut: {
+			/** Application */
+			application: string;
+			/**
+			 * Expires At
+			 * Format: date-time
+			 */
+			expires_at: string;
+			owner: components['schemas']['LinkOwnerOut'];
+			/** Scopes */
+			scopes: components['schemas']['LinkScopeOut'][];
+		};
+		/**
+		 * LinkScopeOut
+		 * @description One scope the application asks for, with what it lets it see.
+		 */
+		LinkScopeOut: {
+			/** Description */
+			description: string;
+			/** Scope */
+			scope: string;
+		};
+		/**
 		 * LinkSource
 		 * @description How a link was made.
 		 * @enum {string}
 		 */
 		LinkSource: 'organizer_confirmed' | 'oauth_linked';
+		/**
+		 * LinkedAppOut
+		 * @description An app the player linked through Log in with OPEN.
+		 */
+		LinkedAppOut: {
+			/** Application */
+			application: string;
+			/** Last Used At */
+			last_used_at: string | null;
+			/**
+			 * Linked At
+			 * Format: date-time
+			 */
+			linked_at: string;
+			/** Name */
+			name: string;
+			owner: components['schemas']['LinkOwnerOut'];
+			/** Scopes */
+			scopes: components['schemas']['LinkScopeOut'][];
+		};
+		/**
+		 * LinkedPlayerOut
+		 * @description The player who linked their OPEN account to your application.
+		 */
+		LinkedPlayerOut: {
+			/**
+			 * Player
+			 * @description The player's OPEN Code.
+			 */
+			player: string;
+			/**
+			 * Profile Url
+			 * @description The player's public profile page.
+			 */
+			profile_url: string;
+		};
 		/** LiveOut */
 		LiveOut: {
 			/**
@@ -3825,6 +4546,81 @@ export interface components {
 			 * @constant
 			 */
 			status: 'ok';
+		};
+		/**
+		 * LookupRatingOut
+		 * @description A player's current rating in the rating lookup, with its percentile.
+		 *
+		 *     The OPEN standard requires any app that shows an OPEN rating to show its
+		 *     reliability next to it. Every rating is a demonstration rating while
+		 *     the engine is a demonstration package. The percentile (issue #57) is a
+		 *     stat, not a rating.
+		 */
+		LookupRatingOut: {
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Established
+			 * @description True once the engine labels the rating established: its reliability has reached the engine's threshold and the player has enough matches from a tournament, a league, or verified rec play in this rating format. Confirmed self-reported matches count toward the rating, at a lower weight, but never make it established on their own. Show a rating that is not established labeled as provisional, next to its reliability.
+			 */
+			established: boolean;
+			/**
+			 * Imported Reliability
+			 * @description The reliability carried from an external rating, 0 to 100, shown apart from the OPEN-earned reliability. Null when there is none.
+			 */
+			imported_reliability: number | null;
+			/**
+			 * Last Played
+			 * @description The date of the player's latest match the engine counted in this rating format; null when there is none. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on the mixed, men's, and women's doubles category stats, whose counts and dates could be tied to matches and name the other players' gender divisions.
+			 */
+			last_played: string | null;
+			/**
+			 * Matches Played
+			 * @description How many matches the rating rests on: the confirmed matches the engine counted in this rating format, as of the rating's last change. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on the mixed, men's, and women's doubles category stats, whose counts and dates could be tied to matches and name the other players' gender divisions.
+			 */
+			matches_played: number | null;
+			/**
+			 * Official
+			 * @description True for the two official OPEN ratings, singles and doubles. False for mixed, men's, and women's doubles: those are category stats, not official OPEN ratings, and have no ranking. Show them as stats, apart from the official ratings.
+			 */
+			official: boolean;
+			/**
+			 * Percentile
+			 * @description The share of the other players in this rating's population whose rating is lower, from 0 to 100: 100 only when the rating is above every other player's in the population, 0 when no other rating is lower; equal ratings get the same value. A stat, not a rating, counted from demonstration ratings. Only singles and doubles have one. Null on mixed, men's, and women's doubles, and whenever the player is not in the population: a rating that is not established or is provisional, a player who left rankings, every player aged 13 to 17, or a rating format with fewer than 5 players in it. Refreshed every 15 minutes, so it can lag the rating; it turns null at once when the player leaves the population. Every viewer gets the same value.
+			 */
+			percentile: number | null;
+			/**
+			 * Provisional
+			 * @description True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.
+			 */
+			provisional: boolean;
+			/**
+			 * Rating
+			 * @description The rating, as the engine gave it.
+			 */
+			rating: number;
+			/**
+			 * Reliability
+			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
+			 */
+			reliability: number;
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			reliability_level: components['schemas']['ReliabilityLevel'];
+			/**
+			 * Spec Version
+			 * @description The OPEN rating spec version the rating follows.
+			 */
+			spec_version: string;
+			/**
+			 * Updated At
+			 * Format: date-time
+			 * @description When the rating last changed.
+			 */
+			updated_at: string;
 		};
 		/**
 		 * MarkedReadOut
@@ -4127,7 +4923,7 @@ export interface components {
 			 * Format: date
 			 */
 			played_on: string;
-			/** @description The change this match made to your rating: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's). It is the delta your rating history shows for this match's live update in that rating format, never worked out again. Null when the match does not count now (pending, disputed, voided, or on hold), and when no live update of your rating in that format names it: not applied yet, or rated only by a replay of the ledger, whose changes name no match. A doubles match whose live update changed your mixed, men's, or women's doubles rating but names no change in overall doubles shows null too. */
+			/** @description The change this match made to your rating: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's). It is the delta your rating history shows for this match's live update in that rating format, never worked out again. Null when the match does not count now (pending, disputed, voided, or on hold), and when no live update of your rating in that format names it: not applied yet, or rated only by a replay of the ledger, whose changes name no match. A doubles match whose live update changed your mixed, men's, or women's doubles category stat but names no change in overall doubles shows null too. */
 			rating_change: components['schemas']['MatchRatingChangeOut'] | null;
 			scoring_type: components['schemas']['ScoringType'];
 			status: components['schemas']['MatchStatus'];
@@ -4167,10 +4963,9 @@ export interface components {
 		 *     ``gender_division`` is ``""`` only for a Player stored before it was
 		 *     required (issue #215). ``first_name`` and ``last_name`` are the names
 		 *     given at signup, ``""`` only for a Player stored before them whose
-		 *     legal name did not split (ADR 0062). ``legal_name`` is not stored: it
-		 *     is derived from them, "First Last", and ``""`` when they are not
-		 *     known (ADR 0070). ``home_club`` is null when the player has none
-		 *     (issue #157).
+		 *     stored name did not split (ADR 0062). A client that needs the full
+		 *     name joins the two (ADR 0119). ``home_club`` is null when the player
+		 *     has none (issue #157).
 		 */
 		MyPlayerOut: {
 			/** Birth Month */
@@ -4190,13 +4985,18 @@ export interface components {
 			home_club: components['schemas']['HomeClubOut'] | null;
 			/** Last Name */
 			last_name: string;
-			/** Legal Name */
-			legal_name: string;
 			/**
 			 * Name Format Locked
-			 * @description True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility, privacy.search_visibility, and privacy.ranking_visibility cannot be changed to signed_in. Judged at the time of the request, so the app never works out an age.
+			 * @description True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility, privacy.search_visibility, privacy.ranking_visibility, privacy.gender_division_visibility, and privacy.picture_visibility cannot be changed to signed_in. Judged at the time of the request, so the app never works out an age.
 			 */
 			name_format_locked: boolean;
+			/** @description The player's own profile picture; null when they have none or pictures are off. */
+			picture: components['schemas']['PlayerPictureOut'] | null;
+			/**
+			 * Picture Upload Allowed
+			 * @description Whether the player may upload a profile picture now (POST /api/v1/me/player/picture): false while pictures are off, while the player is 13 to 17 or their birth year and month are not known, and after a moderator blocked uploads. Judged at the time of the request, so the app never works out an age.
+			 */
+			picture_upload_allowed: boolean;
 			privacy: components['schemas']['PrivacyOut'];
 			/** Region */
 			region: string;
@@ -4288,6 +5088,39 @@ export interface components {
 		 * @enum {string}
 		 */
 		OAuthRecordKind: 'access_token' | 'refresh_token' | 'id_token' | 'grant' | 'device_grant';
+		/**
+		 * OfficialRatingFormat
+		 * @description The two official OPEN ratings: singles and overall doubles.
+		 *
+		 *     Mixed, men's, and women's doubles are category stats.
+		 * @enum {string}
+		 */
+		OfficialRatingFormat: 'singles' | 'doubles';
+		/**
+		 * OrganizerApplicationOut
+		 * @description A Partner Application that acts for the Organizer (#231).
+		 *
+		 *     ``application`` is its client_id and ``name`` the name its owner gave
+		 *     it. ``relation`` is ``owner`` when the Organizer owns it and
+		 *     ``grant`` when the Organizer granted it an Organizer Application
+		 *     Grant; an application both owned and granted appears once for each.
+		 *     ``status`` says whether it may act now (#517). ``granted_at`` is when
+		 *     the grant was made, null for ``owner``.
+		 */
+		OrganizerApplicationOut: {
+			/**
+			 * Application
+			 * @description The application's client_id.
+			 */
+			application: string;
+			/** Granted At */
+			granted_at: string | null;
+			/** Name */
+			name: string;
+			relation: components['schemas']['Relation'];
+			/** @description `active`: approved and not suspended or revoked; it acts for the Organizer while the Organizer is verified, within its scopes. `pending`: it may not act yet: not approved, its approval was rejected, or it is still in the sandbox. `suspended`: approved, but suspended by a moderator, so it may not act. `revoked`: revoked by a moderator; it never acts again. A suspended or revoked application stays listed, with its grant, until the grant is removed. */
+			status: components['schemas']['ApplicationStatus'];
+		};
 		/**
 		 * OrganizerClubGrantOut
 		 * @description A Club that allows the Organizer to name it, as the Organizer's
@@ -4720,6 +5553,9 @@ export interface components {
 		 *     approved, not suspended, and not revoked. ``production_requested_at``
 		 *     is when you asked for production access, while that request is open
 		 *     (null otherwise). Tokens are issued only once a moderator approves it.
+		 *     ``previous_secret_expires_at`` is when the previous client secret
+		 *     stops working after you rotated the secret, or null when there is
+		 *     none or its overlap has ended.
 		 */
 		PartnerApplicationOut: {
 			/** Approved */
@@ -4739,6 +5575,8 @@ export interface components {
 			name: string;
 			/** Organizer */
 			organizer: string | null;
+			/** Previous Secret Expires At */
+			previous_secret_expires_at: string | null;
 			/** Production Requested At */
 			production_requested_at: string | null;
 			/** Purpose */
@@ -4769,7 +5607,9 @@ export interface components {
 		 *     - ``security_contact_email``: where OPEN writes about a security
 		 *       problem with the application.
 		 *     - ``redirect_uris``: optional, up to 10 https links with no fragment.
-		 *       Tokens are issued with client credentials, which need none.
+		 *       Client credentials need none. Log in with OPEN needs at least one
+		 *       at its approval, every one https, and sends the player's browser
+		 *       only to one of them, matched as the exact string.
 		 *     - ``organizer``: optional, the OPEN Code of a verified Organizer you
 		 *       are an admin of, which then owns the application. Without one the
 		 *       application is a platform, which acts only for Organizers that
@@ -4819,6 +5659,8 @@ export interface components {
 			name: string;
 			/** Organizer */
 			organizer: string | null;
+			/** Previous Secret Expires At */
+			previous_secret_expires_at: string | null;
 			/** Production Requested At */
 			production_requested_at: string | null;
 			/** Purpose */
@@ -4867,6 +5709,21 @@ export interface components {
 			failed: components['schemas']['SubmissionFailureOut'][];
 			/** Succeeded */
 			succeeded: components['schemas']['BulkSucceededOut'][];
+		};
+		/**
+		 * PartnerClientSecretOut
+		 * @description A rotated client secret. ``client_secret`` is the new secret,
+		 *     shown only here, once: store it now. OPEN keeps only its hash and
+		 *     cannot show it again. ``previous_secret_expires_at`` is when the old
+		 *     secret stops working, or null when it already has.
+		 */
+		PartnerClientSecretOut: {
+			/** Client Id */
+			client_id: string;
+			/** Client Secret */
+			client_secret: string;
+			/** Previous Secret Expires At */
+			previous_secret_expires_at: string | null;
 		};
 		/**
 		 * PartnerMatchCorrectionIn
@@ -4922,6 +5779,26 @@ export interface components {
 			reason?: string | null;
 		};
 		/**
+		 * PartnerOrganizerOut
+		 * @description An Organizer your application acts for (#231): one that owns it
+		 *     (``relation`` ``owner``) or granted it (``grant``), by OPEN Code.
+		 *     ``verified`` is whether the Organizer is verified now: only a
+		 *     verified Organizer's Events take your submissions. ``granted_at`` is
+		 *     when the grant was made, null for ``owner``.
+		 */
+		PartnerOrganizerOut: {
+			/** Granted At */
+			granted_at: string | null;
+			/**
+			 * Organizer
+			 * @description The Organizer's OPEN Code.
+			 */
+			organizer: string;
+			relation: components['schemas']['Relation'];
+			/** Verified */
+			verified: boolean;
+		};
+		/**
 		 * PartnerRatingHistoryItemOut
 		 * @description One change to a player's singles or doubles rating, for a partner.
 		 *
@@ -4956,6 +5833,11 @@ export interface components {
 			imported_reliability: number | null;
 			kind: components['schemas']['RatingChangeKind'];
 			/**
+			 * Official
+			 * @description Always true: a partner gets only the two official OPEN ratings, singles and doubles, never a mixed, men's, or women's doubles category stat.
+			 */
+			official: boolean;
+			/**
 			 * Provisional
 			 * @description True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.
 			 */
@@ -4977,6 +5859,8 @@ export interface components {
 			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			reliability_level: components['schemas']['ReliabilityLevel'];
 			/**
 			 * Spec Version
 			 * @description The OPEN rating spec version the rating follows.
@@ -5020,7 +5904,7 @@ export interface components {
 			profile_url: string | null;
 			/**
 			 * Ratings
-			 * @description The player's singles and doubles ratings keyed by rating format. Only the formats the player has a rating in appear; empty when none or when not found. A mixed, men's, or women's doubles rating is never shown: it would name the player's gender division.
+			 * @description The player's singles and doubles ratings keyed by rating format. Only the formats the player has a rating in appear; empty when none or when not found. Both are official OPEN ratings, so each has official true. A mixed, men's, or women's doubles category stat is never shown: it would name the player's gender division.
 			 */
 			ratings: {
 				[key: string]: components['schemas']['RatingOut'];
@@ -5042,7 +5926,7 @@ export interface components {
 			organizer?: string | null;
 			/**
 			 * Platform Player Id
-			 * @description Your own platform player IDs, linked to OPEN players by the organizer you name in `organizer`. Up to 100 `player` and `platform_player_id` values in total, repeats counted.
+			 * @description Your own platform player IDs, linked to OPEN players by the players through Log in with OPEN, or by the organizer you name in `organizer` (a link a player's own replaced never counts). Up to 100 `player` and `platform_player_id` values in total, repeats counted.
 			 */
 			platform_player_id?: string[];
 			/**
@@ -5095,6 +5979,60 @@ export interface components {
 			wins: number;
 		};
 		/**
+		 * PictureReportIn
+		 * @description A report of a player's profile picture to OPEN Moderators.
+		 *
+		 *     ``reason`` is one of the listed reasons. There is no free text.
+		 */
+		PictureReportIn: {
+			reason: components['schemas']['PictureReportReason'];
+		};
+		/**
+		 * PictureReportOut
+		 * @description The report just made: the player's OPEN Code, the reason, and when
+		 *     it was made. It never names the reporter.
+		 */
+		PictureReportOut: {
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/** Player */
+			player: string;
+			reason: components['schemas']['PictureReportReason'];
+		};
+		/**
+		 * PictureReportReason
+		 * @description Why an Account reports a player's profile picture (#169, ADR 0107).
+		 *
+		 *     No free text: a report holds one of these and nothing the reporter
+		 *     wrote (ADR 0037's pattern).
+		 * @enum {string}
+		 */
+		PictureReportReason: 'sexual_content' | 'violence_or_hate' | 'not_this_player' | 'other';
+		/**
+		 * PlatformLinkIn
+		 * @description Your application's own player ID for the linked player.
+		 */
+		PlatformLinkIn: {
+			/** Platform Player Id */
+			platform_player_id: string;
+		};
+		/**
+		 * PlatformLinkOut
+		 * @description The link: the player's OPEN Code and your own ID for them.
+		 */
+		PlatformLinkOut: {
+			/** Platform Player Id */
+			platform_player_id: string;
+			/**
+			 * Player
+			 * @description The player's OPEN Code.
+			 */
+			player: string;
+		};
+		/**
 		 * PlatformPlayerLinkConfirmIn
 		 * @description Names one of the Organizer's links to confirm: the application's
 		 *     ``client_id`` and the platform player ID the member checked. The
@@ -5122,7 +6060,7 @@ export interface components {
 		/**
 		 * PlatformPlayerLinkOut
 		 * @description One of the Organizer's links. It counts for a submission only once
-		 *     ``confirmed`` is true.
+		 *     ``confirmed`` is true, and only while ``superseded`` is false.
 		 */
 		PlatformPlayerLinkOut: {
 			/**
@@ -5147,6 +6085,11 @@ export interface components {
 			 */
 			player: string;
 			source: components['schemas']['LinkSource'];
+			/**
+			 * Superseded
+			 * @description True once the player linked this platform player ID to their own OPEN account through Log in with OPEN and it names another player. The link is kept for review but no longer counts.
+			 */
+			superseded: boolean;
 		};
 		/**
 		 * PlatformPlayerLinkRefIn
@@ -5176,12 +6119,11 @@ export interface components {
 		 *     ``gender_division`` are required, and the names get the same checks
 		 *     as at signup. Otherwise the stored or held details are used instead of
 		 *     every field here. When the Account already has a Player, only
-		 *     ``home_club`` is read. Either way the legal name is
-		 *     "First Last", and the display name is built from the names: "First
-		 *     Last" for an adult, "First L." for a player aged 13 to 17 (ADR 0062).
+		 *     ``home_club`` is read. Either way the display name is built from the
+		 *     names: "First Last" for an adult, "First L." for a player aged 13 to 17 (ADR 0062).
 		 *     ``gender_division`` is ``mens`` or ``womens``. Optional text fields
 		 *     left out or null are empty. Unknown keys are refused, ``display_name``
-		 *     and ``legal_name`` included.
+		 *     included.
 		 *
 		 *     ``home_club`` is not a signup detail, so it is read from the body
 		 *     whether or not the session holds details (issue #157). Left out or
@@ -5225,6 +6167,26 @@ export interface components {
 			partners: components['schemas']['PartnerRecordOut'][];
 		};
 		/**
+		 * PlayerPictureOut
+		 * @description A player's profile picture: the URLs of its two sizes, square WebP.
+		 *
+		 *     Each URL is an API route that needs sign-in and changes with every
+		 *     new picture. It answers 404 once the picture is replaced or removed,
+		 *     or hidden from the viewer.
+		 */
+		PlayerPictureOut: {
+			/**
+			 * Large
+			 * @description The 512 pixel picture.
+			 */
+			large: string;
+			/**
+			 * Small
+			 * @description The 128 pixel picture.
+			 */
+			small: string;
+		};
+		/**
 		 * PlayerProfileOut
 		 * @description A player as another signed-in Account sees them.
 		 *
@@ -5257,8 +6219,45 @@ export interface components {
 			gender_division: string | null;
 			/** @description The Club the player says they play at, while their privacy settings let the viewer see it; null otherwise and when they have none. The player's match history still names each match's Club. */
 			home_club: components['schemas']['HomeClubOut'] | null;
+			/** @description The player's profile picture, while their privacy settings let the viewer see it; null otherwise and when they have none. */
+			picture: components['schemas']['PlayerPictureOut'] | null;
 			/** Region */
 			region: string | null;
+		};
+		/**
+		 * PlayerRatingLookupOut
+		 * @description A player's current ratings in the rating lookup, with percentiles.
+		 *
+		 *     The same as ``PlayerRatingsOut``, which partner reads keep, plus each
+		 *     rating's percentile (issue #57, ADR 0109). The OPEN standard requires
+		 *     any app that shows an OPEN rating to show its reliability next to it.
+		 *     Every rating is a demonstration rating while the engine is a
+		 *     demonstration package.
+		 */
+		PlayerRatingLookupOut: {
+			/**
+			 * Code
+			 * @description The player's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			/**
+			 * Profile Url
+			 * @description The player's public profile page.
+			 */
+			profile_url: string;
+			/**
+			 * Ratings
+			 * @description The player's ratings keyed by rating format. Only the formats the player has a rating in appear; empty when none. singles and doubles are the two official OPEN ratings. mixed_doubles, doubles_men, and doubles_women are category stats, not official OPEN ratings (official is false). Anyone but the player gets the category stats only while the player's gender division setting shows them the division.
+			 */
+			ratings: {
+				[key: string]: components['schemas']['LookupRatingOut'];
+			};
 		};
 		/**
 		 * PlayerRatingsOut
@@ -5287,7 +6286,7 @@ export interface components {
 			profile_url: string;
 			/**
 			 * Ratings
-			 * @description The player's ratings keyed by rating format. Only the formats the player has a rating in appear; empty when none. Anyone but the player gets mixed, men's, and women's doubles only while the player's gender division setting shows them the division.
+			 * @description The player's ratings keyed by rating format. Only the formats the player has a rating in appear; empty when none. singles and doubles are the two official OPEN ratings. mixed_doubles, doubles_men, and doubles_women are category stats, not official OPEN ratings (official is false). Anyone but the player gets the category stats only while the player's gender division setting shows them the division.
 			 */
 			ratings: {
 				[key: string]: components['schemas']['RatingOut'];
@@ -5297,8 +6296,9 @@ export interface components {
 		 * PlayerRefIn
 		 * @description One player: exactly one of an OPEN player code (``code``) or the
 		 *     platform's own player ID (``platform_player_id``). A platform ID finds
-		 *     a player only through a confirmed mapping (#82); a name never finds or
-		 *     creates a player (decision F5).
+		 *     a player only through the player's own Log in with OPEN link (#75) or
+		 *     an Organizer's confirmed link that it has not superseded (#82); a name
+		 *     never finds or creates a player (decision F5).
 		 */
 		PlayerRefIn: {
 			/** Code */
@@ -5314,7 +6314,8 @@ export interface components {
 		 *     aged 13 to 17, with birth year and month removed, or with an inactive
 		 *     Account (``apps.players.sharing.shared_with_partners``, #32).
 		 *     ``platform_player_id`` is the application's own ID for the player when
-		 *     it has a confirmed link (#82) and may be shared
+		 *     it has the player's own link (#75) or a confirmed, unsuperseded link
+		 *     of the Event's Organizer (#82), and may be shared
 		 *     (``shared_platform_player_ids``), else null.
 		 */
 		PlayerRefOut: {
@@ -5367,7 +6368,7 @@ export interface components {
 			display_name: string;
 			/**
 			 * Ratings
-			 * @description The player's current singles and doubles ratings keyed by rating format, as the rating lookup gives them, each with its reliability. Your own result also has your mixed, men's, and women's doubles ratings. Empty when the player has none.
+			 * @description The player's current singles and doubles ratings keyed by rating format, as the rating lookup gives them without the lookup's percentile, each with its reliability. Your own result also has your mixed, men's, and women's doubles category stats, which are not official OPEN ratings (official is false). Empty when the player has none.
 			 */
 			ratings: {
 				[key: string]: components['schemas']['RatingOut'];
@@ -5402,7 +6403,7 @@ export interface components {
 			demonstration: true;
 			/**
 			 * Stats
-			 * @description The player's stats keyed by rating format. Only the formats with a counted match appear; empty when none.
+			 * @description The player's stats keyed by rating format. Only the formats with a counted match appear; empty when none. singles and doubles are the two official OPEN ratings; mixed_doubles, doubles_men, and doubles_women entries are category stats.
 			 */
 			stats: {
 				[key: string]: components['schemas']['FormatStatsOut'];
@@ -5415,10 +6416,10 @@ export interface components {
 		 *     Only the fields sent change. Null clears an optional text field
 		 *     (``city``, ``region``) and the home club. The birth year and month and the gender
 		 *     division are set once, when the Player is created, and cannot be sent
-		 *     here (ADR 0023). Neither can the display name or the legal name: both
-		 *     are built from the first and last name given at signup, and the
-		 *     player changes only ``privacy.name_format`` (ADR 0062). ``privacy``
-		 *     changes the settings it names. Unknown keys are refused.
+		 *     here (ADR 0023). Neither can the display name: it is built from the
+		 *     first and last name given at signup, and the player changes only
+		 *     ``privacy.name_format`` (ADR 0062). ``privacy`` changes the settings it
+		 *     names. Unknown keys are refused.
 		 */
 		PlayerUpdateIn: {
 			/** City */
@@ -5435,23 +6436,27 @@ export interface components {
 		/**
 		 * PrivacyIn
 		 * @description Privacy settings to change. Only the settings sent change.
+		 *
+		 *     division_ranking_visibility is no longer offered, since the men's and
+		 *     women's doubles rankings are gone: sending it is refused as an unknown
+		 *     field.
 		 */
 		PrivacyIn: {
 			/** @description Who may see the player's age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. The age group is never shown before 19, whatever this setting, and the age itself never is. */
 			age_group_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
+			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city. */
 			city_region_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Whether the player appears in the men's and women's doubles rankings (doubles_men and doubles_women), which show each listed player's gender division: signed_in to be listed, private to be left out of them while staying in the singles, doubles, and mixed doubles rankings. Has no effect while ranking_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
-			division_ranking_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles ratings, and their rows in the rating history, from other players (ADR 0097). Rankings follow their own settings instead (the men's and women's doubles rankings follow division_ranking_visibility). */
+			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Rankings exist only for singles and doubles, and follow their own settings. */
 			gender_division_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's home club. It covers the home club only: the player's match history still names each match's Club. */
 			home_club_visibility?: components['schemas']['Visibility'] | null;
 			/** @description How the display name shows the last name: full ("First Last") or first_last_initial ("First L."), built from the first and last name given at signup. An adult starts with full, a player aged 13 to 17 with first_last_initial. Changing it rebuilds the display name. Only the player can change it, and not to full while name_format_locked is true (the player is 13 to 17). Nothing changes it at 18. Sending the stored value is always accepted. */
 			name_format?: components['schemas']['NameFormat'] | null;
-			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility and division_ranking_visibility say. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
+			/** @description Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
+			picture_visibility?: components['schemas']['Visibility'] | null;
+			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			search_visibility?: components['schemas']['Visibility'] | null;
@@ -5464,19 +6469,19 @@ export interface components {
 		PrivacyOut: {
 			/** @description Who may see the player's age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. The age group is never shown before 19, whatever this setting, and the age itself never is. */
 			age_group_visibility: components['schemas']['Visibility'];
-			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
+			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city. */
 			city_region_visibility: components['schemas']['Visibility'];
-			/** @description Whether the player appears in the men's and women's doubles rankings (doubles_men and doubles_women), which show each listed player's gender division: signed_in to be listed, private to be left out of them while staying in the singles, doubles, and mixed doubles rankings. Has no effect while ranking_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
-			division_ranking_visibility: components['schemas']['Visibility'];
-			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles ratings, and their rows in the rating history, from other players (ADR 0097). Rankings follow their own settings instead (the men's and women's doubles rankings follow division_ranking_visibility). */
+			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Rankings exist only for singles and doubles, and follow their own settings. */
 			gender_division_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's home club. It covers the home club only: the player's match history still names each match's Club. */
 			home_club_visibility: components['schemas']['Visibility'];
 			/** @description How the display name shows the last name: full ("First Last") or first_last_initial ("First L."), built from the first and last name given at signup. An adult starts with full, a player aged 13 to 17 with first_last_initial. Changing it rebuilds the display name. Only the player can change it, and not to full while name_format_locked is true (the player is 13 to 17). Nothing changes it at 18. Sending the stored value is always accepted. */
 			name_format: components['schemas']['NameFormat'];
-			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility and division_ranking_visibility say. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
+			/** @description Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
+			picture_visibility: components['schemas']['Visibility'];
+			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility: components['schemas']['Visibility'];
 			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			search_visibility: components['schemas']['Visibility'];
@@ -5588,6 +6593,8 @@ export interface components {
 			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			reliability_level: components['schemas']['ReliabilityLevel'];
 		};
 		/**
 		 * RankingOut
@@ -5623,7 +6630,8 @@ export interface components {
 			 * @description True when more entries follow this page within the ranking's depth.
 			 */
 			has_more: boolean;
-			rating_format: components['schemas']['RatingFormat'];
+			/** @description The official rating ranked: singles or doubles. */
+			rating_format: components['schemas']['OfficialRatingFormat'];
 			/**
 			 * Region
 			 * @description The region filter as given, spaces at each end removed, or null.
@@ -5651,8 +6659,8 @@ export interface components {
 			 * @default 0
 			 */
 			offset: number;
-			/** @description The rating format to rank. Ratings in different formats are not compared. */
-			rating_format: components['schemas']['RatingFormat'];
+			/** @description The official rating to rank: singles or doubles. Only the two official OPEN ratings have rankings; mixed, men's, and women's doubles are category stats and have none. Ratings in different formats are not compared. */
+			rating_format: components['schemas']['OfficialRatingFormat'];
 			/**
 			 * Region
 			 * @description Only players whose region is this, ignoring case and spaces at each end, and who show their city and region to signed-in players. Leave it out for the ranking with no area.
@@ -5719,6 +6727,11 @@ export interface components {
 			 */
 			match: string | null;
 			/**
+			 * Official
+			 * @description True for the two official OPEN ratings, singles and doubles. False for mixed, men's, and women's doubles: those are category stats, not official OPEN ratings, and have no ranking. Show them as stats, apart from the official ratings.
+			 */
+			official: boolean;
+			/**
 			 * Provisional
 			 * @description True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.
 			 */
@@ -5740,6 +6753,8 @@ export interface components {
 			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			reliability_level: components['schemas']['ReliabilityLevel'];
 			/**
 			 * Spec Version
 			 * @description The OPEN rating spec version the rating follows.
@@ -5773,14 +6788,19 @@ export interface components {
 			imported_reliability: number | null;
 			/**
 			 * Last Played
-			 * @description The date of the player's latest match the engine counted in this rating format; null when there is none. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on mixed, men's, and women's doubles, whose counts and dates could be tied to matches and name the other players' gender divisions.
+			 * @description The date of the player's latest match the engine counted in this rating format; null when there is none. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on the mixed, men's, and women's doubles category stats, whose counts and dates could be tied to matches and name the other players' gender divisions.
 			 */
 			last_played: string | null;
 			/**
 			 * Matches Played
-			 * @description How many matches the rating rests on: the confirmed matches the engine counted in this rating format, as of the rating's last change. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on mixed, men's, and women's doubles, whose counts and dates could be tied to matches and name the other players' gender divisions.
+			 * @description How many matches the rating rests on: the confirmed matches the engine counted in this rating format, as of the rating's last change. The player sees it on their own ratings, except in a preview with view_as, which answers as anyone else. Anyone else sees it only on the singles and doubles ratings, and gets null on the mixed, men's, and women's doubles category stats, whose counts and dates could be tied to matches and name the other players' gender divisions.
 			 */
 			matches_played: number | null;
+			/**
+			 * Official
+			 * @description True for the two official OPEN ratings, singles and doubles. False for mixed, men's, and women's doubles: those are category stats, not official OPEN ratings, and have no ranking. Show them as stats, apart from the official ratings.
+			 */
+			official: boolean;
 			/**
 			 * Provisional
 			 * @description True when the rating holds live updates not yet confirmed by a replay of the ledger, or was never replayed. A provisional rating can change at the next replay. This is apart from established: a rating that is not established is shown as provisional too.
@@ -5796,6 +6816,8 @@ export interface components {
 			 * @description OPEN-earned reliability, 0 to 100. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Confirmed self-reported matches count toward the rating and its reliability, but less than matches from an organized event: a tournament, a league, or verified rec play. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. Show a rating that is not established labeled as provisional, next to its reliability.
 			 */
 			reliability: number;
+			/** @description A plain label for this rating's OPEN-earned reliability. new: below 30. building: 30 or more, but not reliable. reliable: 60 or more, and only once the rating is established, so the level never says reliable while established is false. It compares the stored reliability as is, never rounded, so 59.6 is building. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it. Apps should show this level rather than their own thresholds. The reliability rules for players with only self-reported matches will tighten later, so their reliability may drop. */
+			reliability_level: components['schemas']['ReliabilityLevel'];
 			/**
 			 * Spec Version
 			 * @description The OPEN rating spec version the rating follows.
@@ -5899,6 +6921,19 @@ export interface components {
 			 */
 			wins: number;
 		};
+		/**
+		 * Relation
+		 * @description How an application acts for an Organizer: the Organizer owns it,
+		 *     or granted it an Organizer Application Grant.
+		 * @enum {string}
+		 */
+		Relation: 'owner' | 'grant';
+		/**
+		 * ReliabilityLevel
+		 * @description The label for a rating's OPEN-earned reliability.
+		 * @enum {string}
+		 */
+		ReliabilityLevel: 'new' | 'building' | 'reliable';
 		/**
 		 * ResultRow
 		 * @description The values of ``RowResult.result``.
@@ -7037,7 +8072,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer. */
+			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, or the Organizer already owns or granted this partner application. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -7276,7 +8311,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['MatchOut'];
+					'application/json': components['schemas']['MyMatchOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
@@ -7893,6 +8928,59 @@ export interface operations {
 			};
 		};
 	};
+	get_linked_player: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LinkedPlayerOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `player_token_required`: the access token was not issued for a player through Log in with OPEN (a client credentials token), or OPEN does not share that player with partners. It never says which. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	request_data_export: {
 		parameters: {
 			query?: never;
@@ -7983,6 +9071,332 @@ export interface operations {
 				};
 			};
 			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_link_request: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The consent handle from the consent page's URL. */
+				handle: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LinkRequestOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	approve_link_request: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The consent handle from the consent page's URL. */
+				handle: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LinkRedirectOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	deny_link_request: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The consent handle from the consent page's URL. */
+				handle: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LinkRedirectOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_linked_apps: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['LinkedAppOut'][];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	revoke_linked_app: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				client_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
 			403: {
 				headers: {
 					[name: string]: unknown;
@@ -8716,6 +10130,162 @@ export interface operations {
 			};
 		};
 	};
+	rotate_partner_client_secret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				client_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PartnerClientSecretOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `application_revoked`: the application is revoked. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	revoke_previous_partner_client_secret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				client_id: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PartnerApplicationOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `application_revoked`: the application is revoked. Code `no_previous_secret`: the application has no previous client secret that still works. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	request_partner_production_access: {
 		parameters: {
 			query?: never;
@@ -8768,6 +10338,90 @@ export interface operations {
 				};
 			};
 			/** @description Conflict. Code `application_revoked`: the application is revoked. Code `application_suspended`: the application is suspended. Code `scope_set_held`: the application already holds the Scope Set it asks for. Code `not_organizer_admin`: you no longer administer the application's owning Organizer. Code `organizer_changed`: the application's Organizer changed while you asked; try again. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	set_platform_link: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PlatformLinkIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PlatformLinkOut'];
+				};
+			};
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PlatformLinkOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `player_token_required`: the access token was not issued for a player through Log in with OPEN (a client credentials token), OPEN does not share that player with partners, or the player removed your application while the request ran. It never says which. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `platform_link_taken`: the player already links another platform player ID for your application, or another player links this one. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -8987,6 +10641,157 @@ export interface operations {
 			};
 			/** @description The request is not valid. */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	upload_my_player_picture: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'multipart/form-data': {
+					/**
+					 * File
+					 * Format: binary
+					 */
+					file: string;
+				};
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MyPlayerOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Content Too Large */
+			413: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Service Unavailable */
+			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	delete_my_player_picture: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -9885,6 +11690,158 @@ export interface operations {
 			};
 		};
 	};
+	grant_organizer_application: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a organizer. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ApplicationGrantIn'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OrganizerApplicationOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, or the Organizer already owns or granted this partner application. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	remove_organizer_application_grant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a organizer. Any case, with or without hyphens and the prefix. */
+				code: string;
+				application: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	list_organizer_club_grants: {
 		parameters: {
 			query?: never;
@@ -10243,6 +12200,76 @@ export interface operations {
 			};
 			/** @description Conflict. Code `last_admin`: the change would leave no admin with two-factor authentication. Code `admin_account_refused`: the member's Account cannot be an admin (inactive, or its login address is not verified). */
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_organizer_partner_applications: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a organizer. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OrganizerApplicationOut'][];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -11565,6 +13592,59 @@ export interface operations {
 			};
 		};
 	};
+	list_partner_organizers: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PartnerOrganizerOut'][];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	list_partner_player_rating_history: {
 		parameters: {
 			query?: {
@@ -11721,7 +13801,7 @@ export interface operations {
 			query?: {
 				/** @description A player's OPEN Code. Repeat it to look up several players: up to 100 `player` and `platform_player_id` values in total, repeats counted. Any case, spaces, and hyphens are accepted. */
 				player?: string[] | null;
-				/** @description One of your own platform player IDs, linked to an OPEN player by the organizer you name in `organizer`. Repeat it to look up several players: up to 100 `player` and `platform_player_id` values in total, repeats counted. */
+				/** @description One of your own platform player IDs, linked to an OPEN player by the player through Log in with OPEN, or by the organizer you name in `organizer` (a link the player's own replaced never counts). Repeat it to look up several players: up to 100 `player` and `platform_player_id` values in total, repeats counted. */
 				platform_player_id?: string[] | null;
 				/** @description The OPEN Code of the organizer whose links your platform player IDs use. It must own or have granted your application. Required with `platform_player_id`. It is checked whenever it is sent, also in a request with OPEN Codes only. */
 				organizer?: string | null;
@@ -12061,6 +14141,177 @@ export interface operations {
 			};
 		};
 	};
+	report_player_picture: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a player. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['PictureReportIn'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PictureReportOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `picture_report_exists`: your earlier report on this player's picture is open. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_player_picture: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a player. Any case, with or without hyphens and the prefix. */
+				code: string;
+				version: string;
+				size: '128' | '512';
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The picture, a square WebP image. */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'image/webp': string;
+				};
+			};
+			/** @description Not Modified */
+			304: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Service Unavailable */
+			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	list_player_rating_history: {
 		parameters: {
 			query?: {
@@ -12157,7 +14408,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					'application/json': components['schemas']['PlayerRatingsOut'];
+					'application/json': components['schemas']['PlayerRatingLookupOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
@@ -12483,15 +14734,11 @@ export interface operations {
 		parameters: {
 			query: {
 				/**
-				 * @description The rating pool a Match counts in (ADR 0024).
+				 * @description The two official OPEN ratings: singles and overall doubles.
 				 *
-				 *     The values are ``open_engine.RatingFormat``'s. ``record_match`` stores
-				 *     one per Match from the players' gender divisions when the match is
-				 *     recorded (``apps.matches.services.derive_rating_format``), and it never
-				 *     changes afterward. A singles match is ``singles``; a doubles match is
-				 *     one of the four doubles values.
+				 *     Mixed, men's, and women's doubles are category stats.
 				 */
-				rating_format: 'singles' | 'doubles' | 'mixed_doubles' | 'doubles_men' | 'doubles_women';
+				rating_format: 'singles' | 'doubles';
 				/** @description Only players whose region is this, ignoring case and spaces at each end, and who show their city and region to signed-in players. Leave it out for the ranking with no area. */
 				region?: string | null;
 				/** @description Only players whose city is this too, matched like the region. Needs region. */
