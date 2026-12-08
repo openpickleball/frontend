@@ -22,4 +22,13 @@ describe('NeedsYouRow', () => {
 			.element(page.getByTestId('needs-you-row'))
 			.toHaveTextContent('3 matches need your attention');
 	});
+
+	it('is a boxed callout, with no top line of its own', async () => {
+		render(NeedsYouRow, { count: 2 });
+		// The component tests load no stylesheet, so this checks the classes.
+		const row = page.getByTestId('needs-you-row');
+		await expect.element(row).toHaveClass('border');
+		await expect.element(row).toHaveClass('rounded-lg');
+		await expect.element(row).not.toHaveClass('border-t');
+	});
 });

@@ -120,7 +120,7 @@
 	</section>
 {:else}
 	<!-- min-h-8 is the button's height, so the line doesn't move when the button goes. -->
-	<div class="mt-4 flex min-h-8 items-center justify-between gap-3">
+	<div class="mt-8 flex min-h-8 items-center justify-between gap-3 border-t border-line pt-4">
 		<p class="text-base text-muted" data-testid="unread-count" aria-live="polite">
 			{unreadLabel}
 		</p>
@@ -130,12 +130,12 @@
 			</Button>
 		{/if}
 	</div>
-	<ul class="mt-8 grid border-b border-line" aria-label="Notifications">
+	<ul class="mt-4 grid border-b border-line" aria-label="Notifications">
 		{#each view.items as notification (notification.handle)}
 			{@const copy = notificationCopy(notification.kind)}
 			{@const unread = notification.readAt === null}
 			{@const target = notificationTarget(notification)}
-			<li class="border-t border-line">
+			<li class="border-line not-first:border-t">
 				<a
 					href={target.route === '/matches/[code]'
 						? resolve(target.route, { code: target.code })

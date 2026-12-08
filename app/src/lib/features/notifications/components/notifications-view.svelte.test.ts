@@ -44,6 +44,18 @@ function viewWith(over: Partial<NotificationsApi> = {}) {
 }
 
 describe('NotificationsPage', () => {
+	it('puts one line above the list header and none between it and the first row', async () => {
+		const { view } = viewWith();
+		render(NotificationsPage, { view });
+		await expect.element(page.getByTestId('unread-count')).toBeVisible();
+		// The component tests load no stylesheet, so this checks the classes.
+		const header = page.getByTestId('unread-count').element().parentElement as HTMLElement;
+		expect(header.classList.contains('border-t')).toBe(true);
+		const items = document.querySelectorAll('ul[aria-label="Notifications"] > li');
+		expect(items[0].classList.contains('border-t')).toBe(false);
+		expect(items[1].classList.contains('not-first:border-t')).toBe(true);
+	});
+
 	it('lists each kind in words, unread first marked, with the unread count', async () => {
 		const { view } = viewWith();
 		render(NotificationsPage, { view });
