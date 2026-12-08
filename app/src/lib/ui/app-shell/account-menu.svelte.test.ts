@@ -57,6 +57,12 @@ describe('AccountMenu', () => {
 		await page.getByRole('menuitem', { name: 'Send feedback' }).click();
 		await expect.element(menu()).not.toBeInTheDocument();
 		await expect.element(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
+		// Closing it puts focus back on the account button, not the page body.
+		await userEvent.keyboard('{Escape}');
+		await expect
+			.element(page.getByRole('dialog', { name: 'Send feedback' }))
+			.not.toBeInTheDocument();
+		await expect.element(button()).toHaveFocus();
 	});
 
 	it('signs out from the keyboard', async () => {

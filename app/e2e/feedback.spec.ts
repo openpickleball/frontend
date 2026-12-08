@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { accountRow, openAccountMenu, signIn } from './helpers';
+import { accountButton, accountRow, openAccountMenu, signIn } from './helpers';
 
 // The feedback form lives on tally.so. These tests never reach it: a small stand-in page answers
 // every tally.so request and posts the message Tally's embed posts once the form is there. The
@@ -44,8 +44,8 @@ async function openAndClose(page: Page, asked: string[], fromAccountMenu = false
 	expect(asked).toEqual([]);
 
 	const button = page.getByRole('button', { name: 'Send feedback' });
-	// From the account menu, the row opens the dialog and the menu is gone, so focus has no opener
-	// to go back to.
+	// From the account menu, the row opens the dialog and the menu is gone, so focus goes back to
+	// the account button (or the Account tab on a phone).
 	const open = async () => {
 		if (fromAccountMenu) {
 			await openAccountMenu(page);
@@ -66,13 +66,13 @@ async function openAndClose(page: Page, asked: string[], fromAccountMenu = false
 
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveCount(0);
-	if (!fromAccountMenu) await expect(button).toBeFocused();
+	await expect(fromAccountMenu ? accountButton(page) : button).toBeFocused();
 
 	await open();
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole('button', { name: 'Close' }).click();
 	await expect(dialog).toHaveCount(0);
-	if (!fromAccountMenu) await expect(button).toBeFocused();
+	await expect(fromAccountMenu ? accountButton(page) : button).toBeFocused();
 }
 
 test.describe('Send feedback', () => {

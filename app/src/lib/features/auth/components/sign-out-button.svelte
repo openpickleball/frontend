@@ -18,11 +18,14 @@
 
 	let {
 		class: className,
-		button = true
+		button = true,
+		onCloseAutoFocus
 	}: {
 		class?: string;
 		/** False: no button, only the warning dialog. The caller opens it with `start()`, from a menu. */
 		button?: boolean;
+		/** Where focus goes when the warning closes without signing out, when `button` is false. */
+		onCloseAutoFocus?: (event: Event) => void;
 	} = $props();
 	let busy = $state(false);
 	/** Set when signing out would delete something from this device: the player decides first. */
@@ -69,7 +72,7 @@
 {/if}
 
 <AlertDialog bind:open={asking}>
-	<AlertDialogContent>
+	<AlertDialogContent {onCloseAutoFocus}>
 		<AlertDialogHeader>
 			<AlertDialogTitle>Sign out and delete unsent matches?</AlertDialogTitle>
 			<AlertDialogDescription>{warning}</AlertDialogDescription>

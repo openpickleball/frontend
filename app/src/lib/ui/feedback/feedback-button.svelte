@@ -31,6 +31,7 @@
 		formUrl = FEEDBACK_EMBED_URL,
 		timeout = FEEDBACK_TIMEOUT_MS,
 		open = $bindable(false),
+		onCloseAutoFocus,
 		trigger
 	}: {
 		variant?: ButtonVariant;
@@ -47,6 +48,8 @@
 		trigger?: Snippet<[{ props: Record<string, unknown> }]>;
 		/** Open the dialog from outside, such as from a menu row, with an empty `trigger`. */
 		open?: boolean;
+		/** Where focus goes when the dialog closes and its opener is gone. Call `preventDefault()` to take it. */
+		onCloseAutoFocus?: (event: Event) => void;
 	} = $props();
 	let status = $state<'loading' | 'ready' | 'failed'>('loading');
 	let frame = $state<HTMLIFrameElement | null>(null);
@@ -94,6 +97,7 @@
 	-->
 	<!-- eslint-disable local/no-arbitrary-tailwind-values -- 500px matches the site's Tally popup width; the height leaves 16px above and below -->
 	<DialogContent
+		{onCloseAutoFocus}
 		class="inset-x-4 top-1/2 bottom-auto max-h-[calc(100svh-2rem)] -translate-y-1/2 gap-0 overflow-y-auto rounded-md border-0 bg-white p-0 pt-4 scheme-light [--color-muted:var(--color-neutral-600)] [--color-secondary:var(--color-neutral-900)] md:max-w-[500px] md:border-0 md:p-0 md:pt-4"
 	>
 		<!-- eslint-enable local/no-arbitrary-tailwind-values -->

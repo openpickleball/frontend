@@ -13,6 +13,7 @@
 		EDIT_DETAILS_ITEM,
 		SETTINGS_ITEM,
 		accountCurrent,
+		focusAccountTrigger,
 		isCurrent,
 		type AccountInfo
 	} from './nav.js';
@@ -45,6 +46,7 @@
 				{...props}
 				data-current={current || undefined}
 				data-testid="account-tab"
+				data-account-trigger=""
 				class="group flex items-center justify-center focus-visible:-outline-offset-6"
 			>
 				<Avatar
@@ -117,6 +119,6 @@
 </Sheet.Root>
 
 <!-- No opener of its own: the sheet row above opens it. -->
-<FeedbackButton bind:open={feedbackOpen}>
+<FeedbackButton bind:open={feedbackOpen} onCloseAutoFocus={focusAccountTrigger}>
 	{#snippet trigger()}{/snippet}
 </FeedbackButton>

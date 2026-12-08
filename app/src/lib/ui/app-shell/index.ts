@@ -5,6 +5,7 @@ export {
 	ORGANIZER_ITEM,
 	isCurrent,
 	accountCurrent,
+	focusAccountTrigger,
 	bellName,
 	navItems,
 	type AccountInfo,

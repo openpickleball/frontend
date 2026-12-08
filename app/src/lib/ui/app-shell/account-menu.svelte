@@ -12,6 +12,7 @@
 		EDIT_DETAILS_ITEM,
 		SETTINGS_ITEM,
 		accountCurrent,
+		focusAccountTrigger,
 		isCurrent,
 		type AccountInfo
 	} from './nav.js';
@@ -34,6 +35,7 @@
 	<DropdownMenu.Trigger
 		data-current={accountCurrent(pathname) || undefined}
 		data-testid="account-button"
+		data-account-trigger=""
 		class="-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-full p-2 text-left text-base text-secondary hover:bg-sidebar-accent data-current:bg-sidebar-accent data-current:font-semibold data-current:ring-1 data-current:ring-sidebar-border data-[state=open]:bg-sidebar-accent"
 	>
 		<Avatar aria-hidden="true">
@@ -86,6 +88,6 @@
 </DropdownMenu.Root>
 
 <!-- No opener of its own: the menu row above opens it. -->
-<FeedbackButton bind:open={feedbackOpen}>
+<FeedbackButton bind:open={feedbackOpen} onCloseAutoFocus={focusAccountTrigger}>
 	{#snippet trigger()}{/snippet}
 </FeedbackButton>

@@ -3,7 +3,14 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { accountRow, openAccountMenu, openFromNav, signIn, submitSignIn } from './helpers';
+import {
+	accountButton,
+	accountRow,
+	openAccountMenu,
+	openFromNav,
+	signIn,
+	submitSignIn
+} from './helpers';
 
 // The offline match queue (frontend#33), against PUBLIC_API_MOCK=all. The mocks fail every API
 // call while the browser is offline, as a lost connection does (src/lib/mocks/browser.ts).
@@ -84,6 +91,8 @@ test('sign out warns before it deletes unsent matches', async ({ page }) => {
 	await expect(dialog.getByText("1 match hasn't been sent yet.", { exact: false })).toBeVisible();
 	await dialog.getByRole('button', { name: 'Stay signed in' }).click();
 	await expect(dialog).toHaveCount(0);
+	// Focus goes back to the account button, not the page body.
+	await expect(accountButton(page)).toBeFocused();
 	await expect(waiting(page)).toContainText('1 match waiting to send');
 });
 

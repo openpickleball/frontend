@@ -142,3 +142,16 @@ export interface AccountInfo {
 	/** Starts the sign out. It asks first when it would delete unsent matches. */
 	signOut: () => void;
 }
+
+/**
+ * For a dialog opened from the account menu or sheet, which unmount when they close: send focus
+ * back to the account button (side nav) or the Account tab (phone), whichever is on screen.
+ * Pass it as the dialog's `onCloseAutoFocus`.
+ */
+export function focusAccountTrigger(event: Event): void {
+	const triggers = document.querySelectorAll<HTMLElement>('[data-account-trigger]');
+	const visible = [...triggers].find((el) => el.getClientRects().length > 0);
+	if (!visible) return;
+	event.preventDefault();
+	visible.focus();
+}

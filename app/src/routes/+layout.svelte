@@ -34,7 +34,7 @@
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { initials, myCode } from '#lib/features/players/index.js';
-	import { AppShell } from '#lib/ui/app-shell/index.js';
+	import { AppShell, focusAccountTrigger } from '#lib/ui/app-shell/index.js';
 	import { Toaster } from '#lib/ui/sonner/index.js';
 	import type { LayoutProps } from './$types';
 
@@ -293,4 +293,4 @@
 <ReauthPrompt />
 
 <!-- No button: the account menu and the Account tab start the sign out. -->
-<SignOutButton bind:this={signOutDialog} button={false} />
+<SignOutButton bind:this={signOutDialog} button={false} onCloseAutoFocus={focusAccountTrigger} />

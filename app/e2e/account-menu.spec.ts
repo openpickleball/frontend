@@ -117,6 +117,40 @@ test('Send feedback opens the form, and Sign out signs out', async ({ page }) =>
 	await expect(page).toHaveURL(/\/account\/login$/);
 });
 
+test('feedback and the sign out warning give focus back to the account button or tab', async ({
+	page
+}) => {
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await openAccountMenu(page);
+	await accountRow(page, 'Send feedback').click();
+	const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+	await expect(dialog).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await expect(accountButton(page)).toBeFocused();
+
+	// The sheet or menu opens again, and the dialog's own Close button returns focus the same way.
+	await openAccountMenu(page);
+	await accountRow(page, 'Send feedback').click();
+	await dialog.getByRole('button', { name: 'Close' }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(accountButton(page)).toBeFocused();
+});
+
+test('on a desktop, the dropdown path gives focus back to the account button too', async ({
+	page
+}) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await openAccountMenu(page);
+	await accountRow(page, 'Send feedback').click();
+	const dialog = page.getByRole('dialog', { name: 'Send feedback' });
+	await expect(dialog).toBeVisible();
+	await page.keyboard.press('Escape');
+	await expect(dialog).toHaveCount(0);
+	await expect(accountButton(page)).toBeFocused();
+});
+
 test('the account button looks current on every Settings page, and the row says which', async ({
 	page
 }) => {

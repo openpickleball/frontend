@@ -71,6 +71,12 @@ describe('AccountTab', () => {
 		await sheet().getByRole('button', { name: 'Send feedback' }).click();
 		await expect.element(sheet()).not.toBeInTheDocument();
 		await expect.element(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
+		// Closing it puts focus back on the Account tab, not the page body.
+		await userEvent.keyboard('{Escape}');
+		await expect
+			.element(page.getByRole('dialog', { name: 'Send feedback' }))
+			.not.toBeInTheDocument();
+		await expect.element(tab()).toHaveFocus();
 	});
 
 	it('signs out and closes the sheet', async () => {
