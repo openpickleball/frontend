@@ -29,7 +29,8 @@
 		name,
 		breakdown = true,
 		under,
-		hasRecord
+		hasRecord,
+		aside
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
 		ratings?: PlayerRatings | null;
@@ -63,6 +64,8 @@
 		 * unless it does, so a rating with no record still says how many matches it rests on.
 		 */
 		hasRecord?: (format: RatingFormat) => boolean;
+		/** A link next to the title, such as the Insights link. */
+		aside?: Snippet;
 	} = $props();
 
 	// Singles and Doubles are the main tiles. The doubles breakdown follows under its own group
@@ -152,7 +155,7 @@
 	</li>
 {/snippet}
 
-<Section {title}>
+<Section {title} {aside}>
 	{#snippet info()}
 		{#if list.length > 0}
 			<InfoPopover label="What does reliability mean?" {terms} />

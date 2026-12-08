@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { resolve } from '$app/paths';
@@ -8,7 +7,7 @@
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
-	import { Section } from '#lib/ui/section/index.js';
+	import { Section, SectionLink } from '#lib/ui/section/index.js';
 	import { matchCountLabel } from '../format.js';
 	import type { PlayerMatchFeed } from '../player-feed.svelte.js';
 	import LoadError from './load-error.svelte';
@@ -95,10 +94,7 @@
 {/snippet}
 
 {#snippet allMatches()}
-	<Button variant="link" href={allHref}>
-		All matches
-		<ArrowRightIcon aria-hidden="true" />
-	</Button>
+	<SectionLink href={allHref ?? ''}>All matches</SectionLink>
 {/snippet}
 
 {#if feed.status !== 'hidden' && feed.status !== 'idle'}

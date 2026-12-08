@@ -27,7 +27,7 @@ test('Home links to Insights, which opens on Doubles, and back goes to Home', as
 	await expect(link).toHaveAttribute('href', PAGE);
 	await expect(page.getByTestId('format-picker')).toHaveCount(0);
 	await expect(page.getByTestId('record-line')).toHaveCount(2);
-	await expect(page.getByRole('link', { name: 'Every change' })).toHaveCount(0);
+	await expect(page.getByRole('link', { name: 'All changes' })).toHaveCount(0);
 	await link.click();
 	await expect(page).toHaveURL(/\/insights$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
@@ -75,7 +75,7 @@ test('opens on Doubles, and moves Stats and the chart with the keyboard, keeping
 	await expect(page).toHaveURL(PAGE);
 });
 
-test('the chart has no Chart or Table switch, then an Every change link, then Stats', async ({
+test('the chart has no Chart or Table switch, then Stats, with All changes in its header', async ({
 	page
 }) => {
 	await page.goto(PAGE);
@@ -91,7 +91,7 @@ test('the chart has no Chart or Table switch, then an Every change link, then St
 	// The picker names the format, so Stats has no format heading.
 	const statsRegion = page.getByRole('region', { name: 'Stats' });
 	await expect(statsRegion.getByRole('heading', { level: 3 })).toHaveCount(0);
-	const link = page.getByRole('link', { name: 'Every change' });
+	const link = page.getByRole('link', { name: 'All changes' });
 	await expect(link).toHaveAttribute('href', `${PAGE}/history`);
 	await picker(page).getByRole('radio', { name: 'Singles' }).click();
 	await expect(link).toHaveAttribute('href', `${PAGE}/history?format=singles`);
@@ -108,7 +108,7 @@ test('Every change lists each change in the picked format, with the change as se
 	page
 }) => {
 	await page.goto(PAGE);
-	await page.getByRole('link', { name: 'Every change' }).click();
+	await page.getByRole('link', { name: 'All changes' }).click();
 	await expect(page).toHaveURL(`${PAGE}/history`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
@@ -197,7 +197,7 @@ test('Insights links to the partner list, and its back link returns to Insights'
 	page
 }) => {
 	await page.goto(PAGE);
-	const link = page.getByRole('link', { name: 'Who you play well with' });
+	const link = page.getByRole('link', { name: 'Partner stats' });
 	await expect(link).toHaveAttribute('href', `${PAGE}/partners`);
 	await link.click();
 	await expect(page).toHaveURL(`${PAGE}/partners`);
@@ -219,13 +219,13 @@ test('Insights links to the partner list, and its back link returns to Insights'
 	await expect(page).toHaveURL(PAGE);
 });
 
-test("another player's Insights page links to their partners as Who they play well with", async ({
-	page
-}) => {
-	await page.goto(`/players/${oren.code}/insights`);
-	await expect(page.getByRole('link', { name: 'Who they play well with' })).toHaveAttribute(
-		'href',
-		`/players/${oren.code}/insights/partners`
-	);
-	await expect(page.getByRole('link', { name: 'Who you play well with' })).toHaveCount(0);
+test('Partner stats shows only on Doubles, for you and for another player', async ({ page }) => {
+	for (const path of [PAGE, `/players/${oren.code}/insights`]) {
+		await page.goto(path);
+		const link = page.getByRole('link', { name: 'Partner stats' });
+		await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
+		await expect(link).toHaveAttribute('href', `${path}/partners`);
+		await picker(page).getByRole('radio', { name: 'Singles' }).click();
+		await expect(link).toHaveCount(0);
+	}
 });

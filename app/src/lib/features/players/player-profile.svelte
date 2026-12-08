@@ -11,7 +11,8 @@
 	import FormatPicker from './format-picker.svelte';
 	import FormatStats from './format-stats.svelte';
 	import HeadToHead from './head-to-head.svelte';
-	import QuickStats from './quick-stats.svelte';
+	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
+	import { SectionLink } from '#lib/ui/section/index.js';
 	import RecordLine from './record-line.svelte';
 	import type { HeadToHeadView, PartnerStatsView } from './partner-stats.svelte.js';
 	import {
@@ -40,6 +41,7 @@
 		note,
 		codeRow,
 		loadingDelay = 0,
+		statsAside,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -110,6 +112,8 @@
 		 * profile. Screen readers hear the loading status at once.
 		 */
 		loadingDelay?: number;
+		/** On the Insights page, a link next to the Stats title. */
+		statsAside?: Snippet;
 		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
 		 * the Insights link, or on the Insights page below Head-to-head.
@@ -172,6 +176,10 @@
 	{/if}
 {/snippet}
 
+{#snippet insightsLink()}
+	<SectionLink href={ratingsHref ?? ''} icon={LightbulbIcon}>Insights</SectionLink>
+{/snippet}
+
 {#if view.status === 'not-found'}
 	<NotFound headingId={TITLE_ID} />
 {:else if view.status === 'ready' && view.profile}
@@ -209,6 +217,7 @@
 				breakdown={false}
 				reliability={false}
 				format={pick?.format}
+				aside={statsAside}
 			/>
 		{/if}
 		{#if headToHead}
@@ -226,10 +235,8 @@
 				breakdown={false}
 				under={stats?.status === 'ready' ? record : undefined}
 				hasRecord={(format) => !!stats?.stats?.formats.some((one) => one.format === format)}
+				aside={stats?.status === 'ready' && ratingsHref ? insightsLink : undefined}
 			/>
-		{/if}
-		{#if stats && ratingsHref}
-			<QuickStats view={stats} href={ratingsHref} />
 		{/if}
 	{/if}
 	{@render children?.(profile)}
