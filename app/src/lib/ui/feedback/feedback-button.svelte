@@ -30,6 +30,7 @@
 		class: className,
 		formUrl = FEEDBACK_EMBED_URL,
 		timeout = FEEDBACK_TIMEOUT_MS,
+		open = $bindable(false),
 		trigger
 	}: {
 		variant?: ButtonVariant;
@@ -44,9 +45,9 @@
 		 * Without it, the opener is a "Send feedback" button.
 		 */
 		trigger?: Snippet<[{ props: Record<string, unknown> }]>;
+		/** Open the dialog from outside, such as from a menu row, with an empty `trigger`. */
+		open?: boolean;
 	} = $props();
-
-	let open = $state(false);
 	let status = $state<'loading' | 'ready' | 'failed'>('loading');
 	let frame = $state<HTMLIFrameElement | null>(null);
 

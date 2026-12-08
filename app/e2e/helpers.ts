@@ -101,71 +101,94 @@ export function mainNav(page: Page) {
 	return page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
 }
 
-/** Below 1024px (the `lg` step) the tab bar and its Menu are the nav. */
-function isPhone(page: Page) {
+/** Below 1024px (the `lg` step) the tab bar is the nav, with the Account tab at its end. */
+export function isPhone(page: Page) {
 	return (page.viewportSize()?.width ?? 0) < 1024;
 }
 
-/** The nav pages that are not tabs: Record a match, Settings, and Events for an organizer member. */
-type MenuPage = 'Record a match' | 'Settings' | 'Events';
+/** The nav pages: tabs below 1024px, side nav entries from 1024px. Settings is in the account menu. */
+type NavPage = 'Record a match' | 'Events' | 'Players';
+type AccountPage = 'Settings' | 'Edit details';
 
-/**
- * The page links that are not tabs (Record a match, Settings, and Events for an organizer member).
- * Below 1024px they are in the Menu sheet, so this opens it first. From 1024px they are in the side
- * nav.
- */
+/** The account button in the side nav foot (from 1024px) or the Account tab (below). */
+export function accountButton(page: Page) {
+	return isPhone(page)
+		? mainNav(page).getByRole('button', { name: 'Account' })
+		: page.getByTestId('account-button');
+}
+
+/** What the account button opens: a menu from 1024px, a sheet below. */
+export function accountMenu(page: Page) {
+	return isPhone(page)
+		? page.getByRole('dialog').filter({ has: page.getByRole('link', { name: 'Edit details' }) })
+		: page.getByRole('menu');
+}
+
+/** Open the account menu (or sheet), and return it. */
+export async function openAccountMenu(page: Page) {
+	await accountButton(page).click();
+	const menu = accountMenu(page);
+	await expect(menu).toBeVisible();
+	return menu;
+}
+
+/** A row of the account menu or sheet. Edit details and Settings are links, the rest buttons. */
+export function accountRow(page: Page, name: AccountPage | 'Send feedback' | 'Sign out') {
+	const menu = accountMenu(page);
+	if (name === 'Edit details' || name === 'Settings') {
+		return menu.getByRole(isPhone(page) ? 'link' : 'menuitem', { name, exact: true });
+	}
+	return menu.getByRole(isPhone(page) ? 'button' : 'menuitem', { name, exact: true });
+}
+
+/** The tab bar below 1024px or the side nav from it, where the nav's pages are. */
 export async function navLinks(page: Page) {
-	if (!isPhone(page)) return mainNav(page);
-	await mainNav(page).getByRole('button', { name: 'Menu' }).click();
-	return page.getByRole('dialog', { name: 'Menu' }).getByRole('navigation', { name: 'More' });
+	return mainNav(page);
+}
+
+/** The link a nav page has: the phone's tab says "Record", the side nav "Record a match". */
+function navLink(page: Page, name: NavPage) {
+	const label = name === 'Record a match' && isPhone(page) ? 'Record' : name;
+	return mainNav(page).getByRole('link', { name: label, exact: true });
 }
 
 /**
- * Go to a nav page: Players (a tab on a phone), or one that has no tab (Record a match, Settings
- * or Events), through the Menu sheet on a phone.
+ * Go to a page: one of the nav's (Record a match, Events, Players), or Settings or Edit details
+ * through the account menu.
  */
-export async function openFromNav(page: Page, name: MenuPage | 'Players') {
-	if (name === 'Players') {
-		await mainNav(page).getByRole('link', { name, exact: true }).click();
+export async function openFromNav(page: Page, name: NavPage | AccountPage) {
+	if (name === 'Settings' || name === 'Edit details') {
+		await openAccountMenu(page);
+		await accountRow(page, name).click();
 		return;
 	}
-	await (await navLinks(page)).getByRole('link', { name, exact: true }).click();
+	await navLink(page, name).click();
 }
 
 /**
- * Check that the nav marks `name` as the current page: in the Menu sheet below 1024px, with
- * Menu drawn as current, then close the sheet again. Players is a tab, so it has no Menu.
+ * Check that the nav marks `name` as the current page. A nav page is the one link with
+ * `aria-current`. For Settings or Edit details, the account button (or tab) looks current, and
+ * the menu marks that row and no other. The menu is closed again after.
  */
-export async function expectNavCurrent(page: Page, name: MenuPage | 'Players') {
-	if (name === 'Players') {
-		const link = mainNav(page).getByRole('link', { name, exact: true });
-		await expect(link).toHaveAttribute('aria-current', 'page');
+export async function expectNavCurrent(page: Page, name: NavPage | AccountPage) {
+	if (name !== 'Settings' && name !== 'Edit details') {
+		await expect(navLink(page, name)).toHaveAttribute('aria-current', 'page');
 		await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(1);
 		return;
 	}
-	const phone = isPhone(page);
-	if (phone) {
-		await expect(mainNav(page).getByRole('button', { name: 'Menu' })).toHaveAttribute(
-			'data-current',
-			'true'
-		);
-	}
-	const links = await navLinks(page);
-	await expect(links.locator('[aria-current="page"]')).toHaveCount(1);
-	await expect(links.getByRole('link', { name, exact: true })).toHaveAttribute(
-		'aria-current',
-		'page'
-	);
-	if (phone) {
-		await page.keyboard.press('Escape');
-		await expect(page.getByRole('dialog', { name: 'Menu' })).toHaveCount(0);
-	}
+	await expect(accountButton(page)).toHaveAttribute('data-current', 'true');
+	await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(0);
+	const menu = await openAccountMenu(page);
+	await expect(menu.locator('[aria-current="page"]')).toHaveCount(1);
+	await expect(accountRow(page, name)).toHaveAttribute('aria-current', 'page');
+	await page.keyboard.press('Escape');
+	await expect(menu).toHaveCount(0);
 }
 
-/** Sign out from the Settings page (the top bar has no Sign out), then wait for the sign-in page. */
+/** Sign out through the account menu, then wait for the sign-in page. */
 export async function signOut(page: Page) {
-	await openFromNav(page, 'Settings');
-	await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).first().click();
+	await openAccountMenu(page);
+	await accountRow(page, 'Sign out').click();
 	await expect(page).toHaveURL(/\/account\/login$/);
 }
 

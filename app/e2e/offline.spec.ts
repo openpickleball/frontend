@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { openFromNav, signIn, submitSignIn } from './helpers';
+import { accountRow, openAccountMenu, openFromNav, signIn, submitSignIn } from './helpers';
 
 // The offline match queue (frontend#33), against PUBLIC_API_MOCK=all. The mocks fail every API
 // call while the browser is offline, as a lost connection does (src/lib/mocks/browser.ts).
@@ -72,13 +72,14 @@ test('opening Record with no connection keeps the code from this visit', async (
 });
 
 test('sign out warns before it deletes unsent matches', async ({ page }) => {
-	// The side nav has Sign out from 1024px, so no page has to load while offline. The mock build
+	// The account menu has Sign out from 1024px, so no page has to load while offline. The mock build
 	// has no app shell worker to serve one.
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await openRecord(page);
 	await recordWhileOffline(page);
 
-	await page.getByRole('button', { name: 'Sign out' }).filter({ visible: true }).first().click();
+	await openAccountMenu(page);
+	await accountRow(page, 'Sign out').click();
 	const dialog = page.getByRole('alertdialog');
 	await expect(dialog.getByText("1 match hasn't been sent yet.", { exact: false })).toBeVisible();
 	await dialog.getByRole('button', { name: 'Stay signed in' }).click();

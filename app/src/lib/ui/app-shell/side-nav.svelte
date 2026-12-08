@@ -1,26 +1,23 @@
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import MessageSquareTextIcon from '@lucide/svelte/icons/message-square-text';
-	import { Button } from '#lib/ui/button/index.js';
-	import { FeedbackButton } from '#lib/ui/feedback/index.js';
 	import * as Sidebar from '#lib/ui/sidebar/index.js';
 	import { ThemeToggle } from '#lib/ui/theme-toggle/index.js';
+	import AccountMenu from './account-menu.svelte';
 	import NavIcon from './nav-icon.svelte';
 	import NotificationsBell from './notifications-bell.svelte';
 	import Wordmark from './wordmark.svelte';
-	import { isCurrent, navItems } from './nav.js';
+	import { isCurrent, navItems, type AccountInfo } from './nav.js';
 
 	let {
 		pathname,
-		account,
+		account = null,
 		needsYou = 0,
 		unread = false,
 		organizer = false,
 		ownCode = null
 	}: {
 		pathname: string;
-		account?: Snippet;
+		account?: AccountInfo | null;
 		needsYou?: number;
 		/** A notification is unread: the bell shows a dot, when nothing needs the player. */
 		unread?: boolean;
@@ -69,29 +66,11 @@
 			</nav>
 		</Sidebar.Content>
 		<Sidebar.Footer class="p-0 pt-8 pr-3 pb-6 pl-8">
-			<!-- Sign out on the left. On the right, the feedback and theme buttons: one ghost icon
-			     button style, the same size, icon size, color and hover. There is no Tooltip in the
-			     design system, so the hint is the native `title`. -->
-			<div class="flex items-center justify-between">
-				{#if account}{@render account()}{/if}
-				<div class="ml-auto flex items-center">
-					<FeedbackButton>
-						{#snippet trigger({ props })}
-							<Button
-								{...props}
-								variant="ghost"
-								size="icon"
-								class="size-11 text-muted hover:text-secondary"
-								aria-label="Send feedback"
-								title="Send feedback"
-								data-testid="feedback-icon"
-							>
-								<MessageSquareTextIcon class="size-5" aria-hidden="true" />
-							</Button>
-						{/snippet}
-					</FeedbackButton>
-					<ThemeToggle />
-				</div>
+			<!-- The account button on the left, the theme toggle on the right, 12px (pr-3) from the
+			     column's edge like the bell. -->
+			<div class="flex items-center justify-between gap-2">
+				{#if account}<AccountMenu {pathname} {account} />{/if}
+				<ThemeToggle class={account ? '' : 'ml-auto'} />
 			</div>
 		</Sidebar.Footer>
 	</Sidebar.Root>

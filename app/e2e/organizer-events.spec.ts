@@ -10,7 +10,7 @@ import {
 	THISTLE_BAY,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { navLinks, openFromNav, signIn, submitSignIn } from './helpers';
+import { accountButton, navLinks, openFromNav, signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone: the tab bar is the nav.
 // `window.__openMock.turnOnTwoFactor` and `removeMembership` change the mock's made-up accounts.
@@ -78,9 +78,8 @@ test('a player who is not a member never sees the area or calls the Event operat
 	});
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	const links = await navLinks(page);
-	await expect(links.getByRole('link', { name: 'Settings' })).toBeVisible();
+	await expect(accountButton(page)).toBeVisible();
 	await expect(links.getByRole('link', { name: 'Events' })).toHaveCount(0);
-	await page.keyboard.press('Escape');
 	await page.goto('/organizer');
 	await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND })).toBeVisible();
 	await expect(page.getByText(/organizer/i)).toHaveCount(0);
@@ -173,6 +172,6 @@ test('a member taken out of every organizer loses the area on the next load', as
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND })).toBeVisible();
 	const links = await navLinks(page);
-	await expect(links.getByRole('link', { name: 'Settings' })).toBeVisible();
+	await expect(accountButton(page)).toBeVisible();
 	await expect(links.getByRole('link', { name: 'Events' })).toHaveCount(0);
 });

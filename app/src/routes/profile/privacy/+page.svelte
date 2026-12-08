@@ -1,6 +1,9 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { ROUTES } from '#lib/domain/index.js';
 	import { OwnCodeGate, SettingsPage, VisibilitySettings } from '#lib/features/players/index.js';
 	import { session } from '#lib/features/auth/index.js';
+	import { SectionLink } from '#lib/ui/section/index.js';
 </script>
 
 <svelte:head>
@@ -16,7 +19,15 @@
 			signedOut="Sign in to change who can see your profile."
 			errorText="We can't reach the server, so we can't load your settings. Check your connection and try again."
 		>
-			<VisibilitySettings class="mt-8" />
+			{#snippet children(mine)}
+				<!-- The way to the public profile moved here from Home and the account menu. -->
+				<div class="mt-4">
+					<SectionLink href={resolve(ROUTES.player, { code: mine })}>
+						See how others see your profile
+					</SectionLink>
+				</div>
+				<VisibilitySettings class="mt-8" />
+			{/snippet}
 		</OwnCodeGate>
 	{/if}
 </SettingsPage>

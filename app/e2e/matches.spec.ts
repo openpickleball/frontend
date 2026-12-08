@@ -110,17 +110,12 @@ test.describe('home', () => {
 		await expect(sections.last()).toHaveText('Recent matches');
 		await expect(page.getByRole('heading', { level: 2, name: 'Needs you' })).toHaveCount(0);
 
-		// The code with Copy, and the two links under the name.
+		// The code with Copy. The links to the public profile and Edit details moved to the
+		// account menu and Profile visibility.
 		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
 		await expect(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
-		await expect(page.getByRole('link', { name: 'See your public profile' })).toHaveAttribute(
-			'href',
-			`/players/${tamsin.code}`
-		);
-		await expect(page.getByRole('link', { name: 'Edit details' })).toHaveAttribute(
-			'href',
-			'/profile/details'
-		);
+		await expect(page.getByRole('link', { name: 'See your public profile' })).toHaveCount(0);
+		await expect(page.locator('#main').getByRole('link', { name: 'Edit details' })).toHaveCount(0);
 	});
 
 	test('shows her 5 most recent matches, and All matches', async ({ page }) => {
@@ -164,14 +159,6 @@ test.describe('home', () => {
 		// The whole row opens the match page, and the names are plain text, not links.
 		await expect(counted).toHaveAttribute('href', `/matches/${matchCode('D9PW5KXE7RM')}`);
 		await expect(rows.first().getByRole('link', { name: 'Oren Quill' })).toHaveCount(0);
-	});
-
-	test('Edit details and See your public profile open their pages', async ({ page }) => {
-		await page.getByRole('link', { name: 'See your public profile' }).click();
-		await expect(page).toHaveURL(new RegExp(`/players/${tamsin.code}$`));
-		await page.goBack();
-		await page.getByRole('link', { name: 'Edit details' }).click();
-		await expect(page).toHaveURL(/\/profile\/details$/);
 	});
 
 	for (const width of [320, 1280]) {

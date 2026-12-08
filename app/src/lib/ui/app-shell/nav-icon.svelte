@@ -2,7 +2,6 @@
 	import CalendarDaysIcon from '@lucide/svelte/icons/calendar-days';
 	import CirclePlusIcon from '@lucide/svelte/icons/circle-plus';
 	import HouseIcon from '@lucide/svelte/icons/house';
-	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import UsersIcon from '@lucide/svelte/icons/users';
 	import type { NavIconName } from './nav.js';
 
@@ -15,8 +14,6 @@
 	<CirclePlusIcon class={className} aria-hidden="true" />
 {:else if name === 'players'}
 	<UsersIcon class={className} aria-hidden="true" />
-{:else if name === 'events'}
-	<CalendarDaysIcon class={className} aria-hidden="true" />
 {:else}
-	<SettingsIcon class={className} aria-hidden="true" />
+	<CalendarDaysIcon class={className} aria-hidden="true" />
 {/if}

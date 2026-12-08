@@ -4,7 +4,9 @@ export {
 	NOTIFICATIONS_HREF,
 	ORGANIZER_ITEM,
 	isCurrent,
+	accountCurrent,
 	bellName,
 	navItems,
+	type AccountInfo,
 	type NavItem
 } from './nav.js';
