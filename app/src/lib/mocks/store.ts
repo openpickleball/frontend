@@ -2475,8 +2475,8 @@ export function createMockStore() {
 		},
 
 		/**
-		 * A match as `GET me/matches` sends it: `matchOut` plus the change it made to the viewer's
-		 * rating. Null unless the match counts now (confirmed and not held) and has a made-up change.
+		 * A match as `GET me/matches` and `GET matches/{code}` send it: `matchOut` plus the change it
+		 * made to the viewer's rating. Null unless the match counts now (confirmed and not held) and has a made-up change.
 		 */
 		myMatchOut(match: MockMatch, viewerEmail: string): MyMatchOut {
 			const counts = match.status === 'confirmed' && !match.hold;

@@ -110,9 +110,10 @@ export type NameFormat = OpenComponents['schemas']['NameFormat'];
  * doubles ratings and their rating history from other players, since those formats name it. The
  * age group is a band, never the age. `search` is `search_visibility`: signed_in to appear in
  * player search, private to be left out. `ranking` and `area_ranking` choose which rankings the
- * player is in (backend ADR 0077): signed_in to be listed, private to be left out. Only singles and
- * doubles have rankings (backend ADR 0103), so there is no division ranking setting. They change no rating. `search`, `city_region`, `gender_division` and `ranking` can't be
- * widened before 18 (`LOCKED_BEFORE_18`).
+ * player is in (backend ADR 0077): signed_in to be listed, private to be left out. They change no
+ * rating. Only singles and doubles have rankings (backend ADR 0103), so there is no division
+ * ranking setting. `search`, `city_region`, `gender_division` and `ranking` can't be widened
+ * before 18 (`LOCKED_BEFORE_18`).
  */
 export type VisibilityKey =
 	| 'stats'

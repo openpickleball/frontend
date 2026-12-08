@@ -114,7 +114,7 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 				: { code: dto.event.code, name: dto.event.name, organizer: dto.event.organizer },
 		club: dto.club === null ? null : { code: dto.club.code, name: dto.club.name },
 		viewerState: dto.viewer_state,
-		// Only `GET me/matches` sends it. Never worked out here.
+		// `GET me/matches` and `GET matches/{code}` send it. Never worked out here.
 		...('rating_change' in dto
 			? {
 					ratingChange: dto.rating_change
