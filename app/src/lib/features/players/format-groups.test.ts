@@ -28,13 +28,18 @@ describe('the format order (maintainer rule, 2026-11-29)', () => {
 			demonstration: true as const,
 			updated_at: '2026-11-17T09:00:00Z',
 			matches_played: 1,
-			last_played: '2026-11-17'
+			last_played: '2026-11-17',
+			reliability_level: 'building' as const
 		};
 		const ratings = toPlayerRatings({
 			code: 'P-4RWN-8TQ3',
 			profile_url: '',
 			demonstration: true,
-			ratings: { mixed_doubles: rating, doubles: rating, singles: rating }
+			ratings: {
+				mixed_doubles: { ...rating, official: false },
+				doubles: { ...rating, official: true },
+				singles: { ...rating, official: true }
+			}
 		} as Parameters<typeof toPlayerRatings>[0]);
 		expect(ratings.ratings.map((r) => r.format)).toEqual(['singles', 'doubles', 'mixed_doubles']);
 

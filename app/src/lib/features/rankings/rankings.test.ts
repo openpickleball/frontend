@@ -25,6 +25,7 @@ const entry = (rank: number, more: Partial<RankingEntryOut> = {}): RankingEntryO
 	established: true,
 	provisional: false,
 	demonstration: true,
+	reliability_level: 'reliable',
 	...more
 });
 
