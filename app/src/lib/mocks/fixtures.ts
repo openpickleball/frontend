@@ -291,8 +291,6 @@ export type FixturePlayer = {
 	accountEmail: string | null;
 	firstName: string;
 	lastName: string;
-	/** Empty when the player gave none, as the backend stores it. */
-	legalName: string;
 	birthYear: number;
 	birthMonth: number;
 	genderDivision: 'mens' | 'womens';
@@ -325,8 +323,6 @@ type Profile = {
 	division: 'mens' | 'womens';
 	/** City and region, or empty. */
 	place?: readonly [city: string, region: string];
-	/** The legal name, when it differs from the display name. Empty when left out. */
-	legalName?: string;
 };
 
 /** Every fixture player is an adult who shows their full name, "First Last". */
@@ -346,7 +342,6 @@ function player(
 		accountEmail: key === 'tamsin' ? VERIFIED_EMAIL : `${key}@example.com`,
 		firstName,
 		lastName,
-		legalName: profile.legalName ?? displayName,
 		birthYear: profile.born[0],
 		birthMonth: profile.born[1],
 		genderDivision: profile.division,
@@ -373,7 +368,7 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		'bea',
 		'M2CF7YP',
 		'Bea Marlowe',
-		{ born: [1995, 2], division: 'womens', legalName: '' },
+		{ born: [1995, 2], division: 'womens' },
 		{ ...signedIn, gender_division_visibility: 'private' }
 	),
 	player('kit', 'T6BZ0NQ', 'Kit Ashdown', {

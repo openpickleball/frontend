@@ -819,7 +819,6 @@ describe('player profile endpoints', () => {
 		expect(own).toEqual({
 			code: tamsin,
 			display_name: tamsinFixture.displayName,
-			legal_name: tamsinFixture.legalName,
 			first_name: 'Tamsin',
 			last_name: 'Vale',
 			name_format_locked: false,
@@ -848,7 +847,6 @@ describe('player profile endpoints', () => {
 		expect(made.response.status).toBe(201);
 		expect(made.data).toMatchObject({
 			display_name: 'Fern Mock',
-			legal_name: 'Fern Mock',
 			first_name: 'Fern',
 			last_name: 'Mock',
 			name_format_locked: false,
@@ -1209,7 +1207,7 @@ describe('player profile endpoints', () => {
 		[{ privacy: { made_up: 'private' } }, [['body.privacy.made_up', 'extra_forbidden']]],
 		[{ display_name: null }, [['body.display_name', 'set_once']]],
 		[{ display_name: 'Fine Name' }, [['body.display_name', 'set_once']]],
-		[{ legal_name: 'Fine Name' }, [['body.legal_name', 'set_once']]],
+		[{ legal_name: 'Fine Name' }, [['body.legal_name', 'extra_forbidden']]],
 		[{ privacy: { stats_visibility: 'everyone' } }, [['body.privacy.stats_visibility', 'enum']]],
 		[{ privacy: { name_format: 'initials' } }, [['body.privacy.name_format', 'enum']]],
 		[{ privacy: { name_format: null } }, [['body.privacy.name_format', 'null']]],
@@ -1247,17 +1245,20 @@ describe('player profile endpoints', () => {
 		}
 	);
 
-	it.each([
-		['display_name', "Your display name can't be changed."],
-		['legal_name', "Your legal name can't be changed."]
-	])('refuses %s on PATCH whatever the value, with its message', async (key, message) => {
+	it('refuses display_name on PATCH whatever the value, with its message', async () => {
 		const api = await signedIn();
 		const own = await unwrap(api.open.GET('/api/v1/me/player'));
 		const result = await api.open.PATCH('/api/v1/me/player', {
-			body: { [key]: own[key as 'display_name' | 'legal_name'] } as never
+			body: { display_name: own.display_name } as never
 		});
 		expect(result.response.status).toBe(422);
-		expect(result.error?.errors).toEqual([{ field: `body.${key}`, code: 'set_once', message }]);
+		expect(result.error?.errors).toEqual([
+			{
+				field: 'body.display_name',
+				code: 'set_once',
+				message: "Your display name can't be changed."
+			}
+		]);
 	});
 
 	it('is a 404 to change an account with no player', async () => {
@@ -1666,7 +1667,7 @@ describe('signup details held in the session for the create (older sign-ups, bac
 		return api;
 	}
 
-	it('creates an adult from the hold: the legal name as display name, city and region', async () => {
+	it('creates an adult from the hold: the names as display name, city and region', async () => {
 		const api = await signupAndSignIn('held.adult@example.com', {
 			city: ' Vexmoor ',
 			region: 'Norvane'
@@ -1675,7 +1676,6 @@ describe('signup details held in the session for the create (older sign-ups, bac
 		expect(made.response.status).toBe(201);
 		expect(made.data).toMatchObject({
 			display_name: 'Sam Rivera',
-			legal_name: 'Sam Rivera',
 			birth_year: 1990,
 			birth_month: 6,
 			gender_division: 'mens',
@@ -1694,7 +1694,7 @@ describe('signup details held in the session for the create (older sign-ups, bac
 		});
 		const made = await unwrap(api.open.POST('/api/v1/me/player', { body: {} }));
 		expect(made.display_name).toBe('Sam é.');
-		expect(made.legal_name).toBe('Sam ́élan');
+		expect(made.last_name).toBe('́élan');
 		expect(made.privacy).toEqual(PRIVATE);
 	});
 

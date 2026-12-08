@@ -149,8 +149,6 @@ export type MyProfile = {
 	displayName: string;
 	/** True while the last name must show as an initial (13 to 17). The backend decides. */
 	nameLocked: boolean;
-	/** Empty when none was given. */
-	legalName: string;
 	/** 1 to 12. */
 	birthMonth: number;
 	birthYear: number;

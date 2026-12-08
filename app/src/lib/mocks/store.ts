@@ -361,8 +361,6 @@ export type MockPlayer = {
 	/** The names given at signup. `""` when unknown, as `MyPlayerOut` sends them. */
 	firstName: string;
 	lastName: string;
-	/** Empty optional text is `""`, as the backend stores it. */
-	legalName: string;
 	birthYear: number;
 	birthMonth: number;
 	genderDivision: string;
@@ -633,7 +631,6 @@ function rankingPlayer(p: FixtureRankingPlayer): MockPlayer {
 		accountEmail: p.accountEmail,
 		firstName,
 		lastName: rest.join(' '),
-		legalName: '',
 		birthYear: p.birthYear,
 		birthMonth: p.birthMonth,
 		genderDivision: '',
@@ -701,7 +698,6 @@ function seed(): MockState {
 				accountEmail: p.accountEmail,
 				firstName: p.firstName,
 				lastName: p.lastName,
-				legalName: p.legalName,
 				birthYear: p.birthYear,
 				birthMonth: p.birthMonth,
 				genderDivision: p.genderDivision,
@@ -916,7 +912,6 @@ function isMockPlayer(value: unknown): boolean {
 		typeof player.displayName === 'string' &&
 		typeof player.firstName === 'string' &&
 		typeof player.lastName === 'string' &&
-		typeof player.legalName === 'string' &&
 		typeof player.birthYear === 'number' &&
 		typeof player.birthMonth === 'number' &&
 		typeof player.genderDivision === 'string' &&
@@ -1013,9 +1008,8 @@ export function createMockStore() {
 		if (nameIssues.length > 0) return { ok: false, age: false, issues: nameIssues };
 		const minor = datable && isMinor(year, month);
 		const privacy = startingPrivacy(minor, isNameFormatLocked(year, month));
-		// `create_player` builds the legal name and the display name from the names.
+		// `create_player` builds the display name from the names.
 		values.display_name = displayNameFor(first, last, privacy.name_format);
-		values.legal_name = `${first} ${last}`;
 		const { issues, clean } = profileIssues(values);
 		if (issues.length > 0) return { ok: false, age: false, issues };
 		const player: MockPlayer = {
@@ -1024,7 +1018,6 @@ export function createMockStore() {
 			accountEmail: email,
 			firstName: first,
 			lastName: last,
-			legalName: clean.legal_name ?? '',
 			birthYear: year,
 			birthMonth: month,
 			genderDivision: clean.gender_division as string,
@@ -2094,7 +2087,6 @@ export function createMockStore() {
 			return {
 				code: player.code,
 				display_name: player.displayName,
-				legal_name: player.legalName,
 				first_name: player.firstName,
 				last_name: player.lastName,
 				birth_year: player.birthYear,

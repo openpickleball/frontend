@@ -18,7 +18,6 @@ vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 const SAVED: MyProfile = {
 	displayName: 'Fern Mock',
 	nameLocked: false,
-	legalName: 'Fern Alder Mock',
 	birthMonth: 3,
 	birthYear: 1990,
 	genderDivision: 'womens',
@@ -99,11 +98,6 @@ describe('ProfileDetails: your details', () => {
 				'Name Fern Mock From your sign-up. You choose how your last name shows in Profile visibility.'
 			);
 		await expect
-			.element(row('Legal name'))
-			.toHaveTextContent(
-				"Legal name Fern Alder Mock From your sign-up. It can't be changed. If it's wrong, delete your account and sign up again."
-			);
-		await expect
 			.element(row('Email'))
 			.toHaveTextContent('Email fern@example.com You sign in with this address. Change email');
 		await expect
@@ -149,22 +143,13 @@ describe('ProfileDetails: your details', () => {
 			);
 	});
 
-	it('shows Not set for an empty legal name', async () => {
-		await setup({}, { ...SAVED, legalName: '' });
-		await expect
-			.element(row('Legal name'))
-			.toHaveTextContent(
-				"Legal name Not set From your sign-up. It can't be changed. If it's wrong, delete your account and sign up again."
-			);
-	});
-
-	it.each([0, 1, 2])(
+	it.each([0, 1])(
 		'opens the delete dialog from line button %i with the keyboard, and returns focus to it',
 		async (index) => {
 			const { screen } = await setup();
 			const buttons = screen.getByRole('button', { name: 'delete your account' });
 			await expect.element(buttons.first()).toBeVisible();
-			expect(buttons.elements()).toHaveLength(3);
+			expect(buttons.elements()).toHaveLength(2);
 			const opener = buttons.nth(index);
 			(opener.element() as HTMLElement).focus();
 			await userEvent.keyboard('{Enter}');

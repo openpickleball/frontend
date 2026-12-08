@@ -23,7 +23,7 @@
 		type EmailChangeDeps
 	} from './email-change.svelte.js';
 	import { myCode } from './my-code.svelte.js';
-	import { NOT_SET, birthText, genderText, placeInput } from './profile-copy.js';
+	import { birthText, genderText, placeInput } from './profile-copy.js';
 	import { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
 
 	/**
@@ -178,10 +178,6 @@
 	{/if}
 {/snippet}
 
-{#snippet legalLine()}
-	From your sign-up. It can't be changed. If it's wrong, {@render deleteLink()} and sign up again.
-{/snippet}
-
 <!-- Offered while nothing is pending and the form is closed: a pending change has its own buttons. -->
 {#snippet emailLine()}
 	You sign in with this address.
@@ -209,7 +205,6 @@
 			<Section title="Your details">
 				<ItemGroup>
 					{@render detail('Name', profile.displayName, nameLine, 'profile-name')}
-					{@render detail('Legal name', profile.legalName || NOT_SET, legalLine)}
 					{@render detail('Email', session.email ?? '', emailLine)}
 					{@render detail(
 						'Birth month and year',

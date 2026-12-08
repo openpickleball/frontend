@@ -344,7 +344,6 @@ describe('fetchMyProfile', () => {
 		expect(await fetchMyProfile({ api })).toEqual({
 			displayName: tamsin.displayName,
 			nameLocked: false,
-			legalName: tamsin.legalName,
 			birthMonth: tamsin.birthMonth,
 			birthYear: tamsin.birthYear,
 			genderDivision: tamsin.genderDivision,

@@ -128,7 +128,6 @@ describe('verifying the address creates the player from them', () => {
 		const player = await unwrap(api.open.GET('/api/v1/me/player'));
 		expect(player).toMatchObject({
 			display_name: 'Sam Rivera',
-			legal_name: 'Sam Rivera',
 			birth_year: 1990,
 			birth_month: 6,
 			gender_division: 'mens',

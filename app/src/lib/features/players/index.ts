@@ -214,7 +214,7 @@
  *   division and Appear in rankings are locked off before 18 (`lockedOff`), and the backend's
  *   refusal is shown if one gets through.
  * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
- *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, legal name, email
+ *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, email
  *   (from `session.email`), birth month and year and gender division, as text. Each says why it
  *   is fixed, and a "delete your account" line opens `DeleteAccountDialog`. Where the player
  *   plays is the one form: sign-up's `LocationField`, saved with `PATCH me/player` sending only

@@ -249,7 +249,6 @@ function toMyProfile(dto: MyPlayerOut): MyProfile {
 	return {
 		displayName: dto.display_name,
 		nameLocked: dto.name_format_locked,
-		legalName: dto.legal_name,
 		birthMonth: dto.birth_month,
 		birthYear: dto.birth_year,
 		genderDivision: dto.gender_division,
