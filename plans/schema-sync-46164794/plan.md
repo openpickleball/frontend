@@ -83,6 +83,13 @@ Step 2 red tests, run with `pnpm exec vitest run` on the four files after the st
   expected document not to contain element, found <span
 ```
 
+Review fix red test, `features/players/privacy-rankings-intro.svelte.test.ts` (frozen): leaving rankings also takes the player out of percentiles (`PrivacyOut.ranking_visibility`), so "It only keeps you off the list." is no longer true. Run before the fix (1 failed):
+
+```
+× says leaving changes no rating, and never that it only keeps you off the list
+  VitestBrowserElementError: Cannot find element with locator: page.getByRole('region', { name: 'Rankings' }).getByText('Leaving a ranking doesn\'t change your rating or hide your matches.')
+```
+
 Measured on `origin/main` (`a8cdc5e7`) before the plan was written:
 
 - Trial regen from backend `46164794`, then `pnpm exec svelte-check --output machine`: 21 errors in 10 files (`mocks/fixtures.ts`, `mocks/player-rules.ts`, `mocks/store.ts`, `mocks/rankings.ts`, `mocks/handlers/open.ts`, `features/players/services.ts`, `features/players/format-groups.test.ts`, `features/players/ratings.test.ts`, `features/rankings/rankings.test.ts`, `mocks/integration.test.ts`). The tree was restored after.
