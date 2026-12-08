@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { untrack } from 'svelte';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { resolve } from '$app/paths';
@@ -43,8 +44,14 @@
 	});
 </script>
 
+{#snippet tag()}
+	{#if history.items.some((change) => change.demonstration)}
+		<DemonstrationBadge />
+	{/if}
+{/snippet}
+
 {#if history.status !== 'idle' && history.status !== 'hidden'}
-	<Section title="Every change" data-testid="every-change">
+	<Section title="Every change" {tag} data-testid="every-change">
 		<RatingHistory {history} {onpage} underTitle {empty}>
 			{#snippet row(change, plain)}
 				{#if linkMatches && change.match}

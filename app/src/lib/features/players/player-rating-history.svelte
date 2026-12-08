@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import type { Snippet } from 'svelte';
 	import { parsePlayerCode } from '#lib/domain/index.js';
 	import { Section } from '#lib/ui/section/index.js';
@@ -39,10 +40,17 @@
 	});
 </script>
 
+{#snippet tag()}
+	{#if series.status === 'ready' && series.items.some((change) => change.demonstration)}
+		<DemonstrationBadge />
+	{/if}
+{/snippet}
+
 {#if series.status !== 'hidden' && series.status !== 'idle'}
 	<Section
 		title="Rating history"
 		{aside}
+		{tag}
 		tabindex={-1}
 		class="outline-none"
 		data-testid="player-rating-history"

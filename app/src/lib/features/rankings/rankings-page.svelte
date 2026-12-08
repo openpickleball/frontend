@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import InfoIcon from '@lucide/svelte/icons/info';
+	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { resolve } from '$app/paths';
 	import { AGREEMENTS_REQUIRED_MESSAGE, isAppError, type AppErrorKind } from '#lib/api/index.js';
@@ -67,6 +67,8 @@
 		onpick?: (format: RankingFormat, area: AreaChoice) => void;
 	} = $props();
 
+	const PLAYERS_DEMO =
+		'These ranks and ratings are for trying things out while the rating method is being built.';
 	const uid = $props.id();
 	const FORMATS = [
 		{ value: 'singles', label: FORMAT_LABELS.singles },
@@ -277,13 +279,7 @@
 		</p>
 	{:else}
 		<div class="grid gap-8">
-			<Alert data-testid="demonstration-notice">
-				<InfoIcon aria-hidden="true" />
-				<AlertTitle>Demonstration figures</AlertTitle>
-				<AlertDescription>
-					These ranks and ratings are demonstration figures while the rating method is being built.
-				</AlertDescription>
-			</Alert>
+			<div><DemonstrationBadge text={PLAYERS_DEMO} /></div>
 			<div>
 				<ItemGroup aria-label={title}>
 					<!-- Keyed by place in the list: a player repeated across two pages shows twice. -->

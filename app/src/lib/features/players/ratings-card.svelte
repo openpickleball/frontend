@@ -1,8 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import InfoIcon from '@lucide/svelte/icons/info';
-	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
-	import { Badge } from '#lib/ui/badge/index.js';
+	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { CardContent } from '#lib/ui/card/index.js';
 	import { InfoPopover, type InfoTerm } from '#lib/ui/info-popover/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
@@ -25,7 +23,6 @@
 		loading = false,
 		failed = false,
 		title = 'Ratings',
-		prominent = false,
 		name,
 		breakdown = true,
 		under,
@@ -39,11 +36,6 @@
 		failed?: boolean;
 		/** The section title. */
 		title?: string;
-		/**
-		 * Say that the numbers are demonstration ones in a boxed notice, not a plain line. The
-		 * Ratings page does, because a tab of its own makes the numbers look more official.
-		 */
-		prominent?: boolean;
 		/**
 		 * Another player's display name, on their profile. The loading, failure and empty lines
 		 * then speak about that player, not about "your" ratings.
@@ -135,9 +127,6 @@
 					<span>May still change.</span>
 				{/if}
 			</span>
-			{#if rating.demonstration}
-				<span><Badge variant="outline">Demonstration</Badge></span>
-			{/if}
 			{#if !quiet}
 				{@render under?.(rating.format)}
 			{/if}
@@ -156,6 +145,9 @@
 {/snippet}
 
 <Section {title} {aside}>
+	{#snippet tag()}
+		{#if notice}<DemonstrationBadge />{/if}
+	{/snippet}
 	{#snippet info()}
 		{#if list.length > 0}
 			<InfoPopover label="What does reliability mean?" {terms} />
@@ -163,21 +155,6 @@
 	{/snippet}
 	<!-- A container, so the tiles count columns by the width they have, not the window's. -->
 	<div class="@container grid gap-4">
-		{#if notice}
-			{#if prominent}
-				<Alert data-testid="demonstration-notice">
-					<InfoIcon aria-hidden="true" />
-					<AlertTitle>Demonstration numbers</AlertTitle>
-					<AlertDescription>
-						These are demonstration numbers while the rating method is being built.
-					</AlertDescription>
-				</Alert>
-			{:else}
-				<p class="max-w-md text-muted">
-					These are demonstration numbers while the rating method is being built.
-				</p>
-			{/if}
-		{/if}
 		{#if loading}
 			<LoadingState label={name ? 'Loading ratings…' : 'Loading your ratings…'} />
 		{:else if failed}

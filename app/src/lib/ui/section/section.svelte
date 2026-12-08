@@ -18,6 +18,7 @@
 		headingId,
 		aside,
 		info,
+		tag,
 		class: className,
 		children,
 		...restProps
@@ -30,6 +31,8 @@
 		aside?: Snippet;
 		/** An info button right after the title, such as an InfoPopover. */
 		info?: Snippet;
+		/** A label right after the title, such as the Demonstration badge. */
+		tag?: Snippet;
 	} = $props();
 
 	const generatedId = $props.id();
@@ -44,10 +47,11 @@
 	{...restProps}
 >
 	{#snippet heading()}
-		{#if info}
-			<div class="flex items-center">
+		{#if info || tag}
+			<div class="flex flex-wrap items-center gap-x-3">
 				<h2 {id} class="section-title">{title}</h2>
-				{@render info()}
+				{@render info?.()}
+				{@render tag?.()}
 			</div>
 		{:else}
 			<h2 {id} class="section-title">{title}</h2>

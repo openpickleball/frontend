@@ -15,15 +15,17 @@ describe('SectionLink', () => {
 		expect(link.element().querySelector('svg')?.getAttribute('class')).toContain('arrow-right');
 	});
 
-	it('with its own icon, shows that icon and no arrow', async () => {
+	it('with its own icon, shows that icon before the text and the arrow after it', async () => {
 		const screen = await render(SectionLink, {
 			href: '/x',
 			icon: LightbulbIcon,
 			children: text('Insights')
 		});
 		const link = screen.getByRole('link', { name: 'Insights' });
-		expect(link.element().querySelectorAll('svg')).toHaveLength(1);
-		expect(link.element().querySelector('svg')?.getAttribute('class')).toContain('lightbulb');
+		const icons = link.element().querySelectorAll('svg');
+		expect(icons).toHaveLength(2);
+		expect(icons[0]?.getAttribute('class')).toContain('lightbulb');
+		expect(icons[1]?.getAttribute('class')).toContain('arrow-right');
 	});
 
 	it('shows in a Section header through aside', async () => {

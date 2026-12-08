@@ -86,10 +86,14 @@ describe('FormatStats', () => {
 		expect(figures(block).some((line) => line.startsWith('Average partner rating'))).toBe(false);
 	});
 
-	it('labels every block a demonstration while the backend says so', async () => {
+	it('labels the section once as a demonstration while the backend says so', async () => {
 		await render(FormatStats, { view: await loadedStats(STATS) });
+		await expect
+			.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+			.toBeVisible();
+		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
 		for (const block of blocks().elements()) {
-			expect(text(block)).toContain('Demonstration');
+			expect(text(block)).not.toContain('Demonstration');
 		}
 	});
 
@@ -215,10 +219,10 @@ describe('FormatStats', () => {
 				.elements()
 				.map((name) => text(name));
 			expect(formats).toEqual(['Mixed doubles', "Men's doubles"]);
-			// Each breakdown block keeps its figures and its Demonstration label.
+			// Each breakdown block keeps its figures. The section's one label is by the title.
 			const [mixed] = breakdown.getByRole('listitem').elements();
 			expect(figures(mixed)[0]).toBe('Played: 5');
-			expect(text(mixed)).toContain('Demonstration');
+			expect(text(mixed)).not.toContain('Demonstration');
 		});
 
 		it('has no breakdown label when the player has no breakdown format', async () => {
@@ -244,7 +248,7 @@ describe('FormatStats', () => {
 			expect(page.getByRole('heading', { level: 3 }).elements()).toHaveLength(0);
 			const region = page.getByRole('region', { name: 'Stats' }).element();
 			expect(region.querySelector('h2')?.parentElement?.textContent).toContain('Demonstration');
-			await expect.element(page.getByText('Demonstration', { exact: true })).toBeVisible();
+			expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
 		});
 
 		it('says so when no match in it counted yet', async () => {

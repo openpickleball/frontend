@@ -227,7 +227,6 @@
 		{#if showRatings}
 			<RatingsCard
 				title="Current ratings"
-				prominent
 				name={profile.displayName}
 				ratings={view.ratings}
 				loading={view.ratingsLoading}

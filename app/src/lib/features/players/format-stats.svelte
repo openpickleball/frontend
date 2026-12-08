@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick, type Snippet } from 'svelte';
-	import { Badge } from '#lib/ui/badge/index.js';
+	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import {
@@ -98,16 +98,6 @@
 	</div>
 {/snippet}
 
-{#snippet demo(entry: FormatStats)}
-	{#if entry.demonstration}
-		<Badge variant="outline">Demonstration</Badge>
-	{/if}
-{/snippet}
-
-{#snippet demoAside()}
-	<Badge variant="outline">Demonstration</Badge>
-{/snippet}
-
 {#snippet figures(entry: FormatStats, quiet: boolean)}
 	<dl class="grid grid-cols-2 gap-4 @md:grid-cols-3">
 		{@render figure('Played', String(entry.matchesPlayed), quiet)}
@@ -141,12 +131,14 @@
 	</dl>
 {/snippet}
 
+{#snippet tag()}
+	{#if view.status === 'ready' && (chosen ? chosen.demonstration : sent.some((one) => one.demonstration))}
+		<DemonstrationBadge />
+	{/if}
+{/snippet}
+
 {#if view.status !== 'idle' && view.status !== 'hidden'}
-	<Section bind:ref={root} {title} tabindex={-1} class="outline-none" {aside}>
-		{#if view.status === 'ready' && chosen?.demonstration}
-			<!-- Under the title, as on Rating history. -->
-			<div class="mb-4">{@render demoAside()}</div>
-		{/if}
+	<Section bind:ref={root} {title} tabindex={-1} class="outline-none" {aside} {tag}>
 		{#if view.status === 'loading'}
 			<LoadingState label={name ? 'Loading stats…' : 'Loading your stats…'} />
 		{:else if view.status === 'error'}
@@ -183,7 +175,6 @@
 										<h3 class="text-base font-semibold text-secondary">
 											{FORMAT_LABELS[entry.format]}
 										</h3>
-										{@render demo(entry)}
 									</div>
 									{@render figures(entry, false)}
 								</li>
@@ -204,7 +195,6 @@
 											<p class="text-secondary" data-testid="breakdown-format">
 												{FORMAT_LABELS[entry.format]}
 											</p>
-											{@render demo(entry)}
 										</div>
 										{@render figures(entry, true)}
 									</li>

@@ -105,7 +105,9 @@ describe('PlayerProfile stats', () => {
 				.elements()
 				.map((block) => block.getAttribute('data-format'))
 		).toEqual(['singles', 'doubles']);
-		for (const block of blocks().elements()) expect(block.textContent).toContain('Demonstration');
+		expect(statsSection().element().textContent).toContain('Demonstration');
+		for (const block of blocks().elements())
+			expect(block.textContent).not.toContain('Demonstration');
 		expect(statsSection().element().textContent).toContain('Average partner rating');
 		expect(statsSection().element().textContent).not.toMatch(/OPEN rating|official/i);
 	});

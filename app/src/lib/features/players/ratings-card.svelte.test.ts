@@ -62,26 +62,24 @@ describe('RatingsCard', () => {
 			.toBeVisible();
 	});
 
-	it('puts the demonstration sentence in a boxed notice when asked to', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS, prominent: true });
-		const notice = screen.getByTestId('demonstration-notice');
-		await expect.element(notice).toHaveAttribute('role', 'status');
-		await expect.element(notice.getByText('Demonstration numbers')).toBeVisible();
+	it('shows one Demonstration button for the section, which explains itself', async () => {
+		const screen = await render(RatingsCard, { ratings: RATINGS });
+		const label = screen.getByRole('button', { name: 'Demonstration, what this means' });
+		await expect.element(label).toBeVisible();
+		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		await label.click();
 		await expect
-			.element(
-				notice.getByText('These are demonstration numbers while the rating method is being built.')
-			)
+			.element(screen.getByText('These numbers are for trying things out', { exact: false }))
 			.toBeVisible();
-		// The badges stay on every tile too.
-		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(2);
 	});
 
-	it('shows no notice without ratings, even when asked to', async () => {
+	it('shows no Demonstration label without ratings', async () => {
 		const screen = await render(RatingsCard, {
-			ratings: { demonstration: true, ratings: [] },
-			prominent: true
+			ratings: { demonstration: true, ratings: [] }
 		});
-		await expect.element(screen.getByTestId('demonstration-notice')).not.toBeInTheDocument();
+		await expect
+			.element(screen.getByRole('button', { name: 'Demonstration, what this means' }))
+			.not.toBeInTheDocument();
 	});
 
 	it('shows every rating with its reliability and a demonstration label', async () => {
@@ -91,12 +89,7 @@ describe('RatingsCard', () => {
 		await expect
 			.element(screen.getByRole('img', { name: 'Reliability 40 out of 100, not yet reliable' }))
 			.toBeVisible();
-		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(2);
-		await expect
-			.element(
-				screen.getByText('These are demonstration numbers while the rating method is being built.')
-			)
-			.toBeVisible();
+		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
 	});
 
 	it('shows matches played and last played beside the reliability', async () => {
