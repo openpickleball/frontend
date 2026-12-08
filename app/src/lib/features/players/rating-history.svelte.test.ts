@@ -71,15 +71,15 @@ function textOf(element: Element): string {
 }
 
 describe('RatingHistory', () => {
-	it('lists each change with what happened, the day, why, the numbers and a demonstration label', async () => {
+	it('lists each change with what happened, the day, why, the numbers and no label of its own', async () => {
 		const { screen } = await shown(pages(CHANGES));
 		const list = screen.getByTestId('rating-history');
 		await expect.element(list).toBeVisible();
 		expect(list.getByRole('listitem').elements()).toHaveLength(5);
 		const first = textOf(list.getByRole('listitem').first().element());
-		expect(first).toMatch(/^After a match Demonstration 15 Nov 2026/);
+		expect(first).toMatch(/^After a match 15 Nov 2026/);
 		expect(first).not.toMatch(/Rating after|Reliability: 65 out of 100/);
-		expect(list.getByText('Demonstration', { exact: true }).elements()).toHaveLength(5);
+		expect(list.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
 		await expect
 			.element(screen.getByText('Reliability from an external rating: 30 out of 100'))
 			.toBeVisible();
@@ -108,11 +108,11 @@ describe('RatingHistory', () => {
 		const recount = screen.getByRole('listitem').nth(1).element();
 		const removal = screen.getByRole('listitem').nth(2).element();
 		expect(textOf(recount)).toMatch(
-			/^Recounted Demonstration 15 Nov 2026 All matches were counted again, for example after a match was changed or recorded late\./
+			/^Recounted 15 Nov 2026 All matches were counted again, for example after a match was changed or recorded late\./
 		);
 		expect(textOf(recount)).not.toMatch(/Rating after|Reliability: 3/);
 		expect(textOf(removal)).toBe(
-			'Removed Demonstration 14 Nov 2026 All matches were counted again and this rating no longer applies.'
+			'Removed 14 Nov 2026 All matches were counted again and this rating no longer applies.'
 		);
 		const icon = (row: Element) =>
 			row.querySelector('[data-testid="row-icon"]')?.getAttribute('data-kind');

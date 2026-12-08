@@ -155,8 +155,12 @@ describe('PlayerProfile', () => {
 		await expect
 			.element(tile.getByRole('img', { name: 'Reliability 91 out of 100, reliable' }))
 			.toBeVisible();
-		await expect.element(tile.getByText('Demonstration')).toBeVisible();
-		await expect.element(screen.getByTestId('demonstration-notice')).toBeVisible();
+		// One label for the section, by its title, not one per tile.
+		expect(tile.element().textContent).not.toContain('Demonstration');
+		await expect
+			.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+			.toBeVisible();
+		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
 		expect(screen.container.textContent).not.toMatch(/OPEN rating/i);
 	});
 

@@ -112,13 +112,17 @@ describe('RankingsPage', () => {
 
 	it('says the figures are demonstration ones, and never calls them OPEN rankings', async () => {
 		await show(thirty);
-		const notice = page.getByTestId('demonstration-notice');
-		await expect.element(notice).toMatchTextContent('Demonstration figures');
+		const label = page.getByRole('button', { name: 'Demonstration, what this means' });
+		await expect.element(label).toBeVisible();
+		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
+		await label.click();
 		await expect
-			.element(notice)
-			.toMatchTextContent(
-				'These ranks and ratings are demonstration figures while the rating method is being built.'
-			);
+			.element(
+				page.getByText(
+					'These ranks and ratings are for trying things out while the rating method is being built.'
+				)
+			)
+			.toBeVisible();
 		expect(document.body.textContent).not.toMatch(/OPEN (ranking|rating)/i);
 	});
 
@@ -200,7 +204,9 @@ describe('RankingsPage', () => {
 		await expect
 			.element(page.getByRole('status').getByText('No one is ranked in Singles yet.'))
 			.toBeVisible();
-		await expect.element(page.getByTestId('demonstration-notice')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+			.not.toBeInTheDocument();
 	});
 
 	it('says no one is ranked in Doubles yet', async () => {
@@ -526,7 +532,9 @@ describe('RankingsPage', () => {
 			await expect
 				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings · Reno' }))
 				.toBeVisible();
-			await expect.element(page.getByTestId('demonstration-notice')).not.toBeInTheDocument();
+			await expect
+				.element(page.getByRole('button', { name: 'Demonstration, what this means' }))
+				.not.toBeInTheDocument();
 			const back = page.getByRole('button', { name: 'Show everywhere' });
 			(back.element() as HTMLElement).focus();
 			await userEvent.keyboard('{Enter}');

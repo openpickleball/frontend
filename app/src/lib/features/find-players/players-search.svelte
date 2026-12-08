@@ -2,10 +2,9 @@
 	import { onDestroy, untrack } from 'svelte';
 	import type { PlayerCode } from '#lib/domain/index.js';
 	import { FORMAT_LABELS, PlayerRow } from '#lib/features/players/index.js';
+	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { Field, FieldLabel } from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
-	import InfoIcon from '@lucide/svelte/icons/info';
-	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { ItemGroup } from '#lib/ui/item/index.js';
 	import { lookupPlayer } from './lookup.js';
 	import { PlayerSearch } from './player-search.svelte.js';
@@ -34,6 +33,8 @@
 	} = $props();
 
 	const FIELD_ID = 'player-search';
+	const PLAYERS_DEMO =
+		'These ranks and ratings are for trying things out while the rating method is being built.';
 
 	// svelte-ignore state_referenced_locally
 	const finder = new PlayerSearch({
@@ -102,15 +103,9 @@
 
 {#if finder.items.length > 0}
 	{#if finder.items.some((hit) => hit.ratings?.some((rating) => rating.demonstration))}
-		<Alert class="mt-8" data-testid="demonstration-notice">
-			<InfoIcon aria-hidden="true" />
-			<AlertTitle>Demonstration figures</AlertTitle>
-			<AlertDescription>
-				These ratings are demonstration figures while the rating method is being built.
-			</AlertDescription>
-		</Alert>
+		<div class="mt-8"><DemonstrationBadge text={PLAYERS_DEMO} /></div>
 	{/if}
-	<ItemGroup class="mt-8">
+	<ItemGroup class="mt-4">
 		{#each finder.items as hit (hit.code)}
 			<PlayerRow
 				code={hit.code}

@@ -131,14 +131,14 @@ describe('RatingHistoryChart', () => {
 		await expect.element(page.getByTestId('rating-chart')).not.toBeInTheDocument();
 	});
 
-	it('labels a demonstration, and never calls it an OPEN rating', async () => {
+	it('leaves the Demonstration label to its section, and never calls it an OPEN rating', async () => {
 		const series = await loaded(MIXED_AND_SINGLES);
 		const screen = await render(RatingHistoryChart, {
 			series,
 			linkMatches: false,
 			variant: 'profile'
 		});
-		await expect.element(page.getByText('Demonstration', { exact: true })).toBeVisible();
+		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
 		expect(screen.container.textContent).not.toMatch(/OPEN rating/i);
 	});
 

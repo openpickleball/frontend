@@ -52,12 +52,12 @@ describe('RatingsCard: Singles and Doubles first, then the doubles breakdown', (
 		const group = page.getByRole('group', { name: 'Doubles breakdown' });
 		const [mixed] = group.getByRole('listitem').elements();
 		expect(text(mixed)).toContain('Mixed doubles');
-		// Every rating keeps its reliability and Demonstration label, the breakdown too.
+		// Every rating keeps its reliability, the breakdown too. The section has one label.
 		for (const tile of tilesIn('ratings')) {
 			expect(tile.querySelector('[role="img"]')?.getAttribute('aria-label')).toMatch(
 				/^Reliability \d+ out of 100, (reliable|not yet reliable)$/
 			);
-			expect(text(tile)).toContain('Demonstration');
+			expect(text(tile)).not.toContain('Demonstration');
 		}
 	});
 

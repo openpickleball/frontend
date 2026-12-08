@@ -4,8 +4,8 @@
 	import { Button } from '#lib/ui/button/index.js';
 
 	// A section's link, for `Section`'s `aside`, so every one looks alike: link text on the
-	// right of the title, then an arrow. A link with its own leading icon (Insights) drops the arrow,
-	// so it stays on the title's line at 320px.
+	// right of the title, then an arrow. A link may have its own leading icon (Insights) before the
+	// text. The arrow always shows.
 	let {
 		href,
 		icon: Icon,
@@ -21,5 +21,5 @@
 <Button variant="link" {href}>
 	{#if Icon}<Icon aria-hidden="true" />{/if}
 	{@render children()}
-	{#if !Icon}<ArrowRightIcon aria-hidden="true" />{/if}
+	<ArrowRightIcon aria-hidden="true" />
 </Button>

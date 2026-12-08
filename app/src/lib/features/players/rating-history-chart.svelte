@@ -6,7 +6,6 @@
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { resolve } from '$app/paths';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
-	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
@@ -94,7 +93,6 @@
 	const newest = $derived(shown.rows.at(-1) ?? null);
 	// The table's Match column, only when some row in the format links to its match.
 	const matchColumn = $derived(shown.rows.some((row) => linkedMatch(row) !== null));
-	const demonstration = $derived(items.some((change) => change.demonstration));
 
 	// Chart or Table, one segmented switcher (frontend#408).
 	const VIEWS = [
@@ -307,9 +305,6 @@
 							() => (asTable ? 'table' : 'chart'), (value) => (asTable = value === 'table')
 						}
 					/>
-				{/if}
-				{#if demonstration}
-					<Badge variant="outline">Demonstration</Badge>
 				{/if}
 			</div>
 

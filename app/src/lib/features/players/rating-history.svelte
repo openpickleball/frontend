@@ -7,7 +7,6 @@
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
-	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import {
@@ -115,9 +114,6 @@
 		<div class="grid min-w-0 flex-1 gap-1">
 			<span class="flex flex-wrap items-center gap-3">
 				<span class="font-medium text-secondary">{CHANGE_KINDS[change.kind].title}</span>
-				{#if change.demonstration}
-					<Badge variant="outline">Demonstration</Badge>
-				{/if}
 			</span>
 			<span class="grid gap-1 text-sm text-muted">
 				<time datetime={change.recordedAt}>{formatRecordedAt(change.recordedAt)}</time>
