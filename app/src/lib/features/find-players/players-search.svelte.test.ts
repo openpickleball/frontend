@@ -63,8 +63,13 @@ describe('PlayersSearch', () => {
 		await expect
 			.element(screen.getByRole('img', { name: 'Reliability 72 out of 100, reliable' }))
 			.toBeVisible();
-		expect(screen.getByTestId('demonstration-notice').elements()).toHaveLength(1);
-		await expect.element(screen.getByText('Demonstration figures')).toBeVisible();
+		// One label above the results, not one per player.
+		expect(
+			screen.getByRole('button', { name: 'Demonstration, what this means' }).elements()
+		).toHaveLength(1);
+		await expect
+			.element(screen.getByRole('button', { name: 'Demonstration, what this means' }))
+			.toBeVisible();
 		// A player with nothing to show has just the name.
 		const rosa = screen.getByRole('link', { name: 'Rosa Fenwick' });
 		await expect.element(rosa).not.toHaveTextContent('Reliability');
@@ -74,7 +79,9 @@ describe('PlayersSearch', () => {
 		const { screen, box } = await setup();
 		await box.fill('mar');
 		await expect.element(screen.getByRole('link', { name: 'Bea Marlowe' })).toBeVisible();
-		expect(screen.getByTestId('demonstration-notice').elements()).toHaveLength(0);
+		expect(
+			screen.getByRole('button', { name: 'Demonstration, what this means' }).elements()
+		).toHaveLength(0);
 	});
 
 	it('starts with the title, a short intro and an empty search field', async () => {

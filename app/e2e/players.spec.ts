@@ -60,7 +60,10 @@ test.describe('signed in', () => {
 		// from the stats, at the foot of the tile.
 		await expect(tile).toContainText('Last played 17 Nov 2026');
 		await expect(tile.getByTestId('record-line')).toContainText(/Played\s+\d+/);
-		await expect(tile.getByText('Demonstration')).toBeVisible();
+		await expect(page.getByRole('button', { name: 'Demonstration, what this means' })).toHaveCount(
+			1
+		);
+		await expect(tile).not.toContainText('Demonstration');
 		await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
 	});
 
