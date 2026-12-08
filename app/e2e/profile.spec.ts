@@ -156,7 +156,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		const main = page.getByRole('main');
 		await expect(main.getByText(VERIFIED_EMAIL)).toBeVisible();
 		await expect(main.getByText("Women's")).toBeVisible();
-		await expect(main.getByRole('button', { name: 'delete your account' })).toHaveCount(3);
+		await expect(main.getByRole('button', { name: 'delete your account' })).toHaveCount(2);
 		// Only the city is a field.
 		await expect(main.getByRole('textbox')).toHaveCount(0);
 
@@ -204,6 +204,8 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.keyboard.press('Tab');
 		await expect(page.getByRole('link', { name: 'Profile visibility' })).toBeFocused();
 		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'Change email' })).toBeFocused();
+		await page.keyboard.press('Tab');
 		const removes = page.getByRole('button', { name: 'delete your account' });
 		await expect(removes.first()).toBeFocused();
 		await page.keyboard.press('Enter');
@@ -213,13 +215,9 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(dialog).toHaveCount(0);
 		await expect(removes.first()).toBeFocused();
 
-		// Past Change email and the other two lines to the City field.
-		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: 'Change email' })).toBeFocused();
+		// Past the other line to the City field.
 		await page.keyboard.press('Tab');
 		await expect(removes.nth(1)).toBeFocused();
-		await page.keyboard.press('Tab');
-		await expect(removes.nth(2)).toBeFocused();
 		await page.keyboard.press('Tab');
 		const city = page.getByRole('combobox', { name: 'City' });
 		await expect(city).toBeFocused();
