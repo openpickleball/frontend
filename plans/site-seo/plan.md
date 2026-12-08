@@ -33,7 +33,7 @@ Search engines and link previews get one clear URL per page, a sitemap, a descri
 - [x] New home page title and description, kept in step in the Open Graph and Twitter tags.
 - [x] JSON-LD block in the home page head.
 - [x] Open Graph and Twitter tags on `/terms/` and `/privacy/`.
-- [ ] Add `robots.txt` and `sitemap.xml`.
+- [x] Add `robots.txt` and `sitemap.xml`.
 - [ ] `site/AGENTS.md` notes.
 
 ## Files that change
