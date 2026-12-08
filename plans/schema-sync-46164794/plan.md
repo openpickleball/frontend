@@ -36,7 +36,8 @@ The committed OPEN API snapshot and generated types match backend `46164794` (it
    - Profile details renders no "Legal name" text.
    - Profile visibility's Rankings section has exactly two switches, and none named "men's and women's doubles".
    - The mock rankings handler answers 422 to `rating_format=doubles_men` (and the other two category formats).
-   - Every rating the mock serves for a player has `official` and `reliability_level` matching the rules in criterion 4 (one test over the fixtures, in `fixtures.test.ts` or `integration.test.ts`, whichever already reads served ratings).
+   - Every rating the mock serves for a player has `official` and `reliability_level` matching the rules in criterion 4, and so does every ranking row.
+   - Each red test is its own new file, so it can be frozen while the older tests that name the Legal name row or the division switch are updated: `profile-details-no-legal-name.svelte.test.ts`, `privacy-two-ranking-switches.svelte.test.ts` (both in `features/players/`), `mocks/rankings-official-formats.test.ts` (the 422s and the ranking row levels) and `mocks/served-rating-levels.test.ts` (current ratings and history, read through the mock store).
 3. Remove Legal name (criterion 2). Commit.
 4. Remove the division ranking switch (criterion 3). Commit.
 5. Mocks and fixtures (criteria 4 and 5), deriving `official` from the format and `reliability_level` from `reliability` and `established` in one helper inside `mocks/`, so the fixtures cannot disagree with the rule. Commit.
@@ -60,6 +61,27 @@ The committed OPEN API snapshot and generated types match backend `46164794` (it
 - Criterion 6: `git diff origin/main --stat` and `grep -rnE "\.(official|reliability_level|percentile|rating_change|picture_upload_allowed|picture_visibility)\b|\.picture\b" app/src --include=*.svelte --include=*.ts` outside `api/`, `mocks/` and tests finds nothing.
 - Criterion 7: the gate output.
 - Live drive: in `pnpm dev` with the mock (`PUBLIC_API_MOCK=all`), open `/profile/details` (no Legal name row), `/profile/privacy` (two ranking switches; toggle each and see it save), `/players` rankings in Singles and Doubles, Home, a player's Insights, and `/profile/data` (download the export and read `format_version` "4"). Edge: a minor's account in the mock shows the area and main switch locked as before.
+
+Step 2 red tests, run with `pnpm exec vitest run` on the four files after the step 1 commit (9 failed, 1 passed, the singles and doubles 200s):
+
+```
+× carry official and reliability_level on current ratings
+  AssertionError: P-4RWN-8TQ3 doubles: expected undefined to be true
+× carry official and reliability_level on rating history items
+  AssertionError: P-4RWN-8TQ3 2026-11-17T09:00:00Z: expected undefined to be false
+× refuses mixed_doubles with 422
+× refuses doubles_men with 422
+× refuses doubles_women with 422
+  AssertionError: expected 200 to be 422
+× labels each singles row with its reliability level
+× labels each doubles row with its reliability level
+  AssertionError: P-RK00-0006: expected undefined to be 'building'
+× has two switches, the main one and the area one
+  AssertionError: expected [ 'privacy-ranking', …(2) ] to deeply equal [ 'privacy-ranking', …(1) ]
+× shows the fixed details with no Legal name row
+  Error: expect(element).not.toBeInTheDocument()
+  expected document not to contain element, found <span
+```
 
 Measured on `origin/main` (`a8cdc5e7`) before the plan was written:
 
