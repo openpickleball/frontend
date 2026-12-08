@@ -5,8 +5,8 @@
 
 	/**
 	 * The first row on Notifications while matches need the player: how many, linking to the Needs
-	 * you list. It is a row like the notifications below it, with no unread dot, and it is gone at
-	 * 0. The route passes the count from the Needs you list, because notifications and matches
+	 * you list. It is a boxed callout with a chevron and no section lines, apart from the notification
+	 * list below it, and it is gone at 0. The route passes the count from the Needs you list, because notifications and matches
 	 * stay separate features.
 	 */
 	let { count }: { count: number } = $props();
@@ -19,7 +19,7 @@
 {#if count >= 1}
 	<a
 		href="{resolve(ROUTES.matches)}?show=needs-you"
-		class="group -mx-2 mt-8 flex items-center gap-3 rounded-lg border-t border-line px-2 py-4 hover:bg-surface active:bg-surface"
+		class="group mt-8 flex items-center gap-3 rounded-lg border border-line px-4 py-4 hover:bg-surface active:bg-surface"
 		data-testid="needs-you-row"
 	>
 		<p class="min-w-0 flex-1 font-semibold text-secondary">{text}</p>
