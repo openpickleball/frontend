@@ -14,7 +14,6 @@ const OPEN: Privacy = {
 	search: 'signed_in',
 	ranking: 'signed_in',
 	area_ranking: 'signed_in',
-	division_ranking: 'signed_in',
 	name: 'full'
 };
 

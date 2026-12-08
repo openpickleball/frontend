@@ -16,7 +16,7 @@ export const PRIVACY_ROWS: readonly { key: VisibilityKey; label: string }[] = [
 
 /**
  * The ranking switches, in order. The first is the main one: while it is off, the backend lists
- * the player in no ranking, whatever the other two say (backend ADR 0077).
+ * the player in no ranking, whatever the area one says (backend ADR 0077).
  */
 export const RANKING_ROWS: readonly { key: VisibilityKey; label: string; note: string }[] = [
 	{
@@ -28,11 +28,6 @@ export const RANKING_ROWS: readonly { key: VisibilityKey; label: string; note: s
 		key: 'area_ranking',
 		label: 'Appear in rankings for my area',
 		note: 'Rankings for a region or city. They also need City and region shown.'
-	},
-	{
-		key: 'division_ranking',
-		label: "Appear in men's and women's doubles rankings",
-		note: 'These rankings show your gender division.'
 	}
 ];
 

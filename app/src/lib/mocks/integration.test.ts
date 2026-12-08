@@ -1010,7 +1010,6 @@ describe('player profile endpoints', () => {
 			search_visibility: 'private',
 			ranking_visibility: 'private',
 			area_ranking_visibility: 'private',
-			division_ranking_visibility: 'private',
 			name_format: 'first_last_initial'
 		});
 		expect(made.display_name).toBe('Fern M.');
@@ -1633,7 +1632,6 @@ describe('signup details held in the session for the create (older sign-ups, bac
 		search_visibility: 'signed_in',
 		ranking_visibility: 'signed_in',
 		area_ranking_visibility: 'signed_in',
-		division_ranking_visibility: 'signed_in',
 		name_format: 'full'
 	};
 	const PRIVATE = {

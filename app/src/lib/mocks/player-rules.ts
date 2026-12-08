@@ -221,7 +221,6 @@ export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 	'search_visibility',
 	'ranking_visibility',
 	'area_ranking_visibility',
-	'division_ranking_visibility',
 	'name_format'
 ];
 

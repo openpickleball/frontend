@@ -200,7 +200,6 @@ function toMySettings(dto: MyPlayerOut): MySettings {
 			search: p.search_visibility,
 			ranking: p.ranking_visibility,
 			area_ranking: p.area_ranking_visibility,
-			division_ranking: p.division_ranking_visibility,
 			name: p.name_format
 		}
 	};

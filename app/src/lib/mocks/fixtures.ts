@@ -308,7 +308,6 @@ const signedIn: PrivacyOut = {
 	search_visibility: 'signed_in',
 	ranking_visibility: 'signed_in',
 	area_ranking_visibility: 'signed_in',
-	division_ranking_visibility: 'signed_in',
 	name_format: 'full'
 };
 

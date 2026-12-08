@@ -332,7 +332,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(area).toBeChecked();
 		await main.click();
 		await expect(main).not.toBeChecked();
-		// The main switch rules the other two.
+		// The main switch rules the area one.
 		await expect(area).toBeDisabled();
 		await page.reload();
 		await expect(main).not.toBeChecked();

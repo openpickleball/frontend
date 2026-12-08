@@ -25,7 +25,6 @@ function settings(nameLocked: boolean, value: Visibility = nameLocked ? 'private
 			search: value,
 			ranking: value,
 			area_ranking: value,
-			division_ranking: value,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
 	} satisfies MySettings;

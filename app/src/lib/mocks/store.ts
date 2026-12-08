@@ -898,8 +898,7 @@ function startingPrivacy(minor: boolean, nameLocked: boolean): PrivacyOut {
 		age_group_visibility: visibility,
 		search_visibility: visibility,
 		ranking_visibility: visibility,
-		area_ranking_visibility: visibility,
-		division_ranking_visibility: visibility
+		area_ranking_visibility: visibility
 	};
 }
 
