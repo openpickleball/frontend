@@ -2,9 +2,9 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
+	import { SectionLink } from '#lib/ui/section/index.js';
 	import {
 		HeadToHeadView,
 		PartnerStatsView,
@@ -93,24 +93,19 @@
 >
 	{#snippet history(profile)}
 		<PlayerRatingHistory {series} player={profile.code} {mine} format={pick.format}>
-			{#snippet after()}
-				<div class="mt-4">
-					<Button
-						variant="link"
-						href={`${resolve(ROUTES.playerInsightsHistory, { code })}${pick.query}`}
-						class="-ml-1"
-					>
-						Every change
-						<ArrowRightIcon aria-hidden="true" />
-					</Button>
-				</div>
+			{#snippet aside()}
+				<SectionLink href={`${resolve(ROUTES.playerInsightsHistory, { code })}${pick.query}`}>
+					All changes
+				</SectionLink>
 			{/snippet}
 		</PlayerRatingHistory>
 	{/snippet}
-	<div class="mt-8">
-		<Button variant="link" href={resolve(ROUTES.playerInsightsPartners, { code })} class="-ml-1">
-			{own ? 'Who you play well with' : 'Who they play well with'}
-			<ArrowRightIcon aria-hidden="true" />
-		</Button>
-	</div>
+	{#snippet statsAside()}
+		<!-- Partner records are doubles only. -->
+		{#if pick.format === 'doubles'}
+			<SectionLink href={resolve(ROUTES.playerInsightsPartners, { code })}>
+				Partner stats
+			</SectionLink>
+		{/if}
+	{/snippet}
 </PlayerProfile>

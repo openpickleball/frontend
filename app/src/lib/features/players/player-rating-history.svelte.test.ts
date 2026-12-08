@@ -100,10 +100,10 @@ describe('PlayerRatingHistory', () => {
 		expect(page.getByRole('table').elements()).toHaveLength(0);
 	});
 
-	it('shows what the page puts under the chart', async () => {
+	it('shows the link the page puts in the header', async () => {
 		const series = await loaded([CHANGE]);
-		const after = createRawSnippet(() => ({ render: () => '<a href="/x">Every change</a>' }));
-		await render(PlayerRatingHistory, { series, player: OREN, mine: OREN, after });
+		const aside = createRawSnippet(() => ({ render: () => '<a href="/x">Every change</a>' }));
+		await render(PlayerRatingHistory, { series, player: OREN, mine: OREN, aside });
 		await expect.element(page.getByRole('link', { name: 'Every change' })).toBeVisible();
 	});
 

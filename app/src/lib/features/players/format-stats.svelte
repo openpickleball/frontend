@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, type Snippet } from 'svelte';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
@@ -32,7 +32,8 @@
 		title = 'Stats',
 		breakdown = true,
 		reliability = true,
-		format
+		format,
+		aside
 	}: {
 		/** The stats. The parent owns it and loads it. */
 		view: PlayerStatsView;
@@ -56,6 +57,8 @@
 		reliability?: boolean;
 		/** The one format to show, picked at the top of the page. */
 		format?: RatingFormat;
+		/** A link next to the title, such as the partner stats link. */
+		aside?: Snippet;
 	} = $props();
 
 	const sent = $derived(view.stats?.formats ?? []);
@@ -139,13 +142,11 @@
 {/snippet}
 
 {#if view.status !== 'idle' && view.status !== 'hidden'}
-	<Section
-		bind:ref={root}
-		{title}
-		tabindex={-1}
-		class="outline-none"
-		aside={chosen?.demonstration ? demoAside : undefined}
-	>
+	<Section bind:ref={root} {title} tabindex={-1} class="outline-none" {aside}>
+		{#if view.status === 'ready' && chosen?.demonstration}
+			<!-- Under the title, as on Rating history. -->
+			<div class="mb-4">{@render demoAside()}</div>
+		{/if}
 		{#if view.status === 'loading'}
 			<LoadingState label={name ? 'Loading stats…' : 'Loading your stats…'} />
 		{:else if view.status === 'error'}

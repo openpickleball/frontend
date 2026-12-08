@@ -98,9 +98,9 @@
  *   so a reload keeps it. A profile has no picker.
  * - The Insights page is `/players/[code]/insights`, `PlayerProfile` with `detail`: the player's
  *   name as the title, the picker, the Rating history chart alone (no Chart or Table switch), an
- *   "Every change" link, the full Stats, and Head-to-head in the picked format (no format heading
+ *   "All changes" link in its header, the full Stats (with a "Partner stats" link in its header for Doubles), and Head-to-head in the picked format (no format heading
  *   repeats the picker). Partners and "Other changes" are not on it. The profile (Home and
- *   `/players/[code]`) links to it as "Insights" (`QuickStats`), under the tiles.
+ *   `/players/[code]`) links to it as "Insights" in the "Current ratings" header.
  *   `/players/[code]/insights/history` is "Every change": the picker, then `EveryChange`, every
  *   change in the picked format, recounts and removals among the updates after a match, in the
  *   same change list. A row shows its change as sent ("Rating +0.04"), and on your own page a
