@@ -9,12 +9,10 @@ const kit = PLAYERS.find((p) => p.key === 'kit')!;
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale, who plays in
 // Zorvale, Quenmarch). The rankings are made-up players from the mock fixtures: Doubles runs past
 // the depth of 100, Singles has a few. Quenmarch has enough players to rank; Zorvale has too few.
-// "Quenmarch" and "Zorvale" are too long for a segmented control on a phone, so Area is a select;
-// the segmented control is covered by the component tests.
+// Format and Area are in the Filter popover, opened by `openFilter`. Area is always a select there.
 
 type Format = 'Singles' | 'Doubles';
-const named = (format: Format, area?: string) =>
-	area ? `${format} rankings in ${area}` : `${format} rankings`;
+const named = (format: Format, area?: string) => `${format} rankings · ${area ?? 'Everywhere'}`;
 const list = (page: Page, format: Format, area?: string) =>
 	page.getByRole('list', { name: named(format, area), exact: true });
 const rows = (page: Page, format: Format, area?: string) =>
@@ -22,6 +20,19 @@ const rows = (page: Page, format: Format, area?: string) =>
 const title = (page: Page, format: Format, area?: string) =>
 	page.getByRole('heading', { level: 2, name: named(format, area), exact: true });
 const areaPicker = (page: Page) => page.getByRole('combobox', { name: 'Area' });
+
+/** Opens the Filter popover, which holds Format and Area. Does nothing when it is open. */
+async function openFilter(page: Page) {
+	const dialog = page.getByRole('dialog', { name: 'Filter rankings' });
+	if (!(await dialog.isVisible())) await page.getByRole('button', { name: 'Filter' }).click();
+	await expect(dialog).toBeVisible();
+}
+
+/** Closes the Filter popover with Escape, so a tap on a row opens it instead of dismissing the popover. */
+async function closeFilter(page: Page) {
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog', { name: 'Filter rankings' })).toHaveCount(0);
+}
 
 /** The region and city the next `GET rankings` asks for, as sent. */
 function nextRankingArea(page: Page) {
@@ -45,12 +56,14 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Players');
 		await expect(page.getByRole('radio', { name: 'Search' })).toHaveCount(0);
 		await expect(page.getByRole('searchbox', { name: 'Name or OPEN code' })).toBeVisible();
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 		await expect(rows(page, 'Doubles').first()).toContainText(/^\s*1\b/);
 		// Her own places to pick from, never a place to type.
 		await expect(page.locator('main').getByRole('textbox')).toHaveCount(0);
+		await openFilter(page);
 		await expect(areaPicker(page)).toHaveValue('everywhere');
 		// No date of the last replay (owner decision).
 		await expect(page.locator('main')).not.toContainText('Updated');
@@ -76,6 +89,7 @@ test.describe('signed in', () => {
 		page
 	}) => {
 		await page.goto('/players');
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await expect(title(page, 'Singles')).toBeVisible();
@@ -92,6 +106,7 @@ test.describe('signed in', () => {
 
 		await box.fill('');
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect(title(page, 'Singles')).toBeVisible();
 	});
@@ -135,12 +150,15 @@ test.describe('signed in', () => {
 	test('switches to Singles and back, keeping the format in the address', async ({ page }) => {
 		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(title(page, 'Singles')).toBeVisible();
 		await expect(rows(page, 'Singles').first()).toBeVisible();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeFocused();
 		await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Doubles' }).click();
 		await expect(page).toHaveURL(/\/players$/);
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
@@ -165,12 +183,15 @@ test.describe('signed in', () => {
 	test('Back from a profile keeps a pick made on the page', async ({ page }) => {
 		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await closeFilter(page);
 		await rows(page, 'Singles').first().getByRole('link').click();
 		await expect(page).toHaveURL(/\/players\//);
 		await page.goBack();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect(title(page, 'Singles')).toBeVisible();
 	});
@@ -179,14 +200,17 @@ test.describe('signed in', () => {
 		page
 	}) => {
 		await page.goto('/players');
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await closeFilter(page);
 		await rows(page, 'Singles').first().getByRole('link').click();
 		await expect(page).toHaveURL(/\/players\//);
 		const back = page.locator('main').getByRole('link', { name: 'Players', exact: true });
 		await expect(back).toHaveAttribute('href', '/players');
 		await page.goBack();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect(title(page, 'Singles')).toBeVisible();
 	});
@@ -211,11 +235,13 @@ test.describe('signed in', () => {
 
 	test('follows the address when the nav opens Rankings again', async ({ page }) => {
 		await page.goto('/players');
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
 
 		await page.goto('/players');
 		await expect(page).toHaveURL(/\/players$/);
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
@@ -223,10 +249,12 @@ test.describe('signed in', () => {
 		// Back and Forward move the page with the address.
 		await page.goBack();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect(title(page, 'Singles')).toBeVisible();
 		await page.goForward();
 		await expect(page).toHaveURL(/\/players$/);
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 	});
 
@@ -235,6 +263,7 @@ test.describe('signed in', () => {
 	}) => {
 		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await openFilter(page);
 		const area = areaPicker(page);
 		await expect(area.getByRole('option')).toHaveText(['Everywhere', 'Quenmarch', 'Zorvale']);
 
@@ -259,6 +288,7 @@ test.describe('signed in', () => {
 		await expect(page.getByTestId('demonstration-notice')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Show everywhere' }).click();
 		await expect(page).toHaveURL(/\/players$/);
+		await openFilter(page);
 		await expect(areaPicker(page)).toHaveValue('everywhere');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 	});
@@ -266,35 +296,46 @@ test.describe('signed in', () => {
 	test('picks the area by keyboard', async ({ page }) => {
 		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Doubles' }).focus();
 		await page.keyboard.press('Tab');
+		await openFilter(page);
 		await expect(areaPicker(page)).toBeFocused();
 		await page.keyboard.press('ArrowDown');
 		await expect(page).toHaveURL(/\/players\?area=region$/);
 		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
+		await openFilter(page);
 		await expect(areaPicker(page)).toBeFocused();
 	});
 
 	test('Back from a profile keeps the format and area', async ({ page }) => {
 		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Doubles' }).click();
+		await openFilter(page);
 		await areaPicker(page).selectOption({ label: 'Quenmarch' });
 		await expect(page).toHaveURL(/\/players\?area=region$/);
+		await closeFilter(page);
 		await rows(page, 'Doubles', 'Quenmarch').first().getByRole('link').click();
 		await expect(page).toHaveURL(/\/players\//);
 		await page.goBack();
 		await expect(page).toHaveURL(/\/players\?area=region$/);
+		await openFilter(page);
 		await expect(areaPicker(page)).toHaveValue('region');
 		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
 
 		// A reload keeps it too, and Singles keeps the area.
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/\/players\?format=singles&area=region$/);
 		await page.reload();
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
+		await openFilter(page);
 		await expect(areaPicker(page)).toHaveValue('region');
 		await expect(title(page, 'Singles', 'Quenmarch')).toBeVisible();
 	});
@@ -307,6 +348,7 @@ test.describe('signed in', () => {
 		await page.getByRole('button', { name: 'Save' }).click();
 		await expect(page.getByText('Saved')).toBeVisible();
 		await page.goto('/players');
+		await openFilter(page);
 		await expect(areaPicker(page).getByRole('option')).toHaveText([
 			'Everywhere',
 			'Ohio',
@@ -323,9 +365,11 @@ test.describe('signed in', () => {
 
 	test('reloads on the pick in the address', async ({ page }) => {
 		await page.goto('/players');
+		await openFilter(page);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/format=singles$/);
 		await page.reload();
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect(rows(page, 'Singles').first()).toBeVisible();
 	});
@@ -385,6 +429,7 @@ test.describe('at 320px', () => {
 		}) => {
 			await page.emulateMedia({ colorScheme: scheme });
 			const fits = async () => {
+				await openFilter(page);
 				const box = await areaPicker(page).boundingBox();
 				expect(box!.x + box!.width).toBeLessThanOrEqual(320);
 				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -412,6 +457,7 @@ test.describe('a player with no region', () => {
 		expect(await asked).toEqual({ region: null, city: null });
 		await expect(title(page, 'Singles')).toBeVisible();
 		await expect(rows(page, 'Singles').first()).toBeVisible();
+		await openFilter(page);
 		await expect(page.getByTestId('area-picker')).toHaveCount(0);
 	});
 });
@@ -422,9 +468,11 @@ test.describe('at 1280px', () => {
 
 	test('the side nav link opens Doubles from a pick', async ({ page }) => {
 		await page.goto('/players?format=singles');
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await page.goto('/players');
 		await expect(page).toHaveURL(/\/players$/);
+		await openFilter(page);
 		await expect(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect(title(page, 'Doubles')).toBeVisible();
 	});

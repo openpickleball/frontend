@@ -37,7 +37,7 @@ async function setup(
 }
 
 describe('PlayersSearch', () => {
-	it('shows the place, every rating the backend sent and one Demonstration badge', async () => {
+	it('shows the place, every rating the backend sent and one Demonstration notice', async () => {
 		const { screen, box } = await setup({
 			ok: true,
 			items: [
@@ -60,11 +60,21 @@ describe('PlayersSearch', () => {
 		await expect.element(screen.getByText('Singles')).toBeVisible();
 		await expect.element(screen.getByText('3.05')).toBeVisible();
 		await expect.element(screen.getByText('Mixed doubles')).toBeVisible();
-		await expect.element(screen.getByText('Reliability: 72 out of 100')).toBeVisible();
-		expect(screen.getByText('Demonstration').elements()).toHaveLength(1);
+		await expect
+			.element(screen.getByRole('img', { name: 'Reliability 72 out of 100, reliable' }))
+			.toBeVisible();
+		expect(screen.getByTestId('demonstration-notice').elements()).toHaveLength(1);
+		await expect.element(screen.getByText('Demonstration figures')).toBeVisible();
 		// A player with nothing to show has just the name.
 		const rosa = screen.getByRole('link', { name: 'Rosa Fenwick' });
 		await expect.element(rosa).not.toHaveTextContent('Reliability');
+	});
+
+	it('shows no Demonstration notice when no result has a rating', async () => {
+		const { screen, box } = await setup();
+		await box.fill('mar');
+		await expect.element(screen.getByRole('link', { name: 'Bea Marlowe' })).toBeVisible();
+		expect(screen.getByTestId('demonstration-notice').elements()).toHaveLength(0);
 	});
 
 	it('starts with the title, a short intro and an empty search field', async () => {

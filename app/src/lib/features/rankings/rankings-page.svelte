@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
-	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import InfoIcon from '@lucide/svelte/icons/info';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
@@ -10,7 +9,7 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		FORMAT_LABELS,
-		formatRating,
+		PlayerRow,
 		formatReliability,
 		myCode,
 		ownPlace,
@@ -18,10 +17,11 @@
 	} from '#lib/features/players/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
-	import { Item, ItemActions, ItemContent, ItemGroup, ItemTitle } from '#lib/ui/item/index.js';
+	import { ItemGroup } from '#lib/ui/item/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NativeSelect, NativeSelectOption } from '#lib/ui/native-select/index.js';
-	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
+	import { Popover, PopoverContent, PopoverTrigger } from '#lib/ui/popover/index.js';
+	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
 	import {
@@ -131,7 +131,7 @@
 	// the format picked.
 	const label = $derived(FORMAT_LABELS[feed.status === 'idle' ? format : feed.format]);
 	const where = $derived(areaName(feed.area));
-	const title = $derived(where ? `${label} rankings in ${where}` : `${label} rankings`);
+	const title = $derived(`${label} rankings · ${where ?? 'Everywhere'}`);
 	const busy = $derived(feed.moreStatus === 'loading');
 	const rowId = (index: number) => `${uid}-row-${index}`;
 
@@ -185,42 +185,55 @@
 	</div>
 {/if}
 
-<div class={heading ? 'mt-8' : ''}>
-	<Segmented
-		name="{uid}-format"
-		label="Format"
-		options={FORMATS}
-		bind:value={() => format, (value) => (format = value as RankingFormat)}
-	/>
-</div>
-
-<!-- The player's own region and city, as a segmented control while the names fit a 320px phone,
-     else a select. None without a region. -->
-{#if control.kind === 'segmented'}
-	<div class="mt-4" data-testid="area-picker">
-		<Segmented
-			name="{uid}-area"
-			label="Area"
-			options={control.options}
-			bind:value={() => chosen, (value) => (choice = value as AreaChoice)}
-		/>
-	</div>
-{:else if control.kind === 'select'}
-	<div class="mt-4 grid max-w-md gap-2" data-testid="area-picker">
-		<!-- Styled as the Format legend above it, so the two pickers read as a pair. -->
-		<label for="{uid}-area" class="text-base font-semibold text-secondary">Area</label>
-		<NativeSelect
-			id="{uid}-area"
-			bind:value={() => chosen, (value) => (choice = value as AreaChoice)}
-		>
-			{#each control.options as option (option.value)}
-				<NativeSelectOption value={option.value}>{option.label}</NativeSelectOption>
-			{/each}
-		</NativeSelect>
-	</div>
-{/if}
-
 <Section {title} bind:ref={section} tabindex={-1} class="outline-none" data-testid="rankings">
+	{#snippet aside()}
+		<Popover>
+			<PopoverTrigger>
+				{#snippet child({ props })}
+					<Button {...props} variant="outline" size="sm">
+						<SlidersHorizontalIcon aria-hidden="true" />
+						Filter
+					</Button>
+				{/snippet}
+			</PopoverTrigger>
+			<!-- w-80 is the most it takes; max-w-[calc(100vw-2rem)] (calc, so allowed) keeps it inside the
+			     phone gutter on a 320px screen. -->
+			<PopoverContent
+				role="dialog"
+				aria-label="Filter rankings"
+				align="end"
+				class="w-80 max-w-[calc(100vw-2rem)]"
+			>
+				<div class="grid gap-4">
+					<div>
+						<Segmented
+							name="{uid}-format"
+							label="Format"
+							options={FORMATS}
+							bind:value={() => format, (value) => (format = value as RankingFormat)}
+						/>
+					</div>
+
+					<!-- The player's own region and city, as a select: a segmented control does not fit the
+					     popover on a 320px phone. None without a region. -->
+					{#if control.kind !== 'none'}
+						<div class="grid gap-2" data-testid="area-picker">
+							<!-- Styled as the Format legend above it, so the two pickers read as a pair. -->
+							<label for="{uid}-area" class="text-base font-semibold text-secondary">Area</label>
+							<NativeSelect
+								id="{uid}-area"
+								bind:value={() => chosen, (value) => (choice = value as AreaChoice)}
+							>
+								{#each control.options as option (option.value)}
+									<NativeSelectOption value={option.value}>{option.label}</NativeSelectOption>
+								{/each}
+							</NativeSelect>
+						</div>
+					{/if}
+				</div>
+			</PopoverContent>
+		</Popover>
+	{/snippet}
 	{#if errorKind !== null}
 		{#if errorKind === 'network'}
 			<Alert>
@@ -275,44 +288,22 @@
 				<ItemGroup aria-label={title}>
 					<!-- Keyed by place in the list: a player repeated across two pages shows twice. -->
 					{#each feed.entries as entry, index (index)}
-						<li>
-							<Item>
-								{#snippet child({ props })}
-									<a
-										id={rowId(index)}
-										href={resolve(ROUTES.player, { code: entry.code })}
-										{...props}
-									>
-										<span
-											class="w-10 shrink-0 text-right text-lg font-semibold tabular-nums"
-											data-testid="rank"
-										>
-											{entry.rank}
-										</span>
-										<ItemContent>
-											<ItemTitle>{entry.displayName}</ItemTitle>
-											<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-												<span class="text-lg font-semibold text-secondary tabular-nums">
-													{formatRating(entry.rating)}
-												</span>
-												<ReliabilityMeter value={entry.reliability} />
-											</span>
-											{#if entry.importedReliability !== null}
-												<span class="text-sm text-muted">
-													Reliability from an external rating {formatReliability(
-														entry.importedReliability
-													)}
-												</span>
-											{/if}
-											{#if entry.provisional}
-												<span class="text-sm text-muted">May still change</span>
-											{/if}
-										</ItemContent>
-										<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
-									</a>
-								{/snippet}
-							</Item>
-						</li>
+						<PlayerRow
+							id={rowId(index)}
+							code={entry.code}
+							name={entry.displayName}
+							rank={entry.rank}
+							note={entry.importedReliability !== null
+								? `Reliability from an external rating ${formatReliability(entry.importedReliability)}`
+								: undefined}
+							ratings={[
+								{
+									value: entry.rating,
+									reliability: entry.reliability,
+									provisional: entry.provisional
+								}
+							]}
+						/>
 					{/each}
 				</ItemGroup>
 				{#if feed.moreStatus === 'error'}

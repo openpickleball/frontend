@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import PlayerRowList from './player-row-fixture.test.svelte';
+
+describe('PlayerRow', () => {
+	it('shows the rank, name, place, each rating with its meter, and a note', async () => {
+		const screen = await render(PlayerRowList, {
+			code: 'P-AAAA-AAA1',
+			name: 'Wren Hollis',
+			rank: 3,
+			place: 'Zorvale, Quenmarch',
+			note: 'Reliability from an external rating 80 out of 100',
+			ratings: [
+				{ format: 'Singles', value: 4.1, reliability: 72 },
+				{ format: 'Doubles', value: 3.9, reliability: 40, provisional: true }
+			]
+		});
+		const link = screen.getByRole('link', { name: /Wren Hollis/ });
+		await expect.element(link).toHaveAttribute('href', '/players/P-AAAA-AAA1');
+		await expect.element(screen.getByTestId('rank')).toHaveTextContent('3');
+		await expect.element(screen.getByText('Zorvale, Quenmarch')).toBeVisible();
+		await expect.element(screen.getByText('Singles')).toBeVisible();
+		await expect.element(screen.getByText('4.10')).toBeVisible();
+		await expect.element(screen.getByText('May still change')).toBeVisible();
+		await expect.element(screen.getByText(/Reliability from an external rating/)).toBeVisible();
+		expect(screen.getByRole('img', { name: /^Reliability / }).elements()).toHaveLength(2);
+	});
+
+	it('leaves out the rank, place, format and note when there are none', async () => {
+		const screen = await render(PlayerRowList, {
+			code: 'P-AAAA-AAA1',
+			name: 'Wren Hollis',
+			ratings: [{ value: 4.1, reliability: 72 }]
+		});
+		expect(screen.getByTestId('rank').elements()).toHaveLength(0);
+		expect(screen.getByRole('img', { name: /^Reliability / }).elements()).toHaveLength(1);
+		await expect.element(screen.getByText('May still change')).not.toBeInTheDocument();
+	});
+});
