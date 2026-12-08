@@ -110,8 +110,8 @@ test.describe('home', () => {
 		await expect(sections.last()).toHaveText('Recent matches');
 		await expect(page.getByRole('heading', { level: 2, name: 'Needs you' })).toHaveCount(0);
 
-		// The code with Copy. The links to the public profile and Edit details moved to the
-		// account menu and Profile visibility.
+		// The code with Copy. The link to the public profile moved to Profile visibility, and the
+		// account menu holds Settings only.
 		await expect(page.getByTestId('my-code')).toHaveText(tamsin.code);
 		await expect(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
 		await expect(page.getByRole('link', { name: 'See your public profile' })).toHaveCount(0);

@@ -108,7 +108,7 @@ export function isPhone(page: Page) {
 
 /** The nav pages: tabs below 1024px, side nav entries from 1024px. Settings is in the account menu. */
 type NavPage = 'Record a match' | 'Events' | 'Players';
-type AccountPage = 'Settings' | 'Edit details';
+type AccountPage = 'Settings';
 
 /** The account button in the side nav foot (from 1024px) or the Account tab (below). */
 export function accountButton(page: Page) {
@@ -120,7 +120,7 @@ export function accountButton(page: Page) {
 /** What the account button opens: a menu from 1024px, a sheet below. */
 export function accountMenu(page: Page) {
 	return isPhone(page)
-		? page.getByRole('dialog').filter({ has: page.getByRole('link', { name: 'Edit details' }) })
+		? page.getByRole('dialog').filter({ has: page.getByRole('link', { name: 'Settings' }) })
 		: page.getByRole('menu');
 }
 
@@ -132,10 +132,10 @@ export async function openAccountMenu(page: Page) {
 	return menu;
 }
 
-/** A row of the account menu or sheet. Edit details and Settings are links, the rest buttons. */
+/** A row of the account menu or sheet. Settings is a link, the rest buttons. */
 export function accountRow(page: Page, name: AccountPage | 'Send feedback' | 'Sign out') {
 	const menu = accountMenu(page);
-	if (name === 'Edit details' || name === 'Settings') {
+	if (name === 'Settings') {
 		return menu.getByRole(isPhone(page) ? 'link' : 'menuitem', { name, exact: true });
 	}
 	return menu.getByRole(isPhone(page) ? 'button' : 'menuitem', { name, exact: true });
@@ -153,11 +153,11 @@ function navLink(page: Page, name: NavPage) {
 }
 
 /**
- * Go to a page: one of the nav's (Record a match, Events, Players), or Settings or Edit details
- * through the account menu.
+ * Go to a page: one of the nav's (Record a match, Events, Players), or Settings through the account
+ * menu.
  */
 export async function openFromNav(page: Page, name: NavPage | AccountPage) {
-	if (name === 'Settings' || name === 'Edit details') {
+	if (name === 'Settings') {
 		await openAccountMenu(page);
 		await accountRow(page, name).click();
 		return;
@@ -167,11 +167,11 @@ export async function openFromNav(page: Page, name: NavPage | AccountPage) {
 
 /**
  * Check that the nav marks `name` as the current page. A nav page is the one link with
- * `aria-current`. For Settings or Edit details, the account button (or tab) looks current, and
- * the menu marks that row and no other. The menu is closed again after.
+ * `aria-current`. For Settings, the account button (or tab) looks current, and the menu marks that
+ * row and no other. The menu is closed again after.
  */
 export async function expectNavCurrent(page: Page, name: NavPage | AccountPage) {
-	if (name !== 'Settings' && name !== 'Edit details') {
+	if (name !== 'Settings') {
 		await expect(navLink(page, name)).toHaveAttribute('aria-current', 'page');
 		await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(1);
 		return;

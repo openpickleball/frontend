@@ -3,7 +3,6 @@ import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import AppShell from './app-shell.svelte';
 import {
-	EDIT_DETAILS_ITEM,
 	NAV_ITEMS,
 	SETTINGS_ITEM,
 	accountCurrent,
@@ -34,7 +33,6 @@ function navs(body: string): string[] {
 describe('isCurrent', () => {
 	const [home, record, players] = NAV_ITEMS;
 	const settings = SETTINGS_ITEM;
-	const editDetails = EDIT_DETAILS_ITEM;
 	const bell = { href: NOTIFICATIONS_HREF };
 
 	it('matches Home on /, on Notifications and on the old profile addresses', () => {
@@ -94,7 +92,7 @@ describe('isCurrent', () => {
 		for (const item of NAV_ITEMS) expect(isCurrent(item, '/account/login')).toBe(false);
 	});
 
-	it('marks Settings on /settings and on the settings pages, and Edit details on Profile details', () => {
+	it('marks Settings on /settings and on the settings pages, Profile details among them', () => {
 		for (const path of [
 			'/settings',
 			'/profile/security',
@@ -104,14 +102,12 @@ describe('isCurrent', () => {
 			'/account/sessions'
 		]) {
 			expect(isCurrent(settings, path), path).toBe(true);
-			expect(isCurrent(editDetails, path), path).toBe(false);
 			expect(accountCurrent(path), path).toBe(true);
 			for (const item of [home, record, players]) {
 				expect(isCurrent(item, path), `${item.href} on ${path}`).toBe(false);
 			}
 		}
-		expect(isCurrent(editDetails, '/profile/details')).toBe(true);
-		expect(isCurrent(settings, '/profile/details')).toBe(false);
+		expect(isCurrent(settings, '/profile/details')).toBe(true);
 		expect(accountCurrent('/profile/details')).toBe(true);
 		for (const item of [home, record, players]) {
 			expect(isCurrent(item, '/profile/details')).toBe(false);

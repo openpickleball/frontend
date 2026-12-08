@@ -156,10 +156,7 @@ test("an organizer member's five tabs fit a 320px phone with each one current in
 		await fits(path);
 	}
 	// A page in the account sheet: the Account tab is drawn current, and no page tab is.
-	for (const [name, path] of [
-		['Edit details', '/profile/details'],
-		['Settings', '/settings']
-	] as const) {
+	for (const [name, path] of [['Settings', '/settings']] as const) {
 		await openFromNav(page, name);
 		await expect(page).toHaveURL(path);
 		await expect(account).toHaveAttribute('data-current', 'true');

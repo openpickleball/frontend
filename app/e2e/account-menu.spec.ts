@@ -12,10 +12,10 @@ import {
 } from './helpers';
 
 // The account menu (frontend#527). From 1024px it is a dropdown above the account button in the
-// side nav foot. Below 1024px it is the sheet the Account tab opens. Both hold Edit details,
-// Settings, Send feedback and Sign out, in that order.
+// side nav foot. Below 1024px it is the sheet the Account tab opens. Both hold Settings, Send
+// feedback and Sign out, in that order.
 
-const ITEMS = ['Edit details', 'Settings', 'Send feedback', 'Sign out'];
+const ITEMS = ['Settings', 'Send feedback', 'Sign out'];
 
 for (const [who, email, tabs] of [
 	['a player', VERIFIED_EMAIL, ['Home', 'Record', 'Players']],
@@ -31,12 +31,9 @@ for (const [who, email, tabs] of [
 	test(`${who} gets the same account items in the sheet`, async ({ page }) => {
 		await signIn(page, email, MOCK_PASSWORD);
 		const sheet = await openAccountMenu(page);
-		await expect(sheet.locator('a, button').filter({ hasNotText: /^$/ })).toContainText([
-			...ITEMS.slice(0, 2),
-			'Send feedback',
-			'Sign out'
-		]);
-		// No pages and no help links: those are tabs, or in Settings.
+		await expect(sheet.locator('a, button').filter({ hasNotText: /^$/ })).toContainText(ITEMS);
+		// No pages and no help links: those are tabs, or in Settings. No Edit details either.
+		await expect(sheet.getByRole('link', { name: 'Edit details' })).toHaveCount(0);
 		await expect(sheet.getByRole('link', { name: /^Help for/ })).toHaveCount(0);
 		await expect(sheet.getByRole('link', { name: 'Events' })).toHaveCount(0);
 		await expect(sheet.getByRole('link', { name: 'Public profile' })).toHaveCount(0);
@@ -78,9 +75,10 @@ test('keyboard: the dropdown opens on Enter, moves with the arrows and closes on
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await accountButton(page).focus();
 	await page.keyboard.press('Enter');
-	await expect(accountRow(page, 'Edit details')).toBeFocused();
-	await page.keyboard.press('ArrowDown');
 	await expect(accountRow(page, 'Settings')).toBeFocused();
+	await page.keyboard.press('ArrowDown');
+	await expect(accountRow(page, 'Send feedback')).toBeFocused();
+	await page.keyboard.press('ArrowUp');
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/settings$/);
 	await expect(accountMenu(page)).toHaveCount(0);
@@ -92,12 +90,8 @@ test('keyboard: the dropdown opens on Enter, moves with the arrows and closes on
 	await expect(accountButton(page)).toBeFocused();
 });
 
-test('Edit details and Settings go to their pages from the menu', async ({ page }) => {
+test('Settings goes to its page from the menu', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await openAccountMenu(page);
-	await accountRow(page, 'Edit details').click();
-	await expect(page).toHaveURL(/\/profile\/details$/);
-	await expect(accountMenu(page)).toHaveCount(0);
 	await openAccountMenu(page);
 	await accountRow(page, 'Settings').click();
 	await expect(page).toHaveURL(/\/settings$/);
@@ -156,10 +150,9 @@ test('the account button looks current on every Settings page, and the row says 
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await expect(accountButton(page)).not.toHaveAttribute('data-current');
-	await page.goto('/profile/details');
-	await expectNavCurrent(page, 'Edit details');
 	for (const path of [
 		'/settings',
+		'/profile/details',
 		'/profile/security',
 		'/profile/two-factor',
 		'/profile/privacy',
@@ -204,8 +197,8 @@ test('at 320px the open sheet has 44px targets and no sideways scroll', async ({
 			return { name: item.textContent?.trim(), width: box.width, height: box.height };
 		})
 	);
-	// Edit details, Settings, Send feedback, Sign out, and the close button.
-	expect(targets).toHaveLength(5);
+	// Settings, Send feedback, Sign out, and the close button.
+	expect(targets).toHaveLength(4);
 	for (const target of targets) {
 		expect(target.height, target.name).toBeGreaterThanOrEqual(44);
 		expect(target.width, target.name).toBeGreaterThanOrEqual(44);

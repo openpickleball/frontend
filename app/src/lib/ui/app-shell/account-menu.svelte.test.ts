@@ -21,18 +21,18 @@ describe('AccountMenu', () => {
 	const button = () => page.getByRole('button', { name: 'Tamsin Vale, account menu' });
 	const menu = () => page.getByRole('menu');
 
-	it('opens with Edit details, Settings, Send feedback and Sign out, in that order', async () => {
+	it('opens with Settings, Send feedback and Sign out, in that order', async () => {
 		render(AccountMenu, { pathname: '/', account });
 		await button().click();
 		await expect.element(menu()).toBeVisible();
 		const items = page.getByRole('menuitem').elements();
 		expect(items.map((item) => item.textContent?.trim())).toEqual([
-			'Edit details',
 			'Settings',
 			'Send feedback',
 			'Sign out'
 		]);
 		expect(page.getByRole('menuitem', { name: 'Public profile' }).elements()).toHaveLength(0);
+		expect(page.getByRole('menuitem', { name: 'Edit details' }).elements()).toHaveLength(0);
 	});
 
 	it('opens and moves with the keyboard, and Escape gives focus back to the button', async () => {
@@ -41,10 +41,10 @@ describe('AccountMenu', () => {
 		await userEvent.keyboard('{Enter}');
 		await expect.element(menu()).toBeVisible();
 		// Opened from the keyboard, the first item has focus.
-		await expect.element(page.getByRole('menuitem', { name: 'Edit details' })).toHaveFocus();
-		await userEvent.keyboard('{ArrowDown}');
 		await expect.element(page.getByRole('menuitem', { name: 'Settings' })).toHaveFocus();
-		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.element(page.getByRole('menuitem', { name: 'Send feedback' })).toHaveFocus();
+		await userEvent.keyboard('{ArrowDown}');
 		await expect.element(page.getByRole('menuitem', { name: 'Sign out' })).toHaveFocus();
 		await userEvent.keyboard('{Escape}');
 		await expect.element(menu()).not.toBeInTheDocument();
@@ -69,23 +69,20 @@ describe('AccountMenu', () => {
 		render(AccountMenu, { pathname: '/', account });
 		(button().element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
-		await expect.element(page.getByRole('menuitem', { name: 'Edit details' })).toHaveFocus();
-		await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}');
+		await expect.element(page.getByRole('menuitem', { name: 'Settings' })).toHaveFocus();
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
 		await expect.element(page.getByRole('menuitem', { name: 'Sign out' })).toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 		await expect.poll(() => signOut.mock.calls.length).toBe(1);
 	});
 
-	it('marks Edit details on Profile details, and Settings on its other pages', async () => {
+	it('marks Settings on Profile details and on its other pages', async () => {
 		const first = await render(AccountMenu, { pathname: '/profile/details', account });
 		await expect.element(button()).toHaveAttribute('data-current');
 		await button().click();
 		await expect
-			.element(page.getByRole('menuitem', { name: 'Edit details' }))
-			.toHaveAttribute('aria-current', 'page');
-		await expect
 			.element(page.getByRole('menuitem', { name: 'Settings' }))
-			.not.toHaveAttribute('aria-current');
+			.toHaveAttribute('aria-current', 'page');
 		await userEvent.keyboard('{Escape}');
 		await first.unmount();
 
