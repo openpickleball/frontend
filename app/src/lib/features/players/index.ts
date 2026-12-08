@@ -295,3 +295,5 @@ export type {
 	RatingChange,
 	Visibility
 } from './types.js';
+
+export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';

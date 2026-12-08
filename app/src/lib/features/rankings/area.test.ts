@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AREA_BUDGET, areaControl, areaFor, areaName, usableArea } from './area.js';
+import { areaControl, areaFor, areaName, usableArea } from './area.js';
 import { EVERYWHERE } from './rankings.js';
 
 const at = (region: string, city: string) => ({ region, city });
@@ -10,9 +10,9 @@ describe('areaControl', () => {
 		expect(areaControl(at('  ', 'Zorvale'))).toEqual({ kind: 'none' });
 	});
 
-	it('is a segmented control for short names: Everywhere, the region, then the city', () => {
+	it('is a select: Everywhere, the region, then the city', () => {
 		expect(areaControl(at('Ohio', 'Reno'))).toEqual({
-			kind: 'segmented',
+			kind: 'select',
 			options: [
 				{ value: 'everywhere', label: 'Everywhere' },
 				{ value: 'region', label: 'Ohio' },
@@ -25,22 +25,6 @@ describe('areaControl', () => {
 		const control = areaControl(at('North Fen', ''));
 		if (control.kind === 'none') throw new Error('expected a picker');
 		expect(control.options.map((option) => option.value)).toEqual(['everywhere', 'region']);
-	});
-
-	it('switches to a select once the names pass the budget', () => {
-		expect(AREA_BUDGET).toEqual({ 2: 21, 3: 18 });
-		// "Everywhere" is 10, so a region and city may add 8 more.
-		expect(areaControl(at('Ohio', 'Reno')).kind).toBe('segmented');
-		expect(areaControl(at('Ohio', 'Renos')).kind).toBe('select');
-		expect(areaControl(at('Quenmarch', 'Zorvale')).kind).toBe('select');
-		// With no city, a region may have 11.
-		expect(areaControl(at('A'.repeat(11), '')).kind).toBe('segmented');
-		expect(areaControl(at('A'.repeat(12), '')).kind).toBe('select');
-	});
-
-	it('counts characters, not the spaces at each end', () => {
-		expect(areaControl(at('  Ohio  ', ' Reno ')).kind).toBe('segmented');
-		expect(areaControl(at('Ōhiō', 'Rēnō')).kind).toBe('segmented');
 	});
 });
 

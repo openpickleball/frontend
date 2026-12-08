@@ -10,23 +10,13 @@ export type AreaChoice = (typeof AREA_CHOICES)[number];
 
 export type AreaOption = { value: AreaChoice; label: string };
 
-/** No picker, or the picker to draw with its options, Everywhere first. */
-export type AreaControl =
-	{ kind: 'none' } | { kind: 'segmented' | 'select'; options: AreaOption[] };
-
-/**
- * The most characters the labels may have together for a segmented control, by how many there
- * are. A segmented control never wraps, and two or three short pills already fill the 280px page
- * column of a 320px phone, so past this the picker is a select. It counts characters, so it holds
- * for ordinary names, with a little room for wide letters: the browser test in
- * `rankings-page.svelte.test.ts` checks the most it lets through inside the column.
- */
-export const AREA_BUDGET: Readonly<Record<2 | 3, number>> = { 2: 21, 3: 18 };
+/** No picker, or the select to draw with its options, Everywhere first. */
+export type AreaControl = { kind: 'none' } | { kind: 'select'; options: AreaOption[] };
 
 const isSet = (text: string) => text.trim() !== '';
 
 /**
- * The picker for the player's place. None without a region: the backend needs a region for a
+ * The select for the player's place. None without a region: the backend needs a region for a
  * city too. No city choice without a city.
  */
 export function areaControl(place: RankingArea): AreaControl {
@@ -36,9 +26,7 @@ export function areaControl(place: RankingArea): AreaControl {
 		{ value: 'region', label: place.region },
 		...(isSet(place.city) ? [{ value: 'city' as const, label: place.city }] : [])
 	];
-	const length = options.reduce((sum, option) => sum + [...option.label.trim()].length, 0);
-	const budget = AREA_BUDGET[options.length as 2 | 3];
-	return { kind: length <= budget ? 'segmented' : 'select', options };
+	return { kind: 'select', options };
 }
 
 /** The choice as the player can use it: one their place does not allow reads as everywhere. */

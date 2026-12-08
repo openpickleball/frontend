@@ -1,11 +1,11 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import { RankingFeed, type RankingFetcher } from './ranking-feed.svelte.js';
 import RankingsPage from './rankings-page.svelte';
-import { AREA_BUDGET, areaControl, type AreaChoice } from './area.js';
+import { type AreaChoice } from './area.js';
 import type { RankingArea, RankingEntry, RankingFormat } from './rankings.js';
 import { deferred, rankingEntry, rankingPage } from './testing.js';
 
@@ -23,6 +23,12 @@ const thirty: RankingFetcher = async (_format, _area, offset) =>
 /** No place by default: the player gave no region, so there is no Area picker. */
 const NOWHERE = { region: '', city: '' };
 
+/** The pickers live in the Filter popover. */
+async function openFilter() {
+	await page.getByRole('button', { name: 'Filter' }).click();
+	await expect.element(page.getByRole('dialog', { name: 'Filter rankings' })).toBeVisible();
+}
+
 async function show(
 	fetch: RankingFetcher,
 	props: {
@@ -30,6 +36,8 @@ async function show(
 		area?: AreaChoice;
 		place?: { region: string; city: string };
 		onpick?: (format: RankingFormat, area: AreaChoice) => void;
+		/** Open the Filter popover, where the pickers are. On by default. */
+		filter?: boolean;
 	} = {}
 ) {
 	const feed = new RankingFeed(fetch);
@@ -40,6 +48,7 @@ async function show(
 		readPlace: async () => props.place ?? NOWHERE,
 		onpick: props.onpick
 	});
+	if (props.filter !== false) await openFilter();
 	return { feed, screen };
 }
 
@@ -57,7 +66,7 @@ describe('RankingsPage', () => {
 		// Only the two official formats.
 		expect(page.getByRole('radio').elements()).toHaveLength(2);
 		await expect
-			.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings' }))
+			.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings · Everywhere' }))
 			.toBeVisible();
 		// No region, so no area to pick, and never a place to type.
 		expect(page.getByRole('textbox').elements()).toHaveLength(0);
@@ -73,7 +82,7 @@ describe('RankingsPage', () => {
 				rankingEntry(4, { code: 'P-DDDD-DDD4', rating: 3.7, reliability: 45, provisional: true })
 			])
 		);
-		const list = page.getByRole('list', { name: 'Doubles rankings' });
+		const list = page.getByRole('list', { name: 'Doubles rankings · Everywhere' });
 		await expect.element(list).toBeVisible();
 		expect(
 			rows()
@@ -170,10 +179,13 @@ describe('RankingsPage', () => {
 
 	it('loads again on Try again by keyboard, then focuses the section', async () => {
 		let fail = true;
-		await show(async (format, area, offset) => {
-			if (fail) throw failure();
-			return thirty(format, area, offset);
-		});
+		await show(
+			async (format, area, offset) => {
+				if (fail) throw failure();
+				return thirty(format, area, offset);
+			},
+			{ filter: false }
+		);
 		const again = page.getByRole('button', { name: 'Try again' });
 		await expect.element(again).toBeVisible();
 		fail = false;
@@ -197,7 +209,7 @@ describe('RankingsPage', () => {
 	});
 
 	it('appends the next page with Show more by keyboard, then focuses its first row', async () => {
-		await show(thirty);
+		await show(thirty, { filter: false });
 		await expect.element(rows().nth(24)).toBeVisible();
 		const more = page.getByRole('button', { name: 'Show more' });
 		(more.element() as HTMLElement).focus();
@@ -223,7 +235,7 @@ describe('RankingsPage', () => {
 		await userEvent.keyboard('{Enter}');
 		await userEvent.click(page.getByRole('radio', { name: 'Singles' }));
 		await expect
-			.element(page.getByRole('heading', { level: 2, name: 'Singles rankings' }))
+			.element(page.getByRole('heading', { level: 2, name: 'Singles rankings · Everywhere' }))
 			.toBeVisible();
 		await expect.poll(() => rows().elements().length).toBe(3);
 		const singles = page.getByRole('radio', { name: 'Singles' }).element();
@@ -279,7 +291,9 @@ describe('RankingsPage', () => {
 		);
 		await expect.element(rows().nth(1)).toBeVisible();
 		await page.getByRole('radio', { name: 'Singles' }).click();
-		await expect.element(page.getByRole('list', { name: 'Singles rankings' })).toBeVisible();
+		await expect
+			.element(page.getByRole('list', { name: 'Singles rankings · Everywhere' }))
+			.toBeVisible();
 		expect(asked).toEqual(['doubles', 'singles']);
 		expect(onpick).toHaveBeenLastCalledWith('singles', 'everywhere');
 	});
@@ -329,32 +343,33 @@ describe('RankingsPage', () => {
 			return { asked, fetch };
 		}
 
-		const pills = () =>
+		const options = () =>
 			page
-				.getByRole('group', { name: 'Area' })
-				.getByRole('radio')
+				.getByRole('combobox', { name: 'Area' })
+				.getByRole('option')
 				.elements()
-				.map((radio) => radio.textContent?.trim());
+				.map((option) => option.textContent?.trim());
 
-		it('is a segmented control for short names, Everywhere first, and picks the area', async () => {
+		it('is a select, Everywhere first, and picks the area', async () => {
 			const { asked, fetch } = recording();
 			const onpick = vi.fn();
 			await show(fetch, { place: { region: 'Ohio', city: 'Reno' }, onpick });
-			await expect.element(page.getByRole('group', { name: 'Area' })).toBeVisible();
-			expect(pills()).toEqual(['Everywhere', 'Ohio', 'Reno']);
-			await expect.element(page.getByRole('radio', { name: 'Everywhere' })).toBeChecked();
-			await expect.element(page.getByRole('combobox', { name: 'Area' })).not.toBeInTheDocument();
+			const select = page.getByRole('combobox', { name: 'Area' });
+			await expect.element(select).toBeVisible();
+			expect(options()).toEqual(['Everywhere', 'Ohio', 'Reno']);
+			await expect.element(select).toHaveValue('everywhere');
+			await expect.element(page.getByRole('group', { name: 'Area' })).not.toBeInTheDocument();
 
-			await page.getByRole('radio', { name: 'Ohio' }).click();
+			await userEvent.selectOptions(select, 'Ohio');
 			await expect
-				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings in Ohio' }))
+				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings · Ohio' }))
 				.toBeVisible();
-			await page.getByRole('radio', { name: 'Reno' }).click();
+			await userEvent.selectOptions(select, 'Reno');
 			await expect
-				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings in Reno' }))
+				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings · Reno' }))
 				.toBeVisible();
 			await expect
-				.element(page.getByRole('list', { name: 'Doubles rankings in Reno' }))
+				.element(page.getByRole('list', { name: 'Doubles rankings · Reno' }))
 				.toBeVisible();
 			expect(asked).toEqual([
 				{ region: '', city: '' },
@@ -364,7 +379,7 @@ describe('RankingsPage', () => {
 			expect(onpick).toHaveBeenLastCalledWith('doubles', 'city');
 		});
 
-		it('is a select when the names are long, and picks the area', async () => {
+		it('labels the select Area, with long names too, and picks the area', async () => {
 			const { asked, fetch } = recording();
 			const onpick = vi.fn();
 			await show(fetch, { place: { region: 'Quenmarch County', city: 'Brindlequay' }, onpick });
@@ -383,7 +398,7 @@ describe('RankingsPage', () => {
 			expect(getComputedStyle(label).textTransform).toBe('none');
 			await userEvent.selectOptions(select, 'Brindlequay');
 			await expect
-				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings in Brindlequay' }))
+				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings · Brindlequay' }))
 				.toBeVisible();
 			expect(asked.at(-1)).toEqual({ region: 'Quenmarch County', city: 'Brindlequay' });
 			expect(onpick).toHaveBeenLastCalledWith('doubles', 'city');
@@ -391,8 +406,8 @@ describe('RankingsPage', () => {
 
 		it('offers no city without a city, and nothing without a region', async () => {
 			await show(recording().fetch, { place: { region: 'North Fen', city: '' } });
-			await expect.element(page.getByRole('group', { name: 'Area' })).toBeVisible();
-			expect(pills()).toEqual(['Everywhere', 'North Fen']);
+			await expect.element(page.getByRole('combobox', { name: 'Area' })).toBeVisible();
+			expect(options()).toEqual(['Everywhere', 'North Fen']);
 		});
 
 		it('leaves the picker out with no region, even with a city, and asks only everywhere', async () => {
@@ -406,7 +421,7 @@ describe('RankingsPage', () => {
 		it('opens on the area in the address, sending the place exactly as the backend gave it', async () => {
 			const { asked, fetch } = recording();
 			await show(fetch, { area: 'city', place: { region: 'Ohio ', city: ' Reno' } });
-			await expect.element(page.getByRole('radio', { name: 'Reno' })).toBeChecked();
+			await expect.element(page.getByRole('combobox', { name: 'Area' })).toHaveValue('city');
 			expect(asked).toEqual([{ region: 'Ohio ', city: ' Reno' }]);
 		});
 
@@ -414,9 +429,9 @@ describe('RankingsPage', () => {
 			const { asked, fetch } = recording();
 			const onpick = vi.fn();
 			await show(fetch, { area: 'city', place: { region: 'Ohio', city: '' }, onpick });
-			await expect.element(page.getByRole('radio', { name: 'Everywhere' })).toBeChecked();
+			await expect.element(page.getByRole('combobox', { name: 'Area' })).toHaveValue('everywhere');
 			await expect
-				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings' }))
+				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings · Everywhere' }))
 				.toBeVisible();
 			expect(asked).toEqual([{ region: '', city: '' }]);
 			expect(onpick).toHaveBeenLastCalledWith('doubles', 'everywhere');
@@ -438,7 +453,7 @@ describe('RankingsPage', () => {
 			expect(asked).toEqual([]);
 			place.resolve({ region: 'Ohio', city: 'Reno' });
 			await expect
-				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings in Ohio' }))
+				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings · Ohio' }))
 				.toBeVisible();
 			expect(asked).toEqual([{ region: 'Ohio', city: '' }]);
 		});
@@ -469,20 +484,19 @@ describe('RankingsPage', () => {
 				// Not read as no place: no list everywhere, and the address keeps its area.
 				expect(asked).toEqual([]);
 				expect(onpick).not.toHaveBeenCalled();
-				expect(page.getByTestId('area-picker').elements()).toHaveLength(0);
-
 				const again = page.getByRole('button', { name: 'Try again' });
 				(again.element() as HTMLElement).focus();
 				await userEvent.keyboard('{Enter}');
-				await expect.element(page.getByRole('radio', { name: 'Reno' })).toBeChecked();
 				await expect
-					.element(page.getByRole('heading', { level: 2, name: 'Singles rankings in Reno' }))
+					.element(page.getByRole('heading', { level: 2, name: 'Singles rankings · Reno' }))
 					.toBeVisible();
 				expect(reads).toBe(2);
 				expect(asked).toEqual([{ region: 'Ohio', city: 'Reno' }]);
 				expect(onpick).toHaveBeenCalledTimes(1);
 				expect(onpick).toHaveBeenLastCalledWith('singles', 'city');
 				expect(document.activeElement?.tagName).toBe('SECTION');
+				await openFilter();
+				await expect.element(page.getByRole('combobox', { name: 'Area' })).toHaveValue('city');
 			}
 		);
 
@@ -496,29 +510,31 @@ describe('RankingsPage', () => {
 				}
 			});
 			await expect.element(page.getByText("You're offline.")).toBeVisible();
+			await openFilter();
 			await expect.element(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 			await expect
-				.element(page.getByRole('heading', { level: 2, name: 'Singles rankings' }))
+				.element(page.getByRole('heading', { level: 2, name: 'Singles rankings · Everywhere' }))
 				.toBeVisible();
 		});
 
 		it('says an area with too few players, and goes back to everywhere by keyboard', async () => {
 			const { asked, fetch } = recording(true);
-			await show(fetch, { area: 'city', place: { region: 'Ohio', city: 'Reno' } });
+			await show(fetch, { area: 'city', place: { region: 'Ohio', city: 'Reno' }, filter: false });
 			await expect
 				.element(page.getByRole('status').getByText('Too few players in this area to rank them.'))
 				.toBeVisible();
 			await expect
-				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings in Reno' }))
+				.element(page.getByRole('heading', { level: 2, name: 'Doubles rankings · Reno' }))
 				.toBeVisible();
 			await expect.element(page.getByTestId('demonstration-notice')).not.toBeInTheDocument();
 			const back = page.getByRole('button', { name: 'Show everywhere' });
 			(back.element() as HTMLElement).focus();
 			await userEvent.keyboard('{Enter}');
 			await expect.element(rows().nth(1)).toBeVisible();
-			await expect.element(page.getByRole('radio', { name: 'Everywhere' })).toBeChecked();
 			expect(asked.at(-1)).toEqual({ region: '', city: '' });
 			expect(document.activeElement?.tagName).toBe('SECTION');
+			await openFilter();
+			await expect.element(page.getByRole('combobox', { name: 'Area' })).toHaveValue('everywhere');
 		});
 
 		it('says no one is ranked yet in the area', async () => {
@@ -532,121 +548,33 @@ describe('RankingsPage', () => {
 				.toBeVisible();
 		});
 
-		it.each([2, 3] as const)(
-			'keeps %i pills inside the 320px page column at the most characters the budget allows',
-			async (count) => {
-				await page.viewport(320, 640);
-				try {
-					// Ordinary mixed-case names, cut to the budget, "Everywhere" counted.
-					const rest = AREA_BUDGET[count] - 'Everywhere'.length;
-					const place =
-						count === 2
-							? { region: 'Thornby Marshfield'.slice(0, rest).trimEnd(), city: '' }
-							: {
-									region: 'Reedmarsh'.slice(0, Math.ceil(rest / 2)),
-									city: 'Brookfield'.slice(0, Math.floor(rest / 2))
-								};
-					const { screen } = await show(recording().fetch, { place });
-					const root = screen.container as HTMLElement;
-					root.style.boxSizing = 'border-box';
-					root.style.width = '320px';
-					root.style.paddingInline = '20px';
-					const group = page.getByRole('group', { name: 'Area' });
-					await expect.element(group).toBeVisible();
-					const track = group.element().querySelector('[role="radiogroup"]') as HTMLElement;
-					expect(track.querySelectorAll('[role="radio"]')).toHaveLength(count);
-					expect(track.getBoundingClientRect().right).toBeLessThanOrEqual(
-						root.getBoundingClientRect().right - 20
-					);
-					// One character more is a select.
-					expect(areaControl({ ...place, region: `${place.region}e` }).kind).toBe('select');
-				} finally {
-					await page.viewport(1280, 800);
-				}
-			}
-		);
-
-		describe.each([
-			// At the budget: three pills and two (the budget's edges are tested below).
-			['segmented', { region: 'Fen', city: 'Brook' }],
-			['segmented', { region: 'Ashby Thorn', city: '' }],
-			['select', { region: 'Quenmarch County', city: 'Brindlequay' }]
-		] as const)('at 320px as a %s for %o', (kind, place) => {
-			// The page column at 320px: the phone width less the 20px gutter the app shell gives it there.
-			// The player's smallest area: their city, else their region.
-			const smallest: AreaChoice = place.city ? 'city' : 'region';
-			const name = place.city || place.region;
-
-			async function narrow(fetch: RankingFetcher, area: AreaChoice) {
-				await page.viewport(320, 640);
-				const { screen } = await show(fetch, { area, place });
-				const root = screen.container as HTMLElement;
-				root.style.boxSizing = 'border-box';
-				root.style.width = '320px';
-				root.style.paddingInline = '20px';
-				return root;
-			}
-
-			function fits(root: HTMLElement) {
-				expect(root.scrollWidth).toBeLessThanOrEqual(320);
+		it('fits the Filter popover on a 320px phone, with a long area name', async () => {
+			await page.viewport(320, 640);
+			try {
+				await show(recording().fetch, {
+					place: { region: 'Quenmarch County', city: 'Brindlequay' }
+				});
+				const dialog = page.getByRole('dialog', { name: 'Filter rankings' }).element();
+				const box = dialog.getBoundingClientRect();
+				expect(box.left).toBeGreaterThanOrEqual(0);
+				expect(box.right).toBeLessThanOrEqual(320);
+				const select = page.getByRole('combobox', { name: 'Area' }).element();
+				expect(select.getBoundingClientRect().right).toBeLessThanOrEqual(box.right - 16);
 				expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
 					document.documentElement.clientWidth
 				);
-				const picker = page.getByTestId('area-picker').element();
-				// Inside the page column, not only the screen: the gutter stays clear.
-				const column = root.getBoundingClientRect().right - 20;
-				expect(picker.getBoundingClientRect().right).toBeLessThanOrEqual(column);
-				const control = picker.querySelector('[role="radiogroup"], select') as HTMLElement;
-				expect(control.getBoundingClientRect().right).toBeLessThanOrEqual(column);
-				if (kind === 'segmented') {
-					// The most characters the budget lets through, on one line.
-					const radios = [...picker.querySelectorAll('[role="radio"]')].map((radio) =>
-						radio.getBoundingClientRect()
-					);
-					expect(radios).toHaveLength(place.city ? 3 : 2);
-					expect(new Set(radios.map((box) => Math.round(box.top))).size).toBe(1);
-					const group = picker.querySelector('[role="radiogroup"]') as HTMLElement;
-					expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth);
-				} else {
-					expect(page.getByRole('combobox', { name: 'Area' }).element()).toBeVisible();
-				}
+			} finally {
+				await page.viewport(1280, 800);
 			}
+		});
 
-			afterEach(() => page.viewport(1280, 800));
-
-			it('fits with the list', async () => {
-				const root = await narrow(recording().fetch, 'region');
-				await expect.element(rows().nth(1)).toBeVisible();
-				fits(root);
-			});
-
-			it('fits too small to rank', async () => {
-				const root = await narrow(recording(true).fetch, smallest);
-				await expect
-					.element(page.getByText('Too few players in this area to rank them.'))
-					.toBeVisible();
-				fits(root);
-			});
-
-			it('fits with no one ranked yet', async () => {
-				const root = await narrow(async () => rankingPage([]), smallest);
-				await expect
-					.element(page.getByText(`No one is ranked in Doubles in ${name} yet.`))
-					.toBeVisible();
-				fits(root);
-			});
-
-			it('fits while loading and after a failure', async () => {
-				const slow = deferred<ReturnType<typeof rankingPage>>();
-				const root = await narrow(() => slow.promise, smallest);
-				await expect
-					.element(page.getByRole('status').getByText('Loading rankings…'))
-					.toBeInTheDocument();
-				fits(root);
-				slow.reject(failure());
-				await expect.element(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-				fits(root);
-			});
+		it('closes on Escape and gives focus back to the Filter button', async () => {
+			await show(recording().fetch, { place: { region: 'Ohio', city: 'Reno' } });
+			await userEvent.keyboard('{Escape}');
+			await expect
+				.element(page.getByRole('dialog', { name: 'Filter rankings' }))
+				.not.toBeInTheDocument();
+			expect(document.activeElement).toBe(page.getByRole('button', { name: 'Filter' }).element());
 		});
 	});
 });
