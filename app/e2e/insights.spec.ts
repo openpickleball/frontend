@@ -138,31 +138,24 @@ test('Every change lists each change in the picked format, with the change as se
 	await expect(page).toHaveURL(`${PAGE}?format=singles`);
 });
 
-test('a match opened from Every change links back to that page, keeping the format', async ({
-	page
-}) => {
+test('a match opened from Every change links back to Matches', async ({ page }) => {
 	await page.goto(`${PAGE}/history?format=singles`);
 	await page.getByTestId('history-match-link').first().click();
 	await expect(page).toHaveURL(/\/matches\/M-/);
-	const back = page.locator('#main').getByRole('link', { name: 'Back', exact: true });
-	await expect(back).toHaveAttribute('href', `${PAGE}/history?format=singles`);
+	const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
+	await expect(back).toHaveAttribute('href', '/matches');
 });
 
-test('a match opened from Insights links back to that page, keeping the format', async ({
-	page
-}) => {
+test('a match opened from Insights links back to Matches', async ({ page }) => {
 	await page.goto(`${PAGE}?format=singles`);
 	await chart(page).getByRole('link', { name: '9 Nov 2026: 2.95, −0.05' }).focus();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/matches\/M-/);
-	const back = page.locator('#main').getByRole('link', { name: 'Back', exact: true });
-	await expect(back).toHaveAttribute('href', `${PAGE}?format=singles`);
-	await back.click();
-	await expect(page).toHaveURL(`${PAGE}?format=singles`);
-	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
-	// A plain click goes back in history, so there is no extra entry.
+	const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
+	await expect(back).toHaveAttribute('href', '/matches');
+	// The browser's back button returns to Insights, with the format.
 	await page.goBack();
-	await expect(page).not.toHaveURL(/\/matches\/M-/);
+	await expect(page).toHaveURL(`${PAGE}?format=singles`);
 });
 
 test('a tap on a linked chart point opens its match', async ({ page }) => {

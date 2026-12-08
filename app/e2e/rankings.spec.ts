@@ -175,15 +175,17 @@ test.describe('signed in', () => {
 		await expect(title(page, 'Singles')).toBeVisible();
 	});
 
-	test("the profile's back link returns to the format picked", async ({ page }) => {
+	test("the profile's back link goes to Players, and the back button keeps the format", async ({
+		page
+	}) => {
 		await page.goto('/players');
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await rows(page, 'Singles').first().getByRole('link').click();
 		await expect(page).toHaveURL(/\/players\//);
 		const back = page.locator('main').getByRole('link', { name: 'Players', exact: true });
-		await expect(back).toHaveAttribute('href', '/players?format=singles');
-		await back.click();
+		await expect(back).toHaveAttribute('href', '/players');
+		await page.goBack();
 		await expect(page).toHaveURL(/\/players\?format=singles$/);
 		await expect(page.getByRole('radio', { name: 'Singles' })).toBeChecked();
 		await expect(title(page, 'Singles')).toBeVisible();
@@ -273,7 +275,7 @@ test.describe('signed in', () => {
 		await expect(areaPicker(page)).toBeFocused();
 	});
 
-	test('Back from a profile and its back link keep the format and area', async ({ page }) => {
+	test('Back from a profile keeps the format and area', async ({ page }) => {
 		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
 		await page.getByRole('radio', { name: 'Singles' }).click();
@@ -286,13 +288,6 @@ test.describe('signed in', () => {
 		await page.goBack();
 		await expect(page).toHaveURL(/\/players\?area=region$/);
 		await expect(areaPicker(page)).toHaveValue('region');
-		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
-
-		await rows(page, 'Doubles', 'Quenmarch').first().getByRole('link').click();
-		const back = page.locator('main').getByRole('link', { name: 'Players', exact: true });
-		await expect(back).toHaveAttribute('href', '/players?area=region');
-		await back.click();
-		await expect(page).toHaveURL(/\/players\?area=region$/);
 		await expect(title(page, 'Doubles', 'Quenmarch')).toBeVisible();
 
 		// A reload keeps it too, and Singles keeps the area.

@@ -192,7 +192,7 @@ test.describe('signed in', () => {
 		expect(await outside('[data-testid="none"]')).toEqual([]);
 	});
 
-	test('a match opened from Insights links back to that page', async ({ page }) => {
+	test('a match opened from Insights links back to Matches', async ({ page }) => {
 		// Only your own Insights page has match links, in the rating history chart. Her
 		// links are in Singles.
 		await page.goto(`/players/${tamsin.code}/insights`);
@@ -201,9 +201,9 @@ test.describe('signed in', () => {
 		await chart.getByRole('link', { name: '9 Nov 2026: 2.95, −0.05' }).focus();
 		await page.keyboard.press('Enter');
 		await expect(page).toHaveURL(/\/matches\/M-/);
-		const back = page.locator('#main').getByRole('link', { name: 'Back', exact: true });
-		await expect(back).toHaveAttribute('href', `/players/${tamsin.code}/insights?format=singles`);
-		await back.click();
+		const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
+		await expect(back).toHaveAttribute('href', '/matches');
+		await page.goBack();
 		await expect(page).toHaveURL(`/players/${tamsin.code}/insights?format=singles`);
 		await expect(page.getByRole('region', { name: 'Rating history' })).toBeVisible();
 	});
