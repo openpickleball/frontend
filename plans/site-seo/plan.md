@@ -35,6 +35,7 @@ Search engines and link previews get one clear URL per page, a sitemap, a descri
 - [x] Open Graph and Twitter tags on `/terms/` and `/privacy/`.
 - [x] Add `robots.txt` and `sitemap.xml`.
 - [x] `site/AGENTS.md` notes.
+- [ ] After deploy: `curl -sI` on each canonical gives a 200 with no redirect, `/robots.txt` and `/sitemap.xml` are served, and the JSON-LD passes a structured data validator. Then set the status to done.
 
 ## Files that change
 
