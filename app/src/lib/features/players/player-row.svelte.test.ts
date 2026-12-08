@@ -36,4 +36,26 @@ describe('PlayerRow', () => {
 		expect(screen.getByRole('img', { name: /^Reliability / }).elements()).toHaveLength(1);
 		await expect.element(screen.getByText('May still change')).not.toBeInTheDocument();
 	});
+
+	it('shows Played, Won and Lost when it has a record', async () => {
+		const screen = await render(PlayerRowList, {
+			code: 'P-AAAA-AAA1',
+			name: 'Wren Hollis',
+			record: { matchesPlayed: 8, wins: 5, losses: 3 }
+		});
+		await expect
+			.element(screen.getByTestId('record-line'))
+			.toHaveTextContent('Played 8 Won 5 Lost 3');
+	});
+
+	it('is plain text with no link or chevron when the code is null', async () => {
+		const screen = await render(PlayerRowList, {
+			code: null,
+			name: 'Private player',
+			record: { matchesPlayed: 2, wins: 1, losses: 1 }
+		});
+		await expect.element(screen.getByText('Private player')).toBeVisible();
+		expect(screen.getByRole('link').elements()).toHaveLength(0);
+		await expect.element(screen.getByTestId('record-line')).toBeVisible();
+	});
 });

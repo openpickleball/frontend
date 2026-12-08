@@ -17,19 +17,24 @@
 	import { Item, ItemActions, ItemContent, ItemTitle } from '#lib/ui/item/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { formatRating } from './ratings.js';
+	import type { WinLossRecord } from './types.js';
 	import { initials } from './player-profile.svelte.js';
 
 	let {
 		code,
 		name,
+		record,
 		rank,
 		place,
 		ratings = [],
 		note,
 		id
 	}: {
-		code: string;
+		/** The player's code. Null for the "Private player" item, which has no profile: no link. */
+		code: string | null;
 		name: string;
+		/** Played, won and lost with this player, as the backend sent them. */
+		record?: WinLossRecord;
 		/** The place in a ranking. Left out in lists that are not ranked. */
 		rank?: number;
 		/** City and region, to tell players with the same name apart. */
@@ -41,48 +46,68 @@
 	} = $props();
 </script>
 
+{#snippet content()}
+	{#if rank !== undefined}
+		<!-- The rank stands where the avatar does, so a 320px row keeps room for the meter. -->
+		<span class="w-10 shrink-0 text-right text-lg font-semibold tabular-nums" data-testid="rank">
+			{rank}
+		</span>
+	{:else}
+		<Avatar aria-hidden="true">
+			<AvatarFallback>{initials(name)}</AvatarFallback>
+		</Avatar>
+	{/if}
+	<ItemContent>
+		<ItemTitle>{name}</ItemTitle>
+		{#if place}
+			<p class="text-sm text-muted">{place}</p>
+		{/if}
+		{#each ratings as rating, index (index)}
+			<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+				{#if rating.format}
+					<span class="text-sm font-medium text-secondary">{rating.format}</span>
+				{/if}
+				<span class="text-lg font-semibold text-secondary tabular-nums">
+					{formatRating(rating.value)}
+				</span>
+				<ReliabilityMeter value={rating.reliability} />
+				{#if rating.provisional}
+					<span class="text-sm text-muted">May still change</span>
+				{/if}
+			</span>
+		{/each}
+		{#if record}
+			<span
+				class="flex flex-wrap gap-x-2 text-sm text-secondary tabular-nums"
+				data-testid="record-line"
+			>
+				<span class="whitespace-nowrap">
+					<span class="text-muted">Played</span>
+					{record.matchesPlayed}
+				</span>
+				<span class="whitespace-nowrap"><span class="text-muted">Won</span> {record.wins}</span>
+				<span class="whitespace-nowrap"><span class="text-muted">Lost</span> {record.losses}</span>
+			</span>
+		{/if}
+		{#if note}
+			<span class="text-sm text-muted">{note}</span>
+		{/if}
+	</ItemContent>
+	{#if code}<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>{/if}
+{/snippet}
+
 <li>
 	<Item>
 		{#snippet child({ props })}
-			<a {id} href={resolve(ROUTES.player, { code })} {...props}>
-				{#if rank !== undefined}
-					<!-- The rank stands where the avatar does, so a 320px row keeps room for the meter. -->
-					<span
-						class="w-10 shrink-0 text-right text-lg font-semibold tabular-nums"
-						data-testid="rank"
-					>
-						{rank}
-					</span>
-				{:else}
-					<Avatar aria-hidden="true">
-						<AvatarFallback>{initials(name)}</AvatarFallback>
-					</Avatar>
-				{/if}
-				<ItemContent>
-					<ItemTitle>{name}</ItemTitle>
-					{#if place}
-						<p class="text-sm text-muted">{place}</p>
-					{/if}
-					{#each ratings as rating, index (index)}
-						<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-							{#if rating.format}
-								<span class="text-sm font-medium text-secondary">{rating.format}</span>
-							{/if}
-							<span class="text-lg font-semibold text-secondary tabular-nums">
-								{formatRating(rating.value)}
-							</span>
-							<ReliabilityMeter value={rating.reliability} />
-							{#if rating.provisional}
-								<span class="text-sm text-muted">May still change</span>
-							{/if}
-						</span>
-					{/each}
-					{#if note}
-						<span class="text-sm text-muted">{note}</span>
-					{/if}
-				</ItemContent>
-				<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>
-			</a>
+			{#if code}
+				<a {id} href={resolve(ROUTES.player, { code })} {...props}>
+					{@render content()}
+				</a>
+			{:else}
+				<div {id} tabindex="-1" {...props}>
+					{@render content()}
+				</div>
+			{/if}
 		{/snippet}
 	</Item>
 </li>
