@@ -520,12 +520,11 @@ test.describe('matches filter', () => {
 		expect(new Set(listed).size).toBe(HERS);
 	});
 
-	test('keeps the pills on the way back from a match', async ({ page }) => {
+	test('keeps the pills when the browser goes back from a match', async ({ page }) => {
 		await page.goto('/matches?show=confirmed&show=disputed');
 		await rowFor(page, STILL_DISPUTED).click();
-		const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
-		await expect(back).toHaveAttribute('href', '/matches?show=disputed&show=confirmed');
-		await back.click();
+		await expect(page).toHaveURL(new RegExp(`/matches/${STILL_DISPUTED}$`));
+		await page.goBack();
 		await expect(pill(page, 'Disputed')).toHaveAttribute('aria-pressed', 'true');
 		await expect(pill(page, 'Confirmed')).toHaveAttribute('aria-pressed', 'true');
 	});
@@ -1343,93 +1342,45 @@ test.describe('match page header', () => {
 
 test.describe('match page back link', () => {
 	/** The back link above the match page's title. */
-	function backLink(page: Page, name: 'Home' | 'Matches') {
-		return page.locator('#main').getByRole('link', { name, exact: true });
+	function backLink(page: Page) {
+		return page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
 	}
 
-	/** The links of Home's recent matches. */
-	function recentLinks(page: Page) {
-		return page.getByTestId('player-matches').getByTestId('feed-row');
-	}
-
-	test('opens a match from Home, and returns to Home by going back in history', async ({
+	test('always goes to Matches, with no filter, whatever page opened the match', async ({
 		page
 	}) => {
-		const first = recentLinks(page).first();
-		await expect(first).toHaveAttribute('href', /^\/matches\/M-/);
+		// From Home.
+		const first = page.getByTestId('player-matches').getByTestId('feed-row').first();
 		await first.click();
 		await expect(page).toHaveURL(/\/matches\/M-/);
-		const back = backLink(page, 'Home');
-		await expect(back).toHaveAttribute('href', '/');
+		await expect(backLink(page)).toHaveAttribute('href', '/matches');
 
-		const entries = await page.evaluate(() => history.length);
-		await back.click();
-		await expect(page).toHaveURL(/\/$/);
-		await expect(page.getByTestId('player-matches')).toBeVisible();
-		// Back in history, not a new entry.
-		expect(await page.evaluate(() => history.length)).toBe(entries);
-
-		// Forward to the match again: the link still says Home.
-		await page.goForward();
-		await expect(backLink(page, 'Home')).toHaveAttribute('href', '/');
-	});
-
-	test('returns to Matches with its filter', async ({ page }) => {
-		await page.goto('/matches?show=needs-you');
+		// From a filtered Matches page.
+		await page.goto('/matches?show=needs-you&page=1');
 		await rowFor(page, HELD).click();
-		const back = backLink(page, 'Matches');
-		await expect(back).toHaveAttribute('href', '/matches?show=needs-you');
-		await back.click();
-		await expect(page).toHaveURL(/\/matches\?show=needs-you$/);
-		await expect(pill(page, 'Needs you')).toHaveAttribute('aria-pressed', 'true');
-	});
-
-	test('returns to the page of Matches it came from', async ({ page }) => {
-		await page.goto('/matches?page=2');
-		await expect(page.getByTestId('range')).toHaveText('21–28 of 28');
-		await rowFor(page, matchCode(oldest.random)).click();
-		const back = backLink(page, 'Matches');
-		await expect(back).toHaveAttribute('href', '/matches?page=2');
-		const entries = await page.evaluate(() => history.length);
-		await back.click();
-		await expect(page).toHaveURL(/\/matches\?page=2$/);
-		await expect(page.getByTestId('range')).toHaveText('21–28 of 28');
-		expect(await page.evaluate(() => history.length)).toBe(entries);
-	});
-
-	test('opens its address in a new tab with a modifier click', async ({ page, context }) => {
-		await page.goto('/matches?show=needs-you');
-		await rowFor(page, HELD).click();
-		const [tab] = await Promise.all([
-			context.waitForEvent('page'),
-			backLink(page, 'Matches').click({ modifiers: ['ControlOrMeta'] })
-		]);
-		await expect(tab).toHaveURL(/\/matches\?show=needs-you$/);
-		// The match stays open in the first tab.
-		await expect(page).toHaveURL(new RegExp(`/matches/${HELD}$`));
-	});
-
-	test('goes to Matches from a shared link', async ({ page }) => {
-		await page.goto(`/matches/${WAITING_ON_ME}`);
-		const back = backLink(page, 'Matches');
+		const back = backLink(page);
 		await expect(back).toHaveAttribute('href', '/matches');
 		await back.click();
 		await expect(page).toHaveURL(/\/matches$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
 	});
 
-	test('keeps Matches after a correction, without going back to the form', async ({ page }) => {
+	test('goes to Matches from a shared link', async ({ page }) => {
+		await page.goto(`/matches/${WAITING_ON_ME}`);
+		await expect(backLink(page)).toHaveAttribute('href', '/matches');
+	});
+
+	test('still goes to Matches after a correction', async ({ page }) => {
 		await page.goto('/matches?show=needs-you');
 		await rowFor(page, WAITING_ON_ME_TOO).click();
-		await expect(backLink(page, 'Matches')).toBeVisible();
 		await page.getByRole('link', { name: 'Correct the score' }).click();
 
-		// The correction page goes back to the match, and the match still goes back to Matches.
+		// The correction page goes to the match, and the match goes to Matches.
 		const toMatch = page.locator('#main').getByRole('link', { name: 'Back to the match' });
 		await expect(toMatch).toHaveAttribute('href', `/matches/${WAITING_ON_ME_TOO}`);
 		await toMatch.click();
 		await expect(page).toHaveURL(new RegExp(`/matches/${WAITING_ON_ME_TOO}$`));
-		await expect(backLink(page, 'Matches')).toHaveAttribute('href', '/matches?show=needs-you');
+		await expect(backLink(page)).toHaveAttribute('href', '/matches');
 
 		await page.getByRole('link', { name: 'Correct the score' }).click();
 		await page.getByLabel("Game 3, your team's points").fill('11');
@@ -1438,20 +1389,16 @@ test.describe('match page back link', () => {
 		await expect(page.getByText('Correction saved', { exact: true })).toBeVisible();
 		await expect(page).toHaveURL(/\/matches\/M-FXD/);
 
-		const back = backLink(page, 'Matches');
-		await expect(back).toHaveAttribute('href', '/matches?show=needs-you');
+		const back = backLink(page);
+		await expect(back).toHaveAttribute('href', '/matches');
 		await back.click();
-		await expect(page).toHaveURL(/\/matches\?show=needs-you$/);
+		await expect(page).toHaveURL(/\/matches$/);
 	});
 });
 
 test.describe('scroll position on the way back', () => {
 	// The restored position can be a few pixels off, where a row's height rounds.
 	const TOLERANCE = 8;
-
-	function backLink(page: Page, name: 'Home' | 'Matches') {
-		return page.locator('#main').getByRole('link', { name, exact: true });
-	}
 
 	function tab(page: Page, name: 'Home' | 'Matches') {
 		return page
@@ -1483,16 +1430,14 @@ test.describe('scroll position on the way back', () => {
 		['the second page of Matches', '/matches?page=2', '21–28 of 28'],
 		['a filter on Matches', '/matches?show=needs-you', '1–3 of 3']
 	] as const) {
-		test(`returns to the same place on ${where}, by the back link and the back button`, async ({
-			page
-		}) => {
+		test(`returns to the same place on ${where}, by the back button`, async ({ page }) => {
 			await page.goto(path);
 			await expect(page.getByTestId('range')).toHaveText(range);
 			const rows = page.getByTestId('match-row');
 
 			const y = await openLastRow(page, rows);
 			expect(y).toBeGreaterThan(0);
-			await backLink(page, 'Matches').click();
+			await page.goBack();
 			await expect(page.getByTestId('range')).toHaveText(range);
 			await expectScrolledTo(page, y);
 
@@ -1503,15 +1448,13 @@ test.describe('scroll position on the way back', () => {
 		});
 	}
 
-	test('returns to the same place on Home, by the back link and the back button', async ({
-		page
-	}) => {
+	test('returns to the same place on Home, by the back button', async ({ page }) => {
 		const rows = page.getByTestId('player-matches').getByTestId('feed-row');
 		await expect(rows.first()).toBeVisible();
 
 		const y = await openLastRow(page, rows);
 		expect(y).toBeGreaterThan(0);
-		await backLink(page, 'Home').click();
+		await page.goBack();
 		await expect(rows.first()).toBeVisible();
 		await expectScrolledTo(page, y);
 
@@ -1524,12 +1467,12 @@ test.describe('scroll position on the way back', () => {
 	test.describe('on a desktop', () => {
 		test.use({ viewport: { width: 1280, height: 800 } });
 
-		test('returns to the same place on Matches by the back link', async ({ page }) => {
+		test('returns to the same place on Matches by the back button', async ({ page }) => {
 			await page.goto('/matches');
 			await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 			const y = await openLastRow(page, page.getByTestId('match-row'));
 			expect(y).toBeGreaterThan(0);
-			await backLink(page, 'Matches').click();
+			await page.goBack();
 			await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 			await expectScrolledTo(page, y);
 		});

@@ -4,13 +4,12 @@
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
-	import { PlayerMatchFeed, PlayerMatches, backLink } from '#lib/features/matches/index.js';
+	import { PlayerMatchFeed, PlayerMatches } from '#lib/features/matches/index.js';
 	import {
 		PlayerProfile,
 		PlayerStatsView,
 		combineSections,
 		myCode,
-		playerBackTarget,
 		viewerCode
 	} from '#lib/features/players/index.js';
 	import type { PageProps } from './$types';
@@ -24,13 +23,8 @@
 	const section = combineSections(feed);
 	// The stats are the players feature's own, so the profile loads and waits for them itself.
 	const stats = new PlayerStatsView();
-	// Back to where the player came from: Profile, Players, a match or another profile. It shows
-	// while the page loads and when the load fails, so it lives here, not in the profile.
-	const paths = () => ({ profile: resolve(ROUTES.profile), players: resolve(ROUTES.players) });
-	const back = backLink(
-		() => ({ href: paths().players, label: 'Players', back: false }),
-		(arrival) => playerBackTarget(arrival, paths())
-	);
+	// The back link always goes to Players. It shows while the page loads and when the load fails,
+	// so it lives here, not in the profile.
 
 	// Your own profile links each point to its match, so the page needs your code: the one already
 	// known, or else a read of your player. It never creates one. Until it answers, nothing links.
@@ -52,11 +46,10 @@
 <div class="pt-4">
 	<Button
 		variant="link"
-		href={back.current.href}
-		onclick={back.follow}
+		href={resolve(ROUTES.players)}
 		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
 	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" />{back.current.label}
+		<ArrowLeftIcon class="size-4" aria-hidden="true" />Players
 	</Button>
 </div>
 
