@@ -3,8 +3,8 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { mainNav, signIn } from './helpers';
 
-// Review round 3, E3: Menu then Rankings mid-session at a phone size. The hold started while the
-// Menu sheet was open, so the notice left focus alone, and when the sheet closed for Rankings
+// Review round 3, E3: Account tab then Settings mid-session at a phone size. The hold started while the
+// Account sheet was open, so the notice left focus alone, and when the sheet closed for Settings
 // focus fell to the page body: the player was never told. Runs against PUBLIC_API_MOCK=all,
 // with made-up accounts only. A match recorded offline is sent while the sheet is open, so the
 // hold starts then, every time.
@@ -19,7 +19,7 @@ async function addPlayer(page: Page, label: string, code: string) {
 	await expect(page.getByRole('button', { name: `Remove ${code}` })).toBeVisible();
 }
 
-test('a hold that starts while the Menu sheet is open moves focus to the notice once it closes', async ({
+test('a hold that starts while the Account sheet is open moves focus to the notice once it closes', async ({
 	page
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
@@ -41,11 +41,11 @@ test('a hold that starts while the Menu sheet is open moves focus to the notice 
 		).__openMock.moveAgreementVersion('privacy_policy')
 	);
 
-	await mainNav(page).getByRole('button', { name: 'Menu' }).focus();
+	await mainNav(page).getByRole('button', { name: 'Account' }).focus();
 	await page.keyboard.press('Enter');
 	const rankings = page
-		.getByRole('dialog', { name: 'Menu' })
-		.getByRole('link', { name: 'Record a match', exact: true });
+		.getByRole('dialog', { name: 'Tamsin Vale' })
+		.getByRole('link', { name: 'Settings', exact: true });
 	await rankings.focus();
 	// Back online, the waiting match is sent and refused: the hold starts with the sheet open,
 	// and the sheet keeps focus.
@@ -54,7 +54,7 @@ test('a hold that starts while the Menu sheet is open moves focus to the notice 
 	await expect(rankings).toBeFocused();
 
 	await page.keyboard.press('Enter');
-	await expect(page).toHaveURL(/\/record/);
+	await expect(page).toHaveURL(/\/settings/);
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	const heading = notice(page).getByRole('heading', { name: 'We updated our Privacy Policy' });
 	await expect(heading).toBeFocused();

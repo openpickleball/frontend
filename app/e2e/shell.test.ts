@@ -1,14 +1,22 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { openFromNav, signIn } from './helpers';
+import {
+	accountButton,
+	expectNavCurrent,
+	openAccountMenu,
+	openFromNav,
+	accountRow,
+	signIn
+} from './helpers';
 
 const TABS = [
 	{ name: 'Home', path: '/' },
+	{ name: 'Record', path: '/record' },
 	{ name: 'Players', path: '/players' }
 ];
 
-/** Each tab's and Menu's size, how many lines its label takes, and whether it overflows. */
+/** Each tab's size, how many lines its label takes, and whether it overflows. */
 function measureTabs(tabBar: Locator) {
 	return tabBar.locator(':scope > a, :scope > button').evaluateAll((items) =>
 		items.map((link) => {
@@ -76,7 +84,7 @@ test('an unknown route shows a not-found page with a way home', async ({ page })
 });
 
 for (const width of [320, 375]) {
-	test(`the three tabs fit a ${width}px phone: one line each, 44px targets, the count on the bell`, async ({
+	test(`the four tabs fit a ${width}px phone: one line each, 44px targets, the count on the bell`, async ({
 		page
 	}) => {
 		await page.setViewportSize({ width, height: 740 });
@@ -84,14 +92,14 @@ for (const width of [320, 375]) {
 		const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
 		// Home has no badge: the count is on the bell in the top bar.
 		await expect(tabBar.getByTestId('needs-you-badge')).toHaveCount(0);
-		await expect(tabBar.getByRole('link')).toHaveCount(2);
-		await expect(tabBar.getByRole('button', { name: 'Menu' })).toHaveCount(1);
+		await expect(tabBar.getByRole('link')).toHaveCount(3);
+		await expect(tabBar.getByRole('button', { name: 'Account' })).toHaveCount(1);
 		const tabs = await measureTabs(tabBar);
-		expect(tabs).toHaveLength(3);
+		expect(tabs).toHaveLength(4);
 		for (const tab of tabs) {
 			expect(tab.width).toBeGreaterThanOrEqual(44);
 			expect(tab.height).toBeGreaterThanOrEqual(44);
-			expect(tab.lines).toBe(1);
+			expect(tab.lines).toBeLessThanOrEqual(1);
 			expect(tab.overflow).toBe(false);
 		}
 		const bell = page.getByRole('banner').getByTestId('notifications-bell');
@@ -115,21 +123,21 @@ for (const width of [320, 375]) {
 	});
 }
 
-test("an organizer member's tab bar fits a 320px phone with each item current in turn", async ({
+test("an organizer member's five tabs fit a 320px phone with each one current in turn", async ({
 	page
 }) => {
 	await page.setViewportSize({ width: 320, height: 740 });
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
-	const menu = tabBar.getByRole('button', { name: 'Menu' });
-	await expect(tabBar.getByRole('link')).toHaveCount(2);
-	await expect(tabBar.getByRole('link', { name: 'Events' })).toHaveCount(0);
+	const account = tabBar.getByRole('button', { name: 'Account' });
+	await expect(tabBar.getByRole('link')).toHaveText(['Home', 'Record', 'Players', 'Events']);
+	await expect(tabBar.locator(':scope > a, :scope > button')).toHaveCount(5);
 
 	async function fits(path: string) {
 		for (const tab of await measureTabs(tabBar)) {
 			expect(tab.width, `${tab.label} on ${path}`).toBeGreaterThanOrEqual(44);
 			expect(tab.height, `${tab.label} on ${path}`).toBeGreaterThanOrEqual(44);
-			expect(tab.lines, `${tab.label} on ${path}`).toBe(1);
+			expect(tab.lines, `${tab.label} on ${path}`).toBeLessThanOrEqual(1);
 			expect(tab.overflow, `${tab.label} on ${path}`).toBe(false);
 		}
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -137,26 +145,24 @@ test("an organizer member's tab bar fits a 320px phone with each item current in
 		);
 	}
 
-	for (const { name, path } of TABS) {
+	for (const { name, path } of [...TABS, { name: 'Events', path: '/organizer' }]) {
 		const link = tabBar.getByRole('link', { name, exact: true });
 		await link.click();
 		await expect(page).toHaveURL(path);
 		await expect(link).toHaveAttribute('aria-current', 'page');
 		// The current tab is semibold, the widest it gets.
 		await expect(link).toHaveCSS('font-weight', '600');
-		await expect(menu).not.toHaveAttribute('data-current');
+		await expect(account).not.toHaveAttribute('data-current');
 		await fits(path);
 	}
-	// A page in the menu: Menu is drawn current, semibold like a tab.
+	// A page in the account sheet: the Account tab is drawn current, and no page tab is.
 	for (const [name, path] of [
-		['Record a match', '/record'],
-		['Events', '/organizer'],
+		['Edit details', '/profile/details'],
 		['Settings', '/settings']
 	] as const) {
 		await openFromNav(page, name);
 		await expect(page).toHaveURL(path);
-		await expect(menu).toHaveAttribute('data-current', 'true');
-		await expect(menu).toHaveCSS('font-weight', '600');
+		await expect(account).toHaveAttribute('data-current', 'true');
 		await expect(tabBar.locator('[aria-current="page"]')).toHaveCount(0);
 		await fits(path);
 	}
@@ -201,7 +207,7 @@ test('the top bar has the bell and a 44px theme toggle, and no Sign out', async 
 	expect(box?.height).toBeGreaterThanOrEqual(44);
 });
 
-test('from 1024px the side bar is the banner: the bell on the logo row, Sign out and two icon buttons in the foot', async ({
+test('from 1024px the side bar is the banner: the bell on the logo row, the account button and the theme toggle in the foot', async ({
 	page
 }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
@@ -212,50 +218,44 @@ test('from 1024px the side bar is the banner: the bell on the logo row, Sign out
 	expect((await bar.boundingBox())?.width).toBe(256);
 	const nav = bar.getByRole('navigation', { name: 'Main' });
 	await expect(nav).toBeVisible();
-	await expect(nav.getByRole('link')).toHaveText(['Home', 'Record a match', 'Players', 'Settings']);
-	await expect(nav.locator('[aria-current="page"]')).toHaveCount(1);
-	await expect(nav.getByRole('link', { name: 'Settings' })).toHaveAttribute('aria-current', 'page');
-	// The Send feedback row is gone: feedback is an icon button.
+	await expect(nav.getByRole('link')).toHaveText(['Home', 'Record a match', 'Players']);
+	// Settings is not in the nav: the account button looks current instead.
+	await expect(nav.locator('[aria-current="page"]')).toHaveCount(0);
+	await expectNavCurrent(page, 'Settings');
 	await expect(nav.getByText('Send feedback')).toHaveCount(0);
 
 	const bell = bar.getByTestId('notifications-bell');
-	const feedback = bar.getByRole('button', { name: 'Send feedback' });
+	const account = accountButton(page);
 	const theme = bar.getByRole('button', { name: /^Switch to/ });
-	const signOut = bar.getByRole('button', { name: 'Sign out' });
 	await expect(bell).toBeVisible();
-	await expect(feedback).toHaveAttribute('title', 'Send feedback');
+	await expect(account).toContainText('Tamsin Vale');
 	await expect(theme).toHaveAttribute('title', /^Switch to/);
-	const [bellBox, feedbackBox, themeBox, signOutBox] = await Promise.all(
-		[bell, feedback, theme, signOut].map((item) => item.boundingBox())
+	const [bellBox, accountBox, themeBox] = await Promise.all(
+		[bell, account, theme].map((item) => item.boundingBox())
 	);
-	// Sign out is on the left, then feedback, then theme.
-	expect(signOutBox!.x + signOutBox!.width).toBeLessThanOrEqual(feedbackBox!.x);
-	expect(feedbackBox!.x + feedbackBox!.width).toBeLessThanOrEqual(themeBox!.x + 0.5);
-	// The same size, and the right edge of the theme button lines up with the bell.
-	expect(feedbackBox!.width).toBe(themeBox!.width);
-	expect(feedbackBox!.height).toBe(themeBox!.height);
+	// The account button is on the left, the theme toggle on the right, in line with the bell.
+	expect(accountBox!.x + accountBox!.width).toBeLessThanOrEqual(themeBox!.x + 0.5);
 	expect(themeBox!.width).toBeGreaterThanOrEqual(44);
 	expect(themeBox!.x + themeBox!.width).toBeCloseTo(bellBox!.x + bellBox!.width, 0);
-	// The same icon size, colour and hover.
-	const style = (button: typeof feedback) =>
-		button.evaluate((el) => {
-			const svg = [...el.querySelectorAll('svg')]
-				.map((i) => i.getBoundingClientRect())
-				.find((r) => r.width > 0)!;
-			return { icon: svg.width, color: getComputedStyle(el).color };
-		});
-	expect(await style(feedback)).toEqual(await style(theme));
-	// The bell is at the top, on the logo row.
+	expect(accountBox!.height).toBeGreaterThanOrEqual(44);
+	// The bell is at the top, on the logo row. No chevron, so the whole name has room.
 	expect(bellBox!.y).toBeLessThan(80);
-	// There is one Sign out on screen.
-	await expect(
-		page.getByRole('button', { name: 'Sign out' }).filter({ visible: true })
-	).toHaveCount(1);
+	await expect(account.locator('svg')).toHaveCount(0);
+	await expect(account.getByText('Tamsin Vale')).toBeVisible();
+	// Sign out and feedback wait in the menu.
+	await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
 });
 
-test('the feedback icon button opens the feedback form', async ({ page }) => {
+test('Send feedback in the account menu opens the feedback form', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 800 });
 	await signInAsPlayer(page);
-	await page.getByRole('banner').getByRole('button', { name: 'Send feedback' }).click();
+	await openAccountMenu(page);
+	await accountRow(page, 'Send feedback').click();
 	await expect(page.getByRole('dialog', { name: 'Send feedback' })).toBeVisible();
+});
+
+test('the account button names the player and is a 44px target', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 800 });
+	await signInAsPlayer(page);
+	await expect(accountButton(page)).toHaveAccessibleName(/^Tamsin Vale\s*, account menu$/);
 });

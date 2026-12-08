@@ -195,8 +195,8 @@ describe('root layout organizer entry', () => {
 				trial: null
 			}
 		];
-		// The side nav. On a phone, Events is in the Menu sheet, which is closed here.
-		await vi.waitFor(() => expect(events()).toHaveLength(1));
+		// The side nav and the tab bar each have the entry.
+		await vi.waitFor(() => expect(events()).toHaveLength(2));
 		session.organizers = [];
 		await vi.waitFor(() => expect(events()).toHaveLength(0));
 	});

@@ -33,12 +33,21 @@
 	} from '#lib/features/offline/index.js';
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { myCode } from '#lib/features/players/index.js';
-	import { AppShell } from '#lib/ui/app-shell/index.js';
+	import { initials, myCode } from '#lib/features/players/index.js';
+	import { AppShell, focusAccountTrigger } from '#lib/ui/app-shell/index.js';
 	import { Toaster } from '#lib/ui/sonner/index.js';
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	// The account menu's name, before the player's details are read. The button names the account.
+	let signOutDialog = $state<ReturnType<typeof SignOutButton>>();
+	const accountName = $derived(myCode.displayName ?? 'Your account');
+	const accountInfo = $derived({
+		name: accountName,
+		initials: myCode.displayName ? initials(myCode.displayName) : '',
+		signOut: () => signOutDialog?.start()
+	});
 
 	// The match cache belongs to one account and one player code. session.email is read straight
 	// off the session store, because the cache needs the answer now, not a promise.
@@ -263,7 +272,7 @@
 <AppShell
 	pathname={page.url.pathname}
 	bare={isAccountPath(page.url.pathname)}
-	account={session.isSignedIn ? signOut : undefined}
+	account={session.isSignedIn ? accountInfo : null}
 	needsYou={session.isSignedIn ? needsYou.count : 0}
 	unread={session.isSignedIn && notifications.unread}
 	organizer={session.isSignedIn && session.isOrganizer}
@@ -283,6 +292,5 @@
 <!-- One prompt for every call that needs a recent password or code (withReauth). -->
 <ReauthPrompt />
 
-{#snippet signOut()}
-	<SignOutButton />
-{/snippet}
+<!-- No button: the account menu and the Account tab start the sign out. -->
+<SignOutButton bind:this={signOutDialog} button={false} onCloseAutoFocus={focusAccountTrigger} />

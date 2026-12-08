@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import ArrowRightIcon from '@lucide/svelte/icons/arrow-right';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		PlayerMatchFeed,
@@ -15,7 +14,6 @@
 		PlayerStatsView,
 		combineSections
 	} from '#lib/features/players/index.js';
-	import { Button } from '#lib/ui/button/index.js';
 
 	// Home is the player's own profile: the same page as /players/[code], without Head-to-head, with
 	// the code and its Copy button, links to the public view and the details form, and the recent
@@ -52,15 +50,6 @@
 			ratingsHref={resolve(ROUTES.playerInsights, { code: mine })}
 			loadingDelay={250}
 		>
-			{#snippet note()}
-				<div class="mt-4 flex flex-wrap items-center gap-x-6">
-					<Button variant="link" href={resolve(ROUTES.player, { code: mine })} class="-ml-1">
-						See your public profile
-						<ArrowRightIcon aria-hidden="true" />
-					</Button>
-					<Button variant="link" href={resolve(ROUTES.profileDetails)}>Edit details</Button>
-				</div>
-			{/snippet}
 			{#snippet codeRow()}
 				<CodeStrip code={mine} />
 			{/snippet}

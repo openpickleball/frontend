@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { AccountInfo } from './nav.js';
 	import SiteFooter from './site-footer.svelte';
 	import SideNav from './side-nav.svelte';
 	import TabBar from './tab-bar.svelte';
@@ -9,7 +10,7 @@
 		pathname,
 		children,
 		bare = false,
-		account,
+		account = null,
 		needsYou = 0,
 		unread = false,
 		organizer = false,
@@ -19,8 +20,8 @@
 		children: Snippet;
 		/** No side nav or tab bar, for the sign-in and other account pages. */
 		bare?: boolean;
-		/** Account actions, such as a sign out button, at the foot of the side nav. On a phone, Settings has them. */
-		account?: Snippet;
+		/** The signed-in player: the account menu at the foot of the side nav, and the Account tab on a phone. */
+		account?: AccountInfo | null;
 		/** How many matches need the player. Above 0, the bell shows it as a badge. */
 		needsYou?: number;
 		/** A notification is unread: the bell shows a dot, when nothing needs the player. */
@@ -56,5 +57,5 @@
 		</main>
 		<SiteFooter {bare} />
 	</div>
-	{#if !bare}<TabBar {pathname} {organizer} {ownCode} />{/if}
+	{#if !bare}<TabBar {pathname} {account} {organizer} {ownCode} />{/if}
 </div>

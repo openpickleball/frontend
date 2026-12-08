@@ -1,24 +1,40 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import AccountTab from './account-tab.svelte';
 	import NavIcon from './nav-icon.svelte';
-	import PhoneMenu from './phone-menu.svelte';
-	import { TAB_ITEMS, isCurrent } from './nav.js';
+	import { isCurrent, navItems, type AccountInfo } from './nav.js';
 
 	let {
 		pathname,
+		account = null,
 		organizer = false,
 		ownCode = null
-	}: { pathname: string; organizer?: boolean; ownCode?: string | null } = $props();
+	}: {
+		pathname: string;
+		account?: AccountInfo | null;
+		organizer?: boolean;
+		ownCode?: string | null;
+	} = $props();
+
+	const items = $derived(navItems(organizer));
+	// One column per tab: the nav's pages, then Account. Written out so Tailwind sees each class.
+	const columns = $derived(
+		{ 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' }[items.length + (account ? 1 : 0)]
+	);
 </script>
 
-<!-- Mobile only: from 1024px the side nav takes over. Home, Players and Menu, for every player. The
-     rest of the nav (Record a match, Events for an organizer member, Settings) is in the Menu sheet.
-     The current tab is semibold and drops the letter spacing, like Menu. -->
+<!-- Mobile only: from 1024px the side nav takes over. The nav's pages (Home, Record, Players, and
+     Events for an organizer member), then the Account tab: the initials, opening a sheet with the
+     account menu's items. Five tabs are 64px each at 320px, so a label fits on one line.
+     The current tab is semibold and drops the letter spacing. -->
 <nav
 	aria-label="Main"
-	class="fixed inset-x-0 bottom-0 z-20 grid h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] grid-cols-3 border-t border-line bg-primary/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+	class={[
+		'fixed inset-x-0 bottom-0 z-20 grid h-[calc(var(--tabbar-height)+env(safe-area-inset-bottom))] border-t border-line bg-primary/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden',
+		columns
+	]}
 >
-	{#each TAB_ITEMS as item (item.href)}
+	{#each items as item (item.href)}
 		{@const current = isCurrent(item, pathname, ownCode)}
 		<a
 			href={resolve(item.href)}
@@ -29,5 +45,5 @@
 			{item.label}
 		</a>
 	{/each}
-	<PhoneMenu {pathname} {organizer} />
+	{#if account}<AccountTab {pathname} {account} />{/if}
 </nav>

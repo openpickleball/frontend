@@ -1,4 +1,4 @@
-export type NavIconName = 'home' | 'record' | 'players' | 'events' | 'settings';
+export type NavIconName = 'home' | 'record' | 'players' | 'events';
 
 export interface NavItem {
 	icon: NavIconName;
@@ -6,27 +6,26 @@ export interface NavItem {
 	label: string;
 	/** The label in the side nav, where there is room for more words. */
 	sideLabel: string;
-	href: '/' | '/record' | '/players' | '/organizer' | '/settings';
+	href: '/' | '/record' | '/players' | '/organizer';
 }
 
-/** Settings: the last item of the side nav and of the Menu sheet. */
-export const SETTINGS_ITEM: NavItem = {
-	icon: 'settings',
-	label: 'Settings',
-	sideLabel: 'Settings',
-	href: '/settings'
-};
+/**
+ * Settings and Edit details are rows of the account menu (side nav foot, and the phone's Account
+ * tab), not items of the nav. They only have `isCurrent`.
+ */
+export const SETTINGS_ITEM = { href: '/settings' } as const;
+export const EDIT_DETAILS_ITEM = { href: '/profile/details' } as const;
 
 /**
- * The nav's pages. Below 1024px they are split into `TAB_ITEMS` and `menuItems`. Matches,
+ * The nav's pages, in the side nav and in the tab bar below 1024px (the same entries). Matches,
  * Ratings, Profile and Notifications have no item: Home holds the profile and the ratings, and
- * the bell opens Notifications. Rankings is a view of Players, so it has none.
+ * the bell opens Notifications. Rankings is a view of Players, so it has none. Settings, Edit
+ * details, Send feedback and Sign out are in the account menu.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
 	{ icon: 'home', label: 'Home', sideLabel: 'Home', href: '/' },
 	{ icon: 'record', label: 'Record', sideLabel: 'Record a match', href: '/record' },
-	{ icon: 'players', label: 'Players', sideLabel: 'Players', href: '/players' },
-	SETTINGS_ITEM
+	{ icon: 'players', label: 'Players', sideLabel: 'Players', href: '/players' }
 ];
 
 /** The organizer area. Only an organizer member sees it (display only: the backend decides). */
@@ -37,11 +36,9 @@ export const ORGANIZER_ITEM: NavItem = {
 	href: '/organizer'
 };
 
-/** The side nav's entries: `NAV_ITEMS`, with Events before Settings for an organizer member. */
+/** The side nav's and the tab bar's entries: `NAV_ITEMS`, with Events last for an organizer member. */
 export function navItems(organizer: boolean): readonly NavItem[] {
-	if (!organizer) return NAV_ITEMS;
-	const settings = NAV_ITEMS.indexOf(SETTINGS_ITEM);
-	return [...NAV_ITEMS.slice(0, settings), ORGANIZER_ITEM, ...NAV_ITEMS.slice(settings)];
+	return organizer ? [...NAV_ITEMS, ORGANIZER_ITEM] : NAV_ITEMS;
 }
 
 /** The page the bell opens. It is not a nav item: the bell is in the top bar and on the side nav's logo row. */
@@ -57,19 +54,6 @@ export function bellName(needsYou: number, unread: boolean): string {
 	if (needsYou > 0) parts.push(needsYou === 1 ? '1 needs you' : `${needsYou} need you`);
 	if (unread) parts.push('unread');
 	return parts.join(', ');
-}
-
-/** The pages the tab bar keeps below 1024px, for every player. The rest go in the Menu sheet. */
-const TAB_HREFS: readonly NavItem['href'][] = ['/', '/players'];
-
-/** The tab bar's pages: Home and Players. Menu comes after them. */
-export const TAB_ITEMS: readonly NavItem[] = NAV_ITEMS.filter((item) =>
-	TAB_HREFS.includes(item.href)
-);
-
-/** The Menu sheet's pages, in side nav order: Record a match, Events for an organizer member, Settings. */
-export function menuItems(organizer: boolean): readonly NavItem[] {
-	return navItems(organizer).filter((item) => !TAB_HREFS.includes(item.href));
 }
 
 /**
@@ -114,7 +98,7 @@ const HOME_PAGES: readonly string[] = ['/notifications', '/profile/ratings'];
  * bell's page) and the old profile addresses, which redirect to it.
  * Home also marks the player's own Insights page (pass `ownCode`), and Players the
  * Insights page of any other player.
- * Settings also matches its pages that live elsewhere. Matches, Ratings and Rating history have no
+ * Settings also matches its pages that live elsewhere, except Profile details, which is Edit details. Matches, Ratings and Rating history have no
  * item, so they mark none.
  */
 export function isCurrent(
@@ -132,8 +116,42 @@ export function isCurrent(
 			HOME_PAGES.some((page) => under(pathname, page))
 		);
 	}
-	if (item.href === '/settings') return inSettings || under(pathname, item.href);
+	if (item.href === EDIT_DETAILS_ITEM.href) return under(pathname, item.href);
+	if (item.href === '/settings') {
+		return (inSettings && !under(pathname, EDIT_DETAILS_ITEM.href)) || under(pathname, item.href);
+	}
 	if (inSettings) return false;
 	if (item.href === '/players' && ownRatings) return false;
 	return under(pathname, item.href);
+}
+
+/**
+ * True on every page the account menu reaches (Settings, Edit details and the pages under
+ * Settings). The account button and the Account tab look current there.
+ */
+export function accountCurrent(pathname: string): boolean {
+	return isCurrent(SETTINGS_ITEM, pathname) || isCurrent(EDIT_DETAILS_ITEM, pathname);
+}
+
+/** The signed-in player, for the account menu and the Account tab. Display only. */
+export interface AccountInfo {
+	/** The display name. */
+	name: string;
+	/** Up to two letters, the avatar's stand-in until there is a picture (#273). */
+	initials: string;
+	/** Starts the sign out. It asks first when it would delete unsent matches. */
+	signOut: () => void;
+}
+
+/**
+ * For a dialog opened from the account menu or sheet, which unmount when they close: send focus
+ * back to the account button (side nav) or the Account tab (phone), whichever is on screen.
+ * Pass it as the dialog's `onCloseAutoFocus`.
+ */
+export function focusAccountTrigger(event: Event): void {
+	const triggers = document.querySelectorAll<HTMLElement>('[data-account-trigger]');
+	const visible = [...triggers].find((el) => el.getClientRects().length > 0);
+	if (!visible) return;
+	event.preventDefault();
+	visible.focus();
 }

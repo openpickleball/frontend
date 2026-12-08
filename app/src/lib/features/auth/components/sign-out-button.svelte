@@ -16,13 +16,24 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { logout, signOutWarning } from '../services.js';
 
-	let { class: className }: { class?: string } = $props();
+	let {
+		class: className,
+		button = true,
+		onCloseAutoFocus
+	}: {
+		class?: string;
+		/** False: no button, only the warning dialog. The caller opens it with `start()`, from a menu. */
+		button?: boolean;
+		/** Where focus goes when the warning closes without signing out, when `button` is false. */
+		onCloseAutoFocus?: (event: Event) => void;
+	} = $props();
 	let busy = $state(false);
 	/** Set when signing out would delete something from this device: the player decides first. */
 	let warning = $state<string | null>(null);
 	let asking = $state(false);
 
-	function start() {
+	/** Sign out, after the unsent-matches warning when there is one. */
+	export function start() {
 		if (busy) return;
 		warning = signOutWarning();
 		if (warning) {
@@ -46,20 +57,22 @@
 	}
 </script>
 
-<Button
-	variant="outline"
-	size="sm"
-	aria-disabled={busy}
-	aria-busy={busy}
-	onclick={start}
-	class={className}
->
-	{#if busy}<Spinner />{/if}
-	Sign out
-</Button>
+{#if button}
+	<Button
+		variant="outline"
+		size="sm"
+		aria-disabled={busy}
+		aria-busy={busy}
+		onclick={start}
+		class={className}
+	>
+		{#if busy}<Spinner />{/if}
+		Sign out
+	</Button>
+{/if}
 
 <AlertDialog bind:open={asking}>
-	<AlertDialogContent>
+	<AlertDialogContent {onCloseAutoFocus}>
 		<AlertDialogHeader>
 			<AlertDialogTitle>Sign out and delete unsent matches?</AlertDialogTitle>
 			<AlertDialogDescription>{warning}</AlertDialogDescription>

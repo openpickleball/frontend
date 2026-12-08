@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { accountButton, accountRow, openAccountMenu, signIn } from './helpers';
 
 // The feedback form lives on tally.so. These tests never reach it: a small stand-in page answers
 // every tally.so request and posts the message Tally's embed posts once the form is there. The
@@ -39,13 +39,23 @@ async function expectNoAxeViolations(page: Page) {
 	expect(results.violations).toEqual([]);
 }
 
-async function openAndClose(page: Page, asked: string[]) {
-	const button = page.getByRole('button', { name: 'Send feedback' });
-	await expect(button).toBeVisible();
+async function openAndClose(page: Page, asked: string[], fromAccountMenu = false) {
 	// Nothing goes to Tally until the player opens the form.
 	expect(asked).toEqual([]);
 
-	await button.click();
+	const button = page.getByRole('button', { name: 'Send feedback' });
+	// From the account menu, the row opens the dialog and the menu is gone, so focus goes back to
+	// the account button (or the Account tab on a phone).
+	const open = async () => {
+		if (fromAccountMenu) {
+			await openAccountMenu(page);
+			await accountRow(page, 'Send feedback').click();
+		} else {
+			await expect(button).toBeVisible();
+			await button.click();
+		}
+	};
+	await open();
 	const dialog = page.getByRole('dialog', { name: 'Send feedback' });
 	await expect(dialog).toBeVisible();
 	const form = page.frameLocator('iframe[title="Feedback form"]');
@@ -56,13 +66,13 @@ async function openAndClose(page: Page, asked: string[]) {
 
 	await page.keyboard.press('Escape');
 	await expect(dialog).toHaveCount(0);
-	await expect(button).toBeFocused();
+	await expect(fromAccountMenu ? accountButton(page) : button).toBeFocused();
 
-	await button.click();
+	await open();
 	await expect(dialog).toBeVisible();
 	await dialog.getByRole('button', { name: 'Close' }).click();
 	await expect(dialog).toHaveCount(0);
-	await expect(button).toBeFocused();
+	await expect(fromAccountMenu ? accountButton(page) : button).toBeFocused();
 }
 
 test.describe('Send feedback', () => {
@@ -74,13 +84,13 @@ test.describe('Send feedback', () => {
 		await openAndClose(page, asked);
 	});
 
-	test('opens and closes from the side nav on a desktop', async ({ page }) => {
+	test('opens and closes from the account menu on a desktop', async ({ page }) => {
 		await page.setViewportSize({ width: 1280, height: 800 });
 		const asked = await standInForTally(page);
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 		await page.goto('/');
 		await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-		await openAndClose(page, asked);
+		await openAndClose(page, asked, true);
 	});
 
 	test('the dialog is centered on a phone, with room either side', async ({ page }) => {

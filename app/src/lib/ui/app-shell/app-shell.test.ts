@@ -3,19 +3,22 @@ import { createRawSnippet } from 'svelte';
 import { render } from 'svelte/server';
 import AppShell from './app-shell.svelte';
 import {
+	EDIT_DETAILS_ITEM,
 	NAV_ITEMS,
+	SETTINGS_ITEM,
+	accountCurrent,
 	NOTIFICATIONS_HREF,
-	TAB_ITEMS,
 	bellName,
 	isCurrent,
-	menuItems,
 	navItems
 } from './nav.js';
 
 const children = createRawSnippet(() => ({ render: () => '<h1>Stub</h1>' }));
 
+const ACCOUNT = { name: 'Tamsin Vale', initials: 'TV', signOut: () => {} };
+
 function shell(pathname: string, organizer?: boolean) {
-	return render(AppShell, { props: { pathname, children, organizer } }).body;
+	return render(AppShell, { props: { pathname, children, organizer, account: ACCOUNT } }).body;
 }
 
 /** The phone's top bar: the header hidden from 1024px. */
@@ -29,7 +32,9 @@ function navs(body: string): string[] {
 }
 
 describe('isCurrent', () => {
-	const [home, record, players, settings] = NAV_ITEMS;
+	const [home, record, players] = NAV_ITEMS;
+	const settings = SETTINGS_ITEM;
+	const editDetails = EDIT_DETAILS_ITEM;
 	const bell = { href: NOTIFICATIONS_HREF };
 
 	it('matches Home on /, on Notifications and on the old profile addresses', () => {
@@ -89,10 +94,9 @@ describe('isCurrent', () => {
 		for (const item of NAV_ITEMS) expect(isCurrent(item, '/account/login')).toBe(false);
 	});
 
-	it('marks Settings on /settings and on the settings pages under Profile and Account', () => {
+	it('marks Settings on /settings and on the settings pages, and Edit details on Profile details', () => {
 		for (const path of [
 			'/settings',
-			'/profile/details',
 			'/profile/security',
 			'/profile/two-factor',
 			'/profile/privacy',
@@ -100,12 +104,21 @@ describe('isCurrent', () => {
 			'/account/sessions'
 		]) {
 			expect(isCurrent(settings, path), path).toBe(true);
+			expect(isCurrent(editDetails, path), path).toBe(false);
+			expect(accountCurrent(path), path).toBe(true);
 			for (const item of [home, record, players]) {
 				expect(isCurrent(item, path), `${item.href} on ${path}`).toBe(false);
 			}
 		}
+		expect(isCurrent(editDetails, '/profile/details')).toBe(true);
+		expect(isCurrent(settings, '/profile/details')).toBe(false);
+		expect(accountCurrent('/profile/details')).toBe(true);
+		for (const item of [home, record, players]) {
+			expect(isCurrent(item, '/profile/details')).toBe(false);
+		}
 		expect(isCurrent(settings, '/account/sessionsx')).toBe(false);
 		expect(isCurrent(settings, '/settingsx')).toBe(false);
+		expect(accountCurrent('/players')).toBe(false);
 	});
 
 	it('marks Settings, not Events, on "Become an organizer", and Events on its own pages', () => {
@@ -124,33 +137,33 @@ describe('isCurrent', () => {
 });
 
 describe('AppShell', () => {
-	it('lists Home, Record a match, Players and Settings in the side nav', () => {
+	it('lists Home, Record a match and Players in the side nav, with no Settings item', () => {
 		const [side] = navs(shell('/'));
 		const hrefs = [...side.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-		expect(hrefs).toEqual(['/', '/record', '/players', '/settings']);
+		expect(hrefs).toEqual(['/', '/record', '/players']);
 		expect(side).toContain('Record a match');
 		for (const gone of ['Notifications', 'Matches', 'Ratings', 'Profile']) {
 			expect(side).not.toContain(gone);
 		}
 	});
 
-	it('puts Home, Players and a Menu button in the tab bar', () => {
+	it('puts Home, Record, Players and an Account tab in the tab bar', () => {
 		const [, tabs] = navs(shell('/'));
 		const hrefs = [...tabs.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
-		expect(hrefs).toEqual(['/', '/players']);
-		for (const label of ['Home', 'Players']) {
+		expect(hrefs).toEqual(['/', '/record', '/players']);
+		for (const label of ['Home', 'Record', 'Players']) {
 			expect(tabs).toMatch(new RegExp(`\\s${label}</a>`));
 		}
-		// Menu is the third item: a button that opens the sheet, closed on the first render.
-		const menu = tabs.match(/<button[^>]*data-testid="menu-button"[^>]*>[\s\S]*?<\/button>/)![0];
-		expect(menu).toMatch(/aria-haspopup="dialog"/);
-		expect(menu).toMatch(/aria-expanded="false"/);
-		expect(menu).toContain('lucide-menu');
-		expect(menu).toMatch(/>\s*Menu\s*(<!--[^>]*-->)*<\/button>/);
-		for (const gone of ['Record', 'Matches', 'Ratings', 'Rankings', 'Profile']) {
+		// Account is the last tab: a button with the initials, named "Account", closed at first.
+		const tab = tabs.match(/<button[^>]*data-testid="account-tab"[^>]*>[\s\S]*?<\/button>/)![0];
+		expect(tab).toContain('sr-only">Account</span>');
+		expect(tab).toMatch(/aria-haspopup="dialog"/);
+		expect(tab).toMatch(/aria-expanded="false"/);
+		expect(tab).toContain('TV');
+		for (const gone of ['Menu', 'Matches', 'Ratings', 'Rankings', 'Profile']) {
 			expect(tabs).not.toContain(gone);
 		}
-		expect(tabs).toContain('grid-cols-3');
+		expect(tabs).toContain('grid-cols-4');
 	});
 
 	it('drops the navs for account pages (bare) and keeps the top bar at every width', () => {
@@ -163,12 +176,15 @@ describe('AppShell', () => {
 		expect(body.match(/<main[\s>]/g)).toHaveLength(1);
 	});
 
-	it('shows account actions (sign out) in the side nav only, once', () => {
-		const account = createRawSnippet(() => ({ render: () => '<button>Sign out</button>' }));
-		const body = render(AppShell, { props: { pathname: '/', children, account } }).body;
-		expect(body.match(/<button>Sign out<\/button>/g)).toHaveLength(1);
-		expect(body.slice(body.indexOf('<header'), body.indexOf('</header>'))).toContain('Sign out');
-		expect(shell('/')).not.toContain('Sign out');
+	it('shows the account menu button in the side nav only, once, and none without an account', () => {
+		const body = shell('/');
+		expect(body.match(/data-testid="account-button"/g)).toHaveLength(1);
+		const side = body.match(/<header[^>]*lg:block[\s\S]*?<\/header>/)![0];
+		expect(side).toContain('data-testid="account-button"');
+		const without = render(AppShell, { props: { pathname: '/', children } }).body;
+		expect(without).not.toContain('account-button');
+		expect(without).not.toContain('account-tab');
+		expect(navs(without)[1]).toContain('grid-cols-3');
 	});
 
 	it('names both navs "Main"', () => {
@@ -405,43 +421,43 @@ describe('the bell and the Needs you count', () => {
 });
 
 describe('the side nav foot', () => {
-	const account = createRawSnippet(() => ({ render: () => '<button>Sign out</button>' }));
 	const foot = () => {
-		const body = render(AppShell, { props: { pathname: '/', children, account } }).body;
-		const side = body.match(/<header[^>]*lg:block[\s\S]*?<\/header>/)![0];
+		const side = shell('/').match(/<header[^>]*lg:block[\s\S]*?<\/header>/)![0];
 		return side.slice(side.lastIndexOf('</nav>'));
 	};
 
-	it('has Sign out on the left, then the feedback and theme icon buttons on the right', () => {
+	it('has the account button on the left and the theme icon button on the right', () => {
 		const html = foot();
-		const signOut = html.indexOf('Sign out');
-		const feedback = html.indexOf('aria-label="Send feedback"');
+		const account = html.indexOf('data-testid="account-button"');
 		const theme = html.indexOf('aria-label="Switch to');
-		expect(signOut).toBeGreaterThan(-1);
-		expect(signOut).toBeLessThan(feedback);
-		expect(feedback).toBeLessThan(theme);
-		// The old "Send feedback" row and the "Theme" label are gone.
-		expect(html).not.toMatch(/>\s*Send feedback\s*</);
+		expect(account).toBeGreaterThan(-1);
+		expect(account).toBeLessThan(theme);
+		expect(html).toContain('Tamsin Vale');
+		expect(html).toContain('TV');
+		// Sign out and feedback are in the menu now, not icon buttons here. The menu is closed.
+		expect(html).not.toContain('data-testid="feedback-icon"');
+		expect(html).not.toContain('aria-label="Send feedback"');
+		expect(html).not.toContain('Sign out');
 		expect(html).not.toContain('>Theme<');
 	});
 
-	it('gives both icon buttons an aria-label and a title, and one style', () => {
-		const html = foot();
-		const buttons = [...html.matchAll(/<button[^>]*>/g)]
-			.map((m) => m[0])
-			.filter((tag) => tag.includes('aria-label='));
-		expect(buttons).toHaveLength(2);
-		const classOf = (tag: string) => tag.match(/class="([^"]*)"/)![1];
-		for (const tag of buttons) {
-			const label = tag.match(/aria-label="([^"]*)"/)![1];
-			expect(tag).toContain(`title="${label}"`);
-			expect(classOf(tag)).toContain('size-11');
-			expect(classOf(tag)).toContain('text-muted');
-			expect(classOf(tag)).toContain('hover:text-secondary');
+	it('names the account button and says it opens a menu, with no chevron', () => {
+		const button = foot().match(/<button[^>]*data-testid="account-button"[^>]*>/)![0];
+		expect(foot()).toContain('Tamsin Vale<span class="sr-only">, account menu</span>');
+		expect(button).toContain('aria-haspopup="menu"');
+		expect(button).toContain('aria-expanded="false"');
+		expect(foot()).not.toContain('lucide-chevron');
+	});
+
+	it('looks current on Settings pages and on Profile details, and on no other page', () => {
+		const button = (path: string) =>
+			(shell(path).match(/<button[^>]*data-testid="account-button"[^>]*>/) ?? [''])[0];
+		for (const path of ['/settings', '/profile/privacy', '/account/sessions', '/profile/details']) {
+			expect(button(path), path).toMatch(/ data-current(=| |>)/);
 		}
-		// The same ghost icon Button: every class of one is in the other, but the pull-in margin.
-		const [a, b] = buttons.map((tag) => classOf(tag).split(' ').sort());
-		expect(a).toEqual(b);
+		for (const path of ['/', '/players', '/record', '/notifications']) {
+			expect(button(path), path).not.toMatch(/ data-current(=| |>)/);
+		}
 	});
 });
 
@@ -455,16 +471,19 @@ describe('the Events entry, for organizer members only', () => {
 		}
 	});
 
-	it('is in the side nav for a member, before Settings, and never in the tab bar', () => {
+	it('is the last entry of the side nav and the last page tab for a member', () => {
 		const [side, tabs] = navs(shell('/', true));
-		expect(hrefsOf(side)).toEqual(['/', '/record', '/players', '/organizer', '/settings']);
-		expect(hrefsOf(tabs)).toEqual(['/', '/players']);
-		expect(tabs).toContain('grid-cols-3');
+		expect(hrefsOf(side)).toEqual(['/', '/record', '/players', '/organizer']);
+		expect(hrefsOf(tabs)).toEqual(['/', '/record', '/players', '/organizer']);
+		expect(tabs).toMatch(/Events\s*<\/a>/);
+		expect(tabs).toContain('grid-cols-5');
+		expect(tabs).not.toContain('grid-cols-4');
 	});
 
-	it('marks Events current on the organizer page in the side nav', () => {
-		const [side] = navs(shell('/organizer', true));
-		expect(side).toMatch(/href="\/organizer"[^>]*aria-current="page"/);
+	it('marks Events current on the organizer page in both navs', () => {
+		for (const nav of navs(shell('/organizer', true))) {
+			expect(nav).toMatch(/href="\/organizer"[^>]*aria-current="page"/);
+		}
 	});
 
 	it('navItems adds Events only for a member', () => {
@@ -473,57 +492,31 @@ describe('the Events entry, for organizer members only', () => {
 			'/',
 			'/record',
 			'/players',
-			'/organizer',
-			'/settings'
+			'/organizer'
 		]);
 	});
 });
 
-describe('the phone Menu', () => {
-	const menuButton = (body: string) =>
-		body.match(/<button[^>]*data-testid="menu-button"[^>]*>/)![0];
+describe('the Account tab', () => {
+	const tab = (body: string) => body.match(/<button[^>]*data-testid="account-tab"[^>]*>/)![0];
 	const current = / data-current(=| |>)/;
 
-	it('splits the nav: two tabs, and the rest in the menu in side nav order', () => {
-		expect(TAB_ITEMS.map((item) => item.href)).toEqual(['/', '/players']);
-		expect(menuItems(false).map((item) => item.href)).toEqual(['/record', '/settings']);
-		expect(menuItems(true).map((item) => item.href)).toEqual([
-			'/record',
-			'/organizer',
-			'/settings'
-		]);
-		for (const organizer of [false, true]) {
-			const split = [...TAB_ITEMS, ...menuItems(organizer)].map((item) => item.href);
-			expect(split.sort()).toEqual(
-				navItems(organizer)
-					.map((item) => item.href)
-					.sort()
-			);
+	it('looks current on Settings pages and Profile details', () => {
+		for (const path of [
+			'/settings',
+			'/profile/security',
+			'/profile/details',
+			'/account/sessions'
+		]) {
+			expect(tab(shell(path)), path).toMatch(current);
 		}
+		expect(tab(shell('/organizer/new', true))).toMatch(current);
 	});
 
-	it('looks current on a page in the menu: Record, Settings, its settings pages and Events', () => {
-		for (const [path, organizer] of [
-			['/record', false],
-			['/profile/security', false],
-			['/profile/details', false],
-			['/settings', false],
-			['/account/sessions', false],
-			['/organizer', true],
-			['/organizer/events/E-1234', true]
-		] as const) {
-			expect(menuButton(shell(path, organizer)), path).toMatch(current);
+	it('does not look current on the pages with a tab, or on Events', () => {
+		for (const path of ['/', '/record', '/players', '/notifications', '/matches']) {
+			expect(tab(shell(path)), path).not.toMatch(current);
 		}
-	});
-
-	it('does not look current on a tab page, or on Events for a non-member', () => {
-		for (const path of ['/', '/players', '/notifications', '/matches']) {
-			expect(menuButton(shell(path, true)), path).not.toMatch(current);
-		}
-		expect(menuButton(shell('/organizer', false))).not.toMatch(current);
-	});
-
-	it('drops the letter spacing when current, like a tab', () => {
-		expect(menuButton(shell('/'))).toContain('data-current:tracking-normal');
+		expect(tab(shell('/organizer', true))).not.toMatch(current);
 	});
 });
