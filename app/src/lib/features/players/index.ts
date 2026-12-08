@@ -101,7 +101,7 @@
  *   "All changes" link in its header, the full Stats (with a "Partner stats" link in its header for Doubles), and Head-to-head in the picked format (no format heading
  *   repeats the picker). Partners and "Other changes" are not on it. The profile (Home and
  *   `/players/[code]`) links to it as "Insights" in the "Current ratings" header.
- *   `/players/[code]/insights/history` is "Every change": the picker, then `EveryChange`, every
+ *   `/players/[code]/insights/history` is "Rating history": the picker, then `EveryChange`, every
  *   change in the picked format, recounts and removals among the updates after a match, in the
  *   same change list. A row shows its change as sent ("Rating +0.04"), and on your own page a
  *   row for a match update opens that match. `/players/[code]/ratings` and `/ratings/history`

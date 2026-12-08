@@ -10,7 +10,7 @@
 	import type { RatingFormat } from './types.js';
 
 	/**
-	 * "Every change", on the Insights history page: every rating change in the picked format,
+	 * "All changes", on the Insights history page: every rating change in the picked format,
 	 * newest first, recounts and removals among the updates after a match, from the history the
 	 * chart already read, in the existing change list. Each row shows the change as the backend
 	 * sent it. On your own page a row for a match update opens that match.
@@ -51,7 +51,7 @@
 {/snippet}
 
 {#if history.status !== 'idle' && history.status !== 'hidden'}
-	<Section title="Every change" {tag} data-testid="every-change">
+	<Section title="All changes" {tag} data-testid="every-change">
 		<RatingHistory {history} {onpage} underTitle {empty}>
 			{#snippet row(change, plain)}
 				{#if linkMatches && change.match}

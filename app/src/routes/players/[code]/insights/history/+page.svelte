@@ -60,7 +60,7 @@
 	</Button>
 </div>
 
-<PlayerProfile {code} {section} {pick} detail pageName="Every change" loadingDelay={250}>
+<PlayerProfile {code} {section} {pick} detail pageName="Rating history" loadingDelay={250}>
 	{#snippet history()}
 		<EveryChange
 			{series}

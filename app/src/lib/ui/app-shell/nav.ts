@@ -75,7 +75,7 @@ const under = (pathname: string, base: string) =>
 	pathname === base || pathname.startsWith(`${base}/`);
 
 /**
- * True on the player's own Insights page, `/players/{code}/insights` (and its Every change and
+ * True on the player's own Insights page, `/players/{code}/insights` (and its Rating history and
  * Partners pages), which belongs to Home. Another player's page is under Players. The code is compared without case, so a typed
  * lower-case address matches too.
  */

@@ -77,7 +77,7 @@ test.describe('back links go up to a fixed parent', () => {
 		expect(await walkUp(page)).toEqual([path, profile, '/players']);
 	});
 
-	test('Every change and Partners go to Insights, then up to Home', async ({ page }) => {
+	test('Rating history and Partners go to Insights, then up to Home', async ({ page }) => {
 		const mine = `/players/${tamsin.code}/insights`;
 		for (const sub of ['/history', '/partners']) {
 			await page.goto(`${mine}${sub}`);
@@ -85,7 +85,7 @@ test.describe('back links go up to a fixed parent', () => {
 		}
 	});
 
-	test("another player's Every change goes to Insights, the profile and Players", async ({
+	test("another player's Rating history goes to Insights, the profile and Players", async ({
 		page
 	}) => {
 		const profile = `/players/${kit.code}`;

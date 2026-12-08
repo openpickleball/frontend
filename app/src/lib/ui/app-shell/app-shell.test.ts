@@ -63,7 +63,7 @@ describe('isCurrent', () => {
 			expect(isCurrent(home, path, own), path).toBe(true);
 			expect(isCurrent(players, path, own), path).toBe(false);
 		}
-		// Its Every change and Partners pages belong to the same item.
+		// Its Rating history and Partners pages belong to the same item.
 		expect(isCurrent(home, `/players/${own}/insights/history`, own)).toBe(true);
 		expect(isCurrent(players, `/players/${own}/insights/history`, own)).toBe(false);
 		expect(isCurrent(home, `/players/${own}/insights/partners`, own)).toBe(true);

@@ -36,4 +36,19 @@ describe('SectionLink', () => {
 		const region = screen.getByRole('region', { name: 'Stats' });
 		await expect.element(region.getByRole('link', { name: 'Partner stats' })).toBeVisible();
 	});
+
+	it('keeps the aside on the right and can put the tag under the title row', async () => {
+		const screen = await render(Section, {
+			title: 'Stats',
+			tagBelow: true,
+			aside: createRawSnippet(() => ({ render: () => '<a href="/p">Partner stats</a>' })),
+			tag: createRawSnippet(() => ({ render: () => '<span>Demo tag</span>' }))
+		});
+		const region = screen.getByRole('region', { name: 'Stats' });
+		const link = region.getByRole('link', { name: 'Partner stats' }).element();
+		expect(link.parentElement?.className).toContain('ml-auto');
+		const tag = region.getByText('Demo tag').element();
+		const title = region.getByRole('heading', { name: 'Stats' }).element();
+		expect(tag.getBoundingClientRect().top).toBeGreaterThan(title.getBoundingClientRect().bottom);
+	});
 });

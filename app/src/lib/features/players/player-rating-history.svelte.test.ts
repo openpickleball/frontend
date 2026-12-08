@@ -112,9 +112,9 @@ describe('PlayerRatingHistory', () => {
 
 	it('shows the link the page puts in the header', async () => {
 		const series = await loaded([CHANGE]);
-		const aside = createRawSnippet(() => ({ render: () => '<a href="/x">Every change</a>' }));
+		const aside = createRawSnippet(() => ({ render: () => '<a href="/x">All changes</a>' }));
 		await render(PlayerRatingHistory, { series, player: OREN, mine: OREN, aside });
-		await expect.element(page.getByRole('link', { name: 'Every change' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'All changes' })).toBeVisible();
 	});
 
 	it('says when there are no changes yet', async () => {

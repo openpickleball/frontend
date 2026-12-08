@@ -144,7 +144,7 @@
 	</li>
 {/snippet}
 
-<Section {title} {aside}>
+<Section {title} {aside} tagBelow>
 	{#snippet tag()}
 		{#if notice}<DemonstrationBadge />{/if}
 	{/snippet}
