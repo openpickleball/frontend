@@ -110,8 +110,10 @@ describe('GET /api/v1/rankings', () => {
 		it('needs a known format', async () => {
 			expect((await get({})).status).toBe(422);
 			expect((await get({ rating_format: 'triples' })).status).toBe(422);
-			for (const format of ['singles', 'mixed_doubles', 'doubles_men', 'doubles_women']) {
-				expect((await get({ rating_format: format })).status).toBe(200);
+			expect((await get({ rating_format: 'singles' })).status).toBe(200);
+			// Only singles and doubles have rankings (backend ADR 0103).
+			for (const format of ['mixed_doubles', 'doubles_men', 'doubles_women']) {
+				expect((await get({ rating_format: format })).status).toBe(422);
 			}
 		});
 

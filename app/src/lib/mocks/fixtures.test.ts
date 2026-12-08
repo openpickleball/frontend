@@ -58,7 +58,8 @@ describe('fixtures', () => {
 			home_club: null,
 			gender_division: 'mens',
 			// Born January 1990, so 35 to 49 until 2040.
-			age_group: '35+'
+			age_group: '35+',
+			picture: null
 		});
 		// An adult's ratings are always shown to signed-in players. Idris has none yet.
 		expect(store.ratingsFor(idris.code, VERIFIED_EMAIL)?.ratings).toEqual({});

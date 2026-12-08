@@ -221,6 +221,7 @@ export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 	'search_visibility',
 	'ranking_visibility',
 	'area_ranking_visibility',
+	'picture_visibility',
 	'name_format'
 ];
 
@@ -346,7 +347,9 @@ export const WIDEN_FROM_18 = {
 	search_visibility: 'You can be found in player search only from age 18.',
 	city_region_visibility: 'Your city and region can be shown to other players only from age 18.',
 	ranking_visibility: 'You can appear in rankings only from age 18.',
-	gender_division_visibility: 'Your gender division can be shown to other players only from age 18.'
+	gender_division_visibility:
+		'Your gender division can be shown to other players only from age 18.',
+	picture_visibility: 'Your profile picture can be shown to other players only from age 18.'
 } as const;
 
 /**

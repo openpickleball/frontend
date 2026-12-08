@@ -94,3 +94,8 @@ Measured on `origin/main` (`a8cdc5e7`) before the plan was written:
 
 - **The mock refuses the category ranking formats with 422** rather than serving an empty list, because that is what `list_rankings` documents.
 - **`picture_upload_allowed` is `false` in the mock** until #273 builds the upload, so nothing in the mock suggests a feature the app does not have.
+- **`MyMatchOut.rating_change` is the mock's made-up change, not always null.** `GET /matches/{code}` now answers `MyMatchOut`, so its handler serves `myMatchOut`, which `GET me/matches` already used: null unless the match counts and has a made-up change, as the backend sends it.
+- **`/players/{code}/ratings` answers `PlayerRatingLookupOut`.** The store gets `ratingLookupFor`, which adds `percentile: null` to each rating. `ratingsFor` stays as it is, since search results still use `RatingOut`.
+- **The mock refuses widening `picture_visibility` before 18**, with the backend's message, as `_WIDEN_FROM_18_MESSAGES` now lists it, and accepts the key in `PATCH me/player`. No screen sends it.
+- **`FixturePlayer.accountEmail` is `string`, not `string | null`.** Every fixture player has an account, and the frozen `served-rating-levels.test.ts` passes it to the store as a string. This also drops a cast in `fixtures.ts`.
+- **A saved mock store with no `picture_visibility` is dropped**, like other old snapshots, so a browser never serves a `PrivacyOut` without it.

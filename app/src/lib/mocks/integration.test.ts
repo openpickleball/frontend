@@ -828,7 +828,9 @@ describe('player profile endpoints', () => {
 			city: tamsinFixture.city,
 			region: tamsinFixture.region,
 			privacy: tamsinFixture.privacy,
-			home_club: null
+			home_club: null,
+			picture: null,
+			picture_upload_allowed: false
 		});
 	});
 
@@ -1010,6 +1012,7 @@ describe('player profile endpoints', () => {
 			search_visibility: 'private',
 			ranking_visibility: 'private',
 			area_ranking_visibility: 'private',
+			picture_visibility: 'private',
 			name_format: 'first_last_initial'
 		});
 		expect(made.display_name).toBe('Fern M.');
@@ -1280,7 +1283,8 @@ describe('player profile endpoints', () => {
 				home_club: null,
 				gender_division: 'womens',
 				// Born April 1988, so 35 to 49 until 2038.
-				age_group: '35+'
+				age_group: '35+',
+				picture: null
 			});
 		});
 
@@ -1632,6 +1636,7 @@ describe('signup details held in the session for the create (older sign-ups, bac
 		search_visibility: 'signed_in',
 		ranking_visibility: 'signed_in',
 		area_ranking_visibility: 'signed_in',
+		picture_visibility: 'signed_in',
 		name_format: 'full'
 	};
 	const PRIVATE = {

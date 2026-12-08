@@ -99,6 +99,7 @@ type DataExportOut = Schemas['DataExportOut'];
 type PlayerProfileOut = Schemas['PlayerProfileOut'];
 type PrivacyOut = Schemas['PrivacyOut'];
 type PlayerRatingsOut = Schemas['PlayerRatingsOut'];
+type PlayerRatingLookupOut = Schemas['PlayerRatingLookupOut'];
 type PlayerStatsOut = Schemas['PlayerStatsOut'];
 type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
 type RatingHistoryItemOut = Schemas['RatingHistoryItemOut'];
@@ -898,7 +899,8 @@ function startingPrivacy(minor: boolean, nameLocked: boolean): PrivacyOut {
 		age_group_visibility: visibility,
 		search_visibility: visibility,
 		ranking_visibility: visibility,
-		area_ranking_visibility: visibility
+		area_ranking_visibility: visibility,
+		picture_visibility: visibility
 	};
 }
 
@@ -923,6 +925,8 @@ function isMockPlayer(value: unknown): boolean {
 		'gender_division_visibility' in player.privacy &&
 		'name_format' in player.privacy &&
 		'search_visibility' in player.privacy &&
+		// A snapshot from before backend 46164794 has no picture setting: drop it.
+		'picture_visibility' in player.privacy &&
 		!('homeClub' in player)
 	);
 }
@@ -2031,7 +2035,7 @@ export function createMockStore() {
 			exports.splice(index, 1);
 			const player = playerOfAccount(email);
 			return {
-				format_version: '2',
+				format_version: '4',
 				generated_at: new Date().toISOString(),
 				account: {
 					email: account.email,
@@ -2044,6 +2048,11 @@ export function createMockStore() {
 					permissions: []
 				},
 				profile: player ? this.myPlayerOut(player) : null,
+				// The mock has no pictures, partner apps or links to export.
+				profile_picture: null,
+				picture_reports: [],
+				link_consents: [],
+				linked_apps: [],
 				email_addresses: [],
 				agreements: [],
 				audit_events: [],
@@ -2095,7 +2104,10 @@ export function createMockStore() {
 				region: player.region,
 				privacy: { ...player.privacy },
 				name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
-				home_club: null
+				home_club: null,
+				// The mock has no pictures yet, and offers no upload (frontend#273).
+				picture: null,
+				picture_upload_allowed: false
 			};
 		},
 
@@ -2280,7 +2292,8 @@ export function createMockStore() {
 				gender_division: visible('gender_division_visibility') ? player.genderDivision : null,
 				age_group: visible('age_group_visibility')
 					? ageGroup(player.birthYear, player.birthMonth)
-					: null
+					: null,
+				picture: null
 			};
 		},
 
@@ -2313,6 +2326,21 @@ export function createMockStore() {
 				demonstration: true,
 				ratings: hideDoublesCategoryStats(ratings, own)
 			};
+		},
+
+		/**
+		 * `get_player_ratings` as the rating lookup sends it: `ratingsFor` plus each rating's
+		 * percentile. The mock never works one out, so each is null, as the backend sends it when
+		 * it has none.
+		 */
+		ratingLookupFor(code: string, viewerEmail: string): PlayerRatingLookupOut | undefined {
+			const out = this.ratingsFor(code, viewerEmail);
+			if (!out) return undefined;
+			const ratings: PlayerRatingLookupOut['ratings'] = {};
+			for (const [format, rating] of Object.entries(out.ratings)) {
+				ratings[format] = { ...rating, percentile: null };
+			}
+			return { ...out, ratings };
 		},
 
 		/**
