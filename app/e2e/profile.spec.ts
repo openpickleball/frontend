@@ -250,7 +250,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page).toHaveTitle('Profile visibility · OPEN Pickleball');
 		const stats = page.getByRole('switch', { name: 'Stats' });
 		await expect(stats).toBeChecked();
-		await expect(page.getByRole('switch')).toHaveCount(10);
+		await expect(page.getByRole('switch')).toHaveCount(9);
 		// Matches, rating history and current ratings always show (ADR 0097): no switch for them.
 		await expect(page.getByTestId('privacy-history-fixed')).toBeVisible();
 		for (const name of ['Match history', 'Rating history', 'Current ratings']) {

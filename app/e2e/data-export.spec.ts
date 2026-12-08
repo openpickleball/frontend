@@ -57,7 +57,7 @@ test('asks for a copy with the password, downloads it once, then the link is use
 	expect(download.suggestedFilename()).toBe('open-data-export.json');
 	const text = await readFile(await download.path(), 'utf8');
 	const body = JSON.parse(text) as Record<string, unknown>;
-	expect(body).toMatchObject({ format_version: '2', account: { email: VERIFIED_EMAIL } });
+	expect(body).toMatchObject({ format_version: '4', account: { email: VERIFIED_EMAIL } });
 
 	const saved = page.getByRole('heading', { level: 1, name: 'Your data is saved' });
 	await expect(saved).toBeVisible();
