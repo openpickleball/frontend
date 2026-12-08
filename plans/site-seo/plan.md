@@ -32,7 +32,7 @@ Search engines and link previews get one clear URL per page, a sitemap, a descri
 - [x] Change every `https://openpb.org` URL under `site/public/` to `https://www.openpb.org` (index, about, terms, privacy).
 - [x] New home page title and description, kept in step in the Open Graph and Twitter tags.
 - [x] JSON-LD block in the home page head.
-- [ ] Open Graph and Twitter tags on `/terms/` and `/privacy/`.
+- [x] Open Graph and Twitter tags on `/terms/` and `/privacy/`.
 - [ ] Add `robots.txt` and `sitemap.xml`.
 - [ ] `site/AGENTS.md` notes.
 
