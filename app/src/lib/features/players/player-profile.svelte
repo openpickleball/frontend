@@ -4,7 +4,6 @@
 	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
 	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
-	import { Avatar, AvatarFallback } from '#lib/ui/avatar/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
@@ -18,10 +17,10 @@
 	import {
 		PlayerProfileView,
 		combineSections,
-		initials,
 		type PlayerProfileDeps
 	} from './player-profile.svelte.js';
 	import { divisionAndAgeText } from './profile-copy.js';
+	import ProfileHeader from './profile-header.svelte';
 	import RatingsCard from './ratings-card.svelte';
 	import type { PlayerStatsView } from './stats.svelte.js';
 	import type { PlayerProfile, ProfileSection, RatingFormat } from './types.js';
@@ -177,27 +176,15 @@
 	<NotFound headingId={TITLE_ID} />
 {:else if view.status === 'ready' && view.profile}
 	{@const profile = view.profile}
-	{#if detail}
-		<div class="grid gap-1 pt-4">
-			<p class="label">{pageName ?? 'Insights'}</p>
-			<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">{profile.displayName}</h1>
-		</div>
-	{:else}
-		<div class="flex items-center gap-4 pt-4">
-			<!-- The name is right next to it, so the initials say nothing more to a screen reader. -->
-			<Avatar class="size-16" aria-hidden="true">
-				<AvatarFallback class="text-xl">{initials(profile.displayName)}</AvatarFallback>
-			</Avatar>
-			<div class="grid min-w-0 gap-1">
-				<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">{profile.displayName}</h1>
-				{#if place}
-					<p class="text-muted wrap-anywhere" data-testid="player-place">{place}</p>
-				{/if}
-				{#if divisionAndAge}
-					<p class="text-muted wrap-anywhere" data-testid="player-division-age">{divisionAndAge}</p>
-				{/if}
-			</div>
-		</div>
+	<ProfileHeader
+		name={profile.displayName}
+		titleId={TITLE_ID}
+		{place}
+		divisionAge={divisionAndAge}
+		pageName={detail ? (pageName ?? 'Insights') : undefined}
+		compact={detail}
+	/>
+	{#if !detail}
 		{@render note?.(profile)}
 		{#if codeRow}
 			{@render codeRow(profile)}
