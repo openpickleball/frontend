@@ -114,10 +114,7 @@
 	</ul>
 
 	<Section title="Rankings" class="mt-8 max-w-md">
-		<p class="text-muted">
-			Leaving a ranking doesn't change your rating or hide your matches. It only keeps you off the
-			list.
-		</p>
+		<p class="text-muted">Leaving a ranking doesn't change your rating or hide your matches.</p>
 		<!--
 			The backend decides who is listed and applies these (ADR 0077): the app only reads and saves
 			them. The main switch rules the area one, so it goes off with it. Nobody aged 13 to 17 is
