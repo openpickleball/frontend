@@ -97,3 +97,22 @@ describe('staleCaches', () => {
 		expect(staleCaches(names, '2')).toEqual([cacheName('1')]);
 	});
 });
+
+describe('profile pictures (frontend#273)', () => {
+	// A picture, its upload and removal, and its reports. A cached picture could show after the
+	// player removed it or hid it, so none may ever be cached.
+	const paths = [
+		'/api/v1/players/ABC123/picture/3/128',
+		'/api/v1/players/ABC123/picture/3/512',
+		'/api/v1/me/player/picture',
+		'/api/v1/players/ABC123/picture/reports'
+	];
+
+	it.each(paths)('never caches %s', (path) => {
+		expect(isNetworkOnly(path)).toBe(true);
+		for (const method of ['GET', 'POST', 'DELETE']) {
+			expect(decide(path, { method })).toBe('ignore');
+			expect(decide(path, { method, mode: 'navigate' })).toBe('ignore');
+		}
+	});
+});

@@ -31,6 +31,7 @@ A player can add, change and remove a profile picture, cropped to a square in th
 - Own-picture writes follow the players feature's other own-player writes: `uploadMyPicture` and `removeMyPicture` are plain service calls, and `ProfileStore` drops a late answer for an account that signed out or changed, as `savePlace` does. The plan first said they would be wrapped in `forThisAccount`, but that helper is private to `features/organizer/services.ts` and the players services never used it. Changed 2026-12-08 in Task A.
 - The crop dialog and the Profile picture section live next to the other player components (`features/players/picture-crop-dialog.svelte`, `profile-picture-section.svelte`). A busy Save or Remove is `aria-disabled` with a spinner, as the app's other busy buttons are, so it keeps focus. A failed upload keeps the crop dialog open with the message, so the player can try again or cancel, and the section shows the same message after the dialog closes. Task C, 2026-12-08.
 - Home's header takes the picture from the profile read (`get_player`), as it takes the name, not from `myCode.picture`: Home loads the profile each time it opens, so it shows a picture changed on Profile details without a reload. `myCode.picture` feeds the account tab and menu. The Profile picture switch is the first privacy row, next to the name, and `SettingsStore` keeps `pictureRelevant` from the read. Avatar tests use made-up images from `mocks/test-pictures.ts` (a data URL of a generated shape, and a path that fails to load). Task D, 2026-12-08.
+- `PlayerProfile` takes the viewer's own code as an optional `viewer` prop, and shows "Report picture" only when it is set, differs from the profile's code, the page is not an Insights page and the profile has a picture. `/players/[code]` passes the code it already reads for the own-profile note (`viewerCode`); Home and the Insights pages pass none. Until the code is known the button does not show, so it never flashes on your own picture. The dialog's copy is in `report-picture-copy.ts`. Its errors show in the dialog, which stays open; only a 201 closes it with the toast. The intro is "Your report goes to OPEN Moderators, not to {name}. They won't know who reported it.", so "They" reads as the player. Task E, 2026-12-08.
 - Mock images are made up: generated geometric SVGs (a colored square with a shape), served by the mock with `Content-Type: image/svg+xml`. No photos, no faces (hard rule 1). The mock-only content type differs from the real `image/webp` on purpose, since `<img>` renders either.
 
 ## Acceptance criteria
@@ -142,8 +143,8 @@ Plans and docs:
 - [x] Crop dialog and Profile picture section
 - [x] Display in headers and the account tab and menu
 - [x] Profile visibility row
-- [ ] Report picture
-- [ ] Service worker test
+- [x] Report picture
+- [x] Service worker test
 - [ ] e2e
 - [ ] Privacy Policy
 - [ ] Docs

@@ -23,6 +23,7 @@
 	import { divisionAndAgeText } from './profile-copy.js';
 	import ProfileHeader from './profile-header.svelte';
 	import RatingsCard from './ratings-card.svelte';
+	import ReportPictureDialog from './report-picture-dialog.svelte';
 	import type { PlayerStatsView } from './stats.svelte.js';
 	import type { PlayerProfile, ProfileSection, RatingFormat } from './types.js';
 
@@ -41,6 +42,7 @@
 		note,
 		codeRow,
 		loadingDelay = 0,
+		viewer = null,
 		statsAside,
 		children
 	}: {
@@ -112,6 +114,12 @@
 		 * profile. Screen readers hear the loading status at once.
 		 */
 		loadingDelay?: number;
+		/**
+		 * The signed-in player's own code, once the page knows it. On another player's profile with
+		 * a picture, it shows "Report picture". Home and the Insights pages leave it out, and so does
+		 * a page that doesn't know yet, so the button never shows on your own picture.
+		 */
+		viewer?: string | null;
 		/** On the Insights page, a link next to the Stats title. */
 		statsAside?: Snippet;
 		/**
@@ -198,6 +206,14 @@
 		compact={detail}
 		picture={profile.picture}
 	/>
+	{#if !detail && profile.picture && viewer && viewer !== profile.code}
+		<!-- A new dialog for each player, so an answer for one never shows on another. -->
+		{#key profile.code}
+			<div class="mt-4">
+				<ReportPictureDialog code={profile.code} name={profile.displayName} />
+			</div>
+		{/key}
+	{/if}
 	{#if !detail}
 		{@render note?.(profile)}
 		{#if codeRow}
