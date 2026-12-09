@@ -59,6 +59,22 @@
 		if (cropping && !mayUpload) cropping = false;
 	});
 
+	/** Counts file choices and removals. Only the latest choice's decode may open the crop. */
+	let choice = 0;
+
+	/**
+	 * Decode a file the right way up. A browser that does not know `'from-image'` throws a
+	 * TypeError for the option, so it gets one more try without options.
+	 */
+	async function decode(file: File): Promise<ImageBitmap> {
+		try {
+			return await createImageBitmap(file, { imageOrientation: 'from-image' });
+		} catch (error) {
+			if (error instanceof TypeError) return createImageBitmap(file);
+			throw error;
+		}
+	}
+
 	/**
 	 * Decode the chosen file and open the crop. The input is cleared, so choosing the same file
 	 * again fires another change. Nothing is sent for a file the browser cannot open.
@@ -68,17 +84,19 @@
 		const file = el.files?.[0];
 		el.value = '';
 		if (!file) return;
+		const mine = ++choice;
 		unreadable = false;
 		store.clearPictureError();
 		let decoded: ImageBitmap;
 		try {
-			decoded = await createImageBitmap(file, { imageOrientation: 'from-image' });
+			decoded = await decode(file);
 		} catch {
-			if (!destroyed) unreadable = true;
+			if (!destroyed && mine === choice) unreadable = true;
 			return;
 		}
-		// The section went away while the file was decoding: nothing will show this bitmap.
-		if (destroyed) {
+		// Nothing will show this bitmap: the section went away, another file or a removal came
+		// after it, or the player may no longer upload.
+		if (destroyed || mine !== choice || !mayUpload) {
 			decoded.close();
 			return;
 		}
@@ -94,6 +112,8 @@
 
 	async function remove() {
 		if (store.pictureBusy) return;
+		// A file still decoding was chosen before the removal: it no longer opens the crop.
+		choice++;
 		unreadable = false;
 		const removed = await store.removePicture();
 		asking = false;
