@@ -4,7 +4,7 @@
 	import MessageSquareTextIcon from '@lucide/svelte/icons/message-square-text';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { resolve } from '$app/paths';
-	import { Avatar, AvatarFallback } from '#lib/ui/avatar/index.js';
+	import { Avatar, AvatarFallback, AvatarImage } from '#lib/ui/avatar/index.js';
 	import * as DropdownMenu from '#lib/ui/dropdown-menu/index.js';
 	import { FeedbackButton } from '#lib/ui/feedback/index.js';
 	import {
@@ -35,6 +35,9 @@
 		class="-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-full p-2 text-left text-base text-secondary hover:bg-sidebar-accent data-current:bg-sidebar-accent data-current:font-semibold data-current:ring-1 data-current:ring-sidebar-border data-[state=open]:bg-sidebar-accent"
 	>
 		<Avatar aria-hidden="true">
+			{#if account.picture}
+				<AvatarImage src={account.picture} alt="" />
+			{/if}
 			<AvatarFallback>
 				{#if account.initials}{account.initials}{:else}<UserIcon
 						class="size-4"

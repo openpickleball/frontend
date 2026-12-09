@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { PRIVACY_ROWS, checkDetails, lockedOff, privacyNote } from './settings.js';
+import { PRIVACY_ROWS, checkDetails, lockedOff, privacyNote, privacyRows } from './settings.js';
 
 describe('PRIVACY_ROWS', () => {
 	it('lists each privacy setting once, player search last, with none of the retired ones', () => {
 		const keys = PRIVACY_ROWS.map((row) => row.key);
-		expect(new Set(keys).size).toBe(6);
+		expect(new Set(keys).size).toBe(7);
 		expect(keys).toEqual([
+			'picture',
 			'stats',
 			'home_club',
 			'city_region',
@@ -18,12 +19,27 @@ describe('PRIVACY_ROWS', () => {
 			'Age group',
 			'Player search'
 		]);
+		expect(PRIVACY_ROWS[0]).toEqual({ key: 'picture', label: 'Profile picture' });
+	});
+});
+
+describe('privacyRows', () => {
+	it('lists Profile picture only when the player has a picture or may add one', () => {
+		expect(privacyRows(true)).toEqual(PRIVACY_ROWS);
+		expect(privacyRows(false).map((row) => row.key)).toEqual([
+			'stats',
+			'home_club',
+			'city_region',
+			'gender_division',
+			'age_group',
+			'search'
+		]);
 	});
 });
 
 describe('lockedOff', () => {
-	it('locks the four settings the backend locks before 18, only while they are off', () => {
-		for (const key of ['search', 'city_region', 'gender_division', 'ranking'] as const) {
+	it('locks the five settings the backend locks before 18, only while they are off', () => {
+		for (const key of ['search', 'city_region', 'gender_division', 'ranking', 'picture'] as const) {
 			expect(lockedOff(key, false, true)).toBe(true);
 			// Narrowing always works, and an adult is never locked.
 			expect(lockedOff(key, true, true)).toBe(false);
@@ -55,6 +71,14 @@ describe('privacyNote', () => {
 
 	it('says a player aged 13 to 17 keeps the gender division hidden until 18', () => {
 		expect(privacyNote('gender_division', false, true)).toBe(DIVISION_LOCKED);
+	});
+
+	it('says a player aged 13 to 17 keeps the picture hidden until 18', () => {
+		expect(privacyNote('picture', false, true)).toBe(
+			'You can show your profile picture from age 18.'
+		);
+		expect(privacyNote('picture', true, true)).toBeNull();
+		expect(privacyNote('picture', false, false)).toBeNull();
 	});
 
 	it('says a player aged 13 to 17 keeps the city and region hidden until 18', () => {

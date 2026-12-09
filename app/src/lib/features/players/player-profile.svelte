@@ -196,6 +196,7 @@
 		divisionAge={divisionAndAge}
 		pageName={detail ? (pageName ?? 'Insights') : undefined}
 		compact={detail}
+		picture={profile.picture}
 	/>
 	{#if !detail}
 		{@render note?.(profile)}

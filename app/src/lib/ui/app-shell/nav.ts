@@ -134,8 +134,13 @@ export function accountCurrent(pathname: string): boolean {
 export interface AccountInfo {
 	/** The display name. */
 	name: string;
-	/** Up to two letters, the avatar's stand-in until there is a picture (#273). */
+	/**
+	 * Up to two letters: the avatar when the player has no picture, and while the picture loads or
+	 * when it fails to load.
+	 */
 	initials: string;
+	/** The player's own picture, the small size from the API. Left out when there is none. */
+	picture?: string;
 	/** Starts the sign out. It asks first when it would delete unsent matches. */
 	signOut: () => void;
 }

@@ -82,6 +82,17 @@ describe('SettingsStore.load', () => {
 		expect(store.privacy?.name).toBe('first_last_initial');
 	});
 
+	it('keeps whether the Profile picture switch is relevant, as the backend sends it', async () => {
+		const store = new SettingsStore({ fetchMySettings: async () => SAVED });
+		await store.load();
+		expect(store.pictureRelevant).toBe(false);
+		const relevant = new SettingsStore({
+			fetchMySettings: async () => ({ ...SAVED, pictureRelevant: true })
+		});
+		await relevant.load();
+		expect(relevant.pictureRelevant).toBe(true);
+	});
+
 	it('is unavailable when the backend has no me/player', async () => {
 		const store = new SettingsStore({ fetchMySettings: async () => null });
 		await store.load();

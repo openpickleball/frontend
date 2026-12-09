@@ -5,7 +5,7 @@ import type { MySettings, MySettingsChange, Privacy, PrivacyKey } from './types.
 /**
  * - `idle`: `load()` has not run.
  * - `loading`: asking the backend.
- * - `ready`: `displayName`, `nameLocked` and `privacy` are set.
+ * - `ready`: `displayName`, `nameLocked`, `pictureRelevant` and `privacy` are set.
  * - `unavailable`: `me/player` answered a 404 or 405, so there is no player to read.
  * - `error`: the backend could not be reached.
  */
@@ -39,6 +39,11 @@ export class SettingsStore {
 	displayName = $state('');
 	/** True while the name must stay "First L." (13 to 17). The backend decides. */
 	nameLocked = $state(false);
+	/**
+	 * The player has a picture or may add one, from the read, so the Profile picture switch
+	 * shows. The backend decides.
+	 */
+	pictureRelevant = $state(false);
 	privacy = $state<Privacy | null>(null);
 	/** Set when a privacy change could not be saved. */
 	privacyError = $state<string | null>(null);
@@ -141,6 +146,7 @@ export class SettingsStore {
 	#apply(settings: MySettings): void {
 		this.displayName = settings.displayName;
 		this.nameLocked = settings.nameLocked;
+		this.pictureRelevant = settings.pictureRelevant;
 		this.#confirmed = { ...settings.privacy };
 		this.#latest = {};
 		this.#applied = {};

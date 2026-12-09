@@ -46,6 +46,7 @@
 	const accountInfo = $derived({
 		name: accountName,
 		initials: myCode.displayName ? initials(myCode.displayName) : '',
+		picture: myCode.picture?.small,
 		signOut: () => signOutDialog?.start()
 	});
 

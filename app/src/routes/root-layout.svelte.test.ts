@@ -13,6 +13,7 @@ import {
 import { matchCache } from '#lib/features/matches/index.js';
 import { createOfflineQueue, offlineQueue } from '#lib/features/offline/index.js';
 import { myCode } from '#lib/features/players/index.js';
+import type { PlayerCode } from '#lib/domain/index.js';
 import RootLayout from './+layout.svelte';
 
 vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
@@ -112,6 +113,33 @@ describe('root layout bell data', () => {
 		await render(RootLayout, props);
 		await Promise.resolve();
 		expect(peek).not.toHaveBeenCalled();
+	});
+});
+
+describe('root layout account picture', () => {
+	// A made-up player. The URLs are not API routes, so nothing goes to the dev proxy.
+	const CODE = 'P-4RWN-8TQ3' as PlayerCode;
+	const picture = { small: '/made-up/tamsin-128.png', large: '/made-up/tamsin-512.png' };
+	const images = () =>
+		[...document.querySelectorAll('[data-account-trigger] img')].map((image) =>
+			image.getAttribute('src')
+		);
+
+	afterEach(() => myCode.reset());
+
+	it('gives the account button and the Account tab the small picture, and follows a change', async () => {
+		vi.spyOn(myCode, 'peek').mockResolvedValue();
+		myCode.reset();
+		myCode.code = CODE;
+		myCode.displayName = 'Tamsin Vale';
+		myCode.picture = picture;
+		myCode.status = 'ready';
+		session.apply({ status: 'signed_in', email: 'a@example.com' });
+		await render(RootLayout, props);
+		// The side nav's account button and the tab bar's Account tab.
+		await vi.waitFor(() => expect(images()).toEqual([picture.small, picture.small]));
+		myCode.showPicture(CODE, null);
+		await vi.waitFor(() => expect(images()).toEqual([]));
 	});
 });
 

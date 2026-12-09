@@ -5,10 +5,10 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import {
 		CITY_REGION_FROM_18,
-		PRIVACY_ROWS,
 		RANKING_ROWS,
 		lockedOff,
-		privacyNote
+		privacyNote,
+		privacyRows
 	} from './settings.js';
 	import type { Privacy, PrivacyKey } from './types.js';
 
@@ -16,6 +16,7 @@
 		privacy,
 		displayName,
 		nameLocked,
+		pictureRelevant,
 		error,
 		onchange
 	}: {
@@ -24,6 +25,11 @@
 		displayName: string;
 		/** The backend's `name_format_locked`: the name stays "First L." (13 to 17). */
 		nameLocked: boolean;
+		/**
+		 * The player has a picture or may add one, so the Profile picture switch shows. Otherwise
+		 * it is left out, as it is while pictures are off.
+		 */
+		pictureRelevant: boolean;
 		/** Why the last change was not saved, or `null`. */
 		error: string | null;
 		onchange: <K extends PrivacyKey>(key: K, value: Privacy[K]) => void;
@@ -68,7 +74,7 @@
 				onCheckedChange={(on) => onchange('name', on ? 'first_last_initial' : 'full')}
 			/>
 		</li>
-		{#each PRIVACY_ROWS as row (row.key)}
+		{#each privacyRows(pictureRelevant) as row (row.key)}
 			{@const shown = privacy[row.key] === 'signed_in'}
 			<!--
 				The name lock is the backend's own "13 to 17" answer, so the app never works out an age.
