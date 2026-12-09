@@ -178,6 +178,8 @@ export class ProfileStore {
 			const profile = await send(this.profile);
 			if (run !== this.#run || this.#changed(sentBy)) return false;
 			this.profile = profile;
+			// No code yet means the nav has no player to show a picture for. It gets the picture
+			// from its own read of the code when it loads.
 			if (code) this.#deps.showPicture(code, profile.picture);
 			return true;
 		} catch (error) {

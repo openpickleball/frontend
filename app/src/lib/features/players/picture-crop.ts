@@ -17,11 +17,15 @@ export const EXPORT_SIZE = 1024;
 /** The JPEG quality of the exported square. */
 export const EXPORT_QUALITY = 0.9;
 
+/**
+ * `width`, `height` and `frame` must be more than 0: take them from a decoded bitmap and a frame
+ * that has been measured on screen. A 0 would divide by zero and give NaN offsets.
+ */
 export type CropView = {
-	/** The source image's size in pixels. */
+	/** The source image's size in pixels. More than 0. */
 	width: number;
 	height: number;
-	/** The side of the square frame, in CSS pixels. */
+	/** The side of the square frame, in CSS pixels. More than 0. */
 	frame: number;
 	/** From `MIN_ZOOM` to `MAX_ZOOM`. */
 	zoom: number;

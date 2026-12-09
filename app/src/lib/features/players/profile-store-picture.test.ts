@@ -228,6 +228,23 @@ describe('ProfileStore.uploadPicture', () => {
 		expect(store.pictureError).toBeNull();
 	});
 
+	it('drops a 403 that lands after a newer load, and reads nothing again', async () => {
+		const answer = deferred<MyProfile>();
+		const fetchMyProfile = vi
+			.fn<ProfileDeps['fetchMyProfile']>()
+			.mockResolvedValueOnce(SAVED)
+			.mockResolvedValueOnce({ ...SAVED, city: 'Brindlewick' })
+			.mockResolvedValue({ ...SAVED, city: 'Stale', pictureUploadAllowed: false });
+		const { store } = await ready({ fetchMyProfile, uploadMyPicture: () => answer.promise });
+		const sending = store.uploadPicture(BLOB);
+		await store.load();
+		answer.reject(appError('forbidden', 403));
+		expect(await sending).toBe(false);
+		expect(fetchMyProfile).toHaveBeenCalledTimes(2);
+		expect(store.profile).toEqual({ ...SAVED, city: 'Brindlewick' });
+		expect(store.pictureError).toBeNull();
+	});
+
 	it('drops the answer once the store has loaded again', async () => {
 		const answer = deferred<MyProfile>();
 		const { store } = await ready({ uploadMyPicture: () => answer.promise });
