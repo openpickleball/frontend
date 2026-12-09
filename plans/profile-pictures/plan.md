@@ -136,7 +136,7 @@ Plans and docs:
 - [x] Types and services
 - [x] Mocks
 - [x] Crop math
-- [ ] Stores
+- [x] Stores
 - [ ] Crop dialog and Profile picture section
 - [ ] Display in headers and the account tab and menu
 - [ ] Profile visibility row

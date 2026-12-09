@@ -1,8 +1,16 @@
 import { isAppError } from '#lib/api/index.js';
+import type { PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { waitText } from '#lib/features/record-match/index.js';
-import { fetchMyProfile, updateMyPlace } from './services.js';
-import type { MyProfile, PlaceChange } from './types.js';
+import { myCode } from './my-code.svelte.js';
+import {
+	PICTURE_FORBIDDEN,
+	PICTURE_UNAVAILABLE,
+	PICTURE_UNUSABLE,
+	pictureThrottled
+} from './profile-copy.js';
+import { fetchMyProfile, removeMyPicture, updateMyPlace, uploadMyPicture } from './services.js';
+import type { MyProfile, Picture, PlaceChange } from './types.js';
 
 /**
  * - `idle`: `load()` has not run.
@@ -17,8 +25,16 @@ export type ProfileDeps = {
 	/** `null` when `me/player` is not available. Throws an `AppError` for other failures. */
 	fetchMyProfile: () => Promise<MyProfile | null>;
 	updateMyPlace: (change: PlaceChange) => Promise<MyProfile>;
+	/** `POST me/player/picture` with the cropped square. Answers the whole profile. */
+	uploadMyPicture: (file: Blob) => Promise<MyProfile>;
+	/** `DELETE me/player/picture`. */
+	removeMyPicture: () => Promise<void>;
 	/** The account signed in now, or `null` when nobody is. */
 	account: () => string | null;
+	/** The signed-in player's code as the nav knows it, or `null`. */
+	ownCode: () => PlayerCode | null;
+	/** Show a new picture (null for none) in Home's header and the account tab and menu. */
+	showPicture: (code: PlayerCode, picture: Picture | null) => void;
 };
 
 /** A message under the city field. The field shows the city and region as one. */
@@ -46,6 +62,15 @@ export class ProfileStore {
 	/** Why a save failed, when it is not about the city or region. */
 	formError = $state<string | null>(null);
 	saving = $state(false);
+	/** A picture upload or removal is in flight. The UI disables Save and shows a spinner. */
+	pictureBusy = $state(false);
+	/** Why the last picture upload or removal failed, in words for the player. */
+	pictureError = $state<string | null>(null);
+
+	/** The player's picture, or null for none (initials). */
+	get picture(): Picture | null {
+		return this.profile?.picture ?? null;
+	}
 
 	#deps: ProfileDeps;
 	#run = 0;
@@ -54,7 +79,11 @@ export class ProfileStore {
 		this.#deps = {
 			fetchMyProfile: deps.fetchMyProfile ?? fetchMyProfile,
 			updateMyPlace: deps.updateMyPlace ?? updateMyPlace,
-			account: deps.account ?? signedInAccount
+			uploadMyPicture: deps.uploadMyPicture ?? ((file) => uploadMyPicture(file)),
+			removeMyPicture: deps.removeMyPicture ?? (() => removeMyPicture()),
+			account: deps.account ?? signedInAccount,
+			ownCode: deps.ownCode ?? (() => myCode.code),
+			showPicture: deps.showPicture ?? ((code, picture) => myCode.showPicture(code, picture))
 		};
 	}
 
@@ -110,6 +139,70 @@ export class ProfileStore {
 		}
 	}
 
+	/**
+	 * Save the cropped square as the player's picture. True when the backend saved it and the
+	 * answer is shown, so the caller can toast "Picture saved". False when it was refused, failed,
+	 * or its answer was dropped (`pictureError` says why, when there is a reason to show).
+	 */
+	async uploadPicture(file: Blob): Promise<boolean> {
+		return this.#changePicture(async () => this.#deps.uploadMyPicture(file));
+	}
+
+	/** Remove the player's picture. True when it is gone and shown so, as `uploadPicture`. */
+	async removePicture(): Promise<boolean> {
+		return this.#changePicture(async (before) => {
+			await this.#deps.removeMyPicture();
+			return { ...before, picture: null };
+		});
+	}
+
+	/** Forget the last picture change's message, such as when the player picks another file. */
+	clearPictureError(): void {
+		this.pictureError = null;
+	}
+
+	/**
+	 * Send one picture change and show its answer. As `savePlace`, an answer that lands after a
+	 * sign-out, another account's sign-in or a newer load changes nothing. The new picture goes to
+	 * the nav with the code the change was sent for, so the nav drops it if that code is gone.
+	 */
+	async #changePicture(send: (before: MyProfile) => Promise<MyProfile>): Promise<boolean> {
+		if (this.pictureBusy || !this.profile) return false;
+		const sentBy = this.#deps.account();
+		if (sentBy === null) return false;
+		const run = this.#run;
+		const code = this.#deps.ownCode();
+		this.pictureBusy = true;
+		this.pictureError = null;
+		try {
+			const profile = await send(this.profile);
+			if (run !== this.#run || this.#changed(sentBy)) return false;
+			this.profile = profile;
+			if (code) this.#deps.showPicture(code, profile.picture);
+			return true;
+		} catch (error) {
+			if (run !== this.#run || this.#changed(sentBy)) return false;
+			this.pictureError = pictureErrorText(error);
+			// The backend no longer lets this player add a picture: read the profile again, so the
+			// buttons follow `pictureUploadAllowed`.
+			if (isAppError(error) && error.status === 403) await this.#refresh(run, sentBy);
+			return false;
+		} finally {
+			this.pictureBusy = false;
+		}
+	}
+
+	/** Read the profile again without the loading state, so the page stays on screen. */
+	async #refresh(run: number, sentBy: string): Promise<void> {
+		try {
+			const profile = await this.#deps.fetchMyProfile();
+			if (run !== this.#run || this.#changed(sentBy) || !profile) return;
+			this.profile = profile;
+		} catch {
+			// The message already shown stands. A later load reports any failure.
+		}
+	}
+
 	/** Forget the last save's messages, such as when the player changes the field. */
 	clearErrors(): void {
 		this.errors = {};
@@ -141,4 +234,21 @@ export class ProfileStore {
 		}
 		this.formError = error.message || FALLBACK;
 	}
+}
+
+/** The words for a failed picture upload or removal. */
+function pictureErrorText(error: unknown): string {
+	if (!isAppError(error)) return FALLBACK;
+	if (error.kind === 'network') return error.message || FALLBACK;
+	switch (error.status) {
+		case 403:
+			return PICTURE_FORBIDDEN;
+		case 413:
+		case 422:
+			return PICTURE_UNUSABLE;
+		case 429:
+			return pictureThrottled(waitText(error.retryAfter ?? null));
+	}
+	if (error.status !== null && error.status >= 500) return PICTURE_UNAVAILABLE;
+	return error.message || FALLBACK;
 }

@@ -64,6 +64,58 @@ describe('myCode place', () => {
 	});
 });
 
+describe('myCode picture', () => {
+	const PICTURED: MyPlayer = {
+		...SERVER_PLAYER,
+		picture: {
+			small: '/api/v1/players/x/picture/a1/128',
+			large: '/api/v1/players/x/picture/a1/512'
+		}
+	};
+	const NEW_PICTURE = {
+		small: '/api/v1/players/x/picture/a2/128',
+		large: '/api/v1/players/x/picture/a2/512'
+	};
+
+	it('holds the picture from the same read as the code, and forgets it on reset', async () => {
+		const mine = createMyCode({ fetchMyPlayer: async () => PICTURED });
+		expect(mine.picture).toBeNull();
+		await mine.load();
+		expect(mine.picture).toEqual(PICTURED.picture);
+		mine.reset();
+		expect(mine.picture).toBeNull();
+	});
+
+	it('shows a new picture, or none, for this player only', async () => {
+		const mine = createMyCode({ fetchMyPlayer: async () => PICTURED });
+		await mine.load();
+		mine.showPicture(CODE_B, NEW_PICTURE);
+		expect(mine.picture).toEqual(PICTURED.picture);
+		mine.showPicture(CODE_A, NEW_PICTURE);
+		expect(mine.picture).toEqual(NEW_PICTURE);
+		mine.showPicture(CODE_A, null);
+		expect(mine.picture).toBeNull();
+	});
+
+	it('does nothing before the code is known', () => {
+		const mine = createMyCode({ fetchMyPlayer: async () => PICTURED });
+		mine.showPicture(CODE_A, NEW_PICTURE);
+		expect(mine.picture).toBeNull();
+	});
+
+	it('forgets the picture when a load finds no player', async () => {
+		let found: MyPlayer | 'none' = PICTURED;
+		const mine = createMyCode({
+			fetchMyPlayer: async () => found,
+			fetchMySignupDetails: async () => 'none'
+		});
+		await mine.load();
+		found = 'none';
+		await mine.load();
+		expect(mine.picture).toBeNull();
+	});
+});
+
 describe('myCode with me/player available', () => {
 	it('uses the server code', async () => {
 		const mine = createMyCode({ fetchMyPlayer: async () => SERVER_PLAYER });
