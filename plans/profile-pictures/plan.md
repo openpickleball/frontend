@@ -27,12 +27,12 @@ A player can add, change and remove a profile picture, cropped to a square in th
 - The file input takes `accept="image/jpeg,image/png,image/webp"`. iOS converts HEIC to JPEG for that list. A file the browser cannot decode gets a plain message, and nothing is sent.
 - The 128 size (`picture.small`) is used for every avatar up to `size-16` (64 CSS px, so 2x). Profile details shows `picture.large` at `size-24`.
 - Pictures appear only where the API returns one: `get_player` (profile pages and their compact headers) and `/me/player` (Home, Profile details, the account tab and menu). Search, rankings, partners and match views keep initials; the backend never sends a picture there.
-- Schema: pull backend `origin/main` (`46164794`, which includes `1c415c4`) with the documented `pnpm api:pull` and `pnpm api:gen`. That snapshot also brings unrelated additions (linked apps, platform link, partner apps and more). They are taken as they come. Only type errors they force are fixed; no unrelated endpoint gets UI or a mock. If the snapshot breaks something beyond a small type fix, the implementer returns BLOCKED.
+- Schema: no pull in this PR. #546 (PR #549) synced main's snapshot to backend `46164794`, which includes `1c415c4`, so it already has the four picture operations, `picture`, `picture_upload_allowed` and `picture_visibility`, and the mocks already serve `picture: null`, `picture_upload_allowed: false` and `picture_visibility`. Revised 2026-12-08 when the branch was rebased onto `e79ee231`.
 - Mock images are made up: generated geometric SVGs (a colored square with a shape), served by the mock with `Content-Type: image/svg+xml`. No photos, no faces (hard rule 1). The mock-only content type differs from the real `image/webp` on purpose, since `<img>` renders either.
 
 ## Acceptance criteria
 
-1. `app/src/lib/api/schema/open.json` and `app/src/lib/api/generated/open.d.ts` come from backend `origin/main` `46164794` through `pnpm api:pull` and `pnpm api:gen`, and CI's regenerate check leaves `generated/` unchanged.
+1. This PR does not change `app/src/lib/api/schema/open.json` or `app/src/lib/api/generated/open.d.ts`. Main's snapshot (backend `46164794`, from #549) already has the picture operations, and CI's regenerate check leaves `generated/` unchanged.
 2. Profile details (`/profile/details`) starts with a "Profile picture" section when `picture != null || picture_upload_allowed`, and has no such section otherwise. The section shows the picture (`large`) or the player's initials at `size-24`. It has "Add a picture" when the player has none and may upload, "Change picture" when the player has one and may upload, and "Remove picture" when the player has one. Remove asks first in an AlertDialog ("Remove your picture?"), then sends `DELETE /api/v1/me/player/picture`.
 3. Add or Change opens the file picker (`accept="image/jpeg,image/png,image/webp"`). A chosen file opens a crop Dialog: a square frame over the image, which can be dragged with a pointer and moved with the arrow keys, and a native `<input type="range">` labeled "Zoom" from 1x (the image covers the frame) to 4x. Save sends one multipart `POST /api/v1/me/player/picture` with field `file`: a 1024 x 1024 JPEG named `picture.jpg`. Cancel or closing the dialog sends nothing. While the upload runs, Save is disabled and shows a spinner. Choosing the same file again reopens the dialog (the input's value is cleared).
 4. A file the browser cannot decode shows "We can't open this picture. Choose a JPEG, PNG or WebP photo." and sends nothing.
@@ -49,8 +49,7 @@ A player can add, change and remove a profile picture, cropped to a square in th
 
 ## Files that change
 
-App, API:
-- `app/src/lib/api/schema/open.json`, `app/src/lib/api/generated/open.d.ts`: regenerated.
+App, API: none (see Decisions, Schema).
 
 App, players feature (`app/src/lib/features/players/`):
 - `types.ts`: `Picture = { small: string; large: string }`; `picture: Picture | null` on `MyPlayer`, `MyProfile` (plus `pictureUploadAllowed: boolean`) and `PlayerProfile`; `'picture'` in `VisibilityKey`; `MySettings` gains `pictureRelevant: boolean`.
@@ -89,7 +88,7 @@ Plans and docs:
 
 ## Order of work
 
-1. Schema: `pnpm api:pull` with `BACKEND_DIR` at a backend checkout of `origin/main` `46164794` (the sibling `../backend` is at that commit; do not change its branch), `pnpm api:gen`, then `pnpm check`. Fix only forced type errors. Commit alone.
+1. Schema: done on main by #549. Nothing to do.
 2. Types and services, test first: mapping of `picture`, `picture_upload_allowed`, `picture_visibility`; `uploadMyPicture`, `removeMyPicture`, `reportPicture` with MSW tests.
 3. Mocks: store, fixtures, handlers, made-up images, rules, `handlers/index.test.ts`.
 4. Crop math (`picture-crop.ts`), test first in node.
@@ -106,7 +105,7 @@ Plans and docs:
 
 ## Risks
 
-- The schema pull brings unrelated drift. Riskiest step for the build: a changed required field elsewhere could break types or mocks. Mitigation: commit it alone, fix only forced errors, BLOCKED if it needs more.
+- The mocks' existing `picture: null` and `picture_upload_allowed: false` defaults (from #549) are tested by `fixtures.test.ts` and others. Giving fixtures pictures changes those expectations, so update them where the new fixtures make them false, and only there.
 - Crop correctness: an off-by-one in the clamp leaves a blank edge in the exported square. The math is pure and tested at the edges (min zoom, max zoom, dragged to each edge, portrait and landscape sources, a source smaller than 1024).
 - EXIF orientation: `imageOrientation: 'from-image'` is the default in current browsers; pass it explicitly. WebKit e2e is not in CI; note it.
 - Showing a picture the viewer should not see: the app only shows what the API returns, and the backend checks each image request. The app adds no client-side visibility rule (hard rule 6).
@@ -117,7 +116,7 @@ Plans and docs:
 
 ## Proof
 
-- Criterion 1: `pnpm api:gen` then `git diff --exit-code src/lib/api/generated` clean; `pnpm check`.
+- Criterion 1: `git diff --stat origin/main -- app/src/lib/api` is empty; `pnpm api:gen` then `git diff --exit-code src/lib/api/generated` clean; `pnpm check`. Measured on `origin/main` `e79ee231`: `grep -c picture app/src/lib/api/schema/open.json` gives 40, with operations `upload_my_player_picture`, `delete_my_player_picture`, `get_player_picture` and `report_player_picture`.
 - Criterion 2, 3, 4, 5: `profile-picture-section.svelte.test.ts`, `picture-crop-dialog.svelte.test.ts`, `picture-crop.test.ts`, service and store tests; e2e add, change and remove.
 - Criterion 6, 7: store test for `showPicture`; header and account component tests (picture, fallback on error); e2e checks the header and the account tab show the image after Save and initials after Remove.
 - Criterion 8: privacy component tests (hidden when not relevant, shown when relevant, locked for 13 to 17); e2e toggles it.
@@ -132,7 +131,7 @@ Plans and docs:
 
 ## Steps
 
-- [ ] Schema regenerated
+- [x] Schema (on main through #549)
 - [ ] Types and services
 - [ ] Mocks
 - [ ] Crop math
