@@ -133,6 +133,8 @@ export class ProfileStore {
 		if (sentBy === null) return false;
 		const run = this.#run;
 		const pictureChanges = this.#pictureChanges;
+		// A picture change already in flight may commit after this answer is built.
+		const pictureInFlight = this.pictureBusy;
 		const code = this.#deps.ownCode();
 		this.saving = true;
 		this.errors = {};
@@ -141,8 +143,9 @@ export class ProfileStore {
 			const answer = await this.#deps.updateMyPlace(change);
 			if (run !== this.#run || this.#changed(sentBy) || !this.profile) return false;
 			const before = this.profile.picture;
-			if (pictureChanges !== this.#pictureChanges) {
-				// A picture change started meanwhile, and its answer is newer: take only the place.
+			if (pictureInFlight || pictureChanges !== this.#pictureChanges) {
+				// A picture change was in flight or started meanwhile: its answer is newer, so take
+				// only the place.
 				this.profile = { ...this.profile, city: answer.city, region: answer.region };
 				return true;
 			}
