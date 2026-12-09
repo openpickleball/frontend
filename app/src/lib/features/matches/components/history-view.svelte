@@ -6,7 +6,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { myCode } from '#lib/features/players/index.js';
+	import { ProfileHeader, myCode } from '#lib/features/players/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
@@ -128,7 +128,13 @@
 		<ArrowLeftIcon class="size-4" aria-hidden="true" />Home
 	</Button>
 </div>
-<h1 class="page-title">Matches</h1>
+<!-- The player's avatar and name as the h1, with "Matches" as the kicker, once the name is known.
+	Until then (loading, signed out, or no player yet) the h1 is just "Matches". -->
+{#if myCode.status === 'ready' && myCode.displayName}
+	<ProfileHeader name={myCode.displayName} titleId="matches-title" pageName="Matches" compact />
+{:else}
+	<h1 class="page-title">Matches</h1>
+{/if}
 
 <CodeGate>
 	{#snippet children(you)}

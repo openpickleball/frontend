@@ -98,6 +98,26 @@ describe('HistoryView back link', () => {
 	});
 });
 
+describe('HistoryView header', () => {
+	it('keeps a plain Matches title until the player name is known', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 1 });
+		await renderView({ page: 1 });
+		await expect.element(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+	});
+
+	it("shows the player's name as the title, with Matches as the kicker", async () => {
+		myCode.displayName = 'Sample Player';
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 1 });
+		await renderView({ page: 1 });
+
+		await expect
+			.element(page.getByRole('heading', { level: 1, name: 'Sample Player' }))
+			.toBeVisible();
+		await expect.element(page.getByText('Matches', { exact: true })).toBeVisible();
+		expect(document.title).toMatch(/^Matches/);
+	});
+});
+
 describe('HistoryView tags', () => {
 	it('shows one tag per row, from viewer_state, without reading the holds list', async () => {
 		matchCache.setOwnerSource(() => myCode.code);

@@ -246,9 +246,9 @@ test.describe('match history', () => {
 		await expect(page.getByRole('switch', { name: 'Match history' })).toHaveCount(0);
 	});
 
-	test('has a Home back link above the title, like other pages', async ({ page }) => {
+	test('has a Home back link above the profile header, like other pages', async ({ page }) => {
 		await page.goto('/matches');
-		await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 		const back = page.locator('#main').getByRole('link', { name: 'Home', exact: true });
 		await expect(back).toHaveAttribute('href', '/');
 		await back.click();
@@ -257,7 +257,7 @@ test.describe('match history', () => {
 
 	test('pages forward and back', async ({ page }) => {
 		await page.goto('/matches');
-		await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 		await expect(page.getByTestId('match-row')).toHaveCount(20);
 		await expect(page.getByRole('link', { name: 'Newer' })).toHaveAttribute(
@@ -572,7 +572,7 @@ test.describe('matches filter', () => {
 			await expectNoAxeViolations(page);
 
 			// Tab reaches Clear, then the pills, and the arrow keys move along them.
-			await page.getByRole('heading', { level: 1, name: 'Matches' }).click();
+			await page.getByRole('heading', { level: 1, name: 'Tamsin Vale' }).click();
 			await page.keyboard.press('Tab');
 			await expect(page.getByRole('button', { name: 'Clear filters' })).toBeFocused();
 			await page.keyboard.press('Tab');
@@ -1349,7 +1349,7 @@ test.describe('match page back link', () => {
 		await expect(back).toHaveAttribute('href', '/matches');
 		await back.click();
 		await expect(page).toHaveURL(/\/matches$/);
-		await expect(page.getByRole('heading', { level: 1, name: 'Matches' })).toBeVisible();
+		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 	});
 
 	test('goes to Matches from a shared link', async ({ page }) => {
