@@ -411,8 +411,9 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Kit Ashdown' })).toBeVisible();
 		// The profile has no Head-to-head: it is on his Insights page.
 		await expect(page.getByRole('region', { name: 'Head-to-head' })).toHaveCount(0);
-		await page.getByRole('link', { name: 'Insights' }).click();
-		await expect(page).toHaveURL(`/players/${kit.code}/insights`);
+		// Kit has no rating and no counted match, so the profile has no Insights link (frontend#550).
+		await expect(page.getByRole('link', { name: 'Insights' })).toHaveCount(0);
+		await page.goto(`/players/${kit.code}/insights`);
 		const h2h = page.getByRole('region', { name: 'Head-to-head' });
 		const rows = h2h.getByRole('group', { name: 'You against Kit Ashdown' }).getByRole('listitem');
 		expect(await figures(rows.nth(0))).toEqual(['3', '0', '3']);

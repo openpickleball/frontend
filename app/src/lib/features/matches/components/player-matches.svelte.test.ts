@@ -62,6 +62,20 @@ describe('PlayerMatches', () => {
 		await expect.element(page.getByTestId('feed-shown')).not.toBeInTheDocument();
 	});
 
+	it('with a cap leaves All matches out when there is no match', async () => {
+		const feed = new PlayerMatchFeed(async () => ({ items: [], count: 0 }));
+		await feed.load(OREN);
+		await render(PlayerMatches, {
+			feed,
+			player: OREN,
+			name: 'Oren Quill',
+			cap: 5,
+			allHref: '/matches'
+		});
+		await expect.element(page.getByText('No matches yet.')).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'All matches' })).not.toBeInTheDocument();
+	});
+
 	it('opens each match page from its row only with linkRows', async () => {
 		const feed = new PlayerMatchFeed(async (_code, offset) => page26(offset));
 		await feed.load(OREN);
