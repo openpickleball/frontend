@@ -58,6 +58,8 @@ Sign-in pauses after 5 wrong passwords for one address within 5 minutes, or 20 w
 
 The mock refuses a few made-up passwords as found in a data breach (`BREACHED_PASSWORDS` in `src/lib/mocks/store.ts`), so sign-up, a password reset and a password change can show that message.
 
+For profile pictures, `player@example.com` has none and may add one on Profile details (`/profile/details`). `kit@example.com` owns Kit Ashdown, the one player with a made-up picture, which other signed-in players can see and report on Kit's profile. `juniper@example.com` owns Juniper A., aged 13 to 17, who may not add one. The mock's pictures are generated shapes, never photos: after an upload it serves a new shape, not the cropped file.
+
 For Notifications (`/notifications`), `player@example.com` has six made-up notifications, three of them unread, and the other accounts have none (`NOTIFICATIONS` in `src/lib/mocks/fixtures.ts`). A data export request adds one. Marking them read lasts until `window.__openMock.reset()`.
 
 For Signed-in devices (`/account/sessions`, the page the new sign-in email links to), `player@example.com` has two made-up sessions on other devices and `twofactor@example.com` has one (`OTHER_SESSIONS` in `src/lib/mocks/fixtures.ts`). Signing them out lasts until `window.__openMock.reset()`. A password reset ends them all, as in the backend. Changing the password on Password and security (`/profile/security`) ends them too and keeps this one.

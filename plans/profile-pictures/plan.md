@@ -1,8 +1,8 @@
 # Plan: Let players add a profile picture (issue #273)
 
-**Status:** active
+**Status:** done
 
-Risk tier: High. It adds an upload of personal data (a face) and a new privacy setting, changes the API contract snapshot, adds stateful interactive UI (a crop dialog with drag and zoom) that a unit test cannot fully exercise, and touches many files across features, mocks, the app shell and the Privacy Policy, which deploys to openpb.org.
+Risk tier: High. It adds an upload of personal data (a face) and a new privacy setting, calls four API operations the app has not used before, adds stateful interactive UI (a crop dialog with drag and zoom) that a unit test cannot fully exercise, and touches many files across features, mocks, the app shell and the Privacy Policy, which deploys to openpb.org.
 
 Domain skills:
 - superpowers:test-driven-development: invoke.
@@ -93,7 +93,7 @@ Site:
 - `site/public/privacy/index.html`: criterion 12.
 
 Plans and docs:
-- `plans/profile-pictures/plan.md` (this file), `plans/legal-pages/plan.md` (Version 13 entry), `app/AGENTS.md`, `app/src/lib/features/players/index.ts` JSDoc.
+- `plans/profile-pictures/plan.md` (this file), `plans/legal-pages/plan.md` (Version 13 entry), `app/AGENTS.md`, `app/src/lib/features/players/index.ts` JSDoc, and `app/README.md` (the mock accounts for trying pictures).
 
 ## Order of work
 
