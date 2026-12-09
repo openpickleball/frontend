@@ -237,6 +237,7 @@
  * the rating history, the stats, the partners and the head-to-head with the generated types.
  */
 export { myCode } from './my-code.svelte.js';
+export { default as ProfileHeader } from './profile-header.svelte';
 export { ownPlace, type OwnPlace } from './own-place.js';
 export { MyRatings } from './my-ratings.svelte.js';
 export {

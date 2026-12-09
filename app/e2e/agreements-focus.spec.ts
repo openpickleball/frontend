@@ -46,6 +46,6 @@ test('after an accept by keyboard, focus moves to the page and the player hears 
 	await expect(notice(page)).toBeHidden();
 
 	await expect(page.locator('#main h1')).toBeFocused();
-	await expect(page.locator('#main h1')).toHaveText('Matches');
+	await expect(page.locator('#main h1')).toHaveText('Tamsin Vale');
 	await expect(page.getByText('Thanks. You can keep using OPEN.')).toBeVisible();
 });
