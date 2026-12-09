@@ -82,6 +82,8 @@ export class ProfileStore {
 
 	#deps: ProfileDeps;
 	#run = 0;
+	/** Counts picture changes, from when each starts, so a place answer knows if one overlapped. */
+	#pictureChanges = 0;
 
 	constructor(deps: Partial<ProfileDeps> = {}) {
 		this.#deps = {
@@ -130,14 +132,31 @@ export class ProfileStore {
 		const sentBy = this.#deps.account();
 		if (sentBy === null) return false;
 		const run = this.#run;
+		const pictureChanges = this.#pictureChanges;
+		const code = this.#deps.ownCode();
 		this.saving = true;
 		this.errors = {};
 		this.formError = null;
 		try {
 			const answer = await this.#deps.updateMyPlace(change);
 			if (run !== this.#run || this.#changed(sentBy) || !this.profile) return false;
-			// Only the place: a picture change that landed first stays.
-			this.profile = { ...this.profile, city: answer.city, region: answer.region };
+			const before = this.profile.picture;
+			if (pictureChanges !== this.#pictureChanges) {
+				// A picture change started meanwhile, and its answer is newer: take only the place.
+				this.profile = { ...this.profile, city: answer.city, region: answer.region };
+				return true;
+			}
+			// Nothing about the picture was sent meanwhile, so this answer is the freshest read of it
+			// too, such as a picture a moderator removed.
+			this.profile = {
+				...this.profile,
+				city: answer.city,
+				region: answer.region,
+				picture: answer.picture,
+				pictureUploadAllowed: answer.pictureUploadAllowed
+			};
+			if (code && !samePicture(before, answer.picture))
+				this.#deps.showPicture(code, answer.picture);
 			return true;
 		} catch (error) {
 			if (run !== this.#run || this.#changed(sentBy)) return false;
@@ -187,6 +206,7 @@ export class ProfileStore {
 		if (sentBy === null) return false;
 		const run = this.#run;
 		const code = this.#deps.ownCode();
+		this.#pictureChanges++;
 		this.pictureBusy = true;
 		this.pictureError = null;
 		try {
@@ -275,6 +295,11 @@ function isPictureRefusal(error: unknown): boolean {
 		error.kind === 'forbidden' &&
 		!ASKS_FIRST.has(error.code)
 	);
+}
+
+/** Do two pictures have the same address? Both none counts as the same. */
+function samePicture(a: Picture | null, b: Picture | null): boolean {
+	return a?.small === b?.small && a?.large === b?.large;
 }
 
 /** The words for a failed picture upload or removal. */
