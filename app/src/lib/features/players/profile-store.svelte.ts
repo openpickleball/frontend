@@ -37,6 +37,9 @@ export type ProfileDeps = {
 	showPicture: (code: PlayerCode, picture: Picture | null) => void;
 };
 
+/** What a picture upload or removal changes in the profile. */
+type PictureChange = Pick<MyProfile, 'picture'> & Partial<Pick<MyProfile, 'pictureUploadAllowed'>>;
+
 /** A message under the city field. The field shows the city and region as one. */
 export type PlaceErrors = { city?: string; region?: string };
 
@@ -145,14 +148,17 @@ export class ProfileStore {
 	 * or its answer was dropped (`pictureError` says why, when there is a reason to show).
 	 */
 	async uploadPicture(file: Blob): Promise<boolean> {
-		return this.#changePicture(async () => this.#deps.uploadMyPicture(file));
+		return this.#changePicture(async () => {
+			const answer = await this.#deps.uploadMyPicture(file);
+			return { picture: answer.picture, pictureUploadAllowed: answer.pictureUploadAllowed };
+		});
 	}
 
 	/** Remove the player's picture. True when it is gone and shown so, as `uploadPicture`. */
 	async removePicture(): Promise<boolean> {
-		return this.#changePicture(async (before) => {
+		return this.#changePicture(async () => {
 			await this.#deps.removeMyPicture();
-			return { ...before, picture: null };
+			return { picture: null };
 		});
 	}
 
@@ -165,8 +171,11 @@ export class ProfileStore {
 	 * Send one picture change and show its answer. As `savePlace`, an answer that lands after a
 	 * sign-out, another account's sign-in or a newer load changes nothing. The new picture goes to
 	 * the nav with the code the change was sent for, so the nav drops it if that code is gone.
+	 *
+	 * The answer changes only the picture fields of the profile as it is when the answer lands, so
+	 * a place saved while the change was in flight stays.
 	 */
-	async #changePicture(send: (before: MyProfile) => Promise<MyProfile>): Promise<boolean> {
+	async #changePicture(send: () => Promise<PictureChange>): Promise<boolean> {
 		if (this.pictureBusy || !this.profile) return false;
 		const sentBy = this.#deps.account();
 		if (sentBy === null) return false;
@@ -175,12 +184,12 @@ export class ProfileStore {
 		this.pictureBusy = true;
 		this.pictureError = null;
 		try {
-			const profile = await send(this.profile);
-			if (run !== this.#run || this.#changed(sentBy)) return false;
-			this.profile = profile;
+			const change = await send();
+			if (run !== this.#run || this.#changed(sentBy) || !this.profile) return false;
+			this.profile = { ...this.profile, ...change };
 			// No code yet means the nav has no player to show a picture for. It gets the picture
 			// from its own read of the code when it loads.
-			if (code) this.#deps.showPicture(code, profile.picture);
+			if (code) this.#deps.showPicture(code, change.picture);
 			return true;
 		} catch (error) {
 			if (run !== this.#run || this.#changed(sentBy)) return false;
