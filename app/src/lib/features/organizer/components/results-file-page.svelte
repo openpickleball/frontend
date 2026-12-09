@@ -81,7 +81,7 @@
 </div>
 
 {#if status === 'loading' || status === 'idle'}
-	<LoadingState label={LOADING_REPORT} variant="detail" class="mt-8" />
+	<LoadingState label={LOADING_REPORT} variant="page" />
 {:else if status === 'pending'}
 	<div class="mt-8 grid gap-2" role="status">
 		<p class="flex items-center gap-2 text-base font-semibold text-secondary">

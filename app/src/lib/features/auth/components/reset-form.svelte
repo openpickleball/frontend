@@ -90,7 +90,7 @@
 			<CardTitle level="h1" id="newpw-title">Choose a new password</CardTitle>
 		</CardHeader>
 		<CardContent>
-			<LoadingState label="Checking your link…" />
+			<LoadingState label="Checking your link…" variant="page" />
 		</CardContent>
 	{:else if step === 'form'}
 		<CardHeader>

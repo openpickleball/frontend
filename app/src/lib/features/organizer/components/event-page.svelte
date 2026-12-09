@@ -108,7 +108,7 @@
 </div>
 
 {#if view.kind === 'loading'}
-	<LoadingState label={LOADING_EVENT} variant="detail" class="mt-8" />
+	<LoadingState label={LOADING_EVENT} variant="page" />
 {:else if view.kind === 'missing'}
 	<p class="mt-8 max-w-md text-muted">{EVENT_NOT_FOUND}</p>
 {:else if view.kind === 'error'}

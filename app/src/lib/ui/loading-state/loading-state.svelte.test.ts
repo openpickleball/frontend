@@ -46,4 +46,38 @@ describe('LoadingState', () => {
 		vi.advanceTimersByTime(500);
 		expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
 	});
+
+	describe('page', () => {
+		it('shows only a spinner, with the label as hidden text in the status region', async () => {
+			const screen = await render(LoadingState, { label: 'Loading this player…', variant: 'page' });
+			const status = screen.getByRole('status');
+			await expect.element(status).toHaveAttribute('aria-busy', 'true');
+			const label = screen.getByText('Loading this player…');
+			expect(label.element().className).toContain('sr-only');
+			expect(screen.container.querySelector('[data-slot="skeleton"]')).toBeNull();
+			expect(status.element().querySelector('svg')).not.toBeNull();
+		});
+
+		it('is centered in the main area', async () => {
+			const screen = await render(LoadingState, { label: 'Loading…', variant: 'page' });
+			const status = screen.getByRole('status').element();
+			expect(status.className).toContain('place-content-center');
+			expect(status.className).toContain('justify-items-center');
+			expect(status.getBoundingClientRect().height).toBeGreaterThan(300);
+		});
+
+		it('keeps the delay: the label is in the page and no spinner shows until it ends', async () => {
+			vi.useFakeTimers();
+			const screen = await render(LoadingState, {
+				label: 'Loading…',
+				variant: 'page',
+				delay: 250
+			});
+			const status = screen.getByRole('status');
+			await expect.element(status).toHaveTextContent('Loading…');
+			expect(status.element().querySelector('svg')).toBeNull();
+			vi.advanceTimersByTime(251);
+			await expect.poll(() => status.element().querySelector('svg')).not.toBeNull();
+		});
+	});
 });

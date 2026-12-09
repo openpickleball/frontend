@@ -266,7 +266,7 @@
 				</Button>
 			</div>
 		{:else}
-			<LoadingState class="mt-8" label="Loading your details…" />
+			<LoadingState label="Loading your details…" variant="page" />
 		{/if}
 	</div>
 {/if}

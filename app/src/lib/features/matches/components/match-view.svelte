@@ -562,7 +562,7 @@
 {:else if code && (lookup === 'loading' || lookup === 'done')}
 	<h1 class="page-title">Match</h1>
 	<CodeGate>
-		<LoadingState label="Loading the match…" variant="detail" class="mt-8" />
+		<LoadingState label="Loading the match…" variant="page" />
 	</CodeGate>
 {:else if code && lookup === 'signed-out'}
 	<h1 class="page-title">Match</h1>

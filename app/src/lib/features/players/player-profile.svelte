@@ -263,7 +263,7 @@
 				</AlertAction>
 			</Alert>
 		{:else}
-			<LoadingState label="Loading this player…" variant="detail" delay={loadingDelay} />
+			<LoadingState label="Loading this player…" variant="page" delay={loadingDelay} />
 		{/if}
 	</div>
 {/if}

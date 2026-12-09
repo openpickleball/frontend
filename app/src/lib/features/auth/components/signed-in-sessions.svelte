@@ -174,7 +174,7 @@
 	{/key}
 
 	{#if view.status === 'loading'}
-		<LoadingState label="Loading your signed-in devices…" class="mt-8" />
+		<LoadingState label="Loading your signed-in devices…" variant="page" />
 	{:else if view.status === 'error'}
 		<div class="mt-8">
 			<p class="max-w-md text-base text-muted">

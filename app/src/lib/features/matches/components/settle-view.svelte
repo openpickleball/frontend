@@ -186,7 +186,7 @@
 </div>
 
 {#if view.kind === 'loading'}
-	<LoadingState label="Loading the match…" variant="detail" class="mt-8" />
+	<LoadingState label="Loading the match…" variant="page" />
 {:else if view.kind === 'missing' || view.kind === 'gone'}
 	<section class="mt-8 grid justify-items-start gap-4">
 		<p id="settle-gone" tabindex="-1" class="max-w-md text-muted outline-none">

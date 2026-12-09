@@ -71,7 +71,7 @@
 			<CardTitle level="h1" id="verify-title">Verify your email</CardTitle>
 		</CardHeader>
 		<CardContent>
-			<LoadingState label="Verifying your email…" />
+			<LoadingState label="Verifying your email…" variant="page" />
 		</CardContent>
 	{:else if phase === 'confirmed'}
 		<CardHeader>

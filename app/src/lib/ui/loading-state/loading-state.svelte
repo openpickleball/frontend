@@ -12,6 +12,9 @@
 	 * - `line`: just the status line, for a short wait where the content has no set shape.
 	 * - `list`: the line, then rows of the shape of a match row (a caption, then two team lines).
 	 * - `detail`: the line, then the shape of a match page (a heading, a score and a panel).
+	 * - `page`: for a page that is loading as a whole, with nothing to show yet. Just a larger,
+	 *   muted spinner centered in the main area. The label stays in the page as hidden text for
+	 *   screen readers.
 	 */
 	let {
 		label,
@@ -21,7 +24,7 @@
 		class: className
 	}: {
 		label: string;
-		variant?: 'line' | 'list' | 'detail';
+		variant?: 'line' | 'list' | 'detail' | 'page';
 		/** With `list`: how many rows to draw. */
 		rows?: number;
 		/**
@@ -44,9 +47,23 @@
 	const placeholders = $derived(Array.from({ length: rows }, (_, index) => index));
 </script>
 
-<div role="status" aria-busy="true" class={cn('grid gap-4', className)} data-slot="loading-state">
+<!-- eslint-disable-next-line local/no-arbitrary-tailwind-values -- fills the main area: the screen minus the top bar, tab bar and footer, so the spinner sits in the middle of what is left -->
+<div
+	role="status"
+	aria-busy="true"
+	class={cn(
+		'grid gap-4',
+		variant === 'page' &&
+			'min-h-[calc(100svh-18rem)] place-content-center justify-items-center lg:min-h-[calc(100svh-14rem)]',
+		className
+	)}
+	data-slot="loading-state"
+>
 	{#if waiting}
 		<p class="sr-only">{label}</p>
+	{:else if variant === 'page'}
+		<p class="sr-only">{label}</p>
+		<Spinner class="size-8 text-muted" />
 	{:else}
 		<p class="flex items-center gap-2.5 text-muted">
 			<Spinner />
