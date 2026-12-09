@@ -213,15 +213,18 @@
  *   Profile details reads the name again each time it opens.
  *   Matches, rating history and current ratings have no switch: a fixed row says every
  *   signed-in player sees them (backend ADR 0097). Player search, City and region, Gender
- *   division and Appear in rankings are locked off before 18 (`lockedOff`), and the backend's
- *   refusal is shown if one gets through.
+ *   division, Appear in rankings and Profile picture are locked off before 18 (`lockedOff`), and
+ *   the backend's refusal is shown if one gets through. Profile picture shows only when the
+ *   player has a picture or may add one.
  * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
  *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, email
  *   (from `session.email`), birth month and year and gender division, as text. Each says why it
  *   is fixed, and a "delete your account" line opens `DeleteAccountDialog`. Where the player
  *   plays is the one form: sign-up's `LocationField`, saved with `PATCH me/player` sending only
  *   `city` and `region`. An answer that lands after a sign-out or an account switch changes
- *   nothing. The backend refuses a change to the fixed details (ADR 0062).
+ *   nothing. The backend refuses a change to the fixed details (ADR 0062). When the player has
+ *   a picture or may add one, the page starts with the Profile picture section
+ *   (`ProfilePictureSection`), to add, crop, change or remove it.
  * - Data export (`data-export.ts`, backend ADR 0051). `YourData` (Settings > Copy of your data, at `/profile/data`)
  *   asks for a copy with `requestDataExport` (`POST me/export`) through `withReauth`, so the
  *   "Confirm it's you" prompt opens when the backend wants a recent reauthentication. The
