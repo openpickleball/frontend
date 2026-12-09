@@ -6,7 +6,7 @@ import EveryChange from './every-change.svelte';
 import { RatingHistorySeries } from './rating-history-series.svelte.js';
 import type { RatingChange, RatingFormat } from './types.js';
 
-// "Every change": the picked format's rating changes, recounts mixed in. Made-up changes.
+// "All changes": the picked format's rating changes, recounts mixed in. Made-up changes.
 
 const MATCH = buildCode('match', 'D9PW5KXE7RM');
 
@@ -46,7 +46,7 @@ describe('EveryChange', () => {
 			change({ kind: 'removed', recordedAt: '2026-11-12T09:00:00Z', delta: null }),
 			change({ format: 'singles', recordedAt: '2026-11-08T09:00:00Z' })
 		]);
-		await expect.element(section().getByRole('heading', { name: 'Every change' })).toBeVisible();
+		await expect.element(section().getByRole('heading', { name: 'All changes' })).toBeVisible();
 		expect(section().getByRole('listitem').elements()).toHaveLength(3);
 		await expect.element(section().getByText('Recounted')).toBeVisible();
 		await expect.element(section().getByText('Removed', { exact: true })).toBeVisible();

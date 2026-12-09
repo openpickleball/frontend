@@ -24,10 +24,10 @@ describe('ProfileHeader', () => {
 			name: 'Oren Quill',
 			titleId: 'player-title',
 			place: 'Harrowmere, Quenmarch',
-			pageName: 'Every change',
+			pageName: 'Rating history',
 			compact: true
 		});
-		await expect.element(page.getByText('Every change')).toBeVisible();
+		await expect.element(page.getByText('Rating history')).toBeVisible();
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
 		await expect.element(page.getByTestId('player-place')).toBeVisible();
 	});

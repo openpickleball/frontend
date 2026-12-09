@@ -104,7 +104,7 @@ test('the old Ratings and stats address goes to Insights, keeping the format', a
 	await expect(page).toHaveURL(PAGE);
 });
 
-test('Every change lists each change in the picked format, with the change as sent', async ({
+test('All changes lists each change in the picked format, with the change as sent', async ({
 	page
 }) => {
 	await page.goto(PAGE);
@@ -138,7 +138,7 @@ test('Every change lists each change in the picked format, with the change as se
 	await expect(page).toHaveURL(`${PAGE}?format=singles`);
 });
 
-test('a match opened from Every change links back to Matches', async ({ page }) => {
+test('a match opened from All changes links back to Matches', async ({ page }) => {
 	await page.goto(`${PAGE}/history?format=singles`);
 	await page.getByTestId('history-match-link').first().click();
 	await expect(page).toHaveURL(/\/matches\/M-/);
@@ -192,7 +192,7 @@ for (const width of [320, 375]) {
 	});
 }
 
-// Who you play well with (frontend#486): Insights links to the partner list, which goes back to Insights.
+// Partners (frontend#486): Insights links to the partner list, which goes back to Insights.
 test('Insights links to the partner list, and its back link returns to Insights', async ({
 	page
 }) => {

@@ -51,14 +51,7 @@
 	</Button>
 </div>
 
-<PlayerProfile
-	{code}
-	{section}
-	{partners}
-	detail
-	pageName={own ? 'Who you play well with' : 'Who they play well with'}
-	loadingDelay={250}
->
+<PlayerProfile {code} {section} {partners} detail pageName="Partners" loadingDelay={250}>
 	{#snippet history(profile)}
 		<PartnerRecords
 			view={partners}

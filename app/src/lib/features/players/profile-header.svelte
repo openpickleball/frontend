@@ -16,7 +16,7 @@
 		place?: string;
 		/** Gender division and age group, only what the viewer is shown. */
 		divisionAge?: string;
-		/** On a subpage, the small label above the name: "Insights", "Every change". */
+		/** On a subpage, the small label above the name: "Insights", "Rating history". */
 		pageName?: string;
 		/** The subpage size: a smaller avatar and place and division on one line. */
 		compact?: boolean;

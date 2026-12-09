@@ -19,6 +19,7 @@
 		aside,
 		info,
 		tag,
+		tagBelow = false,
 		class: className,
 		children,
 		...restProps
@@ -33,6 +34,8 @@
 		info?: Snippet;
 		/** A label right after the title, such as the Demonstration badge. */
 		tag?: Snippet;
+		/** Put the tag on its own line under the title row, so a long title, info button and aside fit on one line. */
+		tagBelow?: boolean;
 	} = $props();
 
 	const generatedId = $props.id();
@@ -47,11 +50,11 @@
 	{...restProps}
 >
 	{#snippet heading()}
-		{#if info || tag}
+		{#if info || (tag && !tagBelow)}
 			<div class="flex flex-wrap items-center gap-x-3">
 				<h2 {id} class="section-title">{title}</h2>
 				{@render info?.()}
-				{@render tag?.()}
+				{#if !tagBelow}{@render tag?.()}{/if}
 			</div>
 		{:else}
 			<h2 {id} class="section-title">{title}</h2>
@@ -60,10 +63,14 @@
 	{#if aside}
 		<div class="flex flex-wrap items-baseline justify-between gap-x-4">
 			{@render heading()}
-			{@render aside()}
+			<!-- ml-auto keeps a wrapped aside on the right, under the title. -->
+			<div class="ml-auto">{@render aside()}</div>
 		</div>
 	{:else}
 		{@render heading()}
+	{/if}
+	{#if tagBelow && tag}
+		<div class="mt-2">{@render tag()}</div>
 	{/if}
 	<div class="mt-4">
 		{@render children?.()}

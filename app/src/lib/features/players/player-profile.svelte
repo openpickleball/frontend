@@ -92,7 +92,7 @@
 		 * `stats`.
 		 */
 		ratingsHref?: string;
-		/** On a detail page, the page's name above the player's name: "Insights", "Every change". */
+		/** On a detail page, the page's name above the player's name: "Insights", "Rating history". */
 		pageName?: string;
 		/**
 		 * On the Insights page (`detail`), what shows right after the picker, given the
