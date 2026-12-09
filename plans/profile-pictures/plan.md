@@ -147,6 +147,6 @@ Plans and docs:
 - [x] Report picture
 - [x] Service worker test
 - [x] e2e
-- [ ] Privacy Policy
+- [x] Privacy Policy
 - [ ] Docs
 - [ ] Gate and live drive
