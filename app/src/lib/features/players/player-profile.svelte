@@ -161,6 +161,11 @@
 	);
 	// The page is ready only once the ratings have settled, so a 404 hides the section from the
 	// start. A failure and an empty list are shown.
+	// "Insights" shows only when its page has something: a rating in some format, or a played match.
+	const hasInsights = $derived(
+		(view.ratings?.ratings.length ?? 0) > 0 ||
+			!!stats?.stats?.formats.some((one) => one.matchesPlayed > 0)
+	);
 	const showRatings = $derived(view.ratingsFailed || view.ratings !== null);
 </script>
 
@@ -234,7 +239,7 @@
 				breakdown={false}
 				under={stats?.status === 'ready' ? record : undefined}
 				hasRecord={(format) => !!stats?.stats?.formats.some((one) => one.format === format)}
-				aside={stats?.status === 'ready' && ratingsHref ? insightsLink : undefined}
+				aside={stats?.status === 'ready' && ratingsHref && hasInsights ? insightsLink : undefined}
 			/>
 		{/if}
 	{/if}

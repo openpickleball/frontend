@@ -94,15 +94,18 @@
 	{#snippet history(profile)}
 		<PlayerRatingHistory {series} player={profile.code} {mine} format={pick.format}>
 			{#snippet aside()}
-				<SectionLink href={`${resolve(ROUTES.playerInsightsHistory, { code })}${pick.query}`}>
-					All changes
-				</SectionLink>
+				<!-- Only when the picked format has a change to list. -->
+				{#if series.items.some((change) => change.format === pick.format)}
+					<SectionLink href={`${resolve(ROUTES.playerInsightsHistory, { code })}${pick.query}`}>
+						All changes
+					</SectionLink>
+				{/if}
 			{/snippet}
 		</PlayerRatingHistory>
 	{/snippet}
 	{#snippet statsAside()}
-		<!-- Partner records are doubles only. -->
-		{#if pick.format === 'doubles'}
+		<!-- Partner records are doubles only, and only with a partner to show. -->
+		{#if pick.format === 'doubles' && (partners.stats?.partners.length ?? 0) > 0}
 			<SectionLink href={resolve(ROUTES.playerInsightsPartners, { code })}>
 				Partner stats
 			</SectionLink>

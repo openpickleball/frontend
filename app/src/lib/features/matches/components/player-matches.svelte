@@ -100,7 +100,11 @@
 {#if feed.status !== 'hidden' && feed.status !== 'idle'}
 	<Section
 		title={cap ? 'Recent matches' : 'Matches'}
-		aside={cap && allHref ? allMatches : count}
+		aside={cap && allHref
+			? feed.status === 'ready' && feed.count > 0
+				? allMatches
+				: undefined
+			: count}
 		bind:ref={section}
 		tabindex={-1}
 		class="outline-none"
