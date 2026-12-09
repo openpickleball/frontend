@@ -20,6 +20,7 @@ function profile(more: Partial<Profile> = {}): Profile {
 		region: 'Quenmarch',
 		genderDivision: null,
 		ageGroup: null,
+		picture: null,
 		...more
 	};
 }

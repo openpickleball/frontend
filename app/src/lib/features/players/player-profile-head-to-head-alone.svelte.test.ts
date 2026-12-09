@@ -17,7 +17,8 @@ const deps: PlayerProfileDeps = {
 		city: null,
 		region: null,
 		genderDivision: null,
-		ageGroup: null
+		ageGroup: null,
+		picture: null
 	}),
 	fetchRatings: async () => ({ demonstration: true, ratings: [] })
 };

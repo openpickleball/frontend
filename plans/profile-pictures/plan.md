@@ -28,6 +28,7 @@ A player can add, change and remove a profile picture, cropped to a square in th
 - The 128 size (`picture.small`) is used for every avatar up to `size-16` (64 CSS px, so 2x). Profile details shows `picture.large` at `size-24`.
 - Pictures appear only where the API returns one: `get_player` (profile pages and their compact headers) and `/me/player` (Home, Profile details, the account tab and menu). Search, rankings, partners and match views keep initials; the backend never sends a picture there.
 - Schema: no pull in this PR. #546 (PR #549) synced main's snapshot to backend `46164794`, which includes `1c415c4`, so it already has the four picture operations, `picture`, `picture_upload_allowed` and `picture_visibility`, and the mocks already serve `picture: null`, `picture_upload_allowed: false` and `picture_visibility`. Revised 2026-12-08 when the branch was rebased onto `e79ee231`.
+- Own-picture writes follow the players feature's other own-player writes: `uploadMyPicture` and `removeMyPicture` are plain service calls, and `ProfileStore` drops a late answer for an account that signed out or changed, as `savePlace` does. The plan first said they would be wrapped in `forThisAccount`, but that helper is private to `features/organizer/services.ts` and the players services never used it. Changed 2026-12-08 in Task A.
 - Mock images are made up: generated geometric SVGs (a colored square with a shape), served by the mock with `Content-Type: image/svg+xml`. No photos, no faces (hard rule 1). The mock-only content type differs from the real `image/webp` on purpose, since `<img>` renders either.
 
 ## Acceptance criteria
@@ -53,7 +54,7 @@ App, API: none (see Decisions, Schema).
 
 App, players feature (`app/src/lib/features/players/`):
 - `types.ts`: `Picture = { small: string; large: string }`; `picture: Picture | null` on `MyPlayer`, `MyProfile` (plus `pictureUploadAllowed: boolean`) and `PlayerProfile`; `'picture'` in `VisibilityKey`; `MySettings` gains `pictureRelevant: boolean`.
-- `services.ts`: map `picture` in `toMyPlayer`, `toMyProfile`, `toPlayerProfile`; `picture_visibility` and `pictureRelevant` in `toMySettings`; new `uploadMyPicture(file: Blob, opts?)` (through `api.upload`, `bodySerializer` building `FormData` with `file`, filename `picture.jpg`, wrapped the way the other own-player writes are: `forThisAccount`, and `withReauth` only if the backend's description asks for it, which it does not), `removeMyPicture(opts?)`, `reportPicture(code, reason, opts?)`.
+- `services.ts`: map `picture` in `toMyPlayer`, `toMyProfile`, `toPlayerProfile`; `picture_visibility` and `pictureRelevant` in `toMySettings`; new `uploadMyPicture(file: Blob, opts?)` (through `api.upload`, `bodySerializer` building `FormData` with `file`, filename `picture.jpg`, with no `withReauth`, since the backend's description does not ask for it), `removeMyPicture(opts?)`, `reportPicture(code, reason, opts?)`. Like the other own-player writes in this feature (`updateMyPlace`, `updateMySettings`), the services call the API directly and `ProfileStore` drops an answer for an account that is gone (see Decisions); `forThisAccount` lives in the organizer feature and is not used here.
 - `settings.ts`: a `PRIVACY_ROWS` entry for `picture` ("Profile picture"), `picture` in `LOCKED_BEFORE_18`; the row list the page renders filters out `picture` when `pictureRelevant` is false.
 - `my-code.svelte.ts`: `picture` state and `showPicture(code, picture)`.
 - `profile-store.svelte.ts`: picture state and `uploadPicture` / `removePicture` with the error copy in criterion 5, late answers dropped the way `savePlace` drops them.
@@ -132,7 +133,7 @@ Plans and docs:
 ## Steps
 
 - [x] Schema (on main through #549)
-- [ ] Types and services
+- [x] Types and services
 - [ ] Mocks
 - [ ] Crop math
 - [ ] Stores

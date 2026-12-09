@@ -25,6 +25,7 @@ function settings(
 	return {
 		displayName: nameLocked ? 'Fern M.' : 'Fern Mock',
 		nameLocked,
+		pictureRelevant: false,
 		privacy: {
 			stats: fallback,
 			home_club: fallback,
@@ -34,6 +35,7 @@ function settings(
 			search: fallback,
 			ranking: fallback,
 			area_ranking: fallback,
+			picture: fallback,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
 	};

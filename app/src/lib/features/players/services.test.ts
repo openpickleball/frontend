@@ -89,7 +89,8 @@ describe('fetchMyPlayer', () => {
 			displayName: tamsin.displayName,
 			division: 'doubles_women',
 			city: 'Zorvale',
-			region: 'Quenmarch'
+			region: 'Quenmarch',
+			picture: null
 		});
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
 	});
@@ -216,8 +217,10 @@ describe('fetchMySettings', () => {
 				search: 'private',
 				ranking: 'signed_in',
 				area_ranking: 'signed_in',
+				picture: 'signed_in',
 				name: 'full'
-			}
+			},
+			pictureRelevant: false
 		});
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
 	});
@@ -347,7 +350,9 @@ describe('fetchMyProfile', () => {
 			birthYear: tamsin.birthYear,
 			genderDivision: tamsin.genderDivision,
 			city: tamsin.city,
-			region: tamsin.region
+			region: tamsin.region,
+			picture: null,
+			pictureUploadAllowed: false
 		});
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
 	});
@@ -460,7 +465,8 @@ describe('createMyPlayer', () => {
 				displayName: 'Fern Mock',
 				division: 'doubles_women',
 				city: '',
-				region: ''
+				region: '',
+				picture: null
 			}
 		});
 		expect(calls).toEqual([{ call: 'POST /api/v1/me/player', body: {} }]);
@@ -748,7 +754,8 @@ describe('fetchPlayerProfile', () => {
 			city: 'Zorvale',
 			region: 'Quenmarch',
 			genderDivision: 'mens',
-			ageGroup: '35+'
+			ageGroup: '35+',
+			picture: null
 		});
 	});
 
@@ -788,7 +795,8 @@ describe('fetchPlayerProfile', () => {
 			city: null,
 			region: null,
 			genderDivision: null,
-			ageGroup: null
+			ageGroup: null,
+			picture: null
 		});
 	});
 

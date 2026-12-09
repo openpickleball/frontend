@@ -15,7 +15,9 @@ const SAVED: MyProfile = {
 	birthYear: 1990,
 	genderDivision: 'womens',
 	city: '',
-	region: 'North Fen'
+	region: 'North Fen',
+	picture: null,
+	pictureUploadAllowed: false
 };
 
 beforeEach(() => {

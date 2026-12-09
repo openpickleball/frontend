@@ -12,10 +12,16 @@ const OPEN: Privacy = {
 	search: 'signed_in',
 	ranking: 'signed_in',
 	area_ranking: 'signed_in',
+	picture: 'signed_in',
 	name: 'full'
 };
 
-const SAVED: MySettings = { displayName: 'Fern Mock', nameLocked: false, privacy: OPEN };
+const SAVED: MySettings = {
+	displayName: 'Fern Mock',
+	nameLocked: false,
+	privacy: OPEN,
+	pictureRelevant: false
+};
 
 function appError(
 	kind: AppError['kind'],
@@ -67,6 +73,7 @@ describe('SettingsStore.load', () => {
 			fetchMySettings: async () => ({
 				displayName: 'Fern M.',
 				nameLocked: true,
+				pictureRelevant: false,
 				privacy: { ...OPEN, name: 'first_last_initial' }
 			})
 		});
@@ -206,6 +213,7 @@ describe('SettingsStore.setPrivacy', () => {
 			fetchMySettings: async () => ({
 				displayName: 'Fern M.',
 				nameLocked: true,
+				pictureRelevant: false,
 				privacy: { ...OPEN, name: 'first_last_initial' }
 			}),
 			updateMySettings: async () => {

@@ -8,7 +8,8 @@ const PLAYER = {
 	displayName: 'Wren Hollis',
 	division: null,
 	city: 'Brook',
-	region: 'Reeds'
+	region: 'Reeds',
+	picture: null
 };
 
 describe('ownPlace', () => {

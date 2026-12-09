@@ -14,7 +14,8 @@ const IDRIS: Profile = {
 	city: null,
 	region: null,
 	genderDivision: null,
-	ageGroup: null
+	ageGroup: null,
+	picture: null
 };
 
 function deferred<T>() {

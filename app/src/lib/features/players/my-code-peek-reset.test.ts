@@ -14,7 +14,8 @@ const PREVIOUS: MyPlayer = {
 	displayName: 'Odile Varnum',
 	division: null,
 	city: '',
-	region: ''
+	region: '',
+	picture: null
 };
 
 describe('myCode.peek after a reset', () => {

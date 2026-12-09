@@ -235,6 +235,13 @@
  *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
  * the rating history, the stats, the partners and the head-to-head with the generated types.
+ * Profile pictures (backend ADR 0107): `me/player` and `players/{code}` carry `picture` (the
+ * `small` and `large` URLs, or null) and `me/player` carries `pictureUploadAllowed`;
+ * `uploadMyPicture` sends a multipart `POST me/player/picture` (the file as `file`, named
+ * `picture.jpg`) through the upload client, `removeMyPicture` sends `DELETE me/player/picture`,
+ * and `reportPicture` sends a `PictureReportReason` to `POST players/{code}/picture/reports`.
+ * `MySettings.pictureRelevant` says whether the picture setting matters (a picture, or an upload
+ * allowed).
  */
 export { myCode } from './my-code.svelte.js';
 export { default as ProfileHeader } from './profile-header.svelte';
@@ -268,7 +275,13 @@ export {
 	type HeadToHeadFetcher,
 	type PartnerStatsFetcher
 } from './partner-stats.svelte.js';
-export { fetchPlayerProfile, fetchPlayerStats } from './services.js';
+export {
+	fetchPlayerProfile,
+	fetchPlayerStats,
+	removeMyPicture,
+	reportPicture,
+	uploadMyPicture
+} from './services.js';
 export { default as PlayerProfile } from './player-profile.svelte';
 export { default as PlayerRatingHistory } from './player-rating-history.svelte';
 export { default as RatingHistory } from './rating-history.svelte';
@@ -289,8 +302,11 @@ export { default as EveryChange } from './every-change.svelte';
 export { default as PartnerRecords } from './partner-records.svelte';
 export type {
 	HeadToHead,
+	MyProfile,
 	MySettings,
 	PartnerStats,
+	Picture,
+	PictureReportReason,
 	PlayerStats,
 	ProfileSection,
 	RatingChange,

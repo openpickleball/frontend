@@ -17,7 +17,8 @@ const SERVER_PLAYER: MyPlayer = {
 	displayName: 'Sample Player',
 	division: null,
 	city: '',
-	region: ''
+	region: '',
+	picture: null
 };
 
 describe('myCode.showName', () => {
@@ -85,7 +86,14 @@ describe('myCode reset', () => {
 		expect(mine.code).toBeNull();
 		expect(mine.displayName).toBeNull();
 
-		player = { code: CODE_B, displayName: 'Other Player', division: null, city: '', region: '' };
+		player = {
+			code: CODE_B,
+			displayName: 'Other Player',
+			division: null,
+			city: '',
+			region: '',
+			picture: null
+		};
 		await mine.load();
 		expect(mine.code).toBe(CODE_B);
 	});
@@ -162,7 +170,8 @@ describe('myCode when me/player fails', () => {
 							displayName: 'Second',
 							division: null,
 							city: '',
-							region: ''
+							region: '',
+							picture: null
 						});
 			}
 		});

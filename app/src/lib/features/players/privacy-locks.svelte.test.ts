@@ -16,6 +16,7 @@ function settings(nameLocked: boolean, value: Visibility = nameLocked ? 'private
 	return {
 		displayName: nameLocked ? 'Wren M.' : 'Wren Mock',
 		nameLocked,
+		pictureRelevant: false,
 		privacy: {
 			stats: value,
 			home_club: value,
@@ -25,6 +26,7 @@ function settings(nameLocked: boolean, value: Visibility = nameLocked ? 'private
 			search: value,
 			ranking: value,
 			area_ranking: value,
+			picture: value,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
 	} satisfies MySettings;

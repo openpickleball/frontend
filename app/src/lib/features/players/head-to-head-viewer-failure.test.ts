@@ -99,7 +99,8 @@ describe('ownPlayerCode', () => {
 				displayName: 'Tamsin Vale',
 				division: null,
 				city: '',
-				region: ''
+				region: '',
+				picture: null
 			}))
 		).resolves.toBe(VIEWER);
 	});

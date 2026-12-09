@@ -10,6 +10,7 @@ import type { MySettings } from './types.js';
 const START: MySettings = {
 	displayName: 'Fern Mock',
 	nameLocked: false,
+	pictureRelevant: false,
 	privacy: {
 		stats: 'signed_in',
 		home_club: 'signed_in',
@@ -19,6 +20,7 @@ const START: MySettings = {
 		search: 'signed_in',
 		ranking: 'signed_in',
 		area_ranking: 'signed_in',
+		picture: 'signed_in',
 		name: 'full'
 	}
 };
