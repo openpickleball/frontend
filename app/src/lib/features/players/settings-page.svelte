@@ -28,7 +28,8 @@
 	</Button>
 
 	<div class="pt-4">
-		<h1 class="page-title">{title}</h1>
+		<!-- Focusable from script, so focus can land here when its target goes away. -->
+		<h1 tabindex="-1" class="page-title outline-none">{title}</h1>
 	</div>
 
 	{@render children?.()}

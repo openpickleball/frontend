@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
@@ -36,7 +36,10 @@
 	const profile = $derived(store.profile);
 	const picture = $derived(store.picture);
 	const mayUpload = $derived(profile?.pictureUploadAllowed ?? false);
-	const shown = $derived(profile !== null && (picture !== null || mayUpload));
+	// Also kept while it has a message, such as a 403 that took away the right to upload.
+	const shown = $derived(
+		profile !== null && (picture !== null || mayUpload || store.pictureError !== null)
+	);
 
 	let input = $state<HTMLInputElement | null>(null);
 	let bitmap = $state<ImageBitmap | null>(null);
@@ -46,6 +49,15 @@
 	let asking = $state(false);
 
 	const problem = $derived(unreadable ? PICTURE_UNREADABLE : store.pictureError);
+
+	let destroyed = false;
+	onDestroy(() => (destroyed = true));
+
+	// The backend no longer lets this player upload (a 403 and its re-read): the crop has nothing
+	// left to save. Closing it closes the bitmap, and the section shows the message.
+	$effect(() => {
+		if (cropping && !mayUpload) cropping = false;
+	});
 
 	/**
 	 * Decode the chosen file and open the crop. The input is cleared, so choosing the same file
@@ -62,7 +74,12 @@
 		try {
 			decoded = await createImageBitmap(file, { imageOrientation: 'from-image' });
 		} catch {
-			unreadable = true;
+			if (!destroyed) unreadable = true;
+			return;
+		}
+		// The section went away while the file was decoding: nothing will show this bitmap.
+		if (destroyed) {
+			decoded.close();
 			return;
 		}
 		bitmap = decoded;
@@ -92,12 +109,17 @@
 		if (store.pictureBusy) blocked.preventDefault();
 	}
 
-	/** After a removal the Remove button is gone: focus goes to Add a picture, when there is one. */
+	/**
+	 * After a removal the Remove button is gone. Focus goes to Add a picture, or, when the section
+	 * is gone too, to the page title, as other pages do when their focus target goes away.
+	 */
 	async function afterAsk(closeEvent: Event) {
 		if (picture !== null) return;
 		closeEvent.preventDefault();
 		await tick();
-		document.getElementById(ADD_ID)?.focus();
+		(
+			document.getElementById(ADD_ID) ?? document.querySelector<HTMLElement>('h1[tabindex]')
+		)?.focus();
 	}
 </script>
 

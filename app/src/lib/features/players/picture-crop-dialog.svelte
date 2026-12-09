@@ -115,7 +115,8 @@
 	});
 
 	function pointerDown(event: PointerEvent) {
-		if (!view) return;
+		// Only the main button (a touch, a pen or a left click) drags.
+		if (!view || event.button !== 0) return;
 		drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
 		// The element may not support capture for a synthetic pointer: the drag still works.
 		try {
@@ -207,6 +208,7 @@
 				onpointermove={pointerMove}
 				onpointerup={pointerEnd}
 				onpointercancel={pointerEnd}
+				onlostpointercapture={pointerEnd}
 				onkeydown={keydown}
 			>
 				<canvas bind:this={canvas} class="size-full" aria-hidden="true"></canvas>
