@@ -108,9 +108,9 @@ export class PlayerProfileView {
 }
 
 /**
- * The initials for a player's picture until there is one (#273): the first letter of the first
- * two words of the name the backend built, in upper case. "Oren Quill" is "OQ", "Tamsin V." is
- * "TV" and a one-word name is one letter.
+ * The initials an avatar shows when there is no picture, or while it loads or fails to load:
+ * the first letter of the first two words of the name the backend built, in upper case.
+ * "Oren Quill" is "OQ", "Tamsin V." is "TV" and a one-word name is one letter.
  */
 export function initials(displayName: string): string {
 	return displayName
