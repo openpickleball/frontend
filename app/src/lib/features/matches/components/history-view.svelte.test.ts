@@ -11,6 +11,7 @@ import * as services from '../services.js';
 import type { StateFilter } from '../filter.js';
 import { TAMSIN, viewerMatch } from '../testing.js';
 import HistoryView from './history-view.svelte';
+import { MADE_UP_PICTURE } from '#lib/mocks/test-pictures.js';
 import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- the 320px test needs the app styles
 
 vi.mock('../services.js', async (importOriginal) => ({
@@ -115,6 +116,17 @@ describe('HistoryView header', () => {
 			.toBeVisible();
 		await expect.element(page.getByText('Matches', { exact: true })).toBeVisible();
 		expect(document.title).toMatch(/^Matches/);
+	});
+
+	it("shows the player's own picture in the header avatar when there is one", async () => {
+		myCode.displayName = 'Sample Player';
+		myCode.picture = { small: MADE_UP_PICTURE, large: MADE_UP_PICTURE };
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 1 });
+		await renderView({ page: 1 });
+
+		await expect
+			.poll(() => document.querySelector('[data-avatar-image]')?.getAttribute('src'))
+			.toBe(MADE_UP_PICTURE);
 	});
 });
 
