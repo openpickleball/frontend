@@ -12,10 +12,10 @@ import type { MyProfile, Picture } from './types.js';
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
 
 const CODE = buildCode('player', '4RWN8TQ') as PlayerCode;
-// Made-up details. The picture URL is never fetched in these tests' assertions.
+// Made-up details. The picture URLs are not API routes, so nothing goes to the dev proxy.
 const PICTURE: Picture = {
-	small: '/api/v1/players/P-4RWN-8TQ/picture/m1/128',
-	large: '/api/v1/players/P-4RWN-8TQ/picture/m1/512'
+	small: '/made-up/picture-128.png',
+	large: '/made-up/picture-512.png'
 };
 const NONE: MyProfile = {
 	displayName: 'Fern Mock',
