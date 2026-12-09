@@ -134,9 +134,10 @@ export class ProfileStore {
 		this.errors = {};
 		this.formError = null;
 		try {
-			const profile = await this.#deps.updateMyPlace(change);
-			if (run !== this.#run || this.#changed(sentBy)) return false;
-			this.profile = profile;
+			const answer = await this.#deps.updateMyPlace(change);
+			if (run !== this.#run || this.#changed(sentBy) || !this.profile) return false;
+			// Only the place: a picture change that landed first stays.
+			this.profile = { ...this.profile, city: answer.city, region: answer.region };
 			return true;
 		} catch (error) {
 			if (run !== this.#run || this.#changed(sentBy)) return false;
@@ -208,12 +209,20 @@ export class ProfileStore {
 		}
 	}
 
-	/** Read the profile again without the loading state, so the page stays on screen. */
+	/**
+	 * Read the profile again without the loading state, so the page stays on screen. Only the
+	 * picture fields are taken, so the buttons follow `pictureUploadAllowed` and a place saved
+	 * meanwhile stays.
+	 */
 	async #refresh(run: number, sentBy: string): Promise<void> {
 		try {
-			const profile = await this.#deps.fetchMyProfile();
-			if (run !== this.#run || this.#changed(sentBy) || !profile) return;
-			this.profile = profile;
+			const read = await this.#deps.fetchMyProfile();
+			if (run !== this.#run || this.#changed(sentBy) || !read || !this.profile) return;
+			this.profile = {
+				...this.profile,
+				picture: read.picture,
+				pictureUploadAllowed: read.pictureUploadAllowed
+			};
 		} catch {
 			// The message already shown stands. A later load reports any failure.
 		}
