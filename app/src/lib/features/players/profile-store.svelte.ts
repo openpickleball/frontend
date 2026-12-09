@@ -1,4 +1,9 @@
-import { isAppError } from '#lib/api/index.js';
+import {
+	AGREEMENTS_REQUIRED,
+	MFA_REQUIRED,
+	REAUTHENTICATION_REQUIRED,
+	isAppError
+} from '#lib/api/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { waitText } from '#lib/features/record-match/index.js';
@@ -196,7 +201,7 @@ export class ProfileStore {
 			this.pictureError = pictureErrorText(error);
 			// The backend no longer lets this player add a picture: read the profile again, so the
 			// buttons follow `pictureUploadAllowed`.
-			if (isAppError(error) && error.status === 403) await this.#refresh(run, sentBy);
+			if (isPictureRefusal(error)) await this.#refresh(run, sentBy);
 			return false;
 		} finally {
 			this.pictureBusy = false;
@@ -247,13 +252,28 @@ export class ProfileStore {
 	}
 }
 
+/** The 403 codes that ask the player to do something first, not a refusal of pictures. */
+const ASKS_FIRST = new Set([MFA_REQUIRED, AGREEMENTS_REQUIRED, REAUTHENTICATION_REQUIRED]);
+
+/**
+ * The plain 403: the backend does not let this player add a picture now. A 403 for two-factor,
+ * the updated terms, a recent sign-in or the session check is not one, and says what to do.
+ */
+function isPictureRefusal(error: unknown): boolean {
+	return (
+		isAppError(error) &&
+		error.status === 403 &&
+		error.kind === 'forbidden' &&
+		!ASKS_FIRST.has(error.code)
+	);
+}
+
 /** The words for a failed picture upload or removal. */
 function pictureErrorText(error: unknown): string {
 	if (!isAppError(error)) return FALLBACK;
 	if (error.kind === 'network') return error.message || FALLBACK;
+	if (isPictureRefusal(error)) return PICTURE_FORBIDDEN;
 	switch (error.status) {
-		case 403:
-			return PICTURE_FORBIDDEN;
 		case 413:
 		case 422:
 			return PICTURE_UNUSABLE;
