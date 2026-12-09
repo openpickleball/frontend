@@ -29,6 +29,7 @@ A player can add, change and remove a profile picture, cropped to a square in th
 - Pictures appear only where the API returns one: `get_player` (profile pages and their compact headers) and `/me/player` (Home, Profile details, the account tab and menu). Search, rankings, partners and match views keep initials; the backend never sends a picture there.
 - Schema: no pull in this PR. #546 (PR #549) synced main's snapshot to backend `46164794`, which includes `1c415c4`, so it already has the four picture operations, `picture`, `picture_upload_allowed` and `picture_visibility`, and the mocks already serve `picture: null`, `picture_upload_allowed: false` and `picture_visibility`. Revised 2026-12-08 when the branch was rebased onto `e79ee231`.
 - Own-picture writes follow the players feature's other own-player writes: `uploadMyPicture` and `removeMyPicture` are plain service calls, and `ProfileStore` drops a late answer for an account that signed out or changed, as `savePlace` does. The plan first said they would be wrapped in `forThisAccount`, but that helper is private to `features/organizer/services.ts` and the players services never used it. Changed 2026-12-08 in Task A.
+- The crop dialog and the Profile picture section live next to the other player components (`features/players/picture-crop-dialog.svelte`, `profile-picture-section.svelte`). A busy Save or Remove is `aria-disabled` with a spinner, as the app's other busy buttons are, so it keeps focus. A failed upload keeps the crop dialog open with the message, so the player can try again or cancel, and the section shows the same message after the dialog closes. Task C, 2026-12-08.
 - Mock images are made up: generated geometric SVGs (a colored square with a shape), served by the mock with `Content-Type: image/svg+xml`. No photos, no faces (hard rule 1). The mock-only content type differs from the real `image/webp` on purpose, since `<img>` renders either.
 
 ## Acceptance criteria
@@ -137,7 +138,7 @@ Plans and docs:
 - [x] Mocks
 - [x] Crop math
 - [x] Stores
-- [ ] Crop dialog and Profile picture section
+- [x] Crop dialog and Profile picture section
 - [ ] Display in headers and the account tab and menu
 - [ ] Profile visibility row
 - [ ] Report picture

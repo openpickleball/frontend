@@ -51,6 +51,8 @@ export const PICTURE_REMOVED = 'Picture removed';
 export const PICTURE_FORBIDDEN = "You can't add a picture right now.";
 /** A 413 or 422: the backend could not use the file. */
 export const PICTURE_UNUSABLE = "We couldn't use this picture. Choose a JPEG, PNG or WebP photo.";
+/** The browser could not decode the chosen file. Nothing is sent. */
+export const PICTURE_UNREADABLE = "We can't open this picture. Choose a JPEG, PNG or WebP photo.";
 /** A 5xx, such as a 503 while pictures cannot be stored. */
 export const PICTURE_UNAVAILABLE = "We couldn't save your picture. Try again later.";
 
