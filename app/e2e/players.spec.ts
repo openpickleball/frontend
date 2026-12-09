@@ -416,8 +416,11 @@ test.describe('signed in', () => {
 		await page.goto(`/players/${kit.code}/insights`);
 		const h2h = page.getByRole('region', { name: 'Head-to-head' });
 		const rows = h2h.getByRole('group', { name: 'You against Kit Ashdown' }).getByRole('listitem');
+		// Wait for the section to load before reading the figures.
+		await expect(rows.nth(0)).toBeVisible();
 		expect(await figures(rows.nth(0))).toEqual(['3', '0', '3']);
 		const together = h2h.getByRole('group', { name: 'You with Kit Ashdown as partner' });
+		await expect(together).toBeVisible();
 		expect(await figures(together)).toEqual(['1', '0', '1']);
 	});
 
