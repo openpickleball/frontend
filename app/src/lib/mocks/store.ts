@@ -99,6 +99,7 @@ type DataExportOut = Schemas['DataExportOut'];
 type PlayerProfileOut = Schemas['PlayerProfileOut'];
 type PrivacyOut = Schemas['PrivacyOut'];
 type PlayerRatingsOut = Schemas['PlayerRatingsOut'];
+type PlayerRatingLookupOut = Schemas['PlayerRatingLookupOut'];
 type PlayerStatsOut = Schemas['PlayerStatsOut'];
 type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
 type RatingHistoryItemOut = Schemas['RatingHistoryItemOut'];
@@ -361,8 +362,6 @@ export type MockPlayer = {
 	/** The names given at signup. `""` when unknown, as `MyPlayerOut` sends them. */
 	firstName: string;
 	lastName: string;
-	/** Empty optional text is `""`, as the backend stores it. */
-	legalName: string;
 	birthYear: number;
 	birthMonth: number;
 	genderDivision: string;
@@ -633,7 +632,6 @@ function rankingPlayer(p: FixtureRankingPlayer): MockPlayer {
 		accountEmail: p.accountEmail,
 		firstName,
 		lastName: rest.join(' '),
-		legalName: '',
 		birthYear: p.birthYear,
 		birthMonth: p.birthMonth,
 		genderDivision: '',
@@ -701,7 +699,6 @@ function seed(): MockState {
 				accountEmail: p.accountEmail,
 				firstName: p.firstName,
 				lastName: p.lastName,
-				legalName: p.legalName,
 				birthYear: p.birthYear,
 				birthMonth: p.birthMonth,
 				genderDivision: p.genderDivision,
@@ -903,7 +900,7 @@ function startingPrivacy(minor: boolean, nameLocked: boolean): PrivacyOut {
 		search_visibility: visibility,
 		ranking_visibility: visibility,
 		area_ranking_visibility: visibility,
-		division_ranking_visibility: visibility
+		picture_visibility: visibility
 	};
 }
 
@@ -916,7 +913,6 @@ function isMockPlayer(value: unknown): boolean {
 		typeof player.displayName === 'string' &&
 		typeof player.firstName === 'string' &&
 		typeof player.lastName === 'string' &&
-		typeof player.legalName === 'string' &&
 		typeof player.birthYear === 'number' &&
 		typeof player.birthMonth === 'number' &&
 		typeof player.genderDivision === 'string' &&
@@ -929,6 +925,8 @@ function isMockPlayer(value: unknown): boolean {
 		'gender_division_visibility' in player.privacy &&
 		'name_format' in player.privacy &&
 		'search_visibility' in player.privacy &&
+		// A snapshot from before backend 46164794 has no picture setting: drop it.
+		'picture_visibility' in player.privacy &&
 		!('homeClub' in player)
 	);
 }
@@ -1013,9 +1011,8 @@ export function createMockStore() {
 		if (nameIssues.length > 0) return { ok: false, age: false, issues: nameIssues };
 		const minor = datable && isMinor(year, month);
 		const privacy = startingPrivacy(minor, isNameFormatLocked(year, month));
-		// `create_player` builds the legal name and the display name from the names.
+		// `create_player` builds the display name from the names.
 		values.display_name = displayNameFor(first, last, privacy.name_format);
-		values.legal_name = `${first} ${last}`;
 		const { issues, clean } = profileIssues(values);
 		if (issues.length > 0) return { ok: false, age: false, issues };
 		const player: MockPlayer = {
@@ -1024,7 +1021,6 @@ export function createMockStore() {
 			accountEmail: email,
 			firstName: first,
 			lastName: last,
-			legalName: clean.legal_name ?? '',
 			birthYear: year,
 			birthMonth: month,
 			genderDivision: clean.gender_division as string,
@@ -2039,7 +2035,7 @@ export function createMockStore() {
 			exports.splice(index, 1);
 			const player = playerOfAccount(email);
 			return {
-				format_version: '2',
+				format_version: '4',
 				generated_at: new Date().toISOString(),
 				account: {
 					email: account.email,
@@ -2052,6 +2048,11 @@ export function createMockStore() {
 					permissions: []
 				},
 				profile: player ? this.myPlayerOut(player) : null,
+				// The mock has no pictures, partner apps or links to export.
+				profile_picture: null,
+				picture_reports: [],
+				link_consents: [],
+				linked_apps: [],
 				email_addresses: [],
 				agreements: [],
 				audit_events: [],
@@ -2094,7 +2095,6 @@ export function createMockStore() {
 			return {
 				code: player.code,
 				display_name: player.displayName,
-				legal_name: player.legalName,
 				first_name: player.firstName,
 				last_name: player.lastName,
 				birth_year: player.birthYear,
@@ -2104,7 +2104,10 @@ export function createMockStore() {
 				region: player.region,
 				privacy: { ...player.privacy },
 				name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
-				home_club: null
+				home_club: null,
+				// The mock has no pictures yet, and offers no upload (frontend#273).
+				picture: null,
+				picture_upload_allowed: false
 			};
 		},
 
@@ -2289,7 +2292,8 @@ export function createMockStore() {
 				gender_division: visible('gender_division_visibility') ? player.genderDivision : null,
 				age_group: visible('age_group_visibility')
 					? ageGroup(player.birthYear, player.birthMonth)
-					: null
+					: null,
+				picture: null
 			};
 		},
 
@@ -2322,6 +2326,21 @@ export function createMockStore() {
 				demonstration: true,
 				ratings: hideDoublesCategoryStats(ratings, own)
 			};
+		},
+
+		/**
+		 * `get_player_ratings` as the rating lookup sends it: `ratingsFor` plus each rating's
+		 * percentile. The mock never works one out, so each is null, as the backend sends it when
+		 * it has none.
+		 */
+		ratingLookupFor(code: string, viewerEmail: string): PlayerRatingLookupOut | undefined {
+			const out = this.ratingsFor(code, viewerEmail);
+			if (!out) return undefined;
+			const ratings: PlayerRatingLookupOut['ratings'] = {};
+			for (const [format, rating] of Object.entries(out.ratings)) {
+				ratings[format] = { ...rating, percentile: null };
+			}
+			return { ...out, ratings };
 		},
 
 		/**
@@ -2456,8 +2475,8 @@ export function createMockStore() {
 		},
 
 		/**
-		 * A match as `GET me/matches` sends it: `matchOut` plus the change it made to the viewer's
-		 * rating. Null unless the match counts now (confirmed and not held) and has a made-up change.
+		 * A match as `GET me/matches` and `GET matches/{code}` send it: `matchOut` plus the change it
+		 * made to the viewer's rating. Null unless the match counts now (confirmed and not held) and has a made-up change.
 		 */
 		myMatchOut(match: MockMatch, viewerEmail: string): MyMatchOut {
 			const counts = match.status === 'confirmed' && !match.hold;

@@ -200,7 +200,6 @@ function toMySettings(dto: MyPlayerOut): MySettings {
 			search: p.search_visibility,
 			ranking: p.ranking_visibility,
 			area_ranking: p.area_ranking_visibility,
-			division_ranking: p.division_ranking_visibility,
 			name: p.name_format
 		}
 	};
@@ -249,7 +248,6 @@ function toMyProfile(dto: MyPlayerOut): MyProfile {
 	return {
 		displayName: dto.display_name,
 		nameLocked: dto.name_format_locked,
-		legalName: dto.legal_name,
 		birthMonth: dto.birth_month,
 		birthYear: dto.birth_year,
 		genderDivision: dto.gender_division,

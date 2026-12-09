@@ -34,15 +34,16 @@ describe('toPlayerRatings', () => {
 			provisional: false,
 			demonstration: true,
 			spec_version: '1.0.0rc1',
-			updated_at: '2026-11-17T09:00:00Z'
+			updated_at: '2026-11-17T09:00:00Z',
+			reliability_level: 'reliable'
 		} as const;
 		const found = toPlayerRatings({
 			code: 'ABCD-1234',
 			profile_url: 'https://example.test/ABCD-1234',
 			demonstration: true,
 			ratings: {
-				singles: { ...base, matches_played: 31, last_played: '2026-11-15' },
-				mixed_doubles: { ...base, matches_played: null, last_played: null }
+				singles: { ...base, official: true, matches_played: 31, last_played: '2026-11-15' },
+				mixed_doubles: { ...base, official: false, matches_played: null, last_played: null }
 			}
 		} as OpenComponents['schemas']['PlayerRatingsOut']);
 		expect(found.ratings.map((r) => [r.format, r.matchesPlayed, r.lastPlayed])).toEqual([

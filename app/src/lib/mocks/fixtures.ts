@@ -26,9 +26,11 @@
  */
 import { ALPHABET, buildCode } from '../domain/codes';
 import type { components } from '../api/generated/open';
+import { ratingLabels } from './rating-labels';
 
 type PrivacyOut = components['schemas']['PrivacyOut'];
 type RatingOut = components['schemas']['RatingOut'];
+type RatingFormat = components['schemas']['RatingFormat'];
 /** A player's ratings keyed by format, as `PlayerRatingsOut.ratings`. */
 export type RatingsByFormat = components['schemas']['PlayerRatingsOut']['ratings'];
 
@@ -288,11 +290,10 @@ export type FixturePlayer = {
 	code: string;
 	/** "First Last", as the backend builds it for an adult. */
 	displayName: string;
-	accountEmail: string | null;
+	/** Every fixture player has an account. */
+	accountEmail: string;
 	firstName: string;
 	lastName: string;
-	/** Empty when the player gave none, as the backend stores it. */
-	legalName: string;
 	birthYear: number;
 	birthMonth: number;
 	genderDivision: 'mens' | 'womens';
@@ -310,7 +311,7 @@ const signedIn: PrivacyOut = {
 	search_visibility: 'signed_in',
 	ranking_visibility: 'signed_in',
 	area_ranking_visibility: 'signed_in',
-	division_ranking_visibility: 'signed_in',
+	picture_visibility: 'signed_in',
 	name_format: 'full'
 };
 
@@ -325,8 +326,6 @@ type Profile = {
 	division: 'mens' | 'womens';
 	/** City and region, or empty. */
 	place?: readonly [city: string, region: string];
-	/** The legal name, when it differs from the display name. Empty when left out. */
-	legalName?: string;
 };
 
 /** Every fixture player is an adult who shows their full name, "First Last". */
@@ -346,7 +345,6 @@ function player(
 		accountEmail: key === 'tamsin' ? VERIFIED_EMAIL : `${key}@example.com`,
 		firstName,
 		lastName,
-		legalName: profile.legalName ?? displayName,
 		birthYear: profile.born[0],
 		birthMonth: profile.born[1],
 		genderDivision: profile.division,
@@ -373,7 +371,7 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		'bea',
 		'M2CF7YP',
 		'Bea Marlowe',
-		{ born: [1995, 2], division: 'womens', legalName: '' },
+		{ born: [1995, 2], division: 'womens' },
 		{ ...signedIn, gender_division_visibility: 'private' }
 	),
 	player('kit', 'T6BZ0NQ', 'Kit Ashdown', {
@@ -414,7 +412,7 @@ export const PLAYERS: readonly FixturePlayer[] = [
 
 export const ACCOUNTS: readonly FixtureAccount[] = [
 	...PLAYERS.map((p) => ({
-		email: p.accountEmail as string,
+		email: p.accountEmail,
 		password: MOCK_PASSWORD,
 		verified: true,
 		active: p.key !== 'saul'
@@ -1110,8 +1108,12 @@ export const MATCHES: readonly FixtureMatch[] = [
 	}
 ];
 
-/** A made-up demonstration rating. Reliability is 0 to 100, as the backend sends it. */
+/**
+ * A made-up demonstration rating in `format`. Reliability is 0 to 100, as the backend sends it.
+ * `official` and `reliability_level` follow from the format and the other fields.
+ */
 function demo(
+	format: RatingFormat,
 	rating: number,
 	reliability: number,
 	updatedAt: string,
@@ -1119,19 +1121,20 @@ function demo(
 	lastPlayed: string,
 	more: Partial<Pick<RatingOut, 'established' | 'provisional' | 'imported_reliability'>> = {}
 ): RatingOut {
-	return {
+	const base = {
 		rating,
 		reliability,
 		imported_reliability: null,
 		provisional: false,
 		established: true,
 		spec_version: '1.0.0rc1',
-		demonstration: true,
+		demonstration: true as const,
 		updated_at: updatedAt,
 		matches_played: matchesPlayed,
 		last_played: lastPlayed,
 		...more
 	};
+	return { ...base, ...ratingLabels(format, base) };
 }
 
 /**
@@ -1142,26 +1145,31 @@ export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 	tamsin: {
 		// Every doubles match counts toward overall Doubles too, as the backend does, so her 213
 		// doubles matches in `STATS` give her a Doubles rating next to the mixed and women's ones.
-		doubles: demo(3.41, 66, '2026-11-17T09:00:00Z', 213, '2026-11-16', { provisional: true }),
-		mixed_doubles: demo(3.42, 65, '2026-11-17T09:00:00Z', 212, '2026-11-02', { provisional: true }),
-		doubles_women: demo(3.31, 40, '2026-11-16T09:00:00Z', 1, '2026-11-16', {
+		doubles: demo('doubles', 3.41, 66, '2026-11-17T09:00:00Z', 213, '2026-11-16', {
+			provisional: true
+		}),
+		mixed_doubles: demo('mixed_doubles', 3.42, 65, '2026-11-17T09:00:00Z', 212, '2026-11-02', {
+			provisional: true
+		}),
+		doubles_women: demo('doubles_women', 3.31, 40, '2026-11-16T09:00:00Z', 1, '2026-11-16', {
 			established: false,
 			imported_reliability: 30
 		})
 	},
 	// Overall doubles too, so his profile, which shows only Singles and Doubles, has a tile.
 	oren: {
-		doubles: demo(3.79, 88, '2026-11-17T09:00:00Z', 48, '2026-11-17'),
-		doubles_men: demo(3.84, 91, '2026-11-17T09:00:00Z', 48, '2026-11-17')
+		doubles: demo('doubles', 3.79, 88, '2026-11-17T09:00:00Z', 48, '2026-11-17'),
+		doubles_men: demo('doubles_men', 3.84, 91, '2026-11-17T09:00:00Z', 48, '2026-11-17')
 	},
-	bea: { singles: demo(3.05, 72, '2026-11-15T09:00:00Z', 31, '2026-11-15') }
+	bea: { singles: demo('singles', 3.05, 72, '2026-11-15T09:00:00Z', 31, '2026-11-15') }
 };
 
 type RatingHistoryItemOut = components['schemas']['RatingHistoryItemOut'];
 
 /**
  * A made-up change to a demonstration rating. A live update names its match and its change
- * (`delta`); a recount or a removal names neither.
+ * (`delta`); a recount or a removal names neither. `official` and `reliability_level` follow from
+ * the format and the other fields.
  */
 function change(
 	rating_format: RatingHistoryItemOut['rating_format'],
@@ -1176,7 +1184,7 @@ function change(
 		>
 	> = {}
 ): RatingHistoryItemOut {
-	return {
+	const base = {
 		rating_format,
 		kind,
 		rating,
@@ -1185,12 +1193,13 @@ function change(
 		provisional: false,
 		established: true,
 		spec_version: '1.0.0rc1',
-		demonstration: true,
+		demonstration: true as const,
 		recorded_at,
 		match: null,
 		delta: null,
 		...more
 	};
+	return { ...base, ...ratingLabels(rating_format, base) };
 }
 
 /**
@@ -1459,11 +1468,23 @@ export const RANKING_PLAYERS: readonly FixtureRankingPlayer[] = Array.from(
 /** The date and time the mock ranking players' ratings were last updated. */
 const RANKING_UPDATED_AT = '2026-12-02T09:00:00Z';
 
-function rankingRating(n: number, rating: FixtureRankingRating): RatingOut {
-	return demo(rating.rating, rating.reliability, RANKING_UPDATED_AT, 12 + (n % 40), '2026-11-28', {
-		imported_reliability: rating.importedReliability,
-		provisional: rating.provisional
-	});
+function rankingRating(
+	format: 'singles' | 'doubles',
+	n: number,
+	rating: FixtureRankingRating
+): RatingOut {
+	return demo(
+		format,
+		rating.rating,
+		rating.reliability,
+		RANKING_UPDATED_AT,
+		12 + (n % 40),
+		'2026-11-28',
+		{
+			imported_reliability: rating.importedReliability,
+			provisional: rating.provisional
+		}
+	);
 }
 
 /**
@@ -1473,7 +1494,7 @@ function rankingRating(n: number, rating: FixtureRankingRating): RatingOut {
 export function rankingRatings(player: FixtureRankingPlayer): RatingsByFormat {
 	const n = RANKING_PLAYERS.indexOf(player);
 	return {
-		...(player.doubles ? { doubles: rankingRating(n, player.doubles) } : {}),
-		...(player.singles ? { singles: rankingRating(n, player.singles) } : {})
+		...(player.doubles ? { doubles: rankingRating('doubles', n, player.doubles) } : {}),
+		...(player.singles ? { singles: rankingRating('singles', n, player.singles) } : {})
 	};
 }

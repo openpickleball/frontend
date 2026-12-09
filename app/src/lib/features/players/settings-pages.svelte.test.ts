@@ -18,7 +18,6 @@ const SAVED: MySettings = {
 		search: 'signed_in',
 		ranking: 'signed_in',
 		area_ranking: 'signed_in',
-		division_ranking: 'signed_in',
 		name: 'full'
 	}
 };
@@ -75,7 +74,7 @@ describe('VisibilitySettings', () => {
 		const club = screen.getByRole('switch', { name: 'Home club' });
 		await expect.element(club).not.toBeChecked();
 		await expect.element(club).toHaveAccessibleDescription('Only me');
-		expect(switches).toHaveLength(10);
+		expect(switches).toHaveLength(9);
 	});
 
 	it('shows the full name with the switch off, and the name other players see', async () => {

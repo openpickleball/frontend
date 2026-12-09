@@ -22,7 +22,6 @@ const START: MySettings = {
 		search: 'private',
 		ranking: 'signed_in',
 		area_ranking: 'signed_in',
-		division_ranking: 'signed_in',
 		name: 'first_last_initial'
 	}
 };

@@ -59,7 +59,8 @@ const LOCKS = [
 	[
 		'gender_division_visibility',
 		'Your gender division can be shown to other players only from age 18.'
-	]
+	],
+	['picture_visibility', 'Your profile picture can be shown to other players only from age 18.']
 ] as const;
 
 describe('a player aged 13 to 17', () => {

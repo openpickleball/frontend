@@ -5,8 +5,8 @@
  * `me/player` checks a body in two steps, as the backend does: the schema first (pydantic:
  * unknown keys, types, set-once fields, privacy values), then the model (`Player.clean_fields`
  * and its rules: stripped text, lengths, the gender division, the age). The create's body path
- * checks the first and last name with signup's rules first, and the display name and legal name
- * are built from them, never sent (ADR 0062).
+ * checks the first and last name with signup's rules first, and the display name is built
+ * from them, never sent (ADR 0062).
  */
 import type { components } from '../api/generated/open';
 import { SIGNUP_FIRST_NAME_MAX_LENGTH, SIGNUP_NAME_MAX_LENGTH } from '../domain/schemas';
@@ -200,9 +200,9 @@ export const AGE_REFUSAL: FieldIssue = {
 	message: "This birth year and month can't be used."
 };
 
-const TEXT_LIMITS = { display_name: 64, legal_name: 200, city: 100, region: 100 } as const;
+const TEXT_LIMITS = { display_name: 64, city: 100, region: 100 } as const;
 type TextField = keyof typeof TEXT_LIMITS;
-const OPTIONAL_TEXT: readonly TextField[] = ['legal_name', 'city', 'region'];
+const OPTIONAL_TEXT: readonly TextField[] = ['city', 'region'];
 const STRING_FIELDS = ['first_name', 'last_name', 'city', 'region', 'gender_division'];
 const BIRTH_FIELDS = ['birth_year', 'birth_month'];
 export const GENDER_DIVISIONS = ['mens', 'womens'] as const;
@@ -221,19 +221,19 @@ export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 	'search_visibility',
 	'ranking_visibility',
 	'area_ranking_visibility',
-	'division_ranking_visibility',
+	'picture_visibility',
 	'name_format'
 ];
 
 const CREATE_KEYS = new Set([...STRING_FIELDS, ...BIRTH_FIELDS]);
 const UPDATE_KEYS = new Set(['city', 'region', 'privacy']);
 /**
- * The backend's `SET_ONCE_MESSAGES`. The display name and legal name are built from the names
- * given at signup (ADR 0062), so they are refused like the others.
+ * The backend's `SET_ONCE_MESSAGES`. The display name is built from the names given at signup
+ * (ADR 0062), so it is refused like the others. There is no legal name (ADR 0119): it is an
+ * unknown key.
  */
 const SET_ONCE: Record<string, string> = {
 	display_name: "Your display name can't be changed.",
-	legal_name: "Your legal name can't be changed.",
 	birth_year: "Your birth year and month can't be changed.",
 	birth_month: "Your birth year and month can't be changed.",
 	gender_division: "Your gender division can't be changed."
@@ -347,7 +347,9 @@ export const WIDEN_FROM_18 = {
 	search_visibility: 'You can be found in player search only from age 18.',
 	city_region_visibility: 'Your city and region can be shown to other players only from age 18.',
 	ranking_visibility: 'You can appear in rankings only from age 18.',
-	gender_division_visibility: 'Your gender division can be shown to other players only from age 18.'
+	gender_division_visibility:
+		'Your gender division can be shown to other players only from age 18.',
+	picture_visibility: 'Your profile picture can be shown to other players only from age 18.'
 } as const;
 
 /**
@@ -387,7 +389,6 @@ export function missingIssues(body: Record<string, unknown>): FieldIssue[] {
 
 export type ProfileValues = {
 	display_name?: string | null;
-	legal_name?: string | null;
 	city?: string | null;
 	region?: string | null;
 	gender_division?: string | null;

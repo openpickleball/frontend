@@ -118,9 +118,13 @@ describe('POST /api/v1/me/export/download', () => {
 		);
 		const body = JSON.parse(first.data ?? '') as Record<string, unknown>;
 		expect(body).toMatchObject({
-			format_version: '2',
+			format_version: '4',
 			account: { email: VERIFIED_EMAIL },
-			profile: { code: mockStore.playerOfAccount(VERIFIED_EMAIL)?.code }
+			profile: { code: mockStore.playerOfAccount(VERIFIED_EMAIL)?.code },
+			profile_picture: null,
+			picture_reports: [],
+			link_consents: [],
+			linked_apps: []
 		});
 		expect((await download(fresh, MOCK_KEYS.dataExport)).response.status).toBe(404);
 		expect((await download(api, MOCK_KEYS.dataExport)).response.status).toBe(404);

@@ -131,8 +131,9 @@
  *   never `viewerSide`: the players first (partner and opponents linked to their profiles), the
  *   score, then the format and date (`matchSubtitle`) with Won or Lost, then the Event with a map
  *   pin (`MatchExtras`), and on the player's own matches ("linkRows") "Rating +0.04" from
- *   `ratingChange`, which only `GET me/matches` sends. Home's feed reads that list
- *   (`listMyMatches`). The row opens the match page only with `href`: only a match's players can.
+ *   `ratingChange`, which `GET me/matches` and `GET matches/{code}` send. Home's feed reads that
+ *   list (`listMyMatches`). The row opens the match page only with `href`: only a match's players
+ *   can.
  */
 export {
 	MatchCache,

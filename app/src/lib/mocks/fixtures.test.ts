@@ -58,7 +58,8 @@ describe('fixtures', () => {
 			home_club: null,
 			gender_division: 'mens',
 			// Born January 1990, so 35 to 49 until 2040.
-			age_group: '35+'
+			age_group: '35+',
+			picture: null
 		});
 		// An adult's ratings are always shown to signed-in players. Idris has none yet.
 		expect(store.ratingsFor(idris.code, VERIFIED_EMAIL)?.ratings).toEqual({});
@@ -506,6 +507,18 @@ describe('the mock store snapshot', () => {
 		});
 		expect(store.restore(JSON.stringify(old))).toBe(false);
 		expect(store.state.players[0].privacy.name_format).toBe('full');
+	});
+
+	it('drops a snapshot whose players have no picture setting (before backend 46164794)', () => {
+		const store = createMockStore();
+		const old = JSON.parse(store.snapshot()) as { players: Record<string, unknown>[] };
+		old.players = old.players.map((saved) => {
+			const privacy = { ...(saved.privacy as Record<string, unknown>) };
+			delete privacy.picture_visibility;
+			return { ...saved, privacy };
+		});
+		expect(store.restore(JSON.stringify(old))).toBe(false);
+		expect(store.state.players[0].privacy.picture_visibility).toBe('signed_in');
 	});
 
 	it('drops a snapshot whose ratings have the old mocked shape', () => {

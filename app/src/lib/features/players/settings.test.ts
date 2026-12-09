@@ -32,13 +32,7 @@ describe('lockedOff', () => {
 	});
 
 	it('leaves every other setting free', () => {
-		for (const key of [
-			'stats',
-			'home_club',
-			'age_group',
-			'area_ranking',
-			'division_ranking'
-		] as const) {
+		for (const key of ['stats', 'home_club', 'age_group', 'area_ranking'] as const) {
 			expect(lockedOff(key, false, true)).toBe(false);
 		}
 	});

@@ -11,7 +11,6 @@ import type { MyProfile } from './types.js';
 const SAVED: MyProfile = {
 	displayName: 'Fern M.',
 	nameLocked: false,
-	legalName: 'Fern Alder Mock',
 	birthMonth: 3,
 	birthYear: 2011,
 	genderDivision: 'womens',

@@ -27,7 +27,6 @@ function settings(
 			search: fallback,
 			ranking,
 			area_ranking: ranking,
-			division_ranking: ranking,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
 	};
@@ -52,7 +51,6 @@ async function renderWith(start: MySettings) {
 
 const MAIN = 'Appear in rankings';
 const AREA = 'Appear in rankings for my area';
-const DIVISION = "Appear in men's and women's doubles rankings";
 
 beforeEach(() => {
 	myCode.reset();
@@ -73,7 +71,7 @@ describe('the ranking switches', () => {
 
 	it('are on and say Listed for an adult who is in', async () => {
 		const { screen } = await renderWith(settings('signed_in'));
-		for (const name of [MAIN, AREA, DIVISION]) {
+		for (const name of [MAIN, AREA]) {
 			const row = screen.getByRole('switch', { name });
 			await expect.element(row).toBeChecked();
 			await expect.element(row).toBeEnabled();
@@ -85,15 +83,11 @@ describe('the ranking switches', () => {
 		const { screen, updateMySettings } = await renderWith(settings('signed_in'));
 		await screen.getByRole('switch', { name: AREA }).click();
 		expect(updateMySettings).toHaveBeenLastCalledWith({ privacy: { area_ranking: 'private' } });
-		await screen.getByRole('switch', { name: DIVISION }).click();
-		expect(updateMySettings).toHaveBeenLastCalledWith({
-			privacy: { division_ranking: 'private' }
-		});
 		await screen.getByRole('switch', { name: MAIN }).click();
 		expect(updateMySettings).toHaveBeenLastCalledWith({ privacy: { ranking: 'private' } });
 	});
 
-	it('disable the other two while the main switch is off', async () => {
+	it('disable the area switch while the main switch is off', async () => {
 		const { screen } = await renderWith(settings('signed_in'));
 		await screen.getByRole('switch', { name: MAIN }).click();
 		const area = screen.getByRole('switch', { name: AREA });
@@ -117,7 +111,7 @@ describe('the ranking switches', () => {
 	it('say Left out for a player aged 13 to 17 even with the settings on, and keep the switches', async () => {
 		const start = settings('signed_in', { nameLocked: true });
 		const { screen } = await renderWith(start);
-		for (const name of [MAIN, AREA, DIVISION]) {
+		for (const name of [MAIN, AREA]) {
 			const row = screen.getByRole('switch', { name });
 			await expect.element(row).toBeChecked();
 			await expect.element(row).toHaveAccessibleDescription(/^Left out /);

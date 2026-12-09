@@ -1,9 +1,10 @@
 import type { components } from '../api/generated/open';
 import { RANKING_AS_OF, type FixtureRankingRating } from './fixtures';
+import { reliabilityLevel } from './rating-labels';
 import type { FieldIssue, MockStore } from './store';
 
 type RankingOut = components['schemas']['RankingOut'];
-type RatingFormat = components['schemas']['RatingFormat'];
+type OfficialRatingFormat = components['schemas']['OfficialRatingFormat'];
 
 /**
  * `list_rankings`' limits, from the backend's settings (`RANKING_PAGE_SIZE`, `RANKING_DEPTH`,
@@ -15,16 +16,14 @@ export const RANKING_DEPTH = 100;
 export const RANKING_AREA_MINIMUM = 5;
 export const RANKING_AREA_MAX_LENGTH = 100;
 
-export const RANKING_FORMATS: readonly RatingFormat[] = [
-	'singles',
-	'doubles',
-	'mixed_doubles',
-	'doubles_men',
-	'doubles_women'
-];
+/**
+ * `OfficialRatingFormat`: only the two official OPEN ratings have rankings (backend ADR 0103).
+ * Mixed, men's and women's doubles are category stats, so `list_rankings` refuses them with a 422.
+ */
+export const RANKING_FORMATS: readonly OfficialRatingFormat[] = ['singles', 'doubles'];
 
 export type RankingQuery = {
-	format: RatingFormat;
+	format: OfficialRatingFormat;
 	region: string | null;
 	city: string | null;
 	limit: number;
@@ -85,7 +84,7 @@ export function rankingQuery(
 		issues.push({
 			field: 'query.rating_format',
 			code: 'enum',
-			message: `Input should be ${RANKING_FORMATS.map((f) => `'${f}'`).join(', ')}`
+			message: "Input should be 'singles' or 'doubles'"
 		});
 	}
 	const region = areaText('query.region', params.get('region'), issues);
@@ -119,7 +118,7 @@ export function rankingQuery(
 	return {
 		ok: true,
 		value: {
-			format: format as RatingFormat,
+			format: format as OfficialRatingFormat,
 			region,
 			city,
 			limit: limit ?? RANKING_PAGE_SIZE,
@@ -140,7 +139,8 @@ const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLow
 
 /**
  * The players in the store who may appear: active, still in rankings (the ranking settings
- * alone, backend ADR 0097), and an established rating in the format. In an area, only those who show
+ * alone, backend ADR 0097), and an established rating in the format. The retired division
+ * ranking setting is not read (ADR 0103). In an area, only those who show
  * their place and stay in area rankings. The made-up ranking players are in the store too, so
  * their profiles open with the figures the rankings show.
  */
@@ -150,8 +150,6 @@ function candidates(store: MockStore, query: RankingQuery): Candidate[] {
 		const { privacy } = player;
 		if (!rating || !rating.established || !store.isListed(player)) return [];
 		if (privacy.ranking_visibility !== 'signed_in') return [];
-		const division = query.format === 'doubles_men' || query.format === 'doubles_women';
-		if (division && privacy.division_ranking_visibility !== 'signed_in') return [];
 		const placeShown = privacy.city_region_visibility === 'signed_in';
 		const inAreas = placeShown && privacy.area_ranking_visibility === 'signed_in';
 		return [
@@ -203,7 +201,8 @@ export function rankingPage(store: MockStore, query: RankingQuery): RankingOut {
 			imported_reliability: p.rating.importedReliability,
 			established: true,
 			provisional: p.rating.provisional,
-			demonstration: true as const
+			demonstration: true as const,
+			reliability_level: reliabilityLevel(p.rating.reliability, true)
 		};
 	});
 	const end = query.offset + query.limit;

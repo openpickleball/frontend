@@ -595,7 +595,7 @@ export function createOpenHandlers(store: MockStore) {
 			if (!code.ok) return response.untyped(notFound());
 			const match = store.matchForParticipant(email, code.value);
 			if (!match) return response.untyped(notFound());
-			return response(200).json(store.matchOut(match, email));
+			return response(200).json(store.myMatchOut(match, email));
 		}),
 
 		change('confirm'),
@@ -868,7 +868,7 @@ export function createOpenHandlers(store: MockStore) {
 			if (typeof email !== 'string') return response.untyped(email);
 			const code = normalizeCode(params.code, 'player');
 			if (!code.ok) return response.untyped(notFound());
-			const ratings = store.ratingsFor(code.value, email);
+			const ratings = store.ratingLookupFor(code.value, email);
 			if (!ratings) return response.untyped(notFound());
 			return response(200).json(ratings);
 		}),

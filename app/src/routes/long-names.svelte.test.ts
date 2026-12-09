@@ -29,7 +29,6 @@ function answerMyPlayer() {
 			name_format_locked: false,
 			first_name: NAME,
 			last_name: 'Mock',
-			legal_name: '',
 			birth_month: 3,
 			birth_year: 1990,
 			gender_division: 'womens',

@@ -31,7 +31,6 @@ function settings(
 			search,
 			ranking: fallback,
 			area_ranking: fallback,
-			division_ranking: fallback,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
 	};

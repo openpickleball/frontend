@@ -122,6 +122,8 @@ describe('schema/open.json against the domain and the mock', () => {
 		expect(find('offset')?.description).toContain(`(${RANKING_DEPTH} by default)`);
 		expect(find('region')?.schema.maxLength).toBe(RANKING_AREA_MAX_LENGTH);
 		expect(find('city')?.schema.maxLength).toBe(RANKING_AREA_MAX_LENGTH);
-		expect([...(schemas.RatingFormat.enum ?? [])].sort()).toEqual([...RANKING_FORMATS].sort());
+		expect([...(schemas.OfficialRatingFormat.enum ?? [])].sort()).toEqual(
+			[...RANKING_FORMATS].sort()
+		);
 	});
 });

@@ -34,7 +34,6 @@ function settings(
 			search: fallback,
 			ranking: fallback,
 			area_ranking: fallback,
-			division_ranking: fallback,
 			name: nameLocked ? 'first_last_initial' : 'full'
 		}
 	};
@@ -152,7 +151,7 @@ describe('the age group switch', () => {
 			.getByRole('switch')
 			.elements()
 			.map((element) => element.id);
-		expect(names.slice(-6, -3)).toEqual([
+		expect(names.slice(-5, -2)).toEqual([
 			'privacy-gender_division',
 			'privacy-age_group',
 			'privacy-search'

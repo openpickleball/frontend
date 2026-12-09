@@ -114,15 +114,12 @@
 	</ul>
 
 	<Section title="Rankings" class="mt-8 max-w-md">
-		<p class="text-muted">
-			Leaving a ranking doesn't change your rating or hide your matches. It only keeps you off the
-			list.
-		</p>
+		<p class="text-muted">Leaving a ranking doesn't change your rating or hide your matches.</p>
 		<!--
 			The backend decides who is listed and applies these (ADR 0077): the app only reads and saves
-			them. The main switch rules the other two, so they go off with it. Nobody aged 13 to 17 is
+			them. The main switch rules the area one, so it goes off with it. Nobody aged 13 to 17 is
 			in a ranking: the backend refuses turning the main switch on before 18 (ADR 0097), so it is
-			locked off like Player search, and the other two go off with it.
+			locked off like Player search, and the area one goes off with it.
 		-->
 		<ul class="mt-4 grid divide-y divide-line border-b border-line">
 			{#each RANKING_ROWS as row (row.key)}
