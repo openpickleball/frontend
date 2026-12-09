@@ -59,8 +59,10 @@
  *   section never appears. `load` and `retry` resolve once the page settles (at once on a
  *   profile 404 or failure, even while the ratings still load), with `true` only while their run
  *   is current, and the page moves focus to the title after Try again only then.
- *   `PlayerProfile` is the page body: the initials in an `Avatar` until there is a picture
- *   (#273), the name as the title, the code, "City, Region", then `RatingsCard` with `name`.
+ *   `PlayerProfile` is the page body: an `Avatar` with the profile's picture when the backend
+ *   sends one, and the initials otherwise, the name as the title, the code, "City, Region", then
+ *   `RatingsCard` with `name`. With a `viewer` code that is not the profile's, and a picture, it
+ *   shows "Report picture" (`ReportPictureDialog`).
  *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a
  *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
  *   `PlayerProfile` takes an optional `section` (`ProfileSection`: `load(code)`, which never
@@ -241,7 +243,9 @@
  * `picture.jpg`) through the upload client, `removeMyPicture` sends `DELETE me/player/picture`,
  * and `reportPicture` sends a `PictureReportReason` to `POST players/{code}/picture/reports`.
  * `MySettings.pictureRelevant` says whether the picture setting matters (a picture, or an upload
- * allowed).
+ * allowed). `ProfileDetails` starts with `ProfilePictureSection` in the same case: it crops the
+ * file in `PictureCropDialog` and saves or removes it through `ProfileStore`, which hands the
+ * answer to `myCode.showPicture` for the account tab and menu.
  */
 export { myCode } from './my-code.svelte.js';
 export { default as ProfileHeader } from './profile-header.svelte';
