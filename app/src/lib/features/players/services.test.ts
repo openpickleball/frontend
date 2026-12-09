@@ -220,7 +220,8 @@ describe('fetchMySettings', () => {
 				picture: 'signed_in',
 				name: 'full'
 			},
-			pictureRelevant: false
+			// Tamsin has no picture but may upload one, so the setting matters.
+			pictureRelevant: true
 		});
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
 	});
@@ -352,7 +353,7 @@ describe('fetchMyProfile', () => {
 			city: tamsin.city,
 			region: tamsin.region,
 			picture: null,
-			pictureUploadAllowed: false
+			pictureUploadAllowed: true
 		});
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
 	});

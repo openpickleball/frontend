@@ -134,7 +134,7 @@ Plans and docs:
 
 - [x] Schema (on main through #549)
 - [x] Types and services
-- [ ] Mocks
+- [x] Mocks
 - [ ] Crop math
 - [ ] Stores
 - [ ] Crop dialog and Profile picture section

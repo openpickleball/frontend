@@ -312,6 +312,42 @@ export function organizerReportIssues(body: unknown): FieldIssue[] {
 	return [];
 }
 
+/** `PictureReportReason`, as the schema lists it. `schema-drift.test.ts` pins it. */
+export const PICTURE_REPORT_REASONS = [
+	'sexual_content',
+	'violence_or_hate',
+	'not_this_player',
+	'other'
+] as const;
+
+/**
+ * Issues in the shape of `PictureReportIn`: one listed reason and nothing else, since the schema
+ * forbids other fields (there is no free text).
+ */
+export function pictureReportIssues(body: unknown): FieldIssue[] {
+	if (!isObject(body)) {
+		return [
+			{
+				field: 'body',
+				code: 'model_attributes_type',
+				message: 'Input should be a valid dictionary or object to extract fields from'
+			}
+		];
+	}
+	const issues: FieldIssue[] = Object.keys(body)
+		.filter((key) => key !== 'reason')
+		.map((key) => ({
+			field: `body.${key}`,
+			code: 'extra_forbidden',
+			message: 'Extra inputs are not permitted'
+		}));
+	if (body.reason === undefined) issues.push(missing('body.reason'));
+	else if (!PICTURE_REPORT_REASONS.includes(body.reason as never)) {
+		issues.push(enumIssue('body.reason', PICTURE_REPORT_REASONS));
+	}
+	return issues;
+}
+
 /** `DisputeOutcome`, as the schema lists it. `schema-drift.test.ts` pins it. */
 export const DISPUTE_OUTCOMES = ['confirmed', 'voided'] as const;
 
