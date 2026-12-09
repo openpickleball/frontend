@@ -1,4 +1,9 @@
-import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import {
+	AGREEMENTS_REQUIRED,
+	MFA_REQUIRED,
+	REAUTHENTICATION_REQUIRED,
+	isAppError
+} from '#lib/api/index.js';
 import { waitText } from '#lib/features/record-match/index.js';
 import type { PictureReportReason } from './types.js';
 
@@ -35,6 +40,7 @@ export function reportPictureNote(name: string): string {
 export type ReportPictureProblem = { text: string; signIn: boolean };
 
 const FALLBACK = "We couldn't send the report. Try again.";
+const REPORT_FORBIDDEN = "You can't report pictures right now.";
 
 export function reportPictureProblem(cause: unknown): ReportPictureProblem {
 	const plain = (text: string): ReportPictureProblem => ({ text, signIn: false });
@@ -51,9 +57,16 @@ export function reportPictureProblem(cause: unknown): ReportPictureProblem {
 		case 'network':
 			return plain(cause.message || FALLBACK);
 	}
-	// The account needs two-factor, or is held until the player accepts the updated terms.
-	if (cause.code === MFA_REQUIRED || cause.code === AGREEMENTS_REQUIRED) {
+	// The account needs two-factor or a recent sign-in, or is held until the player accepts the
+	// updated terms.
+	if (
+		cause.code === MFA_REQUIRED ||
+		cause.code === AGREEMENTS_REQUIRED ||
+		cause.code === REAUTHENTICATION_REQUIRED
+	) {
 		return plain(cause.message);
 	}
+	// Pictures are off for this account: trying again won't help.
+	if (cause.kind === 'forbidden') return plain(REPORT_FORBIDDEN);
 	return plain(FALLBACK);
 }
