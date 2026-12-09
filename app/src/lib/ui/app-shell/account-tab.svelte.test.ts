@@ -30,17 +30,14 @@ describe('AccountTab', () => {
 		await expect.element(sheet()).toHaveAttribute('data-side', 'bottom');
 		const rows = sheet().getByRole('listitem').elements();
 		expect(rows.map((row) => row.textContent?.trim()).filter(Boolean)).toEqual([
-			'Edit details',
 			'Settings',
 			'Send feedback',
 			'Sign out'
 		]);
 		await expect
-			.element(sheet().getByRole('link', { name: 'Edit details' }))
-			.toHaveAttribute('href', '/profile/details');
-		await expect
 			.element(sheet().getByRole('link', { name: 'Settings' }))
 			.toHaveAttribute('href', '/settings');
+		expect(sheet().getByRole('link', { name: 'Edit details' }).elements()).toHaveLength(0);
 		// No Record a match, no Events, no help links: those are tabs or in Settings.
 		for (const gone of ['Record a match', 'Events', 'Help for players']) {
 			expect(sheet().getByText(gone).elements()).toHaveLength(0);
@@ -87,16 +84,13 @@ describe('AccountTab', () => {
 		await expect.element(sheet()).not.toBeInTheDocument();
 	});
 
-	it('marks Edit details on Profile details and Settings on its other pages', async () => {
+	it('marks Settings on Profile details and on its other pages', async () => {
 		const first = await render(AccountTab, { pathname: '/profile/details', account });
 		await expect.element(tab()).toHaveAttribute('data-current');
 		await tab().click();
 		await expect
-			.element(sheet().getByRole('link', { name: 'Edit details' }))
-			.toHaveAttribute('aria-current', 'page');
-		await expect
 			.element(sheet().getByRole('link', { name: 'Settings' }))
-			.not.toHaveAttribute('aria-current');
+			.toHaveAttribute('aria-current', 'page');
 		await userEvent.keyboard('{Escape}');
 		await first.unmount();
 
@@ -106,9 +100,6 @@ describe('AccountTab', () => {
 		await expect
 			.element(sheet().getByRole('link', { name: 'Settings' }))
 			.toHaveAttribute('aria-current', 'page');
-		await expect
-			.element(sheet().getByRole('link', { name: 'Edit details' }))
-			.not.toHaveAttribute('aria-current');
 	});
 
 	it('does not look current on a tab page', async () => {

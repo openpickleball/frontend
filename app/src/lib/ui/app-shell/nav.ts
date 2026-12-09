@@ -10,17 +10,16 @@ export interface NavItem {
 }
 
 /**
- * Settings and Edit details are rows of the account menu (side nav foot, and the phone's Account
- * tab), not items of the nav. They only have `isCurrent`.
+ * Settings is a row of the account menu (side nav foot, and the phone's Account tab), not an item
+ * of the nav. It only has `isCurrent`.
  */
 export const SETTINGS_ITEM = { href: '/settings' } as const;
-export const EDIT_DETAILS_ITEM = { href: '/profile/details' } as const;
 
 /**
  * The nav's pages, in the side nav and in the tab bar below 1024px (the same entries). Matches,
  * Ratings, Profile and Notifications have no item: Home holds the profile and the ratings, and
- * the bell opens Notifications. Rankings is a view of Players, so it has none. Settings, Edit
- * details, Send feedback and Sign out are in the account menu.
+ * the bell opens Notifications. Rankings is a view of Players, so it has none. Settings, Send
+ * feedback and Sign out are in the account menu.
  */
 export const NAV_ITEMS: readonly NavItem[] = [
 	{ icon: 'home', label: 'Home', sideLabel: 'Home', href: '/' },
@@ -58,8 +57,9 @@ export function bellName(needsYou: number, unread: boolean): string {
 
 /**
  * Pages that belong to Settings although their path is not under /settings: the settings pages
- * that stayed under /profile (Profile details too, which Settings > Account opens), the signed-in devices page at /account/sessions (the new sign-in
- * email links there), and "Become an organizer" at /organizer/new.
+ * that stayed under /profile (Profile details among them, which Settings > Account opens), the
+ * signed-in devices page at /account/sessions (the new sign-in email links there), and "Become an
+ * organizer" at /organizer/new.
  */
 const SETTINGS_PAGES: readonly string[] = [
 	'/profile/details',
@@ -98,7 +98,7 @@ const HOME_PAGES: readonly string[] = ['/notifications', '/profile/ratings'];
  * bell's page) and the old profile addresses, which redirect to it.
  * Home also marks the player's own Insights page (pass `ownCode`), and Players the
  * Insights page of any other player.
- * Settings also matches its pages that live elsewhere, except Profile details, which is Edit details. Matches, Ratings and Rating history have no
+ * Settings also matches its pages that live elsewhere. Matches, Ratings and Rating history have no
  * item, so they mark none.
  */
 export function isCurrent(
@@ -116,21 +116,18 @@ export function isCurrent(
 			HOME_PAGES.some((page) => under(pathname, page))
 		);
 	}
-	if (item.href === EDIT_DETAILS_ITEM.href) return under(pathname, item.href);
-	if (item.href === '/settings') {
-		return (inSettings && !under(pathname, EDIT_DETAILS_ITEM.href)) || under(pathname, item.href);
-	}
+	if (item.href === '/settings') return inSettings || under(pathname, item.href);
 	if (inSettings) return false;
 	if (item.href === '/players' && ownRatings) return false;
 	return under(pathname, item.href);
 }
 
 /**
- * True on every page the account menu reaches (Settings, Edit details and the pages under
- * Settings). The account button and the Account tab look current there.
+ * True on every page the account menu reaches (Settings and the pages under it). The account
+ * button and the Account tab look current there.
  */
 export function accountCurrent(pathname: string): boolean {
-	return isCurrent(SETTINGS_ITEM, pathname) || isCurrent(EDIT_DETAILS_ITEM, pathname);
+	return isCurrent(SETTINGS_ITEM, pathname);
 }
 
 /** The signed-in player, for the account menu and the Account tab. Display only. */

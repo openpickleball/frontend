@@ -2,7 +2,6 @@
 	import UserIcon from '@lucide/svelte/icons/user';
 	import LogOutIcon from '@lucide/svelte/icons/log-out';
 	import MessageSquareTextIcon from '@lucide/svelte/icons/message-square-text';
-	import PencilIcon from '@lucide/svelte/icons/pencil';
 	import SettingsIcon from '@lucide/svelte/icons/settings';
 	import { resolve } from '$app/paths';
 	import { Avatar, AvatarFallback } from '#lib/ui/avatar/index.js';
@@ -10,7 +9,6 @@
 	import * as Sheet from '#lib/ui/sheet/index.js';
 	import * as Sidebar from '#lib/ui/sidebar/index.js';
 	import {
-		EDIT_DETAILS_ITEM,
 		SETTINGS_ITEM,
 		accountCurrent,
 		focusAccountTrigger,
@@ -28,7 +26,6 @@
 
 	let open = $state(false);
 	let feedbackOpen = $state(false);
-	const onDetails = $derived(isCurrent(EDIT_DETAILS_ITEM, pathname));
 	const inSettings = $derived(isCurrent(SETTINGS_ITEM, pathname));
 	const current = $derived(accountCurrent(pathname));
 
@@ -71,21 +68,6 @@
 		</Sheet.Header>
 		<!-- Pulled left so the icons line up with the title, as in the side nav. -->
 		<Sidebar.Menu class="-ml-3.5 w-auto gap-1">
-			<Sidebar.MenuItem>
-				<Sidebar.MenuButton isActive={onDetails}>
-					{#snippet child({ props })}
-						<a
-							{...props}
-							href={resolve(EDIT_DETAILS_ITEM.href)}
-							aria-current={onDetails ? 'page' : undefined}
-							onclick={() => (open = false)}
-						>
-							<PencilIcon aria-hidden="true" />
-							Edit details
-						</a>
-					{/snippet}
-				</Sidebar.MenuButton>
-			</Sidebar.MenuItem>
 			<Sidebar.MenuItem>
 				<Sidebar.MenuButton isActive={inSettings}>
 					{#snippet child({ props })}
