@@ -7,7 +7,7 @@ import {
 	type CreateMyPlayerResult,
 	type PlayerCreateIn
 } from './services.js';
-import type { DivisionFormat, MyPlayer, SignupDetails } from './types.js';
+import type { DivisionFormat, MyPlayer, Picture, SignupDetails } from './types.js';
 
 /**
  * - `idle`: `load()` has not run.
@@ -112,6 +112,8 @@ export class MyCode {
 	/** Where the player plays, from the same read as the code. Empty when not set. */
 	city = $state('');
 	region = $state('');
+	/** The player's own picture, from the same read as the code. Null when there is none. */
+	picture = $state<Picture | null>(null);
 	/**
 	 * With `confirm-details`, and with `needs-details` after `changeDetails()`: the details kept
 	 * from sign-up. Null otherwise.
@@ -335,6 +337,7 @@ export class MyCode {
 		this.division = null;
 		this.city = '';
 		this.region = '';
+		this.picture = null;
 		this.status = 'idle';
 	}
 
@@ -355,6 +358,15 @@ export class MyCode {
 		if (this.status !== 'ready' || this.code !== code) return;
 		this.city = city;
 		this.region = region;
+	}
+
+	/**
+	 * Show the picture the backend returned after the player added, changed or removed it on
+	 * Profile details (null for none), so Home's header and the account tab and menu follow it.
+	 * As `showName`, an answer for another player changes nothing.
+	 */
+	showPicture(code: PlayerCode, picture: Picture | null): void {
+		if (this.status === 'ready' && this.code === code) this.picture = picture;
 	}
 
 	#startSend(): number {
@@ -435,6 +447,7 @@ export class MyCode {
 		this.division = player.division;
 		this.city = player.city;
 		this.region = player.region;
+		this.picture = player.picture;
 		this.status = 'ready';
 	}
 
@@ -445,6 +458,7 @@ export class MyCode {
 		this.division = null;
 		this.city = '';
 		this.region = '';
+		this.picture = null;
 		this.status = status;
 	}
 }

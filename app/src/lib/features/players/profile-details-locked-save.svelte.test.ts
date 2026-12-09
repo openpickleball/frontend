@@ -15,7 +15,9 @@ const SAVED: MyProfile = {
 	birthYear: 1990,
 	genderDivision: 'womens',
 	city: 'Zorvale',
-	region: 'Quenmarch'
+	region: 'Quenmarch',
+	picture: null,
+	pictureUploadAllowed: false
 };
 const BRINDLEWICK: Place = {
 	city: 'Brindlewick',

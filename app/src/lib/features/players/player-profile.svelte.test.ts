@@ -20,6 +20,7 @@ function profile(more: Partial<Profile> = {}): Profile {
 		region: 'Quenmarch',
 		genderDivision: null,
 		ageGroup: null,
+		picture: null,
 		...more
 	};
 }
@@ -72,6 +73,20 @@ describe('PlayerProfile', () => {
 		expect(avatar.textContent?.trim()).toBe('OQ');
 		expect(avatar.getAttribute('aria-hidden')).toBe('true');
 		expect(document.title).toBe('Oren Quill · OPEN Pickleball');
+	});
+
+	it('shows the picture the API sent in the header, as the small size', async () => {
+		const picture = { small: '/made-up/oren-128.png', large: '/made-up/oren-512.png' };
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchProfile: async () => profile({ picture }) })
+		});
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Oren Quill' }))
+			.toBeVisible();
+		const image = screen.container.querySelector('[data-slot="avatar"] img');
+		expect(image?.getAttribute('src')).toBe(picture.small);
+		expect(image?.getAttribute('alt')).toBe('');
 	});
 
 	it('shows the code the backend sent, not the one in the address', async () => {

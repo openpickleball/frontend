@@ -9,7 +9,9 @@
  * - `player@example.com`: verified, owns Tamsin Vale, the "you" of the mockups.
  * - `unverified@example.com`: has not verified its email and has no player yet.
  * - `<first name>@example.com` for the other players, so you can sign in as the
- *   other side of a match and confirm it.
+ *   other side of a match and confirm it. `kit@example.com` owns Kit Ashdown, the one player
+ *   with a made-up profile picture. `juniper@example.com` owns Juniper A., aged 13 to 17, who
+ *   may not upload a picture.
  * - `organizer@example.com`: an admin of a made-up verified organizer, with no two-factor yet.
  * - `manager@example.com`: a match manager of the same organizer and a member of a made-up
  *   unverified one, with two-factor on. Sign in with `MOCK_TOTP_CODE`.
@@ -249,7 +251,8 @@ export const EVENTS: readonly FixtureEvent[] = [
 	}
 ];
 
-export type PlayerKey = 'tamsin' | 'oren' | 'bea' | 'kit' | 'rosa' | 'idris' | 'nell' | 'saul';
+export type PlayerKey =
+	'tamsin' | 'oren' | 'bea' | 'kit' | 'rosa' | 'idris' | 'nell' | 'saul' | 'juniper';
 
 export type FixtureAccount = {
 	email: string;
@@ -300,6 +303,11 @@ export type FixturePlayer = {
 	city: string;
 	region: string;
 	privacy: PrivacyOut;
+	/**
+	 * The version of the player's made-up profile picture (`mock-pictures.ts`), or left out for
+	 * none. The mock serves it at `/api/v1/players/{code}/picture/{version}/{size}`.
+	 */
+	picture?: string;
 };
 
 const signedIn: PrivacyOut = {
@@ -374,11 +382,15 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		{ born: [1995, 2], division: 'womens' },
 		{ ...signedIn, gender_division_visibility: 'private' }
 	),
-	player('kit', 'T6BZ0NQ', 'Kit Ashdown', {
-		born: [2001, 7],
-		division: 'mens',
-		place: ['Plinthaven', 'Ostrevain']
-	}),
+	// The one player with a profile picture, shown to signed-in players (frontend#273).
+	{
+		...player('kit', 'T6BZ0NQ', 'Kit Ashdown', {
+			born: [2001, 7],
+			division: 'mens',
+			place: ['Plinthaven', 'Ostrevain']
+		}),
+		picture: 's1'
+	},
 	// Hides both, so the profile shows neither.
 	player(
 		'rosa',
@@ -410,8 +422,45 @@ export const PLAYERS: readonly FixturePlayer[] = [
 	player('saul', 'W8KN4FT', 'Saul Pemberly', { born: [1972, 12], division: 'mens' })
 ];
 
+/** The made-up player with a profile picture that signed-in players see. */
+export const PICTURE_PLAYER = PLAYERS.find((p) => p.picture !== undefined) as FixturePlayer;
+
+/** Born in January fifteen years ago, so always 14 or 15: 13 to 17, whatever today is. */
+const MINOR_BIRTH_YEAR = new Date().getUTCFullYear() - 15;
+
+/**
+ * A made-up player aged 13 to 17, kept out of `PLAYERS` (which are all adults). Every setting
+ * starts private and the name shows as "First L.", as `create_player` sets them for a player
+ * that age, and the backend lets them upload no profile picture.
+ */
+export const MINOR_PLAYER: FixturePlayer = {
+	key: 'juniper',
+	code: buildCode('player', 'J5PR2WX'),
+	displayName: 'Juniper A.',
+	accountEmail: 'juniper@example.com',
+	firstName: 'Juniper',
+	lastName: 'Askew',
+	birthYear: MINOR_BIRTH_YEAR,
+	birthMonth: 1,
+	genderDivision: 'womens',
+	city: 'Brindlequay',
+	region: '',
+	privacy: {
+		city_region_visibility: 'private',
+		stats_visibility: 'private',
+		home_club_visibility: 'private',
+		gender_division_visibility: 'private',
+		age_group_visibility: 'private',
+		search_visibility: 'private',
+		ranking_visibility: 'private',
+		area_ranking_visibility: 'private',
+		picture_visibility: 'private',
+		name_format: 'first_last_initial'
+	}
+};
+
 export const ACCOUNTS: readonly FixtureAccount[] = [
-	...PLAYERS.map((p) => ({
+	...[...PLAYERS, MINOR_PLAYER].map((p) => ({
 		email: p.accountEmail,
 		password: MOCK_PASSWORD,
 		verified: true,

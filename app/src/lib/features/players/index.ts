@@ -59,8 +59,10 @@
  *   section never appears. `load` and `retry` resolve once the page settles (at once on a
  *   profile 404 or failure, even while the ratings still load), with `true` only while their run
  *   is current, and the page moves focus to the title after Try again only then.
- *   `PlayerProfile` is the page body: the initials in an `Avatar` until there is a picture
- *   (#273), the name as the title, the code, "City, Region", then `RatingsCard` with `name`.
+ *   `PlayerProfile` is the page body: an `Avatar` with the profile's picture when the backend
+ *   sends one, and the initials otherwise, the name as the title, the code, "City, Region", then
+ *   `RatingsCard` with `name`. With a `viewer` code that is not the profile's, and a picture, it
+ *   shows "Report picture" (`ReportPictureDialog`).
  *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a
  *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
  *   `PlayerProfile` takes an optional `section` (`ProfileSection`: `load(code)`, which never
@@ -211,15 +213,18 @@
  *   Profile details reads the name again each time it opens.
  *   Matches, rating history and current ratings have no switch: a fixed row says every
  *   signed-in player sees them (backend ADR 0097). Player search, City and region, Gender
- *   division and Appear in rankings are locked off before 18 (`lockedOff`), and the backend's
- *   refusal is shown if one gets through.
+ *   division, Appear in rankings and Profile picture are locked off before 18 (`lockedOff`), and
+ *   the backend's refusal is shown if one gets through. Profile picture shows only when the
+ *   player has a picture or may add one.
  * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
  *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, email
  *   (from `session.email`), birth month and year and gender division, as text. Each says why it
  *   is fixed, and a "delete your account" line opens `DeleteAccountDialog`. Where the player
  *   plays is the one form: sign-up's `LocationField`, saved with `PATCH me/player` sending only
  *   `city` and `region`. An answer that lands after a sign-out or an account switch changes
- *   nothing. The backend refuses a change to the fixed details (ADR 0062).
+ *   nothing. The backend refuses a change to the fixed details (ADR 0062). When the player has
+ *   a picture or may add one, the page starts with the Profile picture section
+ *   (`ProfilePictureSection`), to add, crop, change or remove it.
  * - Data export (`data-export.ts`, backend ADR 0051). `YourData` (Settings > Copy of your data, at `/profile/data`)
  *   asks for a copy with `requestDataExport` (`POST me/export`) through `withReauth`, so the
  *   "Confirm it's you" prompt opens when the backend wants a recent reauthentication. The
@@ -235,6 +240,15 @@
  *
  * `services.ts` calls `me/player` (GET, POST and PATCH), another player's profile, the ratings,
  * the rating history, the stats, the partners and the head-to-head with the generated types.
+ * Profile pictures (backend ADR 0107): `me/player` and `players/{code}` carry `picture` (the
+ * `small` and `large` URLs, or null) and `me/player` carries `pictureUploadAllowed`;
+ * `uploadMyPicture` sends a multipart `POST me/player/picture` (the file as `file`, named
+ * `picture.jpg`) through the upload client, `removeMyPicture` sends `DELETE me/player/picture`,
+ * and `reportPicture` sends a `PictureReportReason` to `POST players/{code}/picture/reports`.
+ * `MySettings.pictureRelevant` says whether the picture setting matters (a picture, or an upload
+ * allowed). `ProfileDetails` starts with `ProfilePictureSection` in the same case: it crops the
+ * file in `PictureCropDialog` and saves or removes it through `ProfileStore`, which hands the
+ * answer to `myCode.showPicture` for the account tab and menu.
  */
 export { myCode } from './my-code.svelte.js';
 export { default as ProfileHeader } from './profile-header.svelte';
@@ -268,7 +282,13 @@ export {
 	type HeadToHeadFetcher,
 	type PartnerStatsFetcher
 } from './partner-stats.svelte.js';
-export { fetchPlayerProfile, fetchPlayerStats } from './services.js';
+export {
+	fetchPlayerProfile,
+	fetchPlayerStats,
+	removeMyPicture,
+	reportPicture,
+	uploadMyPicture
+} from './services.js';
 export { default as PlayerProfile } from './player-profile.svelte';
 export { default as PlayerRatingHistory } from './player-rating-history.svelte';
 export { default as RatingHistory } from './rating-history.svelte';
@@ -289,8 +309,11 @@ export { default as EveryChange } from './every-change.svelte';
 export { default as PartnerRecords } from './partner-records.svelte';
 export type {
 	HeadToHead,
+	MyProfile,
 	MySettings,
 	PartnerStats,
+	Picture,
+	PictureReportReason,
 	PlayerStats,
 	ProfileSection,
 	RatingChange,

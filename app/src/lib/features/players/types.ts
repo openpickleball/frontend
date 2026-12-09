@@ -17,6 +17,16 @@ export type SignupDetails = {
 	region: string;
 };
 
+/**
+ * A player's profile picture: the URLs of its 128 and 512 pixel squares, as the backend sent them
+ * (`PlayerPictureOut`). Each is a same-origin API route that changes with every new picture and
+ * answers 404 once the picture is replaced, removed or hidden from the viewer.
+ */
+export type Picture = { small: string; large: string };
+
+/** Why a player reports another player's picture. The backend's `PictureReportReason`. */
+export type PictureReportReason = OpenComponents['schemas']['PictureReportReason'];
+
 /** The signed-in account's own player, from `GET me/player` (backend#124). */
 export type MyPlayer = {
 	code: PlayerCode;
@@ -32,6 +42,8 @@ export type MyPlayer = {
 	 */
 	city: string;
 	region: string;
+	/** The player's own picture, or null when they have none or pictures are off. */
+	picture: Picture | null;
 };
 
 /** A gender division as the rating format it rates. */
@@ -53,6 +65,8 @@ export type PlayerProfile = {
 	genderDivision: string | null;
 	/** `18+`, `35+`, `50+` or `65+`, or null when hidden, under 18 or not known. */
 	ageGroup: string | null;
+	/** The picture, or null when the player has none or their settings hide it from the viewer. */
+	picture: Picture | null;
 };
 
 /**
@@ -112,8 +126,9 @@ export type NameFormat = OpenComponents['schemas']['NameFormat'];
  * player search, private to be left out. `ranking` and `area_ranking` choose which rankings the
  * player is in (backend ADR 0077): signed_in to be listed, private to be left out. They change no
  * rating. Only singles and doubles have rankings (backend ADR 0103), so there is no division
- * ranking setting. `search`, `city_region`, `gender_division` and `ranking` can't be widened
- * before 18 (`LOCKED_BEFORE_18`).
+ * ranking setting. `picture` is `picture_visibility`: who sees the profile picture. `search`,
+ * `city_region`, `gender_division` and `ranking` can't be widened before 18 (`LOCKED_BEFORE_18`),
+ * and the backend refuses widening `picture` before 18 too.
  */
 export type VisibilityKey =
 	| 'stats'
@@ -123,7 +138,8 @@ export type VisibilityKey =
 	| 'age_group'
 	| 'search'
 	| 'ranking'
-	| 'area_ranking';
+	| 'area_ranking'
+	| 'picture';
 
 /** The privacy settings: who sees each detail, and `name`, the backend's `name_format`. */
 export type Privacy = Record<VisibilityKey, Visibility> & { name: NameFormat };
@@ -137,6 +153,11 @@ export type MySettings = {
 	/** True while the name must stay "First L." (13 to 17). The backend decides. */
 	nameLocked: boolean;
 	privacy: Privacy;
+	/**
+	 * True when the picture setting matters: the player has a picture or may upload one. While
+	 * pictures are off, neither holds, so the switch stays out of sight.
+	 */
+	pictureRelevant: boolean;
 };
 
 /**
@@ -158,6 +179,14 @@ export type MyProfile = {
 	city: string;
 	/** Empty when not set. */
 	region: string;
+	/** The player's own picture, or null when they have none or pictures are off. */
+	picture: Picture | null;
+	/**
+	 * Whether the player may upload a picture now. False while pictures are off, while the player
+	 * is 13 to 17 or their birth month and year are not known, and after a moderator blocked
+	 * uploads. The backend decides.
+	 */
+	pictureUploadAllowed: boolean;
 };
 
 /** Where the player plays, to save. `null` clears it. */

@@ -1,8 +1,21 @@
-import { isAppError } from '#lib/api/index.js';
+import {
+	AGREEMENTS_REQUIRED,
+	MFA_REQUIRED,
+	REAUTHENTICATION_REQUIRED,
+	isAppError
+} from '#lib/api/index.js';
+import type { PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { waitText } from '#lib/features/record-match/index.js';
-import { fetchMyProfile, updateMyPlace } from './services.js';
-import type { MyProfile, PlaceChange } from './types.js';
+import { myCode } from './my-code.svelte.js';
+import {
+	PICTURE_FORBIDDEN,
+	PICTURE_UNAVAILABLE,
+	PICTURE_UNUSABLE,
+	pictureThrottled
+} from './profile-copy.js';
+import { fetchMyProfile, removeMyPicture, updateMyPlace, uploadMyPicture } from './services.js';
+import type { MyProfile, Picture, PlaceChange } from './types.js';
 
 /**
  * - `idle`: `load()` has not run.
@@ -17,9 +30,20 @@ export type ProfileDeps = {
 	/** `null` when `me/player` is not available. Throws an `AppError` for other failures. */
 	fetchMyProfile: () => Promise<MyProfile | null>;
 	updateMyPlace: (change: PlaceChange) => Promise<MyProfile>;
+	/** `POST me/player/picture` with the cropped square. Answers the whole profile. */
+	uploadMyPicture: (file: Blob) => Promise<MyProfile>;
+	/** `DELETE me/player/picture`. */
+	removeMyPicture: () => Promise<void>;
 	/** The account signed in now, or `null` when nobody is. */
 	account: () => string | null;
+	/** The signed-in player's code as the nav knows it, or `null`. */
+	ownCode: () => PlayerCode | null;
+	/** Show a new picture (null for none) in Home's header and the account tab and menu. */
+	showPicture: (code: PlayerCode, picture: Picture | null) => void;
 };
+
+/** What a picture upload or removal changes in the profile. */
+type PictureChange = Pick<MyProfile, 'picture'> & Partial<Pick<MyProfile, 'pictureUploadAllowed'>>;
 
 /** A message under the city field. The field shows the city and region as one. */
 export type PlaceErrors = { city?: string; region?: string };
@@ -46,15 +70,30 @@ export class ProfileStore {
 	/** Why a save failed, when it is not about the city or region. */
 	formError = $state<string | null>(null);
 	saving = $state(false);
+	/** A picture upload or removal is in flight. The UI disables Save and shows a spinner. */
+	pictureBusy = $state(false);
+	/** Why the last picture upload or removal failed, in words for the player. */
+	pictureError = $state<string | null>(null);
+
+	/** The player's picture, or null for none (initials). */
+	get picture(): Picture | null {
+		return this.profile?.picture ?? null;
+	}
 
 	#deps: ProfileDeps;
 	#run = 0;
+	/** Counts picture changes, from when each starts, so a place answer knows if one overlapped. */
+	#pictureChanges = 0;
 
 	constructor(deps: Partial<ProfileDeps> = {}) {
 		this.#deps = {
 			fetchMyProfile: deps.fetchMyProfile ?? fetchMyProfile,
 			updateMyPlace: deps.updateMyPlace ?? updateMyPlace,
-			account: deps.account ?? signedInAccount
+			uploadMyPicture: deps.uploadMyPicture ?? ((file) => uploadMyPicture(file)),
+			removeMyPicture: deps.removeMyPicture ?? (() => removeMyPicture()),
+			account: deps.account ?? signedInAccount,
+			ownCode: deps.ownCode ?? (() => myCode.code),
+			showPicture: deps.showPicture ?? ((code, picture) => myCode.showPicture(code, picture))
 		};
 	}
 
@@ -93,13 +132,34 @@ export class ProfileStore {
 		const sentBy = this.#deps.account();
 		if (sentBy === null) return false;
 		const run = this.#run;
+		const pictureChanges = this.#pictureChanges;
+		// A picture change already in flight may commit after this answer is built.
+		const pictureInFlight = this.pictureBusy;
+		const code = this.#deps.ownCode();
 		this.saving = true;
 		this.errors = {};
 		this.formError = null;
 		try {
-			const profile = await this.#deps.updateMyPlace(change);
-			if (run !== this.#run || this.#changed(sentBy)) return false;
-			this.profile = profile;
+			const answer = await this.#deps.updateMyPlace(change);
+			if (run !== this.#run || this.#changed(sentBy) || !this.profile) return false;
+			const before = this.profile.picture;
+			if (pictureInFlight || pictureChanges !== this.#pictureChanges) {
+				// A picture change was in flight or started meanwhile: its answer is newer, so take
+				// only the place.
+				this.profile = { ...this.profile, city: answer.city, region: answer.region };
+				return true;
+			}
+			// Nothing about the picture was sent meanwhile, so this answer is the freshest read of it
+			// too, such as a picture a moderator removed.
+			this.profile = {
+				...this.profile,
+				city: answer.city,
+				region: answer.region,
+				picture: answer.picture,
+				pictureUploadAllowed: answer.pictureUploadAllowed
+			};
+			if (code && !samePicture(before, answer.picture))
+				this.#deps.showPicture(code, answer.picture);
 			return true;
 		} catch (error) {
 			if (run !== this.#run || this.#changed(sentBy)) return false;
@@ -107,6 +167,87 @@ export class ProfileStore {
 			return false;
 		} finally {
 			this.saving = false;
+		}
+	}
+
+	/**
+	 * Save the cropped square as the player's picture. True when the backend saved it and the
+	 * answer is shown, so the caller can toast "Picture saved". False when it was refused, failed,
+	 * or its answer was dropped (`pictureError` says why, when there is a reason to show).
+	 */
+	async uploadPicture(file: Blob): Promise<boolean> {
+		return this.#changePicture(async () => {
+			const answer = await this.#deps.uploadMyPicture(file);
+			return { picture: answer.picture, pictureUploadAllowed: answer.pictureUploadAllowed };
+		});
+	}
+
+	/** Remove the player's picture. True when it is gone and shown so, as `uploadPicture`. */
+	async removePicture(): Promise<boolean> {
+		return this.#changePicture(async () => {
+			await this.#deps.removeMyPicture();
+			return { picture: null };
+		});
+	}
+
+	/** Forget the last picture change's message, such as when the player picks another file. */
+	clearPictureError(): void {
+		this.pictureError = null;
+	}
+
+	/**
+	 * Send one picture change and show its answer. As `savePlace`, an answer that lands after a
+	 * sign-out, another account's sign-in or a newer load changes nothing. The new picture goes to
+	 * the nav with the code the change was sent for, so the nav drops it if that code is gone.
+	 *
+	 * The answer changes only the picture fields of the profile as it is when the answer lands, so
+	 * a place saved while the change was in flight stays.
+	 */
+	async #changePicture(send: () => Promise<PictureChange>): Promise<boolean> {
+		if (this.pictureBusy || !this.profile) return false;
+		const sentBy = this.#deps.account();
+		if (sentBy === null) return false;
+		const run = this.#run;
+		const code = this.#deps.ownCode();
+		this.#pictureChanges++;
+		this.pictureBusy = true;
+		this.pictureError = null;
+		try {
+			const change = await send();
+			if (run !== this.#run || this.#changed(sentBy) || !this.profile) return false;
+			this.profile = { ...this.profile, ...change };
+			// No code yet means the nav has no player to show a picture for. It gets the picture
+			// from its own read of the code when it loads.
+			if (code) this.#deps.showPicture(code, change.picture);
+			return true;
+		} catch (error) {
+			if (run !== this.#run || this.#changed(sentBy)) return false;
+			this.pictureError = pictureErrorText(error);
+			// The backend no longer lets this player add a picture: read the profile again, so the
+			// buttons follow `pictureUploadAllowed`.
+			if (isPictureRefusal(error)) await this.#refresh(run, sentBy);
+			return false;
+		} finally {
+			this.pictureBusy = false;
+		}
+	}
+
+	/**
+	 * Read the profile again without the loading state, so the page stays on screen. Only the
+	 * picture fields are taken, so the buttons follow `pictureUploadAllowed` and a place saved
+	 * meanwhile stays.
+	 */
+	async #refresh(run: number, sentBy: string): Promise<void> {
+		try {
+			const read = await this.#deps.fetchMyProfile();
+			if (run !== this.#run || this.#changed(sentBy) || !read || !this.profile) return;
+			this.profile = {
+				...this.profile,
+				picture: read.picture,
+				pictureUploadAllowed: read.pictureUploadAllowed
+			};
+		} catch {
+			// The message already shown stands. A later load reports any failure.
 		}
 	}
 
@@ -141,4 +282,41 @@ export class ProfileStore {
 		}
 		this.formError = error.message || FALLBACK;
 	}
+}
+
+/** The 403 codes that ask the player to do something first, not a refusal of pictures. */
+const ASKS_FIRST = new Set([MFA_REQUIRED, AGREEMENTS_REQUIRED, REAUTHENTICATION_REQUIRED]);
+
+/**
+ * The plain 403: the backend does not let this player add a picture now. A 403 for two-factor,
+ * the updated terms, a recent sign-in or the session check is not one, and says what to do.
+ */
+function isPictureRefusal(error: unknown): boolean {
+	return (
+		isAppError(error) &&
+		error.status === 403 &&
+		error.kind === 'forbidden' &&
+		!ASKS_FIRST.has(error.code)
+	);
+}
+
+/** Do two pictures have the same address? Both none counts as the same. */
+function samePicture(a: Picture | null, b: Picture | null): boolean {
+	return a?.small === b?.small && a?.large === b?.large;
+}
+
+/** The words for a failed picture upload or removal. */
+function pictureErrorText(error: unknown): string {
+	if (!isAppError(error)) return FALLBACK;
+	if (error.kind === 'network') return error.message || FALLBACK;
+	if (isPictureRefusal(error)) return PICTURE_FORBIDDEN;
+	switch (error.status) {
+		case 413:
+		case 422:
+			return PICTURE_UNUSABLE;
+		case 429:
+			return pictureThrottled(waitText(error.retryAfter ?? null));
+	}
+	if (error.status !== null && error.status >= 500) return PICTURE_UNAVAILABLE;
+	return error.message || FALLBACK;
 }

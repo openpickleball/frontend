@@ -24,13 +24,15 @@
 	} from './email-change.svelte.js';
 	import { myCode } from './my-code.svelte.js';
 	import { birthText, genderText, placeInput } from './profile-copy.js';
+	import ProfilePictureSection from './profile-picture-section.svelte';
 	import { ProfileStore, type ProfileDeps } from './profile-store.svelte.js';
 
 	/**
 	 * Profile > Profile details: every profile detail OPEN holds about the player, and where they
 	 * play, which is the one they can change. Each fixed detail says why it is fixed and how to
 	 * fix a wrong one. The backend refuses a change to any of them (ADR 0062): hiding the inputs
-	 * is only a convenience.
+	 * is only a convenience. The page starts with the player's picture when they have one or may
+	 * add one.
 	 */
 	let {
 		deps = {},
@@ -87,10 +89,13 @@
 	/** Typed text with no picked city. Checked here, before anything is sent. */
 	let refusal = $state('');
 
-	// The field shows what the backend holds: after the read, and after each save.
+	// The field shows what the backend holds after each read, and after each place save (in
+	// `submit`). A picture change also changes the profile, but leaves typed text alone.
 	$effect(() => {
-		const profile = store.profile;
-		if (profile) untrack(() => (place = placeInput(profile)));
+		if (store.status !== 'ready') return;
+		untrack(() => {
+			if (store.profile) place = placeInput(store.profile);
+		});
 	});
 
 	const fieldError = $derived(
@@ -122,6 +127,7 @@
 			city: parsed.data.city || null,
 			region: parsed.data.region || null
 		});
+		if (saved && store.profile) place = placeInput(store.profile);
 		if (fromField) {
 			await tick();
 			// Only if focus has not gone somewhere else meanwhile.
@@ -202,6 +208,8 @@
 	<div data-testid="profile-details">
 		{#if store.status === 'ready' && store.profile}
 			{@const profile = store.profile}
+			<ProfilePictureSection {store} />
+
 			<Section title="Your details">
 				<ItemGroup>
 					{@render detail('Name', profile.displayName, nameLine, 'profile-name')}

@@ -14,10 +14,16 @@ const OPEN: Privacy = {
 	search: 'signed_in',
 	ranking: 'signed_in',
 	area_ranking: 'signed_in',
+	picture: 'signed_in',
 	name: 'full'
 };
 
-const SAVED: MySettings = { displayName: 'Tamsin Vale', nameLocked: false, privacy: OPEN };
+const SAVED: MySettings = {
+	displayName: 'Tamsin Vale',
+	nameLocked: false,
+	privacy: OPEN,
+	pictureRelevant: false
+};
 
 function deferred<T>() {
 	let resolve!: (value: T) => void;

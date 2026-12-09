@@ -830,7 +830,8 @@ describe('player profile endpoints', () => {
 			privacy: tamsinFixture.privacy,
 			home_club: null,
 			picture: null,
-			picture_upload_allowed: false
+			// An adult with a known birth date may upload a picture.
+			picture_upload_allowed: true
 		});
 	});
 

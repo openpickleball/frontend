@@ -18,6 +18,8 @@ import type {
 	MySettings,
 	MySettingsChange,
 	PartnerStats,
+	Picture,
+	PictureReportReason,
 	PlaceChange,
 	PlayerProfile,
 	PlayerRatings,
@@ -34,6 +36,12 @@ type FieldError = OpenComponents['schemas']['FieldError'];
 export type PlayerCreateIn = OpenComponents['schemas']['PlayerCreateIn'];
 type PlayerUpdateIn = OpenComponents['schemas']['PlayerUpdateIn'];
 type PrivacyIn = OpenComponents['schemas']['PrivacyIn'];
+type PlayerPictureOut = OpenComponents['schemas']['PlayerPictureOut'];
+
+/** The picture as sent, or null. Only the two URLs: nothing else the backend may add. */
+function toPicture(dto: PlayerPictureOut | null): Picture | null {
+	return dto ? { small: dto.small, large: dto.large } : null;
+}
 
 function isMissing(error: unknown): boolean {
 	return isAppError(error) && (error.status === 404 || error.status === 405);
@@ -55,7 +63,8 @@ function toMyPlayer(dto: MyPlayerOut): MyPlayer {
 		displayName: dto.display_name,
 		division: divisionFormat(dto.gender_division),
 		city: dto.city,
-		region: dto.region
+		region: dto.region,
+		picture: toPicture(dto.picture)
 	};
 }
 
@@ -200,8 +209,10 @@ function toMySettings(dto: MyPlayerOut): MySettings {
 			search: p.search_visibility,
 			ranking: p.ranking_visibility,
 			area_ranking: p.area_ranking_visibility,
+			picture: p.picture_visibility,
 			name: p.name_format
-		}
+		},
+		pictureRelevant: dto.picture !== null || dto.picture_upload_allowed
 	};
 }
 
@@ -252,7 +263,9 @@ function toMyProfile(dto: MyPlayerOut): MyProfile {
 		birthYear: dto.birth_year,
 		genderDivision: dto.gender_division,
 		city: dto.city,
-		region: dto.region
+		region: dto.region,
+		picture: toPicture(dto.picture),
+		pictureUploadAllowed: dto.picture_upload_allowed
 	};
 }
 
@@ -281,6 +294,65 @@ export async function updateMyPlace(
 	return toMyProfile(await unwrap(api.open.PATCH('/api/v1/me/player', { body })));
 }
 
+/** The name the picture goes under. The backend reads the bytes, not the name. */
+const PICTURE_FILENAME = 'picture.jpg';
+
+/**
+ * Set the player's own picture with a multipart `POST me/player/picture`, the file as `file`
+ * named `picture.jpg`, and return the profile the backend now holds (the answer is
+ * `MyPlayerOut`). It goes through the upload client, with its longer timeout. The backend
+ * decides who may upload: a 403 while it refuses (pictures off, 13 to 17, birth date not known,
+ * blocked by a moderator), 413 or 422 for a file it can't use, 429 with `retryAfter` past the
+ * day's limit and 503 when storage fails. Throws an `AppError` for each. A late answer for an
+ * account that is gone is dropped by the caller, as for the other own-profile saves.
+ */
+export async function uploadMyPicture(
+	file: Blob,
+	{ api = appApi }: ApiOption = {}
+): Promise<MyProfile> {
+	const dto = await unwrap(
+		api.upload.POST('/api/v1/me/player/picture', {
+			// Replaced by the file itself in `bodySerializer`: the generated type writes binary as a
+			// string.
+			body: { file: PICTURE_FILENAME },
+			bodySerializer: () => {
+				const form = new FormData();
+				form.set('file', file, PICTURE_FILENAME);
+				return form;
+			}
+		})
+	);
+	return toMyProfile(dto);
+}
+
+/**
+ * Remove the player's own picture with `DELETE me/player/picture`. The backend answers 204
+ * whether or not there was one. Throws an `AppError` on failure, with `retryAfter` on a 429.
+ */
+export async function removeMyPicture({ api = appApi }: ApiOption = {}): Promise<void> {
+	await unwrap(api.open.DELETE('/api/v1/me/player/picture'));
+}
+
+/**
+ * Report another player's picture to OPEN Moderators with
+ * `POST players/{code}/picture/reports`, sending only the reason. The player never learns who
+ * reported it. Throws an `AppError` on failure: a 404 when the picture is not shown to the
+ * viewer anymore (or is their own), a 409 while the viewer's earlier report on it is open, and a
+ * 429 with `retryAfter` past the day's limit.
+ */
+export async function reportPicture(
+	code: string,
+	reason: PictureReportReason,
+	{ api = appApi }: ApiOption = {}
+): Promise<void> {
+	await unwrap(
+		api.open.POST('/api/v1/players/{code}/picture/reports', {
+			params: { path: { code } },
+			body: { reason }
+		})
+	);
+}
+
 function toPlayerProfile(dto: PlayerProfileOut): PlayerProfile {
 	return {
 		code: dto.code,
@@ -288,7 +360,8 @@ function toPlayerProfile(dto: PlayerProfileOut): PlayerProfile {
 		city: dto.city,
 		region: dto.region,
 		genderDivision: dto.gender_division,
-		ageGroup: dto.age_group
+		ageGroup: dto.age_group,
+		picture: toPicture(dto.picture)
 	};
 }
 

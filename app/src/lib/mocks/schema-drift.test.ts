@@ -17,6 +17,7 @@ import {
 	MAX_GAME_ENTRIES,
 	MAX_TEAM_ENTRIES,
 	ORGANIZER_REPORT_REASONS,
+	PICTURE_REPORT_REASONS,
 	DISPUTE_OUTCOMES,
 	MY_MATCH_STATES,
 	SETTLE_REASON_MAX_LENGTH
@@ -53,6 +54,7 @@ describe('schema/open.json against the domain and the mock', () => {
 		['MemberRole', MEMBER_ROLES],
 		['EventKind', EVENT_KINDS],
 		['OrganizerReportReason', ORGANIZER_REPORT_REASONS],
+		['PictureReportReason', PICTURE_REPORT_REASONS],
 		['DisputeOutcome', DISPUTE_OUTCOMES],
 		['ResultsFileStatus', RESULTS_FILE_STATUSES],
 		['ResultRow', RESULT_ROWS],

@@ -26,8 +26,9 @@
 	// The back link always goes to Players. It shows while the page loads and when the load fails,
 	// so it lives here, not in the profile.
 
-	// Your own profile links each point to its match, so the page needs your code: the one already
-	// known, or else a read of your player. It never creates one. Until it answers, nothing links.
+	// Your own profile links each point to its match, and only another player's picture can be
+	// reported, so the page needs your code: the one already known, or else a read of your player.
+	// It never creates one. Until it answers, nothing links and there is no Report picture.
 	let mine = $state<string | null>(null);
 	$effect(() => {
 		const known = myCode.code;
@@ -59,6 +60,7 @@
 	{stats}
 	ratingsHref={resolve(ROUTES.playerInsights, { code: params.code })}
 	loadingDelay={250}
+	viewer={mine}
 >
 	<!-- On your own page only, and only a note: the page hides nothing by your settings. -->
 	{#snippet note(profile)}

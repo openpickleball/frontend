@@ -4,8 +4,10 @@ import type { VisibilityKey } from './types.js';
 /**
  * The privacy switches, in the order the profile lists them, with their labels. Matches, rating
  * history and current ratings have none: every signed-in player sees them (backend ADR 0097).
+ * Profile picture shows only when it is relevant: see `privacyRows`.
  */
 export const PRIVACY_ROWS: readonly { key: VisibilityKey; label: string }[] = [
+	{ key: 'picture', label: 'Profile picture' },
 	{ key: 'stats', label: 'Stats' },
 	{ key: 'home_club', label: 'Home club' },
 	{ key: 'city_region', label: 'City and region' },
@@ -13,6 +15,17 @@ export const PRIVACY_ROWS: readonly { key: VisibilityKey; label: string }[] = [
 	{ key: 'age_group', label: 'Age group' },
 	{ key: 'search', label: 'Player search' }
 ];
+
+/**
+ * The privacy switches the page shows. Profile picture is left out unless the player has a
+ * picture or the backend says they may add one (`MySettings.pictureRelevant`), so nobody sees it
+ * while pictures are off.
+ */
+export function privacyRows(
+	pictureRelevant: boolean
+): readonly { key: VisibilityKey; label: string }[] {
+	return pictureRelevant ? PRIVACY_ROWS : PRIVACY_ROWS.filter((row) => row.key !== 'picture');
+}
 
 /**
  * The ranking switches, in order. The first is the main one: while it is off, the backend lists
@@ -37,6 +50,9 @@ export const RANKING_ROWS: readonly { key: VisibilityKey; label: string; note: s
  */
 export const CITY_REGION_FROM_18 = 'You can show your city and region from age 18.';
 
+/** The line for Profile picture while it is locked off, as for City and region. */
+export const PICTURE_FROM_18 = 'You can show your profile picture from age 18.';
+
 /**
  * The settings the backend won't let a player aged 13 to 17 widen to signed-in players
  * (`_WIDEN_FROM_18_MESSAGES`, backend ADR 0097). Narrowing them always works.
@@ -45,7 +61,8 @@ export const LOCKED_BEFORE_18: ReadonlySet<VisibilityKey> = new Set([
 	'search',
 	'city_region',
 	'gender_division',
-	'ranking'
+	'ranking',
+	'picture'
 ]);
 
 /**
@@ -75,6 +92,8 @@ export function privacyNote(
 	switch (key) {
 		case 'city_region':
 			return locked ? CITY_REGION_FROM_18 : null;
+		case 'picture':
+			return locked ? PICTURE_FROM_18 : null;
 		case 'gender_division':
 			return locked
 				? "Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings."

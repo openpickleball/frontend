@@ -9,6 +9,7 @@ import type { MySettings, MySettingsChange } from './types.js';
 const SAVED: MySettings = {
 	displayName: 'Fern Mock',
 	nameLocked: false,
+	pictureRelevant: false,
 	privacy: {
 		stats: 'signed_in',
 		home_club: 'private',
@@ -18,6 +19,7 @@ const SAVED: MySettings = {
 		search: 'signed_in',
 		ranking: 'signed_in',
 		area_ranking: 'signed_in',
+		picture: 'signed_in',
 		name: 'full'
 	}
 };

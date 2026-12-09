@@ -17,7 +17,9 @@ const PROFILE: MyProfile = {
 	birthYear: 1990,
 	genderDivision: 'womens',
 	city: 'Zorvale',
-	region: 'Quenmarch'
+	region: 'Quenmarch',
+	picture: null,
+	pictureUploadAllowed: false
 };
 const ME = 'fern@example.com';
 const NEW = 'fern.new@example.net';

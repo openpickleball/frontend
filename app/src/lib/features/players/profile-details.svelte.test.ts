@@ -22,7 +22,9 @@ const SAVED: MyProfile = {
 	birthYear: 1990,
 	genderDivision: 'womens',
 	city: 'Zorvale',
-	region: 'Quenmarch'
+	region: 'Quenmarch',
+	picture: null,
+	pictureUploadAllowed: false
 };
 const BRINDLEWICK: Place = {
 	city: 'Brindlewick',
@@ -86,6 +88,24 @@ beforeEach(() => {
 afterEach(() => {
 	myCode.reset();
 	session.reset();
+});
+
+describe('ProfileDetails: profile picture', () => {
+	it('starts with the Profile picture section when the player may add one', async () => {
+		const { screen } = await setup({}, { ...SAVED, pictureUploadAllowed: true });
+		await expect.element(screen.getByRole('heading', { name: 'Your details' })).toBeVisible();
+		const headings = screen.getByRole('heading', { level: 2 }).elements();
+		expect(headings[0]?.textContent?.trim()).toBe('Profile picture');
+		await expect.element(screen.getByRole('button', { name: 'Add a picture' })).toBeVisible();
+	});
+
+	it('has no Profile picture section when there is none to show or add', async () => {
+		const { screen } = await setup();
+		await expect.element(screen.getByRole('heading', { name: 'Your details' })).toBeVisible();
+		await expect
+			.element(screen.getByRole('heading', { name: 'Profile picture' }))
+			.not.toBeInTheDocument();
+	});
 });
 
 describe('ProfileDetails: your details', () => {

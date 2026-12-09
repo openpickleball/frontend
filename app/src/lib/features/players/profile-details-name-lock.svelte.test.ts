@@ -15,7 +15,9 @@ const SAVED: MyProfile = {
 	birthYear: 2011,
 	genderDivision: 'womens',
 	city: 'Zorvale',
-	region: 'Quenmarch'
+	region: 'Quenmarch',
+	picture: null,
+	pictureUploadAllowed: false
 };
 
 beforeEach(() => {

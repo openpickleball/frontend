@@ -13,6 +13,7 @@ import type { MySettings } from './types.js';
 const START: MySettings = {
 	displayName: 'Wren M.',
 	nameLocked: true,
+	pictureRelevant: false,
 	privacy: {
 		stats: 'private',
 		home_club: 'private',
@@ -22,6 +23,7 @@ const START: MySettings = {
 		search: 'private',
 		ranking: 'signed_in',
 		area_ranking: 'signed_in',
+		picture: 'signed_in',
 		name: 'first_last_initial'
 	}
 };

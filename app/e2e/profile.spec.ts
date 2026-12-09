@@ -201,6 +201,9 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page.getByTestId('profile-name')).toBeVisible();
 		// Start from the title, then move with Tab only.
 		await heading.click();
+		// The Profile picture section comes first: the mocked player may add a picture.
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'Add a picture' })).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(page.getByRole('link', { name: 'Profile visibility' })).toBeFocused();
 		await page.keyboard.press('Tab');
@@ -250,7 +253,8 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page).toHaveTitle('Profile visibility · OPEN Pickleball');
 		const stats = page.getByRole('switch', { name: 'Stats' });
 		await expect(stats).toBeChecked();
-		await expect(page.getByRole('switch')).toHaveCount(9);
+		// Profile picture is one of them: the mocked player may add a picture.
+		await expect(page.getByRole('switch')).toHaveCount(10);
 		// Matches, rating history and current ratings always show (ADR 0097): no switch for them.
 		await expect(page.getByTestId('privacy-history-fixed')).toBeVisible();
 		for (const name of ['Match history', 'Rating history', 'Current ratings']) {

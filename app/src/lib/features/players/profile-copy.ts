@@ -42,3 +42,21 @@ export function placeInput({ city, region }: Pick<MyProfile, 'city' | 'region'>)
 	if (!city && !region) return { text: '', chosen: null };
 	return { text: [city, region].filter(Boolean).join(', '), chosen: { city, region } };
 }
+
+/** The toast after a new picture is saved. */
+export const PICTURE_SAVED = 'Picture saved';
+/** The toast after the picture is removed. */
+export const PICTURE_REMOVED = 'Picture removed';
+/** A 403 on a picture change: the backend does not let this player add one now. */
+export const PICTURE_FORBIDDEN = "You can't add a picture right now.";
+/** A 413 or 422: the backend could not use the file. */
+export const PICTURE_UNUSABLE = "We couldn't use this picture. Choose a JPEG, PNG or WebP photo.";
+/** The browser could not decode the chosen file. Nothing is sent. */
+export const PICTURE_UNREADABLE = "We can't open this picture. Choose a JPEG, PNG or WebP photo.";
+/** A 5xx, such as a 503 while pictures cannot be stored. */
+export const PICTURE_UNAVAILABLE = "We couldn't save your picture. Try again later.";
+
+/** A 429, with when to try again in a few plain words ("in 2 hours"). */
+export function pictureThrottled(wait: string): string {
+	return `Too many picture changes today. Try again ${wait}.`;
+}

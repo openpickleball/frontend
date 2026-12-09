@@ -12,10 +12,16 @@ const OPEN: Privacy = {
 	search: 'signed_in',
 	ranking: 'signed_in',
 	area_ranking: 'signed_in',
+	picture: 'signed_in',
 	name: 'full'
 };
 
-const SAVED: MySettings = { displayName: 'Fern Mock', nameLocked: false, privacy: OPEN };
+const SAVED: MySettings = {
+	displayName: 'Fern Mock',
+	nameLocked: false,
+	privacy: OPEN,
+	pictureRelevant: false
+};
 
 function appError(
 	kind: AppError['kind'],
@@ -67,12 +73,24 @@ describe('SettingsStore.load', () => {
 			fetchMySettings: async () => ({
 				displayName: 'Fern M.',
 				nameLocked: true,
+				pictureRelevant: false,
 				privacy: { ...OPEN, name: 'first_last_initial' }
 			})
 		});
 		await store.load();
 		expect(store.nameLocked).toBe(true);
 		expect(store.privacy?.name).toBe('first_last_initial');
+	});
+
+	it('keeps whether the Profile picture switch is relevant, as the backend sends it', async () => {
+		const store = new SettingsStore({ fetchMySettings: async () => SAVED });
+		await store.load();
+		expect(store.pictureRelevant).toBe(false);
+		const relevant = new SettingsStore({
+			fetchMySettings: async () => ({ ...SAVED, pictureRelevant: true })
+		});
+		await relevant.load();
+		expect(relevant.pictureRelevant).toBe(true);
 	});
 
 	it('is unavailable when the backend has no me/player', async () => {
@@ -206,6 +224,7 @@ describe('SettingsStore.setPrivacy', () => {
 			fetchMySettings: async () => ({
 				displayName: 'Fern M.',
 				nameLocked: true,
+				pictureRelevant: false,
 				privacy: { ...OPEN, name: 'first_last_initial' }
 			}),
 			updateMySettings: async () => {

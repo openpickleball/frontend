@@ -13,7 +13,8 @@ const profile: Profile = {
 	city: null,
 	region: null,
 	genderDivision: null,
-	ageGroup: null
+	ageGroup: null,
+	picture: null
 };
 const ratings = { demonstration: true, ratings: [] };
 

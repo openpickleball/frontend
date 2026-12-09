@@ -35,6 +35,7 @@
 				privacy={settings.privacy}
 				displayName={settings.displayName}
 				nameLocked={settings.nameLocked}
+				pictureRelevant={settings.pictureRelevant}
 				error={settings.privacyError}
 				onchange={(key, value) => void change(settings, key, value)}
 			/>

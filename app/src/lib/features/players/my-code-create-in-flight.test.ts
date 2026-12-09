@@ -15,7 +15,8 @@ const PLAYER: MyPlayer = {
 	displayName: 'Odile Varnum',
 	division: null,
 	city: '',
-	region: ''
+	region: '',
+	picture: null
 };
 
 const WAITING: SignupDetails = {
