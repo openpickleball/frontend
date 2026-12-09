@@ -67,7 +67,7 @@
 				Try again
 			</Button>
 		{:else}
-			<LoadingState label="Loading your settings…" />
+			<LoadingState label="Loading your settings…" variant="page" />
 		{/if}
 	</div>
 {/if}

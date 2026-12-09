@@ -117,7 +117,7 @@
 </script>
 
 {#if myCode.status === 'idle' || myCode.status === 'loading'}
-	<LoadingState label={loading} class={fallbackClass} />
+	<LoadingState label={loading} variant="page" />
 {:else if myCode.status === 'signed-out'}
 	<section class={cn(fallbackClass, 'grid justify-items-start gap-3')}>
 		<p class="max-w-md text-muted">{signedOut}</p>

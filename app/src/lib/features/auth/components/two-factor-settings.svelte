@@ -304,7 +304,7 @@
 	<p role="status" class="sr-only">{announcement}</p>
 	<!-- The fallbacks sit 8 below the page title or notice (app/AGENTS.md). -->
 	{#if view.status === 'loading'}
-		<LoadingState label="Loading your two-factor settings…" class="mt-8" />
+		<LoadingState label="Loading your two-factor settings…" variant="page" />
 	{:else if view.status === 'error'}
 		<div class="mt-8">
 			<p class="max-w-md text-base text-muted">

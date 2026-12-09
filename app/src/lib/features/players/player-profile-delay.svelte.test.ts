@@ -30,7 +30,7 @@ describe('the player page loading delay (frontend#428)', () => {
 		expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
 	});
 
-	it('shows the skeleton after the delay on a slow load, and announces it from the start', async () => {
+	it('shows the spinner after the delay on a slow load, and announces it from the start', async () => {
 		vi.useFakeTimers();
 		const screen = await render(PlayerProfile, {
 			code: profile.code,
@@ -41,9 +41,10 @@ describe('the player page loading delay (frontend#428)', () => {
 			}
 		});
 		await expect.element(screen.getByRole('status')).toHaveTextContent('Loading this player…');
-		expect(document.querySelector('[data-slot="skeleton"]')).toBeNull();
+		const spinner = () => document.querySelector('[data-slot="loading-state"] svg');
+		expect(spinner()).toBeNull();
 		vi.advanceTimersByTime(300);
-		await expect.poll(() => document.querySelector('[data-slot="skeleton"]')).not.toBeNull();
+		await expect.poll(spinner).not.toBeNull();
 	});
 
 	it('shows the note under the name, once the player is found', async () => {

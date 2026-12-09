@@ -239,7 +239,7 @@
 		<p class="mt-2 max-w-md text-base text-muted">Check your connection, then try again.</p>
 	{/if}
 {:else if status === 'loading'}
-	<LoadingState label="Loading your Events…" variant="line" class="mt-8" />
+	<LoadingState label="Loading your Events…" variant="page" />
 {:else if count === 0}
 	<Empty class="mt-8">
 		<EmptyHeader>

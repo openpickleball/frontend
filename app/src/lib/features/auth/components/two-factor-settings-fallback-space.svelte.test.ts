@@ -33,12 +33,13 @@ function gapAbove(container: HTMLElement, element: Element): number {
 }
 
 describe('TwoFactorSettings fallbacks', () => {
-	it('puts 32px above the loading state', async () => {
+	it('shows the centered page spinner, which needs no margin of its own', async () => {
 		vi.mocked(listAuthenticators).mockReturnValue(new Promise(() => {}));
 		const screen = await render(TwoFactorSettings);
-		const loading = screen.getByText('Loading your two-factor settings…');
-		await expect.element(loading).toBeVisible();
-		expect(gapAbove(screen.container, loading.element())).toBeGreaterThanOrEqual(32);
+		const status = screen.container.querySelector('[data-slot="loading-state"]')!;
+		await expect.poll(() => status.textContent).toContain('Loading your two-factor settings…');
+		expect(status.querySelector('svg')).not.toBeNull();
+		expect(status.className).toContain('place-content-center');
 	});
 
 	it('puts 32px above the error and its Try again', async () => {

@@ -162,11 +162,11 @@
 </div>
 
 {#if !membership}
-	<LoadingState label={LOADING_REQUEST} variant="detail" class="mt-8" />
+	<LoadingState label={LOADING_REQUEST} variant="page" />
 {:else if !admin}
 	<p class="mt-8 max-w-md text-muted">{NOT_AN_ADMIN}</p>
 {:else if view.kind === 'loading'}
-	<LoadingState label={LOADING_REQUEST} variant="detail" class="mt-8" />
+	<LoadingState label={LOADING_REQUEST} variant="page" />
 {:else if view.kind === 'two-factor'}
 	<Alert class="mt-8 max-w-md">
 		<ShieldAlertIcon aria-hidden="true" />

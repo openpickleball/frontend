@@ -126,7 +126,7 @@
 <CodeGate>
 	{#snippet children(own: PlayerCode)}
 		{#if view.kind === 'loading'}
-			<LoadingState label="Loading the match…" variant="detail" class="mt-8" />
+			<LoadingState label="Loading the match…" variant="page" />
 		{:else if view.kind === 'missing'}
 			<section class="mt-8 grid justify-items-start gap-4">
 				<p class="max-w-md text-muted">
