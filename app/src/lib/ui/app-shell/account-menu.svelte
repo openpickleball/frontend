@@ -34,17 +34,20 @@
 		data-account-trigger=""
 		class="-ml-2 flex min-w-0 flex-1 items-center gap-3 rounded-full p-2 text-left text-base text-secondary hover:bg-sidebar-accent data-current:bg-sidebar-accent data-current:font-semibold data-current:ring-1 data-current:ring-sidebar-border data-[state=open]:bg-sidebar-accent"
 	>
-		<Avatar aria-hidden="true">
-			{#if account.picture}
-				<AvatarImage src={account.picture} alt="" />
-			{/if}
-			<AvatarFallback>
-				{#if account.initials}{account.initials}{:else}<UserIcon
-						class="size-4"
-						aria-hidden="true"
-					/>{/if}
-			</AvatarFallback>
-		</Avatar>
+		<!-- A new Avatar per picture: bits-ui would keep an old "loaded" and hide the initials. -->
+		{#key account.picture}
+			<Avatar aria-hidden="true">
+				{#if account.picture}
+					<AvatarImage src={account.picture} alt="" />
+				{/if}
+				<AvatarFallback>
+					{#if account.initials}{account.initials}{:else}<UserIcon
+							class="size-4"
+							aria-hidden="true"
+						/>{/if}
+				</AvatarFallback>
+			</Avatar>
+		{/key}
 		<span class="min-w-0 flex-1 truncate">
 			{account.name}<span class="sr-only">, account menu</span>
 		</span>

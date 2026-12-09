@@ -128,12 +128,15 @@
 		<div class="grid gap-4">
 			<div class="flex flex-wrap items-center gap-4">
 				<!-- The buttons say whether there is a picture, so the avatar says nothing more. -->
-				<Avatar class="size-24" aria-hidden="true">
-					{#if picture}
-						<AvatarImage src={picture.large} alt="" />
-					{/if}
-					<AvatarFallback class="text-2xl">{initials(profile?.displayName ?? '')}</AvatarFallback>
-				</Avatar>
+				<!-- A new Avatar per picture: bits-ui would keep an old "loaded" and hide the initials. -->
+				{#key picture?.large}
+					<Avatar class="size-24" aria-hidden="true">
+						{#if picture}
+							<AvatarImage src={picture.large} alt="" />
+						{/if}
+						<AvatarFallback class="text-2xl">{initials(profile?.displayName ?? '')}</AvatarFallback>
+					</Avatar>
+				{/key}
 				<div class="flex flex-wrap gap-3">
 					{#if mayUpload}
 						<Button

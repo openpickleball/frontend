@@ -46,20 +46,23 @@
 				data-account-trigger=""
 				class="group flex items-center justify-center focus-visible:-outline-offset-6"
 			>
-				<Avatar
-					aria-hidden="true"
-					class="size-7 text-muted group-hover:text-secondary group-data-current:text-secondary group-data-current:after:border-2 group-data-current:after:border-secondary"
-				>
-					{#if account.picture}
-						<AvatarImage src={account.picture} alt="" />
-					{/if}
-					<AvatarFallback class="text-xs">
-						{#if account.initials}{account.initials}{:else}<UserIcon
-								class="size-4"
-								aria-hidden="true"
-							/>{/if}
-					</AvatarFallback>
-				</Avatar>
+				<!-- A new Avatar per picture: bits-ui would keep an old "loaded" and hide the initials. -->
+				{#key account.picture}
+					<Avatar
+						aria-hidden="true"
+						class="size-7 text-muted group-hover:text-secondary group-data-current:text-secondary group-data-current:after:border-2 group-data-current:after:border-secondary"
+					>
+						{#if account.picture}
+							<AvatarImage src={account.picture} alt="" />
+						{/if}
+						<AvatarFallback class="text-xs">
+							{#if account.initials}{account.initials}{:else}<UserIcon
+									class="size-4"
+									aria-hidden="true"
+								/>{/if}
+						</AvatarFallback>
+					</Avatar>
+				{/key}
 				<span class="sr-only">Account</span>
 			</button>
 		{/snippet}

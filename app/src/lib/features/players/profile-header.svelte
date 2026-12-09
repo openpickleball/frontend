@@ -32,12 +32,15 @@
 		The name is right next to it, so the picture or initials say nothing more to a screen reader.
 		The initials also show while the picture loads and when it fails to load.
 	-->
-	<Avatar class={compact ? 'size-12' : 'size-16'} aria-hidden="true">
-		{#if picture}
-			<AvatarImage src={picture.small} alt="" />
-		{/if}
-		<AvatarFallback class={compact ? 'text-base' : 'text-xl'}>{initials(name)}</AvatarFallback>
-	</Avatar>
+	<!-- A new Avatar per picture: bits-ui would keep an old "loaded" and hide the initials. -->
+	{#key picture?.small}
+		<Avatar class={compact ? 'size-12' : 'size-16'} aria-hidden="true">
+			{#if picture}
+				<AvatarImage src={picture.small} alt="" />
+			{/if}
+			<AvatarFallback class={compact ? 'text-base' : 'text-xl'}>{initials(name)}</AvatarFallback>
+		</Avatar>
+	{/key}
 	<div class="grid min-w-0 gap-1">
 		{#if pageName}
 			<p class="label">{pageName}</p>
