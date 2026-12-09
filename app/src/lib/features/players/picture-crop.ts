@@ -143,6 +143,9 @@ export function cropToBlob(
 	canvas.height = size;
 	const context = canvas.getContext('2d');
 	if (!context) return Promise.reject(new Error('This browser cannot draw the picture.'));
+	// A JPEG has no transparency: fill white first, or a PNG's or WebP's clear parts turn black.
+	context.fillStyle = '#ffffff';
+	context.fillRect(0, 0, size, size);
 	context.imageSmoothingEnabled = true;
 	context.imageSmoothingQuality = 'high';
 	const { sx, sy, sw, sh } = sourceRect(view);
