@@ -150,4 +150,4 @@ Plans and docs:
 - [x] e2e
 - [x] Privacy Policy
 - [x] Docs
-- [ ] Gate and live drive
+- [x] Gate and live drive
