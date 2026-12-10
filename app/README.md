@@ -30,7 +30,7 @@ The app is at http://localhost:5173. With no `.env`, it talks to the backend (se
 
 ### Settings
 
-Settings go in `app/.env`, which git ignores. There is one:
+Settings go in `app/.env`, which git ignores. There are two. `PUBLIC_API_MOCK` picks the mock mode:
 
 | Value                     | What it does                                                                                                             |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -39,6 +39,8 @@ Settings go in `app/.env`, which git ignores. There is one:
 | `PUBLIC_API_MOCK=all`     | The whole API is mocked in the browser, with made-up players. No backend needed.                                         |
 
 Anything else counts as `off`. The value is fixed when the dev server starts, so restart `pnpm dev` after you change it. Ratings on the profile page are labeled as demonstration numbers in every mode. In `all` they are made up.
+
+`PUBLIC_STATUS_URL` is the address of OPEN's status page, which Settings > Help and about links to. Unset, it is `https://status.openpb.org/`. Set it only to point a build somewhere else, such as staging. The value is fixed in the same way, and a value that is not an `http:` or `https:` address counts as unset.
 
 The City field at signup and on Profile details (`/profile/details`) asks Photon (`photon.komoot.io`) for suggestions from the browser. In `off` it calls the real Photon, so it needs a network connection. In `missing` and `all` a mock answers with made-up places.
 

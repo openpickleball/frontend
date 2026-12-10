@@ -1,6 +1,6 @@
 # Plan: Link to the status page in the footer (issue #19)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Two small link additions, but across site and app (more than a few files), and the app gains a new build-time setting that a unit test exercises only through its schema. Nothing touches auth, money, data or outward messages.
 
