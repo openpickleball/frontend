@@ -25,6 +25,17 @@ describe('PUBLIC_STATUS_URL', () => {
 		expect(await statusUrl('  https://example.org/status/ ')).toBe('https://example.org/status/');
 	});
 
+	it.each([
+		['https:example.org', 'https://example.org/'],
+		['https:/example.org', 'https://example.org/'],
+		['HTTPS://Example.org', 'https://example.org/']
+	])(
+		'gives %j as the absolute address %j, not text the browser reads as relative',
+		async (value, href) => {
+			expect(await statusUrl(value)).toBe(href);
+		}
+	);
+
 	it.each([undefined, '', '   ', 'not a url', 'javascript:alert(1)', 'ftp://example.org/'])(
 		'falls back to the default for %j',
 		async (value) => {
