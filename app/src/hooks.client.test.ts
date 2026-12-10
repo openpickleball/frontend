@@ -3,7 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const startMocks = vi.fn();
 const registerServiceWorker = vi.fn();
 const shouldRegister = vi.fn();
-const toast = vi.fn();
+const toast = Object.assign(vi.fn(), { dismiss: vi.fn() });
+const watchInstall = vi.fn();
+const rememberDismissed = vi.fn();
 
 /** Load `init` fresh, with `PUBLIC_API_MOCK` and the dev flag set as given. */
 async function loadInit(mock: string, dev = false) {
@@ -14,11 +16,15 @@ async function loadInit(mock: string, dev = false) {
 	vi.doMock('svelte-sonner', () => ({ toast }));
 	vi.doMock('./lib/mocks/browser', () => ({ startMocks }));
 	vi.doMock('./pwa/register', () => ({ registerServiceWorker, shouldRegister }));
+	vi.doMock('./pwa/install', () => ({ watchInstall, rememberDismissed }));
 	return (await import('./hooks.client')).init;
 }
 
 beforeEach(() => {
 	vi.stubGlobal('navigator', { serviceWorker: {} });
+	// The install offer reads these. watchInstall is mocked, so they are never called.
+	vi.stubGlobal('window', {});
+	vi.stubGlobal('localStorage', {});
 	registerServiceWorker.mockResolvedValue(undefined);
 	startMocks.mockResolvedValue(undefined);
 });
@@ -30,6 +36,9 @@ afterEach(() => {
 	registerServiceWorker.mockReset();
 	shouldRegister.mockReset();
 	toast.mockReset();
+	toast.dismiss.mockReset();
+	watchInstall.mockReset();
+	rememberDismissed.mockReset();
 });
 
 describe('client init', () => {
@@ -76,6 +85,55 @@ describe('client init', () => {
 		);
 		toast.mock.calls[0][1].action.onClick();
 		expect(apply).toHaveBeenCalledOnce();
+	});
+
+	it('offers to install with the browser dialog, and remembers when the player says not now', async () => {
+		shouldRegister.mockReturnValue(true);
+		const init = await loadInit('off');
+		await init();
+		expect(watchInstall).toHaveBeenCalledOnce();
+		const [, offer, installed] = watchInstall.mock.calls[0] as [
+			unknown,
+			(offer: unknown) => void,
+			() => void
+		];
+		const install = vi.fn(() => Promise.resolve());
+		offer({ kind: 'prompt', install });
+
+		const [title, options] = toast.mock.calls[0];
+		expect(title).toBe('Install the OPEN app');
+		expect(options).toMatchObject({ id: 'install-app', duration: Infinity });
+		options.action.onClick();
+		expect(install).toHaveBeenCalledOnce();
+		await vi.waitFor(() => expect(rememberDismissed).toHaveBeenCalledOnce());
+		options.cancel.onClick();
+		expect(rememberDismissed).toHaveBeenCalledTimes(2);
+
+		installed();
+		expect(toast.dismiss).toHaveBeenCalledWith('install-app');
+	});
+
+	it('gives the iOS steps, and remembers when the toast is closed', async () => {
+		shouldRegister.mockReturnValue(true);
+		const init = await loadInit('off');
+		await init();
+		const offer = watchInstall.mock.calls[0][1] as (offer: unknown) => void;
+		offer({ kind: 'ios' });
+
+		const options = toast.mock.calls[0][1];
+		expect(options.description).toBe('In the browser menu, tap Share, then Add to Home Screen.');
+		expect(options.action.label).toBe('Got it');
+		options.onDismiss();
+		expect(rememberDismissed).toHaveBeenCalledOnce();
+	});
+
+	it('does not offer to install in dev or the mock modes', async () => {
+		shouldRegister.mockReturnValue(false);
+		const devInit = await loadInit('off', true);
+		await devInit();
+		const mockInit = await loadInit('all');
+		await mockInit();
+		expect(watchInstall).not.toHaveBeenCalled();
 	});
 
 	it.each(['missing', 'all'])('starts the mocks in %s mode, with no shell worker', async (mode) => {
