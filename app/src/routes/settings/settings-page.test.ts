@@ -109,7 +109,8 @@ describe('the settings page', () => {
 		const body = renderSignedIn();
 		// The address in this checkout's env, so a local PUBLIC_STATUS_URL passes too.
 		// env.test.ts proves the default.
-		const href = PUBLIC_STATUS_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		// Svelte escapes `&` in attributes, so match the escaped form.
+		const href = PUBLIC_STATUS_URL.replaceAll('&', '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 		const link = body.match(new RegExp(`<a href="${href}"[^>]*>(.*?)</a>`, 's'));
 		expect(link).not.toBeNull();
 		expect(link![0]).toContain('target="_blank"');
