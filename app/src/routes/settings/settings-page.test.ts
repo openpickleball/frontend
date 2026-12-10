@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { PUBLIC_STATUS_URL } from '$app/env/public';
 import { render } from 'svelte/server';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
@@ -106,7 +107,10 @@ describe('the settings page', () => {
 
 	it('links Status to the status page in a new tab, after Privacy Policy', () => {
 		const body = renderSignedIn();
-		const link = body.match(/<a href="https:\/\/status\.openpb\.org\/"[^>]*>(.*?)<\/a>/s);
+		// The address in this checkout's env, so a local PUBLIC_STATUS_URL passes too.
+		// env.test.ts proves the default.
+		const href = PUBLIC_STATUS_URL.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+		const link = body.match(new RegExp(`<a href="${href}"[^>]*>(.*?)</a>`, 's'));
 		expect(link).not.toBeNull();
 		expect(link![0]).toContain('target="_blank"');
 		expect(link![0]).toContain('rel="noopener"');
