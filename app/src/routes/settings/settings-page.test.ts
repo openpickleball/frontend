@@ -104,6 +104,18 @@ describe('the settings page', () => {
 		}
 	});
 
+	it('links Status to the status page in a new tab, after Privacy Policy', () => {
+		const body = renderSignedIn();
+		const link = body.match(/<a href="https:\/\/status\.openpb\.org\/"[^>]*>(.*?)<\/a>/s);
+		expect(link).not.toBeNull();
+		expect(link![0]).toContain('target="_blank"');
+		expect(link![0]).toContain('rel="noopener"');
+		expect(textOf(link![1])).toBe('Status (opens in a new tab)');
+		const at = body.indexOf(link![0]);
+		expect(at).toBeGreaterThan(body.indexOf(`href="${PRIVACY_URL}"`));
+		expect(at).toBeLessThan(body.indexOf('App version'));
+	});
+
 	it('has a Send feedback row that opens a dialog', () => {
 		const body = renderSignedIn();
 		const button = body.match(/<button[^>]*>(?:(?!<\/button>).)*Send feedback.*?<\/button>/s);
@@ -156,6 +168,7 @@ describe('the settings page', () => {
 			'Help for partners Email info@openpb.org',
 			'Terms of Service (opens in a new tab)',
 			'Privacy Policy (opens in a new tab)',
+			'Status (opens in a new tab)',
 			`App version ${versionLabel(APP_VERSION, APP_COMMIT)}`
 		]);
 		expect(body).not.toContain('Organizer%20help');

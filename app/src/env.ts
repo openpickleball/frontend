@@ -10,12 +10,32 @@ import { defineEnvVars } from '@sveltejs/kit/env';
  *
  * An `off` build ships no mock code and no `mockServiceWorker.js` (see `vite.config.ts`, and
  * `pnpm check:build`, which checks it).
+ *
+ * `PUBLIC_STATUS_URL` is the address of OPEN's public status page, linked from Settings. It is
+ * static too. Unset, or anything but an absolute `http:` or `https:` address, it is
+ * `DEFAULT_STATUS_URL`, so a typo or a `javascript:` value never reaches the link.
  */
+export const DEFAULT_STATUS_URL = 'https://status.openpb.org/';
+
+/** `value` trimmed when it is an absolute `http:` or `https:` address, otherwise the default. */
+function statusUrl(value: string | undefined): string {
+	const trimmed = value?.trim() ?? '';
+	if (!URL.canParse(trimmed)) return DEFAULT_STATUS_URL;
+	const { protocol } = new URL(trimmed);
+	return protocol === 'http:' || protocol === 'https:' ? trimmed : DEFAULT_STATUS_URL;
+}
+
 export const variables = defineEnvVars({
 	PUBLIC_API_MOCK: {
 		public: true,
 		static: true,
 		description: 'Which API requests the mocks answer: off, missing or all.',
 		schema: (value) => (value === 'missing' || value === 'all' ? value : ('off' as const))
+	},
+	PUBLIC_STATUS_URL: {
+		public: true,
+		static: true,
+		description: "The address of OPEN's public status page, linked from Settings.",
+		schema: statusUrl
 	}
 });
