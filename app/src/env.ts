@@ -13,16 +13,18 @@ import { defineEnvVars } from '@sveltejs/kit/env';
  *
  * `PUBLIC_STATUS_URL` is the address of OPEN's public status page, linked from Settings. It is
  * static too. Unset, or anything but an absolute `http:` or `https:` address, it is
- * `DEFAULT_STATUS_URL`, so a typo or a `javascript:` value never reaches the link.
+ * `DEFAULT_STATUS_URL`, so a typo or a `javascript:` value never reaches the link. The link gets
+ * the parsed address, not the raw text, so `https:example.org` becomes `https://example.org/`
+ * instead of a path the browser resolves inside the app.
  */
 export const DEFAULT_STATUS_URL = 'https://status.openpb.org/';
 
-/** `value` trimmed when it is an absolute `http:` or `https:` address, otherwise the default. */
+/** `value` parsed to its full `http:` or `https:` address, otherwise the default. */
 function statusUrl(value: string | undefined): string {
 	const trimmed = value?.trim() ?? '';
 	if (!URL.canParse(trimmed)) return DEFAULT_STATUS_URL;
-	const { protocol } = new URL(trimmed);
-	return protocol === 'http:' || protocol === 'https:' ? trimmed : DEFAULT_STATUS_URL;
+	const url = new URL(trimmed);
+	return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : DEFAULT_STATUS_URL;
 }
 
 export const variables = defineEnvVars({
