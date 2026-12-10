@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { PUBLIC_STATUS_URL } from '$app/env/public';
 	import { resolve } from '$app/paths';
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import ExternalLinkIcon from '@lucide/svelte/icons/external-link';
@@ -52,12 +53,12 @@
 	</li>
 {/snippet}
 
-<!-- A row that opens an openpb.org page in a new tab, as the footer links do. -->
+<!-- A row that opens an OPEN page outside the app in a new tab, as the footer links do. -->
 {#snippet externalRow(href: string, title: string)}
 	<li>
 		<Item>
 			{#snippet child({ props })}
-				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- off-site openpb.org pages, resolve() is for app routes -->
+				<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- OPEN pages outside the app, resolve() is for app routes -->
 				<a {href} target="_blank" rel="noopener" {...props}>
 					<ItemContent>
 						<ItemTitle>{title}<span class="sr-only">{NEW_TAB}</span></ItemTitle>
@@ -168,6 +169,7 @@
 				{/each}
 				{@render externalRow(TERMS_URL, 'Terms of Service')}
 				{@render externalRow(PRIVACY_URL, 'Privacy Policy')}
+				{@render externalRow(PUBLIC_STATUS_URL, 'Status')}
 				<li>
 					<Item>
 						<ItemContent>
