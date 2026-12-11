@@ -5,6 +5,7 @@ import type { AssetPath } from '$app/types';
 import { dev } from '$app/env';
 import { toast } from 'svelte-sonner';
 import { registerServiceWorker, shouldRegister } from './pwa/register';
+import { rememberDismissed, watchInstall, type InstallOffer } from './pwa/install';
 
 /**
  * Runs once in the browser, before the app makes requests. `PUBLIC_API_MOCK` is
@@ -24,6 +25,7 @@ export const init: ClientInit = async () => {
 			registerServiceWorker(offerUpdate).catch((error) => {
 				console.error('The app shell worker did not start. The app still works online.', error);
 			});
+			watchInstall(installContext(), offerInstall, () => toast.dismiss(INSTALL_TOAST));
 		}
 		return;
 	}
@@ -49,5 +51,43 @@ function offerUpdate(apply: () => void) {
 		id: 'update-available',
 		duration: Infinity,
 		action: { label: 'Reload', onClick: apply }
+	});
+}
+
+const INSTALL_TOAST = 'install-app';
+
+function installContext() {
+	let storage: Storage | null = null;
+	try {
+		storage = localStorage;
+	} catch {
+		// Blocked storage: the offer still shows, and a dismissal is not saved.
+	}
+	return { window, navigator, storage, now: () => Date.now() };
+}
+
+/** The "Install the OPEN app" toast, on a phone where the app is not installed (frontend#579). */
+function offerInstall(offer: InstallOffer) {
+	const context = installContext();
+	const dismiss = () => rememberDismissed(context);
+	toast('Install the OPEN app', {
+		description:
+			offer.kind === 'ios'
+				? 'In the browser menu, tap Share, then Add to Home Screen.'
+				: 'Open it from your home screen, like any other app.',
+		id: INSTALL_TOAST,
+		duration: Infinity,
+		action:
+			offer.kind === 'ios'
+				? { label: 'Got it', onClick: dismiss }
+				: {
+						label: 'Install',
+						onClick: () => {
+							// Shown once per offer: a player who says no is not asked again for 30 days.
+							void offer.install().finally(dismiss);
+						}
+					},
+		cancel: offer.kind === 'ios' ? undefined : { label: 'Not now', onClick: dismiss },
+		onDismiss: dismiss
 	});
 }
