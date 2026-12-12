@@ -122,6 +122,10 @@ test('a refused cap opens the settings at 320px, with no overflow or WCAG 2.1 AA
 	await expect(cap(page)).toBeFocused();
 	for (const scheme of ['dark', 'light'] as const) {
 		await page.emulateMedia({ colorScheme: scheme });
+		// Colors fade from one theme to the other, and axe would measure a half-blended color.
+		await page.waitForFunction(() =>
+			document.getAnimations().every((animation) => animation.playState !== 'running')
+		);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
 			320
 		);
