@@ -405,7 +405,9 @@
 			} else if (action === 'dispute') {
 				const updated = await disputeMatch(code);
 				adopt(updated);
-				if (updated.status === 'disputed') {
+				// Both: the match can be disputed by another player only, and a dispute of this
+				// player's can be settled already.
+				if (updated.status === 'disputed' && updated.viewerDecision === 'dispute') {
 					toast('Match disputed');
 				} else {
 					// Not an error: the backend answers a second dispute with the match as it was.
@@ -434,10 +436,16 @@
 			} else {
 				const updated = await withdrawDispute(code);
 				adopt(updated);
+				// A held match doesn't count. The holds list leaves out some held matches (an Event
+				// match, for its players), and the answer's own state has those.
+				const counts =
+					updated.status === 'confirmed' &&
+					updated.viewerState === 'confirmed' &&
+					matchCache.holdOf(code) === undefined;
 				toast(
 					updated.status === 'disputed'
 						? 'Dispute withdrawn. Another player still disputes this match.'
-						: updated.status === 'confirmed'
+						: counts
 							? 'Dispute withdrawn. The match counts again.'
 							: 'Dispute withdrawn.'
 				);

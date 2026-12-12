@@ -37,7 +37,7 @@ Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The 
 
 ### A dispute that was already used
 
-When the backend answers a dispute with a match that is not disputed, nothing happened, whatever the status. The page keeps the answer, shows no "Score disputed" toast, and says next to the button that the player already disputed this match once and can't dispute it again. Focus returns to the button. On a pending match the reason is in the status panel. If the answer takes the button away, the reason shows in the status panel and its heading takes focus.
+A dispute is recorded only when the answer is a disputed match whose `viewerDecision` is `dispute`. Any other answer means nothing happened. The status alone is not enough: another player may have disputed the match since the page was read. And `viewerDecision` alone is not enough: the organizer may have settled this player's dispute as confirmed. The page keeps the answer, shows no "Score disputed" toast, and says next to the button that the player already disputed this match once and can't dispute it again. Focus returns to the button. On a pending match the reason is in the status panel. If the answer takes the button away, the reason shows in the status panel and its heading takes focus.
 
 ### A pending match
 
@@ -74,7 +74,7 @@ A player can now dispute a match for more than its score, so no text after a dis
 3. The section and the dialog name the event's organizer only on an event match, and mention correcting the score only when `canCorrect`'s rule on event, club and private players would allow it. After a dispute of a confirmed match, it is worded as a possibility.
 4. A confirmed match that is not on hold still shows no status panel, its tone stays `plain`, and it adds nothing to Needs you.
 5. On a pending match the player can correct, the order is Confirm score, Correct the score, Didn't happen or wrong players. On any other pending match it is Confirm score, Dispute.
-6. A failed dispute on a confirmed match shows its reason next to the button and puts focus back on it. A successful one moves focus to the status heading. A dispute that comes back not disputed shows no success toast, says the player already disputed this match once, and puts focus back on the button, on a confirmed and on a pending match.
+6. A failed dispute on a confirmed match shows its reason next to the button and puts focus back on it. A successful one moves focus to the status heading. A dispute that comes back not disputed, or disputed with a `viewerDecision` other than `dispute`, shows no success toast and says the player already disputed this match once, on a confirmed and on a pending match. Focus goes back to the button, or to the status heading when the button is gone.
 7. At 320px nothing overflows, and every control can be used with the keyboard.
 
 ## Files that change
@@ -95,7 +95,9 @@ A player can now dispute a match for more than its score, so no text after a dis
 - `dispute-button` is used by `focusAfterDialog`. Only one of the panel and the section may render it at a time.
 - `act()` keeps one `error` for the page, and the page shows the status panel when there is one. A failed dispute on a confirmed match must not open the panel too.
 - A 409 rereads the match. If it is now voided the section goes, and focus has to land on the status heading.
-- A repeat dispute answers 200, not an error, so the page has to read the status in the answer before it says the match is disputed.
+- A repeat dispute answers 200, not an error, so the page has to read the status and `viewerDecision` in the answer before it says the match is disputed.
+- A limit the app can't detect: on an event match, player B disputes, the organizer settles it as confirmed, then player A disputes it. B's `viewerDecision` is still `dispute`, so the panel says B disputed it and offers Withdraw my dispute. The backend refuses that with a 409, and the app shows its existing explanation. `MatchOut` has no field that tells an open dispute from a settled one. A backend field for whether the viewer can dispute or withdraw would fix this and the used dispute.
+- A withdrawn dispute doesn't always make the match count again: it may still be on hold. The toast says it counts only when the match is confirmed and not held.
 
 ## Not in this PR
 
@@ -115,9 +117,11 @@ Which test covers which criterion (unit tests are under `app/src/lib/features/ma
 6. `match-view.svelte.test.ts` "shows why a dispute failed next to the button...", "drops the section after a 409..." and the three "says the dispute was used..." tests, and `e2e/matches.spec.ts` "says so when her one dispute was used before she confirmed".
 7. `e2e/matches.spec.ts` "fits a 320px phone..." and "tabs through the match in reading order...", and `e2e/match-panel-narrow.spec.ts`.
 
-The wording after a dispute: `dispute-wording.test.ts`.
+The wording after a dispute: `dispute-wording.test.ts`. The answers to a used dispute and to a withdraw on a held match: `match-view-dispute-answer.svelte.test.ts`.
 
 The live drive ran a mock build in Chromium at Pixel 7, 320px and 1280x720, in both themes, with 330 checks passing. It disputed and withdrew an event match and one with no event. It opened a match withdrawn before, one settled after the viewer's dispute, a held one, and pending ones with and without an event. It saw a failed dispute, a used dispute and a 409 for a match voided meanwhile, then Cancel and Escape. It did one dispute and withdraw with the keyboard only, at each size. The screenshots showed the vouch button of a held match running past the status panel's edge at 320px, as it did before this change, so it now wraps.
+
+A second drive at Pixel 7, in both themes, withdrew the only dispute of a held match, which said only "Dispute withdrawn.". It also disputed from a stale confirmed page and a stale pending one, after another player's dispute. Both said the dispute was used, with no success toast and focus on "Disputed".
 
 Three assertions were rewritten after the tests were frozen. Run against the old code (merge base `92929aef`) in a scratch worktree:
 

@@ -19,8 +19,8 @@
  *   counts as the player's one dispute, so the page offers no Dispute after it.
  *   A confirmed match offers Dispute in its own section under Details (`canDisputeConfirmed`),
  *   not in the status panel. The API answers a second dispute with the match unchanged, and
- *   `my_decision` can't show a dispute behind a later confirm, so the page then says
- *   `DISPUTE_USED`.
+ *   `my_decision` can't show a dispute behind a later confirm. So the page says `DISPUTE_USED`
+ *   unless the answer is disputed and `my_decision` is `dispute`.
  * - A possible duplicate hold keeps a match from counting when another match has the same teams
  *   and date with other scores. `MatchOut` has no hold field, only the viewer's one state
  *   (`viewer_state`), and the other match is never named.
