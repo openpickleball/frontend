@@ -29,7 +29,6 @@ it('offers no resubmit once the file was received, and links back to the Events'
 	await page
 		.getByLabelText('CSV file')
 		.upload(new File(['matchType,scoreType\nS,RALLY'], 'results.csv', { type: 'text/csv' }));
-	await page.getByRole('checkbox', { name: 'Every player in this file is 13 or older.' }).click();
 	await page.getByRole('button', { name: 'Upload results' }).click();
 	await expect.element(page.getByText(/no need to send it again/i)).toBeVisible();
 	await expect

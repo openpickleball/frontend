@@ -25,7 +25,6 @@
 	import { Segmented } from '#lib/ui/segmented/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
-		AGE_CONFIRM_LABEL,
 		BACK_TO_EVENTS,
 		CSV_FORMAT_LINK,
 		CSV_FORMAT_URL,
@@ -58,9 +57,6 @@
 	);
 	const targetA11y = $derived(
 		fieldA11y({ id: id('game_target'), error: form.errors.game_target, hint: GAME_TARGET_HINT })
-	);
-	const ageA11y = $derived(
-		fieldA11y({ id: id('players_13_or_older'), error: form.errors.players_13_or_older })
 	);
 	const targets = GAME_TARGETS.map((target) => ({ value: String(target), label: String(target) }));
 	let target = $state(String(form.gameTarget));
@@ -178,24 +174,6 @@
 			error={form.errors.location}
 			hint={LOCATION_HINT}
 		/>
-
-		<div class="grid gap-2">
-			<label class="flex min-h-11 items-center gap-3 text-secondary">
-				<input
-					id={id('players_13_or_older')}
-					type="checkbox"
-					name="players_13_or_older"
-					required
-					bind:checked={form.players13OrOlder}
-					{...ageA11y.attrs}
-					class="size-5 shrink-0 accent-secondary"
-				/>
-				<span>{AGE_CONFIRM_LABEL}</span>
-			</label>
-			{#if form.errors.players_13_or_older}
-				<FieldError id={ageA11y.errorId}>{form.errors.players_13_or_older}</FieldError>
-			{/if}
-		</div>
 	</div>
 
 	{#if form.formError}

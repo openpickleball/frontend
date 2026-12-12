@@ -35,7 +35,6 @@ async function signIn() {
 async function upload(api: Awaited<ReturnType<typeof signIn>>, text: string) {
 	const form = new FormData();
 	form.set('file', new Blob([text]), 'results.csv');
-	form.set('players_13_or_older', 'true');
 	return api.open.POST('/api/v1/organizer/events/{code}/results-files', {
 		params: { path: { code: EVENT } },
 		body: {} as never,

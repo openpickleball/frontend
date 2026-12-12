@@ -5,9 +5,7 @@ import { goto } from '$app/navigation';
 import { AppError } from '#lib/api/index.js';
 import { ReauthCancelled, session } from '#lib/features/auth/index.js';
 import {
-	AGE_CONFIRM_LABEL,
 	CHOOSE_FILE,
-	CONFIRM_AGE,
 	CSV_FORMAT_URL,
 	CSV_TEMPLATE_URL,
 	FILE_TOO_LARGE,
@@ -30,12 +28,10 @@ const HEADER = 'matchType,scoreType,event,date';
 const csv = new File([`${HEADER}\nS,RALLY,,2026-10-10`], 'results.csv', { type: 'text/csv' });
 
 const fileInput = () => page.getByLabelText('CSV file');
-const checkbox = () => page.getByRole('checkbox', { name: AGE_CONFIRM_LABEL });
 const submit = () => page.getByRole('button', { name: 'Upload results' });
 
 async function fill() {
 	await fileInput().upload(csv);
-	await checkbox().click();
 }
 
 const appError = (fields: Partial<ConstructorParameters<typeof AppError>[0]>) =>
@@ -52,6 +48,7 @@ describe('UploadFormView before the upload', () => {
 	it('says what is recorded and links the format and template, in new tabs', async () => {
 		await render(UploadFormView, { event: EVENT });
 		for (const note of UPLOAD_NOTES) await expect.element(page.getByText(note)).toBeVisible();
+		await expect.element(page.getByText('Every player needs an OPEN player ID.')).toBeVisible();
 		const format = page.getByRole('link', { name: /CSV format.*opens in a new tab/ });
 		await expect.element(format).toHaveAttribute('href', CSV_FORMAT_URL);
 		await expect.element(format).toHaveAttribute('target', '_blank');
@@ -64,7 +61,7 @@ describe('UploadFormView before the upload', () => {
 		expect(notes.compareDocumentPosition(field) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 	});
 
-	it('has a native CSV file input, the game targets with 11 chosen, a location and the box', async () => {
+	it('has a native CSV file input, the game targets with 11 chosen and a location, and no age box', async () => {
 		await render(UploadFormView, { event: EVENT });
 		await expect.element(fileInput()).toHaveAttribute('type', 'file');
 		await expect.element(fileInput()).toHaveAttribute('accept', '.csv,text/csv');
@@ -75,8 +72,7 @@ describe('UploadFormView before the upload', () => {
 		}
 		await expect.element(group.getByRole('radio', { name: '11' })).toBeChecked();
 		await expect.element(page.getByLabelText('Location (optional)')).toHaveValue('');
-		await expect.element(checkbox()).not.toBeChecked();
-		await expect.element(checkbox()).toHaveAttribute('required');
+		await expect.element(page.getByRole('checkbox')).not.toBeInTheDocument();
 	});
 });
 
@@ -85,7 +81,6 @@ describe('UploadFormView checks', () => {
 		await render(UploadFormView, { event: EVENT });
 		await submit().click();
 		await expect.element(page.getByText(CHOOSE_FILE)).toBeVisible();
-		await expect.element(page.getByText(CONFIRM_AGE)).toBeVisible();
 		await expect.element(fileInput()).toHaveFocus();
 		await expect.element(fileInput()).toHaveAttribute('aria-invalid', 'true');
 		expect(create).not.toHaveBeenCalled();
@@ -94,7 +89,6 @@ describe('UploadFormView checks', () => {
 	it('refuses a file over 1 MiB before sending', async () => {
 		await render(UploadFormView, { event: EVENT });
 		await fileInput().upload(new File([new Uint8Array(1_048_577)], 'big.csv'));
-		await checkbox().click();
 		await submit().click();
 		await expect.element(page.getByText(FILE_TOO_LARGE)).toBeVisible();
 		expect(create).not.toHaveBeenCalled();
@@ -116,11 +110,11 @@ describe('UploadFormView upload', () => {
 			EVENT.code,
 			expect.objectContaining({
 				gameTarget: 21,
-				location: 'Made-up Courts',
-				players13OrOlder: true
+				location: 'Made-up Courts'
 			}),
 			{}
 		);
+		expect(create.mock.calls[0][1]).not.toHaveProperty('players13OrOlder');
 	});
 
 	it('is busy while sending, and a second click sends nothing', async () => {
@@ -145,7 +139,6 @@ describe('UploadFormView upload', () => {
 		await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 		await expect.element(page.getByLabelText('Location (optional)')).toHaveValue('Made-up Courts');
-		await expect.element(checkbox()).toBeChecked();
 		expect(goto).not.toHaveBeenCalled();
 	});
 
@@ -201,7 +194,7 @@ describe('UploadFormView upload', () => {
 		await fill();
 		await submit().click();
 		await expect.element(page.getByRole('alert')).toHaveTextContent(NETWORK_PROBLEM);
-		await expect.element(checkbox()).toBeChecked();
+		await expect.element(page.getByLabelText('Location (optional)')).toBeVisible();
 	});
 
 	it('changes nothing and goes nowhere when the account changed meanwhile', async () => {
@@ -216,7 +209,7 @@ describe('UploadFormView upload', () => {
 });
 
 describe('UploadFormView by keyboard', () => {
-	it('reaches every control, ticks the box and picks a target without a pointer', async () => {
+	it('reaches every control and picks a target without a pointer', async () => {
 		create.mockResolvedValue(pendingFile());
 		await render(UploadFormView, { event: EVENT });
 		await fileInput().upload(csv);
@@ -228,13 +221,9 @@ describe('UploadFormView by keyboard', () => {
 		await userEvent.tab();
 		await expect.element(page.getByLabelText('Location (optional)')).toHaveFocus();
 		await userEvent.tab();
-		await expect.element(checkbox()).toHaveFocus();
-		await userEvent.keyboard(' ');
-		await expect.element(checkbox()).toBeChecked();
-		await userEvent.tab();
 		await expect.element(submit()).toHaveFocus();
 		await userEvent.keyboard('{Enter}');
 		await vi.waitFor(() => expect(create).toHaveBeenCalledOnce());
-		expect(create.mock.calls[0][1]).toMatchObject({ gameTarget: 15, players13OrOlder: true });
+		expect(create.mock.calls[0][1]).toMatchObject({ gameTarget: 15 });
 	});
 });

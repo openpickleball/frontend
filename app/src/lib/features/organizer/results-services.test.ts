@@ -99,7 +99,6 @@ const input = (overrides: Partial<Parameters<typeof createResultsFile>[1]> = {})
 	file: csvFile(),
 	gameTarget: 11 as const,
 	location: '',
-	players13OrOlder: true,
 	...overrides
 });
 
@@ -212,13 +211,10 @@ describe('createResultsFile', () => {
 		expect(error.status).toBe(413);
 	});
 
-	it('throws the 422 without the age confirmation, on its field', async () => {
+	it('sends the file with no age confirmation, which the backend no longer asks for', async () => {
 		await signIn(MANAGER_EMAIL);
-		const error = await refusal(
-			createResultsFile(EVENT, input({ players13OrOlder: false }), { api })
-		);
-		expect(error.status).toBe(422);
-		expect(Object.keys(error.fields)).toEqual(['form.players_13_or_older']);
+		const file = await createResultsFile(EVENT, input(), { api });
+		expect(file).toMatchObject({ status: 'pending' });
 	});
 
 	it('drops the answer when another account signed in meanwhile', async () => {

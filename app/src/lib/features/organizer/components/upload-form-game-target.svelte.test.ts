@@ -39,7 +39,6 @@ it('focuses the chosen target and ties the group to its error', async () => {
 	await page
 		.getByLabelText('CSV file')
 		.upload(new File(['matchType,scoreType\nS,RALLY'], 'results.csv', { type: 'text/csv' }));
-	await page.getByRole('checkbox', { name: 'Every player in this file is 13 or older.' }).click();
 	await page.getByRole('button', { name: 'Upload results' }).click();
 	const message = page.getByText('Input should be 11, 15 or 21');
 	await expect.element(message).toBeVisible();
