@@ -64,8 +64,8 @@
 	);
 	const breakdownId = $props.id();
 	// One column on a phone, where half the row is too narrow for a rating with its mark beside it.
-	// Two from 448px of room, three from sm.
-	const grid = 'grid grid-cols-1 gap-4 @md:grid-cols-2 sm:grid-cols-3';
+	// Two from 448px of room.
+	const grid = 'grid grid-cols-1 gap-4 @md:grid-cols-2';
 	const demonstration = $derived(
 		ratings !== null && (ratings.demonstration || list.some((rating) => rating.demonstration))
 	);

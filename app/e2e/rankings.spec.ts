@@ -418,7 +418,7 @@ test.describe('at 320px', () => {
 			})
 		);
 		for (const box of boxes) {
-			// One line of text-sm: "Building" never wraps under the bar.
+			// One line of text-sm: "Building" never wraps under the ring.
 			expect(box.height).toBeLessThanOrEqual(24);
 			expect(box.right).toBeLessThanOrEqual(box.rowRight);
 		}

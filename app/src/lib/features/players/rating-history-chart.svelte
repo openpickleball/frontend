@@ -525,7 +525,8 @@
 							</span>
 							<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
 							{#if reliability}
-								<span class="flex items-center gap-2 whitespace-nowrap text-muted">
+								<!-- The mark wraps under its label beside a point near the middle of a phone. -->
+								<span class="flex flex-wrap items-center gap-x-2 text-muted">
 									Reliability: <ReliabilityMeter level={tip.row.reliabilityLevel} />
 								</span>
 							{/if}
