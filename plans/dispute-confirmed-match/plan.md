@@ -1,6 +1,6 @@
 # Dispute a confirmed match, and lead with Correct the score
 
-Status: in progress
+Status: done
 
 Issues: frontend#510 and frontend#569, in one PR because both change how Dispute is offered (frontend#581). Branch `issue-510-dispute-confirmed-match`.
 
@@ -105,7 +105,19 @@ A player can now dispute a match for more than its score, so no text after a dis
 
 ## Proof
 
-Filled in by the work: which test covers which criterion, and what the live drive showed.
+Which test covers which criterion (unit tests are under `app/src/lib/features/matches/`):
+
+1. `match-view.svelte.test.ts` "offers Dispute in its own section right after Details..." and "disputes it, then shows the status panel...", and `e2e/matches.spec.ts` "disputes a confirmed match from under Details, then withdraws".
+2. `status.test.ts` "canDisputeConfirmed", and `match-view.svelte.test.ts` "has no section on ...".
+3. `status.test.ts` "the dispute wording", `dispute-dialog.svelte.test.ts` and `correct-view.svelte.test.ts` "a confirmed match".
+4. `status.test.ts` "still asks nothing of the player: quiet, plain, and with no actions".
+5. `status.test.ts` "offers Confirm, then Correct, then Dispute..." and `status-panel.svelte.test.ts` "correcting the score". `status-panel-order.svelte.test.ts` keeps the other orders as they were.
+6. `match-view.svelte.test.ts` "shows why a dispute failed next to the button...", "drops the section after a 409..." and the three "says the dispute was used..." tests, and `e2e/matches.spec.ts` "says so when her one dispute was used before she confirmed".
+7. `e2e/matches.spec.ts` "fits a 320px phone..." and "tabs through the match in reading order...", and `e2e/match-panel-narrow.spec.ts`.
+
+The wording after a dispute: `dispute-wording.test.ts`.
+
+The live drive ran a mock build in Chromium at Pixel 7, 320px and 1280x720, in both themes, with 330 checks passing. It disputed and withdrew an event match and one with no event. It opened a match withdrawn before, one settled after the viewer's dispute, a held one, and pending ones with and without an event. It saw a failed dispute, a used dispute and a 409 for a match voided meanwhile, then Cancel and Escape. It did one dispute and withdraw with the keyboard only, at each size. The screenshots showed the vouch button of a held match running past the status panel's edge at 320px, as it did before this change, so it now wraps.
 
 Three assertions were rewritten after the tests were frozen. Run against the old code (merge base `92929aef`) in a scratch worktree:
 

@@ -153,6 +153,7 @@
 					<Button
 						id="vouch-button"
 						variant={panel.actions.length === 1 ? 'default' : 'outline'}
+						class="max-w-full whitespace-normal"
 						onclick={() => busy === null && onvouch()}
 						aria-disabled={busy !== null}
 						aria-busy={busy === 'vouch'}
