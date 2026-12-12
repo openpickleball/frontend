@@ -1,6 +1,6 @@
 # Win by 1 or 2, and a score cap
 
-Status: in progress
+Status: done
 
 Issue: frontend#571. Branch `issue-571-win-by-score-cap`. Backend: openpickleball/backend#572, in backend `v0.1.3`.
 
@@ -81,7 +81,18 @@ A player can record a game that ended at a score cap (15-14), or one won by a si
 
 ## Proof
 
-Filled in by the work.
+Tests, by criterion:
+
+1. `src/lib/domain/win-by-cap.test.ts`: the backend's cases, and every game the rating engine (1.0.0) accepts up to 7 points past each target, for both win-bys, with and without a cap.
+2. `record-match/win-by-cap.test.ts` (the request bodies) and `e2e/win-by-cap.spec.ts`.
+3. `record-form-win-by-cap.svelte.test.ts`, `record-form.svelte.test.ts` (the closed row's name) and `e2e/win-by-cap.spec.ts`.
+4. `record-match/win-by-cap.test.ts` (older drafts included) and `e2e/win-by-cap.spec.ts` (a reload, and offline). `offline/send.test.ts` already sends a queued body without the two fields as it is.
+5. `record-match/win-by-cap.test.ts`, `record-match/service.test.ts` and `mocks/win-by-cap.test.ts`.
+6. `match-view-win-by-cap.svelte.test.ts` and `e2e/win-by-cap.spec.ts`.
+7. `pnpm api:gen` leaves no diff, and `schema/open.json` holds the same JSON as backend `v0.1.3`. `notifications/wording.test.ts` covers `match_voided`.
+8. `e2e/win-by-cap.spec.ts` checks the open form with an error at 320px in both themes, for overflow and with axe.
+
+Driven by hand (a Playwright script against the mock build, at Pixel 7, 320px and 1280x720, in both themes): an ordinary match, 15-14 with a cap of 15, 12-11 with win by 1, each refused case by pointer and by keyboard, a reload, an offline match sent later, a correction that clears the cap, and a settlement that does the same. The bodies sent had 2 and null, 2 and 15, 1 and null, and null after a cleared cap. A closed row opened on an error after submit, from the rules and from the backend, and the summary link moved focus to the cap field or the chosen win-by. Chromium's accessibility tree gave the row its name and expanded state, and each error as its field's description. No screen reader was run. A `match_voided` row opened the voided match and was marked read.
 
 ## Decisions
 
