@@ -207,6 +207,55 @@ describe('LocationField', () => {
 		await expect.element(box).toHaveFocus();
 	});
 
+	/**
+	 * Three cities are showing. The player types on, and presses ArrowDown twice while the next
+	 * search is out, so the third city is highlighted. Then `next` arrives and they press Enter.
+	 */
+	async function enterAfterAnswer(next: Place[]) {
+		let release: (places: Place[]) => void = () => {};
+		const answers = [
+			Promise.resolve(GROWN.slice(0, 3)),
+			new Promise<Place[]>((resolve) => (release = resolve))
+		];
+		const { screen, box, search } = await setup({ answer: () => answers.shift()! });
+		const highlighted = () =>
+			document.getElementById(box.element().getAttribute('aria-activedescendant') ?? '')
+				?.textContent;
+		await box.fill('Ri');
+		await expect.poll(highlighted).toBe(GROWN[0].label);
+		await userEvent.keyboard('v');
+		await expect.poll(() => search.mock.calls.length).toBe(2);
+		await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+		await expect.poll(highlighted).toBe(GROWN[2].label);
+
+		release(next);
+		const labels = () =>
+			screen
+				.getByRole('option')
+				.elements()
+				.map((option) => option.textContent);
+		await expect.poll(labels).toEqual(next.map((place) => place.label));
+		// The highlight settles a moment after the new options are in the page.
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		await userEvent.keyboard('{Enter}');
+		return box;
+	}
+
+	it('keeps the highlighted city when the next search finds the same ones', async () => {
+		const box = await enterAfterAnswer(GROWN.slice(0, 3).map((place) => ({ ...place })));
+		await expect.element(box).toHaveValue(GROWN[2].label);
+	});
+
+	it('keeps the highlighted city when the next search finds others too', async () => {
+		const box = await enterAfterAnswer([MAPLE, GROWN[3], GROWN[4], GROWN[2], RIVERBEND]);
+		await expect.element(box).toHaveValue(GROWN[2].label);
+	});
+
+	it('highlights the first city when the highlighted one is gone', async () => {
+		const box = await enterAfterAnswer([MAPLE, GROWN[0], GROWN[4], RIVERBEND]);
+		await expect.element(box).toHaveValue(MAPLE.label);
+	});
+
 	it('says when no city matches, under the field and in the polite live region', async () => {
 		const { screen, box } = await setup({ answer: async () => [] });
 		await box.fill('zzzz');
