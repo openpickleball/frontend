@@ -49,12 +49,25 @@
 	let list = $state<HTMLElement | null>(null);
 	let side = $state<'top' | 'bottom'>('bottom');
 
-	// Bits UI moves a list that no longer fits, but it can't see that an open list has grown: the
-	// list is already cut to the space on its side. So pick the side again for each set of results.
-	// The options stay in the page, which keeps the player's highlight.
+	/** Goes up to give the options new nodes. */
+	let round = $state(0);
+
+	// Bits UI leaves two things undone when the results of an open list change. The options that
+	// are still listed keep their nodes, and with them the player's highlight.
 	$effect(() => {
 		void places.items;
-		untrack(() => (side = sideThatFits()));
+		untrack(() => {
+			// It can't see that the list has grown, because the list is already cut to the space on
+			// its side. So pick the side again.
+			side = sideThatFits();
+			// It highlights the first option only when an option is added. So when the highlighted
+			// one is gone, add them all again, from the top of the list.
+			const highlighted = input?.getAttribute('aria-activedescendant');
+			if (highlighted && !document.getElementById(highlighted)) {
+				list?.firstElementChild?.scrollTo(0, 0);
+				round += 1;
+			}
+		});
 	});
 
 	/** Below the field if the whole list fits there, otherwise the side with more room. */
@@ -126,9 +139,11 @@
 			{/snippet}
 		</Combobox.Input>
 		<Combobox.Content bind:ref={list} aria-label="City suggestions" {side} sideOffset={LIST_GAP}>
-			{#each places.items as place (place.label)}
-				<Combobox.Item value={place.label} label={place.label}>{place.label}</Combobox.Item>
-			{/each}
+			{#key round}
+				{#each places.items as place (place.label)}
+					<Combobox.Item value={place.label} label={place.label}>{place.label}</Combobox.Item>
+				{/each}
+			{/key}
 		</Combobox.Content>
 	</Combobox.Root>
 	{#if error}
