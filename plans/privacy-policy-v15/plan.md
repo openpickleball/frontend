@@ -1,6 +1,6 @@
 # Plan: Privacy Policy version 15 and Terms version 5 (issues #523, #456, #479)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Static text only, but the pages make legal promises to players and merging deploys them to openpb.org. The steward reviews the wording before merging.
 
@@ -17,7 +17,11 @@ The published documents say, before the next backend release, what partner apps 
 - #523 lists the display name among what partners see. ADR 0123 says no partner operation returns one today. The text says so conditionally: if an app is ever given a display name, it is the one other players see.
 - Players aged 13 to 17 are included in the copies used to improve the engine. #456 and its 2026-12-05 comment say they are left out. The project owner reversed that on 2026-12-07 (backend#535, backend#485, ADR 0123), so the later decision wins.
 - The copies for volunteers are not built (backend#485 is open), so that section uses "will" and says none has been made.
-- Wording change from the humanizer pass: "Volunteers do this work" became "Volunteers will do this work", because no copy exists yet. Every other sentence is as first planned.
+- Wording change from the humanizer pass: "Volunteers do this work" became "Volunteers will do this work", because no copy exists yet. Later wording changes came from review.
+- The partner text also follows backend ADR 0128: an app can send in matches with no organizer, if OPEN's moderators approved it for that.
+- Gender division is left out of the copies. That is the default in backend#485, for the steward to confirm.
+- Whether the matches of players removed for being under 13 go into the copies is undecided on backend#485, and the text says so.
+- Consent records for Log in with OPEN are left to #520, because the consent page doesn't exist yet.
 - No notice email: the project owner recorded on backend#535 (2026-12-10) that OPEN has no partners or players yet. If a player has signed up by the time this merges, the notice rule in "Changes to this policy" applies.
 - No legal review. OPEN has no money and no lawyer (decided 2026-12-08). The steward checks the text instead, and the PR records that.
 - The other lines about players aged 13 to 17 describe privacy settings, which do not change, so they stay.
@@ -46,20 +50,24 @@ Keep the structure, classes and 120 character wrapping.
 2. Privacy, "Emails OPEN sends": add a last paragraph:
    > If your email app loads images, opening an OPEN email loads the OPEN logo from OPEN's server (api.openpb.org). The logo is the same for everyone, and OPEN keeps no record of who loaded it.
 3. Privacy, replace the body of "Partner apps":
-   > `<p>` Approved partner apps, such as club or tournament software, will be able to send in match results for an organizer that has allowed them to, and show players' ratings. OPEN has no partner apps yet, so we share no player data with any today. `</p>`
+   > `<p>` Approved partner apps, such as club or tournament software, will be able to show players' ratings and send in match results. They will send results for an organizer that has allowed them to, or on their own if OPEN's moderators have approved the app for that. OPEN has no partner apps yet, so we share no player data with any today. `</p>`
    > `<p>` Once there are partner apps: `</p>`
-   > `<li>` `<strong>What they will see:</strong>` your OPEN Code, your singles and doubles ratings with their history, how many matches you played in each and when you last played, the matches the app sent in, and the app's own ID for you. An app can look up your ratings with your OPEN Code, without asking you first. `</li>`
-   > `<li>` `<strong>Your display name:</strong>` apps won't get it at first. If that changes, they will see the same display name other players see, which is your first name and last initial if you are 13 to 17. `</li>`
-   > `<li>` `<strong>What they will never see:</strong>` your email address, legal name, birth month and year, city and region, gender division or picture. They won't get your ratings in mixed, men's or women's doubles either, because those show your division. `</li>`
+   > `<li>` `<strong>What they will see:</strong>` your OPEN Code, your singles and doubles ratings with their history and how reliable each one is, how many matches you played in each and when you last played, and the app's own ID for you. An app can look up your ratings with your OPEN Code, without asking you first. `</li>`
+   > `<li>` `<strong>Matches:</strong>` an app will see the matches it sent in. If it sends in a match that players had already recorded, OPEN will show it that match as recorded. `</li>`
+   > `<li>` `<strong>The app's ID for you:</strong>` OPEN will get it when you link your account to the app, or when an organizer that uses the app links it to you. The people who act for that organizer will see the links they made. `</li>`
+   > `<li>` `<strong>Your display name:</strong>` apps won't get it at first. If that changes, they will see the same display name other players see, which is your first name and last initial if you are 13 to 17. They won't get your first and last name in any other way. `</li>`
+   > `<li>` `<strong>What they will never see:</strong>` your email address, birth month and year, city and region, gender division or picture. They won't get your ratings in mixed, men's or women's doubles either, because those show your division. `</li>`
    > `<li>` `<strong>Players aged 13 to 17:</strong>` apps will see the same things about them as about adults. A rating is a measure of skill at a game, and it only works as a standard if every player can be rated and looked up the same way. `</li>`
-   > `<li>` Your privacy settings choose what other players see in OPEN. They don't change what partner apps see. Apps see nothing about a player whose account is inactive or deleted. `</li>`
+   > `<li>` Your privacy settings choose what other players see in OPEN. They don't change what partner apps see, except how your display name is written if apps ever get it. `</li>`
+   > `<li>` `<strong>Inactive and deleted accounts:</strong>` apps can't look up a player whose account is inactive or deleted. An app will still see the matches it sent in, but without that player's OPEN Code or the app's ID for them. It can tell that OPEN no longer shares that player. `</li>`
 4. Privacy, new h2 "Improving the rating engine" after "Partner apps":
    > `<p>` OPEN will use match results to test and improve the rating engine and the rating spec, the public rules for how ratings work. Volunteers will do this work, from copies of match results with the names taken out. No copy has been made yet. `</p>`
    > `<li>` `<strong>Who will get a copy:</strong>` only volunteers who work on the engine or the rating spec, each approved by OPEN. Each will sign an agreement not to try to identify anyone, not to share the copy, and to delete it. `</li>`
-   > `<li>` `<strong>What it will hold:</strong>` who played with and against whom, the scores, the format, whether the match came from an event, and dates. Each player is a random code made for that copy, and every date is moved by the same random amount, so the real dates don't show. `</li>`
-   > `<li>` `<strong>What it will leave out:</strong>` names, email addresses, birth months and years, OPEN Codes, cities, places, events and clubs. `</li>`
+   > `<li>` `<strong>What it will hold:</strong>` who played with and against whom, the scores, the format (singles or doubles), the kind of match (such as tournament, league or self-reported), and dates. Each player is a random code made for that copy, and every date is moved by the same random amount, so the real dates don't show. `</li>`
+   > `<li>` `<strong>What it will leave out:</strong>` names, email addresses, birth months and years, gender divisions, OPEN Codes, cities, places, events and clubs. `</li>`
    > `<li>` `<strong>Players aged 13 to 17:</strong>` their matches will be included, like everyone else's. `</li>`
    > `<li>` `<strong>Deleted accounts:</strong>` their matches will be included, because other players' results depend on them. A deleted player gets a new random code in every match, so nobody can follow them from one match to the next. `</li>`
+   > `<li>` `<strong>Players removed for being under 13:</strong>` we haven't decided yet whether their matches will be included. We will update this policy before they are. `</li>`
    > `<li>` `<strong>How long:</strong>` each copy must be deleted within 90 days. `</li>`
    > `<li>` We will never publish these copies. Someone who knows a match well might still recognize it, so we treat each copy as personal data. `</li>`
    > `<li>` You can't opt out yet. We plan to add a way to. `</li>`
@@ -74,8 +82,9 @@ Keep the structure, classes and 120 character wrapping.
 
 ## Risks
 
-- A promise that isn't true. Each sentence traces to ADR 0085, 0086, 0104 or 0123, or to a decision on backend#485 or #535.
+- A promise that isn't true. Each sentence traces to ADR 0085, 0086, 0104, 0123 or 0128, or to a decision on backend#485 or #535.
 - The backend still requires Privacy 10 and Terms 3 by default. It must move to 15 and 5 with the release, or no account is asked to accept this text. That is a backend change, not part of this PR.
+- Before merging, the steward must confirm that production has no player accounts. If it has any, the notice email in "Changes to this policy" is owed first.
 
 ## Proof
 
