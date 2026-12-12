@@ -42,9 +42,10 @@
 		NO_LONGER_DISPUTED,
 		TWO_FACTOR_LINK
 	} from '../settle.js';
-	import { panelIsQuiet } from '../status.js';
+	import { DISPUTE_USED, canDisputeConfirmed, panelIsQuiet } from '../status.js';
 	import CodeGate from './code-gate.svelte';
 	import DisputeDialog from './dispute-dialog.svelte';
+	import DisputeSection from './dispute-section.svelte';
 	import MatchTags from './match-tags.svelte';
 	import Scoreboard from './scoreboard.svelte';
 	import SettleSection from './settle-section.svelte';
@@ -310,45 +311,81 @@
 
 	let busy = $state<MatchAction | null>(null);
 	let error = $state<string | null>(null);
+	// The action `error` is about, so the reason shows next to that action's button.
+	let failed = $state<MatchAction | null>(null);
+	// A confirmed match offers Dispute in its own section under Details, not in the status panel.
+	const disputable = $derived(match !== undefined && canDisputeConfirmed(match));
+	const disputeError = $derived(disputable && failed === 'dispute' ? error : null);
+	const panelError = $derived(disputeError === null ? error : null);
 	let disputeOpen = $state(false);
 	let withdrawOpen = $state(false);
 	let vouchOpen = $state(false);
+	// The match the open dialog asks about. Its button acts on this one or on nothing.
+	let asked: MatchCode | null = null;
 
 	// Settles once the open dialog is gone. While it is open it traps focus, and it hands focus
 	// back (the dialog's onCloseAutoFocus) after it unmounts, so the page waits for that, not a timer.
 	let dialogGone: Promise<void> = Promise.resolve();
 	let dialogDone: () => void = () => {};
 
+	// A reason and an open dialog belong to one match. The route keeps this component when the
+	// address changes.
+	$effect.pre(() => {
+		void code;
+		untrack(() => {
+			error = null;
+			failed = null;
+			disputeOpen = withdrawOpen = vouchOpen = false;
+			// A dialog that goes with the whole page may never say it closed, so nothing waits for it.
+			dialogDone();
+		});
+	});
+
 	function openDialog(which: 'dispute' | 'withdraw' | 'vouch') {
+		asked = code;
 		dialogGone = new Promise((done) => (dialogDone = done));
 		if (which === 'dispute') disputeOpen = true;
 		else if (which === 'withdraw') withdrawOpen = true;
 		else vouchOpen = true;
 	}
 
-	/** Move focus to an element once the buttons are enabled again and the open dialog is gone. */
-	async function focusAfterDialog(id: string) {
+	/** The dialog is gone. When the match changed under it, focus goes to the match now shown. */
+	async function dialogClosed() {
+		dialogDone();
+		if (asked === code) return;
+		// After the dialog has handed focus back to the button that opened it.
+		await tick();
+		statusTarget()?.focus();
+	}
+
+	/**
+	 * Move focus to an element of the match the player acted on, once the buttons are enabled
+	 * again and the open dialog is gone.
+	 */
+	async function focusAfterDialog(id: string, acted: MatchCode) {
 		await tick();
 		await dialogGone;
+		if (code !== acted) return;
 		// The button may be gone after a fresh read, so the status heading takes focus then.
 		(document.getElementById(id) ?? statusTarget())?.focus();
 	}
 
 	/**
 	 * The API said the match can't take this action, so the page is out of date. Read the match
-	 * again and show where it stands. Returns false when that did not work.
+	 * again and show where it stands. Returns false when that did not work. `acted` is the match on
+	 * the page when this starts. The player may leave it meanwhile, and then there is no toast.
 	 */
-	async function refresh(): Promise<boolean> {
-		if (!code) return false;
+	async function refresh(acted: MatchCode): Promise<boolean> {
 		try {
 			// What the page shows now. The fresh read replaces it in the cache.
 			const shown = match?.status;
 			const heldBefore = hold !== undefined;
 			const token = ++run;
-			const { match: found, listed: settleable } = await read(code, listed);
+			const { match: found, listed: settleable } = await read(acted, listed);
 			adopt(found);
-			if (token === run && result.code === code) result.listed = settleable;
-			if (found.status !== shown || heldBefore !== (matchCache.holdOf(code) !== undefined)) {
+			if (token === run && result.code === acted) result.listed = settleable;
+			const heldNow = matchCache.holdOf(acted) !== undefined;
+			if (code === acted && (found.status !== shown || heldBefore !== heldNow)) {
 				toast('This match changed. Here is where it stands.');
 			}
 			return true;
@@ -376,18 +413,25 @@
 		}
 	}
 
-	async function act(action: MatchAction) {
-		if (!code || busy) return;
+	/**
+	 * Send an action for `acted`, the match the player acted on. The player may open another match
+	 * while the answer is on its way, so nothing after an `await` here reads the page's match, other
+	 * than to ask whether it is still this one.
+	 */
+	async function act(action: MatchAction, acted: MatchCode | null) {
+		if (!acted || acted !== code || busy) return;
 		busy = action;
 		error = null;
+		// Why the action did nothing, if it did.
+		let reason: string | null = null;
 		// A first read still out must not overwrite what this action gets.
 		run++;
-		if (result.code === code && result.state === 'loading') result.state = 'done';
+		if (result.code === acted && result.state === 'loading') result.state = 'done';
 		// Where focus goes once the buttons are enabled again. A button that is aria-disabled keeps focus, so this does not move it a second time.
 		let focusId = 'status-heading';
 		try {
 			if (action === 'confirm') {
-				const updated = await confirmMatch(code);
+				const updated = await confirmMatch(acted);
 				adopt(updated);
 				toast(
 					updated.status === 'confirmed'
@@ -395,15 +439,24 @@
 						: 'Confirmed. Thanks for checking the score.'
 				);
 			} else if (action === 'dispute') {
-				adopt(await disputeMatch(code));
-				toast('Score disputed');
+				const updated = await disputeMatch(acted);
+				adopt(updated);
+				// Both: the match can be disputed by another player only, and a dispute of this
+				// player's can be settled already.
+				if (updated.status === 'disputed' && updated.viewerDecision === 'dispute') {
+					toast('Match disputed');
+				} else {
+					// Not an error: the backend answers a second dispute with the match as it was.
+					reason = DISPUTE_USED;
+					focusId = 'dispute-button';
+				}
 			} else if (action === 'vouch') {
-				const updated = await vouchForMatch(code);
+				const updated = await vouchForMatch(acted);
 				adopt(updated);
 				// The answer doesn't say whether the hold ended, so read the holds list.
 				let ended: boolean | null = null;
 				try {
-					ended = (await findHold(code)) === null;
+					ended = (await findHold(acted)) === null;
 				} catch {
 					// The vouch went through. The page shows the vouch and checks again next time.
 				}
@@ -417,31 +470,41 @@
 								: 'Vouched. The hold has ended.'
 				);
 			} else {
-				const updated = await withdrawDispute(code);
+				const updated = await withdrawDispute(acted);
 				adopt(updated);
+				// A held match doesn't count. The holds list leaves out some held matches (an Event
+				// match, for its players), and the answer's own state has those.
+				const counts =
+					updated.status === 'confirmed' &&
+					updated.viewerState === 'confirmed' &&
+					matchCache.holdOf(acted) === undefined;
 				toast(
 					updated.status === 'disputed'
-						? 'Dispute withdrawn. Another player still disputes this score.'
-						: updated.status === 'confirmed'
+						? 'Dispute withdrawn. Another player still disputes this match.'
+						: counts
 							? 'Dispute withdrawn. The match counts again.'
 							: 'Dispute withdrawn.'
 				);
 			}
 		} catch (cause) {
 			const conflict = isAppError(cause) && cause.kind === 'conflict';
-			const refreshed = conflict && (await refresh());
+			const refreshed = conflict && code === acted && (await refresh(acted));
 			if (!refreshed) {
-				error = actionProblem(cause, action);
+				reason = actionProblem(cause, action);
 				// The button the player pressed is still here, so put focus back on it.
 				focusId = `${action}-button`;
 			} else if (action === 'withdraw' || action === 'vouch') {
 				// The page now shows where the match stands. Say why the action did nothing.
-				error = actionProblem(cause, action);
+				reason = actionProblem(cause, action);
 			}
 		} finally {
 			busy = null;
 		}
-		if (focusId) await focusAfterDialog(focusId);
+		// The reason and the focus are for the match the player acted on, not for another one.
+		if (code !== acted) return;
+		error = reason;
+		failed = action;
+		await focusAfterDialog(focusId, acted);
 	}
 </script>
 
@@ -477,17 +540,17 @@
 
 	<!-- The status panel always comes first, so it is in the same place for every state and viewer.
 	     A confirmed match with nothing else to say drops it, and the tags say where it stands. -->
-	{#if !panelIsQuiet(match, hold) || justRecorded || justCorrected || error}
+	{#if !panelIsQuiet(match, hold) || justRecorded || justCorrected || panelError}
 		<StatusPanel
 			{match}
 			{hold}
 			{busy}
-			{error}
+			error={panelError}
 			recorded={justRecorded}
 			corrected={justCorrected}
 			correctHref={resolve('/matches/[code]/correct', { code: match.code })}
 			replacedByHref={replacedBy ? resolve('/matches/[code]', { code: replacedBy }) : undefined}
-			onconfirm={() => act('confirm')}
+			onconfirm={() => act('confirm', code)}
 			ondispute={() => openDialog('dispute')}
 			onwithdraw={() => openDialog('withdraw')}
 			onvouch={() => openDialog('vouch')}
@@ -533,6 +596,10 @@
 		</dl>
 	</Section>
 
+	{#if disputable}
+		<DisputeSection {match} {busy} error={disputeError} ondispute={() => openDialog('dispute')} />
+	{/if}
+
 	<!-- An Event's organizer settles its disputes and may be the party at fault, so a player can
 	     report it to OPEN Moderators. A Club-only match has no organizer. A member who may settle
 	     the match is that organizer, so it gets the settle section instead. -->
@@ -550,15 +617,20 @@
 
 	<DisputeDialog
 		bind:open={disputeOpen}
-		onconfirm={() => act('dispute')}
-		onclosed={() => dialogDone()}
+		{match}
+		onconfirm={() => act('dispute', asked)}
+		onclosed={dialogClosed}
 	/>
 	<WithdrawDialog
 		bind:open={withdrawOpen}
-		onconfirm={() => act('withdraw')}
-		onclosed={() => dialogDone()}
+		onconfirm={() => act('withdraw', asked)}
+		onclosed={dialogClosed}
 	/>
-	<VouchDialog bind:open={vouchOpen} onconfirm={() => act('vouch')} onclosed={() => dialogDone()} />
+	<VouchDialog
+		bind:open={vouchOpen}
+		onconfirm={() => act('vouch', asked)}
+		onclosed={dialogClosed}
+	/>
 {:else if code && (lookup === 'loading' || lookup === 'done')}
 	<h1 class="page-title">Match</h1>
 	<CodeGate>

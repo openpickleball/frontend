@@ -86,7 +86,7 @@ describe('rowName', () => {
 
 	it('starts with "Unread." for an unread one', () => {
 		expect(rowName(notice(), now)).toBe(
-			'Unread. A match was disputed. A player said the score is wrong. 12 min ago'
+			"Unread. A match was disputed. It doesn't count while the dispute is open. 12 min ago"
 		);
 	});
 

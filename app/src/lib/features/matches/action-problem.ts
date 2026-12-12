@@ -4,7 +4,7 @@ import type { MatchAction } from './cache.svelte.js';
 /** What a player reads when a match action fails. */
 const FAILED: Record<MatchAction, string> = {
 	confirm: "We couldn't confirm the score. Try again.",
-	dispute: "We couldn't dispute the score. Try again.",
+	dispute: "We couldn't dispute the match. Try again.",
 	withdraw: "We couldn't withdraw your dispute. Try again.",
 	vouch: "We couldn't vouch for this match. Try again."
 };

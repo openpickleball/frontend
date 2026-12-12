@@ -31,7 +31,7 @@ export type MatchStatusCopy = {
  * gives no end date (the period is a backend setting), so this promises none.
  */
 export const DISPUTE_ENDS =
-	"A dispute ends when every player who disputed the score withdraws. If no one settles it in time, the match is voided and doesn't count.";
+	"A dispute ends when every player who disputed the match withdraws. If no one settles it in time, the match is voided and doesn't count.";
 
 /**
  * How a dispute ends on a match with an Event: its players withdraw, and for some matches the
@@ -39,7 +39,7 @@ export const DISPUTE_ENDS =
  * during the organizer's trial, when only a withdrawal ends it, so this is true either way.
  */
 export const DISPUTE_ENDS_EVENT =
-	"A dispute ends when every player who disputed the score withdraws. For some event matches, the event's organizer can also settle it. If no one settles it in time, the match is voided and doesn't count.";
+	"A dispute ends when every player who disputed the match withdraws. For some event matches, the event's organizer can also settle it. If no one settles it in time, the match is voided and doesn't count.";
 
 /**
  * What a voided match may have become. `MatchOut` doesn't link a match to its correction, so
@@ -82,6 +82,17 @@ export const CORRECT_CLUB_NOTE = "A match recorded for a club can't be corrected
 /** Added after `CORRECT_CLUB_NOTE` when the status panel offers the player Dispute. */
 export const CORRECT_CLUB_DISPUTE = 'If the score is wrong, dispute the match instead.';
 
+/** Added to the correction page's reason for a confirmed match the player may dispute first. */
+export const CORRECT_AFTER_DISPUTE =
+	'If the score is wrong, dispute the match first. A player in it may then be able to correct the score.';
+
+/**
+ * Shown when a dispute changed nothing: the backend answers a second dispute with the match as it
+ * was. `viewerDecision` is only the latest decision, so it can't show a dispute the player
+ * withdrew before they confirmed.
+ */
+export const DISPUTE_USED = "You already disputed this match once, so you can't dispute it again.";
+
 /** The vouch button, while the viewer's side has not vouched. */
 function vouchAction(hold: HoldState): PanelAction[] {
 	return hold.vouched ? [] : ['vouch'];
@@ -109,10 +120,10 @@ function heldCopy(match: Match, hold: HoldState): MatchStatusCopy {
 			...base,
 			text:
 				match.viewerDecision === 'dispute'
-					? 'You said this score is wrong, and the match is also on hold.'
+					? "You disputed this match, and it's also on hold."
 					: match.viewerDecision === 'withdraw'
-						? 'Another player still says this score is wrong, and the match is also on hold.'
-						: 'A player said this score is wrong, and the match is also on hold.',
+						? "Another player still disputes this match, and it's also on hold."
+						: "A player disputed this match, and it's also on hold.",
 			actions: [...base.actions, ...vouchAction(hold)]
 		};
 	}
@@ -129,7 +140,12 @@ function heldCopy(match: Match, hold: HoldState): MatchStatusCopy {
  */
 export function matchStatusCopy(match: Match, hold?: HoldState): MatchStatusCopy {
 	const copy = hold && match.status !== 'voided' ? heldCopy(match, hold) : statusCopy(match);
-	return canCorrect(match) ? { ...copy, actions: [...copy.actions, 'correct'] } : copy;
+	if (!canCorrect(match)) return copy;
+	// A wrong score is the common problem, so Correct comes before Dispute (frontend#569).
+	const at = copy.actions.indexOf('dispute');
+	const actions = at < 0 ? [...copy.actions, 'correct' as const] : [...copy.actions];
+	if (at >= 0) actions.splice(at, 0, 'correct');
+	return { ...copy, actions };
 }
 
 /**
@@ -139,10 +155,80 @@ export function matchStatusCopy(match: Match, hold?: HoldState): MatchStatusCopy
  * no code for a private player. The backend decides (rule 6).
  */
 export function canCorrect(match: Match): boolean {
-	if (match.status !== 'pending' && match.status !== 'disputed') return false;
+	return (match.status === 'pending' || match.status === 'disputed') && playersMayCorrect(match);
+}
+
+/** `canCorrect` without the status: what a confirmed match needs for a correction after a dispute. */
+function playersMayCorrect(match: Match): boolean {
 	if (match.event !== null || match.club !== null) return false;
 	if (!match.viewerSide) return false;
 	return [...match.teamA.players, ...match.teamB.players].every((player) => player.code !== null);
+}
+
+/**
+ * True when the signed-in player may dispute this confirmed match: they played in it, and their
+ * latest decision is no dispute and no withdrawn one, since a player disputes a match once. The
+ * match page offers it under Details, not in the status panel. The backend decides (rule 6).
+ */
+export function canDisputeConfirmed(match: Match): boolean {
+	return (
+		match.status === 'confirmed' &&
+		match.viewerSide !== null &&
+		(match.viewerDecision === 'none' || match.viewerDecision === 'confirm')
+	);
+}
+
+/** True when a dispute of this confirmed match may let one of its players correct the score. */
+export function correctableAfterDispute(match: Match): boolean {
+	return canDisputeConfirmed(match) && playersMayCorrect(match);
+}
+
+/** Dispute's label. Next to Correct the score, it says what a correction can't fix. */
+export function disputeLabel(match: Match): string {
+	return match.status === 'pending' && canCorrect(match)
+		? "Didn't happen or wrong players"
+		: 'Dispute';
+}
+
+// `MatchOut` doesn't say whether the organizer can settle this match's disputes (see
+// DISPUTE_ENDS_EVENT).
+const ORGANIZER_MAY_SETTLE =
+	"For some event matches, the event's organizer can settle the dispute.";
+
+/**
+ * What happens after a dispute of a confirmed match, for the section under Details. It promises
+ * no outcome, and doesn't say the match stops counting, since a held one doesn't count already.
+ */
+export function disputeSectionText(match: Match): string {
+	const text = "If you dispute this match, it doesn't count while it's disputed.";
+	if (match.event) return `${text} ${ORGANIZER_MAY_SETTLE}`;
+	return correctableAfterDispute(match)
+		? `${text} A player in it may then be able to correct the score.`
+		: text;
+}
+
+/** The dispute dialog's words: its title, its text and the button that disputes. */
+export type DisputeCopy = { title: string; description: string; action: string };
+
+export function disputeCopy(match: Match): DisputeCopy {
+	const marks = "marks the match as disputed, and it doesn't count while it's disputed.";
+	const once = 'You can withdraw your dispute later, but you can only dispute a match once.';
+	if (match.status === 'pending' && canCorrect(match)) {
+		return {
+			title: 'Is this match wrong?',
+			description: `If only the score is wrong, correct the score instead. Disputing ${marks} ${once}`,
+			action: 'Dispute match'
+		};
+	}
+	const next = match.event
+		? `${ORGANIZER_MAY_SETTLE} `
+		: correctableAfterDispute(match)
+			? 'A player in the match may then be able to correct the score. '
+			: '';
+	const description = `This ${marks} ${next}${once}`;
+	return match.status === 'pending'
+		? { title: 'Dispute this score?', description, action: 'Dispute score' }
+		: { title: 'Dispute this match?', description, action: 'Dispute match' };
 }
 
 function statusCopy(match: Match): MatchStatusCopy {
@@ -161,7 +247,7 @@ function statusCopy(match: Match): MatchStatusCopy {
 			if (decision === 'dispute') {
 				return {
 					title: 'Disputed',
-					text: "You said this score is wrong, so the match doesn't count for now.",
+					text: "You disputed this match, so it doesn't count for now.",
 					// The backend refuses a withdraw from anyone else with no open dispute (409).
 					actions: match.viewerSide ? ['withdraw'] : []
 				};
@@ -170,8 +256,8 @@ function statusCopy(match: Match): MatchStatusCopy {
 				title: 'Disputed',
 				text:
 					decision === 'withdraw'
-						? 'You withdrew your dispute, but another player still says the score is wrong.'
-						: "A player in this match said the score is wrong, so it doesn't count for now.",
+						? 'You withdrew your dispute, but another player still disputes this match.'
+						: "A player disputed this match, so it doesn't count for now.",
 				actions: []
 			};
 		case 'voided':
