@@ -166,7 +166,7 @@ describe('the address', () => {
 
 describe('the limits', () => {
 	it('offers Singles and Doubles only, and lists at most 100', () => {
-		expect(RANKING_FORMATS).toEqual(['singles', 'doubles']);
+		expect(RANKING_FORMATS).toEqual(['doubles', 'singles']);
 		expect(RANKING_DEPTH).toBe(100);
 	});
 });

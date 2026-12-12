@@ -106,15 +106,14 @@
 		<!--
 			Every signed-in player sees these, minors included (backend ADR 0097), so they have no
 			switch. The mixed, men's and women's doubles ratings and their history rows follow Gender
-			division (`_shown_formats`), so the row names only singles and doubles.
+			(`_shown_formats`), so the row names only singles and doubles.
 		-->
 		<li class="grid gap-0.5 py-3" data-testid="privacy-history-fixed">
 			<span class="font-semibold text-secondary">Matches and ratings</span>
 			<span class="text-sm text-muted">Signed-in players</span>
 			<span class="text-sm text-muted">
 				Your confirmed matches, rating history and singles and doubles ratings. Always shown to
-				signed-in players. Your mixed, men's and women's doubles ratings follow Gender division
-				above.
+				signed-in players. Your mixed, men's and women's doubles ratings follow Gender above.
 			</span>
 		</li>
 	</ul>

@@ -5,15 +5,15 @@ import { toPlayerStats, type FormatStatsOut } from './stats.js';
 import type { RatingChange } from './types.js';
 
 describe('the format order (maintainer rule, 2026-11-29)', () => {
-	it('puts Singles and Doubles first, then the doubles breakdown', () => {
+	it('puts Doubles and Singles first, then the doubles breakdown', () => {
 		expect(FORMAT_ORDER).toEqual([
-			'singles',
 			'doubles',
+			'singles',
 			'mixed_doubles',
 			'doubles_women',
 			'doubles_men'
 		]);
-		expect(MAIN_FORMATS).toEqual(['singles', 'doubles']);
+		expect(MAIN_FORMATS).toEqual(['doubles', 'singles']);
 		expect(BREAKDOWN_FORMATS).toEqual(['mixed_doubles', 'doubles_women', 'doubles_men']);
 	});
 
@@ -41,7 +41,7 @@ describe('the format order (maintainer rule, 2026-11-29)', () => {
 				singles: { ...rating, official: true }
 			}
 		} as Parameters<typeof toPlayerRatings>[0]);
-		expect(ratings.ratings.map((r) => r.format)).toEqual(['singles', 'doubles', 'mixed_doubles']);
+		expect(ratings.ratings.map((r) => r.format)).toEqual(['doubles', 'singles', 'mixed_doubles']);
 
 		const entry = { matches_played: 1, wins: 1, losses: 0 } as FormatStatsOut;
 		const stats = toPlayerStats({
@@ -49,7 +49,7 @@ describe('the format order (maintainer rule, 2026-11-29)', () => {
 			demonstration: true,
 			stats: { doubles_men: entry, doubles: entry, singles: entry }
 		});
-		expect(stats.formats.map((f) => f.format)).toEqual(['singles', 'doubles', 'doubles_men']);
+		expect(stats.formats.map((f) => f.format)).toEqual(['doubles', 'singles', 'doubles_men']);
 
 		const change = (format: RatingChange['format']) =>
 			({

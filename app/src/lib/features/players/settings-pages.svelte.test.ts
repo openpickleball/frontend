@@ -217,7 +217,7 @@ describe('VisibilitySettings', () => {
 		expect(text).toContain('Matches and ratings');
 		expect(text).toContain('Signed-in players');
 		expect(text).toContain(
-			"Your confirmed matches, rating history and singles and doubles ratings. Always shown to signed-in players. Your mixed, men's and women's doubles ratings follow Gender division above."
+			"Your confirmed matches, rating history and singles and doubles ratings. Always shown to signed-in players. Your mixed, men's and women's doubles ratings follow Gender above."
 		);
 	});
 

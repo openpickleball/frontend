@@ -38,13 +38,13 @@ const figure = (tile: Element) =>
 		/^\d\.\d\d$/.test(span.textContent?.trim() ?? '')
 	);
 
-describe('RatingsCard: Singles and Doubles first, then the doubles breakdown', () => {
-	it('shows Singles and Doubles as the main tiles, then the breakdown under its group label', async () => {
+describe('RatingsCard: Doubles and Singles first, then the doubles breakdown', () => {
+	it('shows Doubles and Singles as the main tiles, then the breakdown under its group label', async () => {
 		await render(RatingsCard, { ratings: ALL });
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		expect(tilesIn('ratings-main').map((tile) => text(tile).split(' ')[0])).toEqual([
-			'Singles',
-			'Doubles'
+			'Doubles',
+			'Singles'
 		]);
 		const label = page.getByRole('heading', { level: 3, name: 'Doubles breakdown' });
 		await expect.element(label).toBeVisible();
@@ -64,13 +64,13 @@ describe('RatingsCard: Singles and Doubles first, then the doubles breakdown', (
 	it('draws the breakdown quieter than the main tiles', async () => {
 		await render(RatingsCard, { ratings: ALL });
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
-		const [singles] = tilesIn('ratings-main');
+		const [main] = tilesIn('ratings-main');
 		const [mixed] = page
 			.getByRole('group', { name: 'Doubles breakdown' })
 			.getByRole('listitem')
 			.elements();
 		const size = (tile: Element) => parseFloat(getComputedStyle(figure(tile)!).fontSize);
-		expect(size(mixed)).toBeLessThan(size(singles));
+		expect(size(mixed)).toBeLessThan(size(main));
 	});
 
 	it("draws each tile with the Card component's content part, not a section of its own", async () => {
@@ -93,8 +93,8 @@ describe('RatingsCard: Singles and Doubles first, then the doubles breakdown', (
 		await render(RatingsCard, { ratings: ALL, breakdown: false });
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		expect(tilesIn('ratings').map((tile) => text(tile).split(' ')[0])).toEqual([
-			'Singles',
-			'Doubles'
+			'Doubles',
+			'Singles'
 		]);
 		await expect.element(page.getByText('Doubles breakdown')).not.toBeInTheDocument();
 	});

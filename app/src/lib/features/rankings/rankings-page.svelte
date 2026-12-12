@@ -71,8 +71,8 @@
 		'These ranks and ratings are for trying things out while the rating method is being built.';
 	const uid = $props.id();
 	const FORMATS = [
-		{ value: 'singles', label: FORMAT_LABELS.singles },
-		{ value: 'doubles', label: FORMAT_LABELS.doubles }
+		{ value: 'doubles', label: FORMAT_LABELS.doubles },
+		{ value: 'singles', label: FORMAT_LABELS.singles }
 	];
 
 	// The pick follows the prop, which follows the address, and a pick on the page overrides it

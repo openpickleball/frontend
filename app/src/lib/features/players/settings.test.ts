@@ -15,7 +15,7 @@ describe('PRIVACY_ROWS', () => {
 			'search'
 		]);
 		expect(PRIVACY_ROWS.slice(-3).map((row) => row.label)).toEqual([
-			'Gender division',
+			'Gender',
 			'Age group',
 			'Player search'
 		]);
@@ -56,20 +56,20 @@ describe('lockedOff', () => {
 
 describe('privacyNote', () => {
 	const DIVISION =
-		"Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
+		"Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
 	const DIVISION_LOCKED =
-		"Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
+		"Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
 	const BANDS = '18+, 35+, 50+ or 65+, never your exact age.';
 	const UNDER_18 = 'You have no age group until you turn 18. This choice applies from then.';
 
-	it('says hiding the gender division also hides the doubles category ratings', () => {
+	it('says hiding the gender also hides the doubles category ratings', () => {
 		expect(privacyNote('gender_division', true, false)).toBe(DIVISION);
 		expect(privacyNote('gender_division', false, false)).toBe(DIVISION);
-		// A player aged 13 to 17 may still hide a division they show.
+		// A player aged 13 to 17 may still hide a gender they show.
 		expect(privacyNote('gender_division', true, true)).toBe(DIVISION);
 	});
 
-	it('says a player aged 13 to 17 keeps the gender division hidden until 18', () => {
+	it('says a player aged 13 to 17 keeps the gender hidden until 18', () => {
 		expect(privacyNote('gender_division', false, true)).toBe(DIVISION_LOCKED);
 	});
 
@@ -156,7 +156,7 @@ describe('checkDetails', () => {
 			errors: {
 				birth_month: 'Enter your birth month.',
 				birth_year: 'Enter your birth year.',
-				gender_division: 'Choose a gender division.',
+				gender_division: 'Choose a gender.',
 				first_name: 'Enter your first name.',
 				last_name: 'Enter your last name.'
 			}

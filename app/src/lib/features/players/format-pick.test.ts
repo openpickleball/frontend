@@ -67,7 +67,7 @@ describe('parseFormat', () => {
 });
 
 describe('divisionFormat', () => {
-	it("reads the player's gender division as the format it rates", () => {
+	it("reads the player's gender as the format it rates", () => {
 		expect(divisionFormat('womens')).toBe('doubles_women');
 		expect(divisionFormat('mens')).toBe('doubles_men');
 		expect(divisionFormat('')).toBeNull();

@@ -25,12 +25,12 @@ describe('FormatStats', () => {
 				.getByRole('heading', { level: 3 })
 				.elements()
 				.map((h) => text(h))
-		).toEqual(['Singles', 'Doubles']);
+		).toEqual(['Doubles', 'Singles']);
 	});
 
 	it('shows every figure as sent, with the reliability next to each mean rating', async () => {
 		await render(FormatStats, { view: await loadedStats(STATS) });
-		const doubles = blocks().elements()[1];
+		const doubles = blocks().elements()[0];
 		expect(figures(doubles)).toEqual([
 			'Played: 5',
 			'Won: 3',
@@ -45,7 +45,7 @@ describe('FormatStats', () => {
 
 	it('shows singles with no partner or opponent mean', async () => {
 		await render(FormatStats, { view: await loadedStats(STATS) });
-		const [singles] = blocks().elements();
+		const singles = blocks().elements()[1];
 		expect(figures(singles)).toEqual([
 			'Played: 2',
 			'Won: 1',
@@ -187,7 +187,7 @@ describe('FormatStats', () => {
 		expect(root.scrollWidth).toBeLessThanOrEqual(320);
 	});
 
-	describe('Singles and Doubles first, then the doubles breakdown', () => {
+	describe('Doubles and Singles first, then the doubles breakdown', () => {
 		const ALL = {
 			demonstration: true,
 			formats: [
@@ -209,10 +209,10 @@ describe('FormatStats', () => {
 				.elements()
 				.map((h) => text(h));
 
-		it('shows Singles and Doubles as groups, then the breakdown under one quieter label', async () => {
+		it('shows Doubles and Singles as groups, then the breakdown under one quieter label', async () => {
 			await render(FormatStats, { view: await loadedStats(ALL) });
 			await expect.element(blocks().first()).toBeVisible();
-			expect(h3s()).toEqual(['Singles', 'Doubles', 'Doubles breakdown']);
+			expect(h3s()).toEqual(['Doubles', 'Singles', 'Doubles breakdown']);
 			const breakdown = page.getByRole('group', { name: 'Doubles breakdown' });
 			const formats = breakdown
 				.getByTestId('breakdown-format')
@@ -228,13 +228,13 @@ describe('FormatStats', () => {
 		it('has no breakdown label when the player has no breakdown format', async () => {
 			await render(FormatStats, { view: await loadedStats(STATS) });
 			await expect.element(blocks().first()).toBeVisible();
-			expect(h3s()).toEqual(['Singles', 'Doubles']);
+			expect(h3s()).toEqual(['Doubles', 'Singles']);
 		});
 
 		it("leaves the breakdown out with breakdown off, as on another player's profile", async () => {
 			await render(FormatStats, { view: await loadedStats(ALL), breakdown: false });
 			await expect.element(blocks().first()).toBeVisible();
-			expect(h3s()).toEqual(['Singles', 'Doubles']);
+			expect(h3s()).toEqual(['Doubles', 'Singles']);
 			await expect.element(page.getByText('Mixed doubles')).not.toBeInTheDocument();
 		});
 	});
@@ -254,6 +254,16 @@ describe('FormatStats', () => {
 		it('says so when no match in it counted yet', async () => {
 			await render(FormatStats, { view: await loadedStats(STATS), format: 'mixed_doubles' });
 			await expect.element(page.getByText('No counted Mixed doubles matches yet.')).toBeVisible();
+			await expect.element(page.getByTestId('format-stats')).not.toBeInTheDocument();
+		});
+
+		it('says so for Singles when the player has no singles match, and keeps Singles pickable', async () => {
+			const view = await loadedStats({
+				demonstration: true,
+				formats: [formatStats({ format: 'doubles' })]
+			});
+			await render(FormatStats, { view, format: 'singles' });
+			await expect.element(page.getByText('No counted Singles matches yet.')).toBeVisible();
 			await expect.element(page.getByTestId('format-stats')).not.toBeInTheDocument();
 		});
 

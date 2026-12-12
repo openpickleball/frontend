@@ -1,6 +1,6 @@
 /**
  * The mock's `update_privacy` refuses what the backend refuses (backend ADR 0097,
- * `_WIDEN_FROM_18_MESSAGES`): widening player search, city and region, gender division or
+ * `_WIDEN_FROM_18_MESSAGES`): widening player search, city and region, gender or
  * rankings to signed-in players while the player is 13 to 17, each with its fixed message on that
  * field. Narrowing and the stored value are accepted. A retired setting is an unknown key.
  * Made-up details.
@@ -56,10 +56,7 @@ const LOCKS = [
 		'Your city and region can be shown to other players only from age 18.'
 	],
 	['ranking_visibility', 'You can appear in rankings only from age 18.'],
-	[
-		'gender_division_visibility',
-		'Your gender division can be shown to other players only from age 18.'
-	],
+	['gender_division_visibility', 'Your gender can be shown to other players only from age 18.'],
 	['picture_visibility', 'Your profile picture can be shown to other players only from age 18.']
 ] as const;
 

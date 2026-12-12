@@ -30,16 +30,16 @@ const ONLY_MIXED_STATS = {
 };
 
 describe('with breakdown off and only breakdown formats', () => {
-	it('RatingsCard shows a Singles and a Doubles tile with no rating, not "no rating"', async () => {
+	it('RatingsCard shows one Doubles tile with no rating, and no Singles tile', async () => {
 		await render(RatingsCard, { ratings: ONLY_MIXED_RATING, breakdown: false, name: 'Oren Quill' });
-		await expect.element(page.getByText('No Singles rating yet')).toBeVisible();
+		await expect.element(page.getByText('No Singles rating yet')).not.toBeInTheDocument();
 		await expect.element(page.getByText('No Doubles rating yet')).toBeVisible();
 		await expect.element(page.getByText(/doesn't have a rating yet/)).not.toBeInTheDocument();
 	});
 
 	it('RatingsCard shows the same tiles to the player about their own ratings', async () => {
 		await render(RatingsCard, { ratings: ONLY_MIXED_RATING, breakdown: false });
-		await expect.element(page.getByText('No Singles rating yet')).toBeVisible();
+		await expect.element(page.getByText('No Singles rating yet')).not.toBeInTheDocument();
 		await expect.element(page.getByText('No Doubles rating yet')).toBeVisible();
 	});
 

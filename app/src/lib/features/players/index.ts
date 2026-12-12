@@ -37,21 +37,22 @@
  * - Ratings: `fetchRatings(code)` reads `GET players/{code}/ratings` (backend#53) and returns
  *   `null` on its 404. `RatingsCard` shows what the backend sent: every rating with its
  *   reliability and a Demonstration label, each tile the `Card` component's content part (`CardContent`).
- *   Singles and Doubles are the main tiles. The doubles breakdown follows under a "Doubles
+ *   Doubles is the first main tile and always shows (with "No Doubles rating yet" when empty).
+ *   Singles follows only when the player has a singles rating. The doubles breakdown follows under a "Doubles
  *   breakdown" group label in quieter tiles (smaller figures), with no label when there is none,
  *   and `breakdown={false}` leaves it out, for a profile at `/players/[code]`; with only breakdown
- *   ratings it then says there is no Singles or Doubles rating yet. It computes nothing about a
+ *   ratings it then shows the empty Doubles tile. It computes nothing about a
  *   rating, and never calls a number an OPEN rating. `MyRatings` loads the ratings for one code at a time, and
  *   drops late answers for an earlier code. `RatingsCard` takes an optional `name` (another
  *   player's display name): its loading, failure and empty lines then speak about that player,
  *   not "your" ratings. Without it, the Ratings tab and Home read as before.
  * - Another player's profile at `ROUTES.player` (`/players/[code]`, guarded).
  *   `fetchPlayerProfile(code)` reads `GET players/{code}` (`get_player`) with the code as typed,
- *   and returns the name, code, city, region, gender division and age group the backend sent,
+ *   and returns the name, code, city, region, gender and age group the backend sent,
  *   or `null` on its 404 (an unknown or malformed code, or an inactive account). A null city,
- *   region, gender division or age group means hidden or empty, and the page shows nothing for
- *   it. The page shows the division and age group as one line under the name, built by
- *   `divisionAndAgeText` ("Men's division · Age group 35+", or whichever is sent).
+ *   region, gender or age group means hidden or empty, and the page shows nothing for
+ *   it. The page shows the gender and age group as one line under the name, built by
+ *   `divisionAndAgeText` ("Man · Age group 35+", or whichever is sent).
  *   `PlayerProfileView` loads the profile and the ratings at once, drops late answers for an
  *   earlier code, and keeps the ratings' own state.
  *   It stays loading until both have settled (a 404 or failure on the profile ends it early),
@@ -78,8 +79,8 @@
  *   are given. A stats 404 leaves it out. With `pick` (a `FormatPick` with the breakdown off) and
  *   `detail`, the format picker's row one sits above the chart the route passes in `history`,
  *   and Stats and the chart show the picked format, opening on Doubles (frontend#408). A profile
- *   has no picker: "Current ratings" always shows a Singles tile and a Doubles tile, and a format
- *   with no rating says "No Singles rating yet" in its tile. Each tile ends with that format's
+ *   has no picker: "Current ratings" always shows a Doubles tile (empty message when unrated), and
+ *   a Singles tile only with a singles rating. Each tile ends with that format's
  *   record (`RecordLine`: Played, Won and Lost as the backend sent them, never added up). The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
  *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
@@ -87,11 +88,11 @@
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code or an inactive account). Every signed-in player sees it
- *   (backend ADR 0097), without the doubles categories while the gender division is hidden.
+ *   (backend ADR 0097), without the doubles categories while the gender is hidden.
  * - One format picker (frontend#408). `FormatPick` holds the one format the Ratings tab, the
  *   Rating history page and a player's profile show: row one Singles or Doubles, and with Doubles
  *   and the breakdown on, row two Overall (the Doubles rating), Mixed or the player's own
- *   division (`division`, read from `myCode.division`, the gender division in their details).
+ *   division (`division`, read from `myCode.division`, the gender in their details).
  *   It opens on Doubles > Overall. A division that is not the player's own falls back to Overall.
  *   `FormatPicker` draws it as one `Segmented` per row, "Format" and "Division", each of at most
  *   three short choices so neither wraps. `query` keeps the pick in the address (`?format=`,
@@ -147,8 +148,8 @@
  *   `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It never loads
  *   `myCode`, which could create a player just by viewing a profile.
  *
- * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Singles and
- *   Doubles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
+ * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Doubles and
+ *   Singles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
  *   the doubles breakdown (`BREAKDOWN_FORMATS`: mixed, women's and men's doubles, for the player).
  *   The rating tiles and the stats follow it. Without a picked format, the chart opens
  *   (`defaultChartFormat`) on a format the player still holds a rating in, among the formats it
@@ -172,7 +173,7 @@
  *   them. A null figure is left out, never shown as 0. It fails with an alert and Try again,
  *   which puts focus on the section once the stats settle. `reliability={false}` leaves the
  *   reliability line out under the mean ratings, which still show only when sent with one.
- *   Both show Singles and Doubles first, then the breakdown under a quieter "Doubles breakdown"
+ *   Both show Doubles and Singles first, then the breakdown under a quieter "Doubles breakdown"
  *   group label (no label when there is none), and `breakdown={false}` leaves the breakdown out,
  *   for a profile at `/players/[code]` (with only breakdown formats, they say "No counted
  *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`
@@ -218,7 +219,7 @@
  *   player has a picture or may add one.
  * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
  *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, email
- *   (from `session.email`), birth month and year and gender division, as text. Each says why it
+ *   (from `session.email`), birth month and year and gender, as text. Each says why it
  *   is fixed, and a "delete your account" line opens `DeleteAccountDialog`. Where the player
  *   plays is the one form: sign-up's `LocationField`, saved with `PATCH me/player` sending only
  *   `city` and `region`. An answer that lands after a sign-out or an account switch changes

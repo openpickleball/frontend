@@ -28,12 +28,12 @@ beforeEach(async () => {
 describe('fetchPlayerStats', () => {
 	beforeEach(() => signIn(VERIFIED_EMAIL));
 
-	it('reads your own stats in every format, Singles and Doubles first, as sent', async () => {
+	it('reads your own stats in every format, Doubles and Singles first, as sent', async () => {
 		const found = await fetchPlayerStats(tamsin, { api });
 		expect(found?.demonstration).toBe(true);
 		expect(found?.formats.map((f) => f.format)).toEqual([
-			'singles',
 			'doubles',
+			'singles',
 			'mixed_doubles',
 			'doubles_women'
 		]);
@@ -64,7 +64,7 @@ describe('fetchPlayerStats', () => {
 
 	it('gives another player only singles and doubles', async () => {
 		const found = await fetchPlayerStats(playerCode('oren'), { api });
-		expect(found?.formats.map((f) => f.format)).toEqual(['doubles']);
+		expect(found?.formats.map((f) => f.format)).toEqual(['doubles', 'singles']);
 	});
 
 	it.each([

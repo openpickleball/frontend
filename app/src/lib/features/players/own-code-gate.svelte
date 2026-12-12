@@ -76,7 +76,7 @@
 		return [
 			{ term: 'Name', value: `${details.firstName} ${details.lastName}` },
 			{ term: 'Birth month and year', value: `${month} ${details.birthYear}` },
-			{ term: 'Gender division', value: gender?.label ?? details.genderDivision },
+			{ term: 'Gender', value: gender?.label ?? details.genderDivision },
 			...(place ? [{ term: 'Where you play', value: place }] : [])
 		];
 	}
@@ -162,7 +162,7 @@
 			<p class="max-w-md text-muted">
 				You gave these details when you signed up. Check that they are yours before we create your
 				player profile. We ask when, for example, your password changed before you confirmed your
-				email. You can't change your name, birth month and year or gender division later.
+				email. You can't change your name, birth month and year or gender later.
 			</p>
 			<dl class="grid max-w-md gap-4">
 				{#each detailRows(myCode.signupDetails) as row (row.term)}

@@ -133,8 +133,8 @@ describe('PlayerProfile', () => {
 	});
 
 	it.each([
-		['both', 'mens', '35+', "Men's division · Age group 35+"],
-		['the gender division alone', 'womens', null, "Women's division"],
+		['both', 'mens', '35+', 'Man · Age group 35+'],
+		['the gender alone', 'womens', null, 'Woman'],
 		['the age group alone', null, '18+', 'Age group 18+']
 	])(
 		'shows %s under the name when the backend sends it',
@@ -148,7 +148,7 @@ describe('PlayerProfile', () => {
 		}
 	);
 
-	it('shows no division or age line when both are null', async () => {
+	it('shows no gender or age line when both are null', async () => {
 		const screen = await render(PlayerProfile, { code: CODE, deps: deps() });
 		await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible();
 		await expect.element(screen.getByTestId('player-division-age')).not.toBeInTheDocument();
@@ -160,11 +160,11 @@ describe('PlayerProfile', () => {
 		await expect
 			.element(screen.getByRole('heading', { level: 2, name: 'Current ratings' }))
 			.toBeVisible();
-		// Both tiles show: the made-up player has a Doubles rating and no Singles one.
+		// One tile: the made-up player has a Doubles rating and no Singles one.
 		const tiles = screen.getByTestId('ratings').getByRole('listitem');
-		expect(tiles.elements()).toHaveLength(2);
-		await expect.element(screen.getByText('No Singles rating yet')).toBeVisible();
-		const tile = tiles.nth(1);
+		expect(tiles.elements()).toHaveLength(1);
+		await expect.element(screen.getByText('No Singles rating yet')).not.toBeInTheDocument();
+		const tile = tiles.first();
 		await expect.element(tile).toBeVisible();
 		expect(tile.element().textContent).toContain('3.84');
 		await expect

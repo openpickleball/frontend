@@ -26,7 +26,7 @@ test('Home links to Insights, which opens on Doubles, and back goes to Home', as
 	const link = page.getByRole('link', { name: 'Insights' });
 	await expect(link).toHaveAttribute('href', PAGE);
 	await expect(page.getByTestId('format-picker')).toHaveCount(0);
-	await expect(page.getByTestId('record-line')).toHaveCount(2);
+	await expect(page.getByTestId('record-line')).toHaveCount(1);
 	await expect(page.getByRole('link', { name: 'All changes' })).toHaveCount(0);
 	await link.click();
 	await expect(page).toHaveURL(/\/insights$/);

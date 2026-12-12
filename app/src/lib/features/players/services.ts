@@ -88,11 +88,11 @@ export async function fetchMyPlayer({ api = appApi }: ApiOption = {}): Promise<M
 	}
 }
 
-/** A gender division the app does not know is a server fault, as a code that does not parse. */
+/** A gender the app does not know is a server fault, as a code that does not parse. */
 function toSignupDetails(dto: SignupDetailsOut): SignupDetails {
 	const division = dto.gender_division;
 	if (division !== 'mens' && division !== 'womens') {
-		throw toAppError(new Error('me/signup-details sent a gender division it does not know'));
+		throw toAppError(new Error('me/signup-details sent a gender it does not know'));
 	}
 	return {
 		firstName: dto.first_name,
@@ -153,7 +153,7 @@ function isAgeRefusal(items: FieldError[]): boolean {
  * from sign-up (`fetchMySignupDetails`), `{}` confirms them and a body with the profile fields
  * replaces them (backend ADR 0094). Without, the backend uses the details its session holds from
  * sign-up, or else the body, which must carry the first and last name, birth year and month and
- * gender division. A 201 or a 200 (the account had its player already) is `created`. Never send
+ * gender. A 201 or a 200 (the account had its player already) is `created`. Never send
  * `{}` for details the player has not seen: the body has no default, so no caller sends it by
  * leaving it out. Throws an `AppError` for
  * anything not in the result: a 401, a 403 (email not verified), a 404 or 405, a 5xx or no
@@ -388,7 +388,7 @@ export async function fetchPlayerProfile(
 /**
  * A player's current ratings, from `GET players/{code}/ratings` (backend#53). `null` on a 404,
  * which the backend sends alike for an unknown code and an inactive account. Every signed-in
- * player sees them (backend ADR 0097), only singles and doubles while the gender division is
+ * player sees them (backend ADR 0097), only singles and doubles while the gender is
  * hidden from them. Throws an `AppError` for anything else.
  */
 export async function fetchRatings(
@@ -410,7 +410,7 @@ export async function fetchRatings(
  * One page of a player's rating history, newest first, from `GET players/{code}/rating-history`
  * (`list_player_rating_history`, backend#53). `null` on a 404, which the backend sends alike for
  * an unknown code and an inactive account. Every signed-in player sees it (backend ADR 0097),
- * without the doubles categories while the gender division is hidden from them. Throws an
+ * without the doubles categories while the gender is hidden from them. Throws an
  * `AppError` for anything else.
  */
 export async function fetchRatingHistory(

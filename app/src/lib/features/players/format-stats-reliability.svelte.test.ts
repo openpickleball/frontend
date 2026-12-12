@@ -21,7 +21,7 @@ describe('FormatStats with reliability={false}', () => {
 			reliability: false
 		});
 		await expect.element(blocks().first()).toBeVisible();
-		const doubles = blocks().elements()[1];
+		const doubles = blocks().elements()[0];
 		expect(figures(doubles).slice(-2)).toEqual([
 			'Average partner rating: 3.51',
 			'Average opponent rating: 3.41'
@@ -44,7 +44,7 @@ describe('FormatStats with reliability={false}', () => {
 	it('shows the reliability line by default, as the Ratings tab does', async () => {
 		await render(FormatStats, { view: await loadedStats(STATS) });
 		await expect.element(blocks().first()).toBeVisible();
-		const doubles = blocks().elements()[1];
+		const doubles = blocks().elements()[0];
 		expect(figures(doubles)).toContain('Average partner rating: 3.51 Reliability: 62 out of 100');
 	});
 });

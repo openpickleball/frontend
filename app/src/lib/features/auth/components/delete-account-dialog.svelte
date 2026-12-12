@@ -137,8 +137,8 @@
 			<div class="grid gap-1">
 				<h3 class="text-base font-semibold text-secondary">What goes</h3>
 				<p class="text-muted">
-					Your email address, password, names, birth month and year, gender division, city and
-					region, privacy settings, sign-in sessions, two-factor methods and organizer memberships.
+					Your email address, password, names, birth month and year, gender, city and region,
+					privacy settings, sign-in sessions, two-factor methods and organizer memberships.
 				</p>
 			</div>
 			<div class="grid gap-1">

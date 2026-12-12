@@ -1207,6 +1207,7 @@ export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 	},
 	// Overall doubles too, so his profile, which shows only Singles and Doubles, has a tile.
 	oren: {
+		singles: demo('singles', 3.62, 80, '2026-11-17T09:00:00Z', 14, '2026-11-12'),
 		doubles: demo('doubles', 3.79, 88, '2026-11-17T09:00:00Z', 48, '2026-11-17'),
 		doubles_men: demo('doubles_men', 3.84, 91, '2026-11-17T09:00:00Z', 48, '2026-11-17')
 	},
@@ -1373,6 +1374,7 @@ export const STATS: Partial<Record<PlayerKey, StatsByFormat>> = {
 		singles: stats([2, 1, 1], [5, 47, 49])
 	},
 	oren: {
+		singles: stats([14, 8, 6], [30, 310, 285]),
 		doubles: stats([48, 30, 18], [101, 1012, 911], [3.42, 66], [3.71, 80]),
 		doubles_men: stats([48, 30, 18], [101, 1012, 911], [3.42, 66], [3.71, 80])
 	},
