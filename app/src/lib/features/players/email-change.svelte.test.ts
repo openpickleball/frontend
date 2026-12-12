@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
-import { AppError } from '#lib/api/index.js';
+import { AppError, toAppError } from '#lib/api/index.js';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
-import { session } from '#lib/features/auth/index.js';
+import { ReauthPrompt, reauthPrompt, session } from '#lib/features/auth/index.js';
 import type { EmailChangeDeps } from './email-change.svelte.js';
 import { myCode } from './my-code.svelte.js';
 import ProfileDetails from './profile-details.svelte';
@@ -36,6 +36,23 @@ function appError(overrides: Partial<ConstructorParameters<typeof AppError>[0]>)
 	});
 }
 
+/** The backend's 401 for an account with an app: the password is listed, though it is not enough. */
+function twoFactor401(): AppError {
+	return toAppError(
+		{
+			status: 401,
+			data: {
+				flows: [
+					{ id: 'reauthenticate' },
+					{ id: 'mfa_reauthenticate', types: ['recovery_codes', 'totp'] }
+				]
+			},
+			meta: { is_authenticated: true }
+		},
+		new Response(null, { status: 401 })
+	);
+}
+
 async function setup(emailDeps: Partial<EmailChangeDeps> = {}) {
 	const screen = await render(ProfileDetails, {
 		deps: { fetchMyProfile: async () => PROFILE },
@@ -56,6 +73,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	if (reauthPrompt.request) reauthPrompt.settle(false);
 	myCode.reset();
 	session.reset();
 });
@@ -156,10 +174,15 @@ describe('Change email', () => {
 			.toHaveTextContent('Too many tries. Try again in a minute.');
 	});
 
-	it('says two-factor blocks it when the backend refuses with add_email_blocked', async () => {
+	it('says only that the change failed when the backend refuses with add_email_blocked', async () => {
 		await setup({
 			request: async () => {
-				throw appError({ code: 'add_email_blocked', fieldCodes: { email: ['add_email_blocked'] } });
+				throw appError({
+					code: 'add_email_blocked',
+					message:
+						'You cannot add an email address to an account protected by two-factor authentication.',
+					fieldCodes: { email: ['add_email_blocked'] }
+				});
 			}
 		});
 		await changeButton().click();
@@ -167,25 +190,42 @@ describe('Change email', () => {
 		await sendButton().click();
 		await expect
 			.element(page.getByRole('alert'))
-			.toHaveTextContent("You can't change your email while two-factor sign-in is on.");
+			.toHaveTextContent("We couldn't change your email. Try again.");
+		expect(document.body.textContent).not.toMatch(/two-factor/i);
 	});
 
-	it('shows a note with a link to Two-factor authentication, not the form, when it is on', async () => {
+	it('opens the same form with two-factor on, and says nothing of two-factor', async () => {
 		session.mfaEnrolled = true;
 		await setup();
 		await changeButton().click();
-		await expect
-			.element(
-				page.getByText("Your email can't be changed while two-factor sign-in is on.", {
-					exact: false
-				})
-			)
-			.toBeVisible();
-		await expect
-			.element(page.getByRole('link', { name: 'Two-factor authentication' }))
-			.toHaveAttribute('href', '/profile/two-factor');
-		await expect.element(field()).not.toBeInTheDocument();
-		await page.getByRole('button', { name: 'Close' }).click();
+		await expect.element(field()).toHaveFocus();
+		await expect.element(page.getByRole('group', { name: 'Change email' })).toBeVisible();
+		await expect.element(sendButton()).toBeVisible();
+		expect(document.body.textContent).not.toMatch(/two-factor/i);
+		await page.getByRole('button', { name: 'Cancel' }).click();
 		await expect.element(changeButton()).toHaveFocus();
+	});
+
+	it('asks for a code with no password step, and keeps the address on Cancel', async () => {
+		session.mfaEnrolled = true;
+		const request = vi.fn(async (): Promise<string> => {
+			throw twoFactor401();
+		});
+		await setup({ request });
+		await render(ReauthPrompt);
+		await changeButton().click();
+		await userEvent.keyboard(NEW);
+		await sendButton().click();
+		const prompt = page.getByRole('dialog', { name: "Confirm it's you" });
+		await expect.element(prompt.getByLabelText('Code from your app')).toHaveFocus();
+		expect(prompt.getByLabelText('Password', { exact: true }).query()).toBeNull();
+		expect(prompt.getByRole('button', { name: 'Use your password instead' }).query()).toBeNull();
+		await expect.element(prompt.getByRole('button', { name: 'Use a recovery code' })).toBeVisible();
+
+		await prompt.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(prompt).not.toBeInTheDocument();
+		await expect.element(field()).toHaveValue(NEW);
+		await expect.element(page.getByText(/Waiting for you to confirm/)).not.toBeInTheDocument();
+		expect(request).toHaveBeenCalledTimes(1);
 	});
 });

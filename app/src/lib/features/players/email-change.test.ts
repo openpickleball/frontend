@@ -119,25 +119,25 @@ describe('EmailChangeStore send', () => {
 		expect(store).toMatchObject({ fieldError: 'Enter a valid email address.', open: true });
 	});
 
-	it('says two-factor blocks it, by code', async () => {
+	it('says only that the change failed for add_email_blocked on the field', async () => {
 		const { store } = setup({
 			request: async () => {
 				throw appError({ code: 'add_email_blocked', fieldCodes: { email: ['add_email_blocked'] } });
 			}
 		});
 		await store.send(NEW);
-		expect(store.problem).toBe("You can't change your email while two-factor sign-in is on.");
+		expect(store.problem).toBe("We couldn't change your email. Try again.");
 		expect(store.fieldError).toBe('');
 	});
 
-	it('says two-factor blocks it when add_email_blocked is the top-level code', async () => {
+	it('says only that the change failed when add_email_blocked is the top-level code', async () => {
 		const { store } = setup({
 			request: async () => {
 				throw appError({ code: 'add_email_blocked' });
 			}
 		});
 		await store.send(NEW);
-		expect(store.problem).toBe("You can't change your email while two-factor sign-in is on.");
+		expect(store.problem).toBe("We couldn't change your email. Try again.");
 	});
 
 	it('says to wait after a 429', async () => {
