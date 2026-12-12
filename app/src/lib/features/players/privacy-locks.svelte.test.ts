@@ -73,8 +73,8 @@ describe('a player aged 13 to 17', () => {
 
 	it('can still change every other setting', async () => {
 		const { screen } = await renderWith(settings(true));
-		for (const name of ['Stats', 'Home club', 'Age group']) {
-			await expect.element(screen.getByRole('switch', { name })).toBeEnabled();
+		for (const name of ['Stats', 'Home club', 'Age']) {
+			await expect.element(screen.getByRole('switch', { name, exact: true })).toBeEnabled();
 		}
 	});
 
@@ -100,11 +100,11 @@ describe('a player aged 13 to 17', () => {
 		await userEvent.tab();
 		await expect.element(screen.getByRole('switch', { name: 'Home club' })).toHaveFocus();
 		await userEvent.tab();
-		// City and region and Gender are locked, so Age group is next.
-		await expect.element(screen.getByRole('switch', { name: 'Age group' })).toHaveFocus();
+		// City and region and Gender are locked, so Age is next.
+		await expect.element(screen.getByRole('switch', { name: 'Age', exact: true })).toHaveFocus();
 		await userEvent.keyboard(' ');
 		expect(updateMySettings).toHaveBeenLastCalledWith({ privacy: { age_group: 'signed_in' } });
-		await expect.element(screen.getByRole('switch', { name: 'Age group' })).toBeChecked();
+		await expect.element(screen.getByRole('switch', { name: 'Age', exact: true })).toBeChecked();
 	});
 
 	it('fits 320px wide with no sideways scroll', async () => {

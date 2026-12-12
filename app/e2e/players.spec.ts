@@ -3,6 +3,7 @@ import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { shownAge } from '../src/lib/mocks/player-rules';
 import { signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). Made-up players:
@@ -74,21 +75,25 @@ test.describe('signed in', () => {
 		await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
 	});
 
-	test("shows another player's gender and age group under the name", async ({ page }) => {
+	test("shows another player's gender and age under the name", async ({ page }) => {
 		await page.goto(`/players/${oren.code}`);
-		await expect(page.getByTestId('player-division-age')).toHaveText('Man · Age group 35+');
+		await expect(page.getByTestId('player-division-age')).toHaveText(
+			`Man · Age ${shownAge(oren.birthYear, oren.birthMonth)}`
+		);
 	});
 
-	test('shows only the age group when the player hides the gender', async ({ page }) => {
+	test('shows only the age when the player hides the gender', async ({ page }) => {
 		await page.goto(`/players/${bea.code}`);
-		await expect(page.getByTestId('player-division-age')).toHaveText('Age group 18+');
+		await expect(page.getByTestId('player-division-age')).toHaveText(
+			`Age ${shownAge(bea.birthYear, bea.birthMonth)}`
+		);
 	});
 
 	test('shows no line when the player hides both', async ({ page }) => {
 		await page.goto(`/players/${rosa.code}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Rosa Fenwick' })).toBeVisible();
 		await expect(page.getByTestId('player-division-age')).toHaveCount(0);
-		await expect(page.locator('main')).not.toContainText(/hidden|division|age group/i);
+		await expect(page.locator('main')).not.toContainText(/hidden|division|age group|\bage \d/i);
 	});
 
 	test('wraps the line at 320px with no sideways scroll', async ({ page }) => {

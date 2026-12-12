@@ -68,7 +68,7 @@ const deps: PlayerProfileDeps = {
 		city: null,
 		region: null,
 		genderDivision: 'mens',
-		ageGroup: null,
+		age: null,
 		picture: null
 	}),
 	fetchRatings: async () => RATINGS

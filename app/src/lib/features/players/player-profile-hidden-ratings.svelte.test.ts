@@ -14,7 +14,7 @@ const IDRIS: Profile = {
 	city: null,
 	region: null,
 	genderDivision: null,
-	ageGroup: null,
+	age: null,
 	picture: null
 };
 

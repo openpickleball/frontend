@@ -17,7 +17,7 @@ const OREN: Profile = {
 	city: null,
 	region: null,
 	genderDivision: null,
-	ageGroup: null,
+	age: null,
 	picture: null
 };
 const TAMSIN: Profile = {
@@ -26,7 +26,7 @@ const TAMSIN: Profile = {
 	city: null,
 	region: null,
 	genderDivision: null,
-	ageGroup: null,
+	age: null,
 	picture: null
 };
 const failure = () =>

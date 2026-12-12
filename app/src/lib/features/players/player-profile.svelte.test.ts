@@ -2,11 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 import { createRawSnippet } from 'svelte';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
-import { AppError } from '#lib/api/index.js';
+import { AppError, type Api } from '#lib/api/index.js';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import { RATING_TERMS } from './ratings.js';
+import { fetchPlayerProfile } from './services.js';
 import type { PlayerProfile as Profile, PlayerRatings, Rating } from './types.js';
 
 const CODE = 'P-9HJD-3XKB';
@@ -19,7 +20,7 @@ function profile(more: Partial<Profile> = {}): Profile {
 		city: 'Zorvale',
 		region: 'Quenmarch',
 		genderDivision: null,
-		ageGroup: null,
+		age: null,
 		picture: null,
 		...more
 	};
@@ -133,20 +134,45 @@ describe('PlayerProfile', () => {
 	});
 
 	it.each([
-		['both', 'mens', '35+', 'Man · Age group 35+'],
+		['both', 'mens', 42, 'Man · Age 42'],
 		['the gender alone', 'womens', null, 'Woman'],
-		['the age group alone', null, '18+', 'Age group 18+']
+		['the age alone', null, 18, 'Age 18']
 	])(
 		'shows %s under the name when the backend sends it',
-		async (_name, genderDivision, ageGroup, text) => {
+		async (_name, genderDivision, age, text) => {
 			const screen = await render(PlayerProfile, {
 				code: CODE,
-				deps: deps({ fetchProfile: async () => profile({ genderDivision, ageGroup }) })
+				deps: deps({ fetchProfile: async () => profile({ genderDivision, age }) })
 			});
 			await expect.element(screen.getByTestId('player-division-age')).toHaveTextContent(text);
 			expect(screen.container.textContent).not.toMatch(/hidden|private|null/i);
 		}
 	);
+
+	it('shows the gender and no band from a backend that sends an age group and no age', async () => {
+		// As backend v0.1.3 and older answer `get_player`, through the app's own reading of it.
+		const older = {
+			code: CODE,
+			display_name: 'Oren Quill',
+			city: null,
+			region: null,
+			home_club: null,
+			gender_division: 'mens',
+			age_group: '35+',
+			picture: null
+		};
+		const GET = async () => ({ data: older, response: new Response() });
+		const api = { open: { GET } } as unknown as Api;
+		const screen = await render(PlayerProfile, {
+			code: CODE,
+			deps: deps({ fetchProfile: (code) => fetchPlayerProfile(code, { api }) })
+		});
+		await expect
+			.element(screen.getByRole('heading', { level: 1, name: 'Oren Quill' }))
+			.toBeVisible();
+		expect(screen.getByTestId('player-division-age').element().textContent).toBe('Man');
+		expect(screen.container.textContent).not.toMatch(/35\+|age group|undefined|null/i);
+	});
 
 	it('shows no gender or age line when both are null', async () => {
 		const screen = await render(PlayerProfile, { code: CODE, deps: deps() });

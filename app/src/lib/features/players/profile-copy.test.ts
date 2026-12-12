@@ -2,24 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { divisionAndAgeText } from './profile-copy.js';
 
 describe('divisionAndAgeText', () => {
-	it('joins the gender and the age group with a dot', () => {
-		expect(divisionAndAgeText({ genderDivision: 'mens', ageGroup: '35+' })).toBe(
-			'Man · Age group 35+'
-		);
-		expect(divisionAndAgeText({ genderDivision: 'womens', ageGroup: '65+' })).toBe(
-			'Woman · Age group 65+'
-		);
+	it('joins the gender and the age with a dot', () => {
+		expect(divisionAndAgeText({ genderDivision: 'mens', age: 42 })).toBe('Man · Age 42');
+		expect(divisionAndAgeText({ genderDivision: 'womens', age: 67 })).toBe('Woman · Age 67');
 	});
 
 	it('shows the gender alone', () => {
-		expect(divisionAndAgeText({ genderDivision: 'womens', ageGroup: null })).toBe('Woman');
+		expect(divisionAndAgeText({ genderDivision: 'womens', age: null })).toBe('Woman');
 	});
 
-	it('shows the age group alone', () => {
-		expect(divisionAndAgeText({ genderDivision: null, ageGroup: '18+' })).toBe('Age group 18+');
+	it('shows the age alone', () => {
+		expect(divisionAndAgeText({ genderDivision: null, age: 18 })).toBe('Age 18');
 	});
 
 	it('is empty when neither is sent, with no placeholder', () => {
-		expect(divisionAndAgeText({ genderDivision: null, ageGroup: null })).toBe('');
+		expect(divisionAndAgeText({ genderDivision: null, age: null })).toBe('');
 	});
 });
