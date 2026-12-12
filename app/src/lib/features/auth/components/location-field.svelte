@@ -39,7 +39,7 @@
 	/** Whether the player wants the list open: they typed, and Escape or a pick has not closed it. */
 	let wanted = $state(false);
 	const showList = $derived(wanted && !locked && places.items.length > 0);
-	/** Why there are no suggestions, when the search failed. A field error takes its place. */
+	/** Why there are no suggestions: the search failed or found nothing. A field error takes its place. */
 	const note = $derived(error ? '' : places.message);
 
 	// Relocked (the age is being changed): drop any search still waiting and close the list.
@@ -87,7 +87,7 @@
 				<Input {...props} />
 			{/snippet}
 		</Combobox.Input>
-		<Combobox.Content aria-label="City suggestions" avoidCollisions={false}>
+		<Combobox.Content aria-label="City suggestions">
 			{#each places.items as place (place.label)}
 				<Combobox.Item value={place.label} label={place.label}>{place.label}</Combobox.Item>
 			{/each}

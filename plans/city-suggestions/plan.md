@@ -1,6 +1,6 @@
 # Plan: Show the city suggestions when the field is low on the screen (issue #542)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. A small change, but to existing sign-up behavior that depends on layout.
 
@@ -41,3 +41,8 @@ Photon answers and the content security policy allows it. On production (v1.1.2)
 
 - Criterion 1: the e2e test fails on `main` because the list is about 11px tall, and passes after.
 - Criteria 2 and 3: component tests in Chromium. Criterion 4: the existing suites.
+- The rewritten component tests (see Decisions) still catch the defect. On the merge base with `main` (`8f257790`), with only `location-field.svelte.test.ts` from this branch, `pnpm exec vitest run src/lib/features/auth/components/location-field.svelte.test.ts` gives 4 failed, 9 passed. The list with no room below is off the screen (visible ratio 0), and the three tests for the empty message find no message.
+
+## Decisions
+
+- 2026-12-12: three assertions in the frozen test `location-field.svelte.test.ts` were rewritten, with the maintainer's approval. `toBeEmptyDOMElement()` became a check that the live region's `textContent` is empty. The matcher counts every child node except comments, so the empty text node Svelte leaves failed it although the region said nothing. Nothing else in a frozen test changed.
