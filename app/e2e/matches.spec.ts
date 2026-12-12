@@ -826,6 +826,8 @@ test.describe('match detail', () => {
 test.describe('disputing a confirmed match', () => {
 	const COUNTED_EVENT = matchCode(COUNTED_EVENT_MATCH);
 	const CONFIRMED = matchCode('D9PW5KXE7RM');
+	// No event, no club and no private player, so a correction may follow a dispute.
+	const CORRECTABLE = matchCode('N3QH7DFR5KZ');
 	const something = (page: Page) => page.getByRole('region', { name: 'Something wrong?' });
 	const open = (page: Page) =>
 		something(page).getByRole('button', { name: 'Dispute', exact: true });
@@ -835,7 +837,7 @@ test.describe('disputing a confirmed match', () => {
 			.getByRole('button', { name: 'Dispute match' });
 
 	test('disputes a confirmed match from under Details, then withdraws', async ({ page }) => {
-		await page.goto(`/matches/${CONFIRMED}`);
+		await page.goto(`/matches/${CORRECTABLE}`);
 		await expect(something(page)).toContainText('may then be able to correct the score');
 		await expect(page.getByTestId('status-panel')).toHaveCount(0);
 		await open(page).click();

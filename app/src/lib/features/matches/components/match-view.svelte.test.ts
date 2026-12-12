@@ -721,7 +721,9 @@ describe('MatchView dispute of a confirmed match', () => {
 
 		await dispute();
 
-		await expect.element(section().getByRole('alert')).toHaveTextContent(/couldn't dispute/);
+		await expect
+			.element(section().getByRole('alert'))
+			.toHaveTextContent("We couldn't dispute the score. Try again.");
 		await expect.element(disputeButton()).toHaveFocus();
 		await expect.element(panel()).not.toBeInTheDocument();
 	});

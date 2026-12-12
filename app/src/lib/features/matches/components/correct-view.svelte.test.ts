@@ -77,7 +77,7 @@ describe('CorrectView', () => {
 		mocked.getMatch.mockResolvedValue(viewerMatch({ a: true, b: true }, { status: 'confirmed' }));
 		await render(CorrectView, { code: code() });
 		await expect
-			.element(page.getByText("This match is confirmed, so it can't be corrected."))
+			.element(page.getByText(/^This match is confirmed, so it can't be corrected\./))
 			.toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'See the match' })).toBeVisible();
 		await expect
