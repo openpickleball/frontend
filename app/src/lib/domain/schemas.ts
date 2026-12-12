@@ -14,7 +14,8 @@ import {
 	type BestOf,
 	type GameTarget,
 	type MatchFormat,
-	type ScoringType
+	type ScoringType,
+	type WinBy
 } from './models';
 import {
 	groupIssues,
@@ -31,7 +32,9 @@ const BACKEND_FIELD: Record<string, string> = {
 	playedOn: 'played_on',
 	bestOf: 'best_of',
 	gameTarget: 'game_target',
-	scoringType: 'scoring_type'
+	scoringType: 'scoring_type',
+	winBy: 'win_by',
+	scoreCap: 'score_cap'
 };
 
 function backendKey(path: readonly PropertyKey[]): string {
@@ -65,6 +68,10 @@ export type MatchInput = {
 	bestOf?: BestOf | null;
 	gameTarget?: GameTarget | null;
 	scoringType?: ScoringType | null;
+	/** The margin a game is won by. 2 when left out. */
+	winBy?: WinBy | null;
+	/** The score a game ends at. No cap when left out or null. */
+	scoreCap?: number | null;
 };
 
 /**
@@ -82,7 +89,9 @@ export const matchInputSchema = z
 		games: z.unknown().optional(),
 		bestOf: z.unknown().optional(),
 		gameTarget: z.unknown().optional(),
-		scoringType: z.unknown().optional()
+		scoringType: z.unknown().optional(),
+		winBy: z.unknown().optional(),
+		scoreCap: z.unknown().optional()
 	})
 	.transform((input, ctx): ValidatedMatch => {
 		const result = validateMatch(input);

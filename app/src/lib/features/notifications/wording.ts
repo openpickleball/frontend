@@ -9,9 +9,12 @@ export interface NotificationCopy {
 
 /**
  * The wording for each kind. The backend sends no text and no names (ADR 0075), so neither does
- * the app: the match page says which match it is.
+ * the app: the match page says which match it is. `match_voided` has no words of its own yet
+ * (frontend#573), so it reads as a kind this version does not know.
  */
-export const NOTIFICATION_COPY: Readonly<Record<NotificationKind, NotificationCopy>> = {
+export const NOTIFICATION_COPY: Readonly<
+	Record<Exclude<NotificationKind, 'match_voided'>, NotificationCopy>
+> = {
 	match_confirmation_requested: {
 		title: 'A match needs your confirmation',
 		text: 'Confirm the score, or dispute it if it is wrong.'
@@ -41,7 +44,8 @@ const UNKNOWN_COPY: NotificationCopy = {
 };
 
 export function notificationCopy(kind: NotificationKind): NotificationCopy {
-	return Object.hasOwn(NOTIFICATION_COPY, kind) ? NOTIFICATION_COPY[kind] : UNKNOWN_COPY;
+	const copy: Partial<Record<NotificationKind, NotificationCopy>> = NOTIFICATION_COPY;
+	return (Object.hasOwn(copy, kind) && copy[kind]) || UNKNOWN_COPY;
 }
 
 /**

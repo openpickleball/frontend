@@ -29,6 +29,8 @@ const draft: Draft = {
 	playedOn: '2024-06-01',
 	gameTarget: 11,
 	scoringType: 'side_out',
+	winBy: 2,
+	scoreCap: '',
 	partner: { code: code('kit'), name: 'Kit Ashdown' },
 	opponents: [
 		{ code: code('bea'), name: 'Bea Marlowe' },

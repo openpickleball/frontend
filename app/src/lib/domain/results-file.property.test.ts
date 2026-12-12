@@ -39,6 +39,8 @@ const file = (
 		duplicates: fc.nat(),
 		failed: fc.nat(),
 		game_target: fc.nat(),
+		win_by: fc.constantFrom(1, 2),
+		score_cap: fc.option(fc.nat(), { nil: null }),
 		location: fc.string(),
 		created_at: fc.string(),
 		processed_at: fc.option(fc.string(), { nil: null }),

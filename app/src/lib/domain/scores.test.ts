@@ -398,7 +398,9 @@ describe('defaults and inference', () => {
 				playedOn: PAST,
 				bestOf: 1,
 				gameTarget: 11,
-				scoringType: 'side_out'
+				scoringType: 'side_out',
+				winBy: 2,
+				scoreCap: null
 			}
 		});
 	});

@@ -638,7 +638,7 @@
 				"type": "object"
 			},
 			"DisputeCorrectionIn": {
-				"description": "The Organizer's correction of a disputed match, and why.\n\nThe fields are ``create_match``'s, except that a scoring type or game\ntarget left out is the disputed match's; a missing best-of is inferred\nfrom the games. The reason is stored in the match's audit log, which\ncannot be erased, so it should not name a player.",
+				"description": "The Organizer's correction of a disputed match, and why.\n\nThe fields are ``create_match``'s, except that a scoring type, game\ntarget, win-by, or score cap left out is the disputed match's (send a\nnull score cap to remove it); a missing best-of is inferred from the\ngames. The reason is stored in the match's audit log, which\ncannot be erased, so it should not name a player.",
 				"properties": {
 					"best_of": {
 						"anyOf": [
@@ -682,6 +682,18 @@
 						"title": "Reason",
 						"type": "string"
 					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The score a game ends at whatever the margin, above the game target. Left out or null, no cap.",
+						"title": "Score Cap"
+					},
 					"scoring_type": {
 						"anyOf": [
 							{
@@ -707,6 +719,17 @@
 						"maxItems": 10,
 						"title": "Team B",
 						"type": "array"
+					},
+					"win_by": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/WinBy"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The margin a game is won by, 1 or 2. Left out, 2."
 					}
 				},
 				"required": ["format", "played_on", "team_a", "team_b", "games", "reason"],
@@ -805,6 +828,164 @@
 				"enum": ["tournament", "league", "rec_verified"],
 				"title": "EventKind",
 				"type": "string"
+			},
+			"EventMatchOut": {
+				"description": "A match of the Organizer's Event, as ``list_event_matches`` shows it\n(#566): ``MatchOut`` and ``results_file``, the OPEN Code of the CSV\nresults file that recorded it, null for any other match.",
+				"properties": {
+					"best_of": {
+						"$ref": "#/components/schemas/BestOf"
+					},
+					"club": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MatchClubOut"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"code": {
+						"title": "Code",
+						"type": "string"
+					},
+					"confirmed_by_team": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/TeamConfirmationsOut"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"event": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MatchEventOut"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"format": {
+						"$ref": "#/components/schemas/MatchFormat"
+					},
+					"game_target": {
+						"$ref": "#/components/schemas/GameTarget"
+					},
+					"games": {
+						"items": {
+							"$ref": "#/components/schemas/GameOut"
+						},
+						"title": "Games",
+						"type": "array"
+					},
+					"my_decision": {
+						"$ref": "#/components/schemas/MyDecision"
+					},
+					"my_team": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/Team"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"played_on": {
+						"format": "date",
+						"title": "Played On",
+						"type": "string"
+					},
+					"results_file": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Results File"
+					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Score Cap"
+					},
+					"scoring_type": {
+						"$ref": "#/components/schemas/ScoringType"
+					},
+					"status": {
+						"$ref": "#/components/schemas/MatchStatus"
+					},
+					"team_a": {
+						"items": {
+							"$ref": "#/components/schemas/ParticipantOut"
+						},
+						"title": "Team A",
+						"type": "array"
+					},
+					"team_b": {
+						"items": {
+							"$ref": "#/components/schemas/ParticipantOut"
+						},
+						"title": "Team B",
+						"type": "array"
+					},
+					"viewer_state": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MyMatchState"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value."
+					},
+					"win_by": {
+						"$ref": "#/components/schemas/WinBy"
+					}
+				},
+				"required": [
+					"code",
+					"status",
+					"format",
+					"played_on",
+					"best_of",
+					"scoring_type",
+					"game_target",
+					"win_by",
+					"score_cap",
+					"team_a",
+					"team_b",
+					"games",
+					"my_team",
+					"my_decision",
+					"confirmed_by_team",
+					"event",
+					"club",
+					"created_at",
+					"viewer_state",
+					"results_file"
+				],
+				"title": "EventMatchOut",
+				"type": "object"
 			},
 			"EventOut": {
 				"description": "An Event, with its Organizer and Club named by OPEN Code.",
@@ -1319,6 +1500,17 @@
 						"title": "Played On",
 						"type": "string"
 					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Score Cap"
+					},
 					"scoring_type": {
 						"$ref": "#/components/schemas/ScoringType"
 					},
@@ -1349,6 +1541,9 @@
 							}
 						],
 						"description": "The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value."
+					},
+					"win_by": {
+						"$ref": "#/components/schemas/WinBy"
 					}
 				},
 				"required": [
@@ -1359,6 +1554,8 @@
 					"best_of",
 					"scoring_type",
 					"game_target",
+					"win_by",
+					"score_cap",
 					"team_a",
 					"team_b",
 					"games",
@@ -2230,8 +2427,23 @@
 						],
 						"title": "Processed At"
 					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Score Cap"
+					},
 					"status": {
 						"$ref": "#/components/schemas/ResultsFileStatus"
+					},
+					"win_by": {
+						"title": "Win By",
+						"type": "integer"
 					}
 				},
 				"required": [
@@ -2240,6 +2452,8 @@
 					"error_code",
 					"location",
 					"game_target",
+					"win_by",
+					"score_cap",
 					"created_at",
 					"processed_at"
 				],
@@ -3006,6 +3220,22 @@
 				"title": "LinkedPlayerOut",
 				"type": "object"
 			},
+			"ListedOrganizerOut": {
+				"description": "One Organizer on the public listing (#539, ADR 0124).\n\n``organizer`` is its OPEN Code and ``name`` its name. It holds nothing\nelse: no member, match count, verification evidence, or trial.",
+				"properties": {
+					"name": {
+						"title": "Name",
+						"type": "string"
+					},
+					"organizer": {
+						"title": "Organizer",
+						"type": "string"
+					}
+				},
+				"required": ["organizer", "name"],
+				"title": "ListedOrganizerOut",
+				"type": "object"
+			},
 			"LiveOut": {
 				"properties": {
 					"status": {
@@ -3085,7 +3315,7 @@
 								"type": "null"
 							}
 						],
-						"description": "The share of the other players in this rating's population whose rating is lower, from 0 to 100: 100 only when the rating is above every other player's in the population, 0 when no other rating is lower; equal ratings get the same value. A stat, not a rating, counted from demonstration ratings. Only singles and doubles have one. Null on mixed, men's, and women's doubles, and whenever the player is not in the population: a rating that is not established or is provisional, a player who left rankings, every player aged 13 to 17, or a rating format with fewer than 5 players in it. Refreshed every 15 minutes, so it can lag the rating; it turns null at once when the player leaves the population. Every viewer gets the same value.",
+						"description": "The share of the other players in this rating's population whose rating is lower, from 0 to 100: 100 only when the rating is above every other player's in the population, 0 when no other rating is lower; equal ratings get the same value. A stat, not a rating, counted from demonstration ratings. Only singles and doubles have one. Null on mixed, men's, and women's doubles, and whenever the player is not in the population: a rating that is not established or is provisional, a player not in rankings (a player aged 13 to 17 is not, while the ranking setting is locked before 18), or a rating format with fewer than 5 players in it. Refreshed every 15 minutes, so it can lag the rating; it turns null at once when the player leaves the population. Every viewer gets the same value.",
 						"title": "Percentile"
 					},
 					"provisional": {
@@ -3166,7 +3396,7 @@
 				"type": "object"
 			},
 			"MatchCorrectionIn": {
-				"description": "A player's correction of a self-reported match (#267).\n\nThe same fields as a submission. The teams must be the match's own two\nteams, in either order. A missing game target or scoring type is the\ncorrected match's, and a missing best-of is inferred from the games.",
+				"description": "A player's correction of a self-reported match (#267).\n\nThe same fields as a submission. The teams must be the match's own two\nteams, in either order. A missing game target, scoring type, or\nwin-by is the corrected match's, and so is a score cap left out (send\nnull to remove it). A missing best-of is inferred from the games.",
 				"properties": {
 					"best_of": {
 						"anyOf": [
@@ -3204,6 +3434,18 @@
 						"title": "Played On",
 						"type": "string"
 					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The score a game ends at whatever the margin, above the game target. Left out or null, no cap.",
+						"title": "Score Cap"
+					},
 					"scoring_type": {
 						"anyOf": [
 							{
@@ -3229,6 +3471,17 @@
 						"maxItems": 10,
 						"title": "Team B",
 						"type": "array"
+					},
+					"win_by": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/WinBy"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The margin a game is won by, 1 or 2. Left out, 2."
 					}
 				},
 				"required": ["format", "played_on", "team_a", "team_b", "games"],
@@ -3236,7 +3489,7 @@
 				"type": "object"
 			},
 			"MatchCreateIn": {
-				"description": "A player's own match submission.\n\nThe field names are ``validate_match``'s argument names, so its issues\nname the request fields. A missing game target means 11, a missing\nscoring type means side-out, and a missing best-of is inferred from\nthe games. Each team takes at most ``MAX_TEAM_ENTRIES`` codes and the\ngames at most ``MAX_GAME_ENTRIES`` scores.",
+				"description": "A player's own match submission.\n\nThe field names are ``validate_match``'s argument names, so its issues\nname the request fields. A missing game target means 11, a missing\nscoring type means side-out, a missing win-by means 2, a missing score\ncap means none, and a missing best-of is inferred from the games. Each team takes at most ``MAX_TEAM_ENTRIES`` codes and the\ngames at most ``MAX_GAME_ENTRIES`` scores.",
 				"properties": {
 					"best_of": {
 						"anyOf": [
@@ -3274,6 +3527,18 @@
 						"title": "Played On",
 						"type": "string"
 					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The score a game ends at whatever the margin, above the game target. Left out or null, no cap.",
+						"title": "Score Cap"
+					},
 					"scoring_type": {
 						"anyOf": [
 							{
@@ -3299,6 +3564,17 @@
 						"maxItems": 10,
 						"title": "Team B",
 						"type": "array"
+					},
+					"win_by": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/WinBy"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The margin a game is won by, 1 or 2. Left out, 2."
 					}
 				},
 				"required": ["format", "played_on", "team_a", "team_b", "games"],
@@ -3407,6 +3683,17 @@
 						"title": "Played On",
 						"type": "string"
 					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Score Cap"
+					},
 					"scoring_type": {
 						"$ref": "#/components/schemas/ScoringType"
 					},
@@ -3437,6 +3724,9 @@
 							}
 						],
 						"description": "The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value."
+					},
+					"win_by": {
+						"$ref": "#/components/schemas/WinBy"
 					}
 				},
 				"required": [
@@ -3447,6 +3737,8 @@
 					"best_of",
 					"scoring_type",
 					"game_target",
+					"win_by",
+					"score_cap",
 					"team_a",
 					"team_b",
 					"games",
@@ -3492,7 +3784,7 @@
 				"type": "string"
 			},
 			"MatchSubmissionIn": {
-				"description": "A partner's match, in the open submission format, version 1.\n\n``external_id`` is the partner's own identifier for the match, unique\nper application. ``event`` is the Event's OPEN Code: every partner\nsubmission names one (ADR 0021). ``club`` is a Club's OPEN Code. A\nmissing scoring type means side-out, a missing game target 11, and a\nmissing best-of is inferred from the games. Each team is a list of\nplayer references; each game the points each team won. The field\nnames are ``record_match()``'s argument names, so its issues name the\npayload fields.",
+				"description": "A partner's match, in the open submission format, version 1.\n\n``external_id`` is the partner's own identifier for the match, unique\nper application. ``event`` is the Event's OPEN Code. An application\napproved to submit matches directly may leave it out for a match with\nno Event, and then labels the match with ``match_type``:\n``tournament``, ``league``, or ``rec_verified``. With an Event,\n``match_type`` is refused and the Event's kind sets it. ``club`` is a\nClub's OPEN Code. A\nmissing scoring type means side-out, a missing game target 11, a\nmissing win-by 2, a missing score cap none (#564), and a missing\nbest-of is inferred from the games. Each team is a list of\nplayer references; each game the points each team won. The field\nnames are ``record_match()``'s argument names, so its issues name the\npayload fields.",
 				"properties": {
 					"best_of": {
 						"anyOf": [
@@ -3522,8 +3814,16 @@
 						"title": "Club"
 					},
 					"event": {
-						"title": "Event",
-						"type": "string"
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The Event's OPEN Code. Leave it out (or null) only for a match with no Event, from an application approved to submit matches directly.",
+						"title": "Event"
 					},
 					"event_label": {
 						"default": "",
@@ -3564,10 +3864,34 @@
 						"title": "Location",
 						"type": "string"
 					},
+					"match_type": {
+						"anyOf": [
+							{
+								"enum": ["tournament", "league", "rec_verified"],
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Only for a match with no `event`, from an application approved to submit matches directly: `tournament`, `league`, or `rec_verified`. Required then, and refused with an `event`, whose kind sets the type."
+					},
 					"played_on": {
 						"format": "date",
 						"title": "Played On",
 						"type": "string"
+					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The score a game ends at whatever the margin, above the game target. Left out or null, no cap.",
+						"title": "Score Cap"
 					},
 					"scoring_type": {
 						"anyOf": [
@@ -3594,17 +3918,42 @@
 						"maxItems": 10,
 						"title": "Team B",
 						"type": "array"
+					},
+					"win_by": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/WinBy"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The margin a game is won by, 1 or 2. Left out, 2."
 					}
 				},
-				"required": ["external_id", "event", "played_on", "format", "team_a", "team_b", "games"],
+				"required": ["external_id", "played_on", "format", "team_a", "team_b", "games"],
 				"title": "MatchSubmissionIn",
 				"type": "object"
 			},
 			"MatchType": {
-				"description": "The match type a Match counts as (ADR 0024, ADR 0035).\n\nThe values are ``open_engine.MatchType``'s. ``record_match`` stores one\nper Match when it is recorded (``apps.matches.services.draft_match``):\nthe Event's kind, ``rec_verified`` for a Club with no Event, and\n``self_reported`` for neither. It never changes afterward, so a later\nchange of an Event's kind moves only matches recorded after it. A\ncorrection (``edit_match``) copies the type of the match it corrects.",
+				"description": "The match type a Match counts as (ADR 0024, ADR 0035).\n\nThe values are ``open_engine.MatchType``'s. ``record_match`` stores one\nper Match when it is recorded (``apps.matches.services.draft_match``):\nthe Event's kind, ``rec_verified`` for a Club with no Event, and\n``self_reported`` for neither. A direct match stores the app's label\n(``DirectMatchType``, ADR 0128). It never changes afterward, so a later\nchange of an Event's kind moves only matches recorded after it. A\ncorrection (``edit_match``) copies the type of the match it corrects.",
 				"enum": ["tournament", "league", "rec_verified", "self_reported"],
 				"title": "MatchType",
 				"type": "string"
+			},
+			"MatchVoidIn": {
+				"description": "Why the Organizer voids its Event's match (#566). The reason is\nstored in the match's audit log, which cannot be erased, so it should\nnot name a player.",
+				"properties": {
+					"reason": {
+						"maxLength": 1000,
+						"minLength": 1,
+						"title": "Reason",
+						"type": "string"
+					}
+				},
+				"required": ["reason"],
+				"title": "MatchVoidIn",
+				"type": "object"
 			},
 			"MemberRole": {
 				"description": "A role an Account holds at an Organizer.",
@@ -3705,6 +4054,17 @@
 						],
 						"description": "The change this match made to your rating: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's). It is the delta your rating history shows for this match's live update in that rating format, never worked out again. Null when the match does not count now (pending, disputed, voided, or on hold), and when no live update of your rating in that format names it: not applied yet, or rated only by a replay of the ledger, whose changes name no match. A doubles match whose live update changed your mixed, men's, or women's doubles category stat but names no change in overall doubles shows null too."
 					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Score Cap"
+					},
 					"scoring_type": {
 						"$ref": "#/components/schemas/ScoringType"
 					},
@@ -3735,6 +4095,9 @@
 							}
 						],
 						"description": "The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value."
+					},
+					"win_by": {
+						"$ref": "#/components/schemas/WinBy"
 					}
 				},
 				"required": [
@@ -3745,6 +4108,8 @@
 					"best_of",
 					"scoring_type",
 					"game_target",
+					"win_by",
+					"score_cap",
 					"team_a",
 					"team_b",
 					"games",
@@ -3890,6 +4255,7 @@
 					"match_disputed",
 					"match_held",
 					"match_recorded",
+					"match_voided",
 					"data_export_ready"
 				],
 				"title": "NotificationKind",
@@ -4121,6 +4487,19 @@
 				"title": "OrganizerInviteSentOut",
 				"type": "object"
 			},
+			"OrganizerListingIn": {
+				"additionalProperties": false,
+				"description": "Turn the Organizer's public listing on openpb.org on or off (#539).\n\n``listed`` is a JSON boolean. Turning it on shows the Organizer's\nname and OPEN Code to anyone while it is verified.",
+				"properties": {
+					"listed": {
+						"title": "Listed",
+						"type": "boolean"
+					}
+				},
+				"required": ["listed"],
+				"title": "OrganizerListingIn",
+				"type": "object"
+			},
 			"OrganizerMemberOut": {
 				"description": "One member of an Organizer, as its admins see it.\n\n``player`` is the member's Player's OPEN Code (the value the member\noperations take), or null when the Account has no Player.\n``display_name`` is that Player's display name, or null when there is\nnone or the Account is inactive. ``you`` marks the signed-in Account.\nNever an email.",
 				"properties": {
@@ -4171,10 +4550,14 @@
 				"type": "object"
 			},
 			"OrganizerMembershipOut": {
-				"description": "One of the signed-in Account's own Organizer memberships.\n\n``organizer`` is the Organizer's OPEN Code, the value\n``EventCreateIn.organizer`` takes. ``name`` is the Organizer's name,\nshown only to its own members. ``verified`` says whether the Organizer\nis verified; it does not say whether the Account may act for it now\n(Organizer authority also needs MFA, ADR 0043).\n``verification_requested`` says whether a request that moderators\nverify it is open (#229). ``role`` is the Account's own role there.\n``in_trial`` says whether the verified Organizer is in its trial\n(#371, ADR 0064): its matches count only once a player on each team\nconfirms them. ``trial`` is the trial's progress while it lasts, else\nnull. It names no other member.",
+				"description": "One of the signed-in Account's own Organizer memberships.\n\n``organizer`` is the Organizer's OPEN Code, the value\n``EventCreateIn.organizer`` takes. ``name`` is the Organizer's name,\nshown only to its own members. ``verified`` says whether the Organizer\nis verified; it does not say whether the Account may act for it now\n(Organizer authority also needs MFA, ADR 0043).\n``verification_requested`` says whether a request that moderators\nverify it is open (#229). ``role`` is the Account's own role there.\n``in_trial`` says whether the verified Organizer is in its trial\n(#371, ADR 0064): its matches count only once a player on each team\nconfirms them. ``trial`` is the trial's progress while it lasts, else\nnull. ``listed`` says whether an admin has listed the Organizer on\nthe public listing on openpb.org (#539); the listing shows it only\nwhile it is also verified. It names no other member.",
 				"properties": {
 					"in_trial": {
 						"title": "In Trial",
+						"type": "boolean"
+					},
+					"listed": {
+						"title": "Listed",
 						"type": "boolean"
 					},
 					"name": {
@@ -4214,7 +4597,8 @@
 					"verification_requested",
 					"role",
 					"in_trial",
-					"trial"
+					"trial",
+					"listed"
 				],
 				"title": "OrganizerMembershipOut",
 				"type": "object"
@@ -4608,6 +4992,24 @@
 				"title": "OrganizerVerificationRequestOut",
 				"type": "object"
 			},
+			"PagedEventMatchOut": {
+				"properties": {
+					"count": {
+						"title": "Count",
+						"type": "integer"
+					},
+					"items": {
+						"items": {
+							"$ref": "#/components/schemas/EventMatchOut"
+						},
+						"title": "Items",
+						"type": "array"
+					}
+				},
+				"required": ["items", "count"],
+				"title": "PagedEventMatchOut",
+				"type": "object"
+			},
 			"PagedEventOut": {
 				"properties": {
 					"count": {
@@ -4928,7 +5330,7 @@
 			},
 			"PartnerApplicationRegisterIn": {
 				"additionalProperties": false,
-				"description": "A new Partner Application, owned by the signed-in Account.\n\n- ``name``: 1 to 255 characters after trimming, no control characters.\n  Shown to OPEN staff and to you.\n- ``purpose``: what the application is for, 1 to 1000 characters,\n  line breaks and tabs allowed. Moderators read it.\n- ``requested_scope_set``: ``read_only`` or ``submitter``. Approval\n  grants it or a narrower one.\n- ``security_contact_email``: where OPEN writes about a security\n  problem with the application.\n- ``redirect_uris``: optional, up to 10 https links with no fragment.\n  Client credentials need none. Log in with OPEN needs at least one\n  at its approval, every one https, and sends the player's browser\n  only to one of them, matched as the exact string.\n- ``organizer``: optional, the OPEN Code of a verified Organizer you\n  are an admin of, which then owns the application. Without one the\n  application is a platform, which acts only for Organizers that\n  grant it, and needs two moderators to approve it.\n- ``sharing_rules_accepted``: must be ``true``: you accept OPEN's\n  partner sharing rules (no players aged 13 to 17, none whose data\n  was removed).",
+				"description": "A new Partner Application, owned by the signed-in Account.\n\n- ``name``: 1 to 255 characters after trimming, no control characters.\n  Shown to OPEN staff and to you.\n- ``purpose``: what the application is for, 1 to 1000 characters,\n  line breaks and tabs allowed. Moderators read it.\n- ``requested_scope_set``: ``read_only`` or ``submitter``. Approval\n  grants it or a narrower one.\n- ``security_contact_email``: where OPEN writes about a security\n  problem with the application.\n- ``redirect_uris``: optional, up to 10 https links with no fragment.\n  Client credentials need none. Log in with OPEN needs at least one\n  at its approval, every one https, and sends the player's browser\n  only to one of them, matched as the exact string.\n- ``organizer``: optional, the OPEN Code of a verified Organizer you\n  are an admin of, which then owns the application. Without one the\n  application is a platform, which acts only for Organizers that\n  grant it, and needs two moderators to approve it.\n- ``sharing_rules_accepted``: must be ``true``: you accept OPEN's\n  partner sharing rules (OPEN never shares a player's birth year and\n  month, city or region, gender division, or picture, and never a\n  player whose data was removed or whose Account is inactive).",
 				"properties": {
 					"name": {
 						"maxLength": 255,
@@ -5227,7 +5629,7 @@
 				"type": "object"
 			},
 			"PartnerMatchCorrectionIn": {
-				"description": "A partner's correction of a match it submitted.\n\nThe submission format's match fields without ``external_id``,\n``event``, and ``club``: a Correction keeps the corrected match's\n(ADR 0013). ``played_on``, ``format``, and the games are given whole,\nas in a submission. A team left out (or null) keeps the stored match's\nplayers on that team, even one whose Account was deleted, whom the\npartner cannot name (ADR 0048). A ``location``,\n``scoring_type``, ``game_target``, ``event_label``, or\n``bracket_label`` left out (or null) keeps the stored match's value; a\nmissing ``best_of`` is inferred from the games. ``reason`` is only for\na disputed match, where it is required. It is kept in the match's\naudit log, which cannot be erased, so it should not name a player.",
+				"description": "A partner's correction of a match it submitted.\n\nThe submission format's match fields without ``external_id``,\n``event``, ``club``, and ``match_type``: a Correction keeps the\ncorrected match's (ADR 0013, ADR 0035). ``played_on``, ``format``,\nand the games are given whole, as in a submission. A team left out (or null) keeps the stored match's\nplayers on that team, even one whose Account was deleted, whom the\npartner cannot name (ADR 0048). A ``location``,\n``scoring_type``, ``game_target``, ``win_by``, ``event_label``, or\n``bracket_label`` left out (or null) keeps the stored match's value. A\n``score_cap`` left out keeps the stored match's cap (which must still\nbe above the game target), and a null one removes it, unlike the\nother settings, where null keeps the stored value. A missing ``best_of`` is inferred from the games. ``reason`` is only for\na disputed match, where it is required. It is kept in the match's\naudit log, which cannot be erased, so it should not name a player.",
 				"properties": {
 					"best_of": {
 						"anyOf": [
@@ -5314,6 +5716,18 @@
 						],
 						"title": "Reason"
 					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The score a game ends at whatever the margin, above the game target. Left out, the stored one; null, no cap (unlike the other fields, where null keeps the stored value).",
+						"title": "Score Cap"
+					},
 					"scoring_type": {
 						"anyOf": [
 							{
@@ -5353,6 +5767,17 @@
 							}
 						],
 						"title": "Team B"
+					},
+					"win_by": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/WinBy"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The margin a game is won by, 1 or 2. Left out, the stored one."
 					}
 				},
 				"required": ["played_on", "format", "games"],
@@ -6157,7 +6582,7 @@
 				"type": "object"
 			},
 			"PlayerRefIn": {
-				"description": "One player: exactly one of an OPEN player code (``code``) or the\nplatform's own player ID (``platform_player_id``). A platform ID finds\na player only through the player's own Log in with OPEN link (#75) or\nan Organizer's confirmed link that it has not superseded (#82); a name\nnever finds or creates a player (decision F5).",
+				"description": "One player: exactly one of an OPEN player code (``code``) or the\nplatform's own player ID (``platform_player_id``). A platform ID finds\na player only through the player's own Log in with OPEN link (#75) or\nan Organizer's confirmed link that it has not superseded (#82); on a\nmatch with no Event, only through the player's own link (#555). A name\nnever finds or creates a player (decision F5).",
 				"properties": {
 					"code": {
 						"anyOf": [
@@ -6188,7 +6613,7 @@
 				"type": "object"
 			},
 			"PlayerRefOut": {
-				"description": "A player in a submitted match.\n\n``code`` is the player's OPEN Code, null when the player is hidden:\naged 13 to 17, with birth year and month removed, or with an inactive\nAccount (``apps.players.sharing.shared_with_partners``, #32).\n``platform_player_id`` is the application's own ID for the player when\nit has the player's own link (#75) or a confirmed, unsuperseded link\nof the Event's Organizer (#82), and may be shared\n(``shared_platform_player_ids``), else null.",
+				"description": "A player in a submitted match.\n\n``code`` is the player's OPEN Code, null when the player is hidden:\nwith birth year and month removed, or with an inactive Account\n(``apps.players.sharing.shared_with_partners``, #32). A player aged\n13 to 17 is shown like an adult (ADR 0123).\n``platform_player_id`` is the application's own ID for the player when\nit has the player's own link (#75) or a confirmed, unsuperseded link\nof the Event's Organizer (#82), and may be shared\n(``shared_platform_player_ids``), else null. A match with no Event\nshows only the player's own link (#555).",
 				"properties": {
 					"code": {
 						"anyOf": [
@@ -7327,8 +7752,23 @@
 						"title": "Rows",
 						"type": "array"
 					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Score Cap"
+					},
 					"status": {
 						"$ref": "#/components/schemas/ResultsFileStatus"
+					},
+					"win_by": {
+						"title": "Win By",
+						"type": "integer"
 					}
 				},
 				"required": [
@@ -7337,6 +7777,8 @@
 					"status",
 					"error",
 					"game_target",
+					"win_by",
+					"score_cap",
 					"location",
 					"created_at",
 					"processed_at",
@@ -7519,7 +7961,7 @@
 				"type": "string"
 			},
 			"SubmittedMatchOut": {
-				"description": "A match a partner submitted, as OPEN recorded it.\n\n``code`` is the match's OPEN Code. ``held`` is true while an open\npossible duplicate flag holds it from counting. ``event`` is the\nEvent's OPEN Code, null when the stored match has none: a submission\nthat confirmed an existing pending match returns that match as\nstored, with its own ``external_id``, Event, and team order. ``scoring_type``,\n``best_of``, and ``game_target`` are the values OPEN stored, with the\ndefaults and inference applied. ``correction`` is the OPEN Code of the\nmatch that corrected this one (#32), only when the same application\nsubmitted that correction, else null. It is always null in the\nsubmission response.",
+				"description": "A match a partner submitted, as OPEN recorded it.\n\n``code`` is the match's OPEN Code. ``held`` is true while an open\npossible duplicate flag holds it from counting. ``event`` is the\nEvent's OPEN Code, null when the stored match has none: a submission\nthat confirmed an existing pending match returns that match as\nstored, with its own ``external_id``, Event, and team order. ``scoring_type``,\n``best_of``, ``game_target``, ``win_by``, and ``score_cap`` (null for\nno cap) are the values OPEN stored, with the\ndefaults and inference applied. ``correction`` is the OPEN Code of the\nmatch that corrected this one (#32), only when the same application\nsubmitted that correction, else null. It is always null in the\nsubmission response.",
 				"properties": {
 					"best_of": {
 						"$ref": "#/components/schemas/BestOf"
@@ -7604,6 +8046,17 @@
 						"title": "Played On",
 						"type": "string"
 					},
+					"score_cap": {
+						"anyOf": [
+							{
+								"type": "integer"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"title": "Score Cap"
+					},
 					"scoring_type": {
 						"$ref": "#/components/schemas/ScoringType"
 					},
@@ -7623,6 +8076,9 @@
 						},
 						"title": "Team B",
 						"type": "array"
+					},
+					"win_by": {
+						"$ref": "#/components/schemas/WinBy"
 					}
 				},
 				"required": [
@@ -7638,6 +8094,8 @@
 					"scoring_type",
 					"best_of",
 					"game_target",
+					"win_by",
+					"score_cap",
 					"team_a",
 					"team_b",
 					"games",
@@ -7687,20 +8145,28 @@
 				"enum": ["signed_in", "private"],
 				"title": "Visibility",
 				"type": "string"
+			},
+			"WinBy": {
+				"description": "The margin a game is won by (#564). The engine's ``GameFormat.win_by``.",
+				"enum": [1, 2],
+				"title": "WinBy",
+				"type": "integer"
 			}
 		},
 		"securitySchemes": {
 			"PartnerAuth": {
-				"description": "An OAuth 2.0 access token from /oauth/token/, issued to an approved Partner Application, sent as `Authorization: Bearer <token>`. Each operation lists the scopes its token must hold.",
+				"description": "An OAuth 2.0 access token issued to an approved Partner Application, sent as `Authorization: Bearer <token>`. Get one with POST /oauth/token/: the `client_credentials` grant with your client ID, client secret, and the `scope` you need, or, for Log in with OPEN, the authorization code grant with PKCE from /oauth/authorize/. Each operation lists the scopes its token must hold. On the API reference page (/api/v1/docs), choose Authorize and paste only the token; the page keeps it in memory, never in storage. Step by step: https://partner.openpb.org/guides/integration/#2-get-an-access-token",
 				"scheme": "bearer",
 				"type": "http"
 			},
 			"SessionAuth": {
+				"description": "OPEN app only. The session cookie of the OPEN app's browser client, from a login at /_allauth/browser/v1/. Partners use PartnerAuth.",
 				"in": "cookie",
 				"name": "sessionid",
 				"type": "apiKey"
 			},
 			"SessionTokenAuth": {
+				"description": "OPEN app only. The session token of the OPEN app's app client, from a login at /_allauth/app/v1/. Partners use PartnerAuth.",
 				"in": "header",
 				"name": "X-Session-Token",
 				"type": "apiKey"
@@ -7708,7 +8174,15 @@
 		}
 	},
 	"info": {
-		"description": "The free and open API of OPEN, the Open Pickleball Evaluation Network. No OPEN rating is live yet: any rating it serves is a demonstration rating. The partner contract is the operations that accept PartnerAuth, with /oauth/token/. Once a partner is in production, a breaking change to it is announced at least six months ahead, except a security or privacy fix (ADR 0121). The other operations serve the OPEN app and may change without notice. Account sign-up, login, and email verification: see /_allauth/openapi.html.",
+		"contact": {
+			"name": "OPEN",
+			"url": "https://github.com/openpickleball/.github/blob/main/SUPPORT.md"
+		},
+		"description": "The free and open API of OPEN, the Open Pickleball Evaluation Network.\n\n**Start here.** Read the [partner docs](https://partner.openpb.org/) and follow the [integration steps](https://partner.openpb.org/guides/integration/#the-steps). Every error code a partner can get is in the [error code reference](https://partner.openpb.org/error-codes/).\n\n**Demonstration ratings.** No OPEN rating is live yet: any rating this API serves is a demonstration rating. The OPEN standard requires any app that shows an OPEN rating to show its reliability next to it.\n\n**The partner contract** is the operations that accept PartnerAuth, with /oauth/token/. Once a partner is in production, a breaking change to it is announced at least six months ahead, except a security or privacy fix ([versioning and deprecation policy](https://github.com/openpickleball/backend/blob/main/docs/adr/0121-partner-api-versioning-and-deprecation.md)). The other operations serve the OPEN app and may change without notice; their tags say so.\n\n**Try it out** sends only GET requests on api.openpb.org, since every request reaches real records, so the POST rating lookup and every write can be tried only in the [partner sandbox](https://partner.openpb.org/guides/sandbox/), which runs on your own computer and sends every method.\n\n**Authorize.** Get an access token from POST /oauth/token/ (see PartnerAuth under Authorize), choose Authorize, and paste only the token. The page keeps it in memory, never in storage.\n\nService status: [status.openpb.org](https://status.openpb.org/). Account sign-up, login, and email verification have their own [account API reference](https://api.openpb.org/_allauth/openapi.html). Report a security problem as the [security policy](https://github.com/openpickleball/.github/blob/main/SECURITY.md) says, never in a public issue.\n",
+		"license": {
+			"name": "Apache-2.0",
+			"url": "https://www.apache.org/licenses/LICENSE-2.0"
+		},
 		"title": "OPEN API",
 		"version": "0.1.0"
 	},
@@ -9232,7 +9706,7 @@
 		},
 		"/api/v1/matches/": {
 			"post": {
-				"description": "Submit a match you played in. It counts as your team's confirmation.\n\nThe match stays pending until a player on the other team confirms it.\nPlayers are given by OPEN Code. A missing game target means 11, a\nmissing scoring type means side-out, and a missing best-of is inferred\nfrom the games.",
+				"description": "Submit a match you played in. It counts as your team's confirmation.\n\nThe match stays pending until a player on the other team confirms it.\nPlayers are given by OPEN Code. A missing game target means 11, a\nmissing scoring type means side-out, a missing win-by means 2, a\nmissing score cap means none, and a missing best-of is inferred from\nthe games.",
 				"operationId": "create_match",
 				"parameters": [],
 				"requestBody": {
@@ -9554,7 +10028,7 @@
 		},
 		"/api/v1/matches/{code}/correction": {
 			"post": {
-				"description": "Correct a pending or disputed match you played in with no Event.\n\nGive the corrected match as for a new one, with the same two teams in\neither order. The match is voided and the correction is created\npending, submitted by you and with your confirmation, and returned. It\ncounts once a player on the other team confirms it. A scoring type or game target left out\nis the corrected match's, and a missing best-of is inferred from the\ngames. Its location, labels, and order come from the corrected match. A\nconfirmed match gets 409: dispute it first. Anyone who did not play in\nthe match, a match with an Event or Club, and a correction with other\nteams get 404, as for an unknown code.",
+				"description": "Correct a pending or disputed self-reported match you played in.\n\nGive the corrected match as for a new one, with the same two teams in\neither order. The match is voided and the correction is created\npending, submitted by you and with your confirmation, and returned. It\ncounts once a player on the other team confirms it. A scoring type or game target left out\nis the corrected match's, and a missing best-of is inferred from the\ngames. Its location, labels, and order come from the corrected match. A\nconfirmed match gets 409: dispute it first. A self-reported match has\nno Event, no Club, and the type `self_reported`; a match an app sends\nwith no Event carries another type, so players cannot correct it.\nAnyone who did not play in the match, a match with an Event or Club, a\nmatch with another type, and a correction with other teams get 404, as\nfor an unknown code.",
 				"operationId": "correct_match",
 				"parameters": [
 					{
@@ -9681,7 +10155,7 @@
 		},
 		"/api/v1/matches/{code}/dispute": {
 			"post": {
-				"description": "Dispute a match you played in.\n\nA disputed match stops counting. For a match with an Event, the\nEvent's organizer then settles it, except during the organizer's\ntrial and for a match recorded in it: then only a withdrawal or the\ndispute period ends it. You can withdraw your dispute\n(``/withdraw-dispute``), and for a match with no Event you can\ncorrect it yourself (``/correction``).\n\nDisputing again changes nothing, also after you withdrew your dispute. A voided match cannot be disputed\n(409). Anyone who did not play in the match gets 404, as for an\nunknown code.",
+				"description": "Dispute a match you played in.\n\nA disputed match stops counting. For a match with an Event, the\nEvent's organizer then settles it, except during the organizer's\ntrial and for a match recorded in it: then only a withdrawal or the\ndispute period ends it. You can withdraw your dispute\n(``/withdraw-dispute``), and for a self-reported match you can\ncorrect it yourself (``/correction``).\n\nDisputing again changes nothing, also after you withdrew your dispute. A voided match cannot be disputed\n(409). Anyone who did not play in the match gets 404, as for an\nunknown code.",
 				"operationId": "dispute_match",
 				"parameters": [
 					{
@@ -9798,7 +10272,7 @@
 		},
 		"/api/v1/matches/{code}/dispute-correction": {
 			"post": {
-				"description": "Settle a dispute on your Event's match by correcting it.\n\nFor a member of the verified organizer that ran the match's Event, with\ntwo-factor authentication, who plays neither in the match nor in the\ncorrection, once the organizer's trial has ended and for a match not\nrecorded during it. The correction also\nneeds the consent of every Club the match names to your organizer;\nwithout it you get 404 as well. The disputed match is voided and the\ncorrection, given as for a new match, is created confirmed and returned.\nA scoring type or game target left out is the disputed match's, and a\nmissing best-of is inferred from the games. Its location, labels, and\norder come from the disputed match. The reason is required and is kept\nin the match's audit log, which cannot be erased, so do not name a\nplayer in it. A match that is not disputed gets 409. Anyone else gets\n404, as for an unknown code.",
+				"description": "Settle a dispute on your Event's match by correcting it.\n\nFor a member of the verified organizer that ran the match's Event, with\ntwo-factor authentication, who plays neither in the match nor in the\ncorrection, once the organizer's trial has ended and for a match not\nrecorded during it. The correction also\nneeds the consent of every Club the match names to your organizer;\nwithout it you get 404 as well. The disputed match is voided and the\ncorrection, given as for a new match, is created confirmed and returned.\nA player of the disputed match the correction leaves out, whose\naccount is active, gets the void notice: an email and an in-app\nnotification, and a push where the player turned it on. A scoring\ntype or game target left out is the disputed match's, and a missing\nbest-of is inferred from the games. Its location, labels, and\norder come from the disputed match. The reason is required and is kept\nin the match's audit log, which cannot be erased, so do not name a\nplayer in it. A match that is not disputed gets 409. Anyone else gets\n404, as for an unknown code.",
 				"operationId": "correct_disputed_match",
 				"parameters": [
 					{
@@ -9925,7 +10399,7 @@
 		},
 		"/api/v1/matches/{code}/resolve-dispute": {
 			"post": {
-				"description": "Settle a dispute on your Event's match as confirmed or voided.\n\nFor a member of the verified organizer that ran the match's Event,\nwith two-factor authentication, who did not play in the match, once\nthe organizer's trial has ended and for a match not recorded during\nit. The reason is required and is kept in\nthe match's audit log, which cannot be erased, so do not name a\nplayer in it. A confirmed match counts again. A match that is not\ndisputed gets 409. Anyone else gets 404, as for an unknown code.",
+				"description": "Settle a dispute on your Event's match as confirmed or voided.\n\nFor a member of the verified organizer that ran the match's Event,\nwith two-factor authentication, who did not play in the match, once\nthe organizer's trial has ended and for a match not recorded during\nit. The reason is required and is kept in\nthe match's audit log, which cannot be erased, so do not name a\nplayer in it. A confirmed match counts again. A voided match stops\ncounting, and each player whose account is active gets the void\nnotice: an email and an in-app notification, and a push where the\nplayer turned it on. A match that is not disputed gets 409. Anyone\nelse gets 404, as for an unknown code.",
 				"operationId": "resolve_match_dispute",
 				"parameters": [
 					{
@@ -10052,7 +10526,7 @@
 		},
 		"/api/v1/matches/{code}/vouch": {
 			"post": {
-				"description": "Vouch that a held match is not a duplicate of the other match.\n\nA match recorded with the same teams and date as another, with other\nscores, is held from counting along with that match until each one is\nvouched for at its own level. A match with an Event is vouched for by\na member, with two-factor authentication, of the verified organizer\nthat ran it whose player is in no match of the match's correction\nchain, once its trial has ended. A match with no Event, and a match\nrecorded during its organizer's trial, are vouched for by one player\nof each team. A match with a club and no\nEvent has no level: nobody vouches for it, and a hold against it ends\nonly when a match is voided or the hold period ends. Once both\nmatches are vouched for, each counts again once it is confirmed and\nno other open hold keeps it. The response is this match only: the\nother match is never named. A vouch cannot be undone. Vouching again\nrecords nothing new unless another hold has opened on the match since.\nA voided match, and a match nothing holds (a released one included),\nget 409. Anyone else gets 404, as for an unknown code.",
+				"description": "Vouch that a held match is not a duplicate of the other match.\n\nA match recorded with the same teams and date as another, with other\nscores, is held from counting along with that match until each one is\nvouched for at its own level. A match with an Event is vouched for by\na member, with two-factor authentication, of the verified organizer\nthat ran it whose player is in no match of the match's correction\nchain, once its trial has ended. A match with no Event, and a match\nrecorded during its organizer's trial, are vouched for by one player\nof each team. A match with a club and no Event that no app sent\ndirectly has no level: nobody vouches for it, and a hold against it ends\nonly when a match is voided or the hold period ends. Once both\nmatches are vouched for, each counts again once it is confirmed and\nno other open hold keeps it. The response is this match only: the\nother match is never named. A vouch cannot be undone. Vouching again\nrecords nothing new unless another hold has opened on the match since.\nA voided match, and a match nothing holds (a released one included),\nget 409. Anyone else gets 404, as for an unknown code.",
 				"operationId": "vouch_for_match",
 				"parameters": [
 					{
@@ -10643,7 +11117,7 @@
 		},
 		"/api/v1/me/link-requests/{handle}/approve": {
 			"post": {
-				"description": "Approve a pending Log in with OPEN request of yours. Returns the URL\nto send the browser to, with the authorization code. Also stores your\nconsent to the app, so its later requests for scopes you have allowed\nit skip this page. A player under 18, or without a Player, gets\n403 ``link_not_allowed`` and may deny instead. Works once; then, or\nfor another Account's, an expired, or an unknown handle, a 404.",
+				"description": "Approve a pending Log in with OPEN request of yours. Returns the URL\nto send the browser to, with the authorization code. Also stores your\nconsent to the app, so its later requests for scopes you have allowed\nit skip this page. An Account without a Player, or whose player\nprofile cannot be shared with partners, gets 403 ``link_not_allowed``\nand may deny instead. Works once; then, or\nfor another Account's, an expired, or an unknown handle, a 404.",
 				"operationId": "approve_link_request",
 				"parameters": [
 					{
@@ -11332,7 +11806,7 @@
 		},
 		"/api/v1/me/matches/holds": {
 			"get": {
-				"description": "The held matches you may vouch for, newest first.\n\nLists each match that is not voided and that a possible duplicate\nhold keeps from counting, when you may vouch for it: a match with no\nEvent you played in, a match recorded during its organizer's trial\nthat you played in, or another match of an Event run by a verified\norganizer you are a member of, once its trial has ended, when you\nhave two-factor authentication and your player is in no match of its\ncorrection chain. A match with a club and no Event is never listed:\nnobody vouches for it. ``vouched`` says\nwhether your side has vouched for it already. The other match of the\nhold is never named. A match leaves the list once the hold ends.",
+				"description": "The held matches you may vouch for, newest first.\n\nLists each match that is not voided and that a possible duplicate\nhold keeps from counting, when you may vouch for it: a match with no\nEvent you played in, a match recorded during its organizer's trial\nthat you played in, or another match of an Event run by a verified\norganizer you are a member of, once its trial has ended, when you\nhave two-factor authentication and your player is in no match of its\ncorrection chain. A match with a club and no Event that no app sent\ndirectly is never listed: nobody vouches for it. ``vouched`` says\nwhether your side has vouched for it already. The other match of the\nhold is never named. A match leaves the list once the hold ends.",
 				"operationId": "list_my_holds",
 				"parameters": [
 					{
@@ -13755,9 +14229,274 @@
 				"tags": ["events"]
 			}
 		},
+		"/api/v1/organizer/events/{code}/matches": {
+			"get": {
+				"description": "Every match of your Event, in any status, newest first.\n\nFor a member, either role, of the verified organizer that runs the\nEvent, with two-factor authentication. This works during the\norganizer's trial too. Each match is shown as elsewhere, plus\nresults_file: the OPEN Code of the CSV results file that recorded it,\nor null. Anyone else gets 404, as for an unknown Event.",
+				"operationId": "list_event_matches",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a event. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "E-7K3M-QX9S"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a event. Any case, with or without hyphens and the prefix.",
+							"examples": ["E-7K3M-QX9S"],
+							"title": "Code",
+							"type": "string"
+						}
+					},
+					{
+						"in": "query",
+						"name": "limit",
+						"required": false,
+						"schema": {
+							"default": 20,
+							"maximum": 100,
+							"minimum": 1,
+							"title": "Limit",
+							"type": "integer"
+						}
+					},
+					{
+						"in": "query",
+						"name": "offset",
+						"required": false,
+						"schema": {
+							"default": 0,
+							"maximum": 9223372036854775807,
+							"minimum": 0,
+							"title": "Offset",
+							"type": "integer"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PagedEventMatchOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "List Event Matches",
+				"tags": ["matches"]
+			},
+			"post": {
+				"description": "Add a match to your Event. It counts at once.\n\nFor a member, either role, of the verified organizer that runs the\nEvent, with two-factor authentication, once the organizer's trial has\nended, and until 30 days after the Event's end date (UTC). You may\nadd a match you played in. The body\nis create_match's; the date must be within the Event's dates. Its\nplayers get the recorded match notice and can dispute it. The answer\nis 201 with the new match, or 200 when it repeats a pending match\nexactly (the Event's or a player's own report), which it then\nconfirms. It never confirms a match you played in when that match, or\nan earlier match it corrects, was disputed, unless the dispute was\nwithdrawn: that is 409 duplicate_match, and a player on each team, or\nanother member, confirms it. Refusals: 403\nreauthentication_required when the session's latest two-factor step\nis older than a few minutes, before any lookup: confirm through\nauth/2fa/reauthenticate or auth/webauthn/reauthenticate, then retry; 404\nfor anyone else or an unknown Event; 409 organizer_trial during the trial; 409\nchange_window_closed after the 30 days; 409 duplicate_match for a\nmatch already recorded; 422 for a body problem.",
+				"operationId": "create_event_match",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a event. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "E-7K3M-QX9S"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a event. Any case, with or without hyphens and the prefix.",
+							"examples": ["E-7K3M-QX9S"],
+							"title": "Code",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/MatchCreateIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MatchOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MatchOut"
+								}
+							}
+						},
+						"description": "Created"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `reauthentication_required` when the session's latest two-factor step (any sign-in step, without two-factor authentication) is older than a few minutes: confirm through `auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or `auth/reauthenticate` without two-factor authentication), then retry. It comes before any lookup, so an unknown code gets it too. Also a signed-in browser session request without a valid CSRF token. A caller who may not manage the Event's matches gets 404, as for an unknown Event. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `duplicate_match`: the match repeats one already recorded, or its external ID does.",
+						"x-error-codes": ["organizer_trial", "change_window_closed", "duplicate_match"]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Create Event Match",
+				"tags": ["matches"]
+			}
+		},
 		"/api/v1/organizer/events/{code}/results-files": {
 			"post": {
-				"description": "Upload a CSV results file for an Event of your verified Organizer.\n\nThe file is in the CSV results format (``docs/csv-format.md``), at\nmost 1 MiB and 1000 match rows. Every player needs an OPEN player\nID, which only a player 13 or older can have, so the upload asks for\nno age confirmation; a row without a known player ID fails. A session whose latest\ntwo-factor step (any sign-in step, without two-factor\nauthentication) is older than a few minutes gets 403 with code\n`reauthentication_required`: confirm through\n`auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or\n`auth/reauthenticate` without two-factor authentication), then\nretry. ``game_target`` (11, 15, or 21) and ``location`` apply to\nevery row. Anyone who may not manage the\nEvent's matches gets the same 404 as an unknown Event. A larger file\ngets 413. The file is processed in the background: the response is\n202 with the file pending, and ``get_results_file`` shows the report.\nOnly the good rows are recorded. A row that repeats a match already\nrecorded, a pending one included, is reported as a duplicate.",
+				"description": "Upload a CSV results file for an Event of your verified Organizer.\n\nThe file is in the CSV results format (``docs/csv-format.md``), at\nmost 1 MiB and 1000 match rows. Every player needs an OPEN player\nID, which only a player 13 or older can have, so the upload asks for\nno age confirmation; a row without a known player ID fails. A\nsession whose latest two-factor step (any sign-in step, without\ntwo-factor authentication) is older than a few minutes gets 403 with code\n`reauthentication_required`: confirm through\n`auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or\n`auth/reauthenticate` without two-factor authentication), then\nretry. ``game_target`` (11, 15, or 21), ``win_by`` (1 or 2, default\n2), ``score_cap`` (above the game target, or left out for none), and\n``location`` apply to every row. Anyone who may not manage the\nEvent's matches gets the same 404 as an unknown Event. A larger file\ngets 413. An Event that ended more than 30 days ago (UTC) gets 409\nwith code `change_window_closed`, during the organizer's trial too,\nafter the size checks; nothing is stored. The file is processed in\nthe background: the response is 202 with the file pending, and\n``get_results_file`` shows the report. Only the good rows are\nrecorded. A row that repeats a match already recorded, a pending one\nincluded, is reported as a duplicate. A row may name your own\nplayer: a member may upload matches they played in.",
 				"operationId": "create_results_file",
 				"parameters": [
 					{
@@ -13804,6 +14543,28 @@
 										"maxLength": 200,
 										"title": "Location",
 										"type": "string"
+									},
+									"score_cap": {
+										"anyOf": [
+											{
+												"type": "integer"
+											},
+											{
+												"type": "null"
+											}
+										],
+										"title": "Score Cap"
+									},
+									"win_by": {
+										"allOf": [
+											{
+												"description": "The margin a game is won by (#564). The engine's ``GameFormat.win_by``.",
+												"enum": [1, 2],
+												"title": "WinBy",
+												"type": "integer"
+											}
+										],
+										"default": 2
 									}
 								},
 								"required": ["file"],
@@ -13854,6 +14615,17 @@
 							}
 						},
 						"description": "Not Found"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Conflict. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change.",
+						"x-error-codes": ["change_window_closed"]
 					},
 					"413": {
 						"content": {
@@ -14014,6 +14786,265 @@
 				],
 				"summary": "Accept Organizer Invite",
 				"tags": ["organizers"]
+			}
+		},
+		"/api/v1/organizer/matches/{code}/correction": {
+			"post": {
+				"description": "Correct a match of your Event. The correction counts at once.\n\nFor a member, either role, of the verified organizer that runs the\nmatch's Event, with two-factor authentication, once the organizer's\ntrial has ended, for a match not recorded during it, and until 30\ndays after the Event's end date (UTC). You may change a match you\nplayed in, except one that is disputed or whose dispute was settled:\nthat match, and a correction that adds you to it, is for another\nmember, and you get 404 as for an unknown code. A withdrawn dispute\ndoes not count. A pending, confirmed, or\ndisputed match may be corrected: it is voided and the correction, given as for a new\nmatch, is returned. The correction is confirmed, or pending when the\nmatch was pending. A scoring type, game target, win-by, or score cap\nleft out is the match's; its location, labels, and order come from\nthe match. The reason is required and is kept in the match's audit\nlog, which cannot be erased, so do not name a player in it. The\ncorrection's players get the recorded match notice and can dispute\nit; a player of the match the correction leaves out, whose account\nis active, gets the void notice instead: an email and an in-app\nnotification, and a push where the player turned it on. Refusals:\n403\nreauthentication_required when the session's latest two-factor step\nis older than a few minutes, before any lookup: confirm through\nauth/2fa/reauthenticate or auth/webauthn/reauthenticate, then retry; 404 for anyone else, a match with no Event, or an\nunknown code; 409 organizer_trial; 409 change_window_closed; 409\nconflict for a voided match; 409 duplicate_match when the correction repeats another\nmatch; 422 for a body problem or a missing reason.",
+				"operationId": "correct_event_match",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a match. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "M-7K3M-QX9R-D2KR"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a match. Any case, with or without hyphens and the prefix.",
+							"examples": ["M-7K3M-QX9R-D2KR"],
+							"title": "Code",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/DisputeCorrectionIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MatchOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `reauthentication_required` when the session's latest two-factor step (any sign-in step, without two-factor authentication) is older than a few minutes: confirm through `auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or `auth/reauthenticate` without two-factor authentication), then retry. It comes before any lookup, so an unknown code gets it too. Also a signed-in browser session request without a valid CSRF token. A caller who may not change this match gets 404, as for an unknown code. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does.",
+						"x-error-codes": [
+							"organizer_trial",
+							"change_window_closed",
+							"conflict",
+							"duplicate_match"
+						]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Correct Event Match",
+				"tags": ["matches"]
+			}
+		},
+		"/api/v1/organizer/matches/{code}/void": {
+			"post": {
+				"description": "Void a match of your Event. It stops counting at once.\n\nFor a member, either role, of the verified organizer that runs the\nmatch's Event, with two-factor authentication, once the organizer's\ntrial has ended, for a match not recorded during it, and until 30\ndays after the Event's end date (UTC). You may change a match you\nplayed in, except one that is disputed or whose dispute was settled:\nthat is for another member, and you get 404 as for an unknown code. A\nwithdrawn dispute does not count. A pending, confirmed, or disputed match may be voided. The\nreason is required and is kept in the match's audit log, which cannot\nbe erased, so do not name a player in it. Each player whose account\nis active gets the void notice: an email and an in-app notification,\nand a push where the player turned it on. Refusals: 403\nreauthentication_required when the session's latest two-factor step\nis older than a few minutes, before any lookup: confirm through\nauth/2fa/reauthenticate or auth/webauthn/reauthenticate, then retry; 404\nfor anyone else, a match with no Event, or an unknown code; 409\norganizer_trial; 409 change_window_closed; 409 conflict for a voided\nmatch; 422 for a missing or bad reason.",
+				"operationId": "void_event_match",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a match. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "M-7K3M-QX9R-D2KR"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a match. Any case, with or without hyphens and the prefix.",
+							"examples": ["M-7K3M-QX9R-D2KR"],
+							"title": "Code",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/MatchVoidIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MatchOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `reauthentication_required` when the session's latest two-factor step (any sign-in step, without two-factor authentication) is older than a few minutes: confirm through `auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or `auth/reauthenticate` without two-factor authentication), then retry. It comes before any lookup, so an unknown code gets it too. Also a signed-in browser session request without a valid CSRF token. A caller who may not change this match gets 404, as for an unknown code. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `conflict`: the match's status does not allow this change. It never says which status.",
+						"x-error-codes": ["organizer_trial", "change_window_closed", "conflict"]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Void Event Match",
+				"tags": ["matches"]
 			}
 		},
 		"/api/v1/organizer/organizers": {
@@ -14791,6 +15822,133 @@
 					}
 				],
 				"summary": "Invite Organizer Member",
+				"tags": ["organizers"]
+			}
+		},
+		"/api/v1/organizer/organizers/{code}/listing": {
+			"put": {
+				"description": "List the Organizer on openpb.org, or take it off. For an admin\nmember with MFA.\n\nListing shows the Organizer's name and OPEN Code to anyone, on the\npublic listing, while it is verified. Anyone else, and an unknown\ncode, gets the same 404. Turning it on needs a verified Organizer\n(409 ``listing_unverified``) and an admin aged 18 or older (409\n``listing_age``), checked every time. Any admin member turns it off.",
+				"operationId": "set_organizer_listing",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a organizer. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "G-7K3M-QX9Q"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a organizer. Any case, with or without hyphens and the prefix.",
+							"examples": ["G-7K3M-QX9Q"],
+							"title": "Code",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/OrganizerListingIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OrganizerMembershipOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated."
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry."
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Conflict. Code `listing_unverified`: only a verified Organizer can be listed on openpb.org. Code `listing_age`: only an admin aged 18 or older can list the Organizer on openpb.org.",
+						"x-error-codes": ["listing_unverified", "listing_age"]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"SessionTokenAuth": []
+					},
+					{
+						"SessionAuth": []
+					}
+				],
+				"summary": "Set Organizer Listing",
 				"tags": ["organizers"]
 			}
 		},
@@ -16346,6 +17504,50 @@
 				"tags": ["matches"]
 			}
 		},
+		"/api/v1/organizers/listing": {
+			"get": {
+				"description": "The Organizers listed on openpb.org.\n\nPublic: no sign-in. For the openpb.org site, which reads it from the\nbrowser. Only Organizers an admin aged 18 or older listed, and only\nwhile they are verified. Each is its OPEN Code and name, nothing\nelse, ordered by name (case ignored), then OPEN Code: no order by\nmatch volume, evidence, or anything else. Cached for five minutes.",
+				"operationId": "list_listed_organizers",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"items": {
+										"$ref": "#/components/schemas/ListedOrganizerOut"
+									},
+									"title": "Response",
+									"type": "array"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"summary": "List Listed Organizers",
+				"tags": ["organizers"]
+			}
+		},
 		"/api/v1/organizers/{code}/reports": {
 			"post": {
 				"description": "Report a verified Organizer to OPEN Moderators.\n\nFor a signed-in Account with a Player. 404 for an Organizer that is\nunknown or not verified, and for an Account with no Player; 409 while\nthe Account's earlier report on it is open. Limited per Account to a\nfew reports a day; past that the answer is 429 with a Retry-After\nheader. The Organizer never learns who reported it.",
@@ -16475,7 +17677,7 @@
 		},
 		"/api/v1/partner/matches": {
 			"get": {
-				"description": "The matches your application submitted, newest first, in any\nstatus.\n\nFilter by your external IDs, by status, and by whether a possible\nduplicate holds the match. Each list filter may be repeated\n(`?status=pending&status=disputed`), and a match with any of its\nvalues is listed. Different filters combine: a match must pass each\none given. Only your application's own submissions are listed, and\nonly while the Event's Organizer owns or grants your application: a\nmatch your submission confirmed as a pending match the players\nreported themselves is not one.",
+				"description": "The matches your application submitted, newest first, in any\nstatus.\n\nFilter by your external IDs, by status, and by whether a possible\nduplicate holds the match. Each list filter may be repeated\n(`?status=pending&status=disputed`), and a match with any of its\nvalues is listed. Different filters combine: a match must pass each\none given. Only your application's own submissions are listed, and\nonly while the Event's Organizer owns or grants your application,\nor, for a match with no Event, also after your approval to submit\ndirectly ends: a match your submission confirmed as a pending match\nthe players reported themselves is not one.",
 				"operationId": "list_partner_matches",
 				"parameters": [
 					{
@@ -16652,7 +17854,7 @@
 				"tags": ["partner"]
 			},
 			"post": {
-				"description": "Submit one match in the open submission format, version 1.\n\nA new match answers 201. Its status is `confirmed`, or `pending` while\nthe Event's Organizer is in its trial period. When your match is\nalready in OPEN as a pending match the players reported themselves,\nwith the same players, date, and scores, your submission confirms\nthat match instead and answers 200 with it as stored: its own\n`external_id` (empty), no Event, and its players' team order. That\nmatch is not your application's submission, so the reads do not list\nit.\n\nThe checks run in this order: the body, then the Event (an unknown\nEvent is a 422 on `body.event`, and nothing else is checked), then\nyour application's authority for that Event (403 before any player,\nClub, or platform player ID is looked up), then the players and the\nClub (422), then the match itself (403, 422, or 409). A repeated\n`external_id` is a 409 that names the earlier match.",
+				"description": "Submit one match in the open submission format, version 1.\n\nA new match answers 201. Its status is `confirmed`, or `pending` while\nthe Event's Organizer is in its trial period. An application approved\nto submit matches directly may leave out `event` and label the match\nwith `match_type` instead; that match is `pending` until a player on\neach team confirms it, and never names a Club. When your match is\nalready in OPEN as a pending match the players reported themselves,\nwith the same players, date, and scores, your submission for an\nEvent confirms that match instead and answers 200 with it as stored: its own\n`external_id` (empty), no Event, and its players' team order. That\nmatch is not your application's submission, so the reads do not list\nit. A submission with no Event never confirms a match: its exact\nduplicate of any stored match that is not voided always answers 409.\n\nThe checks run in this order: the body, then the Event (an unknown\nEvent is a 422 on `body.event`, and nothing else is checked), then\nyour application's authority for that Event (403 before any player,\nClub, or platform player ID is looked up), then the players and the\nClub (422), then the match itself (403, 422, or 409). With no Event,\nthe Event step is skipped, and the authority check is your\napplication's approval to submit directly, with no Club (the same\n403); a platform player ID then finds only a player who linked it\nthrough Log in with OPEN. A repeated `external_id` is a 409 that\nnames the earlier match.",
 				"operationId": "submit_partner_match",
 				"parameters": [],
 				"requestBody": {
@@ -16712,7 +17914,7 @@
 								}
 							}
 						},
-						"description": "Code `forbidden`: your application may not submit a match for this Event, or with this Club. The message never says which rule refused it. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them.",
+						"description": "Code `forbidden`: your application may not submit a match for this Event, or with this Club, or, with no Event, is not approved to submit matches directly (a match with no Event may not name a Club). The message never says which rule refused it. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them.",
 						"headers": {
 							"WWW-Authenticate": {
 								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
@@ -16774,7 +17976,7 @@
 		},
 		"/api/v1/partner/matches/bulk": {
 			"post": {
-				"description": "Submit from 1 to 100 matches in one request, each in the open\nsubmission format, version 1.\n\nEach match is checked and recorded on its own, in request order, with\nthe single endpoint's checks in the same order (the Event, your\napplication's authority for it before any player is looked up, the\nplayers and Club, then the match), and each recorded in its own\ntransaction. It is never all or nothing: one invalid match fails only\nitself, and the others are still recorded. The answer is 200 with a\n`succeeded` and a `failed` list. An empty list or more than 100\nmatches is a 422 on `body.matches`, and nothing is checked or\nrecorded.\n\nA repeated `external_id`, from an earlier request or earlier in this\none, fails with `duplicate_match` and names the earlier match, so\nsending the same request again records nothing new and lists every\nmatch as a duplicate. A bulk request never confirms a pending match\nthe players reported themselves: that match fails as a duplicate.\nThe matches one request records form one batch, and each player gets\none notice for the whole batch. The request counts once against your\napplication's rate limit. Rating updates run after the request, not\nin it. To re-check a request's matches later, list them by external\nID (`GET /api/v1/partner/matches`).",
+				"description": "Submit from 1 to 100 matches in one request, each in the open\nsubmission format, version 1.\n\nEach match is checked and recorded on its own, in request order, with\nthe single endpoint's checks in the same order (the Event, your\napplication's authority for it, or with no Event your approval to\nsubmit directly, before any player is looked up, the players and\nClub, then the match), and each recorded in its own\ntransaction. It is never all or nothing: one invalid match fails only\nitself, and the others are still recorded. The answer is 200 with a\n`succeeded` and a `failed` list. An empty list or more than 100\nmatches is a 422 on `body.matches`, and nothing is checked or\nrecorded.\n\nA repeated `external_id`, from an earlier request or earlier in this\none, fails with `duplicate_match` and names the earlier match, so\nsending the same request again records nothing new and lists every\nmatch as a duplicate. A bulk request never confirms a pending match\nthe players reported themselves: that match fails as a duplicate.\nThe matches one request records form one batch, and each player gets\none notice for the whole batch. The request counts once against your\napplication's rate limit. Rating updates run after the request, not\nin it. To re-check a request's matches later, list them by external\nID (`GET /api/v1/partner/matches`).",
 				"operationId": "submit_partner_matches_bulk",
 				"parameters": [],
 				"requestBody": {
@@ -16875,7 +18077,7 @@
 		},
 		"/api/v1/partner/matches/bulk/check": {
 			"post": {
-				"description": "Check from 1 to 100 matches without submitting them: the body of\n`POST /api/v1/partner/matches/bulk`, answered with what that request\nwould do now.\n\nEach match runs the bulk endpoint's checks in the same order (the\nEvent, your application's authority for it before any player is\nlooked up, the players and Club, the match rules, then the\nduplicates), and nothing is recorded. The answer is 200 with a\n`passed` and a `failed` list; each failure has the bulk endpoint's\nerror body for that match. An empty list or more than 100 matches is\na 422 on `body.matches`.\n\nA match that repeats the `external_id`, or the teams, date, and\nscores, of an earlier match in this request that passed fails as it\nwould in the bulk request, but without `existing_code`: that match is\nnot recorded yet, so it has no code. A near duplicate passes, as the\nbulk request records it with a flag for review.\n\nA pass is advisory. The Ledger, the Organizer's verification and\ngrants, platform player links, Event dates, and players can change\nbetween the check and the submission, and another submission can\nland first, so the submission's own answer is the one that counts.\nThe check counts once against your application's rate limit, like a\nsubmission.",
+				"description": "Check from 1 to 100 matches without submitting them: the body of\n`POST /api/v1/partner/matches/bulk`, answered with what that request\nwould do now.\n\nEach match runs the bulk endpoint's checks in the same order (the\nEvent, your application's authority for it, or with no Event your\napproval to submit directly, before any player is looked up, the\nplayers and Club, the match rules, then the duplicates), and nothing\nis recorded. The answer is 200 with a\n`passed` and a `failed` list; each failure has the bulk endpoint's\nerror body for that match. An empty list or more than 100 matches is\na 422 on `body.matches`.\n\nA match that repeats the `external_id`, or the teams, date, and\nscores, of an earlier match in this request that passed fails as it\nwould in the bulk request, but without `existing_code`: that match is\nnot recorded yet, so it has no code. A near duplicate passes, as the\nbulk request records it with a flag for review.\n\nA pass is advisory. The Ledger, the Organizer's verification and\ngrants, your approval to submit directly, platform player links,\nEvent dates, and players can change between the check and the\nsubmission, and another submission can land first, so the submission's own answer is the one that counts.\nThe check counts once against your application's rate limit, like a\nsubmission.",
 				"operationId": "check_partner_matches_bulk",
 				"parameters": [],
 				"requestBody": {
@@ -16976,7 +18178,7 @@
 		},
 		"/api/v1/partner/matches/{code}": {
 			"delete": {
-				"description": "Void a match your application submitted. Answers 204.\n\nThe match stays in OPEN as voided, and a read of its code shows that;\nit no longer counts. The body is optional. A disputed match is voided\nonly with a `reason` in a JSON body (`{\"reason\": \"...\"}`), which is\nkept in the match's audit log and cannot be erased, so do not name a\nplayer in it. While the Event's Organizer is in its trial period, or\nfor a match recorded during it, a disputed match gets 409: the players\nsettle it. Any other match takes no reason (422). A voided match gets\n409. Another application's match, a match for an Event whose Organizer\nno longer owns or grants your application, or is no longer verified,\nand an unknown code all get the same 404.",
+				"description": "Void a match your application submitted. Answers 204.\n\nThe match stays in OPEN as voided, and a read of its code shows that;\nit no longer counts. The body is optional. A disputed match is voided\nonly with a `reason` in a JSON body (`{\"reason\": \"...\"}`), which is\nkept in the match's audit log and cannot be erased, so do not name a\nplayer in it. While the Event's Organizer is in its trial period, or\nfor a match recorded during it, a disputed match gets 409: the players\nsettle it. A disputed match with no Event gets 409 too. Any other\nmatch takes no reason (422). A voided match gets 409. Another\napplication's match, a match for an Event whose Organizer no longer\nowns or grants your application, or is no longer verified, a match\nwith no Event after your approval to submit directly ends, and an\nunknown code all get the same 404.",
 				"operationId": "void_partner_match",
 				"parameters": [
 					{
@@ -17114,7 +18316,7 @@
 				"tags": ["partner"]
 			},
 			"get": {
-				"description": "One match your application submitted, by its OPEN Code, in any\nstatus.\n\n`status` and `held` are read now, so a match disputed, held, or\nvoided after you submitted it shows that. A voided match names its\n`correction` when your application submitted that correction too.\nAnother application's match, any other match, a match for an Event\nwhose Organizer no longer owns or grants your application, and an\nunknown code all get the same 404. A grant given again restores the\nread.",
+				"description": "One match your application submitted, by its OPEN Code, in any\nstatus.\n\n`status` and `held` are read now, so a match disputed, held, or\nvoided after you submitted it shows that. A voided match names its\n`correction` when your application submitted that correction too. A\nmatch your application submitted with no Event shows `event` null,\nand stays readable after your approval to submit directly ends.\nAnother application's match, any other match, a match for an Event\nwhose Organizer no longer owns or grants your application, and an\nunknown code all get the same 404. A grant given again restores the\nread.",
 				"operationId": "get_partner_match",
 				"parameters": [
 					{
@@ -17231,7 +18433,7 @@
 				"tags": ["partner"]
 			},
 			"patch": {
-				"description": "Correct a match your application submitted.\n\nOPEN never edits a match in place. The match is voided and a\ncorrection is recorded with a new OPEN Code, which this answers with.\nThe old match then names it as its `correction`. The correction keeps\nthe match's `external_id`, Event, and Club. Give the date, format,\nand games whole. A team left out keeps the match's players on that\nteam, including a player OPEN no longer shares with you (shown with a\nnull `code`). A location, scoring type, game target, or label left out\nkeeps the match's value, and a missing best-of is inferred from the\ngames. The correction is checked like a new submission: invalid scores\nget 422, and a correction that repeats another match gets 409.\n\nA disputed match is corrected only with a `reason`, which is kept in\nthe match's audit log and cannot be erased, so do not name a player in\nit. Its correction is confirmed. While the Event's Organizer is in its\ntrial period, or for a match recorded during it, a disputed match gets\n409: the players settle it. Any other match takes no reason (422). A\nvoided match gets 409. Another application's match, a match for an\nEvent whose Organizer no longer owns or grants your application, or\nis no longer verified, and an unknown code all get the same 404. So\ndoes a correction of a match whose Club, or whose Event's Club, has\nsince removed its grant to the Organizer.",
+				"description": "Correct a match your application submitted.\n\nOPEN never edits a match in place. The match is voided and a\ncorrection is recorded with a new OPEN Code, which this answers with.\nThe old match then names it as its `correction`. The correction keeps\nthe match's `external_id`, Event, and Club, and, for a match with no\nEvent, its `match_type`; that correction is `pending`. Give the date,\nformat, and games whole. A team left out keeps the match's players on that\nteam, including a player OPEN no longer shares with you (shown with a\nnull `code`). A location, scoring type, game target, or label left out\nkeeps the match's value, and a missing best-of is inferred from the\ngames. The correction is checked like a new submission: invalid scores\nget 422, and a correction that repeats another match gets 409.\n\nA disputed match is corrected only with a `reason`, which is kept in\nthe match's audit log and cannot be erased, so do not name a player in\nit. Its correction is confirmed. While the Event's Organizer is in its\ntrial period, or for a match recorded during it, a disputed match gets\n409: the players settle it. Any other match takes no reason (422). A\nvoided match gets 409. A disputed match with no Event gets 409: the\nplayers settle it. Another application's match, a match for an\nEvent whose Organizer no longer owns or grants your application, or\nis no longer verified, a match with no Event after your approval to\nsubmit directly ends, and an unknown code all get the same 404. So\ndoes a correction of a match whose Club, or whose Event's Club, has\nsince removed its grant to the Organizer.",
 				"operationId": "update_partner_match",
 				"parameters": [
 					{
@@ -17459,7 +18661,7 @@
 		},
 		"/api/v1/partner/players/{code}/rating-history": {
 			"get": {
-				"description": "Every change to one player's singles and doubles ratings, newest\nfirst.\n\nEach change comes with its reliability: the OPEN standard requires any\napp that shows an OPEN rating to show its reliability next to it. A\nrating that is not established is shown as provisional. Confirmed\nself-reported matches count, but less than matches from an organized\nevent. The reliability rules for players with only self-reported matches\nwill tighten later, so their reliability may drop. Every rating is a\ndemonstration rating while the engine is a demonstration package. No\nitem names a match; a live update shows the change it made in `delta`. A\nplayer OPEN does not share with partners gets the same 404 as an unknown\nor malformed code. That includes a player whose stored rating history\nsetting was private when it was frozen (ADR 0097): the setting can no\nlonger be changed, and the stored value still closes partner sharing.",
+				"description": "Every change to one player's singles and doubles ratings, newest\nfirst.\n\nEach change comes with its reliability: the OPEN standard requires any\napp that shows an OPEN rating to show its reliability next to it. A\nrating that is not established is shown as provisional. Confirmed\nself-reported matches count, but less than matches from an organized\nevent. The reliability rules for players with only self-reported matches\nwill tighten later, so their reliability may drop. Every rating is a\ndemonstration rating while the engine is a demonstration package. No\nitem names a match; a live update shows the change it made in `delta`. A\nplayer OPEN does not share with partners gets the same 404 as an unknown\nor malformed code. A player aged 13 to 17 is shown like an adult.",
 				"operationId": "list_partner_player_rating_history",
 				"parameters": [
 					{
@@ -17602,7 +18804,7 @@
 		},
 		"/api/v1/partner/players/{code}/ratings": {
 			"get": {
-				"description": "One player's current OPEN ratings, one per rating format they have.\n\nEach rating comes with its reliability: the OPEN standard requires any\napp that shows an OPEN rating to show its reliability next to it. A\nrating that is not established is shown as provisional. Confirmed\nself-reported matches count, but less than matches from an organized\nevent. The reliability rules for players with only self-reported matches\nwill tighten later, so their reliability may drop. Every rating is a\ndemonstration rating while the engine is a demonstration package. Only\nthe singles and doubles ratings are shown, the two official OPEN\nratings: a mixed, men's, or women's doubles category stat would name the\nplayer's gender division. A player OPEN\ndoes not share with partners gets the same 404 as an unknown or\nmalformed code.",
+				"description": "One player's current OPEN ratings, one per rating format they have.\n\nEach rating comes with its reliability: the OPEN standard requires any\napp that shows an OPEN rating to show its reliability next to it. A\nrating that is not established is shown as provisional. Confirmed\nself-reported matches count, but less than matches from an organized\nevent. The reliability rules for players with only self-reported matches\nwill tighten later, so their reliability may drop. Every rating is a\ndemonstration rating while the engine is a demonstration package. Only\nthe singles and doubles ratings are shown, the two official OPEN\nratings: a mixed, men's, or women's doubles category stat would name the\nplayer's gender division. A player OPEN\ndoes not share with partners gets the same 404 as an unknown or\nmalformed code. A player aged 13 to 17 is shown like an adult.",
 				"operationId": "get_partner_player_ratings",
 				"parameters": [
 					{
@@ -18770,7 +19972,7 @@
 		},
 		"/api/v1/players/{code}/ratings": {
 			"get": {
-				"description": "A player's current Ratings, one per rating format the player has.\n\nSingles and doubles are the two official OPEN ratings. Mixed, men's,\nand women's doubles are category stats, not official OPEN ratings:\neach item's official says which, so the app can show the category\nstats apart. Every signed-in player sees them, players aged 13 to 17\nincluded. Anyone else gets the mixed, men's, and women's doubles\ncategory stats only while the player's gender division setting shows\nthem the division, since those formats name it; otherwise only singles\nand doubles. Each rating comes\nwith its reliability: the OPEN standard requires any app that shows an\nOPEN rating to show its reliability next to it. A rating that is not\nestablished is shown as provisional. Confirmed self-reported matches\ncount, but less than matches from an organized event. The reliability\nrules for players with only self-reported matches will tighten later, so\ntheir reliability may drop. Every rating is a demonstration rating while\nthe engine is a demonstration package. Each rating also gives how many\nmatches it rests on and the date of the latest one: the player sees\nboth, except in a preview with view_as; anyone else sees them only on\nthe singles and doubles ratings, and gets null on mixed, men's, and\nwomen's doubles. An unknown or malformed code and a player whose Account\nis inactive get the same 404. With ``view_as=signed_in``, the player\nsees their own ratings as another signed-in player sees them.\n\nSingles and doubles also carry a percentile: the share of the other\nplayers in that rating's population rated lower, from 0 to 100: 100\nonly when the rating is above every other player's in the population,\n0 when no other rating is lower; equal ratings get the same value. It is\na stat, not a rating, refreshed every 15 minutes, and the same for\nevery viewer. It is null on mixed, men's, and women's doubles, and\nwhenever the player is not in the population: a rating that is not\nestablished or is provisional, a player who left rankings, every\nplayer aged 13 to 17, or fewer than 5 players in the rating format.",
+				"description": "A player's current Ratings, one per rating format the player has.\n\nSingles and doubles are the two official OPEN ratings. Mixed, men's,\nand women's doubles are category stats, not official OPEN ratings:\neach item's official says which, so the app can show the category\nstats apart. Every signed-in player sees them, players aged 13 to 17\nincluded. Anyone else gets the mixed, men's, and women's doubles\ncategory stats only while the player's gender division setting shows\nthem the division, since those formats name it; otherwise only singles\nand doubles. Each rating comes\nwith its reliability: the OPEN standard requires any app that shows an\nOPEN rating to show its reliability next to it. A rating that is not\nestablished is shown as provisional. Confirmed self-reported matches\ncount, but less than matches from an organized event. The reliability\nrules for players with only self-reported matches will tighten later, so\ntheir reliability may drop. Every rating is a demonstration rating while\nthe engine is a demonstration package. Each rating also gives how many\nmatches it rests on and the date of the latest one: the player sees\nboth, except in a preview with view_as; anyone else sees them only on\nthe singles and doubles ratings, and gets null on mixed, men's, and\nwomen's doubles. An unknown or malformed code and a player whose Account\nis inactive get the same 404. With ``view_as=signed_in``, the player\nsees their own ratings as another signed-in player sees them.\n\nSingles and doubles also carry a percentile: the share of the other\nplayers in that rating's population rated lower, from 0 to 100: 100\nonly when the rating is above every other player's in the population,\n0 when no other rating is lower; equal ratings get the same value. It is\na stat, not a rating, refreshed every 15 minutes, and the same for\nevery viewer. It is null on mixed, men's, and women's doubles, and\nwhenever the player is not in the population: a rating that is not\nestablished or is provisional, a player not in rankings, or fewer\nthan 5 players in the rating format. A player aged 13 to 17 is not in\nrankings, because the ranking setting is private and locked before\n18.",
 				"operationId": "get_player_ratings",
 				"parameters": [
 					{
@@ -19279,7 +20481,7 @@
 		},
 		"/api/v1/push/config": {
 			"get": {
-				"description": "Whether push notifications are on, and the key to subscribe with.\n\nPass `public_key` as the `applicationServerKey` to\n`PushManager.subscribe()` with `userVisibleOnly: true`, then send the\nsubscription to `register_push_subscription`.\n\nEach push is a JSON object encrypted for the device (RFC 8291,\n`aes128gcm`) with two fields and nothing else, so a locked screen\nnever shows a name, a score, or another person's text:\n\n- `kind`: `match_confirmation_requested`, `match_disputed`,\n  `match_held`, `match_recorded`, or `data_export_ready` when the\n  push is about one notification, or `notifications` when it groups\n  several (one push per device per event, however many matches).\n- `url`: the app path to open: `/matches/{OPEN Code}` for a match\n  kind, or `/notifications` for `data_export_ready` and for a\n  grouped push.\n\nShow fixed wording for the kind. A push expires after a day, and a\nlater push with the same `Topic` replaces one not yet delivered.",
+				"description": "Whether push notifications are on, and the key to subscribe with.\n\nPass `public_key` as the `applicationServerKey` to\n`PushManager.subscribe()` with `userVisibleOnly: true`, then send the\nsubscription to `register_push_subscription`.\n\nEach push is a JSON object encrypted for the device (RFC 8291,\n`aes128gcm`) with two fields and nothing else, so a locked screen\nnever shows a name, a score, or another person's text:\n\n- `kind`: `match_confirmation_requested`, `match_disputed`,\n  `match_held`, `match_recorded`, `match_voided`, or\n  `data_export_ready` when the\n  push is about one notification, or `notifications` when it groups\n  several (one push per device per event, however many matches).\n- `url`: the app path to open: `/matches/{OPEN Code}` for a match\n  kind, or `/notifications` for `data_export_ready` and for a\n  grouped push.\n\nShow fixed wording for the kind. A push expires after a day, and a\nlater push with the same `Topic` replaces one not yet delivered.",
 				"operationId": "get_push_config",
 				"parameters": [],
 				"responses": {
@@ -19549,5 +20751,75 @@
 			}
 		}
 	},
-	"servers": []
+	"servers": [
+		{
+			"url": "https://api.openpb.org"
+		}
+	],
+	"tags": [
+		{
+			"description": "The partner contract (ADR 0121): submit, correct, void, and read the application's own matches, read shared players' ratings, and list the Organizers it acts for. Every operation takes PartnerAuth.",
+			"name": "partner"
+		},
+		{
+			"description": "Log in with OPEN. GET /api/v1/me and PUT /api/v1/me/platform-link take PartnerAuth and are part of the partner contract; the link request and linked app operations serve the OPEN app's consent and settings screens and are not.",
+			"name": "log in with open"
+		},
+		{
+			"description": "The public rating status: when ratings last changed and the engine version. No sign-in; not part of the partner contract.",
+			"name": "status"
+		},
+		{
+			"description": "Liveness and readiness probes for the hosting platform. No sign-in; not part of the partner contract.",
+			"name": "health"
+		},
+		{
+			"description": "A player's ratings, rating history, stats, and records, for a signed-in Account (partners read ratings under partner). Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "ratings"
+		},
+		{
+			"description": "Player rankings by official rating, for a signed-in Account. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "rankings"
+		},
+		{
+			"description": "Player profiles, pictures, match history, and search, and the signed-in Account's own Player. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "players"
+		},
+		{
+			"description": "Match submission, confirmation, disputes, corrections, and holds, the signed-in Account's matches, and an Organizer's Event matches and CSV results files. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "matches"
+		},
+		{
+			"description": "An Account's Organizers, members, invites, and verification requests, a player's report of an Organizer, and the public Organizer listing. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "organizers"
+		},
+		{
+			"description": "An Organizer's Events. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "events"
+		},
+		{
+			"description": "Clubs, their admins and invites, and the Organizers they grant. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "clubs"
+		},
+		{
+			"description": "An Organizer's links between platform player IDs and OPEN players. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "platform player links"
+		},
+		{
+			"description": "An Account's own Partner Applications and client secrets, and an Organizer's grants to applications. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "partner applications"
+		},
+		{
+			"description": "In-app notifications, web push subscriptions, and the push config. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "notifications"
+		},
+		{
+			"description": "The signed-in Account's data export. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "data export"
+		},
+		{
+			"description": "The signed-in Account, its agreements, and Account deletion. Used by the OPEN app. Not part of the partner contract; may change without notice.",
+			"name": "accounts"
+		}
+	]
 }

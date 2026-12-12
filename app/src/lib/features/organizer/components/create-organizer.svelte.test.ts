@@ -40,6 +40,7 @@ const MADE_UP = {
 	verified: false,
 	verification_requested: false,
 	in_trial: false,
+	listed: false,
 	trial: null
 };
 

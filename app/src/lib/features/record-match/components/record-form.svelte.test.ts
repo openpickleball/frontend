@@ -604,6 +604,8 @@ describe('RecordForm correcting a match', () => {
 		playedOn: '2024-06-01',
 		gameTarget: 11,
 		scoringType: 'side_out',
+		winBy: 2,
+		scoreCap: '',
 		partner: { code: code('kit'), name: 'Kit Ashdown' },
 		opponents: [
 			{ code: code('bea'), name: 'Bea Marlowe' },
@@ -709,12 +711,28 @@ describe('RecordForm correcting a match', () => {
 	});
 });
 
+it('has a pause in the closed win-by and cap row, so its name does not run together', async () => {
+	const screen = await render(RecordForm, {
+		own: tamsin,
+		onrecorded: vi.fn(),
+		drafts: memoryDrafts()
+	});
+	const summary = screen.container.querySelector('summary')!;
+	summary.click();
+	await screen.getByLabelText('Score cap (optional)').fill('15');
+	summary.click();
+	await expect.element(screen.getByText('Score cap 15', { exact: true })).toBeVisible();
+	expect(summary.textContent).toMatch(/^\s*Win by and score cap\s*,\s*Score cap 15\s*$/);
+});
+
 describe('RecordForm settling a dispute', () => {
 	const draft: Draft = {
 		format: 'doubles',
 		playedOn: '2024-06-01',
 		gameTarget: 11,
 		scoringType: 'side_out',
+		winBy: 2,
+		scoreCap: '',
 		partner: { code: code('kit'), name: 'Kit Ashdown' },
 		opponents: [
 			{ code: code('bea'), name: 'Bea Marlowe' },
@@ -914,6 +932,8 @@ describe('RecordForm with no connection (frontend#33)', () => {
 			playedOn: '2024-06-01',
 			gameTarget: 11,
 			scoringType: 'side_out',
+			winBy: 2,
+			scoreCap: '',
 			partner: { code: null, name: '' },
 			opponents: [
 				{ code: code('bea'), name: 'Bea Marlowe' },
@@ -940,6 +960,8 @@ describe('RecordForm with no connection (frontend#33)', () => {
 			playedOn: '2026-11-14',
 			gameTarget: 11,
 			scoringType: 'side_out',
+			winBy: 2,
+			scoreCap: '',
 			partner: { code: null, name: '' },
 			opponents: [
 				{ code: code('bea'), name: 'Bea Marlowe' },

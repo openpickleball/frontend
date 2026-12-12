@@ -372,8 +372,9 @@ export interface paths {
 		 *
 		 *     The match stays pending until a player on the other team confirms it.
 		 *     Players are given by OPEN Code. A missing game target means 11, a
-		 *     missing scoring type means side-out, and a missing best-of is inferred
-		 *     from the games.
+		 *     missing scoring type means side-out, a missing win-by means 2, a
+		 *     missing score cap means none, and a missing best-of is inferred from
+		 *     the games.
 		 */
 		post: operations['create_match'];
 		delete?: never;
@@ -442,7 +443,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Correct Match
-		 * @description Correct a pending or disputed match you played in with no Event.
+		 * @description Correct a pending or disputed self-reported match you played in.
 		 *
 		 *     Give the corrected match as for a new one, with the same two teams in
 		 *     either order. The match is voided and the correction is created
@@ -450,9 +451,12 @@ export interface paths {
 		 *     counts once a player on the other team confirms it. A scoring type or game target left out
 		 *     is the corrected match's, and a missing best-of is inferred from the
 		 *     games. Its location, labels, and order come from the corrected match. A
-		 *     confirmed match gets 409: dispute it first. Anyone who did not play in
-		 *     the match, a match with an Event or Club, and a correction with other
-		 *     teams get 404, as for an unknown code.
+		 *     confirmed match gets 409: dispute it first. A self-reported match has
+		 *     no Event, no Club, and the type `self_reported`; a match an app sends
+		 *     with no Event carries another type, so players cannot correct it.
+		 *     Anyone who did not play in the match, a match with an Event or Club, a
+		 *     match with another type, and a correction with other teams get 404, as
+		 *     for an unknown code.
 		 */
 		post: operations['correct_match'];
 		delete?: never;
@@ -478,7 +482,7 @@ export interface paths {
 		 *     Event's organizer then settles it, except during the organizer's
 		 *     trial and for a match recorded in it: then only a withdrawal or the
 		 *     dispute period ends it. You can withdraw your dispute
-		 *     (``/withdraw-dispute``), and for a match with no Event you can
+		 *     (``/withdraw-dispute``), and for a self-reported match you can
 		 *     correct it yourself (``/correction``).
 		 *
 		 *     Disputing again changes nothing, also after you withdrew your dispute. A voided match cannot be disputed
@@ -512,8 +516,11 @@ export interface paths {
 		 *     needs the consent of every Club the match names to your organizer;
 		 *     without it you get 404 as well. The disputed match is voided and the
 		 *     correction, given as for a new match, is created confirmed and returned.
-		 *     A scoring type or game target left out is the disputed match's, and a
-		 *     missing best-of is inferred from the games. Its location, labels, and
+		 *     A player of the disputed match the correction leaves out, whose
+		 *     account is active, gets the void notice: an email and an in-app
+		 *     notification, and a push where the player turned it on. A scoring
+		 *     type or game target left out is the disputed match's, and a missing
+		 *     best-of is inferred from the games. Its location, labels, and
 		 *     order come from the disputed match. The reason is required and is kept
 		 *     in the match's audit log, which cannot be erased, so do not name a
 		 *     player in it. A match that is not disputed gets 409. Anyone else gets
@@ -544,8 +551,11 @@ export interface paths {
 		 *     the organizer's trial has ended and for a match not recorded during
 		 *     it. The reason is required and is kept in
 		 *     the match's audit log, which cannot be erased, so do not name a
-		 *     player in it. A confirmed match counts again. A match that is not
-		 *     disputed gets 409. Anyone else gets 404, as for an unknown code.
+		 *     player in it. A confirmed match counts again. A voided match stops
+		 *     counting, and each player whose account is active gets the void
+		 *     notice: an email and an in-app notification, and a push where the
+		 *     player turned it on. A match that is not disputed gets 409. Anyone
+		 *     else gets 404, as for an unknown code.
 		 */
 		post: operations['resolve_match_dispute'];
 		delete?: never;
@@ -574,8 +584,8 @@ export interface paths {
 		 *     that ran it whose player is in no match of the match's correction
 		 *     chain, once its trial has ended. A match with no Event, and a match
 		 *     recorded during its organizer's trial, are vouched for by one player
-		 *     of each team. A match with a club and no
-		 *     Event has no level: nobody vouches for it, and a hold against it ends
+		 *     of each team. A match with a club and no Event that no app sent
+		 *     directly has no level: nobody vouches for it, and a hold against it ends
 		 *     only when a match is voided or the hold period ends. Once both
 		 *     matches are vouched for, each counts again once it is confirmed and
 		 *     no other open hold keeps it. The response is this match only: the
@@ -734,8 +744,9 @@ export interface paths {
 		 * @description Approve a pending Log in with OPEN request of yours. Returns the URL
 		 *     to send the browser to, with the authorization code. Also stores your
 		 *     consent to the app, so its later requests for scopes you have allowed
-		 *     it skip this page. A player under 18, or without a Player, gets
-		 *     403 ``link_not_allowed`` and may deny instead. Works once; then, or
+		 *     it skip this page. An Account without a Player, or whose player
+		 *     profile cannot be shared with partners, gets 403 ``link_not_allowed``
+		 *     and may deny instead. Works once; then, or
 		 *     for another Account's, an expired, or an unknown handle, a 404.
 		 */
 		post: operations['approve_link_request'];
@@ -934,8 +945,8 @@ export interface paths {
 		 *     that you played in, or another match of an Event run by a verified
 		 *     organizer you are a member of, once its trial has ended, when you
 		 *     have two-factor authentication and your player is in no match of its
-		 *     correction chain. A match with a club and no Event is never listed:
-		 *     nobody vouches for it. ``vouched`` says
+		 *     correction chain. A match with a club and no Event that no app sent
+		 *     directly is never listed: nobody vouches for it. ``vouched`` says
 		 *     whether your side has vouched for it already. The other match of the
 		 *     hold is never named. A match leaves the list once the hold ends.
 		 */
@@ -1466,6 +1477,55 @@ export interface paths {
 		patch: operations['update_organizer_event'];
 		trace?: never;
 	};
+	'/api/v1/organizer/events/{code}/matches': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Event Matches
+		 * @description Every match of your Event, in any status, newest first.
+		 *
+		 *     For a member, either role, of the verified organizer that runs the
+		 *     Event, with two-factor authentication. This works during the
+		 *     organizer's trial too. Each match is shown as elsewhere, plus
+		 *     results_file: the OPEN Code of the CSV results file that recorded it,
+		 *     or null. Anyone else gets 404, as for an unknown Event.
+		 */
+		get: operations['list_event_matches'];
+		put?: never;
+		/**
+		 * Create Event Match
+		 * @description Add a match to your Event. It counts at once.
+		 *
+		 *     For a member, either role, of the verified organizer that runs the
+		 *     Event, with two-factor authentication, once the organizer's trial has
+		 *     ended, and until 30 days after the Event's end date (UTC). You may
+		 *     add a match you played in. The body
+		 *     is create_match's; the date must be within the Event's dates. Its
+		 *     players get the recorded match notice and can dispute it. The answer
+		 *     is 201 with the new match, or 200 when it repeats a pending match
+		 *     exactly (the Event's or a player's own report), which it then
+		 *     confirms. It never confirms a match you played in when that match, or
+		 *     an earlier match it corrects, was disputed, unless the dispute was
+		 *     withdrawn: that is 409 duplicate_match, and a player on each team, or
+		 *     another member, confirms it. Refusals: 403
+		 *     reauthentication_required when the session's latest two-factor step
+		 *     is older than a few minutes, before any lookup: confirm through
+		 *     auth/2fa/reauthenticate or auth/webauthn/reauthenticate, then retry; 404
+		 *     for anyone else or an unknown Event; 409 organizer_trial during the trial; 409
+		 *     change_window_closed after the 30 days; 409 duplicate_match for a
+		 *     match already recorded; 422 for a body problem.
+		 */
+		post: operations['create_event_match'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/organizer/events/{code}/results-files': {
 		parameters: {
 			query?: never;
@@ -1482,19 +1542,24 @@ export interface paths {
 		 *     The file is in the CSV results format (``docs/csv-format.md``), at
 		 *     most 1 MiB and 1000 match rows. Every player needs an OPEN player
 		 *     ID, which only a player 13 or older can have, so the upload asks for
-		 *     no age confirmation; a row without a known player ID fails. A session whose latest
-		 *     two-factor step (any sign-in step, without two-factor
-		 *     authentication) is older than a few minutes gets 403 with code
+		 *     no age confirmation; a row without a known player ID fails. A
+		 *     session whose latest two-factor step (any sign-in step, without
+		 *     two-factor authentication) is older than a few minutes gets 403 with code
 		 *     `reauthentication_required`: confirm through
 		 *     `auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or
 		 *     `auth/reauthenticate` without two-factor authentication), then
-		 *     retry. ``game_target`` (11, 15, or 21) and ``location`` apply to
-		 *     every row. Anyone who may not manage the
+		 *     retry. ``game_target`` (11, 15, or 21), ``win_by`` (1 or 2, default
+		 *     2), ``score_cap`` (above the game target, or left out for none), and
+		 *     ``location`` apply to every row. Anyone who may not manage the
 		 *     Event's matches gets the same 404 as an unknown Event. A larger file
-		 *     gets 413. The file is processed in the background: the response is
-		 *     202 with the file pending, and ``get_results_file`` shows the report.
-		 *     Only the good rows are recorded. A row that repeats a match already
-		 *     recorded, a pending one included, is reported as a duplicate.
+		 *     gets 413. An Event that ended more than 30 days ago (UTC) gets 409
+		 *     with code `change_window_closed`, during the organizer's trial too,
+		 *     after the size checks; nothing is stored. The file is processed in
+		 *     the background: the response is 202 with the file pending, and
+		 *     ``get_results_file`` shows the report. Only the good rows are
+		 *     recorded. A row that repeats a match already recorded, a pending one
+		 *     included, is reported as a duplicate. A row may name your own
+		 *     player: a member may upload matches they played in.
 		 */
 		post: operations['create_results_file'];
 		delete?: never;
@@ -1523,6 +1588,90 @@ export interface paths {
 		 *     already a member; the invite is used up then too.
 		 */
 		post: operations['accept_organizer_invite'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/organizer/matches/{code}/correction': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Correct Event Match
+		 * @description Correct a match of your Event. The correction counts at once.
+		 *
+		 *     For a member, either role, of the verified organizer that runs the
+		 *     match's Event, with two-factor authentication, once the organizer's
+		 *     trial has ended, for a match not recorded during it, and until 30
+		 *     days after the Event's end date (UTC). You may change a match you
+		 *     played in, except one that is disputed or whose dispute was settled:
+		 *     that match, and a correction that adds you to it, is for another
+		 *     member, and you get 404 as for an unknown code. A withdrawn dispute
+		 *     does not count. A pending, confirmed, or
+		 *     disputed match may be corrected: it is voided and the correction, given as for a new
+		 *     match, is returned. The correction is confirmed, or pending when the
+		 *     match was pending. A scoring type, game target, win-by, or score cap
+		 *     left out is the match's; its location, labels, and order come from
+		 *     the match. The reason is required and is kept in the match's audit
+		 *     log, which cannot be erased, so do not name a player in it. The
+		 *     correction's players get the recorded match notice and can dispute
+		 *     it; a player of the match the correction leaves out, whose account
+		 *     is active, gets the void notice instead: an email and an in-app
+		 *     notification, and a push where the player turned it on. Refusals:
+		 *     403
+		 *     reauthentication_required when the session's latest two-factor step
+		 *     is older than a few minutes, before any lookup: confirm through
+		 *     auth/2fa/reauthenticate or auth/webauthn/reauthenticate, then retry; 404 for anyone else, a match with no Event, or an
+		 *     unknown code; 409 organizer_trial; 409 change_window_closed; 409
+		 *     conflict for a voided match; 409 duplicate_match when the correction repeats another
+		 *     match; 422 for a body problem or a missing reason.
+		 */
+		post: operations['correct_event_match'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/organizer/matches/{code}/void': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Void Event Match
+		 * @description Void a match of your Event. It stops counting at once.
+		 *
+		 *     For a member, either role, of the verified organizer that runs the
+		 *     match's Event, with two-factor authentication, once the organizer's
+		 *     trial has ended, for a match not recorded during it, and until 30
+		 *     days after the Event's end date (UTC). You may change a match you
+		 *     played in, except one that is disputed or whose dispute was settled:
+		 *     that is for another member, and you get 404 as for an unknown code. A
+		 *     withdrawn dispute does not count. A pending, confirmed, or disputed match may be voided. The
+		 *     reason is required and is kept in the match's audit log, which cannot
+		 *     be erased, so do not name a player in it. Each player whose account
+		 *     is active gets the void notice: an email and an in-app notification,
+		 *     and a push where the player turned it on. Refusals: 403
+		 *     reauthentication_required when the session's latest two-factor step
+		 *     is older than a few minutes, before any lookup: confirm through
+		 *     auth/2fa/reauthenticate or auth/webauthn/reauthenticate, then retry; 404
+		 *     for anyone else, a match with no Event, or an unknown code; 409
+		 *     organizer_trial; 409 change_window_closed; 409 conflict for a voided
+		 *     match; 422 for a missing or bad reason.
+		 */
+		post: operations['void_event_match'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -1709,6 +1858,33 @@ export interface paths {
 		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
 		 */
 		post: operations['invite_organizer_member'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/organizer/organizers/{code}/listing': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		/**
+		 * Set Organizer Listing
+		 * @description List the Organizer on openpb.org, or take it off. For an admin
+		 *     member with MFA.
+		 *
+		 *     Listing shows the Organizer's name and OPEN Code to anyone, on the
+		 *     public listing, while it is verified. Anyone else, and an unknown
+		 *     code, gets the same 404. Turning it on needs a verified Organizer
+		 *     (409 ``listing_unverified``) and an admin aged 18 or older (409
+		 *     ``listing_age``), checked every time. Any admin member turns it off.
+		 */
+		put: operations['set_organizer_listing'];
+		post?: never;
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -2025,6 +2201,32 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/organizers/listing': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Listed Organizers
+		 * @description The Organizers listed on openpb.org.
+		 *
+		 *     Public: no sign-in. For the openpb.org site, which reads it from the
+		 *     browser. Only Organizers an admin aged 18 or older listed, and only
+		 *     while they are verified. Each is its OPEN Code and name, nothing
+		 *     else, ordered by name (case ignored), then OPEN Code: no order by
+		 *     match volume, evidence, or anything else. Cached for five minutes.
+		 */
+		get: operations['list_listed_organizers'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/organizers/{code}/reports': {
 		parameters: {
 			query?: never;
@@ -2068,9 +2270,10 @@ export interface paths {
 		 *     (`?status=pending&status=disputed`), and a match with any of its
 		 *     values is listed. Different filters combine: a match must pass each
 		 *     one given. Only your application's own submissions are listed, and
-		 *     only while the Event's Organizer owns or grants your application: a
-		 *     match your submission confirmed as a pending match the players
-		 *     reported themselves is not one.
+		 *     only while the Event's Organizer owns or grants your application,
+		 *     or, for a match with no Event, also after your approval to submit
+		 *     directly ends: a match your submission confirmed as a pending match
+		 *     the players reported themselves is not one.
 		 */
 		get: operations['list_partner_matches'];
 		put?: never;
@@ -2079,20 +2282,28 @@ export interface paths {
 		 * @description Submit one match in the open submission format, version 1.
 		 *
 		 *     A new match answers 201. Its status is `confirmed`, or `pending` while
-		 *     the Event's Organizer is in its trial period. When your match is
+		 *     the Event's Organizer is in its trial period. An application approved
+		 *     to submit matches directly may leave out `event` and label the match
+		 *     with `match_type` instead; that match is `pending` until a player on
+		 *     each team confirms it, and never names a Club. When your match is
 		 *     already in OPEN as a pending match the players reported themselves,
-		 *     with the same players, date, and scores, your submission confirms
-		 *     that match instead and answers 200 with it as stored: its own
+		 *     with the same players, date, and scores, your submission for an
+		 *     Event confirms that match instead and answers 200 with it as stored: its own
 		 *     `external_id` (empty), no Event, and its players' team order. That
 		 *     match is not your application's submission, so the reads do not list
-		 *     it.
+		 *     it. A submission with no Event never confirms a match: its exact
+		 *     duplicate of any stored match that is not voided always answers 409.
 		 *
 		 *     The checks run in this order: the body, then the Event (an unknown
 		 *     Event is a 422 on `body.event`, and nothing else is checked), then
 		 *     your application's authority for that Event (403 before any player,
 		 *     Club, or platform player ID is looked up), then the players and the
-		 *     Club (422), then the match itself (403, 422, or 409). A repeated
-		 *     `external_id` is a 409 that names the earlier match.
+		 *     Club (422), then the match itself (403, 422, or 409). With no Event,
+		 *     the Event step is skipped, and the authority check is your
+		 *     application's approval to submit directly, with no Club (the same
+		 *     403); a platform player ID then finds only a player who linked it
+		 *     through Log in with OPEN. A repeated `external_id` is a 409 that
+		 *     names the earlier match.
 		 */
 		post: operations['submit_partner_match'];
 		delete?: never;
@@ -2117,8 +2328,9 @@ export interface paths {
 		 *
 		 *     Each match is checked and recorded on its own, in request order, with
 		 *     the single endpoint's checks in the same order (the Event, your
-		 *     application's authority for it before any player is looked up, the
-		 *     players and Club, then the match), and each recorded in its own
+		 *     application's authority for it, or with no Event your approval to
+		 *     submit directly, before any player is looked up, the players and
+		 *     Club, then the match), and each recorded in its own
 		 *     transaction. It is never all or nothing: one invalid match fails only
 		 *     itself, and the others are still recorded. The answer is 200 with a
 		 *     `succeeded` and a `failed` list. An empty list or more than 100
@@ -2159,9 +2371,10 @@ export interface paths {
 		 *     would do now.
 		 *
 		 *     Each match runs the bulk endpoint's checks in the same order (the
-		 *     Event, your application's authority for it before any player is
-		 *     looked up, the players and Club, the match rules, then the
-		 *     duplicates), and nothing is recorded. The answer is 200 with a
+		 *     Event, your application's authority for it, or with no Event your
+		 *     approval to submit directly, before any player is looked up, the
+		 *     players and Club, the match rules, then the duplicates), and nothing
+		 *     is recorded. The answer is 200 with a
 		 *     `passed` and a `failed` list; each failure has the bulk endpoint's
 		 *     error body for that match. An empty list or more than 100 matches is
 		 *     a 422 on `body.matches`.
@@ -2173,9 +2386,9 @@ export interface paths {
 		 *     bulk request records it with a flag for review.
 		 *
 		 *     A pass is advisory. The Ledger, the Organizer's verification and
-		 *     grants, platform player links, Event dates, and players can change
-		 *     between the check and the submission, and another submission can
-		 *     land first, so the submission's own answer is the one that counts.
+		 *     grants, your approval to submit directly, platform player links,
+		 *     Event dates, and players can change between the check and the
+		 *     submission, and another submission can land first, so the submission's own answer is the one that counts.
 		 *     The check counts once against your application's rate limit, like a
 		 *     submission.
 		 */
@@ -2200,7 +2413,9 @@ export interface paths {
 		 *
 		 *     `status` and `held` are read now, so a match disputed, held, or
 		 *     voided after you submitted it shows that. A voided match names its
-		 *     `correction` when your application submitted that correction too.
+		 *     `correction` when your application submitted that correction too. A
+		 *     match your application submitted with no Event shows `event` null,
+		 *     and stays readable after your approval to submit directly ends.
 		 *     Another application's match, any other match, a match for an Event
 		 *     whose Organizer no longer owns or grants your application, and an
 		 *     unknown code all get the same 404. A grant given again restores the
@@ -2219,10 +2434,12 @@ export interface paths {
 		 *     kept in the match's audit log and cannot be erased, so do not name a
 		 *     player in it. While the Event's Organizer is in its trial period, or
 		 *     for a match recorded during it, a disputed match gets 409: the players
-		 *     settle it. Any other match takes no reason (422). A voided match gets
-		 *     409. Another application's match, a match for an Event whose Organizer
-		 *     no longer owns or grants your application, or is no longer verified,
-		 *     and an unknown code all get the same 404.
+		 *     settle it. A disputed match with no Event gets 409 too. Any other
+		 *     match takes no reason (422). A voided match gets 409. Another
+		 *     application's match, a match for an Event whose Organizer no longer
+		 *     owns or grants your application, or is no longer verified, a match
+		 *     with no Event after your approval to submit directly ends, and an
+		 *     unknown code all get the same 404.
 		 */
 		delete: operations['void_partner_match'];
 		options?: never;
@@ -2234,8 +2451,9 @@ export interface paths {
 		 *     OPEN never edits a match in place. The match is voided and a
 		 *     correction is recorded with a new OPEN Code, which this answers with.
 		 *     The old match then names it as its `correction`. The correction keeps
-		 *     the match's `external_id`, Event, and Club. Give the date, format,
-		 *     and games whole. A team left out keeps the match's players on that
+		 *     the match's `external_id`, Event, and Club, and, for a match with no
+		 *     Event, its `match_type`; that correction is `pending`. Give the date,
+		 *     format, and games whole. A team left out keeps the match's players on that
 		 *     team, including a player OPEN no longer shares with you (shown with a
 		 *     null `code`). A location, scoring type, game target, or label left out
 		 *     keeps the match's value, and a missing best-of is inferred from the
@@ -2247,9 +2465,11 @@ export interface paths {
 		 *     it. Its correction is confirmed. While the Event's Organizer is in its
 		 *     trial period, or for a match recorded during it, a disputed match gets
 		 *     409: the players settle it. Any other match takes no reason (422). A
-		 *     voided match gets 409. Another application's match, a match for an
+		 *     voided match gets 409. A disputed match with no Event gets 409: the
+		 *     players settle it. Another application's match, a match for an
 		 *     Event whose Organizer no longer owns or grants your application, or
-		 *     is no longer verified, and an unknown code all get the same 404. So
+		 *     is no longer verified, a match with no Event after your approval to
+		 *     submit directly ends, and an unknown code all get the same 404. So
 		 *     does a correction of a match whose Club, or whose Event's Club, has
 		 *     since removed its grant to the Organizer.
 		 */
@@ -2303,9 +2523,7 @@ export interface paths {
 		 *     demonstration rating while the engine is a demonstration package. No
 		 *     item names a match; a live update shows the change it made in `delta`. A
 		 *     player OPEN does not share with partners gets the same 404 as an unknown
-		 *     or malformed code. That includes a player whose stored rating history
-		 *     setting was private when it was frozen (ADR 0097): the setting can no
-		 *     longer be changed, and the stored value still closes partner sharing.
+		 *     or malformed code. A player aged 13 to 17 is shown like an adult.
 		 */
 		get: operations['list_partner_player_rating_history'];
 		put?: never;
@@ -2338,7 +2556,7 @@ export interface paths {
 		 *     ratings: a mixed, men's, or women's doubles category stat would name the
 		 *     player's gender division. A player OPEN
 		 *     does not share with partners gets the same 404 as an unknown or
-		 *     malformed code.
+		 *     malformed code. A player aged 13 to 17 is shown like an adult.
 		 */
 		get: operations['get_partner_player_ratings'];
 		put?: never;
@@ -2688,8 +2906,10 @@ export interface paths {
 		 *     a stat, not a rating, refreshed every 15 minutes, and the same for
 		 *     every viewer. It is null on mixed, men's, and women's doubles, and
 		 *     whenever the player is not in the population: a rating that is not
-		 *     established or is provisional, a player who left rankings, every
-		 *     player aged 13 to 17, or fewer than 5 players in the rating format.
+		 *     established or is provisional, a player not in rankings, or fewer
+		 *     than 5 players in the rating format. A player aged 13 to 17 is not in
+		 *     rankings, because the ranking setting is private and locked before
+		 *     18.
 		 */
 		get: operations['get_player_ratings'];
 		put?: never;
@@ -2823,7 +3043,8 @@ export interface paths {
 		 *     never shows a name, a score, or another person's text:
 		 *
 		 *     - `kind`: `match_confirmation_requested`, `match_disputed`,
-		 *       `match_held`, `match_recorded`, or `data_export_ready` when the
+		 *       `match_held`, `match_recorded`, `match_voided`, or
+		 *       `data_export_ready` when the
 		 *       push is about one notification, or `notifications` when it groups
 		 *       several (one push per device per event, however many matches).
 		 *     - `url`: the app path to open: `/matches/{OPEN Code}` for a match
@@ -3268,9 +3489,10 @@ export interface components {
 		 * DisputeCorrectionIn
 		 * @description The Organizer's correction of a disputed match, and why.
 		 *
-		 *     The fields are ``create_match``'s, except that a scoring type or game
-		 *     target left out is the disputed match's; a missing best-of is inferred
-		 *     from the games. The reason is stored in the match's audit log, which
+		 *     The fields are ``create_match``'s, except that a scoring type, game
+		 *     target, win-by, or score cap left out is the disputed match's (send a
+		 *     null score cap to remove it); a missing best-of is inferred from the
+		 *     games. The reason is stored in the match's audit log, which
 		 *     cannot be erased, so it should not name a player.
 		 */
 		DisputeCorrectionIn: {
@@ -3286,11 +3508,18 @@ export interface components {
 			played_on: string;
 			/** Reason */
 			reason: string;
+			/**
+			 * Score Cap
+			 * @description The score a game ends at whatever the margin, above the game target. Left out or null, no cap.
+			 */
+			score_cap?: number | null;
 			scoring_type?: components['schemas']['ScoringType'] | null;
 			/** Team A */
 			team_a: string[];
 			/** Team B */
 			team_b: string[];
+			/** @description The margin a game is won by, 1 or 2. Left out, 2. */
+			win_by?: components['schemas']['WinBy'] | null;
 		};
 		/**
 		 * DisputeOutcome
@@ -3363,6 +3592,49 @@ export interface components {
 		 * @enum {string}
 		 */
 		EventKind: 'tournament' | 'league' | 'rec_verified';
+		/**
+		 * EventMatchOut
+		 * @description A match of the Organizer's Event, as ``list_event_matches`` shows it
+		 *     (#566): ``MatchOut`` and ``results_file``, the OPEN Code of the CSV
+		 *     results file that recorded it, null for any other match.
+		 */
+		EventMatchOut: {
+			best_of: components['schemas']['BestOf'];
+			club: components['schemas']['MatchClubOut'] | null;
+			/** Code */
+			code: string;
+			confirmed_by_team: components['schemas']['TeamConfirmationsOut'] | null;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			event: components['schemas']['MatchEventOut'] | null;
+			format: components['schemas']['MatchFormat'];
+			game_target: components['schemas']['GameTarget'];
+			/** Games */
+			games: components['schemas']['GameOut'][];
+			my_decision: components['schemas']['MyDecision'];
+			my_team: components['schemas']['Team'] | null;
+			/**
+			 * Played On
+			 * Format: date
+			 */
+			played_on: string;
+			/** Results File */
+			results_file: string | null;
+			/** Score Cap */
+			score_cap: number | null;
+			scoring_type: components['schemas']['ScoringType'];
+			status: components['schemas']['MatchStatus'];
+			/** Team A */
+			team_a: components['schemas']['ParticipantOut'][];
+			/** Team B */
+			team_b: components['schemas']['ParticipantOut'][];
+			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
+			viewer_state: components['schemas']['MyMatchState'] | null;
+			win_by: components['schemas']['WinBy'];
+		};
 		/**
 		 * EventOut
 		 * @description An Event, with its Organizer and Club named by OPEN Code.
@@ -3664,6 +3936,8 @@ export interface components {
 			 * Format: date
 			 */
 			played_on: string;
+			/** Score Cap */
+			score_cap: number | null;
 			scoring_type: components['schemas']['ScoringType'];
 			status: components['schemas']['MatchStatus'];
 			/** Team A */
@@ -3672,6 +3946,7 @@ export interface components {
 			team_b: components['schemas']['ParticipantOut'][];
 			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
+			win_by: components['schemas']['WinBy'];
 		};
 		/**
 		 * ExportNotificationOut
@@ -4095,7 +4370,11 @@ export interface components {
 			location: string;
 			/** Processed At */
 			processed_at: string | null;
+			/** Score Cap */
+			score_cap: number | null;
 			status: components['schemas']['ResultsFileStatus'];
+			/** Win By */
+			win_by: number;
 		};
 		/**
 		 * ExportSessionOut
@@ -4539,6 +4818,19 @@ export interface components {
 			 */
 			profile_url: string;
 		};
+		/**
+		 * ListedOrganizerOut
+		 * @description One Organizer on the public listing (#539, ADR 0124).
+		 *
+		 *     ``organizer`` is its OPEN Code and ``name`` its name. It holds nothing
+		 *     else: no member, match count, verification evidence, or trial.
+		 */
+		ListedOrganizerOut: {
+			/** Name */
+			name: string;
+			/** Organizer */
+			organizer: string;
+		};
 		/** LiveOut */
 		LiveOut: {
 			/**
@@ -4590,7 +4882,7 @@ export interface components {
 			official: boolean;
 			/**
 			 * Percentile
-			 * @description The share of the other players in this rating's population whose rating is lower, from 0 to 100: 100 only when the rating is above every other player's in the population, 0 when no other rating is lower; equal ratings get the same value. A stat, not a rating, counted from demonstration ratings. Only singles and doubles have one. Null on mixed, men's, and women's doubles, and whenever the player is not in the population: a rating that is not established or is provisional, a player who left rankings, every player aged 13 to 17, or a rating format with fewer than 5 players in it. Refreshed every 15 minutes, so it can lag the rating; it turns null at once when the player leaves the population. Every viewer gets the same value.
+			 * @description The share of the other players in this rating's population whose rating is lower, from 0 to 100: 100 only when the rating is above every other player's in the population, 0 when no other rating is lower; equal ratings get the same value. A stat, not a rating, counted from demonstration ratings. Only singles and doubles have one. Null on mixed, men's, and women's doubles, and whenever the player is not in the population: a rating that is not established or is provisional, a player not in rankings (a player aged 13 to 17 is not, while the ranking setting is locked before 18), or a rating format with fewer than 5 players in it. Refreshed every 15 minutes, so it can lag the rating; it turns null at once when the player leaves the population. Every viewer gets the same value.
 			 */
 			percentile: number | null;
 			/**
@@ -4645,8 +4937,9 @@ export interface components {
 		 * @description A player's correction of a self-reported match (#267).
 		 *
 		 *     The same fields as a submission. The teams must be the match's own two
-		 *     teams, in either order. A missing game target or scoring type is the
-		 *     corrected match's, and a missing best-of is inferred from the games.
+		 *     teams, in either order. A missing game target, scoring type, or
+		 *     win-by is the corrected match's, and so is a score cap left out (send
+		 *     null to remove it). A missing best-of is inferred from the games.
 		 */
 		MatchCorrectionIn: {
 			best_of?: components['schemas']['BestOf'] | null;
@@ -4659,11 +4952,18 @@ export interface components {
 			 * Format: date
 			 */
 			played_on: string;
+			/**
+			 * Score Cap
+			 * @description The score a game ends at whatever the margin, above the game target. Left out or null, no cap.
+			 */
+			score_cap?: number | null;
 			scoring_type?: components['schemas']['ScoringType'] | null;
 			/** Team A */
 			team_a: string[];
 			/** Team B */
 			team_b: string[];
+			/** @description The margin a game is won by, 1 or 2. Left out, 2. */
+			win_by?: components['schemas']['WinBy'] | null;
 		};
 		/**
 		 * MatchCreateIn
@@ -4671,8 +4971,8 @@ export interface components {
 		 *
 		 *     The field names are ``validate_match``'s argument names, so its issues
 		 *     name the request fields. A missing game target means 11, a missing
-		 *     scoring type means side-out, and a missing best-of is inferred from
-		 *     the games. Each team takes at most ``MAX_TEAM_ENTRIES`` codes and the
+		 *     scoring type means side-out, a missing win-by means 2, a missing score
+		 *     cap means none, and a missing best-of is inferred from the games. Each team takes at most ``MAX_TEAM_ENTRIES`` codes and the
 		 *     games at most ``MAX_GAME_ENTRIES`` scores.
 		 */
 		MatchCreateIn: {
@@ -4686,11 +4986,18 @@ export interface components {
 			 * Format: date
 			 */
 			played_on: string;
+			/**
+			 * Score Cap
+			 * @description The score a game ends at whatever the margin, above the game target. Left out or null, no cap.
+			 */
+			score_cap?: number | null;
 			scoring_type?: components['schemas']['ScoringType'] | null;
 			/** Team A */
 			team_a: string[];
 			/** Team B */
 			team_b: string[];
+			/** @description The margin a game is won by, 1 or 2. Left out, 2. */
+			win_by?: components['schemas']['WinBy'] | null;
 		};
 		/**
 		 * MatchEventOut
@@ -4769,6 +5076,8 @@ export interface components {
 			 * Format: date
 			 */
 			played_on: string;
+			/** Score Cap */
+			score_cap: number | null;
 			scoring_type: components['schemas']['ScoringType'];
 			status: components['schemas']['MatchStatus'];
 			/** Team A */
@@ -4777,6 +5086,7 @@ export interface components {
 			team_b: components['schemas']['ParticipantOut'][];
 			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
+			win_by: components['schemas']['WinBy'];
 		};
 		/**
 		 * MatchRatingChangeOut
@@ -4820,10 +5130,15 @@ export interface components {
 		 * @description A partner's match, in the open submission format, version 1.
 		 *
 		 *     ``external_id`` is the partner's own identifier for the match, unique
-		 *     per application. ``event`` is the Event's OPEN Code: every partner
-		 *     submission names one (ADR 0021). ``club`` is a Club's OPEN Code. A
-		 *     missing scoring type means side-out, a missing game target 11, and a
-		 *     missing best-of is inferred from the games. Each team is a list of
+		 *     per application. ``event`` is the Event's OPEN Code. An application
+		 *     approved to submit matches directly may leave it out for a match with
+		 *     no Event, and then labels the match with ``match_type``:
+		 *     ``tournament``, ``league``, or ``rec_verified``. With an Event,
+		 *     ``match_type`` is refused and the Event's kind sets it. ``club`` is a
+		 *     Club's OPEN Code. A
+		 *     missing scoring type means side-out, a missing game target 11, a
+		 *     missing win-by 2, a missing score cap none (#564), and a missing
+		 *     best-of is inferred from the games. Each team is a list of
 		 *     player references; each game the points each team won. The field
 		 *     names are ``record_match()``'s argument names, so its issues name the
 		 *     payload fields.
@@ -4837,8 +5152,11 @@ export interface components {
 			bracket_label: string;
 			/** Club */
 			club?: string | null;
-			/** Event */
-			event: string;
+			/**
+			 * Event
+			 * @description The Event's OPEN Code. Leave it out (or null) only for a match with no Event, from an application approved to submit matches directly.
+			 */
+			event?: string | null;
 			/**
 			 * Event Label
 			 * @default
@@ -4855,16 +5173,25 @@ export interface components {
 			 * @default
 			 */
 			location: string;
+			/** @description Only for a match with no `event`, from an application approved to submit matches directly: `tournament`, `league`, or `rec_verified`. Required then, and refused with an `event`, whose kind sets the type. */
+			match_type?: ('tournament' | 'league' | 'rec_verified') | null;
 			/**
 			 * Played On
 			 * Format: date
 			 */
 			played_on: string;
+			/**
+			 * Score Cap
+			 * @description The score a game ends at whatever the margin, above the game target. Left out or null, no cap.
+			 */
+			score_cap?: number | null;
 			scoring_type?: components['schemas']['ScoringType'] | null;
 			/** Team A */
 			team_a: components['schemas']['PlayerRefIn'][];
 			/** Team B */
 			team_b: components['schemas']['PlayerRefIn'][];
+			/** @description The margin a game is won by, 1 or 2. Left out, 2. */
+			win_by?: components['schemas']['WinBy'] | null;
 		};
 		/**
 		 * MatchType
@@ -4873,12 +5200,23 @@ export interface components {
 		 *     The values are ``open_engine.MatchType``'s. ``record_match`` stores one
 		 *     per Match when it is recorded (``apps.matches.services.draft_match``):
 		 *     the Event's kind, ``rec_verified`` for a Club with no Event, and
-		 *     ``self_reported`` for neither. It never changes afterward, so a later
+		 *     ``self_reported`` for neither. A direct match stores the app's label
+		 *     (``DirectMatchType``, ADR 0128). It never changes afterward, so a later
 		 *     change of an Event's kind moves only matches recorded after it. A
 		 *     correction (``edit_match``) copies the type of the match it corrects.
 		 * @enum {string}
 		 */
 		MatchType: 'tournament' | 'league' | 'rec_verified' | 'self_reported';
+		/**
+		 * MatchVoidIn
+		 * @description Why the Organizer voids its Event's match (#566). The reason is
+		 *     stored in the match's audit log, which cannot be erased, so it should
+		 *     not name a player.
+		 */
+		MatchVoidIn: {
+			/** Reason */
+			reason: string;
+		};
 		/**
 		 * MemberRole
 		 * @description A role an Account holds at an Organizer.
@@ -4925,6 +5263,8 @@ export interface components {
 			played_on: string;
 			/** @description The change this match made to your rating: in singles for a singles match, and in overall doubles for every doubles match (plain, mixed, men's, or women's). It is the delta your rating history shows for this match's live update in that rating format, never worked out again. Null when the match does not count now (pending, disputed, voided, or on hold), and when no live update of your rating in that format names it: not applied yet, or rated only by a replay of the ledger, whose changes name no match. A doubles match whose live update changed your mixed, men's, or women's doubles category stat but names no change in overall doubles shows null too. */
 			rating_change: components['schemas']['MatchRatingChangeOut'] | null;
+			/** Score Cap */
+			score_cap: number | null;
 			scoring_type: components['schemas']['ScoringType'];
 			status: components['schemas']['MatchStatus'];
 			/** Team A */
@@ -4933,6 +5273,7 @@ export interface components {
 			team_b: components['schemas']['ParticipantOut'][];
 			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
+			win_by: components['schemas']['WinBy'];
 		};
 		/**
 		 * MyMatchState
@@ -5020,6 +5361,7 @@ export interface components {
 			| 'match_disputed'
 			| 'match_held'
 			| 'match_recorded'
+			| 'match_voided'
 			| 'data_export_ready';
 		/**
 		 * NotificationListIn
@@ -5182,6 +5524,17 @@ export interface components {
 			message: string;
 		};
 		/**
+		 * OrganizerListingIn
+		 * @description Turn the Organizer's public listing on openpb.org on or off (#539).
+		 *
+		 *     ``listed`` is a JSON boolean. Turning it on shows the Organizer's
+		 *     name and OPEN Code to anyone while it is verified.
+		 */
+		OrganizerListingIn: {
+			/** Listed */
+			listed: boolean;
+		};
+		/**
 		 * OrganizerMemberOut
 		 * @description One member of an Organizer, as its admins see it.
 		 *
@@ -5221,11 +5574,15 @@ export interface components {
 		 *     ``in_trial`` says whether the verified Organizer is in its trial
 		 *     (#371, ADR 0064): its matches count only once a player on each team
 		 *     confirms them. ``trial`` is the trial's progress while it lasts, else
-		 *     null. It names no other member.
+		 *     null. ``listed`` says whether an admin has listed the Organizer on
+		 *     the public listing on openpb.org (#539); the listing shows it only
+		 *     while it is also verified. It names no other member.
 		 */
 		OrganizerMembershipOut: {
 			/** In Trial */
 			in_trial: boolean;
+			/** Listed */
+			listed: boolean;
 			/** Name */
 			name: string;
 			/** Organizer */
@@ -5476,6 +5833,13 @@ export interface components {
 			/** Organizer */
 			organizer: string;
 		};
+		/** PagedEventMatchOut */
+		PagedEventMatchOut: {
+			/** Count */
+			count: number;
+			/** Items */
+			items: components['schemas']['EventMatchOut'][];
+		};
 		/** PagedEventOut */
 		PagedEventOut: {
 			/** Count */
@@ -5615,8 +5979,9 @@ export interface components {
 		 *       application is a platform, which acts only for Organizers that
 		 *       grant it, and needs two moderators to approve it.
 		 *     - ``sharing_rules_accepted``: must be ``true``: you accept OPEN's
-		 *       partner sharing rules (no players aged 13 to 17, none whose data
-		 *       was removed).
+		 *       partner sharing rules (OPEN never shares a player's birth year and
+		 *       month, city or region, gender division, or picture, and never a
+		 *       player whose data was removed or whose Account is inactive).
 		 */
 		PartnerApplicationRegisterIn: {
 			/** Name */
@@ -5730,14 +6095,16 @@ export interface components {
 		 * @description A partner's correction of a match it submitted.
 		 *
 		 *     The submission format's match fields without ``external_id``,
-		 *     ``event``, and ``club``: a Correction keeps the corrected match's
-		 *     (ADR 0013). ``played_on``, ``format``, and the games are given whole,
-		 *     as in a submission. A team left out (or null) keeps the stored match's
+		 *     ``event``, ``club``, and ``match_type``: a Correction keeps the
+		 *     corrected match's (ADR 0013, ADR 0035). ``played_on``, ``format``,
+		 *     and the games are given whole, as in a submission. A team left out (or null) keeps the stored match's
 		 *     players on that team, even one whose Account was deleted, whom the
 		 *     partner cannot name (ADR 0048). A ``location``,
-		 *     ``scoring_type``, ``game_target``, ``event_label``, or
-		 *     ``bracket_label`` left out (or null) keeps the stored match's value; a
-		 *     missing ``best_of`` is inferred from the games. ``reason`` is only for
+		 *     ``scoring_type``, ``game_target``, ``win_by``, ``event_label``, or
+		 *     ``bracket_label`` left out (or null) keeps the stored match's value. A
+		 *     ``score_cap`` left out keeps the stored match's cap (which must still
+		 *     be above the game target), and a null one removes it, unlike the
+		 *     other settings, where null keeps the stored value. A missing ``best_of`` is inferred from the games. ``reason`` is only for
 		 *     a disputed match, where it is required. It is kept in the match's
 		 *     audit log, which cannot be erased, so it should not name a player.
 		 */
@@ -5760,11 +6127,18 @@ export interface components {
 			played_on: string;
 			/** Reason */
 			reason?: string | null;
+			/**
+			 * Score Cap
+			 * @description The score a game ends at whatever the margin, above the game target. Left out, the stored one; null, no cap (unlike the other fields, where null keeps the stored value).
+			 */
+			score_cap?: number | null;
 			scoring_type?: components['schemas']['ScoringType'] | null;
 			/** Team A */
 			team_a?: components['schemas']['PlayerRefIn'][] | null;
 			/** Team B */
 			team_b?: components['schemas']['PlayerRefIn'][] | null;
+			/** @description The margin a game is won by, 1 or 2. Left out, the stored one. */
+			win_by?: components['schemas']['WinBy'] | null;
 		};
 		/**
 		 * PartnerMatchVoidIn
@@ -6297,7 +6671,8 @@ export interface components {
 		 * @description One player: exactly one of an OPEN player code (``code``) or the
 		 *     platform's own player ID (``platform_player_id``). A platform ID finds
 		 *     a player only through the player's own Log in with OPEN link (#75) or
-		 *     an Organizer's confirmed link that it has not superseded (#82); a name
+		 *     an Organizer's confirmed link that it has not superseded (#82); on a
+		 *     match with no Event, only through the player's own link (#555). A name
 		 *     never finds or creates a player (decision F5).
 		 */
 		PlayerRefIn: {
@@ -6311,12 +6686,14 @@ export interface components {
 		 * @description A player in a submitted match.
 		 *
 		 *     ``code`` is the player's OPEN Code, null when the player is hidden:
-		 *     aged 13 to 17, with birth year and month removed, or with an inactive
-		 *     Account (``apps.players.sharing.shared_with_partners``, #32).
+		 *     with birth year and month removed, or with an inactive Account
+		 *     (``apps.players.sharing.shared_with_partners``, #32). A player aged
+		 *     13 to 17 is shown like an adult (ADR 0123).
 		 *     ``platform_player_id`` is the application's own ID for the player when
 		 *     it has the player's own link (#75) or a confirmed, unsuperseded link
 		 *     of the Event's Organizer (#82), and may be shared
-		 *     (``shared_platform_player_ids``), else null.
+		 *     (``shared_platform_player_ids``), else null. A match with no Event
+		 *     shows only the player's own link (#555).
 		 */
 		PlayerRefOut: {
 			/** Code */
@@ -6977,7 +7354,11 @@ export interface components {
 			recorded: number;
 			/** Rows */
 			rows: components['schemas']['ResultsRowOut'][];
+			/** Score Cap */
+			score_cap: number | null;
 			status: components['schemas']['ResultsFileStatus'];
+			/** Win By */
+			win_by: number;
 		};
 		/**
 		 * ResultsFileStatus
@@ -7090,7 +7471,8 @@ export interface components {
 		 *     Event's OPEN Code, null when the stored match has none: a submission
 		 *     that confirmed an existing pending match returns that match as
 		 *     stored, with its own ``external_id``, Event, and team order. ``scoring_type``,
-		 *     ``best_of``, and ``game_target`` are the values OPEN stored, with the
+		 *     ``best_of``, ``game_target``, ``win_by``, and ``score_cap`` (null for
+		 *     no cap) are the values OPEN stored, with the
 		 *     defaults and inference applied. ``correction`` is the OPEN Code of the
 		 *     match that corrected this one (#32), only when the same application
 		 *     submitted that correction, else null. It is always null in the
@@ -7130,12 +7512,15 @@ export interface components {
 			 * Format: date
 			 */
 			played_on: string;
+			/** Score Cap */
+			score_cap: number | null;
 			scoring_type: components['schemas']['ScoringType'];
 			status: components['schemas']['MatchStatus'];
 			/** Team A */
 			team_a: components['schemas']['PlayerRefOut'][];
 			/** Team B */
 			team_b: components['schemas']['PlayerRefOut'][];
+			win_by: components['schemas']['WinBy'];
 		};
 		/**
 		 * Team
@@ -7171,6 +7556,12 @@ export interface components {
 		 * @enum {string}
 		 */
 		Visibility: 'signed_in' | 'private';
+		/**
+		 * WinBy
+		 * @description The margin a game is won by (#564). The engine's ``GameFormat.win_by``.
+		 * @enum {integer}
+		 */
+		WinBy: 1 | 2;
 	};
 	responses: never;
 	parameters: never;
@@ -11300,6 +11691,171 @@ export interface operations {
 			};
 		};
 	};
+	list_event_matches: {
+		parameters: {
+			query?: {
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a event. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PagedEventMatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	create_event_match: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a event. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MatchCreateIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MatchOut'];
+				};
+			};
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `reauthentication_required` when the session's latest two-factor step (any sign-in step, without two-factor authentication) is older than a few minutes: confirm through `auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or `auth/reauthenticate` without two-factor authentication), then retry. It comes before any lookup, so an unknown code gets it too. Also a signed-in browser session request without a valid CSRF token. A caller who may not manage the Event's matches gets 404, as for an unknown Event. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	create_results_file: {
 		parameters: {
 			query?: never;
@@ -11325,6 +11881,10 @@ export interface operations {
 					 * @default
 					 */
 					location?: string;
+					/** Score Cap */
+					score_cap?: number | null;
+					/** @default 2 */
+					win_by?: 1 | 2;
 				};
 			};
 		};
@@ -11358,6 +11918,15 @@ export interface operations {
 			};
 			/** @description Not Found */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -11446,6 +12015,172 @@ export interface operations {
 				};
 			};
 			/** @description Conflict. Code `already_member`: you are already a member of this Organizer. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	correct_event_match: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a match. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DisputeCorrectionIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `reauthentication_required` when the session's latest two-factor step (any sign-in step, without two-factor authentication) is older than a few minutes: confirm through `auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or `auth/reauthenticate` without two-factor authentication), then retry. It comes before any lookup, so an unknown code gets it too. Also a signed-in browser session request without a valid CSRF token. A caller who may not change this match gets 404, as for an unknown code. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	void_event_match: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a match. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['MatchVoidIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `reauthentication_required` when the session's latest two-factor step (any sign-in step, without two-factor authentication) is older than a few minutes: confirm through `auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or `auth/reauthenticate` without two-factor authentication), then retry. It comes before any lookup, so an unknown code gets it too. Also a signed-in browser session request without a valid CSRF token. A caller who may not change this match gets 404, as for an unknown code. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `conflict`: the match's status does not allow this change. It never says which status. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -11963,6 +12698,89 @@ export interface operations {
 				};
 			};
 			/** @description Conflict. Code `open_invites_limit`: there are too many open invites. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	set_organizer_listing: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a organizer. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['OrganizerListingIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['OrganizerMembershipOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `listing_unverified`: only a verified Organizer can be listed on openpb.org. Code `listing_age`: only an admin aged 18 or older can list the Organizer on openpb.org. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -12974,6 +13792,37 @@ export interface operations {
 			};
 		};
 	};
+	list_listed_organizers: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ListedOrganizerOut'][];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	report_organizer: {
 		parameters: {
 			query?: never;
@@ -13170,7 +14019,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Code `forbidden`: your application may not submit a match for this Event, or with this Club. The message never says which rule refused it. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			/** @description Code `forbidden`: your application may not submit a match for this Event, or with this Club, or, with no Event, is not approved to submit matches directly (a match with no Event may not name a Club). The message never says which rule refused it. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
 			403: {
 				headers: {
 					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */

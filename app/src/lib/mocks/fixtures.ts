@@ -113,6 +113,8 @@ export type FixtureMembership = {
 	verified: boolean;
 	verification_requested: boolean;
 	in_trial: boolean;
+	/** Whether an admin put the organizer on the public listing. The app doesn't use it yet. */
+	listed: boolean;
 	trial: { confirmed_matches: number; earliest_end: string; matches_required: number } | null;
 };
 
@@ -195,6 +197,7 @@ function membership(
 		verified: organizer.verified,
 		verification_requested: organizer.request !== undefined,
 		in_trial: trial !== null,
+		listed: false,
 		trial
 	};
 }

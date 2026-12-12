@@ -41,6 +41,16 @@ describe('notificationCopy', () => {
 	it('has a plain fallback for a kind the app does not know yet', () => {
 		expect(notificationCopy('match_new_kind' as NotificationKind).title).toBe('Something changed');
 	});
+
+	it('never leaves a voided match with an empty row (frontend#571)', () => {
+		const voided = notice({ kind: 'match_voided' });
+		expect(notificationCopy(voided.kind)).toEqual({
+			title: 'Something changed',
+			text: 'Open it to see what.'
+		});
+		expect(rowName(voided)).toMatch(/^Unread\. Something changed\. Open it to see what\. /);
+		expect(notificationTarget(voided).route).toBe('/matches/[code]');
+	});
 });
 
 describe('notificationTarget', () => {

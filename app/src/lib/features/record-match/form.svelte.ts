@@ -18,7 +18,8 @@ import {
 	type MatchFormat,
 	type MatchInput,
 	type PlayerCode,
-	type ScoringType
+	type ScoringType,
+	type WinBy
 } from '#lib/domain/index.js';
 import type { Draft } from './draft.js';
 import { looksLikeCode } from '#lib/features/find-players/index.js';
@@ -38,6 +39,8 @@ type FormView = {
 	format: string;
 	gameTarget: number;
 	scoringType: string;
+	winBy: number;
+	scoreCap: string;
 	games: GameRow[];
 	own: string;
 	partner: string;
@@ -109,6 +112,18 @@ function scoreOf(text: string): number {
 	return /^-?\d{1,3}$/.test(trimmed) ? Number(trimmed) : NaN;
 }
 
+/**
+ * The score cap's text as a number, or null when it is empty. Anything else that is not a whole
+ * number becomes NaN, which the rules refuse. The field and a stored draft hold at most three
+ * digits. A correction starts from the match's own cap, which can be longer if another app recorded
+ * it, so any length is read.
+ */
+function capOf(text: string): number | null {
+	const trimmed = text.trim();
+	if (trimmed === '') return null;
+	return /^-?\d+$/.test(trimmed) ? Number(trimmed) : NaN;
+}
+
 /** Dates before this get a hint to check the year. The backend sets no earliest date, so it is only a hint. */
 export const HINT_BEFORE_DATE = '2000-01-01';
 
@@ -124,6 +139,8 @@ function order(key: string): number {
 	if (key.startsWith('team_a')) return 2;
 	if (key.startsWith('team_b')) return 3;
 	if (key === 'game_target' || key === 'scoring_type') return 4;
+	if (key === 'win_by') return 4.1;
+	if (key === 'score_cap') return 4.2;
 	if (key === 'games') return 5;
 	const game = /^games\.(\d+)$/.exec(key);
 	if (game) return 6 + Number(game[1]) / 10;
@@ -142,6 +159,9 @@ export class RecordForm {
 	playedOn = $state(todayLocal());
 	gameTarget = $state<GameTarget>(11);
 	scoringType = $state<ScoringType>('side_out');
+	winBy = $state<WinBy>(2);
+	/** The score cap as typed. Empty for none. */
+	scoreCap = $state('');
 	partner = $state<Slot>(emptySlot());
 	opponents = $state<[Slot, Slot]>([emptySlot(), emptySlot()]);
 	games = $state<GameRow[]>([{ a: '', b: '' }]);
@@ -155,7 +175,9 @@ export class RecordForm {
 	#touched = $state<Record<string, boolean>>({});
 	/**
 	 * The backend's field errors. Each one is kept with the value of its own field when the server
-	 * answered, and is dropped once that field changes. Other edits leave it alone.
+	 * answered, and is dropped once that field changes. A game's error is also dropped when the game
+	 * target, win-by or score cap changes, since those decide whether a score is right. Other edits
+	 * leave it alone.
 	 */
 	#server = $state<{ fields: FieldErrors; values: Record<string, string> } | null>(null);
 
@@ -189,6 +211,8 @@ export class RecordForm {
 			playedOn: this.playedOn,
 			gameTarget: this.gameTarget,
 			scoringType: this.scoringType,
+			winBy: this.winBy,
+			scoreCap: this.scoreCap,
 			partner: slot(this.partner),
 			opponents: [slot(this.opponents[0]), slot(this.opponents[1])],
 			games: this.games.map((g) => ({ a: g.a, b: g.b }))
@@ -208,6 +232,8 @@ export class RecordForm {
 		this.playedOn = draft.playedOn;
 		this.gameTarget = draft.gameTarget;
 		this.scoringType = draft.scoringType;
+		this.winBy = draft.winBy;
+		this.scoreCap = draft.scoreCap;
 		fill(this.partner, draft.partner);
 		fill(this.opponents[0], draft.opponents[0]);
 		fill(this.opponents[1], draft.opponents[1]);
@@ -242,7 +268,9 @@ export class RecordForm {
 			teamB,
 			games: this.games.map((g) => ({ teamA: scoreOf(g.a), teamB: scoreOf(g.b) })),
 			gameTarget: this.gameTarget,
-			scoringType: this.scoringType
+			scoringType: this.scoringType,
+			winBy: this.winBy,
+			scoreCap: capOf(this.scoreCap)
 		};
 	}
 
@@ -316,6 +344,8 @@ export class RecordForm {
 			format: this.format,
 			gameTarget: this.gameTarget,
 			scoringType: this.scoringType,
+			winBy: this.winBy,
+			scoreCap: this.scoreCap,
 			games: this.games.map((g) => ({ ...g })),
 			own: this.own,
 			partner: this.partner.code ?? '',
@@ -331,10 +361,16 @@ export class RecordForm {
 		if (key === 'format') return v.format;
 		if (key === 'game_target') return String(v.gameTarget);
 		if (key === 'scoring_type') return v.scoringType;
+		if (key === 'win_by') return String(v.winBy);
+		if (key === 'score_cap') return v.scoreCap;
 		if (key === 'reason') return v.reason;
 		if (key === 'games') return JSON.stringify(v.games);
 		const game = /^games\.(\d+)(?:\.|$)/.exec(key);
-		if (game) return JSON.stringify(v.games[Number(game[1])] ?? null);
+		if (game) {
+			// The settings decide whether a score is right, so changing one answers the error too.
+			const row = v.games[Number(game[1])] ?? null;
+			return JSON.stringify([row, v.gameTarget, v.winBy, v.scoreCap]);
+		}
 		const team = /^team_([ab])(?:\.(\d+))?$/.exec(key);
 		if (team) {
 			const side = team[1] === 'a' ? [v.own, v.partner] : v.opponents;
@@ -345,7 +381,7 @@ export class RecordForm {
 		return v.input;
 	}
 
-	/** The server's errors, each kept while its own field is still what the server answered. */
+	/** The server's errors, each kept while the values it answered (`#valueOf`) are unchanged. */
 	get serverErrors(): FieldErrors {
 		if (!this.#server) return {};
 		const kept: FieldErrors = {};
@@ -382,12 +418,30 @@ export class RecordForm {
 			.map(([key, messages]) => ({ key, message: messages[0], target: this.targetFor(key) }));
 	}
 
+	/**
+	 * True when a score cap or a win by 1 could explain a refused score: win by is 2, and one team
+	 * leads a game by a single point at or past the target. The summary then points to the settings.
+	 */
+	get settingsHint(): boolean {
+		if (!this.submitted || this.winBy !== 2) return false;
+		const input = this.input;
+		const result = validateMatch(input);
+		if (result.ok) return false;
+		return result.error.some((issue) => {
+			if (issue.code !== 'not_won_by_two' && issue.code !== 'played_past_target') return false;
+			const game = input.games[Number(issue.field.split('.')[1])];
+			return Math.abs(game.teamA - game.teamB) === 1;
+		});
+	}
+
 	/** The id of the field an error belongs to. Null for an error about the form as a whole. */
 	targetFor(key: string): string | null {
 		if (key === 'played_on') return 'played-on';
 		if (key === 'team_a.1' || key === 'team_a') return this.doubles ? 'partner' : 'opponent-0';
 		const opponent = /^team_b(?:\.(\d+))?$/.exec(key);
 		if (opponent) return `opponent-${Math.min(Number(opponent[1] ?? 0), this.doubles ? 1 : 0)}`;
+		if (key === 'win_by') return 'win-by';
+		if (key === 'score_cap') return 'score-cap';
 		if (key === 'games') return 'game-0-a';
 		if (key === 'reason') return 'settle-reason';
 		const game = /^games\.(\d+)$/.exec(key);
