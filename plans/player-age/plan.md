@@ -1,6 +1,6 @@
 # Player age (issue #560)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. The code change is small, but it shows an exact age and changes what the Privacy Policy promises.
 
@@ -50,7 +50,7 @@ A player's profile shows their age instead of an age group, as the backend sends
 
 - *Birth month and year:* you, and staff with access to personal data. Other players never see them.
 - *Age:* other signed-in players see your age in years on your profile while your age setting allows it. Nobody sees it there before you turn 18. It changes on the last day of your birth month, so someone who checks your profile often could learn your birth month and year.
-- *Partner apps:* an app will see your age and gender division only if you link your OPEN account to it and allow that, so it can check which events you can enter. Your OPEN privacy settings don't change this. It includes players aged 13 to 17. Removing the app stops it from reading them again.
+- *Partner apps:* an app will see your age and gender division only if you link your OPEN account to it and allow that, so it can check which events you can enter. Your OPEN privacy settings don't change this. It includes players aged 13 to 17. Removing the app stops it from reading them again, but it keeps what it has already read. An app that checks often could also learn the birth month and year (both from ADR 0132).
 
 ## Order of work
 
@@ -82,3 +82,10 @@ The snapshot also makes fields required that the app does not use (`sent_by_app`
 - 2026-12-12: the project owner chose that version 17 takes effect the day it merges. The date in the policy is the merge date, so check it again before merging. Players have to be emailed before that, which the project owner does by hand.
 
 ## Proof
+
+Run on 2026-12-12. The gate ran on top of `main` with #606 merged and the API snapshot from backend `23439392`. The red run and the drive came before that, with the snapshot from `f9dcb991`, and the rebase changed nothing this work shows.
+
+- The new and changed tests failed first (33 unit and component tests, 8 in `e2e/profile.spec.ts`, and `e2e/players.spec.ts`, which could not load without the mock's `shownAge`), then passed with no edit to them.
+- `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test` (5185), `pnpm build`, `PUBLIC_API_MOCK=off pnpm build && pnpm check:build` and `pnpm e2e` (478) pass.
+- The mock build was driven in Chromium at Pixel 7, 320px and 1280x720, in both themes. A profile shows "Man · Age 47", "Age 31" alone, "Woman" alone, or no line. The Insights, Rating history and Partners headers show the same line. Turning Age off hides it from another player and not from the owner, and turning it on brings it back. A player aged 13 to 17 sees no age on their own profile, with the setting off or on. An answer with an old `35+` group and no `age` shows the gender alone. Search, rankings and partner rows show no age. Nothing scrolled sideways on the pages measured.
+- `pnpm build` in `site/`, then the policy at phone and desktop widths in both themes.
