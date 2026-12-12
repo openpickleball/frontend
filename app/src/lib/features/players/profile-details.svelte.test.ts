@@ -126,9 +126,9 @@ describe('ProfileDetails: your details', () => {
 				"Birth month and year March 1990 Set once at sign-up. If it's wrong, delete your account and sign up again."
 			);
 		await expect
-			.element(row('Gender division'))
+			.element(row('Gender'))
 			.toHaveTextContent(
-				"Gender division Women's Set once at sign-up. If it's wrong, delete your account and sign up again."
+				"Gender Woman Set once at sign-up. If it's wrong, delete your account and sign up again."
 			);
 		// Only the city is a field.
 		expect(screen.getByRole('textbox').elements()).toHaveLength(0);
@@ -142,24 +142,24 @@ describe('ProfileDetails: your details', () => {
 			.toHaveAttribute('href', '/profile/privacy');
 	});
 
-	it("shows Men's for mens", async () => {
+	it('shows Man for mens', async () => {
 		await setup({}, { ...SAVED, genderDivision: 'mens' });
 		await expect
-			.element(row('Gender division'))
+			.element(row('Gender'))
 			.toHaveTextContent(
-				"Gender division Men's Set once at sign-up. If it's wrong, delete your account and sign up again."
+				"Gender Man Set once at sign-up. If it's wrong, delete your account and sign up again."
 			);
 	});
 
 	it.each([
 		['an empty', ''],
 		['an unknown', 'mixed']
-	])('shows Not set for %s gender division', async (_, genderDivision) => {
+	])('shows Not set for %s gender', async (_, genderDivision) => {
 		await setup({}, { ...SAVED, genderDivision });
 		await expect
-			.element(row('Gender division'))
+			.element(row('Gender'))
 			.toHaveTextContent(
-				"Gender division Not set Set once at sign-up. If it's wrong, delete your account and sign up again."
+				"Gender Not set Set once at sign-up. If it's wrong, delete your account and sign up again."
 			);
 	});
 

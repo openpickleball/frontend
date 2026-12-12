@@ -17,7 +17,7 @@ import type { DivisionFormat, MyPlayer, Picture, SignupDetails } from './types.j
  *   at sign-up (`signupDetails`) because the password changed before the email was verified.
  *   Show them for the player to confirm (`confirmDetails()`) or change (`changeDetails()`).
  * - `needs-details`: the account has no player, and the backend needs the details (birth month
- *   and year, gender division, first and last name). Show the details form, filled in with
+ *   and year, gender, first and last name). Show the details form, filled in with
  *   `signupDetails` after `changeDetails()`, empty otherwise.
  * - `refused`: the backend refused the age. It holds for the session: show no form and no prompt.
  * - `unverified`: the account's email is not verified yet (a 403).

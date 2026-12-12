@@ -6,13 +6,13 @@ import { myCode } from './my-code.svelte.js';
 import VisibilitySettings from './visibility-settings.svelte';
 import type { MySettings, MySettingsChange, Visibility } from './types.js';
 
-// The gender division and age group switches on Profile > Privacy (frontend#404, backend ADR
+// The gender and age group switches on Profile > Privacy (frontend#404, backend ADR
 // 0080). Made-up players only.
 
 const DIVISION_NOTE =
-	"Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
+	"Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
 const DIVISION_LOCKED_NOTE =
-	"Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
+	"Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
 const BANDS_NOTE = '18+, 35+, 50+ or 65+, never your exact age.';
 const UNDER_18_NOTE = 'You have no age group until you turn 18. This choice applies from then.';
 
@@ -63,10 +63,10 @@ beforeEach(() => {
 	myCode.status = 'ready';
 });
 
-describe('the gender division switch', () => {
+describe('the gender switch', () => {
 	it('is on with "Signed-in players" and the doubles note when shown', async () => {
 		const { screen } = await renderWith(settings('signed_in', 'signed_in'));
-		const division = screen.getByRole('switch', { name: 'Gender division' });
+		const division = screen.getByRole('switch', { name: 'Gender' });
 		await expect.element(division).toBeChecked();
 		await expect
 			.element(division)
@@ -75,14 +75,14 @@ describe('the gender division switch', () => {
 
 	it('is off with "Only me" and the same note when hidden', async () => {
 		const { screen } = await renderWith(settings('private', 'signed_in'));
-		const division = screen.getByRole('switch', { name: 'Gender division' });
+		const division = screen.getByRole('switch', { name: 'Gender' });
 		await expect.element(division).not.toBeChecked();
 		await expect.element(division).toHaveAccessibleDescription(`Only me ${DIVISION_NOTE}`);
 	});
 
 	it('saves each way, and shows what the backend holds', async () => {
 		const { screen, updateMySettings } = await renderWith(settings('signed_in', 'signed_in'));
-		const division = screen.getByRole('switch', { name: 'Gender division' });
+		const division = screen.getByRole('switch', { name: 'Gender' });
 		await division.click();
 		await expect.element(division).not.toBeChecked();
 		expect(updateMySettings).toHaveBeenLastCalledWith({
@@ -112,7 +112,7 @@ describe('the gender division switch', () => {
 				});
 			})
 		);
-		const division = screen.getByRole('switch', { name: 'Gender division' });
+		const division = screen.getByRole('switch', { name: 'Gender' });
 		await division.click();
 		await expect.element(screen.getByText(message)).toBeVisible();
 		await expect.element(division).toBeChecked();
@@ -143,10 +143,10 @@ describe('the age group switch', () => {
 		await age.click();
 		await expect.element(age).not.toBeChecked();
 		expect(updateMySettings).toHaveBeenLastCalledWith({ privacy: { age_group: 'private' } });
-		await expect.element(screen.getByRole('switch', { name: 'Gender division' })).toBeChecked();
+		await expect.element(screen.getByRole('switch', { name: 'Gender' })).toBeChecked();
 	});
 
-	it('comes after the gender division, and both come before current ratings', async () => {
+	it('comes after the gender, and both come before current ratings', async () => {
 		const { screen } = await renderWith(settings('signed_in', 'signed_in'));
 		await expect.element(screen.getByRole('switch', { name: 'Age group' })).toBeVisible();
 		const names = screen
@@ -172,14 +172,14 @@ describe('a player aged 13 to 17 (the backend locks the name)', () => {
 		await expect.element(age).toBeEnabled();
 		await expect.element(age).toHaveAccessibleDescription(`Only me ${UNDER_18_NOTE}`);
 		await expect.element(screen.getByText(BANDS_NOTE)).not.toBeInTheDocument();
-		// The backend won't show the division before 18 (ADR 0097), so it is locked off.
-		const division = screen.getByRole('switch', { name: 'Gender division' });
+		// The backend won't show the gender before 18 (ADR 0097), so it is locked off.
+		const division = screen.getByRole('switch', { name: 'Gender' });
 		await expect.element(division).not.toBeChecked();
 		await expect.element(division).toBeDisabled();
 		await expect.element(division).toHaveAccessibleDescription(`Only me ${DIVISION_LOCKED_NOTE}`);
 	});
 
-	it('can still change the age group, and hide a division they show', async () => {
+	it('can still change the age group, and hide a gender they show', async () => {
 		const { screen, updateMySettings } = await renderWith(
 			settings('private', 'private', { nameLocked: true })
 		);
@@ -190,11 +190,11 @@ describe('a player aged 13 to 17 (the backend locks the name)', () => {
 		await expect.element(age).toHaveAccessibleDescription(`Signed-in players ${UNDER_18_NOTE}`);
 	});
 
-	it('can hide a division shown before the lock, which then stays off', async () => {
+	it('can hide a gender shown before the lock, which then stays off', async () => {
 		const { screen, updateMySettings } = await renderWith(
 			settings('signed_in', 'private', { nameLocked: true })
 		);
-		const division = screen.getByRole('switch', { name: 'Gender division' });
+		const division = screen.getByRole('switch', { name: 'Gender' });
 		await expect.element(division).toBeEnabled();
 		await expect
 			.element(division)

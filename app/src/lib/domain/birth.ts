@@ -14,7 +14,7 @@ export const MONTHS: readonly { value: string; label: string }[] = [
 	'December'
 ].map((label, index) => ({ value: String(index + 1), label }));
 
-/** The backend's gender divisions, with the words the forms show for them. */
+/** The backend's genders, with the words the forms show for them. */
 export const GENDER_OPTIONS: readonly { value: 'mens' | 'womens'; label: string }[] = [
 	{ value: 'mens', label: 'Man' },
 	{ value: 'womens', label: 'Woman' }

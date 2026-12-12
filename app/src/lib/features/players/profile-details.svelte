@@ -219,7 +219,7 @@
 						birthText(profile.birthMonth, profile.birthYear),
 						setOnceLine
 					)}
-					{@render detail('Gender division', genderText(profile.genderDivision), setOnceLine)}
+					{@render detail('Gender', genderText(profile.genderDivision), setOnceLine)}
 				</ItemGroup>
 				<EmailChangePending bind:this={pendingView} store={emailChange} />
 			</Section>

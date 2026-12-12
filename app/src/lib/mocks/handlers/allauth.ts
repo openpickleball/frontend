@@ -137,7 +137,7 @@ function birthIssues(body: Record<string, unknown>): AllauthIssue[] {
 
 /**
  * The backend's `SignupAgeForm` fields, with its messages, in its field order: birth year and
- * month, gender division, names, optional city and region, then the two agreements. The
+ * month, gender, names, optional city and region, then the two agreements. The
  * values are never echoed back.
  */
 function signupAgeIssues(body: Record<string, unknown>): AllauthIssue[] {
@@ -146,7 +146,7 @@ function signupAgeIssues(body: Record<string, unknown>): AllauthIssue[] {
 	if (division === undefined || division === null || division === '') {
 		issues.push({
 			code: 'required',
-			message: 'Choose a gender division.',
+			message: 'Choose a gender.',
 			param: 'gender_division'
 		});
 	} else if (division !== 'mens' && division !== 'womens') {
@@ -300,7 +300,7 @@ function recoveryCodesOut(account: MockAccount) {
 
 /**
  * allauth headless at `/_allauth/browser/v1`, with this backend's settings: email and
- * password. Sign-up also takes the birth month and year, the gender division, the names, an
+ * password. Sign-up also takes the birth month and year, the gender, the names, an
  * optional city and region, and the two agreements. The age check takes the birth month and
  * year. A sign-up stores its details with a new account and holds them in the session
  * (`store.signup`), and verifying creates the player from them (`store.verifyEmail`). An age refusal

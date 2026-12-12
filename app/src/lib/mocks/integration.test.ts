@@ -487,7 +487,7 @@ describe('accounts', () => {
 		expect(result.errors).toEqual([
 			{ code: 'required', message: 'Enter your birth year.', param: 'birth_year' },
 			{ code: 'required', message: 'Enter your birth month.', param: 'birth_month' },
-			{ code: 'required', message: 'Choose a gender division.', param: 'gender_division' },
+			{ code: 'required', message: 'Choose a gender.', param: 'gender_division' },
 			{ code: 'required', message: 'Enter your first name.', param: 'first_name' },
 			{ code: 'required', message: 'Enter your last name.', param: 'last_name' },
 			{ code: 'required', message: 'Accept the Terms of Service.', param: 'accepted_terms' },
@@ -924,7 +924,7 @@ describe('player profile endpoints', () => {
 		expect(mockStore.playerOfAccount(FRESH)).toBeUndefined();
 	});
 
-	it('refuses an unknown key and a made-up gender division (422)', async () => {
+	it('refuses an unknown key and a made-up gender (422)', async () => {
 		const api = await freshAccount();
 		const unknown = await api.open.POST('/api/v1/me/player', {
 			body: { ...adult, account: 1 } as never
@@ -975,7 +975,7 @@ describe('player profile endpoints', () => {
 	// checks the age refusal before it reports field errors.
 	it.each([
 		['a blank first name', { first_name: '   ' }],
-		['a made-up gender division', { gender_division: 'other' }],
+		['a made-up gender', { gender_division: 'other' }],
 		['a first name that is too long', { first_name: 'Q'.repeat(62) }]
 	])('refuses a child with %s by age alone, for the rest of the session', async (_, extra) => {
 		const api = await freshAccount();
@@ -1289,7 +1289,7 @@ describe('player profile endpoints', () => {
 			});
 		});
 
-		it('hides the gender division and age group by their own settings, not from the owner', async () => {
+		it('hides the gender and age group by their own settings, not from the owner', async () => {
 			const player = mockStore.playerByCode(tamsin);
 			if (player) {
 				player.privacy.gender_division_visibility = 'private';
@@ -1440,7 +1440,7 @@ describe('get_player_ratings', () => {
 		}
 	});
 
-	it('shows the doubles categories to others only while the gender division shows', async () => {
+	it('shows the doubles categories to others only while the gender shows', async () => {
 		const other = await signedIn('kit@example.com');
 		mockStore.playerByCode(tamsin)!.privacy.gender_division_visibility = 'private';
 		const hidden = await unwrap(ratingsOf(other, tamsin));

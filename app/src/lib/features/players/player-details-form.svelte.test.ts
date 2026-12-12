@@ -64,7 +64,7 @@ describe('PlayerDetailsForm', () => {
 		await page.getByRole('button', { name: 'Save and show my code' }).click();
 		await expect.element(page.getByText('Enter your birth month.')).toBeVisible();
 		await expect.element(page.getByText('Enter your birth year.')).toBeVisible();
-		await expect.element(page.getByText('Choose a gender division.')).toBeVisible();
+		await expect.element(page.getByText('Choose a gender.')).toBeVisible();
 		await expect.element(page.getByText('Enter your first name.')).toBeVisible();
 		await expect.element(page.getByText('Enter your last name.')).toBeVisible();
 		await expect.element(page.getByLabelText('Year')).toHaveAttribute('aria-invalid', 'true');

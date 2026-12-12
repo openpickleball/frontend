@@ -173,7 +173,7 @@ describe('fetchMySignupDetails', () => {
 		await expect(fetchMySignupDetails({ api })).rejects.toMatchObject({ kind: 'network' });
 	});
 
-	it('throws a server error for a gender division it does not know', async () => {
+	it('throws a server error for a gender it does not know', async () => {
 		await signIn(WAITING_EMAIL);
 		server.use(
 			http.get(
@@ -266,7 +266,7 @@ describe('updateMySettings', () => {
 		]);
 	});
 
-	it('sends the gender division and age group with their backend names, and saves them', async () => {
+	it('sends the gender and age group with their backend names, and saves them', async () => {
 		const division = await updateMySettings({ privacy: { gender_division: 'private' } }, { api });
 		const age = await updateMySettings({ privacy: { age_group: 'private' } }, { api });
 		expect(calls).toEqual([
@@ -293,7 +293,7 @@ describe('updateMySettings', () => {
 		expect(mockStore.playerByCode(tamsin.code)?.privacy.search_visibility).toBe('private');
 	});
 
-	it('sends the gender division as gender_division_visibility', async () => {
+	it('sends the gender as gender_division_visibility', async () => {
 		const saved = await updateMySettings({ privacy: { gender_division: 'private' } }, { api });
 		expect(calls[0]).toEqual({
 			call: 'PATCH /api/v1/me/player',
@@ -503,7 +503,7 @@ describe('createMyPlayer', () => {
 				last_name: 'Enter your last name.',
 				birth_year: 'Enter your birth year.',
 				birth_month: 'Enter your birth month.',
-				gender_division: 'Choose a gender division.'
+				gender_division: 'Choose a gender.'
 			}
 		});
 	});
@@ -760,10 +760,10 @@ describe('fetchPlayerProfile', () => {
 		});
 	});
 
-	it('keeps a null gender division and age group as null', async () => {
+	it('keeps a null gender and age group as null', async () => {
 		const bea = PLAYERS.find((p) => p.key === 'bea') as (typeof PLAYERS)[number];
 		const rosa = PLAYERS.find((p) => p.key === 'rosa') as (typeof PLAYERS)[number];
-		// Bea hides her gender division and Rosa hides both, in the fixtures.
+		// Bea hides her gender and Rosa hides both, in the fixtures.
 		expect(await fetchPlayerProfile(bea.code, { api })).toMatchObject({
 			genderDivision: null,
 			ageGroup: expect.stringMatching(/^(18|35|50|65)\+$/)
