@@ -20,7 +20,7 @@ The Privacy Policy says profile pictures are not turned on. Production has them 
 - Added after review: every mention of the men's and women's doubles rankings and their setting, which backend ADR 0103 removed, and the counts of settings. Nothing else about ratings changes.
 - `plans/legal-pages/plan.md`: entries for Versions 15 and 16, and Version 13's "off everywhere" in the past tense.
 - `app/AGENTS.md`: the line that says the backend keeps pictures off for now.
-- The Terms do not mention pictures and do not change. If the policy now needs the Terms to say something, report it instead of writing it.
+- `site/public/terms/index.html`: Version 6, with the policy's date. Fair play and conduct gains the rule for profile pictures, and one sentence on what OPEN Moderators can do about a picture that breaks it. Nothing else in the Terms changes.
 
 ## Acceptance criteria
 
@@ -28,12 +28,13 @@ The Privacy Policy says profile pictures are not turned on. Production has them 
 2. Every sentence about pictures is true of the backend's `main`, with a source for each recorded under Proof.
 3. The policy agrees with itself: the Profile pictures section, the notices, who sees what, the picture setting, partners, deletion and the data copy.
 4. The version is 16 and the date is current. Only wording about pictures, the retired rankings and the counts of settings changes. The settings match the backend's `PRIVACY_SETTINGS` (nine) plus the name format.
-5. The page has no overflow at 320px and reads in both themes.
+5. Both pages have no overflow at 320px and read in both themes.
+6. The Terms are Version 6 with the policy's date. Their picture rule uses the words of the backend's removal email, and agrees with the policy.
 
 ## Not in this PR
 
 - Recording the new decision on the abuse imagery condition (openpickleball/backend#169). Only the project owner can make it.
-- The backend's default policy versions, and the developer site's privacy page.
+- The backend's default policy versions (openpickleball/backend#618), and the developer site's privacy page.
 
 ## Proof
 
@@ -56,6 +57,7 @@ Checked against the backend's `main` at 7290e654 and the release production runs
 - Browser copies: `api.py` `get_player_picture` (`private, no-cache` and an ETag). The app's service worker never caches `/api/` (`app/src/pwa/routing.ts`).
 - Retired rankings: ADR 0103, `models.py` `DEPRECATED_PRIVACY_SETTINGS`, `apps/ratings/rankings.py` `ranking_candidates`, at `v0.1.2` too. The other lines on mixed, men's and women's doubles match `apps/ratings/api.py` and `stats.py`.
 - Picture setting, and the count of nine: `models.py` `PRIVACY_SETTINGS`. The app shows it only to a player who has or can add a picture: `app/src/lib/features/players/settings.ts`.
+- The rule in the Terms: `templates/players/email/picture_removed_message.txt`, word for word, also at `v0.1.2`. Removing a picture and stopping new ones: `pictures.py` `moderator_remove_picture`.
 - Stored at DigitalOcean: `.do/production.yaml`, and the inventory's "Profile picture objects" row.
 - Never shared with partner apps (no change): ADR 0107, ADR 0123.
 
@@ -65,3 +67,4 @@ Checked against the backend's `main` at 7290e654 and the release production runs
 - 2026-12-12: the picture setting is one of the nine, and the retired doubles ranking setting leaves the count.
 - 2026-12-12: the policy gives no time for a moderator's stop on new pictures. ADR 0107 says nothing lifts one, and no code does.
 - 2026-12-12: the policy names no steps in the app for pictures. The released app (`v1.1.2`) has no picture screens, so Version 16 should merge just before the app release that adds them. The effective date is then set to the merge date.
+- 2026-12-12: the project owner approved adding the picture rule to the Terms, next to policy Version 16. #598 had already merged with Version 16, so the Terms change needs its own PR. The backend still moves both versions in one release (openpickleball/backend#618).
