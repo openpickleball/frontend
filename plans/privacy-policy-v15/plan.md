@@ -17,6 +17,7 @@ The published documents say, before the next backend release, what partner apps 
 - #523 lists the display name among what partners see. ADR 0123 says no partner operation returns one today. The text says so conditionally: if an app is ever given a display name, it is the one other players see.
 - Players aged 13 to 17 are included in the copies used to improve the engine. #456 and its 2026-12-05 comment say they are left out. The project owner reversed that on 2026-12-07 (backend#535, backend#485, ADR 0123), so the later decision wins.
 - The copies for volunteers are not built (backend#485 is open), so that section uses "will" and says none has been made.
+- Wording change from the humanizer pass: "Volunteers do this work" became "Volunteers will do this work", because no copy exists yet. Every other sentence is as first planned.
 - No notice email: the project owner recorded on backend#535 (2026-12-10) that OPEN has no partners or players yet. If a player has signed up by the time this merges, the notice rule in "Changes to this policy" applies.
 - No legal review. OPEN has no money and no lawyer (decided 2026-12-08). The steward checks the text instead, and the PR records that.
 - The other lines about players aged 13 to 17 describe privacy settings, which do not change, so they stay.
@@ -53,7 +54,7 @@ Keep the structure, classes and 120 character wrapping.
    > `<li>` `<strong>Players aged 13 to 17:</strong>` apps will see the same things about them as about adults. A rating is a measure of skill at a game, and it only works as a standard if every player can be rated and looked up the same way. `</li>`
    > `<li>` Your privacy settings choose what other players see in OPEN. They don't change what partner apps see. Apps see nothing about a player whose account is inactive or deleted. `</li>`
 4. Privacy, new h2 "Improving the rating engine" after "Partner apps":
-   > `<p>` OPEN will use match results to test and improve the rating engine and the rating spec, the public rules for how ratings work. Volunteers do this work, from copies of match results with the names taken out. No copy has been made yet. `</p>`
+   > `<p>` OPEN will use match results to test and improve the rating engine and the rating spec, the public rules for how ratings work. Volunteers will do this work, from copies of match results with the names taken out. No copy has been made yet. `</p>`
    > `<li>` `<strong>Who will get a copy:</strong>` only volunteers who work on the engine or the rating spec, each approved by OPEN. Each will sign an agreement not to try to identify anyone, not to share the copy, and to delete it. `</li>`
    > `<li>` `<strong>What it will hold:</strong>` who played with and against whom, the scores, the format, whether the match came from an event, and dates. Each player is a random code made for that copy, and every date is moved by the same random amount, so the real dates don't show. `</li>`
    > `<li>` `<strong>What it will leave out:</strong>` names, email addresses, birth months and years, OPEN Codes, cities, places, events and clubs. `</li>`

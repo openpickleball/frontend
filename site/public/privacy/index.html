@@ -79,7 +79,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 14 · Effective December 10, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 15 · Effective December 12, 2026</p>
 
       <div class="legal">
         <h2>The short version</h2>
@@ -460,6 +460,10 @@
           a match, an organizer or a club, they use its OPEN Code. They never name another player or quote what another
           person wrote.
         </p>
+        <p>
+          If your email app loads images, opening an OPEN email loads the OPEN logo from OPEN's server (api.openpb.org).
+          The logo is the same for everyone, and OPEN keeps no record of who loaded it.
+        </p>
 
         <h2>Who can see what</h2>
         <p>
@@ -595,10 +599,71 @@
 
         <h2>Partner apps</h2>
         <p>
-          Approved partner apps, such as club or tournament software, will be able to send in match results for an organizer
-          that has allowed them to. No partner app sends results yet. We don't share player data with partners today. We will update
-          this policy before we do. We will never share the identity or rating of a player aged 13 to 17 with a partner.
+          Approved partner apps, such as club or tournament software, will be able to send in match results for an
+          organizer that has allowed them to, and show players' ratings. OPEN has no partner apps yet, so we share no
+          player data with any today.
         </p>
+        <p>Once there are partner apps:</p>
+        <ul>
+          <li>
+            <strong>What they will see:</strong> your OPEN Code, your singles and doubles ratings with their history,
+            how many matches you played in each and when you last played, the matches the app sent in, and the app's own
+            ID for you. An app can look up your ratings with your OPEN Code, without asking you first.
+          </li>
+          <li>
+            <strong>Your display name:</strong> apps won't get it at first. If that changes, they will see the same
+            display name other players see, which is your first name and last initial if you are 13 to 17.
+          </li>
+          <li>
+            <strong>What they will never see:</strong> your email address, legal name, birth month and year, city and
+            region, gender division or picture. They won't get your ratings in mixed, men's or women's doubles either,
+            because those show your division.
+          </li>
+          <li>
+            <strong>Players aged 13 to 17:</strong> apps will see the same things about them as about adults. A rating
+            is a measure of skill at a game, and it only works as a standard if every player can be rated and looked up
+            the same way.
+          </li>
+          <li>
+            Your privacy settings choose what other players see in OPEN. They don't change what partner apps see. Apps
+            see nothing about a player whose account is inactive or deleted.
+          </li>
+        </ul>
+
+        <h2>Improving the rating engine</h2>
+        <p>
+          OPEN will use match results to test and improve the rating engine and the rating spec, the public rules for
+          how ratings work. Volunteers will do this work, from copies of match results with the names taken out. No copy
+          has been made yet.
+        </p>
+        <ul>
+          <li>
+            <strong>Who will get a copy:</strong> only volunteers who work on the engine or the rating spec, each
+            approved by OPEN. Each will sign an agreement not to try to identify anyone, not to share the copy, and to
+            delete it.
+          </li>
+          <li>
+            <strong>What it will hold:</strong> who played with and against whom, the scores, the format, whether the
+            match came from an event, and dates. Each player is a random code made for that copy, and every date is
+            moved by the same random amount, so the real dates don't show.
+          </li>
+          <li>
+            <strong>What it will leave out:</strong> names, email addresses, birth months and years, OPEN Codes, cities,
+            places, events and clubs.
+          </li>
+          <li><strong>Players aged 13 to 17:</strong> their matches will be included, like everyone else's.</li>
+          <li>
+            <strong>Deleted accounts:</strong> their matches will be included, because other players' results depend on
+            them. A deleted player gets a new random code in every match, so nobody can follow them from one match to
+            the next.
+          </li>
+          <li><strong>How long:</strong> each copy must be deleted within 90 days.</li>
+          <li>
+            We will never publish these copies. Someone who knows a match well might still recognize it, so we treat
+            each copy as personal data.
+          </li>
+          <li>You can't opt out yet. We plan to add a way to.</li>
+        </ul>
 
         <h2>Services we use</h2>
         <p>These companies handle data for us, only to run OPEN:</p>
@@ -765,9 +830,10 @@
             it.
           </li>
           <li>
-            For players aged 13 to 17, the privacy settings start at "only you". They can show their stats and home club,
-            but can't show their gender division or city and region, appear in player search or in rankings, or show their
-            last name in full before they turn 18. Their data is never shared with partners until they turn 18.
+            For players aged 13 to 17, the privacy settings start at "only you". They can show their stats and home
+            club, but can't show their gender division or city and region, appear in player search or in rankings, or
+            show their last name in full before they turn 18. Partner apps, once OPEN has any, will see the same things
+            about them as about adults (see "Partner apps" above).
           </li>
           <li>
             Like every player's, the confirmed matches, rating history and current ratings of players aged 13 to 17 show
@@ -835,11 +901,12 @@
             it.
           </li>
           <li>
-            <strong>What stays:</strong> the Ledger, OPEN's permanent record of matches, as it is. That means matches, who
-            played, scores, confirmations and disputes, and ratings with their history. The link to matches you submitted
-            and the audit record of changes stay too. The audit record never holds your name, email address or age. The
-            rating engine's working copy keeps your entries under your OPEN Code, so ratings come out the same when OPEN
-            calculates them again.
+            <strong>What stays:</strong> the Ledger, OPEN's permanent record of matches, as it is. That means matches,
+            who played, scores, confirmations and disputes, and ratings with their history. The link to matches you
+            submitted and the audit record of changes stay too. The audit record never holds your name, email address or
+            age. The rating engine's working copy keeps your entries under your OPEN Code, so ratings come out the same
+            when OPEN calculates them again. Matches that stay can also be used to improve the rating engine (see
+            "Improving the rating engine" above).
           </li>
           <li>
             <strong>Your account itself:</strong> deleted outright if nothing depends on it. For most players something
