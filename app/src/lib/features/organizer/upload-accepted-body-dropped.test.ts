@@ -38,7 +38,6 @@ it('treats a 202 whose body read fails as accepted, without asking to try again'
 	});
 	const form = new UploadForm('E-SEED-0002');
 	form.file = new File(['matchType,scoreType\nS,RALLY'], 'r.csv', { type: 'text/csv' });
-	form.players13OrOlder = true;
 	const outcome = await form.submit({ api });
 	expect(outcome.kind).toBe('failed');
 	expect(form.formError?.message).toMatch(/no need to send it again/i);

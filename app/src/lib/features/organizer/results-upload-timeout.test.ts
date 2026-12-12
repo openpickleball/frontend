@@ -44,8 +44,7 @@ const upload = (api: Api) =>
 		{
 			file: new File(['matchType,scoreType\nS,RALLY'], 'r.csv', { type: 'text/csv' }),
 			gameTarget: 11,
-			location: '',
-			players13OrOlder: true
+			location: ''
 		},
 		{ api }
 	);

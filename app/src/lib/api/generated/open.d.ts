@@ -1480,9 +1480,9 @@ export interface paths {
 		 * @description Upload a CSV results file for an Event of your verified Organizer.
 		 *
 		 *     The file is in the CSV results format (``docs/csv-format.md``), at
-		 *     most 1 MiB and 1000 match rows. ``players_13_or_older`` must be true:
-		 *     it confirms that every player in the file is 13 or older (422
-		 *     otherwise, checked before anything else). A session whose latest
+		 *     most 1 MiB and 1000 match rows. Every player needs an OPEN player
+		 *     ID, which only a player 13 or older can have, so the upload asks for
+		 *     no age confirmation; a row without a known player ID fails. A session whose latest
 		 *     two-factor step (any sign-in step, without two-factor
 		 *     authentication) is older than a few minutes gets 403 with code
 		 *     `reauthentication_required`: confirm through
@@ -11325,8 +11325,6 @@ export interface operations {
 					 * @default
 					 */
 					location?: string;
-					/** Players 13 Or Older */
-					players_13_or_older: boolean;
 				};
 			};
 		};

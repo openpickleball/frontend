@@ -396,21 +396,16 @@ export function disputeCorrectionIssues(body: unknown): FieldIssue[] {
 	return [...issues, ...reasonIssues(body.reason)];
 }
 
-/** The upload's form, once its schema passed. `players13OrOlder` is checked by the view. */
+/** The upload's form, once its schema passed. */
 export type ResultsUploadForm = {
 	file: File;
-	players13OrOlder: boolean;
 	gameTarget: number;
 	location: string;
 };
 
-/** Pydantic's lax booleans for form text. */
-const TRUE_TEXT = new Set(['true', '1', 'on', 'yes', 't', 'y']);
-const FALSE_TEXT = new Set(['false', '0', 'off', 'no', 'f', 'n']);
-
 /**
- * `create_results_file`'s parameters: `file` (required), `players_13_or_older` (a required
- * bool), `game_target` (11, 15 or 21, default 11) and `location` (at most 200 characters).
+ * `create_results_file`'s parameters: `file` (required), `game_target` (11, 15 or 21, default 11)
+ * and `location` (at most 200 characters). A stray `players_13_or_older` is ignored.
  */
 export function resultsUploadIssues(
 	form: FormData
@@ -420,17 +415,6 @@ export function resultsUploadIssues(
 		issues.push({ field: `form.${field}`, code: 'missing', message: 'Field required' });
 	const file = form.get('file');
 	if (!(file instanceof File)) required('file');
-	const rawConfirm = form.get('players_13_or_older');
-	let players13OrOlder = false;
-	if (typeof rawConfirm !== 'string') required('players_13_or_older');
-	else if (TRUE_TEXT.has(rawConfirm.trim().toLowerCase())) players13OrOlder = true;
-	else if (!FALSE_TEXT.has(rawConfirm.trim().toLowerCase())) {
-		issues.push({
-			field: 'form.players_13_or_older',
-			code: 'bool_parsing',
-			message: 'Input should be a valid boolean, unable to interpret input'
-		});
-	}
 	const rawTarget = form.get('game_target');
 	const gameTarget = typeof rawTarget === 'string' ? Number(rawTarget) : 11;
 	if (!(GAME_TARGETS as readonly number[]).includes(gameTarget)) {
@@ -450,7 +434,7 @@ export function resultsUploadIssues(
 		});
 	}
 	if (issues.length > 0) return { ok: false, issues };
-	return { ok: true, value: { file: file as File, players13OrOlder, gameTarget, location } };
+	return { ok: true, value: { file: file as File, gameTarget, location } };
 }
 
 /** Shared with the backend's `apps/clubs/schemas.py`: fixed texts, never the value sent. */

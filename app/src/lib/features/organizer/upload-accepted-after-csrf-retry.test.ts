@@ -48,7 +48,6 @@ it('treats a 202 on the CSRF retry whose body read fails as accepted', async () 
 	});
 	const form = new UploadForm('E-SEED-0002');
 	form.file = new File(['matchType,scoreType\nS,RALLY'], 'r.csv', { type: 'text/csv' });
-	form.players13OrOlder = true;
 	const outcome = await form.submit({ api });
 	expect(uploads).toHaveLength(2);
 	expect(outcome.kind).toBe('failed');

@@ -30,7 +30,6 @@ function signIn() {
 function filled(file: File): UploadForm {
 	const form = new UploadForm('E-SEED-0002');
 	form.file = file;
-	form.players13OrOlder = true;
 	return form;
 }
 

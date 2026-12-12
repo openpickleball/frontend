@@ -110,7 +110,6 @@ test('a results file report stopped by the hold checks again after the accept', 
 	await page
 		.getByLabel('CSV file')
 		.setInputFiles({ name: 'results.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
-	await page.getByRole('checkbox', { name: 'Every player in this file is 13 or older.' }).check();
 	await page.getByRole('button', { name: 'Upload results' }).click();
 	await expect(page).toHaveURL(/\/organizer\/results-files\/F-MOCK-\d+$/);
 	const recorded = page.getByRole('region', { name: 'Summary' }).getByTestId('count-recorded');

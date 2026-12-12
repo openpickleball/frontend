@@ -130,6 +130,7 @@ export const TRY_AGAIN = 'Try again';
 
 /** What the form says before the file field. */
 export const UPLOAD_NOTES = [
+	'Every player needs an OPEN player ID.',
 	'Only rows without problems are recorded.',
 	'A row that repeats a match already recorded, a pending one included, is a duplicate.',
 	'So you can upload a fixed file again: the rows already recorded show as duplicates.'
@@ -148,7 +149,6 @@ export const GAME_TARGET_HINT =
 	'The points a game is played to. It applies to every match in the file.';
 export const LOCATION_LABEL = 'Location (optional)';
 export const LOCATION_HINT = 'A court or park. It applies to every match in the file.';
-export const AGE_CONFIRM_LABEL = 'Every player in this file is 13 or older.';
 
 export const CHOOSE_FILE = 'Choose a CSV file.';
 export const FILE_UNREADABLE = "We couldn't read this file. Choose it again.";
@@ -157,7 +157,6 @@ export const UPLOAD_ACCEPTED_UNREADABLE =
 export const FILE_TOO_LARGE = 'This file is larger than 1 MiB. Split it into smaller files.';
 export const TOO_MANY_ROWS =
 	'This file has more than 1000 match rows. Split it into smaller files.';
-export const CONFIRM_AGE = 'Confirm that every player in this file is 13 or older.';
 export const UPLOAD_GONE =
 	"You can't upload results for this Event. It may have been deleted, or you may no longer manage it.";
 export const UPLOAD_NEEDS_TWO_FACTOR = 'Uploading results needs two-factor sign-in.';
@@ -217,7 +216,7 @@ export const fileErrorCopy = (code: string | null): string =>
 	(code && Object.hasOwn(FILE_ERRORS, code) ? FILE_ERRORS[code] : null) ?? FILE_ERROR_OTHER;
 
 /** The fields of the upload form, in the order it shows them, keyed as the backend's 422. */
-export const UPLOAD_FIELDS = ['file', 'game_target', 'location', 'players_13_or_older'] as const;
+export const UPLOAD_FIELDS = ['file', 'game_target', 'location'] as const;
 export type UploadField = (typeof UPLOAD_FIELDS)[number];
 
 // Creating an organizer (#424): `/organizer/new`, from "Become an organizer" in Settings.

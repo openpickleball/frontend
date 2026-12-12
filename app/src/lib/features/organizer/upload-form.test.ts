@@ -8,7 +8,6 @@ import type { ResultsFile } from '#lib/domain/index.js';
 import { ReauthCancelled, session } from '#lib/features/auth/index.js';
 import {
 	CHOOSE_FILE,
-	CONFIRM_AGE,
 	FILE_TOO_LARGE,
 	NETWORK_PROBLEM,
 	TOO_MANY_ROWS,
@@ -62,7 +61,6 @@ const appError = (fields: Partial<ConstructorParameters<typeof AppError>[0]>) =>
 function filled(): UploadForm {
 	const form = new UploadForm('E-SEED-0002');
 	form.file = csv(2);
-	form.players13OrOlder = true;
 	return form;
 }
 
@@ -79,15 +77,14 @@ describe('UploadForm defaults', () => {
 		expect(form.file).toBeNull();
 		expect(form.gameTarget).toBe(11);
 		expect(form.location).toBe('');
-		expect(form.players13OrOlder).toBe(false);
 	});
 });
 
 describe('UploadForm client checks', () => {
-	it('asks for a file and the confirmation, and sends nothing', async () => {
+	it('asks for a file, and sends nothing', async () => {
 		const form = new UploadForm('E-SEED-0002');
 		expect(await form.submit()).toEqual({ kind: 'invalid' });
-		expect(form.errors).toEqual({ file: CHOOSE_FILE, players_13_or_older: CONFIRM_AGE });
+		expect(form.errors).toEqual({ file: CHOOSE_FILE });
 		expect(create).not.toHaveBeenCalled();
 	});
 
@@ -136,7 +133,7 @@ describe('UploadForm submit', () => {
 		expect(await form.submit()).toEqual({ kind: 'uploaded', file: pending });
 		expect(create).toHaveBeenCalledWith(
 			'E-SEED-0002',
-			{ file: form.file, gameTarget: 15, location: 'Made-up Courts', players13OrOlder: true },
+			{ file: form.file, gameTarget: 15, location: 'Made-up Courts' },
 			{}
 		);
 	});
@@ -163,7 +160,6 @@ describe('UploadForm submit', () => {
 		expect(form.errors).toEqual({});
 		expect(form.formError).toBeNull();
 		expect(form.location).toBe('Made-up Courts');
-		expect(form.players13OrOlder).toBe(true);
 	});
 
 	it('puts the 413 on the file, with the size copy', async () => {
@@ -180,7 +176,6 @@ describe('UploadForm submit', () => {
 				status: 422,
 				code: 'validation_error',
 				fields: {
-					'form.players_13_or_older': ['Confirm that every player in the file is 13 or older.'],
 					game_target: ['Input should be 11, 15 or 21'],
 					'form.location': ['Too long.'],
 					'file.file': ['Field required']
@@ -190,7 +185,6 @@ describe('UploadForm submit', () => {
 		const form = filled();
 		await form.submit();
 		expect(form.errors).toEqual({
-			players_13_or_older: 'Confirm that every player in the file is 13 or older.',
 			game_target: 'Input should be 11, 15 or 21',
 			location: 'Too long.',
 			file: 'Field required'
