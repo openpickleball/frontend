@@ -711,6 +711,20 @@ describe('RecordForm correcting a match', () => {
 	});
 });
 
+it('has a pause in the closed win-by and cap row, so its name does not run together', async () => {
+	const screen = await render(RecordForm, {
+		own: tamsin,
+		onrecorded: vi.fn(),
+		drafts: memoryDrafts()
+	});
+	const summary = screen.container.querySelector('summary')!;
+	summary.click();
+	await screen.getByLabelText('Score cap (optional)').fill('15');
+	summary.click();
+	await expect.element(screen.getByText('Score cap 15', { exact: true })).toBeVisible();
+	expect(summary.textContent).toMatch(/^\s*Win by and score cap\s*,\s*Score cap 15\s*$/);
+});
+
 describe('RecordForm settling a dispute', () => {
 	const draft: Draft = {
 		format: 'doubles',

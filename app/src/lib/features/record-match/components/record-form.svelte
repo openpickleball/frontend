@@ -561,6 +561,8 @@
 				<span class="flex flex-wrap gap-x-2">
 					<span>Win by and score cap</span>
 					{#if !settingsOpen && settingsText}
+						<!-- A pause between the two for a screen reader. -->
+						<span class="sr-only">,</span>
 						<span class="font-normal text-muted">{settingsText}</span>
 					{/if}
 				</span>
