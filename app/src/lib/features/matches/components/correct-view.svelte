@@ -19,10 +19,12 @@
 	import { formatLongDate, formatName, matchHeadline } from '../format.js';
 	import { getMatch, rememberCorrection } from '../services.js';
 	import {
+		CORRECT_AFTER_DISPUTE,
 		CORRECT_CLUB_DISPUTE,
 		CORRECT_CLUB_NOTE,
 		CORRECT_EVENT_NOTE,
 		canCorrect,
+		correctableAfterDispute,
 		matchStatusCopy
 	} from '../status.js';
 	import CodeGate from './code-gate.svelte';
@@ -84,7 +86,8 @@
 	/** Why the app can't offer a correction for this match, or null when it can. */
 	function blocked(match: Match): string | null {
 		if (match.status === 'confirmed') {
-			return "This match is confirmed, so it can't be corrected.";
+			const confirmed = "This match is confirmed, so it can't be corrected.";
+			return correctableAfterDispute(match) ? `${confirmed} ${CORRECT_AFTER_DISPUTE}` : confirmed;
 		}
 		if (match.status === 'voided') return 'This match was voided, so there is nothing to correct.';
 		// The backend answers 404 for a match with an Event or a Club. Checked before the private

@@ -103,8 +103,15 @@ When the backend answers a dispute with a match that is not disputed, nothing ha
 
 Filled in by the work: which test covers which criterion, and what the live drive showed.
 
+Three assertions were rewritten after the tests were frozen. Run against the old code (merge base `92929aef`) in a scratch worktree:
+
+- `match-view.svelte.test.ts` "shows why a dispute failed next to the button...": fails, `TimeoutError: locator.click`, waiting for the Dispute button in the region "Something wrong?".
+- `e2e/matches.spec.ts` "disputes a confirmed match from under Details, then withdraws": fails, region "Something wrong?" not found.
+- `correct-view.svelte.test.ts` "explains a confirmed match and links back to it": passes. It checks the sentence that stays, so it guards against losing it and does not catch the missing dispute advice. "says to dispute it first when the player may" does that.
+
 ## Decisions
 
 - 2026-12-12: the project owner chose a quiet section under Details over bringing back the status panel on every confirmed match, so a match that is fine doesn't open with a dispute prompt.
 - 2026-12-12: handle a used dispute in the frontend, from the answer to the dispute, because `viewerDecision` can't show a dispute behind a later confirm.
 - 2026-12-12: `canCorrect` keeps its rule, and the new copy says a player "may be able to" correct the score after a dispute, so it stays true when direct matches arrive.
+- 2026-12-12: the user approved changing three frozen assertions. One passed a regular expression to `toHaveTextContent`, which takes a string. One matched the whole reason on the correction page, which this plan extends. One opened a match with a private player and expected the correction wording.

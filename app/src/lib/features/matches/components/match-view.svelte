@@ -42,9 +42,10 @@
 		NO_LONGER_DISPUTED,
 		TWO_FACTOR_LINK
 	} from '../settle.js';
-	import { panelIsQuiet } from '../status.js';
+	import { DISPUTE_USED, canDisputeConfirmed, panelIsQuiet } from '../status.js';
 	import CodeGate from './code-gate.svelte';
 	import DisputeDialog from './dispute-dialog.svelte';
+	import DisputeSection from './dispute-section.svelte';
 	import MatchTags from './match-tags.svelte';
 	import Scoreboard from './scoreboard.svelte';
 	import SettleSection from './settle-section.svelte';
@@ -310,6 +311,12 @@
 
 	let busy = $state<MatchAction | null>(null);
 	let error = $state<string | null>(null);
+	// The action `error` is about, so the reason shows next to that action's button.
+	let failed = $state<MatchAction | null>(null);
+	// A confirmed match offers Dispute in its own section under Details, not in the status panel.
+	const disputable = $derived(match !== undefined && canDisputeConfirmed(match));
+	const disputeError = $derived(disputable && failed === 'dispute' ? error : null);
+	const panelError = $derived(disputeError === null ? error : null);
 	let disputeOpen = $state(false);
 	let withdrawOpen = $state(false);
 	let vouchOpen = $state(false);
@@ -380,6 +387,7 @@
 		if (!code || busy) return;
 		busy = action;
 		error = null;
+		failed = action;
 		// A first read still out must not overwrite what this action gets.
 		run++;
 		if (result.code === code && result.state === 'loading') result.state = 'done';
@@ -395,8 +403,15 @@
 						: 'Confirmed. Thanks for checking the score.'
 				);
 			} else if (action === 'dispute') {
-				adopt(await disputeMatch(code));
-				toast('Score disputed');
+				const updated = await disputeMatch(code);
+				adopt(updated);
+				if (updated.status === 'disputed') {
+					toast('Score disputed');
+				} else {
+					// Not an error: the backend answers a second dispute with the match as it was.
+					error = DISPUTE_USED;
+					focusId = 'dispute-button';
+				}
 			} else if (action === 'vouch') {
 				const updated = await vouchForMatch(code);
 				adopt(updated);
@@ -477,12 +492,12 @@
 
 	<!-- The status panel always comes first, so it is in the same place for every state and viewer.
 	     A confirmed match with nothing else to say drops it, and the tags say where it stands. -->
-	{#if !panelIsQuiet(match, hold) || justRecorded || justCorrected || error}
+	{#if !panelIsQuiet(match, hold) || justRecorded || justCorrected || panelError}
 		<StatusPanel
 			{match}
 			{hold}
 			{busy}
-			{error}
+			error={panelError}
 			recorded={justRecorded}
 			corrected={justCorrected}
 			correctHref={resolve('/matches/[code]/correct', { code: match.code })}
@@ -533,6 +548,10 @@
 		</dl>
 	</Section>
 
+	{#if disputable}
+		<DisputeSection {match} {busy} error={disputeError} ondispute={() => openDialog('dispute')} />
+	{/if}
+
 	<!-- An Event's organizer settles its disputes and may be the party at fault, so a player can
 	     report it to OPEN Moderators. A Club-only match has no organizer. A member who may settle
 	     the match is that organizer, so it gets the settle section instead. -->
@@ -550,6 +569,7 @@
 
 	<DisputeDialog
 		bind:open={disputeOpen}
+		{match}
 		onconfirm={() => act('dispute')}
 		onclosed={() => dialogDone()}
 	/>
