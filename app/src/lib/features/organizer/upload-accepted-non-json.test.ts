@@ -24,7 +24,6 @@ afterEach(() => session.reset());
 function filled(): UploadForm {
 	const form = new UploadForm('E-SEED-0002');
 	form.file = new File(['matchType,scoreType\nS,RALLY'], 'r.csv', { type: 'text/csv' });
-	form.players13OrOlder = true;
 	return form;
 }
 

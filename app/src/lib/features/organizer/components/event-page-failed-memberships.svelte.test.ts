@@ -49,8 +49,6 @@ it('keeps the form through a failed memberships read, and the upload still opens
 	await page
 		.getByLabelText('CSV file')
 		.upload(new File(['matchType,scoreType\nS,RALLY'], 'results.csv', { type: 'text/csv' }));
-	const box = page.getByRole('checkbox', { name: 'Every player in this file is 13 or older.' });
-	await box.click();
 	await page.getByRole('button', { name: 'Upload results' }).click();
 	await vi.waitFor(() => expect(services.createResultsFile).toHaveBeenCalledOnce());
 
@@ -59,7 +57,6 @@ it('keeps the form through a failed memberships read, and the upload still opens
 	session.organizers = [];
 	await new Promise((resolve) => setTimeout(resolve, 100));
 	await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent(EVENT.name);
-	await expect.element(box).toBeChecked();
 
 	answer(pendingFile());
 	await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/organizer/results-files/F-MOCK-0001'));

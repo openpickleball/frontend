@@ -381,7 +381,6 @@ export type ResultsUpload = {
 	file: File;
 	gameTarget: GameTarget;
 	location: string;
-	players13OrOlder: boolean;
 };
 
 type UploadPath = OpenPaths['/api/v1/organizer/events/{code}/results-files']['post'];
@@ -391,7 +390,6 @@ type UploadFields = UploadPath['requestBody']['content']['multipart/form-data'];
 function toFormData(fields: UploadFields, file: File): FormData {
 	const form = new FormData();
 	form.set('file', file, file.name);
-	form.set('players_13_or_older', String(fields.players_13_or_older));
 	if (fields.game_target !== undefined) form.set('game_target', String(fields.game_target));
 	if (fields.location) form.set('location', fields.location);
 	return form;
@@ -415,7 +413,6 @@ export async function createResultsFile(
 		const fields: UploadFields = {
 			// Replaced by the file itself in `toFormData`.
 			file: upload.file.name,
-			players_13_or_older: upload.players13OrOlder,
 			game_target: upload.gameTarget,
 			location: upload.location
 		};
