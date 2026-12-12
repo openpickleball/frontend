@@ -26,13 +26,15 @@ test('Home links to Insights, which opens on Doubles, and back goes to Home', as
 	const link = page.getByRole('link', { name: 'Insights' });
 	await expect(link).toHaveAttribute('href', PAGE);
 	await expect(page.getByTestId('format-picker')).toHaveCount(0);
-	await expect(page.getByTestId('record-line')).toHaveCount(1);
+	// The record is on Insights, not on the tile.
+	await expect(page.getByTestId('ratings')).not.toContainText(/Played|Won|Lost/);
 	await expect(page.getByRole('link', { name: 'All changes' })).toHaveCount(0);
 	await link.click();
 	await expect(page).toHaveURL(/\/insights$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
 	await expect(stats(page)).toHaveAttribute('data-format', 'doubles');
+	await expect(stats(page)).toContainText('Played');
 	await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
 
 	// Home is current in the nav, and the back link goes Home.

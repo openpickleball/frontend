@@ -62,7 +62,8 @@
 			<p class="text-sm text-muted">{place}</p>
 		{/if}
 		{#each ratings as rating, index (index)}
-			<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+			<!-- gap-x-2 keeps "Doubles", its rating and the widest mark on one line at 320px. -->
+			<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
 				{#if rating.format}
 					<span class="text-sm font-medium text-secondary">{rating.format}</span>
 				{/if}

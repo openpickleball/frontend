@@ -35,18 +35,27 @@
 	 * The popover opens below its button, over the content it explains, not over the page heading.
 	 * When there is no room below, Bits UI flips it above. Before that, scroll the page up just
 	 * enough to make room, while the button stays on screen. Bits UI moves the popover back below
-	 * as the page scrolls. With no page left to scroll, it stays above.
+	 * as the page scrolls. With no page left to scroll, it stays above. A popover taller than the
+	 * room it has is capped there and scrolls, so this measures all of its text, not the capped box.
 	 */
 	function makeRoomBelow(content: HTMLElement | null) {
 		if (!trigger || !content) return;
 		const rect = trigger.getBoundingClientRect();
+		const height = content.scrollHeight + content.offsetHeight - content.clientHeight;
 		// A few pixels to spare, so a popover that only just fits is not flipped by rounding.
-		const short = rect.bottom + OFFSET + content.offsetHeight + EDGE + 8 - window.innerHeight;
+		const short = rect.bottom + OFFSET + height + EDGE + 8 - window.innerHeight;
 		const scroll = Math.min(short, rect.top - TOP);
 		if (scroll > 0) window.scrollBy({ top: scroll, behavior: 'instant' });
 	}
 
 	let content = $state<HTMLElement | null>(null);
+
+	function opened() {
+		makeRoomBelow(content);
+		// A box that scrolls has to be a tab stop, or Safari's keyboard cannot reach it. Bits UI always
+		// sets tabindex="-1" on the popover, over any prop, so it is set on the element.
+		if (content) content.tabIndex = 0;
+	}
 </script>
 
 <Popover>
@@ -72,7 +81,8 @@
 		side="bottom"
 		sideOffset={OFFSET}
 		collisionPadding={EDGE}
-		onOpenAutoFocus={() => makeRoomBelow(content)}
+		class="max-h-(--bits-popover-content-available-height) overflow-y-auto overscroll-contain"
+		onOpenAutoFocus={opened}
 	>
 		<dl class="grid gap-4">
 			{#each terms as item (item.term)}

@@ -1,10 +1,9 @@
-import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import RatingsCard from './ratings-card.svelte';
 import { RATING_TERMS } from './ratings.js';
-import type { PlayerRatings, Rating, RatingFormat } from './types.js';
+import type { PlayerRatings, Rating } from './types.js';
 
 function rating(more: Partial<Rating>): Rating {
 	return {
@@ -99,27 +98,7 @@ describe('RatingsCard', () => {
 		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
 	});
 
-	it('shows matches played and last played beside the reliability', async () => {
-		const screen = await render(RatingsCard, {
-			ratings: {
-				demonstration: true,
-				ratings: [
-					rating({ format: 'doubles', matchesPlayed: 1, lastPlayed: '2026-11-03' }),
-					rating({ format: 'singles', matchesPlayed: 212, lastPlayed: '2026-11-02' })
-				]
-			}
-		});
-		const [doubles, singles] = screen.getByRole('listitem').elements();
-		expect(singles.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
-			'Reliability: Reliable'
-		);
-		expect(singles.textContent).toContain('212 matches');
-		expect(singles.textContent).toContain('Last played 2 Nov 2026');
-		expect(doubles.textContent).toContain('1 match');
-		expect(doubles.textContent).not.toContain('1 matches');
-	});
-
-	it('hides both when the backend sent none, and keeps the reliability', async () => {
+	it('keeps the reliability when the backend sent no matches played or last played', async () => {
 		const screen = await render(RatingsCard, {
 			ratings: {
 				demonstration: true,
@@ -131,33 +110,30 @@ describe('RatingsCard', () => {
 		await expect.element(screen.getByText(/Last played/)).not.toBeInTheDocument();
 	});
 
-	it('names imported reliability, and no early estimate or provisional line', async () => {
+	it('has no early estimate or provisional line', async () => {
 		const screen = await render(RatingsCard, { ratings: RATINGS });
 		await expect.element(screen.getByText('Early estimate.')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('May still change.')).not.toBeInTheDocument();
 		await expect.element(screen.getByText(/rovisional/)).not.toBeInTheDocument();
-		await expect
-			.element(screen.getByText('Reliability from an external rating: 30 out of 100'))
-			.toBeVisible();
 	});
 
-	it('explains reliability and the tile lines in one popover for the section', async () => {
+	it('explains reliability, its own and an external one, in one popover for the section', async () => {
 		const screen = await render(RatingsCard, { ratings: RATINGS });
-		const buttons = screen.getByRole('button', { name: 'What does reliability mean?' });
+		const buttons = screen.getByRole('button', { name: 'About these ratings' });
 		expect(buttons.elements()).toHaveLength(1);
 		await buttons.click();
-		const popover = page.getByRole('dialog', { name: 'What does reliability mean?' });
+		const popover = page.getByRole('dialog', { name: 'About these ratings' });
 		for (const item of Object.values(RATING_TERMS)) {
 			await expect.element(popover.getByText(item.text)).toBeVisible();
 		}
 	});
 
-	it('explains only the lines the tiles show', async () => {
+	it('explains an external reliability only when the backend sent one', async () => {
 		const screen = await render(RatingsCard, {
 			ratings: { demonstration: true, ratings: [rating({})] }
 		});
-		await screen.getByRole('button', { name: 'What does reliability mean?' }).click();
-		const popover = page.getByRole('dialog', { name: 'What does reliability mean?' });
+		await screen.getByRole('button', { name: 'About these ratings' }).click();
+		const popover = page.getByRole('dialog', { name: 'About these ratings' });
 		await expect.element(popover.getByText(RATING_TERMS.reliability.text)).toBeVisible();
 		for (const item of [RATING_TERMS.imported]) {
 			await expect.element(popover.getByText(item.text)).not.toBeInTheDocument();
@@ -168,7 +144,7 @@ describe('RatingsCard', () => {
 		const screen = await render(RatingsCard, { ratings: { demonstration: true, ratings: [] } });
 		await expect.element(screen.getByText(/You don't have a rating yet/)).toBeVisible();
 		await expect
-			.element(screen.getByRole('button', { name: 'What does reliability mean?' }))
+			.element(screen.getByRole('button', { name: 'About these ratings' }))
 			.not.toBeInTheDocument();
 	});
 
@@ -302,43 +278,12 @@ describe('RatingsCard', () => {
 			expect(screen.container.textContent).not.toContain('No Singles rating yet');
 		});
 
-		it("keeps the tile's own matches line for a format with no record", async () => {
-			const under = createRawSnippet<[RatingFormat]>(() => ({ render: () => '<span></span>' }));
-			const screen = await render(RatingsCard, {
-				ratings: SINGLES_ONLY,
-				breakdown: false,
-				under,
-				hasRecord: () => false
-			});
-			expect(screen.container.textContent).toContain('31 matches');
-		});
-
 		it('shows no empty tiles while loading, after a failure or on a 404', async () => {
 			for (const props of [{ loading: true }, { failed: true }, { ratings: null }]) {
 				const screen = await render(RatingsCard, props);
 				await expect.element(screen.getByText(/rating yet/)).not.toBeInTheDocument();
 				screen.unmount();
 			}
-		});
-
-		it('puts what the parent gives at the foot of every Singles and Doubles tile, empty or not', async () => {
-			const under = createRawSnippet<[RatingFormat]>((format) => ({
-				render: () => `<span data-testid="under">${format()}</span>`
-			}));
-			const screen = await render(RatingsCard, {
-				ratings: SINGLES_ONLY,
-				breakdown: false,
-				under,
-				hasRecord: () => true
-			});
-			expect(
-				screen
-					.getByTestId('under')
-					.elements()
-					.map((one) => one.textContent)
-			).toEqual(['doubles', 'singles']);
-			// The record replaces the tile's own matches-played line.
-			expect(screen.container.textContent).not.toContain('31 matches');
 		});
 	});
 

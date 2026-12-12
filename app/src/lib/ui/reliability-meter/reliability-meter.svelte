@@ -1,13 +1,36 @@
+<script lang="ts" module>
+	const SIZE = 20;
+	const CENTER = SIZE / 2;
+	const STROKE = 4;
+	const RADIUS = (SIZE - STROKE) / 2;
+	/** Degrees left open between two parts, so they read as separate without color. */
+	const GAP = 30;
+
+	/** A point on the ring, in degrees clockwise from the top. */
+	function at(degrees: number): string {
+		const angle = ((degrees - 90) * Math.PI) / 180;
+		const x = CENTER + RADIUS * Math.cos(angle);
+		const y = CENTER + RADIUS * Math.sin(angle);
+		return `${x.toFixed(3)} ${y.toFixed(3)}`;
+	}
+
+	/** The three equal parts of the ring, clockwise from the top. */
+	const PARTS = [0, 120, 240].map(
+		(start) => `M${at(start + GAP / 2)}A${RADIUS} ${RADIUS} 0 0 1 ${at(start + 120 - GAP / 2)}`
+	);
+</script>
+
 <script lang="ts">
 	import { cn } from '#lib/ui/utils.js';
 	import { LEVEL_LABELS, LEVEL_STEPS, type ReliabilityLevel } from './level.js';
 
 	/**
-	 * A reliability level as three small steps with its name in words. One, two or three steps are
-	 * filled, and the color follows the level, which the words say too, so color is never the only
-	 * sign. The steps are decorative: the whole meter is one image named "Reliability: Building".
-	 * Our own code: no shadcn-svelte part draws a meter, and a native <meter> does not style alike
-	 * in Chromium and WebKit. It shows the level the backend sent, never one worked out here.
+	 * A reliability level as a small ring in three equal parts with its name in words. One, two or
+	 * three parts are filled, and the color follows the level, which the words say too, so color is
+	 * never the only sign. The ring is decorative: the whole mark is one image named
+	 * "Reliability: Building". Our own code: no shadcn-svelte part draws a ring in parts, and a
+	 * native <meter> does not style alike in Chromium and WebKit. It shows the level the backend
+	 * sent, never one worked out here.
 	 */
 	let {
 		level,
@@ -29,16 +52,21 @@
 	data-slot="reliability-meter"
 	data-level={level}
 >
-	<span class="flex shrink-0 gap-1" aria-hidden="true">
-		{#each [1, 2, 3] as step (step)}
-			<span
+	<svg viewBox="0 0 {SIZE} {SIZE}" class="size-5 shrink-0" aria-hidden="true">
+		{#each PARTS as d, index (index)}
+			<path
+				{d}
 				class={[
-					'h-2 w-4 rounded-full',
-					step > filled ? 'bg-line' : level === 'reliable' ? 'bg-confirmed' : 'bg-warning'
+					'fill-none',
+					index >= filled
+						? 'stroke-line'
+						: level === 'reliable'
+							? 'stroke-confirmed'
+							: 'stroke-warning'
 				]}
-				data-testid={step <= filled ? 'meter-step-filled' : 'meter-step'}
-			></span>
+				stroke-width={STROKE}
+			/>
 		{/each}
-	</span>
+	</svg>
 	<span class="whitespace-nowrap">{label}</span>
 </span>

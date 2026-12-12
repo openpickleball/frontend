@@ -12,7 +12,7 @@ export const LEVEL_LABELS: Readonly<Record<ReliabilityLevel, string>> = {
 	reliable: 'Reliable'
 };
 
-/** How many of the three steps a level fills. */
+/** How many of the three parts of the ring a level fills. */
 export const LEVEL_STEPS: Readonly<Record<ReliabilityLevel, number>> = {
 	new: 1,
 	building: 2,
