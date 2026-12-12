@@ -4,7 +4,7 @@
  *
  * `me/player` checks a body in two steps, as the backend does: the schema first (pydantic:
  * unknown keys, types, set-once fields, privacy values), then the model (`Player.clean_fields`
- * and its rules: stripped text, lengths, the gender division, the age). The create's body path
+ * and its rules: stripped text, lengths, the gender, the age). The create's body path
  * checks the first and last name with signup's rules first, and the display name is built
  * from them, never sent (ADR 0062).
  */
@@ -236,7 +236,7 @@ const SET_ONCE: Record<string, string> = {
 	display_name: "Your display name can't be changed.",
 	birth_year: "Your birth year and month can't be changed.",
 	birth_month: "Your birth year and month can't be changed.",
-	gender_division: "Your gender division can't be changed."
+	gender_division: "Your gender can't be changed."
 };
 
 /** `_MISSING_DETAIL_MESSAGES`: what the create needs when no sign-up details are held. */
@@ -245,7 +245,7 @@ export const REQUIRED_TO_CREATE = {
 	last_name: 'Enter your last name.',
 	birth_year: 'Enter your birth year.',
 	birth_month: 'Enter your birth month.',
-	gender_division: 'Choose a gender division.'
+	gender_division: 'Choose a gender.'
 } as const;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -347,8 +347,7 @@ export const WIDEN_FROM_18 = {
 	search_visibility: 'You can be found in player search only from age 18.',
 	city_region_visibility: 'Your city and region can be shown to other players only from age 18.',
 	ranking_visibility: 'You can appear in rankings only from age 18.',
-	gender_division_visibility:
-		'Your gender division can be shown to other players only from age 18.',
+	gender_division_visibility: 'Your gender can be shown to other players only from age 18.',
 	picture_visibility: 'Your profile picture can be shown to other players only from age 18.'
 } as const;
 

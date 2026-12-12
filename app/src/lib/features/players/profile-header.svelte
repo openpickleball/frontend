@@ -16,11 +16,11 @@
 		titleId: string;
 		/** City and region, only what the viewer is shown. */
 		place?: string;
-		/** Gender division and age group, only what the viewer is shown. */
+		/** Gender and age group, only what the viewer is shown. */
 		divisionAge?: string;
 		/** On a subpage, the small label above the name: "Insights", "Rating history". */
 		pageName?: string;
-		/** The subpage size: a smaller avatar and place and division on one line. */
+		/** The subpage size: a smaller avatar and place and gender on one line. */
 		compact?: boolean;
 		/** The picture the API sent, or null for the initials. The small size fits every header. */
 		picture?: Picture | null;

@@ -46,7 +46,7 @@ export type MyPlayer = {
 	picture: Picture | null;
 };
 
-/** A gender division as the rating format it rates. */
+/** A gender as the rating format it rates. */
 export type DivisionFormat = 'doubles_women' | 'doubles_men';
 
 /**

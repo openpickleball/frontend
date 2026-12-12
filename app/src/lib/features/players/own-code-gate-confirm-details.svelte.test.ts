@@ -27,7 +27,7 @@ const WAITING: SignupDetails = {
 };
 
 const INTRO =
-	"You gave these details when you signed up. Check that they are yours before we create your player profile. We ask when, for example, your password changed before you confirmed your email. You can't change your name, birth month and year or gender division later.";
+	"You gave these details when you signed up. Check that they are yours before we create your player profile. We ask when, for example, your password changed before you confirmed your email. You can't change your name, birth month and year or gender later.";
 
 let load: ReturnType<typeof vi.spyOn>;
 
@@ -63,7 +63,7 @@ describe('OwnCodeGate with details to check', () => {
 		expect(rows()).toEqual([
 			['Name', 'Odile Varnum'],
 			['Birth month and year', 'March 1988'],
-			['Gender division', 'Woman'],
+			['Gender', 'Woman'],
 			['Where you play', 'Larchmere, Fennmoor']
 		]);
 		await expect.element(page.getByRole('button', { name: 'These are my details' })).toBeVisible();
@@ -74,11 +74,11 @@ describe('OwnCodeGate with details to check', () => {
 	it('leaves out where you play when no city or region was given', async () => {
 		myCode.signupDetails = { ...WAITING, genderDivision: 'mens', city: '', region: '' };
 		await render(OwnCodeGate, { children, signedOut: 'x' });
-		await expect.element(page.getByText('Gender division')).toBeVisible();
+		await expect.element(page.getByText('Gender')).toBeVisible();
 		expect(rows()).toEqual([
 			['Name', 'Odile Varnum'],
 			['Birth month and year', 'March 1988'],
-			['Gender division', 'Man']
+			['Gender', 'Man']
 		]);
 	});
 

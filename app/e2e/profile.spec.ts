@@ -155,7 +155,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(name).toContainText('You choose how your last name shows in Profile visibility.');
 		const main = page.getByRole('main');
 		await expect(main.getByText(VERIFIED_EMAIL)).toBeVisible();
-		await expect(main.getByText("Women's")).toBeVisible();
+		await expect(main.getByText('Woman', { exact: true })).toBeVisible();
 		await expect(main.getByRole('button', { name: 'delete your account' })).toHaveCount(2);
 		// Only the city is a field.
 		await expect(main.getByRole('textbox')).toHaveCount(0);
@@ -275,16 +275,16 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page.getByRole('switch', { name: 'Stats' })).toBeChecked();
 	});
 
-	test('changes who sees the gender division and age group, and keeps both after a reload', async ({
+	test('changes who sees the gender and age group, and keeps both after a reload', async ({
 		page
 	}) => {
 		await page.goto('/profile/privacy');
-		const division = page.getByRole('switch', { name: 'Gender division' });
+		const division = page.getByRole('switch', { name: 'Gender' });
 		const age = page.getByRole('switch', { name: 'Age group' });
 		// An adult starts with both shown to signed-in players.
 		await expect(division).toBeChecked();
 		await expect(division).toHaveAccessibleDescription(
-			"Signed-in players Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings."
+			"Signed-in players Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings."
 		);
 		await expect(age).toBeChecked();
 		await expect(age).toHaveAccessibleDescription(
@@ -299,18 +299,18 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page.locator('#privacy-age_group-state')).toHaveText('Only me');
 
 		await page.reload();
-		await expect(page.getByRole('switch', { name: 'Gender division' })).not.toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Gender' })).not.toBeChecked();
 		await expect(page.getByRole('switch', { name: 'Age group' })).not.toBeChecked();
 		await expect(page.getByRole('switch', { name: 'City and region' })).toBeChecked();
 	});
 
-	test('changes the gender division and age group with the keyboard', async ({ page }) => {
+	test('changes the gender and age group with the keyboard', async ({ page }) => {
 		await page.goto('/profile/privacy');
 		const city = page.getByRole('switch', { name: 'City and region' });
-		const division = page.getByRole('switch', { name: 'Gender division' });
+		const division = page.getByRole('switch', { name: 'Gender' });
 		const age = page.getByRole('switch', { name: 'Age group' });
 		await expect(age).toBeChecked();
-		// Tab order follows the rows: city and region, then the gender division, then the age group.
+		// Tab order follows the rows: city and region, then the gender, then the age group.
 		await city.focus();
 		await page.keyboard.press('Tab');
 		await expect(division).toBeFocused();
@@ -323,7 +323,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.keyboard.press('Space');
 		await expect(age).toBeChecked();
 		await page.reload();
-		await expect(page.getByRole('switch', { name: 'Gender division' })).not.toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Gender' })).not.toBeChecked();
 		await expect(page.getByRole('switch', { name: 'Age group' })).toBeChecked();
 	});
 
@@ -486,7 +486,7 @@ test.describe('an account with no player and no signup details held', () => {
 		await page.getByRole('button', { name: 'Save and show my code' }).click();
 		await expect(page.getByText('Enter your birth month.')).toBeVisible();
 		await expect(page.getByText('Enter your birth year.')).toBeVisible();
-		await expect(page.getByText('Choose a gender division.')).toBeVisible();
+		await expect(page.getByText('Choose a gender.')).toBeVisible();
 		await expect(page.getByText('Enter your first name.')).toBeVisible();
 		await expect(page.getByText('Enter your last name.')).toBeVisible();
 		await expectNoAxeViolations(page);
@@ -543,17 +543,17 @@ test.describe('an account with no player and no signup details held', () => {
 		// Matches, rating history and current ratings show to signed-in players at any age.
 		await expect(page.getByRole('switch', { name: 'Current ratings' })).toHaveCount(0);
 		await expect(page.getByTestId('privacy-history-fixed')).toContainText('Signed-in players');
-		// City and region, the gender division and rankings are locked off until 18 (ADR 0097).
+		// City and region, the gender and rankings are locked off until 18 (ADR 0097).
 		const place = page.getByRole('switch', { name: 'City and region' });
 		await expect(place).not.toBeChecked();
 		await expect(place).toBeDisabled();
 		await expect(place).toHaveAccessibleDescription(
 			'Only me You can show your city and region from age 18.'
 		);
-		const division = page.getByRole('switch', { name: 'Gender division' });
+		const division = page.getByRole('switch', { name: 'Gender' });
 		await expect(division).toBeDisabled();
 		await expect(division).toHaveAccessibleDescription(
-			"Only me Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings."
+			"Only me Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings."
 		);
 		const rankings = page.getByRole('switch', { name: 'Appear in rankings', exact: true });
 		await expect(rankings).not.toBeChecked();

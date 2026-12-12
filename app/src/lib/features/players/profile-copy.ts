@@ -10,15 +10,15 @@ export function birthText(month: number, year: number): string {
 	return label ? `${label} ${year}` : String(year);
 }
 
-/** The gender division in words. Anything but `mens` or `womens` is not set. */
-export function genderText(division: string): string {
-	if (division === 'mens') return "Men's";
-	if (division === 'womens') return "Women's";
+/** The gender in words. Anything but `mens` or `womens` is not set. */
+export function genderText(gender: string): string {
+	if (gender === 'mens') return 'Man';
+	if (gender === 'womens') return 'Woman';
 	return NOT_SET;
 }
 
 /**
- * The line under a player's name: "Men's division · Age group 35+", or whichever of the two the
+ * The line under a player's name: "Man · Age group 35+", or whichever of the two the
  * backend sent, or empty. A null field leaves no gap and no placeholder.
  */
 export function divisionAndAgeText(player: {
@@ -26,7 +26,7 @@ export function divisionAndAgeText(player: {
 	ageGroup: string | null;
 }): string {
 	return [
-		player.genderDivision ? `${genderText(player.genderDivision)} division` : '',
+		player.genderDivision ? `${genderText(player.genderDivision)}` : '',
 		player.ageGroup ? `Age group ${player.ageGroup}` : ''
 	]
 		.filter(Boolean)

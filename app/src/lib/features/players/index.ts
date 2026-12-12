@@ -47,11 +47,11 @@
  *   not "your" ratings. Without it, the Ratings tab and Home read as before.
  * - Another player's profile at `ROUTES.player` (`/players/[code]`, guarded).
  *   `fetchPlayerProfile(code)` reads `GET players/{code}` (`get_player`) with the code as typed,
- *   and returns the name, code, city, region, gender division and age group the backend sent,
+ *   and returns the name, code, city, region, gender and age group the backend sent,
  *   or `null` on its 404 (an unknown or malformed code, or an inactive account). A null city,
- *   region, gender division or age group means hidden or empty, and the page shows nothing for
- *   it. The page shows the division and age group as one line under the name, built by
- *   `divisionAndAgeText` ("Men's division · Age group 35+", or whichever is sent).
+ *   region, gender or age group means hidden or empty, and the page shows nothing for
+ *   it. The page shows the gender and age group as one line under the name, built by
+ *   `divisionAndAgeText` ("Man · Age group 35+", or whichever is sent).
  *   `PlayerProfileView` loads the profile and the ratings at once, drops late answers for an
  *   earlier code, and keeps the ratings' own state.
  *   It stays loading until both have settled (a 404 or failure on the profile ends it early),
@@ -87,11 +87,11 @@
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code or an inactive account). Every signed-in player sees it
- *   (backend ADR 0097), without the doubles categories while the gender division is hidden.
+ *   (backend ADR 0097), without the doubles categories while the gender is hidden.
  * - One format picker (frontend#408). `FormatPick` holds the one format the Ratings tab, the
  *   Rating history page and a player's profile show: row one Singles or Doubles, and with Doubles
  *   and the breakdown on, row two Overall (the Doubles rating), Mixed or the player's own
- *   division (`division`, read from `myCode.division`, the gender division in their details).
+ *   division (`division`, read from `myCode.division`, the gender in their details).
  *   It opens on Doubles > Overall. A division that is not the player's own falls back to Overall.
  *   `FormatPicker` draws it as one `Segmented` per row, "Format" and "Division", each of at most
  *   three short choices so neither wraps. `query` keeps the pick in the address (`?format=`,
@@ -218,7 +218,7 @@
  *   player has a picture or may add one.
  * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
  *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, email
- *   (from `session.email`), birth month and year and gender division, as text. Each says why it
+ *   (from `session.email`), birth month and year and gender, as text. Each says why it
  *   is fixed, and a "delete your account" line opens `DeleteAccountDialog`. Where the player
  *   plays is the one form: sign-up's `LocationField`, saved with `PATCH me/player` sending only
  *   `city` and `region`. An answer that lands after a sign-out or an account switch changes

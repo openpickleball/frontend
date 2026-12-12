@@ -14,7 +14,7 @@ A player can delete their account from the profile. The app explains what goes a
 
 1. The profile's "Your data" section has a second row, "Delete your account", after "Copy of your data". It is a button that opens a dialog. The h2 order of the profile page is unchanged.
 2. The dialog says, before the player confirms:
-   - What goes: email address, password, names, birth month and year, gender division, city and region, privacy settings, sign-in sessions, two-factor methods and organizer memberships.
+   - What goes: email address, password, names, birth month and year, gender, city and region, privacy settings, sign-in sessions, two-factor methods and organizer memberships.
    - What stays: if the player played matches, they stay, so other players' ratings don't change. In those matches the player shows as "Private player", and their player keeps its OPEN Code.
    - It can't be undone, and the same email address can sign up again later as a new player who starts fresh.
    - When the offline queue holds unsent matches for this account, that deleting the account also deletes them from this device.

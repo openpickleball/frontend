@@ -241,7 +241,7 @@ test.describe('match history', () => {
 		const row = page.getByTestId('privacy-history-fixed');
 		await expect(row).toContainText('Matches and ratings');
 		await expect(row).toContainText(
-			"Your confirmed matches, rating history and singles and doubles ratings. Always shown to signed-in players. Your mixed, men's and women's doubles ratings follow Gender division above."
+			"Your confirmed matches, rating history and singles and doubles ratings. Always shown to signed-in players. Your mixed, men's and women's doubles ratings follow Gender above."
 		);
 		await expect(page.getByRole('switch', { name: 'Match history' })).toHaveCount(0);
 	});

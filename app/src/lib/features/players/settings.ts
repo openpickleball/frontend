@@ -11,7 +11,7 @@ export const PRIVACY_ROWS: readonly { key: VisibilityKey; label: string }[] = [
 	{ key: 'stats', label: 'Stats' },
 	{ key: 'home_club', label: 'Home club' },
 	{ key: 'city_region', label: 'City and region' },
-	{ key: 'gender_division', label: 'Gender division' },
+	{ key: 'gender_division', label: 'Gender' },
 	{ key: 'age_group', label: 'Age group' },
 	{ key: 'search', label: 'Player search' }
 ];
@@ -76,10 +76,10 @@ export function lockedOff(key: VisibilityKey, shown: boolean, nameLocked: boolea
 }
 
 /**
- * The line under a privacy switch's state, or `null` for none. The gender division says what
+ * The line under a privacy switch's state, or `null` for none. The gender says what
  * else it hides, since a mixed, men's or women's doubles rating names it (backend ADR 0097). The
  * age group says it is a band, never the age. A setting locked before 18 says from when it can be
- * turned on while it is off. Rankings don't read the gender division: they have their own settings.
+ * turned on while it is off. Rankings don't read the gender: they have their own settings.
  * `nameLocked` is the backend's `name_format_locked`, true while the player is 13 to 17: such a
  * player has no age group yet, but may still choose.
  */
@@ -96,8 +96,8 @@ export function privacyNote(
 			return locked ? PICTURE_FROM_18 : null;
 		case 'gender_division':
 			return locked
-				? "Men's or women's. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings."
-				: "Men's or women's. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
+				? "Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings."
+				: "Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
 		case 'age_group':
 			return nameLocked
 				? 'You have no age group until you turn 18. This choice applies from then.'
@@ -150,7 +150,7 @@ export function checkDetails(values: DetailValues): DetailsCheck {
 	// which holds for the rest of the session.
 	const year = birthYearSchema.safeParse(values.birth_year);
 	if (!year.success) errors.birth_year = year.error.issues[0]?.message ?? 'Enter your birth year.';
-	if (values.gender_division === '') errors.gender_division = 'Choose a gender division.';
+	if (values.gender_division === '') errors.gender_division = 'Choose a gender.';
 	// Signup's name rules and messages: the backend checks the body's names with the same ones.
 	const names = playerNamesSchema.safeParse({
 		first_name: values.first_name,

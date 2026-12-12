@@ -18,7 +18,7 @@ type Mail = { kind: string; to: string; key: string | null };
 const PASSWORD = 'a-long-enough-pass';
 const NEW_PASSWORD = 'a-brand-new-pass-77';
 const CHECK_INTRO =
-	"You gave these details when you signed up. Check that they are yours before we create your player profile. We ask when, for example, your password changed before you confirmed your email. You can't change your name, birth month and year or gender division later.";
+	"You gave these details when you signed up. Check that they are yours before we create your player profile. We ask when, for example, your password changed before you confirmed your email. You can't change your name, birth month and year or gender later.";
 
 async function keyFor(page: Page, kind: string, to: string): Promise<string> {
 	let key: string | null | undefined;

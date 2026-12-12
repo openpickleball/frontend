@@ -9,7 +9,7 @@ import { signIn, submitSignIn } from './helpers';
 // Oren shows where he plays, his ratings and his stats, and his partners and head-to-head records
 // come from the counted matches in the feed. Idris keeps where he plays to himself and has no
 // rating yet; his stats fixture has no counted match, while his partners and head-to-head come
-// from the matches in his feed. Nell keeps her stats and gender division private, so others see
+// from the matches in his feed. Nell keeps her stats and gender private, so others see
 // her matches, rating history and singles and doubles ratings, which every signed-in player sees
 // (backend ADR 0097), but not her stats. Saul's account is inactive. The mock service worker
 // answers API calls before page.route could, so a ratings 404 with a found profile is covered by
@@ -67,14 +67,12 @@ test.describe('signed in', () => {
 		await expect(page.locator('main')).not.toContainText(/OPEN rating/i);
 	});
 
-	test("shows another player's gender division and age group under the name", async ({ page }) => {
+	test("shows another player's gender and age group under the name", async ({ page }) => {
 		await page.goto(`/players/${oren.code}`);
-		await expect(page.getByTestId('player-division-age')).toHaveText(
-			"Men's division · Age group 35+"
-		);
+		await expect(page.getByTestId('player-division-age')).toHaveText('Man · Age group 35+');
 	});
 
-	test('shows only the age group when the player hides the gender division', async ({ page }) => {
+	test('shows only the age group when the player hides the gender', async ({ page }) => {
 		await page.goto(`/players/${bea.code}`);
 		await expect(page.getByTestId('player-division-age')).toHaveText('Age group 18+');
 	});

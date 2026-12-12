@@ -2,19 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { divisionAndAgeText } from './profile-copy.js';
 
 describe('divisionAndAgeText', () => {
-	it('joins the division and the age group with a dot', () => {
+	it('joins the gender and the age group with a dot', () => {
 		expect(divisionAndAgeText({ genderDivision: 'mens', ageGroup: '35+' })).toBe(
-			"Men's division · Age group 35+"
+			'Man · Age group 35+'
 		);
 		expect(divisionAndAgeText({ genderDivision: 'womens', ageGroup: '65+' })).toBe(
-			"Women's division · Age group 65+"
+			'Woman · Age group 65+'
 		);
 	});
 
-	it('shows the division alone', () => {
-		expect(divisionAndAgeText({ genderDivision: 'womens', ageGroup: null })).toBe(
-			"Women's division"
-		);
+	it('shows the gender alone', () => {
+		expect(divisionAndAgeText({ genderDivision: 'womens', ageGroup: null })).toBe('Woman');
 	});
 
 	it('shows the age group alone', () => {

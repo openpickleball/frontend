@@ -21,7 +21,7 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 const mocked = vi.mocked(services);
 
 const GOES =
-	'Your email address, password, names, birth month and year, gender division, city and region, privacy settings, sign-in sessions, two-factor methods and organizer memberships.';
+	'Your email address, password, names, birth month and year, gender, city and region, privacy settings, sign-in sessions, two-factor methods and organizer memberships.';
 const STAYS =
 	'If you played matches, they stay, so other players\' ratings don\'t change. In those matches you show as "Private player", and your player keeps its OPEN Code.';
 const AGAIN =

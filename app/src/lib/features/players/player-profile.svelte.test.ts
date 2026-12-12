@@ -133,8 +133,8 @@ describe('PlayerProfile', () => {
 	});
 
 	it.each([
-		['both', 'mens', '35+', "Men's division · Age group 35+"],
-		['the gender division alone', 'womens', null, "Women's division"],
+		['both', 'mens', '35+', 'Man · Age group 35+'],
+		['the gender alone', 'womens', null, 'Woman'],
 		['the age group alone', null, '18+', 'Age group 18+']
 	])(
 		'shows %s under the name when the backend sends it',
@@ -148,7 +148,7 @@ describe('PlayerProfile', () => {
 		}
 	);
 
-	it('shows no division or age line when both are null', async () => {
+	it('shows no gender or age line when both are null', async () => {
 		const screen = await render(PlayerProfile, { code: CODE, deps: deps() });
 		await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible();
 		await expect.element(screen.getByTestId('player-division-age')).not.toBeInTheDocument();

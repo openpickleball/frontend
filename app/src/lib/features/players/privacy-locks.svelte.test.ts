@@ -8,9 +8,9 @@ import VisibilitySettings from './visibility-settings.svelte';
 import type { MySettings, MySettingsChange, Visibility } from './types.js';
 
 // The before-18 locks on Profile > Privacy (backend ADR 0097, `_WIDEN_FROM_18_MESSAGES`): Player
-// search, City and region, Gender division and Appear in rankings. Made-up players only.
+// search, City and region, Gender and Appear in rankings. Made-up players only.
 
-const LOCKED = ['Player search', 'City and region', 'Gender division', 'Appear in rankings'];
+const LOCKED = ['Player search', 'City and region', 'Gender', 'Appear in rankings'];
 
 function settings(nameLocked: boolean, value: Visibility = nameLocked ? 'private' : 'signed_in') {
 	return {
@@ -100,7 +100,7 @@ describe('a player aged 13 to 17', () => {
 		await userEvent.tab();
 		await expect.element(screen.getByRole('switch', { name: 'Home club' })).toHaveFocus();
 		await userEvent.tab();
-		// City and region and Gender division are locked, so Age group is next.
+		// City and region and Gender are locked, so Age group is next.
 		await expect.element(screen.getByRole('switch', { name: 'Age group' })).toHaveFocus();
 		await userEvent.keyboard(' ');
 		expect(updateMySettings).toHaveBeenLastCalledWith({ privacy: { age_group: 'signed_in' } });
@@ -127,9 +127,9 @@ describe("the backend's refusal of a widening before 18", () => {
 			'Your city and region can be shown to other players only from age 18.'
 		],
 		[
-			'Gender division',
+			'Gender',
 			'gender_division_visibility',
-			'Your gender division can be shown to other players only from age 18.'
+			'Your gender can be shown to other players only from age 18.'
 		],
 		['Appear in rankings', 'ranking_visibility', 'You can appear in rankings only from age 18.']
 	])('shows for %s, and the switch goes back', async (name, field, message) => {
