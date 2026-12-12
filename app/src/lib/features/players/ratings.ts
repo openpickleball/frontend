@@ -91,6 +91,11 @@ export function formatReliability(value: number): string {
 	return `${Math.round(value)} out of 100`;
 }
 
+/** "212 matches", or "1 match". */
+export function formatMatchesPlayed(count: number): string {
+	return `${count} ${count === 1 ? 'match' : 'matches'}`;
+}
+
 // The backend sends a calendar date ("2026-11-02"), read as midnight UTC. Format it in UTC, so no
 // time zone moves it to the day before.
 // The same day, month and year as the rating history list ("17 Nov 2026").
@@ -110,17 +115,19 @@ export function formatLastPlayed(lastPlayed: string | null): string | null {
 
 /**
  * What the ratings info popover says about the ratings on the tiles (frontend#562): what
- * reliability means, then a term per format with when it was last played and its reliability from
- * an external rating. Only what the backend sent: it holds both back on a doubles category for
- * another player, and a format with neither has no term.
+ * reliability means, then a term per format with how many matches it rests on, when it was last
+ * played and its reliability from an external rating. Only what the backend sent, and a format with
+ * none of them has no term: it holds the count and the date back on a doubles category for another
+ * player. The Privacy Policy says a player sees the count and the date with each rating.
  */
 export function ratingTerms(ratings: readonly Rating[]): InfoTerm[] {
 	const terms: InfoTerm[] = [RATING_TERMS.reliability];
 	if (ratings.some((rating) => rating.importedReliability !== null)) {
 		terms.push(RATING_TERMS.imported);
 	}
-	for (const { format, lastPlayed, importedReliability } of ratings) {
+	for (const { format, matchesPlayed, lastPlayed, importedReliability } of ratings) {
 		const facts = [
+			matchesPlayed === null ? null : formatMatchesPlayed(matchesPlayed),
 			formatLastPlayed(lastPlayed),
 			importedReliability === null
 				? null

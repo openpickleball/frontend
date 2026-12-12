@@ -81,8 +81,8 @@
  *   and Stats and the chart show the picked format, opening on Doubles (frontend#408). A profile
  *   has no picker: "Current ratings" always shows a Doubles tile (empty message when unrated), and
  *   a Singles tile only with a singles rating. A tile holds the format, the rating and the
- *   reliability mark, and nothing else. When each format was last played and its reliability from
- *   an external rating are in the section's info popover (`ratingTerms`), and the record is on
+ *   reliability mark, and nothing else. Each format's match count, when it was last played and its
+ *   reliability from an external rating are in the section's info popover (`ratingTerms`), and the record is on
  *   Insights (frontend#562). The profile shows only Singles and Doubles (maintainer rule,
  *   2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
