@@ -26,6 +26,7 @@ import {
 	type Player,
 	type Team
 } from './models';
+import { DEFAULT_WIN_BY } from './scores';
 import {
 	RESULT_ROWS,
 	RESULTS_FILE_STATUSES,
@@ -100,8 +101,10 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 		playedOn: dto.played_on,
 		bestOf: dto.best_of,
 		scoringType: dto.scoring_type,
-		winBy: dto.win_by,
-		scoreCap: dto.score_cap,
+		// The types say both are always sent, but a backend older than v0.1.3 sends neither, and the app
+		// can be released before it. Such a match is win by 2 with no cap.
+		winBy: dto.win_by ?? DEFAULT_WIN_BY,
+		scoreCap: dto.score_cap ?? null,
 		gameTarget: dto.game_target,
 		teamA: team('a', dto.team_a),
 		teamB: team('b', dto.team_b),

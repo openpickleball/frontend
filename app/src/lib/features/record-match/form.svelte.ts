@@ -114,8 +114,9 @@ function scoreOf(text: string): number {
 
 /**
  * The score cap's text as a number, or null when it is empty. Anything else that is not a whole
- * number becomes NaN, which the rules refuse. Any length is read, so a cap another app recorded
- * survives a correction.
+ * number becomes NaN, which the rules refuse. The field and a stored draft hold at most three
+ * digits. A correction starts from the match's own cap, which can be longer if another app recorded
+ * it, so any length is read.
  */
 function capOf(text: string): number | null {
 	const trimmed = text.trim();
@@ -363,7 +364,11 @@ export class RecordForm {
 		if (key === 'reason') return v.reason;
 		if (key === 'games') return JSON.stringify(v.games);
 		const game = /^games\.(\d+)(?:\.|$)/.exec(key);
-		if (game) return JSON.stringify(v.games[Number(game[1])] ?? null);
+		if (game) {
+			// The settings decide whether a score is right, so changing one answers the error too.
+			const row = v.games[Number(game[1])] ?? null;
+			return JSON.stringify([row, v.gameTarget, v.winBy, v.scoreCap]);
+		}
 		const team = /^team_([ab])(?:\.(\d+))?$/.exec(key);
 		if (team) {
 			const side = team[1] === 'a' ? [v.own, v.partner] : v.opponents;
@@ -409,6 +414,22 @@ export class RecordForm {
 		return Object.entries(this.errors)
 			.sort(([a], [b]) => order(a) - order(b) || a.localeCompare(b))
 			.map(([key, messages]) => ({ key, message: messages[0], target: this.targetFor(key) }));
+	}
+
+	/**
+	 * True when a score cap or a win by 1 could explain a refused score: win by is 2, and one team
+	 * leads a game by a single point at or past the target. The summary then points to the settings.
+	 */
+	get settingsHint(): boolean {
+		if (!this.submitted || this.winBy !== 2) return false;
+		const input = this.input;
+		const result = validateMatch(input);
+		if (result.ok) return false;
+		return result.error.some((issue) => {
+			if (issue.code !== 'not_won_by_two' && issue.code !== 'played_past_target') return false;
+			const game = input.games[Number(issue.field.split('.')[1])];
+			return Math.abs(game.teamA - game.teamB) === 1;
+		});
 	}
 
 	/** The id of the field an error belongs to. Null for an error about the form as a whole. */

@@ -1,6 +1,6 @@
 # Win by 1 or 2, and a score cap
 
-Status: done
+Status: in progress
 
 Issue: frontend#571. Branch `issue-571-win-by-score-cap`. Backend: openpickleball/backend#572, in backend `v0.1.3`.
 
@@ -26,6 +26,8 @@ A player can record a game that ended at a score cap (15-14), or one won by a si
 - The Scoring section keeps "Games to" and "Scoring". Below them, one row, "Win by and score cap", opens two settings. It is a native `<details>`, closed at first (see Decisions).
 - Inside: "Win by", a segmented control with 2 and 1, 2 chosen. "Score cap (optional)", a number field (`inputmode="numeric"`), empty for none, with one line of help: "The score a game ends at, even without the win-by margin."
 - It opens by itself when either setting is not the usual one (a draft, a correction) or has an error, so an error is never hidden. Focus on the first error reaches a field inside it. The row says what is set when it is closed and something is, for example "Win by 1, score cap 15".
+- A player who doesn't know the row is told about it. When win by is 2 and a game is refused as `not_won_by_two` or `played_past_target` with one team ahead by exactly 1 (11-10, 12-11, 15-14), the error summary ends with one link: "Played to a score cap, or win by 1? Set it in Scoring." It opens the row and moves focus to it. It shows once, outside the list of errors, and doesn't change the count. The backend's messages stay as they are.
+- A backend error on a game goes when that game's score, the game target, the win-by or the cap changes, since each of them can fix it.
 - The draft keeps both settings. An older draft without them reads as 2 and none, and is not dropped. The offline queue keeps and sends both, and a match queued by an older version still sends.
 
 ### Correcting and settling
@@ -36,6 +38,7 @@ A player can record a game that ended at a score cap (15-14), or one won by a si
 ### The match page
 
 - Details shows "Win by" only when it is 1, and "Score cap" only when there is one.
+- A match from a backend older than `v0.1.3` has neither field. The app reads it as win by 2 with no cap, so its page and its correction look as they do today.
 
 ### The API snapshot
 
@@ -51,6 +54,9 @@ A player can record a game that ended at a score cap (15-14), or one won by a si
 6. The match page shows the settings only when they are unusual.
 7. The snapshot is `v0.1.3`'s, and rerunning `pnpm api:gen` leaves no diff. A notification of the kind `match_voided` never breaks the list or shows an empty row.
 8. Nothing overflows at 320px, in both themes.
+9. A refused score that a cap or a win by 1 could explain gets one line in the error summary that opens the settings and moves focus to them, when recording, correcting, settling and fixing a refused queued match. No other refused score gets it.
+10. Changing a setting clears a backend error on a game, so the match can be sent again.
+11. A match from a backend older than `v0.1.3` shows neither setting, and its correction starts from 2 and none.
 
 ## Files that change
 
@@ -70,7 +76,7 @@ A player can record a game that ended at a score cap (15-14), or one won by a si
 
 ## Risks
 
-- An app released before backend `v0.1.3` is live would offer a cap that the older backend refuses. The PR says to release the app after it.
+- An app released before backend `v0.1.3` is live offers settings the older backend doesn't know, so that backend still refuses capped and win-by-1 scores. Everything else works against it. The PR says to release the app after it.
 - A correction that leaves out `score_cap` silently keeps the old cap.
 - PR #600 changes `match-view.svelte` and `correct-view.svelte` too, so whichever merges second needs a rebase.
 
@@ -101,3 +107,5 @@ Driven by hand (a Playwright script against the mock build, at Pixel 7, 320px an
 - 2026-12-12: the row is a native `<details>`. The app used neither that nor a Collapsible, and `app/AGENTS.md` puts the platform first. While a setting has an error, pressing the row doesn't close it.
 - 2026-12-12: `OrganizerMembershipOut` gained a required `listed` (the public organizer listing). The app doesn't use it yet, so the session's `OrganizerMembership` type leaves it out, and only the mocks serve it.
 - 2026-12-12: `match_voided` has no words of its own until frontend#573. Its row shows the existing fallback, "Something changed" and "Open it to see what.", and opens the match.
+- 2026-12-12 (review round 1): the line about a cap and a win by 1 is a link after the list of errors, not an entry in it, because it is not an error. It goes to the row itself, not to the cap field, since either setting could be the answer.
+- 2026-12-12 (review round 1): a missing win-by or cap in an answer is read as 2 and none in `toMatch`, though the types say both are always there, because the app can meet a backend older than the snapshot.

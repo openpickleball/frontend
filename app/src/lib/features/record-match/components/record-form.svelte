@@ -255,7 +255,7 @@
 
 	// The win-by and the cap sit behind one row, since most players never change them. It starts
 	// open when one is not the usual, and an error in either opens it.
-	let settingsOpen = $state(form.winBy !== 2 || form.scoreCap !== '');
+	let settingsOpen = $state(form.winBy !== 2 || form.scoreCap.trim() !== '');
 	const settingsError = $derived(first('win_by') !== '' || first('score_cap') !== '');
 	$effect.pre(() => {
 		if (settingsError) settingsOpen = true;
@@ -266,6 +266,15 @@
 		if (form.winBy === 2) return cap && `Score cap ${cap}`;
 		return `Win by ${form.winBy}${cap && `, score cap ${cap}`}`;
 	});
+
+	let settingsRow = $state<HTMLElement | null>(null);
+	/** Open the win-by and cap row from the error summary, and go to it. */
+	async function showSettings(event: MouseEvent) {
+		event.preventDefault();
+		settingsOpen = true;
+		await tick();
+		settingsRow?.focus();
+	}
 
 	const gameA11y = (index: number) =>
 		fieldA11y({ id: `game-${index}`, error: errors[`games.${index}`]?.[0] ?? '' });
@@ -302,6 +311,14 @@
 							</li>
 						{/each}
 					</ul>
+					<!-- Not an error, so it is outside the list and the count above. -->
+					{#if form.settingsHint}
+						<p class="mt-2 text-secondary">
+							<Button variant="link" size="inline" href="#win-by-and-cap" onclick={showSettings}>
+								Played to a score cap, or win by 1? Set it in Scoring.
+							</Button>
+						</p>
+					{/if}
 				</AlertDescription>
 			</Alert>
 		</div>
@@ -549,6 +566,8 @@
 		<details bind:open={settingsOpen} class="group/settings">
 			<!-- A press can't close the row over an error. -->
 			<summary
+				bind:this={settingsRow}
+				id="win-by-and-cap"
 				class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold text-secondary [&::-webkit-details-marker]:hidden"
 				onclick={(event) => {
 					if (settingsError) event.preventDefault();
