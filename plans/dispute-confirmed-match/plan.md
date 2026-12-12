@@ -1,0 +1,100 @@
+# Dispute a confirmed match, and lead with Correct the score
+
+Status: in progress
+
+Issues: frontend#510 and frontend#569, in one PR because both change how Dispute is offered (frontend#581). Branch `issue-510-dispute-confirmed-match`.
+
+Risk: medium. It changes existing behavior on the match page, across components. The project owner approved the design on 2026-12-12.
+
+## Goal
+
+A player can dispute a confirmed match they played in. On a pending match, a player with a wrong score finds Correct the score before Dispute, and Dispute says when to use it.
+
+## What the backend allows
+
+Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The app only hides controls (hard rule 6).
+
+- `dispute_match` takes a pending, confirmed or disputed match from any player in it. A voided match answers 409. It takes no reason.
+- A player disputes a match once. A repeat changes nothing, also after a withdraw, or after the organizer settled the dispute as confirmed. So a confirmed match whose `viewerDecision` is `dispute` or `withdraw` offers no Dispute.
+- A player can correct a pending or disputed match with no event and no club. A confirmed one answers 409 until someone disputes it.
+- When every dispute is withdrawn, a match that was confirmed is confirmed again.
+
+## Design
+
+### A confirmed match
+
+- A new section, "Something wrong?", under Details. It shows when the match is confirmed, the viewer played in it, and `viewerDecision` is `confirm` or null. It shows on a held match too. Otherwise there is no section and no empty space.
+- It has one or two sentences on what happens next, then a Dispute button (`id="dispute-button"`, outline, not red, since most confirmed matches are fine).
+- The text depends on the match, and never promises an outcome:
+  - Event: the match stops counting while it is disputed, and for some event matches the event's organizer can settle it. `MatchOut` doesn't say whether the organizer can (see `DISPUTE_ENDS_EVENT`).
+  - No event, and the players could correct it once disputed: the match stops counting, and then a player in it can correct the score.
+  - No event, but it has a club or a private player: the match stops counting. It says nothing about correcting.
+- The status panel does not change for a confirmed match. `panelIsQuiet`, `hasActions`, `panelTone`, the Needs you list and the bell count stay as they are. A confirmed match asks nothing of the player.
+- After the dispute, the status panel appears with Withdraw my dispute, and Correct the score where it applies. Focus moves to its heading, as now.
+- When the dispute fails, the reason shows in this section next to the button, not in a status panel at the top, and focus returns to the button.
+
+### A pending match
+
+| Match | Buttons, in order |
+| --- | --- |
+| The player can correct it (no event, no club, no private player) | Confirm score, Correct the score, Didn't happen or wrong players |
+| Any other match | Confirm score, Dispute |
+
+- "Didn't happen or wrong players" is the same action as Dispute, with the same id and the same dialog component.
+- A held match keeps This match really happened after these.
+- When a player can't dispute (their team confirmed, or they withdrew a dispute), the buttons are as today.
+
+### The dialog
+
+`DisputeDialog` gets what it needs to word itself. Every version says the match is marked as disputed and doesn't count, that the player can withdraw later, and that a player disputes a match only once.
+
+- Correctable pending match: the title asks whether the match is wrong, and the text says to correct the score instead if only the score is wrong.
+- Event match: the event's organizer can settle some disputes.
+- Confirmed match with no event that could be corrected: after the dispute, a player in the match can correct the score.
+- The action button says "Dispute match" where the dispute is not only about the score, otherwise "Dispute score".
+
+### The correction page
+
+`correct-view.svelte` says a confirmed match can't be corrected. When the player may dispute it and could correct it afterwards, it adds that they can dispute it first. Event and club matches keep their own reasons.
+
+## Acceptance criteria
+
+1. A player in a confirmed match with no earlier dispute sees "Something wrong?" under Details, and can dispute from it. The match then shows as disputed.
+2. The section is missing on a pending, disputed or voided match, for a viewer who did not play, and for a player who disputed or withdrew before.
+3. The section and the dialog name the event's organizer only on an event match, and mention correcting the score only when a correction would then be possible.
+4. A confirmed match that is not on hold still shows no status panel, its tone stays `plain`, and it adds nothing to Needs you.
+5. On a pending match the player can correct, the order is Confirm score, Correct the score, Didn't happen or wrong players. On any other pending match it is Confirm score, Dispute.
+6. A failed dispute on a confirmed match shows its reason next to the button and puts focus back on it. A successful one moves focus to the status heading.
+7. At 320px nothing overflows, and every control can be used with the keyboard.
+
+## Files that change
+
+- `app/src/lib/features/matches/status.ts`: one rule for "may dispute this confirmed match", the copy above, and the new button order. Copy lives here, as the rest does.
+- `app/src/lib/features/matches/components/`: `status-panel.svelte`, `dispute-dialog.svelte`, `match-view.svelte`, `correct-view.svelte`, and a small new component for the section, built on `Section`.
+- Their tests, `app/e2e/matches.spec.ts`, and the mocks if they refuse to dispute a confirmed match.
+- `app/AGENTS.md`, only where it becomes wrong, plus one line on the section.
+
+## Order of work
+
+1. Failing tests for the rules in `status.ts`, the section, the dialog, the order of the buttons and the failure path, plus one e2e that disputes a confirmed match. Commit them red.
+2. The code.
+3. Existing tests that pin the old behavior change only where this plan says the behavior changes. The PR lists each one. `status.test.ts` "offers nothing on a confirmed or voided match" can stay, because the panel still offers nothing.
+
+## Risks
+
+- `dispute-button` is used by `focusAfterDialog`. Only one of the panel and the section may render it at a time.
+- `act()` keeps one `error` for the page, and the page shows the status panel when there is one. A failed dispute on a confirmed match must not open the panel too.
+- A 409 rereads the match. If it is now voided the section goes, and focus has to land on the status heading.
+
+## Not in this PR
+
+- The home page wording that #499 softened ("Disputing a wrong score before your team confirms it", "you're told about each match"). `site/` deploys on merge and the app deploys on a release tag, so restoring it here would make it false until the release. It follows in its own PR once the app is released.
+- A player whose teammate already confirmed a pending match still has no Dispute until it is confirmed. Neither issue asks for it.
+
+## Proof
+
+Filled in by the work: which test covers which criterion, and what the live drive showed.
+
+## Decisions
+
+- 2026-12-12: the project owner chose a quiet section under Details over bringing back the status panel on every confirmed match, so a match that is fine doesn't open with a dispute prompt.
