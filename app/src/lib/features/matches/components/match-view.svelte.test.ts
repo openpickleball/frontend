@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { toast } from 'svelte-sonner';
 import { AppError, type AppErrorFields } from '#lib/api/index.js';
 import { buildCode, type Match, type MatchCode } from '#lib/domain/index.js';
@@ -254,11 +254,13 @@ describe('MatchView', () => {
 		mocked.disputeMatch.mockRejectedValue(new Error('network'));
 		await render(MatchView, { code: code() });
 
-		await page.getByRole('button', { name: 'Dispute', exact: true }).click();
-		await page.getByRole('button', { name: 'Dispute score' }).click();
+		await page.getByRole('button', { name: "Didn't happen or wrong players" }).click();
+		await page.getByRole('button', { name: 'Dispute match' }).click();
 
 		await expect.element(page.getByRole('alert').getByText(/couldn't dispute/)).toBeVisible();
-		await expect.element(page.getByRole('button', { name: 'Dispute', exact: true })).toHaveFocus();
+		await expect
+			.element(page.getByRole('button', { name: "Didn't happen or wrong players" }))
+			.toHaveFocus();
 	});
 
 	it('moves focus to the new status when the dispute works', async () => {
@@ -269,8 +271,8 @@ describe('MatchView', () => {
 		});
 		await render(MatchView, { code: code() });
 
-		await page.getByRole('button', { name: 'Dispute', exact: true }).click();
-		await page.getByRole('button', { name: 'Dispute score' }).click();
+		await page.getByRole('button', { name: "Didn't happen or wrong players" }).click();
+		await page.getByRole('button', { name: 'Dispute match' }).click();
 
 		await expect.element(page.getByRole('heading', { name: 'Disputed' })).toHaveFocus();
 	});
@@ -631,6 +633,199 @@ describe('MatchView', () => {
 	});
 });
 
+describe('MatchView dispute of a confirmed match', () => {
+	const EVENT = { code: 'E-TEST-0001', name: 'Test Winter League', organizer: 'O-TEST-0001' };
+	const USED = "You already disputed this match once, so you can't dispute it again.";
+
+	const section = () => page.getByRole('region', { name: 'Something wrong?' });
+	const disputeButton = () => section().getByRole('button', { name: 'Dispute', exact: true });
+	const panel = () => page.getByTestId('status-panel');
+
+	/** The page opens on this match, and every read finds it so. */
+	function open(match: Match) {
+		matchCache.remember(match);
+		mocked.getMatch.mockImplementation(async () => {
+			matchCache.remember(match);
+			return match;
+		});
+	}
+	const confirmed = (
+		viewer: Parameters<typeof viewerMatch>[0] = {},
+		overrides: Parameters<typeof viewerMatch>[1] = {}
+	) => viewerMatch({ a: true, b: true, ...viewer }, { status: 'confirmed', ...overrides });
+
+	async function dispute() {
+		await disputeButton().click();
+		const dialog = page.getByRole('alertdialog', { name: 'Dispute this match?' });
+		await dialog.getByRole('button', { name: 'Dispute match' }).click();
+	}
+
+	it('offers Dispute in its own section right after Details, with no status panel', async () => {
+		open(confirmed({}, { event: EVENT }));
+		const screen = await render(MatchView, { code: code() });
+		await expect.element(disputeButton()).toBeVisible();
+		await expect.element(disputeButton()).toHaveAttribute('id', 'dispute-button');
+		const regions = screen.container.querySelectorAll('section[aria-labelledby]');
+		const titles = [...regions].map((r) => r.querySelector('h2')?.textContent?.trim());
+		expect(titles.indexOf('Something wrong?')).toBe(titles.indexOf('Details') + 1);
+		await expect.element(panel()).not.toBeInTheDocument();
+	});
+
+	it('offers it on a held match too, below the status panel', async () => {
+		open(confirmed());
+		matchCache.rememberHolds([{ match: confirmed(), vouched: false }]);
+		mocked.findHold.mockResolvedValue({ match: confirmed(), vouched: false });
+		await render(MatchView, { code: code() });
+		await expect.element(page.getByRole('heading', { name: 'On hold' })).toBeVisible();
+		await expect.element(disputeButton()).toBeVisible();
+		expect(document.querySelectorAll('#dispute-button')).toHaveLength(1);
+	});
+
+	for (const [label, match] of [
+		['a pending match', viewerMatch()],
+		['a disputed match', viewerMatch({}, { status: 'disputed' })],
+		['a voided match', viewerMatch({}, { status: 'voided' })],
+		['a match the viewer did not play in', sampleMatch({ status: 'confirmed' })],
+		['a match the player disputed before', confirmed({ decision: 'dispute' })],
+		['a match the player withdrew a dispute on', confirmed({ decision: 'withdraw' })]
+	] as const) {
+		it(`has no section on ${label}`, async () => {
+			open(match);
+			await render(MatchView, { code: code() });
+			await expect.element(page.getByRole('region', { name: 'Details' })).toBeVisible();
+			await expect.element(section()).not.toBeInTheDocument();
+		});
+	}
+
+	it('disputes it, then shows the status panel with focus on its heading and no section', async () => {
+		open(confirmed());
+		mocked.disputeMatch.mockImplementation(async () =>
+			viewerMatch({ a: true, b: true, decision: 'dispute' }, { status: 'disputed' })
+		);
+		await render(MatchView, { code: code() });
+
+		await dispute();
+
+		await expect.element(page.getByRole('heading', { name: 'Disputed' })).toHaveFocus();
+		await expect.element(page.getByRole('button', { name: 'Withdraw my dispute' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Correct the score' })).toBeVisible();
+		await expect.element(section()).not.toBeInTheDocument();
+		expect(mocked.disputeMatch).toHaveBeenCalledExactlyOnceWith(code());
+		expect(toast).toHaveBeenCalledWith('Match disputed');
+	});
+
+	it('shows why a dispute failed next to the button, with focus on it and no status panel', async () => {
+		open(confirmed());
+		mocked.disputeMatch.mockRejectedValue(new Error('network'));
+		await render(MatchView, { code: code() });
+
+		await dispute();
+
+		await expect
+			.element(section().getByRole('alert'))
+			.toHaveTextContent("We couldn't dispute the match. Try again.");
+		await expect.element(disputeButton()).toHaveFocus();
+		await expect.element(panel()).not.toBeInTheDocument();
+	});
+
+	it('keeps the reason out of the status panel of a held match', async () => {
+		open(confirmed());
+		matchCache.rememberHolds([{ match: confirmed(), vouched: true }]);
+		mocked.findHold.mockResolvedValue({ match: confirmed(), vouched: true });
+		mocked.disputeMatch.mockRejectedValue(new Error('network'));
+		await render(MatchView, { code: code() });
+
+		await dispute();
+
+		await expect.element(section().getByRole('alert')).toBeVisible();
+		await expect.element(panel().getByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('keeps a failed vouch in the status panel, not in the section', async () => {
+		open(confirmed());
+		matchCache.rememberHolds([{ match: confirmed(), vouched: false }]);
+		mocked.findHold.mockResolvedValue({ match: confirmed(), vouched: false });
+		mocked.vouchForMatch.mockRejectedValue(new Error('network'));
+		await render(MatchView, { code: code() });
+
+		await page.getByRole('button', { name: 'This match really happened' }).click();
+		await page.getByRole('button', { name: 'Vouch for match' }).click();
+
+		await expect.element(panel().getByRole('alert')).toBeVisible();
+		await expect.element(section()).toBeVisible();
+		await expect.element(section().getByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('drops the section after a 409 for a match voided meanwhile, with focus on the status', async () => {
+		open(confirmed());
+		await render(MatchView, { code: code() });
+		mocked.disputeMatch.mockImplementation(async () => {
+			open(viewerMatch({ a: true, b: true }, { status: 'voided' }));
+			throw conflict;
+		});
+
+		await dispute();
+
+		await expect.element(page.getByRole('heading', { name: 'Voided' })).toHaveFocus();
+		await expect.element(section()).not.toBeInTheDocument();
+	});
+
+	it('says the dispute was used when the match comes back confirmed, with no success toast', async () => {
+		// Disputed while pending, withdrawn, then confirmed: the latest decision is the confirm.
+		open(confirmed({ decision: 'confirm' }));
+		mocked.disputeMatch.mockResolvedValue(confirmed({ decision: 'confirm' }));
+		await render(MatchView, { code: code() });
+
+		await dispute();
+
+		await expect.element(section().getByRole('alert')).toHaveTextContent(USED);
+		await expect.element(disputeButton()).toHaveFocus();
+		await expect.element(panel()).not.toBeInTheDocument();
+		expect(toast).not.toHaveBeenCalled();
+	});
+
+	it('says the dispute was used in the panel when a pending match comes back pending', async () => {
+		mocked.disputeMatch.mockResolvedValue(viewerMatch());
+		await render(MatchView, { code: code() });
+
+		const button = page.getByRole('button', { name: "Didn't happen or wrong players" });
+		await button.click();
+		await page.getByRole('button', { name: 'Dispute match' }).click();
+
+		await expect.element(panel().getByRole('alert')).toHaveTextContent(USED);
+		await expect.element(button).toHaveFocus();
+		expect(toast).not.toHaveBeenCalled();
+	});
+
+	it('says the dispute was used in the panel when the answer takes the button away', async () => {
+		open(confirmed());
+		const withdrawn = confirmed({ decision: 'withdraw' });
+		await render(MatchView, { code: code() });
+		mocked.disputeMatch.mockResolvedValue(withdrawn);
+
+		await dispute();
+
+		await expect.element(panel().getByRole('alert')).toHaveTextContent(USED);
+		await expect.element(page.getByRole('heading', { name: 'Confirmed' })).toHaveFocus();
+		await expect.element(section()).not.toBeInTheDocument();
+		expect(toast).not.toHaveBeenCalled();
+	});
+
+	it('Cancel and Escape dispute nothing and put focus back on the button', async () => {
+		open(confirmed());
+		await render(MatchView, { code: code() });
+
+		await disputeButton().click();
+		await page.getByRole('button', { name: 'Cancel' }).click();
+		await expect.element(disputeButton()).toHaveFocus();
+		await disputeButton().click();
+		await expect.element(page.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(disputeButton()).toHaveFocus();
+		expect(mocked.disputeMatch).not.toHaveBeenCalled();
+	});
+});
+
 describe('MatchView withdraw', () => {
 	const disputedByMe = () => viewerMatch({ decision: 'dispute' }, { status: 'disputed' });
 
@@ -697,7 +892,9 @@ describe('MatchView withdraw', () => {
 
 		await expect.element(page.getByRole('heading', { name: 'Disputed' })).toHaveFocus();
 		await expect
-			.element(page.getByText(/You withdrew your dispute, but another player still says/))
+			.element(
+				page.getByText(/You withdrew your dispute, but another player still disputes this match/)
+			)
 			.toBeVisible();
 		await expect
 			.element(page.getByRole('button', { name: 'Withdraw my dispute' }))

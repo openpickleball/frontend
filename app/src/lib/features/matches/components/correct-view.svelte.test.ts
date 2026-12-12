@@ -77,12 +77,51 @@ describe('CorrectView', () => {
 		mocked.getMatch.mockResolvedValue(viewerMatch({ a: true, b: true }, { status: 'confirmed' }));
 		await render(CorrectView, { code: code() });
 		await expect
-			.element(page.getByText("This match is confirmed, so it can't be corrected."))
+			.element(page.getByText(/^This match is confirmed, so it can't be corrected\./))
 			.toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'See the match' })).toBeVisible();
 		await expect
 			.element(page.getByRole('button', { name: 'Save the correction' }))
 			.not.toBeInTheDocument();
+	});
+
+	describe('a confirmed match', () => {
+		const reason = () => page.getByTestId('cannot-correct').getByRole('paragraph');
+		const CONFIRMED = "This match is confirmed, so it can't be corrected.";
+
+		it('says to dispute it first when the player may, and a correction may follow', async () => {
+			mocked.getMatch.mockResolvedValue(viewerMatch({}, { status: 'confirmed' }));
+			await render(CorrectView, { code: code() });
+			await expect
+				.element(reason())
+				.toHaveTextContent(
+					`${CONFIRMED} If the score is wrong, dispute the match first. A player in it may then be able to correct the score.`
+				);
+		});
+
+		for (const [label, match] of [
+			['the player disputed it before', viewerMatch({ decision: 'dispute' })],
+			['the player withdrew a dispute', viewerMatch({ decision: 'withdraw' })],
+			[
+				'it has an event',
+				viewerMatch(
+					{},
+					{ event: { code: 'E-TEST-0001', name: 'Test Winter League', organizer: 'O-TEST-0001' } }
+				)
+			],
+			[
+				'it has a club',
+				viewerMatch({}, { club: { code: 'C-TEST-0001', name: 'Test Court Club' } })
+			],
+			['it has a private player', viewerMatch({}, { teamB: team('b', privatePlayer, kit) })]
+		] as const) {
+			it(`gives no dispute advice when ${label}`, async () => {
+				mocked.getMatch.mockResolvedValue({ ...match, status: 'confirmed' });
+				await render(CorrectView, { code: code() });
+				await expect.element(reason()).toHaveTextContent(CONFIRMED);
+				await expect.element(page.getByText(/dispute the match/)).not.toBeInTheDocument();
+			});
+		}
 	});
 
 	it('explains a match with a private player, whom a correction cannot name', async () => {

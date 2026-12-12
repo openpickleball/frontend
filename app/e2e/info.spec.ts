@@ -37,7 +37,7 @@ test('opens the disputed popover on the match page with a tap, and a tap outside
 	await button.tap();
 	const popover = page.getByRole('dialog', { name: 'What does disputed mean?' });
 	await expect(popover).toBeVisible();
-	await expect(popover).toContainText('A dispute ends when every player who disputed the score');
+	await expect(popover).toContainText('A dispute ends when every player who disputed the match');
 	await expect(button).toHaveAttribute('aria-expanded', 'true');
 
 	await page.getByRole('heading', { level: 1 }).tap();

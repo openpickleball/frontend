@@ -11,6 +11,9 @@ import {
 import { sampleMatch, viewerMatch } from '../testing.js';
 import StatusPanel from './status-panel.svelte';
 
+/** Dispute's label on a pending match the player can correct. */
+const NOT_THE_SCORE = "Didn't happen or wrong players";
+
 const handlers = () => ({ onconfirm: vi.fn(), ondispute: vi.fn() });
 
 type Screen = Awaited<ReturnType<typeof render>>;
@@ -37,7 +40,7 @@ describe('StatusPanel', () => {
 	});
 
 	describe("a pending match where the player's team has not confirmed", () => {
-		it('asks if the score is right and offers Confirm and Dispute', async () => {
+		it('asks if the score is right and offers Confirm and Dispute, named by when to use it', async () => {
 			const h = handlers();
 			const screen = await render(StatusPanel, { match: viewerMatch(), ...h });
 			await expect
@@ -45,7 +48,7 @@ describe('StatusPanel', () => {
 				.toBeVisible();
 			await screen.getByRole('button', { name: 'Confirm score' }).click();
 			expect(h.onconfirm).toHaveBeenCalledOnce();
-			await screen.getByRole('button', { name: 'Dispute' }).click();
+			await screen.getByRole('button', { name: NOT_THE_SCORE }).click();
 			expect(h.ondispute).toHaveBeenCalledOnce();
 		});
 
@@ -81,13 +84,13 @@ describe('StatusPanel', () => {
 			await expect.element(confirming).toHaveAttribute('aria-busy', 'true');
 			expect(confirming.element().querySelector('svg[aria-hidden="true"]')).not.toBeNull();
 			await expect
-				.element(screen.getByRole('button', { name: 'Dispute' }))
+				.element(screen.getByRole('button', { name: NOT_THE_SCORE }))
 				.toHaveAttribute('aria-disabled', 'true');
 		});
 
 		it.each([
 			['Confirm score', 'confirm'],
-			['Dispute', 'dispute']
+			[NOT_THE_SCORE, 'dispute']
 		] as const)(
 			'ignores a second click on %s while busy and keeps focus on it',
 			async (name, busy) => {
@@ -174,7 +177,7 @@ describe('StatusPanel', () => {
 
 	for (const [status, title, text] of [
 		['confirmed', 'Confirmed', /This score is confirmed, and it counts in your match history/],
-		['disputed', 'Disputed', /A player in this match said the score is wrong/],
+		['disputed', 'Disputed', /A player disputed this match/],
 		['voided', 'Voided', /This match was voided/]
 	] as const) {
 		it(`explains a ${status} match, with no buttons`, async () => {
@@ -208,7 +211,7 @@ describe('StatusPanel', () => {
 			match: viewerMatch({ decision: 'dispute' }, { status: 'disputed' }),
 			...handlers()
 		});
-		await expect.element(disputed.getByText(/You said this score is wrong/)).toBeVisible();
+		await expect.element(disputed.getByText(/You disputed this match/)).toBeVisible();
 	});
 
 	describe('a disputed match the player disputed', () => {
@@ -223,13 +226,11 @@ describe('StatusPanel', () => {
 			});
 			await expect.element(screen.getByRole('heading', { name: 'Disputed' })).toBeVisible();
 			await expect
-				.element(
-					screen.getByText("You said this score is wrong, so the match doesn't count for now.")
-				)
+				.element(screen.getByText("You disputed this match, so it doesn't count for now."))
 				.toBeVisible();
 			// How a dispute ends goes in an info popover (frontend#285).
 			await expect
-				.element(screen.getByText(/every player who disputed the score withdraws/))
+				.element(screen.getByText(/every player who disputed the match withdraws/))
 				.not.toBeInTheDocument();
 			await expect
 				.element(screen.getByRole('button', { name: 'Confirm score' }))
@@ -283,11 +284,13 @@ describe('StatusPanel', () => {
 			});
 			await expect.element(screen.getByRole('heading', { name: 'Disputed' })).toBeVisible();
 			await expect
-				.element(screen.getByText(/You withdrew your dispute, but another player still says/))
+				.element(
+					screen.getByText(
+						/You withdrew your dispute, but another player still disputes this match/
+					)
+				)
 				.toBeVisible();
-			await expect
-				.element(screen.getByText(/You said this score is wrong/))
-				.not.toBeInTheDocument();
+			await expect.element(screen.getByText(/You disputed this match/)).not.toBeInTheDocument();
 			expect(actions(screen)).toEqual([]);
 		});
 
@@ -374,7 +377,11 @@ describe('StatusPanel', () => {
 				hold: { vouched: false },
 				...handlers()
 			});
-			expect(actions(screen)).toEqual(['Confirm score', 'Dispute', 'This match really happened']);
+			expect(actions(screen)).toEqual([
+				'Confirm score',
+				NOT_THE_SCORE,
+				'This match really happened'
+			]);
 		});
 
 		it('waits while the vouch is in flight', async () => {
@@ -424,7 +431,7 @@ describe('StatusPanel', () => {
 	describe('correcting the score', () => {
 		const href = '/matches/M-7QK2-H9WD-3NF0/correct';
 
-		it('links to the correction page after the other buttons, on a pending match', async () => {
+		it('links to the correction page after Confirm and before Dispute, on a pending match', async () => {
 			const screen = await render(StatusPanel, {
 				match: viewerMatch(),
 				correctHref: href,
@@ -434,7 +441,36 @@ describe('StatusPanel', () => {
 			await expect.element(link).toHaveAttribute('href', href);
 			await expect.element(link).toHaveAttribute('id', 'correct-button');
 			const buttons = [...screen.container.querySelectorAll('a, button')].map((el) => el.id);
-			expect(buttons).toEqual(['confirm-button', 'dispute-button', 'correct-button']);
+			expect(buttons).toEqual(['confirm-button', 'correct-button', 'dispute-button']);
+		});
+
+		it('keeps This match really happened last on a held match', async () => {
+			const screen = await render(StatusPanel, {
+				match: viewerMatch(),
+				hold: { vouched: false },
+				correctHref: href,
+				...handlers()
+			});
+			const buttons = [
+				...screen.container.querySelectorAll('a, button:not([data-slot="info-button"])')
+			].map((el) => el.id);
+			expect(buttons).toEqual([
+				'confirm-button',
+				'correct-button',
+				'dispute-button',
+				'vouch-button'
+			]);
+		});
+
+		it('keeps the plain Dispute, after Confirm, on a pending event match', async () => {
+			const event = { code: 'E-TEST-0001', name: 'Test Winter League', organizer: 'O-TEST-0001' };
+			const screen = await render(StatusPanel, {
+				match: viewerMatch({}, { event }),
+				correctHref: href,
+				...handlers()
+			});
+			await expect.element(screen.getByRole('button', { name: 'Confirm score' })).toBeVisible();
+			expect(actions(screen)).toEqual(['Confirm score', 'Dispute']);
 		});
 
 		it('offers no correction on a confirmed match', async () => {
