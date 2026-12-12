@@ -19,7 +19,10 @@ import { passkeysSupported } from './webauthn.js';
 /** The order the prompt offers the ways to confirm: a passkey first (frontend#440). */
 const METHOD_ORDER: ReauthMethod[] = ['passkey', 'password', 'code'];
 
-/** The player closed the prompt. Nothing changed, so callers show no error. */
+/**
+ * The player closed the prompt, or the account that asked is no longer signed in here. The call
+ * was not sent again, so callers show no error.
+ */
 export class ReauthCancelled extends Error {
 	constructor() {
 		super('Reauthentication was cancelled.');
@@ -80,21 +83,28 @@ class ReauthPromptStore {
 
 export const reauthPrompt = new ReauthPromptStore();
 
+/** Goes up each time the signed-in account leaves, also when the same player signs in again. */
+let timesLeft = 0;
+
 // A prompt for an account that is no longer signed in here has nothing left to confirm.
 session.onLeaveSignedIn(() => {
+	timesLeft += 1;
 	if (reauthPrompt.request) reauthPrompt.settle(false);
 });
 
 /**
  * Ask the player to confirm it is them. Resolves true after they did, false when they cancelled.
  * `codeTypes` are the kinds of code the code step takes (both by default, as allauth's do).
- * A code is not offered to an account known to have no two-factor, unless it is the only way.
+ * A code is not offered to an account known to have no two-factor, unless it is the only way or
+ * `fromBackend` is set.
  * A passkey is never offered where the browser has none. Where it has, a code step also offers
  * the passkey of an account known to have one, since a passkey confirms two-factor too (backend
  * ADR 0056). With no other way left, the prompt opens with none and says this browser can't use
  * a passkey (review C5). An account known to have no app is asked for a recovery code, not an app
- * code, unless `fromBackend` says the code types came from allauth's own flow, which is the
- * account's state now (review C6).
+ * code, unless `fromBackend` is set (review C6).
+ *
+ * `fromBackend` says the ways and the code types came from allauth's own flows. They are the
+ * account's state now, while this tab may not know that two-factor was turned on somewhere else.
  */
 export function requestReauth(
 	methods: ReauthMethod[],
@@ -102,7 +112,9 @@ export function requestReauth(
 	{ fromBackend = false }: { fromBackend?: boolean } = {}
 ): Promise<boolean> {
 	const known =
-		session.mfaEnrolled === false ? methods.filter((method) => method !== 'code') : methods;
+		!fromBackend && session.mfaEnrolled === false
+			? methods.filter((method) => method !== 'code')
+			: methods;
 	const supported = passkeysSupported();
 	const addsPasskey = supported && known.includes('code') && (session.passkeys ?? 0) > 0;
 	const offered = (method: ReauthMethod) =>
@@ -128,6 +140,10 @@ export function requestReauth(
  * more. A second refusal becomes an `AppError` that says the confirmation did not work. On Cancel
  * it throws `ReauthCancelled`.
  *
+ * The confirmation and the second call are for the account that made the first one. When that
+ * account left meanwhile, it throws `ReauthCancelled` too, and the prompt never opens for whoever
+ * is there now.
+ *
  * `only` narrows the ways the prompt offers to those the call accepts, when the error offers any
  * of them: a results upload by an account with two-factor takes a code, not the password.
  */
@@ -135,18 +151,22 @@ export async function withReauth<T>(
 	call: () => Promise<T>,
 	{ only }: { only?: readonly ReauthMethod[] } = {}
 ): Promise<T> {
+	const startedAt = timesLeft;
 	try {
 		return await call();
 	} catch (error) {
 		const offered = isAppError(error) ? reauthFlowsOf(error) : null;
 		if (!offered) throw error;
+		if (timesLeft !== startedAt) throw new ReauthCancelled();
 		const narrowed = only ? offered.filter((method) => only.includes(method)) : offered;
 		const methods = narrowed.length > 0 ? narrowed : offered;
-		// allauth's 401 flow lists the code types the account has now; OPEN's 403 does not.
+		// allauth's 401 lists the ways and code types the account has now; OPEN's 403 does not.
 		const fromBackend = (error as AppError).status === 401;
 		if (!(await requestReauth(methods, reauthCodeTypesOf(error as AppError), { fromBackend }))) {
 			throw new ReauthCancelled();
 		}
+		// It can also leave between the confirmation and this line.
+		if (timesLeft !== startedAt) throw new ReauthCancelled();
 	}
 	try {
 		return await call();
