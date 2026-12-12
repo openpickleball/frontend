@@ -105,6 +105,8 @@ Driven by hand (a Playwright script against the mock build, at Pixel 7, 320px an
 
 Review round 1 was driven the same way, at the same sizes and themes, by pointer and by keyboard. The line showed for 15-14, 11-10 and 12-11 and not for 15-12, 11-11 or 9-8, and led to the open row, when recording and when correcting. A backend error on a game went when the cap and then the win-by changed, and the match was sent. With the two fields taken out of every match answer, the match page showed neither setting, and the correction opened with the row closed and the cap empty. Settling, a refused queued match and a changed game target are covered by the tests only.
 
+A separate check compared `scores.ts` with the backend's own rules at `v0.1.3` (47,187 cases, no difference) and drove every criterion in Chromium and WebKit at 320px, Pixel 7 and 1280x720 in both themes (2,166 checks, none failed). It found that the row's arrow still turned slowly with reduced motion on, which is fixed.
+
 ## Decisions
 
 - 2026-12-12: the project owner chose to keep the two settings behind one row in Scoring, since most players never change them.

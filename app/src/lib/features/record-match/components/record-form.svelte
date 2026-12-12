@@ -574,7 +574,7 @@
 				}}
 			>
 				<ChevronDownIcon
-					class="size-5 shrink-0 text-muted transition-transform group-open/settings:rotate-180"
+					class="size-5 shrink-0 text-muted transition-transform group-open/settings:rotate-180 motion-reduce:transition-none"
 					aria-hidden="true"
 				/>
 				<span class="flex flex-wrap gap-x-2">

@@ -175,7 +175,9 @@ export class RecordForm {
 	#touched = $state<Record<string, boolean>>({});
 	/**
 	 * The backend's field errors. Each one is kept with the value of its own field when the server
-	 * answered, and is dropped once that field changes. Other edits leave it alone.
+	 * answered, and is dropped once that field changes. A game's error is also dropped when the game
+	 * target, win-by or score cap changes, since those decide whether a score is right. Other edits
+	 * leave it alone.
 	 */
 	#server = $state<{ fields: FieldErrors; values: Record<string, string> } | null>(null);
 
@@ -379,7 +381,7 @@ export class RecordForm {
 		return v.input;
 	}
 
-	/** The server's errors, each kept while its own field is still what the server answered. */
+	/** The server's errors, each kept while the values it answered (`#valueOf`) are unchanged. */
 	get serverErrors(): FieldErrors {
 		if (!this.#server) return {};
 		const kept: FieldErrors = {};
