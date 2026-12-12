@@ -48,9 +48,9 @@ A player's profile shows their age instead of an age group, as the backend sends
 
 **Policy text** (the facts that must be in it, in plain words)
 
-- *Birth month and year:* you, and staff with access to personal data. Other players never see them.
-- *Age:* other signed-in players see your age in years on your profile while your age setting allows it. Nobody sees it there before you turn 18. It changes on the last day of your birth month, so someone who checks your profile often could learn your birth month and year.
-- *Partner apps:* an app will see your age and gender division only if you link your OPEN account to it and allow that, so it can check which events you can enter. Your OPEN privacy settings don't change this. It includes players aged 13 to 17. Removing the app stops it from reading them again, but it keeps what it has already read. An app that checks often could also learn the birth month and year (both from ADR 0132).
+- *Birth month and year:* you, and staff with access to personal data. OPEN never shows them to other players. What you give us says they are used for the age on your profile and, once there are partner apps, for the age an app you allow uses to check which events you can enter. The gender division line says the same about events.
+- *Age:* other signed-in players see your age in years on your profile while your age setting allows it. Nobody sees it there before you turn 18. It changes at the end of your birth month (the last day, or March 1 in a common year for a player born in February of a leap year), so someone who checks your profile often could learn your birth month and year.
+- *Partner apps:* an app will see your age and gender division only if you link your OPEN account to it and allow that, so it can check which events you can enter. Your OPEN privacy settings don't change this. It includes players aged 13 to 17. Removing the app stops it from reading them again, but it keeps what it has already read. OPEN never sends an app the birth month and year, but one that checks the age often could work them out, so they are not listed under what apps will never see (both from ADR 0132).
 
 ## Order of work
 
@@ -66,13 +66,13 @@ The snapshot also makes fields required that the app does not use (`sent_by_app`
 
 ## Risks
 
-- **Release order.** The policy goes live when this merges. The backend release must come after it, and must also move `PRIVACY_POLICY_VERSION` to 17. The app release comes after the backend.
+- **Release order.** The policy goes live when this merges. The backend release must come after it, and must also move `PRIVACY_POLICY_VERSION` to 17. The app release comes after the backend. Between the merge and the two releases, the policy says players see an age while production still shows a band. ADR 0132 accepts that by putting the policy first.
 - **The policy's own promise.** It says OPEN emails players before a change that matters to them takes effect. Nothing in the code sends that email, so a person has to.
 - The snapshot brings API that this change does not use, such as disputing an organizer's void. Its new notification kind, `match_void_disputed`, reads as "Something changed. Open it to see what." until it gets its own words, as `match_voided` does since #606.
 
 ## Not in this change
 
-- The page where a player allows a platform to read their age (#520).
+- The page where a player allows a platform to read their age (#520). The app's note "Nobody sees your age until you turn 18" has to change with it, because a player aged 13 to 17 can then let a partner app read their age.
 - Disputing an organizer's void.
 - Any use of the `50+` group.
 
