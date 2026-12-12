@@ -35,6 +35,8 @@ function makeMatch(overrides: Partial<Match> = {}): Match {
 		bestOf: 3,
 		scoringType: 'side_out',
 		gameTarget: 11,
+		winBy: 2,
+		scoreCap: null,
 		teamA: { side: 'a', players: [sam, alex] },
 		teamB: { side: 'b', players: [robin, kit] },
 		games: [

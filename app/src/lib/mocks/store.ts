@@ -422,6 +422,9 @@ export type MockMatch = {
 	bestOf: MatchOut['best_of'];
 	scoringType: MatchOut['scoring_type'];
 	gameTarget: MatchOut['game_target'];
+	/** The win-by and the score cap. Left out for 2 and none. Older snapshots have neither. */
+	winBy?: MatchOut['win_by'];
+	scoreCap?: MatchOut['score_cap'];
 	teamA: string[];
 	teamB: string[];
 	games: { a: number; b: number }[];
@@ -1203,7 +1206,10 @@ export function createMockStore() {
 			games: body.games.map((g) => ({ teamA: g.team_a, teamB: g.team_b })),
 			bestOf: body.best_of,
 			gameTarget: body.game_target ?? old.gameTarget,
-			scoringType: body.scoring_type ?? old.scoringType
+			scoringType: body.scoring_type ?? old.scoringType,
+			winBy: body.win_by ?? old.winBy,
+			// Null removes the cap. Left out keeps it.
+			scoreCap: body.score_cap === undefined ? old.scoreCap : body.score_cap
 		});
 		if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.error.map(inBody) };
 		const valid = checked.value;
@@ -1232,6 +1238,8 @@ export function createMockStore() {
 			bestOf: valid.bestOf,
 			scoringType: valid.scoringType,
 			gameTarget: valid.gameTarget,
+			winBy: valid.winBy,
+			scoreCap: valid.scoreCap,
 			teamA,
 			teamB,
 			games,
@@ -2563,6 +2571,8 @@ export function createMockStore() {
 				best_of: match.bestOf,
 				scoring_type: match.scoringType,
 				game_target: match.gameTarget,
+				win_by: match.winBy ?? 2,
+				score_cap: match.scoreCap ?? null,
 				team_a: match.teamA.map(participant),
 				team_b: match.teamB.map(participant),
 				games: match.games.map((g, i) => ({ number: i + 1, team_a: g.a, team_b: g.b })),
@@ -2646,7 +2656,9 @@ export function createMockStore() {
 				games: body.games.map((g) => ({ teamA: g.team_a, teamB: g.team_b })),
 				bestOf: body.best_of,
 				gameTarget: body.game_target,
-				scoringType: body.scoring_type
+				scoringType: body.scoring_type,
+				winBy: body.win_by,
+				scoreCap: body.score_cap
 			});
 			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.error.map(inBody) };
 			const valid = checked.value;
@@ -2672,6 +2684,8 @@ export function createMockStore() {
 				bestOf: valid.bestOf,
 				scoringType: valid.scoringType,
 				gameTarget: valid.gameTarget,
+				winBy: valid.winBy,
+				scoreCap: valid.scoreCap,
 				teamA: [...valid.teamA],
 				teamB: [...valid.teamB],
 				games: valid.games.map((g) => ({ a: g.teamA, b: g.teamB })),
@@ -2692,7 +2706,8 @@ export function createMockStore() {
 		 * must belong to a player (422), the teams must be the match's own two, in either order (404),
 		 * the score rules (422) and the duplicate check (409). The old match is voided, and the
 		 * correction is pending with the corrector's confirmation, submitted by the corrector. A
-		 * scoring type or game target left out is the old match's.
+		 * scoring type, game target, win-by or score cap left out is the old match's, and a null score
+		 * cap removes it.
 		 */
 		correctMatch(email: string, code: string, body: MatchCreateIn): CorrectResult {
 			const old = this.matchByCode(code);
@@ -3161,6 +3176,7 @@ export function createMockStore() {
 				verified: false,
 				verification_requested: false,
 				in_trial: false,
+				listed: false,
 				trial: null
 			};
 			(account.organizers ??= []).push(membership);
@@ -3572,6 +3588,8 @@ export function createMockStore() {
 				duplicates: count('duplicate'),
 				failed: count('failed'),
 				game_target: file.gameTarget,
+				win_by: 2,
+				score_cap: null,
 				location: file.location,
 				created_at: file.createdAt,
 				processed_at: pending ? null : file.processedAt,
@@ -3711,7 +3729,9 @@ const BODY_FIELDS = new Set([
 	'games',
 	'best_of',
 	'scoring_type',
-	'game_target'
+	'game_target',
+	'win_by',
+	'score_cap'
 ]);
 
 function inBody(issue: Issue): FieldIssue {

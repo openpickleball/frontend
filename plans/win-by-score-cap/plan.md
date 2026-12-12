@@ -23,7 +23,7 @@ A player can record a game that ended at a score cap (15-14), or one won by a si
 
 ### Record a match
 
-- The Scoring section keeps "Games to" and "Scoring". Below them, one row, "Win by and score cap", opens two settings. It is a native `<details>` or a shadcn-svelte Collapsible, whichever the app already uses, closed at first.
+- The Scoring section keeps "Games to" and "Scoring". Below them, one row, "Win by and score cap", opens two settings. It is a native `<details>`, closed at first (see Decisions).
 - Inside: "Win by", a segmented control with 2 and 1, 2 chosen. "Score cap (optional)", a number field (`inputmode="numeric"`), empty for none, with one line of help: "The score a game ends at, even without the win-by margin."
 - It opens by itself when either setting is not the usual one (a draft, a correction) or has an error, so an error is never hidden. Focus on the first error reaches a field inside it. The row says what is set when it is closed and something is, for example "Win by 1, score cap 15".
 - The draft keeps both settings. An older draft without them reads as 2 and none, and is not dropped. The offline queue keeps and sends both, and a match queued by an older version still sends.
@@ -87,3 +87,6 @@ Filled in by the work.
 
 - 2026-12-12: the project owner chose to keep the two settings behind one row in Scoring, since most players never change them.
 - 2026-12-12: the project owner chose to show them on the match page only when they are unusual.
+- 2026-12-12: the row is a native `<details>`. The app used neither that nor a Collapsible, and `app/AGENTS.md` puts the platform first. While a setting has an error, pressing the row doesn't close it.
+- 2026-12-12: `OrganizerMembershipOut` gained a required `listed` (the public organizer listing). The app doesn't use it yet, so the session's `OrganizerMembership` type leaves it out, and only the mocks serve it.
+- 2026-12-12: `match_voided` has no words of its own until frontend#573. Its row shows the existing fallback, "Something changed" and "Open it to see what.", and opens the match.

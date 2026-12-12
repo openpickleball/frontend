@@ -160,7 +160,10 @@ function checkedBody(draft: MatchInput, myCode: PlayerCode | null) {
 		games: valid.games.map((g) => ({ team_a: g.teamA, team_b: g.teamB })),
 		best_of: valid.bestOf,
 		game_target: valid.gameTarget,
-		scoring_type: valid.scoringType
+		scoring_type: valid.scoringType,
+		// Always both: a correction that leaves the cap out keeps the old one.
+		win_by: valid.winBy,
+		score_cap: valid.scoreCap
 	};
 }
 

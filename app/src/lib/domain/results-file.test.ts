@@ -15,6 +15,8 @@ function dto(overrides: Partial<ResultsFileDto> = {}): ResultsFileDto {
 		duplicates: 0,
 		failed: 1,
 		game_target: 11,
+		win_by: 2,
+		score_cap: null,
 		location: 'Made-up Courts',
 		created_at: '2026-11-28T10:00:00Z',
 		processed_at: '2026-11-28T10:00:05Z',

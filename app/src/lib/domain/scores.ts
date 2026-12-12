@@ -8,7 +8,7 @@
  * the field, code and message shape of the backend's `FieldError`, and the same
  * field names the backend reports in a 422 once `body.` is stripped:
  * `format`, `team_a`, `team_b`, `team_a.<i>`, `games`, `games.<i>` (0-based),
- * `played_on`, `best_of`, `game_target`, `scoring_type`.
+ * `played_on`, `best_of`, `game_target`, `scoring_type`, `win_by`, `score_cap`.
  *
  * Differences from the backend, all about what a browser can know:
  * - A code that is not a valid player code is reported as `invalid_code` at
@@ -27,16 +27,18 @@ import {
 	MATCH_FORMATS,
 	MAX_GAMES,
 	SCORING_TYPES,
+	WIN_BY_VALUES,
 	type BestOf,
 	type GameTarget,
 	type MatchFormat,
 	type ScoringType,
-	type Side
+	type Side,
+	type WinBy
 } from './models';
 import { err, ok, type Result } from './result';
 
-/** The margin a game is won by. */
-export const WIN_MARGIN = 2;
+/** The margin a game is won by when none is given. */
+export const DEFAULT_WIN_BY: WinBy = 2;
 /** The game target when none is given. */
 export const DEFAULT_GAME_TARGET: GameTarget = 11;
 /** The scoring type when none is given. */
@@ -89,6 +91,8 @@ export type MatchDraft = {
 	bestOf?: unknown;
 	gameTarget?: unknown;
 	scoringType?: unknown;
+	winBy?: unknown;
+	scoreCap?: unknown;
 };
 
 /** A submission that passed, with defaults filled in and the best-of inferred. */
@@ -101,6 +105,9 @@ export type ValidatedMatch = {
 	bestOf: BestOf;
 	gameTarget: GameTarget;
 	scoringType: ScoringType;
+	winBy: WinBy;
+	/** Null when there is no cap. */
+	scoreCap: number | null;
 };
 
 function orList(items: readonly (string | number)[]): string {
@@ -112,6 +119,8 @@ function orList(items: readonly (string | number)[]): string {
 const FORMAT_CHOICE = `Choose a format of ${orList(MATCH_FORMATS)}.`;
 const SCORING_CHOICE = 'Choose a scoring type of side-out or rally.';
 const TARGET_CHOICE = `Choose a game target of ${orList(GAME_TARGETS)}.`;
+const WIN_BY_CHOICE = `Choose a win-by of ${orList(WIN_BY_VALUES)}.`;
+const SCORE_CAP_INVALID = 'Enter a score cap above the game target, or none.';
 const BEST_OF_CHOICE = `Choose a best-of of ${orList(BEST_OF_VALUES)}.`;
 const CANNOT_INFER = `The games do not decide a best of ${orList(BEST_OF_VALUES)} match.`;
 
@@ -125,14 +134,17 @@ function isOneOf<T extends string | number>(values: readonly T[], value: unknown
 
 /**
  * Checks one game. `index` is the game's 0-based place in the match, for the field
- * key and message. With a `target`, the winner must reach it, win by 2 at the
- * target, and past the target win by exactly 2. With `null`, only the checks that
- * need no target run (shape, negative scores, ties).
+ * key and message. With a `target` and a `winBy`, the winner must reach the target, win
+ * by at least `winBy` at the target, and past the target win by exactly `winBy`. A `cap`
+ * ends the game at that score, with the loser within `winBy`. Without a valid target or
+ * margin (`null`), only the checks that need neither run (shape, negative scores, ties).
  */
 export function validateGame(
 	game: unknown,
 	target: GameTarget | null,
-	index = 0
+	index = 0,
+	winBy: WinBy | null = DEFAULT_WIN_BY,
+	cap: number | null = null
 ): Result<GameScore, Issue> {
 	const field = `games.${index}`;
 	const number = index + 1;
@@ -161,9 +173,9 @@ export function validateGame(
 	if (a === b) {
 		return err({ field, code: 'tie', message: `Game ${number} cannot end in a tie.` });
 	}
-	if (target !== null) {
+	if (target !== null && winBy !== null) {
 		const high = Math.max(a, b);
-		const low = Math.min(a, b);
+		const lead = high - Math.min(a, b);
 		if (high < target) {
 			return err({
 				field,
@@ -171,18 +183,33 @@ export function validateGame(
 				message: `Game ${number}: the winner must reach the game target.`
 			});
 		}
-		if (high === target && high - low < WIN_MARGIN) {
+		if (cap !== null && high > cap) {
+			return err({
+				field,
+				code: 'above_score_cap',
+				message: `Game ${number}: a game ends at the score cap.`
+			});
+		}
+		if (high === target && lead < winBy) {
 			return err({
 				field,
 				code: 'not_won_by_two',
-				message: `Game ${number}: the winner must win by ${WIN_MARGIN} points.`
+				message: `Game ${number}: the winner must win by ${winBy} points.`
 			});
 		}
-		if (high > target && high - low !== WIN_MARGIN) {
+		if (high === cap && lead > winBy) {
+			return err({
+				field,
+				code: 'capped_score_unreachable',
+				message: `Game ${number}: a game that reaches the score cap ends there, with the loser within ${winBy} points.`
+			});
+		}
+		// At the cap any lead left over is within the margin.
+		if (high > target && high !== cap && lead !== winBy) {
 			return err({
 				field,
 				code: 'played_past_target',
-				message: `Game ${number}: a game played past the target ends when one team leads by ${WIN_MARGIN}.`
+				message: `Game ${number}: a game played past the target ends when one team leads by ${winBy}.`
 			});
 		}
 	}
@@ -369,6 +396,28 @@ export function validateMatch(
 		}
 	}
 
+	let winBy: WinBy | null = DEFAULT_WIN_BY;
+	if (draft.winBy != null) {
+		if (isOneOf(WIN_BY_VALUES, draft.winBy)) {
+			winBy = draft.winBy;
+		} else {
+			winBy = null;
+			issues.push({ field: 'win_by', code: 'invalid_choice', message: WIN_BY_CHOICE });
+		}
+	}
+
+	let scoreCap: number | null = null;
+	let scoreCapValid = true;
+	if (draft.scoreCap != null) {
+		// Without a valid target, a cap is compared with the lowest one.
+		if (isInt(draft.scoreCap) && draft.scoreCap > (target ?? Math.min(...GAME_TARGETS))) {
+			scoreCap = draft.scoreCap;
+		} else {
+			scoreCapValid = false;
+			issues.push({ field: 'score_cap', code: 'invalid', message: SCORE_CAP_INVALID });
+		}
+	}
+
 	let chosenBestOf: BestOf | null = null;
 	let bestOfValid = true;
 	if (draft.bestOf != null) {
@@ -402,7 +451,7 @@ export function validateMatch(
 		});
 	} else {
 		draft.games.forEach((game: unknown, index) => {
-			const result = validateGame(game, target, index);
+			const result = validateGame(game, target, index, winBy, scoreCap);
 			if (result.ok) {
 				scores.push(result.value);
 			} else {
@@ -411,8 +460,8 @@ export function validateMatch(
 			}
 		});
 	}
-	if (target === null) {
-		// Without a valid target the games' outcome cannot be trusted.
+	if (target === null || winBy === null || !scoreCapValid) {
+		// Without a valid target, margin and cap the games' outcome cannot be trusted.
 		gamesValid = false;
 	}
 
@@ -452,6 +501,7 @@ export function validateMatch(
 		teams.b === null ||
 		scoring === null ||
 		target === null ||
+		winBy === null ||
 		chosenBestOf === null
 	) {
 		// Each null above always comes with an issue.
@@ -465,6 +515,8 @@ export function validateMatch(
 		games: scores,
 		bestOf: chosenBestOf,
 		gameTarget: target,
-		scoringType: scoring
+		scoringType: scoring,
+		winBy,
+		scoreCap
 	});
 }

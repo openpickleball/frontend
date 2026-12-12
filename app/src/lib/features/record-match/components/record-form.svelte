@@ -9,8 +9,10 @@
 		type MatchCode,
 		type MatchFormat,
 		type PlayerCode,
-		type ScoringType
+		type ScoringType,
+		type WinBy
 	} from '#lib/domain/index.js';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -218,7 +220,10 @@
 
 	function focusField(event: MouseEvent, id: string) {
 		event.preventDefault();
-		document.getElementById(id)?.focus();
+		const element = document.getElementById(id);
+		// A radio group takes focus on its chosen radio, as the arrow keys expect.
+		const radio = element?.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+		(radio ?? element)?.focus();
 	}
 
 	async function addGame() {
@@ -238,10 +243,30 @@
 		target?.focus();
 	}
 
+	const SCORE_CAP_HELP = 'The score a game ends at, even without the win-by margin.';
 	const first = (key: string) => errors[key]?.[0] ?? '';
 	const dateA11y = $derived(
 		fieldA11y({ id: 'played-on', error: first('played_on'), hint: form.dateHint })
 	);
+	const winByA11y = $derived(fieldA11y({ id: 'win-by', error: first('win_by') }));
+	const scoreCapA11y = $derived(
+		fieldA11y({ id: 'score-cap', error: first('score_cap'), hint: SCORE_CAP_HELP, keepHint: true })
+	);
+
+	// The win-by and the cap sit behind one row, since most players never change them. It starts
+	// open when one is not the usual, and an error in either opens it.
+	let settingsOpen = $state(form.winBy !== 2 || form.scoreCap !== '');
+	const settingsError = $derived(first('win_by') !== '' || first('score_cap') !== '');
+	$effect.pre(() => {
+		if (settingsError) settingsOpen = true;
+	});
+	/** What the closed row says is set, such as "Win by 1, score cap 15". */
+	const settingsText = $derived.by(() => {
+		const cap = form.scoreCap.trim();
+		if (form.winBy === 2) return cap && `Score cap ${cap}`;
+		return `Win by ${form.winBy}${cap && `, score cap ${cap}`}`;
+	});
+
 	const gameA11y = (index: number) =>
 		fieldA11y({ id: `game-${index}`, error: errors[`games.${index}`]?.[0] ?? '' });
 </script>
@@ -521,6 +546,60 @@
 				bind:value={() => form.scoringType, (v) => (form.scoringType = v as ScoringType)}
 			/>
 		</div>
+		<details bind:open={settingsOpen} class="group/settings">
+			<!-- A press can't close the row over an error. -->
+			<summary
+				class="flex min-h-11 cursor-pointer list-none items-center gap-2 text-base font-semibold text-secondary [&::-webkit-details-marker]:hidden"
+				onclick={(event) => {
+					if (settingsError) event.preventDefault();
+				}}
+			>
+				<ChevronDownIcon
+					class="size-5 shrink-0 text-muted transition-transform group-open/settings:rotate-180"
+					aria-hidden="true"
+				/>
+				<span class="flex flex-wrap gap-x-2">
+					<span>Win by and score cap</span>
+					{#if !settingsOpen && settingsText}
+						<span class="font-normal text-muted">{settingsText}</span>
+					{/if}
+				</span>
+			</summary>
+			<div class="mt-2 grid gap-4">
+				<div class="grid gap-2">
+					<Segmented
+						id="win-by"
+						name="win-by"
+						label="Win by"
+						options={[
+							{ value: '2', label: '2' },
+							{ value: '1', label: '1' }
+						]}
+						bind:value={() => String(form.winBy), (v) => (form.winBy = Number(v) as WinBy)}
+						{...winByA11y.attrs}
+					/>
+					{#if errors.win_by}
+						<FieldError id={winByA11y.errorId}>{first('win_by')}</FieldError>
+					{/if}
+				</div>
+				<div class="grid gap-2">
+					<Label for="score-cap">Score cap (optional)</Label>
+					<Input
+						id="score-cap"
+						bind:value={form.scoreCap}
+						class="w-20 text-center tabular-nums"
+						inputmode="numeric"
+						autocomplete="off"
+						maxlength={SCORE_INPUT_MAX_LENGTH}
+						{...scoreCapA11y.attrs}
+					/>
+					<p id={scoreCapA11y.hintId} class="max-w-md text-base text-muted">{SCORE_CAP_HELP}</p>
+					{#if errors.score_cap}
+						<FieldError id={scoreCapA11y.errorId}>{first('score_cap')}</FieldError>
+					{/if}
+				</div>
+			</div>
+		</details>
 	</FieldSet>
 
 	<FieldSet class={cn(sectionClass, 'gap-4')}>

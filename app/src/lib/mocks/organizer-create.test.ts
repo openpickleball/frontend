@@ -40,6 +40,7 @@ describe('POST /api/v1/organizer/organizers', () => {
 			verified: false,
 			verification_requested: false,
 			in_trial: false,
+			listed: false,
 			trial: null
 		});
 		const list = await api.open.GET('/api/v1/organizer/organizers');

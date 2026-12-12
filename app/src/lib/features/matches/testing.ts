@@ -42,6 +42,8 @@ export function sampleMatch(overrides: Partial<Match> = {}): Match {
 		bestOf: 3,
 		scoringType: 'side_out',
 		gameTarget: 11,
+		winBy: 2,
+		scoreCap: null,
 		teamA: team('a', tamsin, oren),
 		teamB: team('b', bea, kit),
 		games: games([11, 7], [9, 11], [11, 4]),

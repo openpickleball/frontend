@@ -568,6 +568,19 @@
 				<dt class="text-sm text-muted">Scoring</dt>
 				<dd class="mt-0.5">{scoringName(match.scoringType)}</dd>
 			</div>
+			<!-- Only when they are unusual: most matches are win by 2 with no cap. -->
+			{#if match.winBy !== 2}
+				<div>
+					<dt class="text-sm text-muted">Win by</dt>
+					<dd class="mt-0.5">{match.winBy}</dd>
+				</div>
+			{/if}
+			{#if match.scoreCap !== null}
+				<div>
+					<dt class="text-sm text-muted">Score cap</dt>
+					<dd class="mt-0.5">{match.scoreCap}</dd>
+				</div>
+			{/if}
 			<!-- Names only: players have no Event or Club page, and the organizer is never named.
 			     Each fills its line on a phone, so one without the other leaves no empty cell. -->
 			{#if match.event}

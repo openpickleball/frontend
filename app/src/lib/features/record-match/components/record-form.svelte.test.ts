@@ -604,6 +604,8 @@ describe('RecordForm correcting a match', () => {
 		playedOn: '2024-06-01',
 		gameTarget: 11,
 		scoringType: 'side_out',
+		winBy: 2,
+		scoreCap: '',
 		partner: { code: code('kit'), name: 'Kit Ashdown' },
 		opponents: [
 			{ code: code('bea'), name: 'Bea Marlowe' },
@@ -715,6 +717,8 @@ describe('RecordForm settling a dispute', () => {
 		playedOn: '2024-06-01',
 		gameTarget: 11,
 		scoringType: 'side_out',
+		winBy: 2,
+		scoreCap: '',
 		partner: { code: code('kit'), name: 'Kit Ashdown' },
 		opponents: [
 			{ code: code('bea'), name: 'Bea Marlowe' },
@@ -914,6 +918,8 @@ describe('RecordForm with no connection (frontend#33)', () => {
 			playedOn: '2024-06-01',
 			gameTarget: 11,
 			scoringType: 'side_out',
+			winBy: 2,
+			scoreCap: '',
 			partner: { code: null, name: '' },
 			opponents: [
 				{ code: code('bea'), name: 'Bea Marlowe' },
@@ -940,6 +946,8 @@ describe('RecordForm with no connection (frontend#33)', () => {
 			playedOn: '2026-11-14',
 			gameTarget: 11,
 			scoringType: 'side_out',
+			winBy: 2,
+			scoreCap: '',
 			partner: { code: null, name: '' },
 			opponents: [
 				{ code: code('bea'), name: 'Bea Marlowe' },

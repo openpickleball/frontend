@@ -34,8 +34,14 @@ export type SessionState =
  */
 export type AccountDeleted = 'deleted' | 'maybe';
 
-/** One of the signed-in account's own organizer memberships. */
-export type OrganizerMembership = OpenComponents['schemas']['OrganizerMembershipOut'];
+/**
+ * One of the signed-in account's own organizer memberships. The backend also sends `listed` (the
+ * public organizer listing), which the app doesn't use yet.
+ */
+export type OrganizerMembership = Omit<
+	OpenComponents['schemas']['OrganizerMembershipOut'],
+	'listed'
+>;
 
 const looseCode = (code: string): string => code.toUpperCase().replaceAll('-', '');
 

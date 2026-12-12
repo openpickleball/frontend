@@ -3,19 +3,21 @@ import {
 	MATCH_FORMATS,
 	MAX_GAMES,
 	SCORING_TYPES,
+	WIN_BY_VALUES,
 	parsePlayerCode,
 	type GameTarget,
 	type Match,
 	type MatchFormat,
 	type PlayerCode,
-	type ScoringType
+	type ScoringType,
+	type WinBy
 } from '#lib/domain/index.js';
 
 /**
  * The "Record a match" form kept in `sessionStorage`, so a reload or a stray tap on the bottom nav
  * does not lose what the player typed. It lives only as long as the browser tab, and the key ends
  * in the player's own OPEN code, so another account on the device never sees it. Bump `VERSION`
- * if the stored value changes shape.
+ * if the stored value changes shape, unless an older value can still be read.
  */
 const VERSION = 'v1';
 const PREFIX = `open:${VERSION}:record-draft:`;
@@ -29,6 +31,9 @@ export type Draft = {
 	playedOn: string;
 	gameTarget: GameTarget;
 	scoringType: ScoringType;
+	winBy: WinBy;
+	/** The score cap as typed. Empty for none. */
+	scoreCap: string;
 	partner: DraftSlot;
 	opponents: [DraftSlot, DraftSlot];
 	games: { a: string; b: string }[];
@@ -76,6 +81,9 @@ export function parseDraft(raw: unknown): Draft | null {
 	const { format, gameTarget, scoringType, playedOn, partner, opponents, games } = raw;
 	if (!oneOf(MATCH_FORMATS, format) || !oneOf(GAME_TARGETS, gameTarget)) return null;
 	if (!oneOf(SCORING_TYPES, scoringType)) return null;
+	// A draft from before these two settings has neither: the usual margin, and no cap.
+	const { winBy = 2, scoreCap = '' } = raw;
+	if (!oneOf(WIN_BY_VALUES, winBy) || typeof scoreCap !== 'string') return null;
 	if (typeof playedOn !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(playedOn)) return null;
 	if (!Array.isArray(opponents) || opponents.length !== 2) return null;
 	if (!Array.isArray(games) || games.length < 1 || games.length > MAX_GAMES) return null;
@@ -93,6 +101,8 @@ export function parseDraft(raw: unknown): Draft | null {
 		playedOn,
 		gameTarget,
 		scoringType,
+		winBy,
+		scoreCap: scoreCap.slice(0, 3),
 		partner: partnerSlot,
 		opponents: [first, second],
 		games: rows
@@ -134,6 +144,8 @@ export function isBlank(draft: Draft, today: string): boolean {
 		draft.format === 'doubles' &&
 		draft.gameTarget === 11 &&
 		draft.scoringType === 'side_out' &&
+		draft.winBy === 2 &&
+		draft.scoreCap === '' &&
 		draft.playedOn === today &&
 		!draft.partner.code &&
 		!draft.opponents[0].code &&
@@ -170,6 +182,8 @@ export function correctionDraft(match: Match, own: PlayerCode): Draft | null {
 		playedOn: match.playedOn,
 		gameTarget: match.gameTarget,
 		scoringType: match.scoringType,
+		winBy: match.winBy,
+		scoreCap: match.scoreCap === null ? '' : String(match.scoreCap),
 		partner: slot(partner),
 		opponents: [slot(theirs.players[0]), slot(theirs.players[1])],
 		games: match.games.map((game) => ({

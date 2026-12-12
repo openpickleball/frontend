@@ -30,6 +30,10 @@ export type ViewerState = (typeof VIEWER_STATES)[number];
 export const SCORING_TYPES = ['side_out', 'rally'] as const;
 export type ScoringType = (typeof SCORING_TYPES)[number];
 
+/** The margins a game can be won by. */
+export const WIN_BY_VALUES = [1, 2] as const;
+export type WinBy = (typeof WIN_BY_VALUES)[number];
+
 /** How many games a match is played to. */
 export const BEST_OF_VALUES = [1, 3, 5] as const;
 export type BestOf = (typeof BEST_OF_VALUES)[number];
@@ -90,6 +94,10 @@ export type Match = {
 	bestOf: BestOf;
 	scoringType: ScoringType;
 	gameTarget: GameTarget;
+	/** The margin a game is won by. */
+	winBy: WinBy;
+	/** The score a game ends at, even without the margin. Null when there is no cap. */
+	scoreCap: number | null;
 	teamA: Team;
 	teamB: Team;
 	games: readonly Game[];

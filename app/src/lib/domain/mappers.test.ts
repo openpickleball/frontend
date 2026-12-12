@@ -33,6 +33,8 @@ function dto(overrides: Partial<MatchDto> = {}): MatchDto {
 		best_of: 3,
 		scoring_type: 'side_out',
 		game_target: 11,
+		win_by: 2,
+		score_cap: null,
 		team_a: [
 			{ code: samCode, display_name: 'Sam Example' },
 			{ code: alexCode, display_name: 'Alex Example' }

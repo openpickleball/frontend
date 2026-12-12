@@ -100,6 +100,8 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 		playedOn: dto.played_on,
 		bestOf: dto.best_of,
 		scoringType: dto.scoring_type,
+		winBy: dto.win_by,
+		scoreCap: dto.score_cap,
 		gameTarget: dto.game_target,
 		teamA: team('a', dto.team_a),
 		teamB: team('b', dto.team_b),

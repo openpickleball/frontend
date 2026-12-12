@@ -11,7 +11,8 @@ import {
 	EVENT_KINDS,
 	GAME_TARGETS,
 	MATCH_FORMATS,
-	SCORING_TYPES
+	SCORING_TYPES,
+	WIN_BY_VALUES
 } from '../domain/models';
 import { RESULTS_LOCATION_MAX } from '../domain/results-file';
 import type { FieldIssue } from './store';
@@ -144,6 +145,16 @@ export function matchCreateIssues(body: unknown): FieldIssue[] {
 	}
 	if (body.game_target != null && !GAME_TARGETS.includes(body.game_target as never)) {
 		issues.push(enumIssue('body.game_target', GAME_TARGETS));
+	}
+	if (body.win_by != null && !WIN_BY_VALUES.includes(body.win_by as never)) {
+		issues.push(enumIssue('body.win_by', WIN_BY_VALUES));
+	}
+	if (body.score_cap != null && !Number.isInteger(body.score_cap)) {
+		issues.push({
+			field: 'body.score_cap',
+			code: 'int_type',
+			message: 'Input should be a valid integer'
+		});
 	}
 	return issues;
 }
