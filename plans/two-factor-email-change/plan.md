@@ -1,6 +1,6 @@
 # Change the login email with two-factor on
 
-Status: in progress
+Status: done
 
 Issue: frontend#522. Branch `issue-522-two-factor-email-change`. Backend: openpickleball/backend#464, ADR 0105, live since `v0.1.2`.
 
@@ -68,10 +68,19 @@ These four pin the block this issue removes: the two `add_email_blocked` tests i
 
 ## Proof
 
-Filled in by the work.
+- **Red first.** 26 unit and component tests and 9 end-to-end tests failed before the code: the mock answered 400 `add_email_blocked`, the prompt offered the password, and the form was not there.
+- **Criteria 1, 5 and 6:** `email-change.svelte.test.ts`, `email-change.test.ts` and the unchanged `e2e/change-email.spec.ts`.
+- **Criteria 2, 3 and 4:** `email-change-confirm.test.ts` (which ways the prompt offers, for each kind of account and browser, and a sign-out or another account while it is open) and `e2e/change-email-two-factor.spec.ts`.
+- **Criterion 7:** `mocks/email-change-two-factor.test.ts`, written from the backend at `v0.1.2` and allauth 65.22.1. It was not run against a real backend.
+- **Criterion 8:** axe on the form, the prompt, a wrong code and the pending state, at 320px and on a Pixel 7, in both themes, and one path with the keyboard alone.
+- **Gate:** format, lint, check, 5064 unit and component tests, both builds, `check:build` and 480 end-to-end tests pass.
+- **Drive:** the mock build in Chromium on a Pixel 7, at 320px (both by touch) and at 1280x720 (by keyboard), in both themes, with an app, a passkey, both and neither. No page scrolled sideways. At 1280px opening the account menu closes the prompt, so a sign-out with the prompt still open was seen only at the phone widths.
+- **Still different in the mock:** it counts a confirmation at exactly 300 seconds, where allauth stops just before. It answers `unknown_email` for cancelling a malformed address, where allauth answers `invalid`. `guardMfaChange` still takes a password for two-factor settings changes, where the backend asks for a two-factor step.
 
 ## Decisions
 
 - 2026-12-12: the project owner approved this plan, the message for a refusal that is left, and updating the five tests above.
 - 2026-12-12: corrected what the backend's 401 lists. The plan said the 401 for adding an address lists only `mfa_reauthenticate`. It lists every way the account has, the password included, and a password gets the same 401 again. Found before any code was written, in the backend's ADR 0105 (Consequences), `lift_add_email_block` in `apps/accounts/receivers.py` and allauth 65.22.1's `get_reauthentication_flows`. Only the two-factor settings views list `mfa_reauthenticate` alone. What the owner approved does not change: a code, a passkey or a recovery code, never just the password.
 - 2026-12-12: the mock also answers `unknown_email` for cancelling an address that is not on the account, and `duplicate_email` for asking again for the pending address. allauth's `AddEmailForm.clean_email` looks the address up among all of the account's addresses, the unverified one included, before the two-factor check.
+- 2026-12-12: asking again for the pending address shows allauth's own sentence under the field, "This email address is already associated with this account." It is also true when the change was confirmed in another tab. The form is hidden while a change is pending, so a player sees it only when the app doesn't know of the pending change.
+- 2026-12-12: the project owner approved one change to a committed test: the accessibility checks in `e2e/change-email-two-factor.spec.ts` wait only for animations that end, since the "Sending" spinner turns behind the prompt until the player answers.
