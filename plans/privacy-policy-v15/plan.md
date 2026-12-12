@@ -53,7 +53,7 @@ Keep the structure, classes and 120 character wrapping.
    > `<p>` Approved partner apps, such as club or tournament software, will be able to show players' ratings and send in match results. They will send results for an organizer that has allowed them to, or on their own if OPEN's moderators have approved the app for that. OPEN has no partner apps yet, so we share no player data with any today. `</p>`
    > `<p>` Once there are partner apps: `</p>`
    > `<li>` `<strong>What they will see:</strong>` your OPEN Code, your singles and doubles ratings with their history and how reliable each one is, how many matches you played in each and when you last played, and the app's own ID for you. An app can look up your ratings with your OPEN Code, without asking you first. `</li>`
-   > `<li>` `<strong>Matches:</strong>` an app will see the matches it sent in. If it sends in a match that players had already recorded, OPEN will show it that match as recorded. `</li>`
+   > `<li>` `<strong>Matches:</strong>` an app will see the matches it sent in. If it sends in a match that players had already recorded and that still waits for confirmation, OPEN may show it that match as recorded. `</li>`
    > `<li>` `<strong>The app's ID for you:</strong>` OPEN will get it when you link your account to the app, or when an organizer that uses the app links it to you. The people who act for that organizer will see the links they made. `</li>`
    > `<li>` `<strong>Your display name:</strong>` apps won't get it at first. If that changes, they will see the same display name other players see, which is your first name and last initial if you are 13 to 17. They won't get your first and last name in any other way. `</li>`
    > `<li>` `<strong>What they will never see:</strong>` your email address, birth month and year, city and region, gender division or picture. They won't get your ratings in mixed, men's or women's doubles either, because those show your division. `</li>`
@@ -73,9 +73,17 @@ Keep the structure, classes and 120 character wrapping.
    > `<li>` You can't opt out yet. We plan to add a way to. `</li>`
 5. Privacy, "Ages": replace "Their data is never shared with partners until they turn 18." with:
    > Partner apps, once OPEN has any, will see the same things about them as about adults (see "Partner apps" above).
+
+   In the last item, about a player found to be under 13, add at the end:
+   > One thing is different: we haven't decided yet whether their matches will be used to improve the rating engine (see "Improving the rating engine" above).
 6. Privacy, "Deleting your account", "What stays": add at the end:
    > Matches that stay can also be used to improve the rating engine (see "Improving the rating engine" above).
-7. Terms, "Your information": the second sentence becomes:
+
+   In "What goes", add the IDs after the club roles:
+   > your organizer memberships and club roles, any IDs partner apps have for you,
+7. Privacy, "Getting a copy of your data", "What it holds": add the IDs after the partner apps:
+   > partner apps you own, any IDs partner apps have for you,
+8. Terms, "Your information": the second sentence becomes:
    > You let OPEN store it, show it and use it to run OPEN, calculate ratings, and test and improve the rating engine and the rating spec, as the Privacy Policy describes.
 
    Keep the link on "Privacy Policy".
