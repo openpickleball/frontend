@@ -55,6 +55,20 @@ describe('RatingHistoryChart with breakdown={false}', () => {
 			.toHaveAttribute('data-format', 'doubles');
 	});
 
+	it('says there are no Singles rating changes yet when only Doubles has any', async () => {
+		const series = await loaded([
+			change({ format: 'doubles', value: 3.21, recordedAt: '2026-11-12T09:00:00Z' })
+		]);
+		await render(RatingHistoryChart, {
+			series,
+			linkMatches: false,
+			variant: 'profile',
+			format: 'singles'
+		});
+		await expect.element(page.getByText('No Singles rating changes yet.')).toBeVisible();
+		await expect.element(page.getByTestId('rating-chart')).not.toBeInTheDocument();
+	});
+
 	it('shows no breakdown format, even when the page picks one', async () => {
 		const series = await loaded(MIXED_NEWEST);
 		await render(RatingHistoryChart, {

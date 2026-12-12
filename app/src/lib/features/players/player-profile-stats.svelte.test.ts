@@ -105,7 +105,7 @@ describe('PlayerProfile stats', () => {
 			blocks()
 				.elements()
 				.map((block) => block.getAttribute('data-format'))
-		).toEqual(['singles', 'doubles']);
+		).toEqual(['doubles', 'singles']);
 		expect(statsSection().element().textContent).toContain('Demonstration');
 		for (const block of blocks().elements())
 			expect(block.textContent).not.toContain('Demonstration');
@@ -134,7 +134,7 @@ describe('PlayerProfile stats', () => {
 			.not.toBeInTheDocument();
 	});
 
-	it('shows a Singles and a Doubles tile saying no rating yet when the ratings are only breakdown', async () => {
+	it('shows a Doubles tile saying no rating yet, and no Singles tile, when the ratings are only breakdown', async () => {
 		await profileWith(
 			async () => STATS,
 			{
@@ -145,7 +145,7 @@ describe('PlayerProfile stats', () => {
 			},
 			false
 		);
-		await expect.element(page.getByText('No Singles rating yet')).toBeVisible();
+		await expect.element(page.getByText('No Singles rating yet')).not.toBeInTheDocument();
 		await expect.element(page.getByText('No Doubles rating yet')).toBeVisible();
 	});
 

@@ -43,13 +43,15 @@ test.describe('signed in', () => {
 		await expect(page.getByText(oren.code, { exact: true })).toBeVisible();
 		await expect(page.getByText('Zorvale, Quenmarch')).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'Current ratings' })).toBeVisible();
-		// No picker: a Singles tile and a Doubles tile, always. His men's doubles rating is the
-		// player's own breakdown.
+		// No picker: a Doubles tile, then a Singles tile because he has a singles rating. His
+		// men's doubles rating is the player's own breakdown.
 		await expect(page.getByTestId('format-picker')).toHaveCount(0);
 		const tiles = page.getByTestId('ratings').getByRole('listitem');
 		await expect(tiles).toHaveCount(2);
-		await expect(tiles.first()).toContainText('Singles');
-		const tile = tiles.nth(1);
+		await expect(tiles.nth(1)).toContainText('Singles');
+		await expect(tiles.nth(1)).toContainText('3.62');
+		await expect(tiles.nth(1).getByTestId('record-line')).toContainText(/Played\s+14/);
+		const tile = tiles.first();
 		await expect(tile).toContainText('Doubles');
 		await expect(tile).toContainText('3.79');
 		await expect(
@@ -97,20 +99,20 @@ test.describe('signed in', () => {
 		).toBe(true);
 	});
 
-	test('shows both tiles when only singles is rated, and last played on singles', async ({
+	test('shows an empty Doubles tile first, then Singles, when only singles is rated', async ({
 		page
 	}) => {
 		await page.goto(`/players/${byKey('bea').code}`);
 		const tiles = page.getByTestId('ratings').getByRole('listitem');
 		await expect(tiles).toHaveCount(2);
-		const tile = tiles.first();
+		const tile = tiles.nth(1);
 		await expect(tile).toContainText('Singles');
 		await expect(
 			tile.getByRole('img', { name: 'Reliability 72 out of 100, reliable' })
 		).toBeVisible();
 		await expect(tile).toContainText('Last played 15 Nov 2026');
-		await expect(tiles.nth(1)).toContainText('Doubles');
-		await expect(tiles.nth(1)).toContainText('No Doubles rating yet');
+		await expect(tiles.first()).toContainText('Doubles');
+		await expect(tiles.first()).toContainText('No Doubles rating yet');
 	});
 
 	test('shows no place for a player who keeps it private, with no hint it is hidden', async ({
@@ -121,7 +123,7 @@ test.describe('signed in', () => {
 		await expect(page.getByText(idris.code, { exact: true })).toBeVisible();
 		await expect(page.getByText('Plinthaven')).toHaveCount(0);
 		await expect(page.getByTestId('player-place')).toHaveCount(0);
-		await expect(page.getByText('No Singles rating yet')).toBeVisible();
+		await expect(page.getByText('No Singles rating yet')).toHaveCount(0);
 		await expect(page.getByText('No Doubles rating yet')).toBeVisible();
 		await expect(
 			page.getByText(
@@ -187,6 +189,7 @@ test.describe('signed in', () => {
 				.getByTestId('ratings')
 				.getByRole('listitem')
 				.getByRole('img', { name: /^Reliability \d+ out of 100, / })
+				.first()
 		).toBeVisible();
 		// The Insights page has no tile, so no reliability at all.
 		await page.goto(`/players/${oren.code}/insights`);
@@ -249,13 +252,13 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 		await expect(page.getByText(tamsin.code, { exact: true })).toBeVisible();
 		await expect(page.getByText('Zorvale, Quenmarch')).toBeVisible();
-		// The profile shows only Singles and Doubles, your own too, with no picker.
+		// The profile shows only the Doubles tile (she has no singles rating), your own too, with no picker.
 		await expect(page.getByTestId('format-picker')).toHaveCount(0);
-		await expect(page.getByTestId('ratings-main').getByRole('listitem')).toHaveCount(2);
+		await expect(page.getByTestId('ratings-main').getByRole('listitem')).toHaveCount(1);
 		await expect(page.getByTestId('ratings').getByText('3.41', { exact: true })).toBeVisible();
 		// Each tile ends with its format's record, and a link leads to the rest.
 		const records = page.getByTestId('record-line');
-		await expect(records).toHaveCount(2);
+		await expect(records).toHaveCount(1);
 		for (const record of await records.all()) {
 			await expect(record).toHaveText(/Played\s+\d+\s+Won\s+\d+\s+Lost\s+\d+/);
 		}
@@ -516,6 +519,6 @@ test("charts another player's Singles and Doubles history with no match links", 
 	// The tile is on her profile.
 	await page.goto(`/players/${tamsin.code}`);
 	const ratings = page.getByRole('region', { name: 'Current ratings' });
-	await expect(ratings.getByText('No Singles rating yet')).toBeVisible();
+	await expect(ratings.getByText('No Singles rating yet')).toHaveCount(0);
 	await expect(ratings).not.toContainText(/Mixed doubles|Women's doubles|Doubles breakdown/);
 });

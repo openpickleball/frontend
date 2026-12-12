@@ -47,14 +47,14 @@ test('reads me/player once on a fresh load', async ({ page }) => {
 	expect(reads).toHaveLength(1);
 });
 
-test('has no picker: a Singles tile and a Doubles tile, each ending with its record', async ({
+test('has no picker: one Doubles tile, no Singles tile without a singles rating, ending with its record', async ({
 	page
 }) => {
 	await expect(page.getByTestId('format-picker')).toHaveCount(0);
 	await expect(page.getByRole('radio')).toHaveCount(0);
-	await expect(tile(page)).toHaveCount(2);
-	await expect(tile(page).first()).toContainText('Singles');
-	await expect(tile(page).nth(1)).toContainText('Doubles');
+	await expect(tile(page)).toHaveCount(1);
+	await expect(tile(page).first()).toContainText('Doubles');
+	await expect(page.getByTestId('ratings')).not.toContainText('Singles');
 	for (const one of await tile(page).all()) {
 		await expect(one.getByTestId('record-line')).toHaveText(
 			/Played\s+\d+\s+Won\s+\d+\s+Lost\s+\d+/

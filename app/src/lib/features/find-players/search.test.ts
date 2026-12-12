@@ -49,7 +49,8 @@ describe('searchPlayers', () => {
 		expect(result).toMatchObject({ ok: true });
 		const [oren] = (result as { items: PlayerHit[] }).items;
 		expect(oren.ratings?.map((r) => [r.format, r.value, r.reliability, r.demonstration])).toEqual([
-			['doubles', 3.79, 88, true]
+			['doubles', 3.79, 88, true],
+			['singles', 3.62, 80, true]
 		]);
 	});
 

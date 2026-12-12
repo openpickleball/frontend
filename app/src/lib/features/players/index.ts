@@ -37,10 +37,11 @@
  * - Ratings: `fetchRatings(code)` reads `GET players/{code}/ratings` (backend#53) and returns
  *   `null` on its 404. `RatingsCard` shows what the backend sent: every rating with its
  *   reliability and a Demonstration label, each tile the `Card` component's content part (`CardContent`).
- *   Singles and Doubles are the main tiles. The doubles breakdown follows under a "Doubles
+ *   Doubles is the first main tile and always shows (with "No Doubles rating yet" when empty).
+ *   Singles follows only when the player has a singles rating. The doubles breakdown follows under a "Doubles
  *   breakdown" group label in quieter tiles (smaller figures), with no label when there is none,
  *   and `breakdown={false}` leaves it out, for a profile at `/players/[code]`; with only breakdown
- *   ratings it then says there is no Singles or Doubles rating yet. It computes nothing about a
+ *   ratings it then shows the empty Doubles tile. It computes nothing about a
  *   rating, and never calls a number an OPEN rating. `MyRatings` loads the ratings for one code at a time, and
  *   drops late answers for an earlier code. `RatingsCard` takes an optional `name` (another
  *   player's display name): its loading, failure and empty lines then speak about that player,
@@ -78,8 +79,8 @@
  *   are given. A stats 404 leaves it out. With `pick` (a `FormatPick` with the breakdown off) and
  *   `detail`, the format picker's row one sits above the chart the route passes in `history`,
  *   and Stats and the chart show the picked format, opening on Doubles (frontend#408). A profile
- *   has no picker: "Current ratings" always shows a Singles tile and a Doubles tile, and a format
- *   with no rating says "No Singles rating yet" in its tile. Each tile ends with that format's
+ *   has no picker: "Current ratings" always shows a Doubles tile (empty message when unrated), and
+ *   a Singles tile only with a singles rating. Each tile ends with that format's
  *   record (`RecordLine`: Played, Won and Lost as the backend sent them, never added up). The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
  *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
@@ -147,8 +148,8 @@
  *   `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It never loads
  *   `myCode`, which could create a player just by viewing a profile.
  *
- * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Singles and
- *   Doubles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
+ * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Doubles and
+ *   Singles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
  *   the doubles breakdown (`BREAKDOWN_FORMATS`: mixed, women's and men's doubles, for the player).
  *   The rating tiles and the stats follow it. Without a picked format, the chart opens
  *   (`defaultChartFormat`) on a format the player still holds a rating in, among the formats it
@@ -172,7 +173,7 @@
  *   them. A null figure is left out, never shown as 0. It fails with an alert and Try again,
  *   which puts focus on the section once the stats settle. `reliability={false}` leaves the
  *   reliability line out under the mean ratings, which still show only when sent with one.
- *   Both show Singles and Doubles first, then the breakdown under a quieter "Doubles breakdown"
+ *   Both show Doubles and Singles first, then the breakdown under a quieter "Doubles breakdown"
  *   group label (no label when there is none), and `breakdown={false}` leaves the breakdown out,
  *   for a profile at `/players/[code]` (with only breakdown formats, they say "No counted
  *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`

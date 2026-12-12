@@ -40,7 +40,7 @@ export type PlayerHit = {
 };
 
 /** The order a row lists formats in, as everywhere else: the main two first. */
-const FORMAT_ORDER = ['singles', 'doubles', 'mixed_doubles', 'doubles_women', 'doubles_men'];
+const FORMAT_ORDER = ['doubles', 'singles', 'mixed_doubles', 'doubles_women', 'doubles_men'];
 
 /** `held`: the agreements hold (backend ADR 0082) refused the search. */
 export type SearchFailure = 'invalid' | 'throttled' | 'signed-out' | 'offline' | 'held' | 'other';

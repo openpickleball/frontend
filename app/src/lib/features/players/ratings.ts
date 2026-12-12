@@ -27,7 +27,7 @@ export const FORMAT_LABELS: Readonly<Record<RatingFormat, string>> = {
  * The main formats, Singles and Doubles, which come first everywhere (maintainer rule,
  * 2026-11-29). Copy never calls them "official" or an OPEN rating (hard rule 3).
  */
-export const MAIN_FORMATS: readonly RatingFormat[] = ['singles', 'doubles'];
+export const MAIN_FORMATS: readonly RatingFormat[] = ['doubles', 'singles'];
 
 /** The doubles breakdown: mixed, women's and men's doubles. For the player, after the main ones. */
 export const BREAKDOWN_FORMATS: readonly RatingFormat[] = [

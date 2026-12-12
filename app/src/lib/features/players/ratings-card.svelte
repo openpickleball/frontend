@@ -72,7 +72,10 @@
 	// Singles and Doubles always have a tile once the ratings are here. A format with no rating
 	// says so in its tile (maintainer rule, 2026-12-06).
 	const slots = $derived(
-		MAIN_FORMATS.map((one) => ({ format: one, rating: sent.find((r) => r.format === one) ?? null }))
+		MAIN_FORMATS.map((one) => ({
+			format: one,
+			rating: sent.find((r) => r.format === one) ?? null
+		})).filter((slot) => slot.format === 'doubles' || slot.rating !== null)
 	);
 	const breakdownId = $props.id();
 	// One column below 320px of room (a 320px phone), where a Demonstration badge is wider than
