@@ -315,7 +315,10 @@ export function createAllauthHandlers(store: MockStore) {
 		return reauthenticationRequired(store, store.state.session?.email ?? '', guard.flows);
 	}
 
-	/** allauth's 401 for a change that needs a recent reauthentication. */
+	/**
+	 * allauth's 401 for a change that needs a recent reauthentication. It lists every way the
+	 * account has, the password too, also where only a two-factor step is enough (ADR 0105).
+	 */
 	function emailReauthentication(account: MockAccount): Response {
 		return reauthenticationRequired(
 			store,
@@ -855,9 +858,10 @@ export function createAllauthHandlers(store: MockStore) {
 		),
 
 		// allauth's `ManageEmailView` with `ACCOUNT_CHANGE_EMAIL` and the backend's reauthentication
-		// rule (backend ADR 0084). The order is allauth's: signed in, the `manage_email` limit
-		// (10 a minute, 429, refused calls count), the input (400), then the reauthentication
-		// (401, `meta.is_authenticated` still true). `GET` and `PUT` need none.
+		// rules (backend ADR 0084, and ADR 0105 for an account with two-factor). The order is
+		// allauth's: signed in, the `manage_email` limit (10 a minute, 429, refused calls count), the
+		// input (400), then the reauthentication (401, `meta.is_authenticated` still true). `GET` and
+		// `PUT` need none.
 		http.get('/_allauth/{client}/v1/account/email', ({ response }) => {
 			const account = store.currentAccount();
 			if (!account) return response.untyped(unauthenticated(store));
@@ -877,7 +881,7 @@ export function createAllauthHandlers(store: MockStore) {
 				? store.emailAddIssues(account, email).map((issue) => ({ ...issue, param: 'email' }))
 				: [required('email')];
 			if (issues.length > 0 || !email) return response.untyped(allauthErrors(store, issues));
-			if (!store.recentlyReauthenticated()) return response.untyped(emailReauthentication(account));
+			if (!store.mayAddEmail(account)) return response.untyped(emailReauthentication(account));
 			store.addEmail(account, email);
 			return response.untyped(
 				allauthJson(store, 200, { status: 200, data: store.emailAddresses(account) })
@@ -902,17 +906,16 @@ export function createAllauthHandlers(store: MockStore) {
 			if (store.emailRateLimited()) return response.untyped(allauthStatus(store, 429));
 			const email = text(readObject(await readJson(request)).email);
 			if (!email) return response.untyped(allauthErrors(store, [required('email')]));
-			const isPending = account.pendingEmail === email.toLowerCase();
-			if (!isPending) {
-				return response.untyped(
-					allauthErrors(store, [
-						{
-							code: 'cannot_remove_primary_email',
-							message: 'Your primary email address cannot be removed.',
-							param: 'email'
-						}
-					])
-				);
+			const address = email.toLowerCase();
+			if (address !== account.pendingEmail) {
+				const issue =
+					address === account.email.toLowerCase()
+						? {
+								code: 'cannot_remove_primary_email',
+								message: 'You cannot remove your primary email address.'
+							}
+						: { code: 'unknown_email', message: 'Unknown email address.' };
+				return response.untyped(allauthErrors(store, [{ ...issue, param: 'email' }]));
 			}
 			if (!store.recentlyReauthenticated()) return response.untyped(emailReauthentication(account));
 			store.removeEmail(account, email);

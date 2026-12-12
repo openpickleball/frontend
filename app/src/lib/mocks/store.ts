@@ -185,7 +185,7 @@ export type MockAccount = {
 /**
  * The browser session. `stage` is `mfa` while a login waits for its code: nobody is signed in
  * then. `mfaAt` is when the session last passed two-factor and `reauthAt` when it last
- * reauthenticated, in seconds since the epoch.
+ * reauthenticated, in seconds since the epoch. `reauthMethod` is how it did that last time.
  */
 export type MockSession = {
 	email: string;
@@ -193,6 +193,8 @@ export type MockSession = {
 	stage: 'mfa' | null;
 	mfaAt: number | null;
 	reauthAt: number | null;
+	/** Older snapshots have none, which counts as the password. */
+	reauthMethod?: 'password' | 'mfa';
 	/** `DELETE accounts/me` attempts this session made. Older snapshots have none. */
 	deleteAttempts?: number;
 	/** The session's opaque id in the session list. Older snapshots have none. */
@@ -1361,6 +1363,15 @@ export function createMockStore() {
 		},
 
 		/**
+		 * May this session add an email address? It needs a recent reauthentication, and for an
+		 * account with two-factor the latest one must be a code or a passkey (backend ADR 0105).
+		 */
+		mayAddEmail(account: MockAccount): boolean {
+			if (!this.recentlyReauthenticated()) return false;
+			return !hasMfa(account) || state.session?.reauthMethod === 'mfa';
+		},
+
+		/**
 		 * Is `code` the account's current code, or one of its unused recovery codes? A recovery
 		 * code is used up here, so it works once.
 		 */
@@ -1392,6 +1403,7 @@ export function createMockStore() {
 			const session = state.session;
 			if (!account || !session || account.password !== password) return false;
 			session.reauthAt = now();
+			session.reauthMethod = 'password';
 			return true;
 		},
 
@@ -1401,6 +1413,7 @@ export function createMockStore() {
 			const session = state.session;
 			if (!account || !session || !this.useMfaCode(account, code)) return false;
 			session.reauthAt = now();
+			session.reauthMethod = 'mfa';
 			session.mfaAt = now();
 			return true;
 		},
@@ -1600,6 +1613,7 @@ export function createMockStore() {
 			const session = state.session;
 			if (!account || !session || !this.usePasskey(account, credentialId)) return false;
 			session.reauthAt = now();
+			session.reauthMethod = 'mfa';
 			session.mfaAt = now();
 			return true;
 		},
@@ -1939,27 +1953,19 @@ export function createMockStore() {
 
 		/**
 		 * The 400s of `POST account/email`, before any reauthentication (allauth checks the input
-		 * first): a bad address, the address this account has already (`duplicate_email`), and
-		 * two-factor (`add_email_blocked`). Another account's address is not refused: the backend
-		 * prevents enumeration.
+		 * first): a bad address, and an address this account has already, its login or the pending one
+		 * (`duplicate_email`). Another account's address is not refused: the backend prevents
+		 * enumeration.
 		 */
 		emailAddIssues(account: MockAccount, email: string): { code: string; message: string }[] {
 			const issues = this.emailIssues(email);
 			if (issues.length > 0) return issues;
-			if (normalizeEmail(email) === account.email.toLowerCase()) {
+			const address = normalizeEmail(email);
+			if (address === account.email.toLowerCase() || address === account.pendingEmail) {
 				return [
 					{
 						code: 'duplicate_email',
 						message: 'This email address is already associated with this account.'
-					}
-				];
-			}
-			if (hasMfa(account)) {
-				return [
-					{
-						code: 'add_email_blocked',
-						message:
-							'You cannot add an email address to an account protected by two-factor authentication.'
 					}
 				];
 			}
