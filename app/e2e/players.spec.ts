@@ -54,9 +54,7 @@ test.describe('signed in', () => {
 		const tile = tiles.first();
 		await expect(tile).toContainText('Doubles');
 		await expect(tile).toContainText('3.79');
-		await expect(
-			tile.getByRole('img', { name: 'Reliability 88 out of 100, reliable' })
-		).toBeVisible();
+		await expect(tile.getByRole('img', { name: 'Reliability: Reliable' })).toBeVisible();
 		await expect(page.getByTestId('ratings')).not.toContainText(/Men's doubles|Doubles breakdown/);
 		// The backend shares last played on Singles and Doubles. Matches played is the record line
 		// from the stats, at the foot of the tile.
@@ -105,9 +103,7 @@ test.describe('signed in', () => {
 		await expect(tiles).toHaveCount(2);
 		const tile = tiles.nth(1);
 		await expect(tile).toContainText('Singles');
-		await expect(
-			tile.getByRole('img', { name: 'Reliability 72 out of 100, reliable' })
-		).toBeVisible();
+		await expect(tile.getByRole('img', { name: 'Reliability: Reliable' })).toBeVisible();
 		await expect(tile).toContainText('Last played 15 Nov 2026');
 		await expect(tiles.first()).toContainText('Doubles');
 		await expect(tiles.first()).toContainText('No Doubles rating yet');
@@ -181,12 +177,12 @@ test.describe('signed in', () => {
 		await page.goto(`/players/${oren.code}`);
 		await expect(page.getByTestId('feed-row').first()).toBeVisible();
 		expect(await outside('[data-testid="ratings"] li')).toEqual([]);
-		// In the tile, reliability is the meter, named "Reliability N out of 100, ...".
+		// In the tile, reliability is the meter, named "Reliability: Reliable", "Building" or "New".
 		await expect(
 			page
 				.getByTestId('ratings')
 				.getByRole('listitem')
-				.getByRole('img', { name: /^Reliability \d+ out of 100, / })
+				.getByRole('img', { name: /^Reliability: (New|Building|Reliable)$/ })
 				.first()
 		).toBeVisible();
 		// The Insights page has no tile, so no reliability at all.

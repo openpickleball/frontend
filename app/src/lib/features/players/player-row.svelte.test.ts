@@ -11,8 +11,9 @@ describe('PlayerRow', () => {
 			place: 'Zorvale, Quenmarch',
 			note: 'Reliability from an external rating 80 out of 100',
 			ratings: [
-				{ format: 'Singles', value: 4.1, reliability: 72 },
-				{ format: 'Doubles', value: 3.9, reliability: 40, provisional: true }
+				{ format: 'Singles', value: 4.1, reliabilityLevel: 'reliable' },
+				{ format: 'Doubles', value: 3.9, reliabilityLevel: 'building' },
+				{ format: 'Mixed doubles', value: 3.2, reliabilityLevel: 'new' }
 			]
 		});
 		const link = screen.getByRole('link', { name: /Wren Hollis/ });
@@ -21,19 +22,22 @@ describe('PlayerRow', () => {
 		await expect.element(screen.getByText('Zorvale, Quenmarch')).toBeVisible();
 		await expect.element(screen.getByText('Singles')).toBeVisible();
 		await expect.element(screen.getByText('4.10')).toBeVisible();
-		await expect.element(screen.getByText('May still change')).toBeVisible();
+		for (const name of ['Reliability: Reliable', 'Reliability: Building', 'Reliability: New']) {
+			await expect.element(screen.getByRole('img', { name })).toBeVisible();
+		}
+		await expect.element(screen.getByText('May still change')).not.toBeInTheDocument();
 		await expect.element(screen.getByText(/Reliability from an external rating/)).toBeVisible();
-		expect(screen.getByRole('img', { name: /^Reliability / }).elements()).toHaveLength(2);
+		expect(screen.getByRole('img', { name: /^Reliability: / }).elements()).toHaveLength(3);
 	});
 
 	it('leaves out the rank, place, format and note when there are none', async () => {
 		const screen = await render(PlayerRowList, {
 			code: 'P-AAAA-AAA1',
 			name: 'Wren Hollis',
-			ratings: [{ value: 4.1, reliability: 72 }]
+			ratings: [{ value: 4.1, reliabilityLevel: 'reliable' }]
 		});
 		expect(screen.getByTestId('rank').elements()).toHaveLength(0);
-		expect(screen.getByRole('img', { name: /^Reliability / }).elements()).toHaveLength(1);
+		expect(screen.getByRole('img', { name: /^Reliability: / }).elements()).toHaveLength(1);
 		await expect.element(screen.getByText('May still change')).not.toBeInTheDocument();
 	});
 

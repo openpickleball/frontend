@@ -15,7 +15,7 @@ const items: RatingChange[] = [2, 1].map((i) => ({
 	reliability: 50,
 	importedReliability: null,
 	established: true,
-	provisional: false,
+	reliabilityLevel: 'reliable',
 	demonstration: true,
 	recordedAt: new Date(Date.UTC(2026, 10, 10 + i, 9)).toISOString(),
 	match: null,

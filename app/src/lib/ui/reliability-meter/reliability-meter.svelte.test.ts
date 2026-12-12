@@ -2,67 +2,41 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
-import { RELIABLE_FROM, ReliabilityMeter, isReliable } from './index.js';
+import { LEVEL_LABELS, LEVEL_STEPS, ReliabilityMeter, type ReliabilityLevel } from './index.js';
 
-const meter = () => page.getByRole('img', { name: /^Reliability / });
-const fill = () => meter().element().querySelector<SVGRectElement>('[data-testid="meter-fill"]')!;
+const meter = () => page.getByRole('img', { name: /^Reliability: / });
+const steps = () => [...meter().element().querySelectorAll('[aria-hidden="true"] > span')];
 
 describe('ReliabilityMeter', () => {
-	it('counts 60 or more as reliable, after rounding once, from one constant', () => {
-		expect(RELIABLE_FROM).toBe(60);
-		expect([0, 59, 59.4, 59.5, 59.6, 60, 60.1, 100].map(isReliable)).toEqual([
-			false,
-			false,
-			false,
-			true,
-			true,
-			true,
-			true,
-			true
-		]);
-	});
-
 	it.each([
-		[59, 'Reliability 59 out of 100, not yet reliable', 'Not yet reliable', 'fill-warning', 59],
-		[59.4, 'Reliability 59 out of 100, not yet reliable', 'Not yet reliable', 'fill-warning', 59],
-		[59.6, 'Reliability 60 out of 100, reliable', 'Reliable', 'fill-confirmed', 60],
-		[60, 'Reliability 60 out of 100, reliable', 'Reliable', 'fill-confirmed', 60],
-		[60.4, 'Reliability 60 out of 100, reliable', 'Reliable', 'fill-confirmed', 60],
-		[0, 'Reliability 0 out of 100, not yet reliable', 'Not yet reliable', 'fill-warning', 0],
-		[100, 'Reliability 100 out of 100, reliable', 'Reliable', 'fill-confirmed', 100]
-	])(
-		'shows %s rounded once, in the number, the level and the fill',
-		async (value, name, level, token, width) => {
-			await render(ReliabilityMeter, { value });
-			await expect.element(meter()).toHaveAccessibleName(name);
-			await expect.element(meter()).toMatchTextContent(level);
-			await expect.element(meter()).toMatchTextContent(String(width));
-			expect(fill().getAttribute('width')).toBe(`${width}%`);
-			expect(fill().classList.contains(token)).toBe(true);
+		['new', 'New', 1, 'bg-warning'],
+		['building', 'Building', 2, 'bg-warning'],
+		['reliable', 'Reliable', 3, 'bg-confirmed']
+	] as [ReliabilityLevel, string, number, string][])(
+		'shows the %s level in words, in steps and in its name',
+		async (level, word, filled, token) => {
+			await render(ReliabilityMeter, { level });
+			await expect.element(meter()).toHaveAccessibleName(`Reliability: ${word}`);
+			await expect.element(meter()).toMatchTextContent(word);
+			const all = steps();
+			expect(all).toHaveLength(3);
+			expect(all.filter((s) => s.classList.contains(token))).toHaveLength(filled);
+			expect(all.filter((s) => s.classList.contains('bg-line'))).toHaveLength(3 - filled);
 		}
 	);
 
-	it('uses the constant for its level, not a number of its own', async () => {
-		await render(ReliabilityMeter, { value: RELIABLE_FROM });
-		await expect.element(meter()).toHaveAccessibleName(/, reliable$/);
+	it('shows no number', async () => {
+		await render(ReliabilityMeter, { level: 'building' });
+		expect(meter().element().textContent).not.toMatch(/\d/);
 	});
 
-	it('draws a value past either end at the end, and says it as sent', async () => {
-		await render(ReliabilityMeter, { value: 104 });
-		await expect.element(meter()).toHaveAccessibleName('Reliability 104 out of 100, reliable');
-		expect(fill().getAttribute('width')).toBe('100%');
+	it('names the three levels New, Building and Reliable, filling one, two and three steps', () => {
+		expect(LEVEL_LABELS).toEqual({ new: 'New', building: 'Building', reliable: 'Reliable' });
+		expect(LEVEL_STEPS).toEqual({ new: 1, building: 2, reliable: 3 });
 	});
 
-	it('draws a value below 0 empty, and says it as sent', async () => {
-		await render(ReliabilityMeter, { value: -2.6 });
-		await expect
-			.element(meter())
-			.toHaveAccessibleName('Reliability -3 out of 100, not yet reliable');
-		expect(fill().getAttribute('width')).toBe('0%');
-	});
-
-	it('hides the bar itself from assistive technology', async () => {
-		await render(ReliabilityMeter, { value: 63 });
-		expect(meter().element().querySelector('svg')?.getAttribute('aria-hidden')).toBe('true');
+	it('hides the steps from assistive technology', async () => {
+		await render(ReliabilityMeter, { level: 'reliable' });
+		expect(meter().element().querySelector('[aria-hidden="true"]')).not.toBeNull();
 	});
 });

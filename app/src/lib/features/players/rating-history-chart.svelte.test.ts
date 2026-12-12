@@ -21,7 +21,7 @@ function change(more: Partial<RatingChange>): RatingChange {
 		reliability: 58,
 		importedReliability: null,
 		established: true,
-		provisional: false,
+		reliabilityLevel: 'building',
 		demonstration: true,
 		recordedAt: '2026-11-14T09:00:00Z',
 		match: null,
@@ -43,6 +43,7 @@ const MIXED_AND_SINGLES: RatingChange[] = [
 		kind: 'removed',
 		value: 2.95,
 		reliability: 12,
+		reliabilityLevel: 'new',
 		importedReliability: 30,
 		recordedAt: '2026-11-16T09:00:00Z'
 	}),
@@ -58,6 +59,7 @@ const MIXED_AND_SINGLES: RatingChange[] = [
 		format: 'singles',
 		value: 2.95,
 		reliability: 12,
+		reliabilityLevel: 'new',
 		importedReliability: 30,
 		recordedAt: '2026-11-09T09:00:00Z',
 		delta: 0.1
@@ -188,7 +190,7 @@ describe('RatingHistoryChart', () => {
 		expect(await textOf(tip)).toContain('14 Nov 2026');
 		expect(await textOf(tip)).toContain('3.40');
 		expect(await textOf(tip)).toContain('−0.05');
-		expect(await textOf(tip)).toContain('Reliability: 58 out of 100');
+		expect(await textOf(tip)).toContain('Reliability: Building');
 	});
 
 	it('shows the kind for a point with no change, on hover', async () => {
@@ -218,8 +220,8 @@ describe('RatingHistoryChart', () => {
 		const table = page.getByRole('table');
 		const rows = table.getByRole('row').elements().slice(1);
 		expect(rows.map((row) => row.textContent?.replace(/\s+/g, ' ').trim())).toEqual([
-			'16 Nov 2026 2.95 Removed 12 out of 100',
-			'9 Nov 2026 2.95 +0.10 12 out of 100'
+			'16 Nov 2026 2.95 Removed New',
+			'9 Nov 2026 2.95 +0.10 New'
 		]);
 		expect(table.getByRole('link').elements()).toHaveLength(0);
 		await view.getByRole('radio', { name: 'Chart' }).click();

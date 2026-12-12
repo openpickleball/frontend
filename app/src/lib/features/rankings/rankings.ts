@@ -1,4 +1,5 @@
 import type { OpenComponents, OpenPaths } from '#lib/api/index.js';
+import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import type { AreaChoice } from './area.js';
 
 type RankingOut = OpenComponents['schemas']['RankingOut'];
@@ -34,8 +35,8 @@ export type RankingEntry = {
 	displayName: string;
 	rating: number;
 	reliability: number;
+	reliabilityLevel: ReliabilityLevel;
 	importedReliability: number | null;
-	provisional: boolean;
 };
 
 /** One page of a ranking. */
@@ -53,8 +54,8 @@ function toRankingEntry(dto: RankingEntryOut): RankingEntry {
 		displayName: dto.display_name,
 		rating: dto.rating,
 		reliability: dto.reliability,
-		importedReliability: dto.imported_reliability,
-		provisional: dto.provisional
+		reliabilityLevel: dto.reliability_level,
+		importedReliability: dto.imported_reliability
 	};
 }
 

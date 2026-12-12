@@ -32,7 +32,7 @@ function rating(more: Partial<Rating> = {}): Rating {
 		reliability: 91,
 		importedReliability: null,
 		established: true,
-		provisional: false,
+		reliabilityLevel: 'reliable',
 		demonstration: true,
 		updatedAt: '2026-11-17T09:00:00Z',
 		matchesPlayed: 48,
@@ -167,9 +167,7 @@ describe('PlayerProfile', () => {
 		const tile = tiles.first();
 		await expect.element(tile).toBeVisible();
 		expect(tile.element().textContent).toContain('3.84');
-		await expect
-			.element(tile.getByRole('img', { name: 'Reliability 91 out of 100, reliable' }))
-			.toBeVisible();
+		await expect.element(tile.getByRole('img', { name: 'Reliability: Reliable' })).toBeVisible();
 		// One label for the section, by its title, not one per tile.
 		expect(tile.element().textContent).not.toContain('Demonstration');
 		await expect

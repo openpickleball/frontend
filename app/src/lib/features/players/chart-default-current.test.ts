@@ -15,7 +15,7 @@ function change(
 		reliability: 50,
 		importedReliability: null,
 		established: true,
-		provisional: false,
+		reliabilityLevel: 'reliable',
 		demonstration: true,
 		recordedAt,
 		match: null,

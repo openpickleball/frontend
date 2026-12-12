@@ -1,2 +1,2 @@
 export { default as ReliabilityMeter } from './reliability-meter.svelte';
-export { RELIABLE_FROM, isReliable } from './level.js';
+export { LEVEL_LABELS, LEVEL_STEPS, type ReliabilityLevel } from './level.js';

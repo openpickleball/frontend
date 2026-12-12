@@ -47,9 +47,14 @@ describe('PlayersSearch', () => {
 					city: 'Plinthaven',
 					region: 'Ostrevain',
 					ratings: [
-						{ format: 'singles', value: 3.05, reliability: 72, demonstration: true },
-						{ format: 'doubles', value: 3.4, reliability: 66, demonstration: true },
-						{ format: 'mixed_doubles', value: 3.42, reliability: 65, demonstration: true }
+						{ format: 'singles', value: 3.05, reliabilityLevel: 'reliable', demonstration: true },
+						{ format: 'doubles', value: 3.4, reliabilityLevel: 'building', demonstration: true },
+						{
+							format: 'mixed_doubles',
+							value: 3.42,
+							reliabilityLevel: 'new',
+							demonstration: true
+						}
 					]
 				},
 				{ code: ROSA, name: 'Rosa Fenwick' }
@@ -60,9 +65,9 @@ describe('PlayersSearch', () => {
 		await expect.element(screen.getByText('Singles')).toBeVisible();
 		await expect.element(screen.getByText('3.05')).toBeVisible();
 		await expect.element(screen.getByText('Mixed doubles')).toBeVisible();
-		await expect
-			.element(screen.getByRole('img', { name: 'Reliability 72 out of 100, reliable' }))
-			.toBeVisible();
+		for (const name of ['Reliability: Reliable', 'Reliability: Building', 'Reliability: New']) {
+			await expect.element(screen.getByRole('img', { name })).toBeVisible();
+		}
 		// One label above the results, not one per player.
 		expect(
 			screen.getByRole('button', { name: 'Demonstration, what this means' }).elements()
