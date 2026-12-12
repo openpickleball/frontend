@@ -31,7 +31,7 @@ export type MatchStatusCopy = {
  * gives no end date (the period is a backend setting), so this promises none.
  */
 export const DISPUTE_ENDS =
-	"A dispute ends when every player who disputed the score withdraws. If no one settles it in time, the match is voided and doesn't count.";
+	"A dispute ends when every player who disputed the match withdraws. If no one settles it in time, the match is voided and doesn't count.";
 
 /**
  * How a dispute ends on a match with an Event: its players withdraw, and for some matches the
@@ -39,7 +39,7 @@ export const DISPUTE_ENDS =
  * during the organizer's trial, when only a withdrawal ends it, so this is true either way.
  */
 export const DISPUTE_ENDS_EVENT =
-	"A dispute ends when every player who disputed the score withdraws. For some event matches, the event's organizer can also settle it. If no one settles it in time, the match is voided and doesn't count.";
+	"A dispute ends when every player who disputed the match withdraws. For some event matches, the event's organizer can also settle it. If no one settles it in time, the match is voided and doesn't count.";
 
 /**
  * What a voided match may have become. `MatchOut` doesn't link a match to its correction, so
@@ -120,10 +120,10 @@ function heldCopy(match: Match, hold: HoldState): MatchStatusCopy {
 			...base,
 			text:
 				match.viewerDecision === 'dispute'
-					? 'You said this score is wrong, and the match is also on hold.'
+					? "You disputed this match, and it's also on hold."
 					: match.viewerDecision === 'withdraw'
-						? 'Another player still says this score is wrong, and the match is also on hold.'
-						: 'A player said this score is wrong, and the match is also on hold.',
+						? "Another player still disputes this match, and it's also on hold."
+						: "A player disputed this match, and it's also on hold.",
 			actions: [...base.actions, ...vouchAction(hold)]
 		};
 	}
@@ -247,7 +247,7 @@ function statusCopy(match: Match): MatchStatusCopy {
 			if (decision === 'dispute') {
 				return {
 					title: 'Disputed',
-					text: "You said this score is wrong, so the match doesn't count for now.",
+					text: "You disputed this match, so it doesn't count for now.",
 					// The backend refuses a withdraw from anyone else with no open dispute (409).
 					actions: match.viewerSide ? ['withdraw'] : []
 				};
@@ -256,8 +256,8 @@ function statusCopy(match: Match): MatchStatusCopy {
 				title: 'Disputed',
 				text:
 					decision === 'withdraw'
-						? 'You withdrew your dispute, but another player still says the score is wrong.'
-						: "A player in this match said the score is wrong, so it doesn't count for now.",
+						? 'You withdrew your dispute, but another player still disputes this match.'
+						: "A player disputed this match, so it doesn't count for now.",
 				actions: []
 			};
 		case 'voided':

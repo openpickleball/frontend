@@ -406,7 +406,7 @@
 				const updated = await disputeMatch(code);
 				adopt(updated);
 				if (updated.status === 'disputed') {
-					toast('Score disputed');
+					toast('Match disputed');
 				} else {
 					// Not an error: the backend answers a second dispute with the match as it was.
 					error = DISPUTE_USED;
@@ -436,7 +436,7 @@
 				adopt(updated);
 				toast(
 					updated.status === 'disputed'
-						? 'Dispute withdrawn. Another player still disputes this score.'
+						? 'Dispute withdrawn. Another player still disputes this match.'
 						: updated.status === 'confirmed'
 							? 'Dispute withdrawn. The match counts again.'
 							: 'Dispute withdrawn.'
