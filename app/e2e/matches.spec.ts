@@ -4,6 +4,7 @@ import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import {
 	CLUB_MATCH,
+	COUNTED_EVENT_MATCH,
 	EVENT_MATCH,
 	MATCHES,
 	MOCK_PASSWORD,
@@ -635,7 +636,12 @@ test.describe('match detail', () => {
 		await expect(page.getByText('Confirmed', { exact: true })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 		await expect(page.getByRole('button', { name: 'Confirm score' })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'Dispute' })).toHaveCount(0);
+		// She can still dispute it, from its own section under Details.
+		await expect(
+			page
+				.getByRole('region', { name: 'Something wrong?' })
+				.getByRole('button', { name: 'Dispute', exact: true })
+		).toBeVisible();
 
 		// The Needs you list no longer asks for it.
 		await page.goto('/matches?show=needs-you');
@@ -673,10 +679,10 @@ test.describe('match detail', () => {
 	test('shows her own decision after a dispute', async ({ page }) => {
 		await page.goto('/matches?show=needs-you');
 		await rowFor(page, WAITING_ON_ME).click();
-		await page.getByRole('button', { name: 'Dispute', exact: true }).click();
+		await page.getByRole('button', { name: "Didn't happen or wrong players" }).click();
 		await page
-			.getByRole('alertdialog', { name: 'Dispute this score?' })
-			.getByRole('button', { name: 'Dispute score' })
+			.getByRole('alertdialog', { name: 'Is this match wrong?' })
+			.getByRole('button', { name: 'Dispute match' })
 			.click();
 		await expect(page.getByText(/You said this score is wrong/)).toBeVisible();
 		// It leaves "Needs you".
@@ -687,9 +693,9 @@ test.describe('match detail', () => {
 	test('disputes a match through the dialog, with Cancel focused first', async ({ page }) => {
 		await page.goto('/matches?show=needs-you');
 		await rowFor(page, WAITING_ON_ME).click();
-		await page.getByRole('button', { name: 'Dispute', exact: true }).click();
+		await page.getByRole('button', { name: "Didn't happen or wrong players" }).click();
 
-		const dialog = page.getByRole('alertdialog', { name: 'Dispute this score?' });
+		const dialog = page.getByRole('alertdialog', { name: 'Is this match wrong?' });
 		await expect(dialog).toBeVisible();
 		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 		await expectNoAxeViolations(page);
@@ -699,8 +705,8 @@ test.describe('match detail', () => {
 		await expect(dialog).toBeHidden();
 		await expect(page.getByTestId('status-panel')).toHaveAttribute('data-status', 'pending');
 
-		await page.getByRole('button', { name: 'Dispute', exact: true }).click();
-		await dialog.getByRole('button', { name: 'Dispute score' }).click();
+		await page.getByRole('button', { name: "Didn't happen or wrong players" }).click();
+		await dialog.getByRole('button', { name: 'Dispute match' }).click();
 		await expect(page.getByText('Score disputed')).toBeVisible();
 		await expect(page.getByTestId('status-panel')).toHaveAttribute('data-status', 'disputed');
 		await expect(page.getByRole('heading', { name: 'Disputed' })).toBeFocused();
@@ -713,25 +719,31 @@ test.describe('match detail', () => {
 		await page.goto(`/matches/${WAITING_ON_ME}`);
 		const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
 		await back.focus();
-		// Confirm and Dispute come right after the header, before the scoreboard.
+		// Confirm, Correct and Dispute come right after the header, before the scoreboard.
 		// The header's title and badges have no stop of their own.
 		await page.keyboard.press('Tab');
 		await expect(page.getByRole('button', { name: 'Confirm score' })).toBeFocused();
 		await page.keyboard.press('Tab');
-		await expect(page.getByRole('button', { name: 'Dispute', exact: true })).toBeFocused();
+		await expect(page.getByRole('link', { name: 'Correct the score' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(
+			page.getByRole('button', { name: "Didn't happen or wrong players" })
+		).toBeFocused();
 
 		await page.keyboard.press('Enter');
-		const dialog = page.getByRole('alertdialog', { name: 'Dispute this score?' });
+		const dialog = page.getByRole('alertdialog', { name: 'Is this match wrong?' });
 		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 		// Tab stays inside the dialog.
 		await page.keyboard.press('Tab');
-		await expect(dialog.getByRole('button', { name: 'Dispute score' })).toBeFocused();
+		await expect(dialog.getByRole('button', { name: 'Dispute match' })).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 
 		await page.keyboard.press('Escape');
 		await expect(dialog).toBeHidden();
-		await expect(page.getByRole('button', { name: 'Dispute', exact: true })).toBeFocused();
+		await expect(
+			page.getByRole('button', { name: "Didn't happen or wrong players" })
+		).toBeFocused();
 	});
 
 	test('opens a match from its URL on a fresh page load, with nothing cached', async ({ page }) => {
@@ -807,6 +819,98 @@ test.describe('match detail', () => {
 			await page.goto(`/matches/${WAITING_ON_ME}`);
 			await expect(page.getByTestId('status-panel')).toBeVisible();
 			await expectNoAxeViolations(page);
+		}
+	});
+});
+
+test.describe('disputing a confirmed match', () => {
+	const COUNTED_EVENT = matchCode(COUNTED_EVENT_MATCH);
+	const CONFIRMED = matchCode('D9PW5KXE7RM');
+	const something = (page: Page) => page.getByRole('region', { name: 'Something wrong?' });
+	const open = (page: Page) =>
+		something(page).getByRole('button', { name: 'Dispute', exact: true });
+	const confirmDispute = (page: Page) =>
+		page
+			.getByRole('alertdialog', { name: 'Dispute this match?' })
+			.getByRole('button', { name: 'Dispute match' });
+
+	test('disputes a confirmed match from under Details, then withdraws', async ({ page }) => {
+		await page.goto(`/matches/${CONFIRMED}`);
+		await expect(something(page)).toContainText('may then be able to correct the score');
+		await expect(page.getByTestId('status-panel')).toHaveCount(0);
+		await open(page).click();
+		await confirmDispute(page).click();
+
+		const panel = page.getByTestId('status-panel');
+		await expect(panel).toHaveAttribute('data-status', 'disputed');
+		await expect(page.getByRole('heading', { name: 'Disputed' })).toBeFocused();
+		await expect(page.getByRole('link', { name: 'Correct the score' })).toBeVisible();
+		await expect(something(page)).toHaveCount(0);
+
+		await page.getByRole('button', { name: 'Withdraw my dispute' }).click();
+		await page.getByRole('button', { name: 'Withdraw dispute' }).click();
+		await expect(page.getByText('Dispute withdrawn. The match counts again.')).toBeVisible();
+		// Her one dispute is used, so the section stays away.
+		await expect(page.getByTestId('status-panel')).toHaveCount(0);
+		await expect(something(page)).toHaveCount(0);
+	});
+
+	test("says some event matches are settled by the event's organizer, and nothing of correcting", async ({
+		page
+	}) => {
+		await page.goto(`/matches/${COUNTED_EVENT}`);
+		await expect(something(page)).toContainText("the event's organizer can settle");
+		await expect(something(page)).not.toContainText('correct');
+	});
+
+	test('says so when her one dispute was used before she confirmed', async ({ page }) => {
+		await page.goto(`/matches/${CONFIRMED}`);
+		await expect(open(page)).toBeVisible();
+		// She disputed it, withdrew and confirmed, as the mock store keeps it across a reload.
+		await page.evaluate((code) => {
+			for (const key of Object.keys(sessionStorage)) {
+				const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null') as {
+					matches?: { code: string; decisions: { player: string; decision: string }[] }[];
+				} | null;
+				const match = saved?.matches?.find((m) => m.code === code);
+				if (!match) continue;
+				const hers = match.decisions.find((d) => d.decision === 'confirm')!.player;
+				match.decisions = [
+					{ player: hers, decision: 'dispute' },
+					{ player: hers, decision: 'withdraw' },
+					...match.decisions
+				];
+				sessionStorage.setItem(key, JSON.stringify(saved));
+			}
+		}, CONFIRMED);
+		await page.reload();
+		await open(page).click();
+		await confirmDispute(page).click();
+		await expect(something(page).getByRole('alert')).toContainText(
+			"You already disputed this match once, so you can't dispute it again."
+		);
+		await expect(open(page)).toBeFocused();
+		await expect(page.getByTestId('status-panel')).toHaveCount(0);
+	});
+
+	test('fits a 320px phone, and has no WCAG 2.1 AA violations in either theme', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 320, height: 740 });
+		for (const scheme of ['dark', 'light'] as const) {
+			await page.emulateMedia({ colorScheme: scheme });
+			for (const code of [CONFIRMED, COUNTED_EVENT, WAITING_ON_ME]) {
+				await page.goto(`/matches/${code}`);
+				const button = page.locator('#dispute-button');
+				await expect(button).toBeVisible();
+				const box = (await button.boundingBox())!;
+				const around = (await button.locator('xpath=ancestor::section[1]').boundingBox())!;
+				expect(box.x + box.width).toBeLessThanOrEqual(around.x + around.width);
+				expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+					320
+				);
+				await expectNoAxeViolations(page);
+			}
 		}
 	});
 });

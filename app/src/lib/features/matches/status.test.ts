@@ -8,6 +8,10 @@ import {
 	HOLD_ENDS,
 	HOLD_WHY,
 	canCorrect,
+	canDisputeConfirmed,
+	disputeCopy,
+	disputeLabel,
+	disputeSectionText,
 	hasActions,
 	matchStatusCopy,
 	panelIsQuiet,
@@ -17,15 +21,25 @@ import {
 	VOUCH_MEANS_ORGANIZER
 } from './status.js';
 import * as statusModule from './status.js';
-import { sampleMatch, viewerMatch } from './testing.js';
+import { kit, privatePlayer, sampleMatch, team, viewerMatch } from './testing.js';
 
 /** A made-up Event and Club for the tests. */
 const EVENT = { code: 'E-TEST-0001', name: 'Test Winter League', organizer: 'O-TEST-0001' };
 const CLUB = { code: 'C-TEST-0001', name: 'Test Court Club' };
 
 describe('matchStatusCopy', () => {
-	it('offers Confirm, Dispute and Correct on a pending match the player has to confirm', () => {
-		expect(matchStatusCopy(viewerMatch()).actions).toEqual(['confirm', 'dispute', 'correct']);
+	it('offers Confirm, then Correct, then Dispute on a pending match the player can correct', () => {
+		expect(matchStatusCopy(viewerMatch()).actions).toEqual(['confirm', 'correct', 'dispute']);
+	});
+
+	it('offers Confirm, then Dispute on a pending match the player has to confirm but cannot correct', () => {
+		for (const overrides of [
+			{ event: EVENT },
+			{ club: CLUB },
+			{ teamB: team('b', privatePlayer, kit) }
+		]) {
+			expect(matchStatusCopy(viewerMatch({}, overrides)).actions).toEqual(['confirm', 'dispute']);
+		}
 	});
 
 	it('offers Confirm and Correct, no Dispute, on a pending match after the player withdrew', () => {
@@ -127,10 +141,10 @@ describe('matchStatusCopy for a held match', () => {
 		expect(copy.actions).toEqual([]);
 	});
 
-	it('keeps Confirm and Dispute on a pending match the player has to confirm, then Vouch', () => {
+	it('keeps Confirm, Correct and Dispute on a pending match the player has to confirm, then Vouch', () => {
 		const copy = matchStatusCopy(viewerMatch(), { vouched: false });
 		expect(copy.title).toBe('On hold');
-		expect(copy.actions).toEqual(['confirm', 'dispute', 'vouch', 'correct']);
+		expect(copy.actions).toEqual(['confirm', 'correct', 'dispute', 'vouch']);
 		const withdrawn = matchStatusCopy(viewerMatch({ decision: 'withdraw' }), { vouched: true });
 		expect(withdrawn.actions).toEqual(['confirm', 'correct']);
 	});
@@ -351,5 +365,146 @@ describe('statusInfo', () => {
 			expect(text).not.toMatch(/moderator|OPEN rating/i);
 			expect(text.match(/[.?!](\s|$)/g)!.length).toBeLessThanOrEqual(2);
 		}
+	});
+});
+
+/** The matches the dispute wording depends on: an event, a correction the app could offer, or neither. */
+const DISPUTED_FROM = {
+	event: { event: EVENT, club: CLUB },
+	correctable: {},
+	club: { club: CLUB },
+	private: { teamB: team('b', privatePlayer, kit) }
+} as const;
+
+describe('canDisputeConfirmed', () => {
+	it('is true on a confirmed match the player is in and has not disputed', () => {
+		for (const decision of ['none', 'confirm'] as const) {
+			for (const overrides of Object.values(DISPUTED_FROM)) {
+				const match = viewerMatch({ decision }, { status: 'confirmed', ...overrides });
+				expect(canDisputeConfirmed(match)).toBe(true);
+			}
+		}
+	});
+
+	it('is false once the player disputed or withdrew, since a player disputes a match once', () => {
+		for (const decision of ['dispute', 'withdraw'] as const) {
+			expect(canDisputeConfirmed(viewerMatch({ decision }, { status: 'confirmed' }))).toBe(false);
+		}
+	});
+
+	it('is false on any other status, and for someone who did not play', () => {
+		for (const status of ['pending', 'disputed', 'voided'] as const) {
+			expect(canDisputeConfirmed(viewerMatch({}, { status }))).toBe(false);
+		}
+		expect(canDisputeConfirmed(sampleMatch({ status: 'confirmed' }))).toBe(false);
+	});
+});
+
+describe('the dispute wording', () => {
+	const confirmed = (kind: keyof typeof DISPUTED_FROM) =>
+		viewerMatch({}, { status: 'confirmed', ...DISPUTED_FROM[kind] });
+	const pending = (kind: keyof typeof DISPUTED_FROM) => viewerMatch({}, DISPUTED_FROM[kind]);
+	const KINDS = ['event', 'correctable', 'club', 'private'] as const;
+
+	it("names the event's organizer only on an event match, and only for some matches", () => {
+		for (const kind of KINDS) {
+			for (const text of [
+				disputeSectionText(confirmed(kind)),
+				disputeCopy(confirmed(kind)).description,
+				disputeCopy(pending(kind)).description
+			]) {
+				if (kind === 'event') {
+					expect(text).toMatch(/For some event matches, the event's organizer can settle/);
+				} else {
+					expect(text).not.toMatch(/organizer/i);
+				}
+			}
+		}
+	});
+
+	it('mentions correcting a confirmed match only where the app could offer it, as a possibility', () => {
+		for (const kind of KINDS) {
+			for (const text of [
+				disputeSectionText(confirmed(kind)),
+				disputeCopy(confirmed(kind)).description
+			]) {
+				if (kind === 'correctable') expect(text).toMatch(/may then be able to correct the score/);
+				else expect(text).not.toMatch(/correct/i);
+			}
+		}
+	});
+
+	it('says to correct a pending match instead when only the score is wrong, where it can be', () => {
+		for (const kind of KINDS) {
+			const { description } = disputeCopy(pending(kind));
+			if (kind === 'correctable') {
+				expect(description).toMatch(/If only the score is wrong, correct the score instead\./);
+			} else {
+				expect(description).not.toMatch(/correct/i);
+			}
+		}
+	});
+
+	it('always says the match is marked as disputed, does not count, and can be disputed once', () => {
+		for (const kind of KINDS) {
+			for (const match of [confirmed(kind), pending(kind)]) {
+				const { description } = disputeCopy(match);
+				expect(description).toMatch(/marks the match as disputed/);
+				expect(description).toMatch(/doesn't count while it's disputed/);
+				expect(description).toMatch(/You can withdraw your dispute later/);
+				expect(description).toMatch(/you can only dispute a match once/);
+			}
+			// A held match doesn't count already, so the section never says it stops counting.
+			expect(disputeSectionText(confirmed(kind))).toMatch(/doesn't count while it's disputed/);
+			expect(disputeSectionText(confirmed(kind))).not.toMatch(/stops? counting/);
+		}
+	});
+
+	it('disputes the match where more than the score can be wrong, otherwise the score', () => {
+		for (const kind of KINDS) {
+			expect(disputeCopy(confirmed(kind))).toMatchObject({
+				title: 'Dispute this match?',
+				action: 'Dispute match'
+			});
+		}
+		expect(disputeCopy(pending('correctable'))).toMatchObject({
+			title: 'Is this match wrong?',
+			action: 'Dispute match'
+		});
+		for (const kind of ['event', 'club', 'private'] as const) {
+			expect(disputeCopy(pending(kind))).toMatchObject({
+				title: 'Dispute this score?',
+				action: 'Dispute score'
+			});
+		}
+	});
+
+	it('names the button by when to use it on a pending match the player can correct', () => {
+		expect(disputeLabel(pending('correctable'))).toBe("Didn't happen or wrong players");
+		for (const kind of ['event', 'club', 'private'] as const) {
+			expect(disputeLabel(pending(kind))).toBe('Dispute');
+		}
+		for (const kind of KINDS) expect(disputeLabel(confirmed(kind))).toBe('Dispute');
+	});
+
+	it('keeps the section to two short sentences, in plain words', () => {
+		for (const kind of KINDS) {
+			const section = disputeSectionText(confirmed(kind));
+			expect(section.match(/[.?!](\s|$)/g)!.length).toBeLessThanOrEqual(2);
+			for (const text of [section, disputeCopy(confirmed(kind)).description]) {
+				expect(text).not.toContain('—');
+				expect(text).not.toMatch(/moderator|OPEN rating/i);
+			}
+		}
+	});
+});
+
+describe('a confirmed match that can be disputed', () => {
+	it('still asks nothing of the player: quiet, plain, and with no actions', () => {
+		const match = viewerMatch({ a: true, b: true }, { status: 'confirmed' });
+		expect(canDisputeConfirmed(match)).toBe(true);
+		expect(panelIsQuiet(match)).toBe(true);
+		expect(panelTone(match)).toBe('plain');
+		expect(hasActions(match)).toBe(false);
 	});
 });
