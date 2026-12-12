@@ -16,7 +16,8 @@ Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The 
 
 - `dispute_match` takes a pending, confirmed or disputed match from any player in it. A voided match answers 409. It takes no reason.
 - A player disputes a match once. A repeat changes nothing, also after a withdraw, or after the organizer settled the dispute as confirmed. So a confirmed match whose `viewerDecision` is `dispute` or `withdraw` offers no Dispute.
-- A player can correct a pending or disputed match with no event and no club. A confirmed one answers 409 until someone disputes it.
+- `viewerDecision` is only the player's latest decision. A player who disputed a pending match, withdrew and then confirmed it reads `confirm`, although their one dispute is used. Nothing in `MatchOut` shows that. Disputing then answers 200 with the match unchanged.
+- A player can correct a pending or disputed match with no event and no club, unless a partner app sent it (a direct match, backend ADR 0128). `MatchOut` can't tell a direct match apart. A confirmed one answers 409 until someone disputes it.
 - When every dispute is withdrawn, a match that was confirmed is confirmed again.
 
 ## Design
@@ -27,11 +28,16 @@ Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The 
 - It has one or two sentences on what happens next, then a Dispute button (`id="dispute-button"`, outline, not red, since most confirmed matches are fine).
 - The text depends on the match, and never promises an outcome:
   - Event: the match stops counting while it is disputed, and for some event matches the event's organizer can settle it. `MatchOut` doesn't say whether the organizer can (see `DISPUTE_ENDS_EVENT`).
-  - No event, and the players could correct it once disputed: the match stops counting, and then a player in it can correct the score.
+  - No event, and the players could correct it once disputed: the match stops counting, and then a player in it may be able to correct the score. It is worded as a possibility, so it stays true for a direct match.
   - No event, but it has a club or a private player: the match stops counting. It says nothing about correcting.
 - The status panel does not change for a confirmed match. `panelIsQuiet`, `hasActions`, `panelTone`, the Needs you list and the bell count stay as they are. A confirmed match asks nothing of the player.
 - After the dispute, the status panel appears with Withdraw my dispute, and Correct the score where it applies. Focus moves to its heading, as now.
 - When the dispute fails, the reason shows in this section next to the button, not in a status panel at the top, and focus returns to the button.
+- The section says the match doesn't count while it is disputed, not that it stops counting, since a held match doesn't count already.
+
+### A dispute that was already used
+
+When the backend answers a dispute with a match that is not disputed, nothing happened, whatever the status. The page keeps the answer, shows no "Score disputed" toast, and says next to the button that the player already disputed this match once and can't dispute it again. Focus returns to the button. On a pending match the reason is in the status panel. If the answer takes the button away, the reason shows in the status panel and its heading takes focus.
 
 ### A pending match
 
@@ -50,8 +56,8 @@ Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The 
 
 - Correctable pending match: the title asks whether the match is wrong, and the text says to correct the score instead if only the score is wrong.
 - Event match: the event's organizer can settle some disputes.
-- Confirmed match with no event that could be corrected: after the dispute, a player in the match can correct the score.
-- The action button says "Dispute match" where the dispute is not only about the score, otherwise "Dispute score".
+- Confirmed match with no event that could be corrected: after the dispute, a player in the match may be able to correct the score.
+- The action button says "Dispute match" where the dispute is not only about the score (a confirmed match, and a pending one the player can correct), otherwise "Dispute score".
 
 ### The correction page
 
@@ -60,11 +66,11 @@ Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The 
 ## Acceptance criteria
 
 1. A player in a confirmed match with no earlier dispute sees "Something wrong?" under Details, and can dispute from it. The match then shows as disputed.
-2. The section is missing on a pending, disputed or voided match, for a viewer who did not play, and for a player who disputed or withdrew before.
-3. The section and the dialog name the event's organizer only on an event match, and mention correcting the score only when a correction would then be possible.
+2. The section is missing on a pending, disputed or voided match, for a viewer who did not play, and for a player whose `viewerDecision` is `dispute` or `withdraw`.
+3. The section and the dialog name the event's organizer only on an event match, and mention correcting the score only when `canCorrect`'s rule on event, club and private players would allow it. After a dispute of a confirmed match, it is worded as a possibility.
 4. A confirmed match that is not on hold still shows no status panel, its tone stays `plain`, and it adds nothing to Needs you.
 5. On a pending match the player can correct, the order is Confirm score, Correct the score, Didn't happen or wrong players. On any other pending match it is Confirm score, Dispute.
-6. A failed dispute on a confirmed match shows its reason next to the button and puts focus back on it. A successful one moves focus to the status heading.
+6. A failed dispute on a confirmed match shows its reason next to the button and puts focus back on it. A successful one moves focus to the status heading. A dispute that comes back not disputed shows no success toast, says the player already disputed this match once, and puts focus back on the button, on a confirmed and on a pending match.
 7. At 320px nothing overflows, and every control can be used with the keyboard.
 
 ## Files that change
@@ -85,11 +91,13 @@ Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The 
 - `dispute-button` is used by `focusAfterDialog`. Only one of the panel and the section may render it at a time.
 - `act()` keeps one `error` for the page, and the page shows the status panel when there is one. A failed dispute on a confirmed match must not open the panel too.
 - A 409 rereads the match. If it is now voided the section goes, and focus has to land on the status heading.
+- A repeat dispute answers 200, not an error, so the page has to read the status in the answer before it says the match is disputed.
 
 ## Not in this PR
 
 - The home page wording that #499 softened ("Disputing a wrong score before your team confirms it", "you're told about each match"). `site/` deploys on merge and the app deploys on a release tag, so restoring it here would make it false until the release. It follows in its own PR once the app is released.
 - A player whose teammate already confirmed a pending match still has no Dispute until it is confirmed. Neither issue asks for it.
+- `canCorrect` already offers a correction on a pending direct match, which the backend would refuse. The released backend (`v0.1.2`) has no direct matches, and an app needs two moderators' approval to send one, so no match in production is one today. The app can tell them apart once openpickleball/backend#561 adds the sending app to match reads (frontend#548).
 
 ## Proof
 
@@ -98,3 +106,5 @@ Filled in by the work: which test covers which criterion, and what the live driv
 ## Decisions
 
 - 2026-12-12: the project owner chose a quiet section under Details over bringing back the status panel on every confirmed match, so a match that is fine doesn't open with a dispute prompt.
+- 2026-12-12: handle a used dispute in the frontend, from the answer to the dispute, because `viewerDecision` can't show a dispute behind a later confirm.
+- 2026-12-12: `canCorrect` keeps its rule, and the new copy says a player "may be able to" correct the score after a dispute, so it stays true when direct matches arrive.
