@@ -106,7 +106,7 @@ describe("another player's profile format picker (frontend#408)", () => {
 				.elements()
 				.filter((radio) => radio.closest('[data-testid="format-picker"]'))
 				.map((radio) => radio.textContent?.trim())
-		).toEqual(['Singles', 'Doubles']);
+		).toEqual(['Doubles', 'Singles']);
 		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect.element(page.getByRole('group', { name: 'Division' })).not.toBeInTheDocument();
 		await expect.poll(shownStats).toBe('doubles');

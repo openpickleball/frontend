@@ -11,7 +11,7 @@ export type RankingParams = NonNullable<
  * The two formats the page offers. Mixed, men's and women's doubles are for the player only
  * (maintainer rule, 2026-11-29), so the page never asks for them.
  */
-export const RANKING_FORMATS = ['singles', 'doubles'] as const;
+export const RANKING_FORMATS = ['doubles', 'singles'] as const;
 export type RankingFormat = (typeof RANKING_FORMATS)[number];
 
 /**

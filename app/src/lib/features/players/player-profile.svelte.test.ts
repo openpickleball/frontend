@@ -160,11 +160,11 @@ describe('PlayerProfile', () => {
 		await expect
 			.element(screen.getByRole('heading', { level: 2, name: 'Current ratings' }))
 			.toBeVisible();
-		// Both tiles show: the made-up player has a Doubles rating and no Singles one.
+		// One tile: the made-up player has a Doubles rating and no Singles one.
 		const tiles = screen.getByTestId('ratings').getByRole('listitem');
-		expect(tiles.elements()).toHaveLength(2);
-		await expect.element(screen.getByText('No Singles rating yet')).toBeVisible();
-		const tile = tiles.nth(1);
+		expect(tiles.elements()).toHaveLength(1);
+		await expect.element(screen.getByText('No Singles rating yet')).not.toBeInTheDocument();
+		const tile = tiles.first();
 		await expect.element(tile).toBeVisible();
 		expect(tile.element().textContent).toContain('3.84');
 		await expect

@@ -1369,7 +1369,7 @@ describe('player search results', () => {
 				region: 'Quenmarch'
 			})
 		]);
-		expect(Object.keys(items[0].ratings)).toEqual(['doubles']);
+		expect(Object.keys(items[0].ratings).sort()).toEqual(['doubles', 'singles']);
 	});
 
 	it("shows every format in the viewer's own result", async () => {

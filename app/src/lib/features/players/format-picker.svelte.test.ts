@@ -17,7 +17,7 @@ describe('FormatPicker (frontend#408)', () => {
 	it('shows Format, then Division while Doubles is picked', async () => {
 		const pick = new FormatPick({ division: () => 'doubles_men' });
 		await render(FormatPicker, { pick });
-		expect(labels('Format')).toEqual(['Singles', 'Doubles']);
+		expect(labels('Format')).toEqual(['Doubles', 'Singles']);
 		expect(labels('Division')).toEqual(['Overall', 'Mixed', "Men's"]);
 		// Both labels show.
 		await expect.element(page.getByText('Format', { exact: true })).toBeVisible();
@@ -39,7 +39,7 @@ describe('FormatPicker (frontend#408)', () => {
 
 	it('has only row one with the breakdown off', async () => {
 		await render(FormatPicker, { pick: new FormatPick({ breakdown: false }) });
-		expect(labels('Format')).toEqual(['Singles', 'Doubles']);
+		expect(labels('Format')).toEqual(['Doubles', 'Singles']);
 		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect.element(page.getByRole('group', { name: 'Division' })).not.toBeInTheDocument();
 	});

@@ -12,8 +12,8 @@
 
 	const uid = $props.id();
 	const GROUPS = [
-		{ value: 'singles', label: 'Singles' },
-		{ value: 'doubles', label: 'Doubles' }
+		{ value: 'doubles', label: 'Doubles' },
+		{ value: 'singles', label: 'Singles' }
 	];
 	const divisions = $derived([
 		{ value: 'doubles', label: 'Overall' },
