@@ -157,6 +157,48 @@ test('a city chosen from the suggestions signs up', async ({ page }) => {
 	await expect(page.getByText(email)).toBeVisible();
 });
 
+test('the city suggestions fit on the screen when City is at the bottom of it', async ({
+	page
+}) => {
+	await page.goto('/account/signup');
+	await fillSignupAccount(page, 'low.city@example.com', 'a-long-enough-pass');
+	await submitAgeCheck(page);
+	const city = page.getByRole('combobox', { name: 'City (optional)' });
+	await expect(city).toBeEnabled();
+
+	// Scroll until City is the last thing on the screen, then tap it and type. The taps go to a
+	// point and the typing to the keyboard, because a locator's own actions scroll the page first.
+	const screenHeight = page.viewportSize()!.height;
+	await city.evaluate((field) => {
+		const gap = 16;
+		const top = field.getBoundingClientRect().bottom + gap - window.innerHeight;
+		window.scrollBy({ top, behavior: 'instant' });
+	});
+	const field = (await city.boundingBox())!;
+	expect(field.y + field.height).toBeGreaterThan(screenHeight - 24);
+	expect(field.y + field.height).toBeLessThanOrEqual(screenHeight);
+	await page.touchscreen.tap(field.x + field.width / 2, field.y + field.height / 2);
+	await expect(city).toBeFocused();
+	await page.keyboard.type('River');
+
+	const options = page.getByRole('listbox', { name: 'City suggestions' }).getByRole('option');
+	await expect(options).toHaveCount(2);
+	for (const option of await options.all()) {
+		// The whole option shows: not cut off by the screen or by the list's own scrolling.
+		// 0.99, not 1, because the browser rounds part pixels.
+		await expect(option).toBeInViewport({ ratio: 0.99 });
+		const box = (await option.boundingBox())!;
+		expect(box.y).toBeGreaterThanOrEqual(0);
+		expect(box.y + box.height).toBeLessThanOrEqual(screenHeight);
+	}
+
+	const oregon = (await page
+		.getByRole('option', { name: 'Riverbend, Oregon, United States' })
+		.boundingBox())!;
+	await page.touchscreen.tap(oregon.x + oregon.width / 2, oregon.y + oregon.height / 2);
+	await expect(city).toHaveValue('Riverbend, Oregon, United States');
+});
+
 test('signing up with City left empty works', async ({ page }) => {
 	const email = 'nocity.player@example.com';
 	await page.goto('/account/signup');

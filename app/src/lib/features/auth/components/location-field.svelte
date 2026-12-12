@@ -6,6 +6,9 @@
 	import { Field, FieldError, FieldLabel, fieldA11y } from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
 
+	/** The space between the field and the list, in pixels. */
+	const LIST_GAP = 6;
+
 	let {
 		id,
 		label,
@@ -39,8 +42,48 @@
 	/** Whether the player wants the list open: they typed, and Escape or a pick has not closed it. */
 	let wanted = $state(false);
 	const showList = $derived(wanted && !locked && places.items.length > 0);
-	/** Why there are no suggestions, when the search failed. A field error takes its place. */
+	/** Why there are no suggestions: the search failed or found nothing. A field error takes its place. */
 	const note = $derived(error ? '' : places.message);
+
+	let input = $state<HTMLElement | null>(null);
+	let list = $state<HTMLElement | null>(null);
+	let side = $state<'top' | 'bottom'>('bottom');
+
+	/** Goes up to give the options new nodes. */
+	let round = $state(0);
+
+	// Bits UI leaves two things undone when the results of an open list change. The options that
+	// are still listed keep their nodes, and with them the player's highlight.
+	$effect(() => {
+		void places.items;
+		untrack(() => {
+			// It can't see that the list has grown, because the list is already cut to the space on
+			// its side. So pick the side again.
+			side = sideThatFits();
+			// It highlights the first option only when an option is added. So when the highlighted
+			// one is gone, add them all again, from the top of the list.
+			const highlighted = input?.getAttribute('aria-activedescendant');
+			if (highlighted && !document.getElementById(highlighted)) {
+				list?.firstElementChild?.scrollTo(0, 0);
+				round += 1;
+			}
+		});
+	});
+
+	/** Below the field if the whole list fits there, otherwise the side with more room. */
+	function sideThatFits() {
+		const options = list?.firstElementChild;
+		if (!input || !list || !options) return 'bottom';
+		const height = list.offsetHeight + options.scrollHeight - options.clientHeight;
+		const field = input.getBoundingClientRect();
+		// What the player can see, without the on-screen keyboard.
+		const view = window.visualViewport;
+		const top = view?.offsetTop ?? 0;
+		const bottom = top + (view?.height ?? window.innerHeight);
+		const above = field.top - top - LIST_GAP;
+		const below = bottom - field.bottom - LIST_GAP;
+		return height <= below || below >= above ? 'bottom' : 'top';
+	}
 
 	// Relocked (the age is being changed): drop any search still waiting and close the list.
 	$effect(() => {
@@ -82,15 +125,25 @@
 		bind:value={() => (value.chosen ? value.text : ''), pick}
 		inputValue={value.text}
 	>
-		<Combobox.Input {id} {oninput} disabled={locked} {...a11y.attrs} type="text" autocomplete="off">
+		<Combobox.Input
+			bind:ref={input}
+			{id}
+			{oninput}
+			disabled={locked}
+			{...a11y.attrs}
+			type="text"
+			autocomplete="off"
+		>
 			{#snippet child({ props })}
 				<Input {...props} />
 			{/snippet}
 		</Combobox.Input>
-		<Combobox.Content aria-label="City suggestions" avoidCollisions={false}>
-			{#each places.items as place (place.label)}
-				<Combobox.Item value={place.label} label={place.label}>{place.label}</Combobox.Item>
-			{/each}
+		<Combobox.Content bind:ref={list} aria-label="City suggestions" {side} sideOffset={LIST_GAP}>
+			{#key round}
+				{#each places.items as place (place.label)}
+					<Combobox.Item value={place.label} label={place.label}>{place.label}</Combobox.Item>
+				{/each}
+			{/key}
 		</Combobox.Content>
 	</Combobox.Root>
 	{#if error}
