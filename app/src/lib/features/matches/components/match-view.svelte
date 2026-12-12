@@ -317,6 +317,14 @@
 	const disputable = $derived(match !== undefined && canDisputeConfirmed(match));
 	const disputeError = $derived(disputable && failed === 'dispute' ? error : null);
 	const panelError = $derived(disputeError === null ? error : null);
+	// A reason belongs to one match. The route keeps this component when the address changes.
+	$effect.pre(() => {
+		void code;
+		untrack(() => {
+			error = null;
+			failed = null;
+		});
+	});
 	let disputeOpen = $state(false);
 	let withdrawOpen = $state(false);
 	let vouchOpen = $state(false);
@@ -385,6 +393,8 @@
 
 	async function act(action: MatchAction) {
 		if (!code || busy) return;
+		// The player may open another match while the answer is on its way.
+		const acted = code;
 		busy = action;
 		error = null;
 		failed = action;
@@ -452,7 +462,7 @@
 			}
 		} catch (cause) {
 			const conflict = isAppError(cause) && cause.kind === 'conflict';
-			const refreshed = conflict && (await refresh());
+			const refreshed = conflict && code === acted && (await refresh());
 			if (!refreshed) {
 				error = actionProblem(cause, action);
 				// The button the player pressed is still here, so put focus back on it.
@@ -463,6 +473,11 @@
 			}
 		} finally {
 			busy = null;
+		}
+		if (code !== acted) {
+			// The reason and the focus are the first match's, not this one's.
+			error = null;
+			return;
 		}
 		if (focusId) await focusAfterDialog(focusId);
 	}

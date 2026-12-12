@@ -37,7 +37,7 @@ Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The 
 
 ### A dispute that was already used
 
-A dispute is recorded only when the answer is a disputed match whose `viewerDecision` is `dispute`. Any other answer means nothing happened. The status alone is not enough: another player may have disputed the match since the page was read. And `viewerDecision` alone is not enough: the organizer may have settled this player's dispute as confirmed. The page keeps the answer, shows no "Score disputed" toast, and says next to the button that the player already disputed this match once and can't dispute it again. Focus returns to the button. On a pending match the reason is in the status panel. If the answer takes the button away, the reason shows in the status panel and its heading takes focus.
+A dispute is recorded only when the answer is a disputed match whose `viewerDecision` is `dispute`. Any other answer means nothing happened. The status alone is not enough: another player may have disputed the match since the page was read. And `viewerDecision` alone is not enough: the organizer may have settled this player's dispute as confirmed. The page keeps the answer, shows no "Match disputed" toast, and says next to the button that the player already disputed this match once and can't dispute it again. Focus returns to the button. On a pending match the reason is in the status panel. If the answer takes the button away, the reason shows in the status panel and its heading takes focus.
 
 ### A pending match
 
@@ -118,6 +118,8 @@ Which test covers which criterion (unit tests are under `app/src/lib/features/ma
 7. `e2e/matches.spec.ts` "fits a 320px phone..." and "tabs through the match in reading order...", and `e2e/match-panel-narrow.spec.ts`.
 
 The wording after a dispute: `dispute-wording.test.ts`. The answers to a used dispute and to a withdraw on a held match: `match-view-dispute-answer.svelte.test.ts`.
+
+The route keeps the match page when the address goes from one match to another. `match-view-next-match.svelte.test.ts` checks that a reason stays with its match, that a late answer puts neither its reason nor its focus on the next match, and that reading the same match again keeps the reason.
 
 The live drive ran a mock build in Chromium at Pixel 7, 320px and 1280x720, in both themes, with 330 checks passing. It disputed and withdrew an event match and one with no event. It opened a match withdrawn before, one settled after the viewer's dispute, a held one, and pending ones with and without an event. It saw a failed dispute, a used dispute and a 409 for a match voided meanwhile, then Cancel and Escape. It did one dispute and withdraw with the keyboard only, at each size. The screenshots showed the vouch button of a held match running past the status panel's edge at 320px, as it did before this change, so it now wraps.
 
