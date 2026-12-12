@@ -6,6 +6,9 @@
 	import { Field, FieldError, FieldLabel, fieldA11y } from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
 
+	/** The space between the field and the list, in pixels. */
+	const LIST_GAP = 6;
+
 	let {
 		id,
 		label,
@@ -41,6 +44,33 @@
 	const showList = $derived(wanted && !locked && places.items.length > 0);
 	/** Why there are no suggestions: the search failed or found nothing. A field error takes its place. */
 	const note = $derived(error ? '' : places.message);
+
+	let input = $state<HTMLElement | null>(null);
+	let list = $state<HTMLElement | null>(null);
+	let side = $state<'top' | 'bottom'>('bottom');
+
+	// Bits UI moves a list that no longer fits, but it can't see that an open list has grown: the
+	// list is already cut to the space on its side. So pick the side again for each set of results.
+	// The options stay in the page, which keeps the player's highlight.
+	$effect(() => {
+		void places.items;
+		untrack(() => (side = sideThatFits()));
+	});
+
+	/** Below the field if the whole list fits there, otherwise the side with more room. */
+	function sideThatFits() {
+		const options = list?.firstElementChild;
+		if (!input || !list || !options) return 'bottom';
+		const height = list.offsetHeight + options.scrollHeight - options.clientHeight;
+		const field = input.getBoundingClientRect();
+		// What the player can see, without the on-screen keyboard.
+		const view = window.visualViewport;
+		const top = view?.offsetTop ?? 0;
+		const bottom = top + (view?.height ?? window.innerHeight);
+		const above = field.top - top - LIST_GAP;
+		const below = bottom - field.bottom - LIST_GAP;
+		return height <= below || below >= above ? 'bottom' : 'top';
+	}
 
 	// Relocked (the age is being changed): drop any search still waiting and close the list.
 	$effect(() => {
@@ -82,22 +112,24 @@
 		bind:value={() => (value.chosen ? value.text : ''), pick}
 		inputValue={value.text}
 	>
-		<Combobox.Input {id} {oninput} disabled={locked} {...a11y.attrs} type="text" autocomplete="off">
+		<Combobox.Input
+			bind:ref={input}
+			{id}
+			{oninput}
+			disabled={locked}
+			{...a11y.attrs}
+			type="text"
+			autocomplete="off"
+		>
 			{#snippet child({ props })}
 				<Input {...props} />
 			{/snippet}
 		</Combobox.Input>
-		<!--
-			A new list for each set of results. An open list is already cut to the space on its side,
-			so it can't tell that more results would fit better on the other side of the field.
-		-->
-		{#key places.items}
-			<Combobox.Content aria-label="City suggestions">
-				{#each places.items as place (place.label)}
-					<Combobox.Item value={place.label} label={place.label}>{place.label}</Combobox.Item>
-				{/each}
-			</Combobox.Content>
-		{/key}
+		<Combobox.Content bind:ref={list} aria-label="City suggestions" {side} sideOffset={LIST_GAP}>
+			{#each places.items as place (place.label)}
+				<Combobox.Item value={place.label} label={place.label}>{place.label}</Combobox.Item>
+			{/each}
+		</Combobox.Content>
 	</Combobox.Root>
 	{#if error}
 		<FieldError id={a11y.errorId}>{error}</FieldError>
