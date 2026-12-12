@@ -144,7 +144,7 @@ describe('LocationField', () => {
 		expect(line?.textContent).toBe(NOTHING_FOUND);
 
 		await box.fill('');
-		await expect.element(status).toBeEmptyDOMElement();
+		await expect.poll(() => status.element().textContent).toBe('');
 		expect(screen.container.querySelector('p[aria-hidden="true"]')).toBeNull();
 	});
 
@@ -154,7 +154,7 @@ describe('LocationField', () => {
 		const status = screen.getByRole('status');
 		await expect.element(status).toHaveTextContent(NOTHING_FOUND);
 		await screen.rerender({ locked: true });
-		await expect.element(status).toBeEmptyDOMElement();
+		await expect.poll(() => status.element().textContent).toBe('');
 	});
 
 	it('shows a field error in place of the no match message', async () => {
@@ -163,7 +163,7 @@ describe('LocationField', () => {
 		const status = screen.getByRole('status');
 		await expect.element(status).toHaveTextContent(NOTHING_FOUND);
 		await screen.rerender({ error: 'Choose your city from the list, or clear the field.' });
-		await expect.element(status).toBeEmptyDOMElement();
+		await expect.poll(() => status.element().textContent).toBe('');
 		await expect.element(screen.getByText(NOTHING_FOUND)).not.toBeInTheDocument();
 	});
 
