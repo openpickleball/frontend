@@ -256,6 +256,89 @@ describe('LocationField', () => {
 		await expect.element(box).toHaveValue(MAPLE.label);
 	});
 
+	/** A made-up city, by name. */
+	const town = (city: string): Place => ({
+		city,
+		region: 'Ohio',
+		country: 'United States',
+		label: `${city}, Ohio, United States`
+	});
+	const DORMER = town('Dormer');
+	const DORFIELD = town('Dorfield');
+	const DORVALE = town('Dorvale');
+	const DORWICK = town('Dorwick');
+
+	/**
+	 * Four cities are showing. The player types on, then moves the highlight down `arrows` times
+	 * while the next search is out (typing itself goes back to the first city). The answer holds
+	 * only `kept`, which are in the list already, without the highlighted city.
+	 */
+	async function dropHighlighted({ arrows, kept }: { arrows: number; kept: Place[] }) {
+		const shown = [DORMER, DORFIELD, DORVALE, DORWICK];
+		let release: (places: Place[]) => void = () => {};
+		const answers = [
+			Promise.resolve(shown),
+			new Promise<Place[]>((resolve) => (release = resolve))
+		];
+		const { screen, box, search } = await setup({ answer: () => answers.shift()! });
+		const active = () =>
+			document.getElementById(box.element().getAttribute('aria-activedescendant') ?? '');
+		const highlighted = () => active()?.textContent;
+		await box.fill('Dor');
+		await expect.poll(highlighted).toBe(DORMER.label);
+		await userEvent.keyboard('v');
+		await expect.poll(() => search.mock.calls.length).toBe(2);
+		for (let i = 1; i <= arrows; i += 1) {
+			await userEvent.keyboard('{ArrowDown}');
+			await expect.poll(highlighted).toBe(shown[i].label);
+		}
+
+		release(kept);
+		await expect.poll(() => screen.getByRole('option').elements().length).toBe(kept.length);
+		await expect.poll(highlighted).toBe(kept[0].label);
+		expect(active()?.hasAttribute('data-highlighted')).toBe(true);
+		return { box, highlighted };
+	}
+
+	it('highlights the one city left when the highlighted one is dropped', async () => {
+		const { box } = await dropHighlighted({ arrows: 0, kept: [DORVALE] });
+		await userEvent.keyboard('{Enter}');
+		await expect.element(box).toHaveValue(DORVALE.label);
+	});
+
+	it('highlights the first of the cities left, and the arrow keys go on from there', async () => {
+		const { box, highlighted } = await dropHighlighted({ arrows: 0, kept: [DORFIELD, DORWICK] });
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(highlighted).toBe(DORWICK.label);
+		await userEvent.keyboard('{Enter}');
+		await expect.element(box).toHaveValue(DORWICK.label);
+	});
+
+	it('highlights the first city when one reached with the arrow keys is dropped', async () => {
+		const { box } = await dropHighlighted({ arrows: 2, kept: [DORMER, DORFIELD, DORWICK] });
+		await userEvent.keyboard('{Enter}');
+		await expect.element(box).toHaveValue(DORMER.label);
+	});
+
+	it('goes back to the first city when the dropped one was scrolled to', async () => {
+		// Component tests load no stylesheet. These sizes make a list that must scroll.
+		const sizes = document.createElement('style');
+		sizes.textContent = `
+			[data-combobox-viewport] { max-height: 100px; overflow-y: auto; }
+			[role='option'] { height: 44px; }`;
+		document.head.append(sizes);
+		try {
+			const { box } = await dropHighlighted({ arrows: 3, kept: [DORMER, DORFIELD, DORVALE] });
+			await expect
+				.poll(() => document.querySelector('[data-combobox-viewport]')?.scrollTop)
+				.toBe(0);
+			await userEvent.keyboard('{Enter}');
+			await expect.element(box).toHaveValue(DORMER.label);
+		} finally {
+			sizes.remove();
+		}
+	});
+
 	it('says when no city matches, under the field and in the polite live region', async () => {
 		const { screen, box } = await setup({ answer: async () => [] });
 		await box.fill('zzzz');
