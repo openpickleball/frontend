@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { userEvent } from 'vitest/browser';
 import { PlaceSearch, type Place } from '#lib/features/places/index.js';
 import LocationField from './location-field.svelte';
 
@@ -18,6 +19,14 @@ const MAPLE: Place = {
 };
 
 const NOTHING_FOUND = 'No cities found. Check the spelling, or clear the field.';
+
+// Five made-up places.
+const GROWN: Place[] = ['Ohio', 'Oregon', 'Utah', 'Maine', 'Iowa'].map((region) => ({
+	city: 'Rivermoor',
+	region,
+	country: 'United States',
+	label: `Rivermoor, ${region}, United States`
+}));
 
 type SearchFn = (text: string, options?: { signal?: AbortSignal }) => Promise<Place[]>;
 
@@ -131,6 +140,71 @@ describe('LocationField', () => {
 		await expect.element(screen.getByRole('option').last()).toBeInViewport({ ratio: 0.99 });
 		const list = screen.getByRole('listbox').element().getBoundingClientRect();
 		expect(list.top).toBeGreaterThanOrEqual(box.element().getBoundingClientRect().bottom);
+	});
+
+	/**
+	 * The field with 70px free below it, and one result showing there. The next search finds five.
+	 * Component tests load no stylesheet, so this adds the sizes the app's classes give the list:
+	 * the height cap is what can squash a grown list below the field.
+	 */
+	async function oneResultBelow() {
+		let found = [RIVERBEND];
+		const field = await setup({ answer: async () => found });
+		const { screen, box } = field;
+		const sizes = document.createElement('style');
+		sizes.textContent = `
+			[data-slot='combobox-content'] {
+				display: flex;
+				flex-direction: column;
+				overflow: hidden;
+				max-height: var(--bits-combobox-content-available-height);
+			}
+			[data-combobox-viewport] { overflow-y: auto; }
+			[role='option'] { min-height: 44px; }`;
+		screen.container.append(sizes);
+		Object.assign(screen.container.style, { position: 'fixed', top: '0', left: '0' });
+		const top = window.innerHeight - 70 - box.element().getBoundingClientRect().bottom;
+		screen.container.style.top = `${top}px`;
+
+		await box.fill('Ri');
+		await expect.element(screen.getByRole('option')).toBeInViewport({ ratio: 0.99 });
+		const list = screen.getByRole('listbox').element().getBoundingClientRect();
+		expect(list.top).toBeGreaterThanOrEqual(box.element().getBoundingClientRect().bottom);
+		found = GROWN;
+		return field;
+	}
+
+	it('moves the list to where the options fit when a search finds more', async () => {
+		const { screen, box } = await oneResultBelow();
+		await box.fill('Riv');
+		for (const { label } of GROWN) {
+			await expect
+				.element(screen.getByRole('option', { name: label }))
+				.toBeInViewport({ ratio: 0.99 });
+		}
+		const list = screen.getByRole('listbox').element().getBoundingClientRect();
+		expect(list.bottom).toBeLessThanOrEqual(box.element().getBoundingClientRect().top);
+	});
+
+	it('keeps the keyboard working after the results change', async () => {
+		const { screen, box } = await oneResultBelow();
+		await box.fill('Riv');
+		await expect.element(screen.getByRole('option', { name: GROWN[4].label })).toBeInTheDocument();
+		await expect.element(box).toHaveFocus();
+		await expect.element(box).toHaveAttribute('aria-expanded', 'true');
+		const active = () =>
+			document.getElementById(box.element().getAttribute('aria-activedescendant')!);
+		await expect.poll(() => active()?.textContent).toBe(GROWN[0].label);
+		expect(box.element().getAttribute('aria-controls')).toBe(
+			screen.getByRole('listbox').element().id
+		);
+
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.poll(() => active()?.textContent).toBe(GROWN[1].label);
+		await userEvent.keyboard('{Enter}');
+		await expect.element(box).toHaveValue(GROWN[1].label);
+		await expect.element(box).toHaveAttribute('aria-expanded', 'false');
+		await expect.element(box).toHaveFocus();
 	});
 
 	it('says when no city matches, under the field and in the polite live region', async () => {
