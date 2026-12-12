@@ -373,6 +373,8 @@ describe('correctDisputedMatch', () => {
 				best_of: 3,
 				game_target: 11,
 				scoring_type: 'side_out',
+				win_by: 2,
+				score_cap: null,
 				reason: 'Score sheet says 11-9.'
 			}
 		]);

@@ -53,7 +53,9 @@ describe('matchInputSchema', () => {
 			games: [{ teamA: 11, teamB: 5 }],
 			bestOf: 1,
 			gameTarget: 11,
-			scoringType: 'side_out'
+			scoringType: 'side_out',
+			winBy: 2,
+			scoreCap: null
 		});
 	});
 

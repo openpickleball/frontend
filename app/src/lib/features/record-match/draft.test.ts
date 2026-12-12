@@ -38,6 +38,8 @@ const draft: Draft = {
 	playedOn: '2026-05-01',
 	gameTarget: 15,
 	scoringType: 'rally',
+	winBy: 2,
+	scoreCap: '',
 	partner: { code: code('oren'), name: 'Oren' },
 	opponents: [
 		{ code: code('kit'), name: '' },
@@ -133,6 +135,8 @@ describe('correctionDraft', () => {
 		bestOf: 3,
 		scoringType: 'rally',
 		gameTarget: 15,
+		winBy: 2,
+		scoreCap: null,
 		teamA: { side: 'a', players: [who('bea', 'Bea Marlowe'), who('kit', 'Kit Ashdown')] },
 		teamB: { side: 'b', players: [who('tamsin', 'Tamsin Vale'), who('oren', 'Oren Quill')] },
 		games: [
@@ -155,6 +159,8 @@ describe('correctionDraft', () => {
 			playedOn: '2026-11-14',
 			gameTarget: 15,
 			scoringType: 'rally',
+			winBy: 2,
+			scoreCap: '',
 			partner: { code: code('oren'), name: 'Oren Quill' },
 			opponents: [
 				{ code: code('bea'), name: 'Bea Marlowe' },
