@@ -12,7 +12,8 @@
 </script>
 
 <!--
-	The list under a combobox input, as wide as the input. Focus stays in the input: a press on the
+	The list of a combobox, as wide as its input. It opens below the input, or above when there is
+	no room below, unless `avoidCollisions` is false. Focus stays in the input: a press on the
 	list's padding or scrollbar must not blur it, so the list cancels mousedown. Options select on
 	pointerup, which this does not touch.
 -->
