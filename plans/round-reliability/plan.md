@@ -40,13 +40,16 @@ A rating tile says two things: the rating, and how much to trust it.
 4. Rankings, search results, and the chart's tooltip and table show the same mark wherever they show reliability today.
 5. The record is still on Insights, and the Insights link shows in the same cases as before.
 6. Nothing overflows or is cut at 320px, the ring reads in both themes, and its parts can be told apart without color.
+7. On a short phone (320x480, 667x375) the info popover stays on the screen, and touch and the keyboard can reach all of its text. The chart's tooltip stays on a 320px screen beside any point.
 
 ## Files that change
 
 - `app/src/lib/ui/reliability-meter/`: the mark and its test.
 - `app/src/lib/features/players/ratings-card.svelte`, `player-profile.svelte`, `ratings.ts` (popover terms), `player-row.svelte` if its layout needs it, and `rating-history-chart.svelte`.
 - `record-line.svelte`, and the `under` and `hasRecord` props, are removed if nothing else uses them. The stats read stays if the Insights link or another section needs it.
+- `app/src/lib/ui/info-popover/info-popover.svelte`: a cap at the room it has, with scrolling.
 - Their tests, and the e2e specs that read tiles.
+- Pointers here from `plans/home-ratings-profile/`, `plans/app-restructure/` and `plans/profile-insights/`.
 - `app/AGENTS.md`: the lines on Home's tiles and on `ReliabilityMeter`.
 
 ## Order of work
@@ -69,9 +72,12 @@ A rating tile says two things: the rating, and how much to trust it.
 ## Proof
 
 - The new tests failed first for the missing ring, the extra lines in the tile, the popover name and the bare word in the chart. They pass with the change.
-- Gate: format, lint, type check, 4959 unit and component tests, both builds, the build check and 463 e2e tests pass.
+- Gate: format, lint, type check, 4964 unit and component tests, both builds, the build check and 466 e2e tests pass. One e2e run failed in "changes the gender and age group with the keyboard" (`e2e/profile.spec.ts`), which this change does not touch: the test reloads the page before the last save has answered.
 - Driven on the mock build at Pixel 7, 320px and 1280x720, in both themes: Home, another player's profile with two ratings and with none, all three levels, the popover with and without last played and an external reliability, rankings, search, Insights and Rating history. Nothing is cut and no page scrolls sideways. One, two and three parts can be told apart at 20px, in grayscale too.
-- The chart's tooltip and table show no reliability on any page today (`reliability={false}` on Insights), so the mark there was checked in the component, in both themes.
+- The chart's tooltip and table show no reliability on any page today (`reliability={false}` on Insights), so the mark there was checked in the component, and in a temporary build with it turned on, in both themes.
+- The ratings popover with two external reliabilities has 528px of text. At 320x480 and 667x375 it ended at 658px, off the screen. It now ends at 464px and 359px, 16px inside the screen, and scrolls to its last line.
+- Beside a point near the middle at 320px, the tooltip ran off the screen (5px past the left edge in the app, up to 31px in the component test). It now wraps and stays on the screen.
+- At 320px, the Doubles search row needs 190px of its 196px. With the old 12px gaps it needed 198px, and the new test fails.
 
 ## Decisions
 
@@ -81,3 +87,5 @@ A rating tile says two things: the rating, and how much to trust it.
 - 2026-12-12: tiles stack below 448px of room. In two columns on a Pixel 7, "New" fit beside its rating and "Building" wrapped under it, so the tiles did not line up.
 - 2026-12-12: the gap between the parts of a player row went from 12px to 8px, so "Doubles", its rating and the mark fit on one line at 320px.
 - 2026-12-12: `formatMatchesPlayed` went with the matches-played line, since nothing else used it.
+- 2026-12-12, review: the cap is on `InfoPopover` only, so the other popovers do not change. It still scrolls the page to make room by the height of all its text. The popover is a tab stop, because Safari's keyboard cannot reach a scrolling box that is not one.
+- 2026-12-12, review: the tiles' three-column class is gone. The two-column container rule always won over it.
