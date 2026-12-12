@@ -275,7 +275,7 @@ export {
 	formatRecordedAt,
 	formatReliability
 } from './ratings.js';
-export { formatDelta } from './rating-history-chart.js';
+export { deltaClass, formatDelta } from './rating-history-chart.js';
 export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
 export {
 	HeadToHeadView,
