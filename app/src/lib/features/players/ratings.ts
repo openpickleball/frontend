@@ -1,4 +1,5 @@
 import type { OpenComponents } from '#lib/api/index.js';
+import type { InfoTerm } from '#lib/ui/info-popover/index.js';
 import type {
 	PlayerRatings,
 	Rating,
@@ -66,8 +67,8 @@ export function toPlayerRatings(dto: PlayerRatingsOut): PlayerRatings {
 }
 
 /**
- * What the lines on a rating tile mean, for the Ratings info popover (frontend#285). The tiles
- * keep them short, so the longer meaning is here.
+ * What reliability means, for the ratings info popover (frontend#285). The tiles show only the
+ * level, so the longer meaning is here.
  */
 export const RATING_TERMS = {
 	reliability: {
@@ -90,11 +91,6 @@ export function formatReliability(value: number): string {
 	return `${Math.round(value)} out of 100`;
 }
 
-/** "212 matches", or "1 match". */
-export function formatMatchesPlayed(count: number): string {
-	return `${count} ${count === 1 ? 'match' : 'matches'}`;
-}
-
 // The backend sends a calendar date ("2026-11-02"), read as midnight UTC. Format it in UTC, so no
 // time zone moves it to the day before.
 // The same day, month and year as the rating history list ("17 Nov 2026").
@@ -110,6 +106,34 @@ export function formatLastPlayed(lastPlayed: string | null): string | null {
 	if (lastPlayed === null) return null;
 	const date = new Date(lastPlayed);
 	return Number.isNaN(date.getTime()) ? null : `Last played ${LAST_PLAYED_FORMAT.format(date)}`;
+}
+
+/**
+ * What the ratings info popover says about the ratings on the tiles (frontend#562): what
+ * reliability means, then a term per format with when it was last played and its reliability from
+ * an external rating. Only what the backend sent: it holds both back on a doubles category for
+ * another player, and a format with neither has no term.
+ */
+export function ratingTerms(ratings: readonly Rating[]): InfoTerm[] {
+	const terms: InfoTerm[] = [RATING_TERMS.reliability];
+	if (ratings.some((rating) => rating.importedReliability !== null)) {
+		terms.push(RATING_TERMS.imported);
+	}
+	for (const { format, lastPlayed, importedReliability } of ratings) {
+		const facts = [
+			formatLastPlayed(lastPlayed),
+			importedReliability === null
+				? null
+				: `${RATING_TERMS.imported.term}: ${formatReliability(importedReliability)}`
+		].filter((fact) => fact !== null);
+		if (facts.length > 0) {
+			terms.push({
+				term: FORMAT_LABELS[format],
+				text: facts.map((fact) => `${fact}.`).join(' ')
+			});
+		}
+	}
+	return terms;
 }
 
 /** Rating history pages hold 5 changes. */

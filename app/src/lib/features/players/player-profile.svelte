@@ -13,7 +13,6 @@
 	import HeadToHead from './head-to-head.svelte';
 	import LightbulbIcon from '@lucide/svelte/icons/lightbulb';
 	import { SectionLink } from '#lib/ui/section/index.js';
-	import RecordLine from './record-line.svelte';
 	import type { HeadToHeadView, PartnerStatsView } from './partner-stats.svelte.js';
 	import {
 		PlayerProfileView,
@@ -25,7 +24,7 @@
 	import RatingsCard from './ratings-card.svelte';
 	import ReportPictureDialog from './report-picture-dialog.svelte';
 	import type { PlayerStatsView } from './stats.svelte.js';
-	import type { PlayerProfile, ProfileSection, RatingFormat } from './types.js';
+	import type { PlayerProfile, ProfileSection } from './types.js';
 
 	let {
 		code,
@@ -57,10 +56,10 @@
 		 */
 		section?: ProfileSection;
 		/**
-		 * The player's stats: the record at the foot of each rating tile, and on the Insights page
-		 * (`detail`) "Stats", Singles and Doubles only. The page loads them with the ratings and the
-		 * section and waits for them, so nothing shows and then vanishes, and the page's Try again
-		 * loads them again. A 404 leaves them out.
+		 * The player's stats: "Stats" on the Insights page (`detail`), Singles and Doubles only. On
+		 * the profile they only say whether "Insights" has a played match to show. The page loads
+		 * them with the ratings and the section and waits for them, so nothing shows and then
+		 * vanishes, and the page's Try again loads them again. A 404 leaves them out.
 		 */
 		stats?: PlayerStatsView;
 		/**
@@ -85,8 +84,8 @@
 		/**
 		 * The Insights page (`/players/[code]/insights`) instead of the profile: the name as
 		 * the title and nothing about who the player is, the picker, `history`, the full Stats and
-		 * Head-to-head, then `children`. No rating tile. The profile shows the record on each tile
-		 * and an "Insights" link to this page instead.
+		 * Head-to-head, then `children`. No rating tile. The profile shows the tiles and an
+		 * "Insights" link to this page instead.
 		 */
 		detail?: boolean;
 		/**
@@ -183,12 +182,6 @@
 	{/if}
 </svelte:head>
 
-{#snippet record(format: RatingFormat)}
-	{#if stats && (format === 'singles' || format === 'doubles')}
-		<RecordLine view={stats} {format} />
-	{/if}
-{/snippet}
-
 {#snippet insightsLink()}
 	<SectionLink href={ratingsHref ?? ''} icon={LightbulbIcon}>Insights</SectionLink>
 {/snippet}
@@ -254,8 +247,6 @@
 				loading={view.ratingsLoading}
 				failed={view.ratingsFailed}
 				breakdown={false}
-				under={stats?.status === 'ready' ? record : undefined}
-				hasRecord={(format) => !!stats?.stats?.formats.some((one) => one.format === format)}
 				aside={stats?.status === 'ready' && ratingsHref && hasInsights ? insightsLink : undefined}
 			/>
 		{/if}

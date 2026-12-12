@@ -80,8 +80,11 @@
  *   `detail`, the format picker's row one sits above the chart the route passes in `history`,
  *   and Stats and the chart show the picked format, opening on Doubles (frontend#408). A profile
  *   has no picker: "Current ratings" always shows a Doubles tile (empty message when unrated), and
- *   a Singles tile only with a singles rating. Each tile ends with that format's
- *   record (`RecordLine`: Played, Won and Lost as the backend sent them, never added up). The profile shows only Singles and Doubles (maintainer rule, 2026-11-29): the tiles
+ *   a Singles tile only with a singles rating. A tile holds the format, the rating and the
+ *   reliability mark, and nothing else. When each format was last played and its reliability from
+ *   an external rating are in the section's info popover (`ratingTerms`), and the record is on
+ *   Insights (frontend#562). The profile shows only Singles and Doubles (maintainer rule,
+ *   2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
  *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
  *   own code shows the same page; the breakdown stays on your Ratings tab.

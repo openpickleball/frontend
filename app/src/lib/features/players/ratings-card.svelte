@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { CardContent } from '#lib/ui/card/index.js';
-	import { InfoPopover, type InfoTerm } from '#lib/ui/info-popover/index.js';
+	import { InfoPopover } from '#lib/ui/info-popover/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { Section } from '#lib/ui/section/index.js';
@@ -10,11 +10,8 @@
 		BREAKDOWN_FORMATS,
 		FORMAT_LABELS,
 		MAIN_FORMATS,
-		RATING_TERMS,
-		formatLastPlayed,
-		formatMatchesPlayed,
 		formatRating,
-		formatReliability
+		ratingTerms
 	} from './ratings.js';
 	import type { PlayerRatings, Rating, RatingFormat } from './types.js';
 
@@ -25,8 +22,6 @@
 		title = 'Ratings',
 		name,
 		breakdown = true,
-		under,
-		hasRecord,
 		aside
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
@@ -46,16 +41,6 @@
 		 * Off leaves it out, as a profile at `/players/[code]` does.
 		 */
 		breakdown?: boolean;
-		/**
-		 * What shows at the foot of each Singles and Doubles tile, given its format: a profile's
-		 * record in that format. With it, a tile leaves out its own matches-played line.
-		 */
-		under?: Snippet<[RatingFormat]>;
-		/**
-		 * Whether \`under\` shows a record for a format. The tile's own matches-played line shows
-		 * unless it does, so a rating with no record still says how many matches it rests on.
-		 */
-		hasRecord?: (format: RatingFormat) => boolean;
 		/** A link next to the title, such as the Insights link. */
 		aside?: Snippet;
 	} = $props();
@@ -78,53 +63,33 @@
 		})).filter((slot) => slot.format === 'doubles' || slot.rating !== null)
 	);
 	const breakdownId = $props.id();
-	// One column below 320px of room (a 320px phone), where a Demonstration badge is wider than
-	// half the row. Two from there, three from sm.
-	const grid = 'grid grid-cols-1 gap-4 @xs:grid-cols-2 sm:grid-cols-3';
+	// One column on a phone, where half the row is too narrow for a rating with its mark beside it.
+	// Two from 448px of room, three from sm.
+	const grid = 'grid grid-cols-1 gap-4 @md:grid-cols-2 sm:grid-cols-3';
 	const demonstration = $derived(
 		ratings !== null && (ratings.demonstration || list.some((rating) => rating.demonstration))
 	);
 	const notice = $derived(demonstration && list.length > 0);
-	// One popover for the section, not one per tile. It explains the lines the tiles show.
-	const terms = $derived<InfoTerm[]>([
-		RATING_TERMS.reliability,
-		...(list.some((rating) => rating.importedReliability !== null) ? [RATING_TERMS.imported] : [])
-	]);
 </script>
 
 {#snippet tile(rating: Rating, quiet: boolean)}
-	{@const played = formatLastPlayed(rating.lastPlayed)}
 	<li>
 		<CardContent class="h-full content-start gap-2 rounded-lg border border-line p-4">
 			<span class={[quiet ? '' : 'font-medium', 'text-secondary']}>
 				{FORMAT_LABELS[rating.format]}
 			</span>
-			<span
-				class={[
-					'font-semibold tracking-tight text-secondary tabular-nums',
-					quiet ? 'text-2xl' : 'text-3xl'
-				]}
-			>
-				{formatRating(rating.value)}
-			</span>
-			<span class="grid gap-1 text-sm text-muted">
+			<!-- The mark wraps under the rating where the tile has no room for both. -->
+			<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
+				<span
+					class={[
+						'font-semibold tracking-tight text-secondary tabular-nums',
+						quiet ? 'text-2xl' : 'text-3xl'
+					]}
+				>
+					{formatRating(rating.value)}
+				</span>
 				<ReliabilityMeter level={rating.reliabilityLevel} />
-				<!-- Only what the backend sent. It holds both back on a doubles category for another player. -->
-				{#if rating.matchesPlayed !== null && !(under && hasRecord?.(rating.format))}
-					<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>
-				{/if}
-				{#if played}
-					<span>{played}</span>
-				{/if}
-				{#if rating.importedReliability !== null}
-					<span>
-						Reliability from an external rating: {formatReliability(rating.importedReliability)}
-					</span>
-				{/if}
 			</span>
-			{#if !quiet}
-				{@render under?.(rating.format)}
-			{/if}
 		</CardContent>
 	</li>
 {/snippet}
@@ -134,7 +99,6 @@
 		<CardContent class="h-full content-start gap-2 rounded-lg border border-line p-4">
 			<span class="font-medium text-secondary">{FORMAT_LABELS[one]}</span>
 			<span class="text-muted" data-testid="no-rating">No {FORMAT_LABELS[one]} rating yet</span>
-			{@render under?.(one)}
 		</CardContent>
 	</li>
 {/snippet}
@@ -145,7 +109,8 @@
 	{/snippet}
 	{#snippet info()}
 		{#if list.length > 0}
-			<InfoPopover label="What does reliability mean?" {terms} />
+			<!-- One popover for the section, not one per tile. -->
+			<InfoPopover label="About these ratings" terms={ratingTerms(list)} />
 		{/if}
 	{/snippet}
 	<!-- A container, so the tiles count columns by the width they have, not the window's. -->
