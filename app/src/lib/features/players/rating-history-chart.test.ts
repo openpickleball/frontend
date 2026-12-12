@@ -4,6 +4,7 @@ import {
 	chartFormats,
 	chartSeries,
 	defaultChartFormat,
+	deltaClass,
 	formatDelta,
 	mainFormatChanges,
 	scaleLinear,
@@ -19,7 +20,7 @@ function change(more: Partial<RatingChange>): RatingChange {
 		reliability: 72,
 		importedReliability: null,
 		established: true,
-		provisional: false,
+		reliabilityLevel: 'reliable',
 		demonstration: true,
 		recordedAt: '2026-11-15T09:00:00Z',
 		match: null,
@@ -201,6 +202,16 @@ describe('change wording', () => {
 		expect(formatDelta(0.04)).toBe('+0.04');
 		expect(formatDelta(-0.05)).toBe('−0.05');
 		expect(formatDelta(0)).toBe('0.00');
+	});
+
+	it('colors a rise green and a fall red, and anything else not at all', () => {
+		expect(deltaClass(0.04)).toBe('text-success');
+		expect(deltaClass(-0.05)).toBe('text-danger');
+		expect(deltaClass(0)).toBe('');
+		expect(deltaClass(0.001)).toBe('');
+		expect(deltaClass(-0.004)).toBe('');
+		expect(deltaClass(null)).toBe('');
+		expect(deltaClass(undefined)).toBe('');
 	});
 
 	it('names the kind when there is no change to show', () => {

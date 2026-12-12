@@ -1,18 +1,20 @@
 /**
- * A reliability of 60 or more counts as reliable (owner decision, frontend#449). The only place
- * the number lives: the meter's color and level both come from it.
+ * The backend's reliability level (`reliability_level`): new, building or reliable. The same
+ * values as the API's `ReliabilityLevel`, which `ui` may not import. The app never
+ * works a level out from the 0 to 100 number (hard rule 2). It shows the level it was sent.
  */
-export const RELIABLE_FROM = 60;
+export type ReliabilityLevel = 'new' | 'building' | 'reliable';
 
-/**
- * A reliability, 0 to 100 as the backend sends it, rounded once to the whole number the meter
- * shows. The number, the fill and the level all use it, so they never disagree.
- */
-export function roundReliability(value: number): number {
-	return Math.round(value);
-}
+/** The words for each level, as the backend names them. */
+export const LEVEL_LABELS: Readonly<Record<ReliabilityLevel, string>> = {
+	new: 'New',
+	building: 'Building',
+	reliable: 'Reliable'
+};
 
-/** True when a reliability, once rounded, counts as reliable. */
-export function isReliable(value: number): boolean {
-	return roundReliability(value) >= RELIABLE_FROM;
-}
+/** How many of the three steps a level fills. */
+export const LEVEL_STEPS: Readonly<Record<ReliabilityLevel, number>> = {
+	new: 1,
+	building: 2,
+	reliable: 3
+};

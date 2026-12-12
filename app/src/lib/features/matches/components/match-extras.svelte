@@ -1,5 +1,6 @@
 <script lang="ts">
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
+	import { deltaClass } from '#lib/features/players/index.js';
 	import { ratingChangeLabel } from '../format.js';
 
 	/**
@@ -29,7 +30,10 @@
 			</p>
 		{/if}
 		{#if delta !== null && delta !== undefined}
-			<p class="ml-auto flex-none tabular-nums" data-testid="{testid}-rating">
+			<p
+				class={['ml-auto flex-none tabular-nums', deltaClass(delta)]}
+				data-testid="{testid}-rating"
+			>
 				{ratingChangeLabel(delta)}
 			</p>
 		{/if}

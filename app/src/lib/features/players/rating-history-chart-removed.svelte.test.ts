@@ -15,7 +15,7 @@ function change(more: Partial<RatingChange>): RatingChange {
 		reliability: 12,
 		importedReliability: 30,
 		established: false,
-		provisional: true,
+		reliabilityLevel: 'reliable',
 		demonstration: true,
 		recordedAt: '2026-11-09T09:00:00Z',
 		match: null,

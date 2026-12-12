@@ -11,7 +11,7 @@ const change = (index: number): RatingChange => ({
 	reliability: 50,
 	importedReliability: null,
 	established: true,
-	provisional: false,
+	reliabilityLevel: 'reliable',
 	demonstration: true,
 	recordedAt: new Date(Date.UTC(2026, 10, 20) - index * 864e5).toISOString(),
 	match: null,

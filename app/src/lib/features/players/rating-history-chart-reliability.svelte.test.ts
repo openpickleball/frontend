@@ -21,7 +21,7 @@ function change(more: Partial<RatingChange>): RatingChange {
 		reliability: 72,
 		importedReliability: 30,
 		established: true,
-		provisional: false,
+		reliabilityLevel: 'reliable',
 		demonstration: true,
 		recordedAt: '2026-11-15T09:00:00Z',
 		match: MATCH,
@@ -105,5 +105,41 @@ describe('RatingHistoryChart with reliability={false}', () => {
 		expect(page.getByTestId('chart-tooltip').element().textContent).toContain('Reliability');
 		await page.getByRole('radio', { name: 'Table' }).click();
 		await expect.element(page.getByRole('columnheader', { name: 'Reliability' })).toBeVisible();
+	});
+});
+
+describe('RatingHistoryChart tooltip change color', () => {
+	it('colors the change by its sign and leaves a recount plain', async () => {
+		const series = await loaded([
+			change({ delta: 0.03 }),
+			change({ value: 3.02, recordedAt: '2026-11-12T09:00:00Z', delta: -0.02 }),
+			change({ value: 3.04, recordedAt: '2026-11-10T09:00:00Z', kind: 'replay', delta: null })
+		]);
+		await render(RatingHistoryChart, {
+			series,
+			linkMatches: false,
+			variant: 'profile',
+			reliability: false
+		});
+		const tip = () => page.getByTestId('chart-tooltip').element();
+		const changeSpan = () => tip().querySelector('span span') as HTMLElement;
+		const classes: string[] = [];
+		const texts: string[] = [];
+		const points = page.getByTestId('chart-point');
+		for (let i = 0; i < points.elements().length; i++) {
+			await userEvent.hover(points.nth(i));
+			await expect.element(page.getByTestId('chart-tooltip')).toBeVisible();
+			texts.push(changeSpan().textContent?.trim() ?? '');
+			classes.push(changeSpan().className);
+		}
+		const up = texts.indexOf('+0.03');
+		const down = texts.indexOf('\u22120.02');
+		const recount = texts.indexOf('Recounted');
+		expect(up).toBeGreaterThan(-1);
+		expect(down).toBeGreaterThan(-1);
+		expect(recount).toBeGreaterThan(-1);
+		expect(classes[up]).toMatch(/text-success/);
+		expect(classes[down]).toMatch(/text-danger/);
+		expect(classes[recount]).toMatch(/text-muted/);
 	});
 });

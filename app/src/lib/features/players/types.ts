@@ -1,5 +1,6 @@
 import type { OpenComponents } from '#lib/api/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
+import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 
 /**
  * The details an account gave at sign-up, while they wait for the player to confirm or replace
@@ -88,12 +89,12 @@ export type Rating = {
 	value: number;
 	/** 0 to 100: the reliability earned in OPEN. */
 	reliability: number;
+	/** The backend's plain label for that reliability: new, building or reliable. */
+	reliabilityLevel: ReliabilityLevel;
 	/** 0 to 100: the reliability carried from an external rating, or `null` when there is none. */
 	importedReliability: number | null;
 	/** False until the rating rests on enough matches to be established. */
 	established: boolean;
-	/** True while it holds updates a recount has not confirmed yet, so it can still change. */
-	provisional: boolean;
 	/** True while the rating engine is a demonstration package. */
 	demonstration: boolean;
 	/** ISO 8601 timestamp. */
@@ -215,10 +216,11 @@ export type RatingChange = {
 	value: number;
 	/** 0 to 100: the reliability earned in OPEN. */
 	reliability: number;
+	/** The backend's plain label for that reliability: new, building or reliable. */
+	reliabilityLevel: ReliabilityLevel;
 	/** 0 to 100: the reliability carried from an external rating, or `null` when there is none. */
 	importedReliability: number | null;
 	established: boolean;
-	provisional: boolean;
 	demonstration: boolean;
 	/** ISO 8601 timestamp: when the change was recorded. */
 	recordedAt: string;

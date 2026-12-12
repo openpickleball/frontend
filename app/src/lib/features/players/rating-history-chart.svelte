@@ -20,6 +20,7 @@
 	} from '#lib/ui/table/index.js';
 	import {
 		changeText,
+		deltaClass,
 		chartFormats,
 		chartSeries,
 		defaultChartFormat,
@@ -28,13 +29,8 @@
 		valueAxis
 	} from './rating-history-chart.js';
 	import type { RatingHistorySeries } from './rating-history-series.svelte.js';
-	import {
-		CHANGE_KINDS,
-		FORMAT_LABELS,
-		formatRating,
-		formatRecordedAt,
-		formatReliability
-	} from './ratings.js';
+	import { CHANGE_KINDS, FORMAT_LABELS, formatRating, formatRecordedAt } from './ratings.js';
+	import { LEVEL_LABELS } from '#lib/ui/reliability-meter/index.js';
 	import type { RatingChange, RatingFormat } from './types.js';
 
 	/**
@@ -343,7 +339,7 @@
 								<TableCell class="tabular-nums">{formatRating(row.value)}</TableCell>
 								<TableCell class="tabular-nums">{changeText(row)}</TableCell>
 								{#if reliability}
-									<TableCell class="tabular-nums">{formatReliability(row.reliability)}</TableCell>
+									<TableCell>{LEVEL_LABELS[row.reliabilityLevel]}</TableCell>
 								{/if}
 								{#if matchColumn}
 									<TableCell>
@@ -521,12 +517,14 @@
 						>
 							<span class="font-semibold text-secondary tabular-nums">
 								{formatRating(tip.row.value)}
-								<span class="ms-1 font-normal text-muted">{changeText(tip.row)}</span>
+								<span class={['ms-1 font-normal', deltaClass(tip.row.delta) || 'text-muted']}>
+									{changeText(tip.row)}
+								</span>
 							</span>
 							<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
 							{#if reliability}
 								<span class="text-muted">
-									Reliability: {formatReliability(tip.row.reliability)}
+									Reliability: {LEVEL_LABELS[tip.row.reliabilityLevel]}
 								</span>
 							{/if}
 						</div>

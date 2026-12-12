@@ -295,8 +295,7 @@
 							ratings={[
 								{
 									value: entry.rating,
-									reliability: entry.reliability,
-									provisional: entry.provisional
+									reliabilityLevel: entry.reliabilityLevel
 								}
 							]}
 						/>

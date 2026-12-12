@@ -16,7 +16,7 @@ function change(format: RatingFormat, day: number): RatingChange {
 		reliability: 50,
 		importedReliability: null,
 		established: true,
-		provisional: false,
+		reliabilityLevel: 'reliable',
 		demonstration: true,
 		recordedAt: new Date(Date.UTC(2026, 10, day, 9)).toISOString(),
 		match: null,

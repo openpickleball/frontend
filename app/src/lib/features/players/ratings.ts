@@ -1,5 +1,4 @@
 import type { OpenComponents } from '#lib/api/index.js';
-import { RELIABLE_FROM } from '#lib/ui/reliability-meter/index.js';
 import type {
 	PlayerRatings,
 	Rating,
@@ -46,9 +45,9 @@ function toRating(format: RatingFormat, dto: RatingOut): Rating {
 		format,
 		value: dto.rating,
 		reliability: dto.reliability,
+		reliabilityLevel: dto.reliability_level,
 		importedReliability: dto.imported_reliability,
 		established: dto.established,
-		provisional: dto.provisional,
 		demonstration: dto.demonstration,
 		updatedAt: dto.updated_at,
 		matchesPlayed: dto.matches_played,
@@ -68,21 +67,16 @@ export function toPlayerRatings(dto: PlayerRatingsOut): PlayerRatings {
 
 /**
  * What the lines on a rating tile mean, for the Ratings info popover (frontend#285). The tiles
- * keep them short ("Early estimate.", "May still change."), so the longer meaning is here.
+ * keep them short, so the longer meaning is here.
  */
 export const RATING_TERMS = {
 	reliability: {
 		term: 'Reliability',
-		text: `How sure a rating is, from 0 to 100. ${RELIABLE_FROM} or more counts as reliable.`
+		text: 'How much play a rating rests on. New: only a few matches so far. Building: more matches, still settling. Reliable: enough matches that it settles.'
 	},
 	imported: {
 		term: 'Reliability from an external rating',
 		text: 'How sure the external rating it started from is, from 0 to 100.'
-	},
-	early: { term: 'Early estimate', text: "The rating doesn't rest on enough matches yet." },
-	provisional: {
-		term: 'May still change',
-		text: 'The rating may change when ratings are next recounted.'
 	}
 } as const;
 
@@ -131,9 +125,9 @@ function toRatingChange(dto: RatingHistoryItemOut): RatingChange {
 		kind: dto.kind,
 		value: dto.rating,
 		reliability: dto.reliability,
+		reliabilityLevel: dto.reliability_level,
 		importedReliability: dto.imported_reliability,
 		established: dto.established,
-		provisional: dto.provisional,
 		demonstration: dto.demonstration,
 		recordedAt: dto.recorded_at,
 		match: dto.match,

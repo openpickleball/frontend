@@ -12,7 +12,7 @@ function rating(more: Partial<Rating>): Rating {
 		reliability: 72,
 		importedReliability: null,
 		established: true,
-		provisional: false,
+		reliabilityLevel: 'reliable',
 		demonstration: true,
 		updatedAt: '2026-11-15T09:00:00Z',
 		matchesPlayed: 31,
@@ -55,7 +55,7 @@ describe('RatingsCard: Doubles and Singles first, then the doubles breakdown', (
 		// Every rating keeps its reliability, the breakdown too. The section has one label.
 		for (const tile of tilesIn('ratings')) {
 			expect(tile.querySelector('[role="img"]')?.getAttribute('aria-label')).toMatch(
-				/^Reliability \d+ out of 100, (reliable|not yet reliable)$/
+				/^Reliability: (New|Building|Reliable)$/
 			);
 			expect(text(tile)).not.toContain('Demonstration');
 		}
