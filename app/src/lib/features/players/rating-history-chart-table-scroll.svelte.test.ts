@@ -19,7 +19,7 @@ it('lets the keyboard reach and scroll a table wider than a 320px column', async
 				reliability: 72,
 				importedReliability: 30,
 				established: true,
-				provisional: false,
+				reliabilityLevel: 'reliable',
 				demonstration: true,
 				recordedAt: '2026-11-15T09:00:00Z',
 				match: buildCode('match', 'D9PW5KXE7RM'),

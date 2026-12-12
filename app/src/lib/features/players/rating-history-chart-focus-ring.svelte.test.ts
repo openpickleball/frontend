@@ -15,7 +15,7 @@ const items: RatingChange[] = [3, 2, 1].map((i) => ({
 	reliability: 50 + i,
 	importedReliability: null,
 	established: true,
-	provisional: false,
+	reliabilityLevel: 'reliable',
 	demonstration: true,
 	recordedAt: new Date(Date.UTC(2026, 10, 10 + i, 9)).toISOString(),
 	match: buildCode('match', `RNGG${String(i).padStart(7, '0')}`),

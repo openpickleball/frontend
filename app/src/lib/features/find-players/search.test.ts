@@ -43,14 +43,16 @@ describe('searchPlayers', () => {
 		});
 	});
 
-	it("gives another player's singles and doubles only, in order, with their reliability", async () => {
+	it("gives another player's singles and doubles only, in order, with their reliability level", async () => {
 		const api = await signedIn();
 		const result = await searchPlayers('oren', { api });
 		expect(result).toMatchObject({ ok: true });
 		const [oren] = (result as { items: PlayerHit[] }).items;
-		expect(oren.ratings?.map((r) => [r.format, r.value, r.reliability, r.demonstration])).toEqual([
-			['doubles', 3.79, 88, true],
-			['singles', 3.62, 80, true]
+		expect(
+			oren.ratings?.map((r) => [r.format, r.value, r.reliabilityLevel, r.demonstration])
+		).toEqual([
+			['doubles', 3.79, 'reliable', true],
+			['singles', 3.62, 'reliable', true]
 		]);
 	});
 

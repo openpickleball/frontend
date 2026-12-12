@@ -8,6 +8,7 @@
  * backend as is.
  */
 import { AGREEMENTS_REQUIRED, api, toAppError, type ApiOption } from '#lib/api/index.js';
+import type { ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 import { ALPHABET, parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 
 /** The shortest search the backend takes. */
@@ -21,7 +22,7 @@ export type HitRating = {
 	format: string;
 	value: number;
 	/** 0 to 100. */
-	reliability: number;
+	reliabilityLevel: ReliabilityLevel;
 	demonstration: boolean;
 };
 
@@ -115,7 +116,7 @@ export const searchPlayers: SearchFn = async (query, options = {}) => {
 					ratings.push({
 						format,
 						value: entry.rating,
-						reliability: entry.reliability,
+						reliabilityLevel: entry.reliability_level,
 						demonstration: entry.demonstration
 					});
 				}

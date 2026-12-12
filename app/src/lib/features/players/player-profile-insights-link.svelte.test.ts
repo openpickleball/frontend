@@ -20,7 +20,7 @@ const RATED: PlayerRatings = {
 			reliability: 64,
 			importedReliability: null,
 			established: true,
-			provisional: false,
+			reliabilityLevel: 'reliable',
 			demonstration: true,
 			updatedAt: '2026-11-17T09:00:00Z',
 			matchesPlayed: 12,

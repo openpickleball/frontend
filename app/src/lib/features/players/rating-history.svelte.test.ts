@@ -21,7 +21,7 @@ function change(more: Partial<RatingChange>): RatingChange {
 		reliability: 72,
 		importedReliability: null,
 		established: true,
-		provisional: false,
+		reliabilityLevel: 'reliable',
 		demonstration: true,
 		recordedAt: `2026-11-15T12:${String(60 - made).padStart(2, '0')}:00Z`,
 		match: null,
