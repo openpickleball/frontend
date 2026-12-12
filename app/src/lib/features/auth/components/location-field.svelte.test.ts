@@ -17,6 +17,8 @@ const MAPLE: Place = {
 	label: 'Maple Hollow, Ontario, Canada'
 };
 
+const NOTHING_FOUND = 'No cities found. Check the spelling, or clear the field.';
+
 type SearchFn = (text: string, options?: { signal?: AbortSignal }) => Promise<Place[]>;
 
 async function setup(
@@ -109,6 +111,60 @@ describe('LocationField', () => {
 		await expect
 			.element(screen.getByText('Choose your city from the list, or clear the field.'))
 			.toBeVisible();
+	});
+
+	it('opens the list above the field when there is no room below', async () => {
+		const { screen, box } = await setup();
+		Object.assign(screen.container.style, { position: 'fixed', bottom: '0', left: '0' });
+		await box.fill('Ri');
+		const options = screen.getByRole('option');
+		await expect.element(options.first()).toBeInViewport({ ratio: 0.99 });
+		await expect.element(options.last()).toBeInViewport({ ratio: 0.99 });
+		const list = screen.getByRole('listbox').element().getBoundingClientRect();
+		expect(list.bottom).toBeLessThanOrEqual(box.element().getBoundingClientRect().top);
+	});
+
+	it('opens the list below the field when there is room', async () => {
+		const { screen, box } = await setup();
+		Object.assign(screen.container.style, { position: 'fixed', top: '0', left: '0' });
+		await box.fill('Ri');
+		await expect.element(screen.getByRole('option').last()).toBeInViewport({ ratio: 0.99 });
+		const list = screen.getByRole('listbox').element().getBoundingClientRect();
+		expect(list.top).toBeGreaterThanOrEqual(box.element().getBoundingClientRect().bottom);
+	});
+
+	it('says when no city matches, under the field and in the polite live region', async () => {
+		const { screen, box } = await setup({ answer: async () => [] });
+		await box.fill('zzzz');
+		const status = screen.getByRole('status');
+		await expect.element(status).toHaveTextContent(NOTHING_FOUND);
+		await expect.element(status).toHaveAttribute('aria-live', 'polite');
+		// The line under the field is for the eye: the live region already says it.
+		const line = screen.container.querySelector('p[aria-hidden="true"]');
+		expect(line?.textContent).toBe(NOTHING_FOUND);
+
+		await box.fill('');
+		await expect.element(status).toBeEmptyDOMElement();
+		expect(screen.container.querySelector('p[aria-hidden="true"]')).toBeNull();
+	});
+
+	it('drops the no match message when the field is locked', async () => {
+		const { screen, box } = await setup({ answer: async () => [] });
+		await box.fill('zzzz');
+		const status = screen.getByRole('status');
+		await expect.element(status).toHaveTextContent(NOTHING_FOUND);
+		await screen.rerender({ locked: true });
+		await expect.element(status).toBeEmptyDOMElement();
+	});
+
+	it('shows a field error in place of the no match message', async () => {
+		const { screen, box } = await setup({ answer: async () => [] });
+		await box.fill('zzzz');
+		const status = screen.getByRole('status');
+		await expect.element(status).toHaveTextContent(NOTHING_FOUND);
+		await screen.rerender({ error: 'Choose your city from the list, or clear the field.' });
+		await expect.element(status).toBeEmptyDOMElement();
+		await expect.element(screen.getByText(NOTHING_FOUND)).not.toBeInTheDocument();
 	});
 
 	it('never searches while locked', async () => {

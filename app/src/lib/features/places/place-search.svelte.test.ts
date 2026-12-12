@@ -73,6 +73,25 @@ describe('PlaceSearch', () => {
 		expect(places.items).toEqual([]);
 	});
 
+	it('says so when nothing matches, until the next search starts', async () => {
+		let resolve: (places: Place[]) => void = () => {};
+		const search = vi
+			.fn<SearchFn>()
+			.mockResolvedValueOnce([])
+			.mockImplementationOnce(() => new Promise<Place[]>((r) => (resolve = r)));
+		const places = new PlaceSearch({ search });
+		places.query('zzzz');
+		await vi.advanceTimersByTimeAsync(PLACE_SEARCH_DELAY);
+		expect(places.message).toBe('No cities found. Check the spelling, or clear the field.');
+		places.query('Aus');
+		await vi.advanceTimersByTimeAsync(PLACE_SEARCH_DELAY);
+		expect(places.status).toBe('loading');
+		expect(places.message).toBe('');
+		resolve([AUSTIN]);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(places.message).toBe('');
+	});
+
 	it('aborts the previous request and ignores its late answer', async () => {
 		const resolvers: Array<(places: Place[]) => void> = [];
 		const signals: AbortSignal[] = [];
