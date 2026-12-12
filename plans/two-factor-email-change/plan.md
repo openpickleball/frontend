@@ -14,18 +14,18 @@ A player with two-factor on can change their login email after confirming with a
 
 - `email-change-form.svelte` shows the note in place of the form when `session.mfaEnrolled` is true, so nothing is ever sent.
 - `email-change.svelte.ts` turns `add_email_blocked` into "You can't change your email while two-factor sign-in is on."
-- `EmailChangeStore.send` already runs through `withReauth`, which reads the ways to confirm from the backend's 401. With `mfa_reauthenticate` alone it offers a code, and a passkey where the account and the browser have one, and never the password. So no new flow is needed.
+- `EmailChangeStore.send` already runs through `withReauth`, which reads the ways to confirm from the backend's 401. For an account with two-factor that 401 lists every way the account has: `reauthenticate` (the password) and `mfa_reauthenticate` with its types. Only the two-factor step is enough, so `send` has to leave the password out. `withReauth` has an option for that, `only`, so no new flow is needed.
 - The mock refuses every account with two-factor with a 400 `add_email_blocked`.
 - The Privacy Policy and the Terms have no line that says two-factor blocks the change.
 
 ## Design
 
 - **The form** is the same for every player. Its copy already says the current address stays the login until the link is opened, that the current address gets a notice, and that we may ask the player to confirm it's them. The note and its Close button go.
-- **Confirming.** The prompt opens with the ways the backend's answer lists. After the player confirms, the app sends the same address again. Cancel keeps the form open with the address still typed.
+- **Confirming.** `send` passes `{ only: ['passkey', 'code'] }` to `withReauth`, so the prompt offers a passkey and a code where the backend's answer lists them, and not the password. An account whose answer lists only the password still gets the password. An account whose only two-factor is a passkey, in a browser without passkeys, is asked for a recovery code when the answer lists one, and otherwise sees the prompt's message that this browser can't use a passkey. Cancelling a pending change is not narrowed. After the player confirms, the app sends the same address again. Cancel keeps the form open with the address still typed.
 - **A password confirmed just before** does not count for this account. The backend answers the same 401 until the latest confirmation is a two-factor one, so the prompt still opens.
 - **A refusal that is left.** `add_email_blocked` gets no words of its own. If it ever comes back, the player sees one plain message under the buttons: "We couldn't change your email. Try again." It never says two-factor is the reason, and never shows allauth's own sentence.
-- **The mock** follows the backend's order: the rate limit, a bad address or the player's own address (400), then, for an account with two-factor, a 401 that lists only `mfa_reauthenticate` unless the latest confirmation in this session, still recent, was a two-factor one. A password confirmed after a code does not count. Other accounts are as today.
-- **Cancelling a pending change** keeps the rule it has now. Check the backend at `v0.1.2` and match it in the mock.
+- **The mock** follows the backend's order: the rate limit, a bad address or the player's own address (400), then, for an account with two-factor, a 401 that lists `reauthenticate` and `mfa_reauthenticate`, unless the latest confirmation in this session, still recent, was a two-factor one. A password confirmed after a code does not count, so the session keeps the method of its latest confirmation. The player's own address includes the one already pending (`duplicate_email`). Other accounts are as today.
+- **Cancelling a pending change** keeps the rule it has now. At `v0.1.2` any recent confirmation is enough, the password included, also with two-factor on. An address that is not on the account is a 400 `unknown_email`, which the mock gets wrong today.
 
 ## Acceptance criteria
 
@@ -73,3 +73,5 @@ Filled in by the work.
 ## Decisions
 
 - 2026-12-12: the project owner approved this plan, the message for a refusal that is left, and updating the five tests above.
+- 2026-12-12: corrected what the backend's 401 lists. The plan said the 401 for adding an address lists only `mfa_reauthenticate`. It lists every way the account has, the password included, and a password gets the same 401 again. Found before any code was written, in the backend's ADR 0105 (Consequences), `lift_add_email_block` in `apps/accounts/receivers.py` and allauth 65.22.1's `get_reauthentication_flows`. Only the two-factor settings views list `mfa_reauthenticate` alone. What the owner approved does not change: a code, a passkey or a recovery code, never just the password.
+- 2026-12-12: the mock also answers `unknown_email` for cancelling an address that is not on the account, and `duplicate_email` for asking again for the pending address. allauth's `AddEmailForm.clean_email` looks the address up among all of the account's addresses, the unverified one included, before the two-factor check.
