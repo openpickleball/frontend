@@ -108,7 +108,6 @@ for (const scheme of ['dark', 'light'] as const) {
 			mimeType: 'text/csv',
 			buffer: Buffer.from(RESULTS_CSV)
 		});
-		await page.getByRole('checkbox', { name: 'Every player in this file is 13 or older.' }).check();
 		await upload.click();
 		await expect(page.getByRole('table')).toBeVisible();
 		expect((await axe()).violations).toEqual([]);

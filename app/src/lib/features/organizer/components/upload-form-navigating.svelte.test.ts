@@ -34,7 +34,6 @@ it('stays busy through the navigation, so a second submit sends nothing', async 
 	await page
 		.getByLabelText('CSV file')
 		.upload(new File(['matchType,scoreType\nS,RALLY'], 'results.csv', { type: 'text/csv' }));
-	await page.getByRole('checkbox', { name: 'Every player in this file is 13 or older.' }).click();
 	const submit = page.getByRole('button', { name: 'Upload results' });
 	await submit.click();
 	await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce());

@@ -1,6 +1,6 @@
 /**
  * The state of the results upload form. Every error is keyed like the backend's 422 fields
- * (`file`, `game_target`, `location`, `players_13_or_older`), so a client check and a server
+ * (`file`, `game_target`, `location`), so a client check and a server
  * answer land on the same field. The client checks are a convenience: the backend checks again.
  *
  * The file's text is read only to count its match rows. It is never kept here or shown.
@@ -16,7 +16,6 @@ import {
 import { ReauthCancelled, session } from '#lib/features/auth/index.js';
 import {
 	CHOOSE_FILE,
-	CONFIRM_AGE,
 	FILE_TOO_LARGE,
 	FILE_UNREADABLE,
 	NETWORK_PROBLEM,
@@ -56,7 +55,6 @@ export class UploadForm {
 	file = $state<File | null>(null);
 	gameTarget = $state<GameTarget>(11);
 	location = $state('');
-	players13OrOlder = $state(false);
 	errors = $state<Partial<Record<UploadField, string>>>({});
 	formError = $state<UploadFormError | null>(null);
 	submitting = $state(false);
@@ -84,7 +82,6 @@ export class UploadForm {
 			if (rows === null) errors.file = FILE_UNREADABLE;
 			else if (rows > RESULTS_FILE_MAX_ROWS) errors.file = TOO_MANY_ROWS;
 		}
-		if (!this.players13OrOlder) errors.players_13_or_older = CONFIRM_AGE;
 		return errors;
 	}
 
@@ -153,8 +150,7 @@ export class UploadForm {
 				{
 					file: this.file as File,
 					gameTarget: this.gameTarget,
-					location: this.location.trim(),
-					players13OrOlder: this.players13OrOlder
+					location: this.location.trim()
 				},
 				options
 			);

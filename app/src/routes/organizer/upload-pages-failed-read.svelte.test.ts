@@ -90,15 +90,12 @@ describe('the upload page route on a failed memberships read', () => {
 		await page
 			.getByLabelText('CSV file')
 			.upload(new File(['matchType,scoreType\nS,RALLY'], 'results.csv', { type: 'text/csv' }));
-		const box = page.getByRole('checkbox', { name: 'Every player in this file is 13 or older.' });
-		await box.click();
 		await page.getByRole('button', { name: 'Upload results' }).click();
 		await vi.waitFor(() => expect(uploads).toHaveLength(1));
 
 		failRead();
 		await new Promise((resolve) => setTimeout(resolve, 200));
 		expect(invalidateAll).not.toHaveBeenCalled();
-		await expect.element(box).toBeChecked();
 		await expect.element(page.getByText('Not Found')).not.toBeInTheDocument();
 	});
 

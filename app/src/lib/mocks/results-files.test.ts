@@ -96,7 +96,6 @@ const misnamed = singles(
 
 type Fields = {
 	text?: string;
-	players13?: string | null;
 	gameTarget?: string;
 	location?: string;
 	file?: Blob | null;
@@ -106,7 +105,6 @@ function upload(api: Api, fields: Fields = {}, event = EVENT) {
 	const form = new FormData();
 	const file = fields.file === undefined ? new Blob([fields.text ?? '']) : fields.file;
 	if (file) form.set('file', file, 'results.csv');
-	if (fields.players13 !== null) form.set('players_13_or_older', fields.players13 ?? 'true');
 	if (fields.gameTarget) form.set('game_target', fields.gameTarget);
 	if (fields.location !== undefined) form.set('location', fields.location);
 	return api.open.POST('/api/v1/organizer/events/{code}/results-files', {
@@ -158,32 +156,22 @@ describe('POST organizer/events/{code}/results-files', () => {
 		expect(response.status).toBe(403);
 	});
 
-	it('refuses an upload without the age confirmation first, even with an old step', async () => {
+	it('accepts an upload with no age confirmation, since the backend no longer asks for one', async () => {
 		const api = await signIn(MANAGER_EMAIL);
-		ageSteps();
-		const { error, response } = await upload(api, { text: csv(good), players13: 'false' });
-		expect(response.status).toBe(422);
-		expect(error).toMatchObject({
-			errors: [{ field: 'form.players_13_or_older', code: 'confirmation_required' }]
-		});
+		const { response } = await upload(api, { text: csv(good) });
+		expect(response.status).toBe(202);
 	});
 
-	it('refuses a missing file or confirmation, a bad game target and a long location', async () => {
+	it('refuses a missing file, a bad game target and a long location', async () => {
 		const api = await signIn(MANAGER_EMAIL);
 		const { error, response } = await upload(api, {
 			file: null,
-			players13: null,
 			gameTarget: '12',
 			location: 'x'.repeat(201)
 		});
 		expect(response.status).toBe(422);
 		const fields = (error as { errors: { field: string }[] }).errors.map((e) => e.field);
-		expect(fields.sort()).toEqual([
-			'form.file',
-			'form.game_target',
-			'form.location',
-			'form.players_13_or_older'
-		]);
+		expect(fields.sort()).toEqual(['form.file', 'form.game_target', 'form.location']);
 	});
 
 	it('asks for a recent two-factor step before looking up the Event', async () => {
