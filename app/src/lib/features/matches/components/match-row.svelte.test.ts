@@ -197,6 +197,7 @@ describe('MatchRow event and rating change', () => {
 			you: TAMSIN
 		});
 		await expect.element(page.getByTestId('row-rating')).toHaveTextContent('Rating +0.04');
+		await expect.element(page.getByTestId('row-rating')).toHaveClass(/text-success/);
 		await first.unmount();
 		await render(MatchRow, {
 			match: viewerMatch(
@@ -206,6 +207,7 @@ describe('MatchRow event and rating change', () => {
 			you: TAMSIN
 		});
 		await expect.element(page.getByTestId('row-rating')).toHaveTextContent('Rating \u22120.03');
+		await expect.element(page.getByTestId('row-rating')).toHaveClass(/text-danger/);
 	});
 
 	it('shows no rating when the backend sent null', async () => {

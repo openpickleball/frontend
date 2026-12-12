@@ -16,7 +16,7 @@
 		formatReliability,
 		historyRangeLabel
 	} from './ratings.js';
-	import { formatDelta } from './rating-history-chart.js';
+	import { deltaClass, formatDelta } from './rating-history-chart.js';
 	import type { HistoryPage } from './format-history.svelte.js';
 	import type { RatingChange } from './types.js';
 
@@ -121,7 +121,10 @@
 				{#if change.delta !== null}
 					<!-- The change as the backend sent it. -->
 					<span>
-						Rating <span class="tabular-nums" data-testid="history-delta">
+						Rating <span
+							class={['tabular-nums', deltaClass(change.delta)]}
+							data-testid="history-delta"
+						>
 							{formatDelta(change.delta)}
 						</span>
 					</span>

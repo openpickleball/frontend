@@ -58,7 +58,6 @@ async function ageSteps(page: Page) {
 
 async function fillUpload(page: Page) {
 	await page.getByLabel('CSV file').setInputFiles(CSV);
-	await page.getByRole('checkbox', { name: 'Every player in this file is 13 or older.' }).check();
 }
 
 /** The page never scrolls sideways. */
@@ -192,11 +191,6 @@ test('the upload form works by keyboard alone', async ({ page }) => {
 	await expect(page.getByRole('radio', { name: '15' })).toBeChecked();
 	await page.keyboard.press('Tab');
 	await expect(page.getByLabel('Location (optional)')).toBeFocused();
-	await page.keyboard.press('Tab');
-	const box = page.getByRole('checkbox', { name: 'Every player in this file is 13 or older.' });
-	await expect(box).toBeFocused();
-	await page.keyboard.press('Space');
-	await expect(box).toBeChecked();
 	await page.keyboard.press('Tab');
 	await expect(button).toBeFocused();
 	await page.keyboard.press('Enter');

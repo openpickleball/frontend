@@ -20,6 +20,7 @@
 	} from '#lib/ui/table/index.js';
 	import {
 		changeText,
+		deltaClass,
 		chartFormats,
 		chartSeries,
 		defaultChartFormat,
@@ -516,7 +517,9 @@
 						>
 							<span class="font-semibold text-secondary tabular-nums">
 								{formatRating(tip.row.value)}
-								<span class="ms-1 font-normal text-muted">{changeText(tip.row)}</span>
+								<span class={['ms-1 font-normal', deltaClass(tip.row.delta) || 'text-muted']}>
+									{changeText(tip.row)}
+								</span>
 							</span>
 							<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
 							{#if reliability}
