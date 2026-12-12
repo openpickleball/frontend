@@ -87,11 +87,17 @@
 				<Input {...props} />
 			{/snippet}
 		</Combobox.Input>
-		<Combobox.Content aria-label="City suggestions">
-			{#each places.items as place (place.label)}
-				<Combobox.Item value={place.label} label={place.label}>{place.label}</Combobox.Item>
-			{/each}
-		</Combobox.Content>
+		<!--
+			A new list for each set of results. An open list is already cut to the space on its side,
+			so it can't tell that more results would fit better on the other side of the field.
+		-->
+		{#key places.items}
+			<Combobox.Content aria-label="City suggestions">
+				{#each places.items as place (place.label)}
+					<Combobox.Item value={place.label} label={place.label}>{place.label}</Combobox.Item>
+				{/each}
+			</Combobox.Content>
+		{/key}
 	</Combobox.Root>
 	{#if error}
 		<FieldError id={a11y.errorId}>{error}</FieldError>
