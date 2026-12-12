@@ -711,7 +711,7 @@ describe('MatchView dispute of a confirmed match', () => {
 		await expect.element(page.getByRole('link', { name: 'Correct the score' })).toBeVisible();
 		await expect.element(section()).not.toBeInTheDocument();
 		expect(mocked.disputeMatch).toHaveBeenCalledExactlyOnceWith(code());
-		expect(toast).toHaveBeenCalledWith('Score disputed');
+		expect(toast).toHaveBeenCalledWith('Match disputed');
 	});
 
 	it('shows why a dispute failed next to the button, with focus on it and no status panel', async () => {
@@ -723,7 +723,7 @@ describe('MatchView dispute of a confirmed match', () => {
 
 		await expect
 			.element(section().getByRole('alert'))
-			.toHaveTextContent("We couldn't dispute the score. Try again.");
+			.toHaveTextContent("We couldn't dispute the match. Try again.");
 		await expect.element(disputeButton()).toHaveFocus();
 		await expect.element(panel()).not.toBeInTheDocument();
 	});
@@ -892,7 +892,9 @@ describe('MatchView withdraw', () => {
 
 		await expect.element(page.getByRole('heading', { name: 'Disputed' })).toHaveFocus();
 		await expect
-			.element(page.getByText(/You withdrew your dispute, but another player still says/))
+			.element(
+				page.getByText(/You withdrew your dispute, but another player still disputes this match/)
+			)
 			.toBeVisible();
 		await expect
 			.element(page.getByRole('button', { name: 'Withdraw my dispute' }))

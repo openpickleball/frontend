@@ -59,6 +59,10 @@ When the backend answers a dispute with a match that is not disputed, nothing ha
 - Confirmed match with no event that could be corrected: after the dispute, a player in the match may be able to correct the score.
 - The action button says "Dispute match" where the dispute is not only about the score (a confirmed match, and a pending one the player can correct), otherwise "Dispute score".
 
+### The wording after a dispute
+
+A player can now dispute a match for more than its score, so no text after a dispute says why it was disputed. The status panel, its info popover, the toasts, the failure text and the notification say that a player disputed the match. Text about the score itself stays, such as "If only the score is wrong, correct the score instead". The notification says what the dispute means, "It doesn't count while the dispute is open", since its title already says the match was disputed.
+
 ### The correction page
 
 `correct-view.svelte` says a confirmed match can't be corrected. When the player may dispute it and could correct it afterwards, it adds that they can dispute it first. Event and club matches keep their own reasons.
@@ -115,3 +119,4 @@ Three assertions were rewritten after the tests were frozen. Run against the old
 - 2026-12-12: handle a used dispute in the frontend, from the answer to the dispute, because `viewerDecision` can't show a dispute behind a later confirm.
 - 2026-12-12: `canCorrect` keeps its rule, and the new copy says a player "may be able to" correct the score after a dispute, so it stays true when direct matches arrive.
 - 2026-12-12: the user approved changing three frozen assertions. One passed a regular expression to `toHaveTextContent`, which takes a string. One matched the whole reason on the correction page, which this plan extends. One opened a match with a private player and expected the correction wording.
+- 2026-12-12: the user approved neutral wording after a dispute as an addition to this plan, because "You said this score is wrong" is false for a player who pressed Didn't happen or wrong players. The approval covers the assertions that pinned the old strings.

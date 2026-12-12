@@ -177,7 +177,7 @@ describe('StatusPanel', () => {
 
 	for (const [status, title, text] of [
 		['confirmed', 'Confirmed', /This score is confirmed, and it counts in your match history/],
-		['disputed', 'Disputed', /A player in this match said the score is wrong/],
+		['disputed', 'Disputed', /A player disputed this match/],
 		['voided', 'Voided', /This match was voided/]
 	] as const) {
 		it(`explains a ${status} match, with no buttons`, async () => {
@@ -211,7 +211,7 @@ describe('StatusPanel', () => {
 			match: viewerMatch({ decision: 'dispute' }, { status: 'disputed' }),
 			...handlers()
 		});
-		await expect.element(disputed.getByText(/You said this score is wrong/)).toBeVisible();
+		await expect.element(disputed.getByText(/You disputed this match/)).toBeVisible();
 	});
 
 	describe('a disputed match the player disputed', () => {
@@ -226,13 +226,11 @@ describe('StatusPanel', () => {
 			});
 			await expect.element(screen.getByRole('heading', { name: 'Disputed' })).toBeVisible();
 			await expect
-				.element(
-					screen.getByText("You said this score is wrong, so the match doesn't count for now.")
-				)
+				.element(screen.getByText("You disputed this match, so it doesn't count for now."))
 				.toBeVisible();
 			// How a dispute ends goes in an info popover (frontend#285).
 			await expect
-				.element(screen.getByText(/every player who disputed the score withdraws/))
+				.element(screen.getByText(/every player who disputed the match withdraws/))
 				.not.toBeInTheDocument();
 			await expect
 				.element(screen.getByRole('button', { name: 'Confirm score' }))
@@ -286,11 +284,13 @@ describe('StatusPanel', () => {
 			});
 			await expect.element(screen.getByRole('heading', { name: 'Disputed' })).toBeVisible();
 			await expect
-				.element(screen.getByText(/You withdrew your dispute, but another player still says/))
+				.element(
+					screen.getByText(
+						/You withdrew your dispute, but another player still disputes this match/
+					)
+				)
 				.toBeVisible();
-			await expect
-				.element(screen.getByText(/You said this score is wrong/))
-				.not.toBeInTheDocument();
+			await expect.element(screen.getByText(/You disputed this match/)).not.toBeInTheDocument();
 			expect(actions(screen)).toEqual([]);
 		});
 

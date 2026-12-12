@@ -684,7 +684,7 @@ test.describe('match detail', () => {
 			.getByRole('alertdialog', { name: 'Is this match wrong?' })
 			.getByRole('button', { name: 'Dispute match' })
 			.click();
-		await expect(page.getByText(/You said this score is wrong/)).toBeVisible();
+		await expect(page.getByText(/You disputed this match/)).toBeVisible();
 		// It leaves "Needs you".
 		await page.goto('/matches?show=needs-you');
 		await expect(page.getByTestId('match-row')).toHaveCount(2);
@@ -707,7 +707,7 @@ test.describe('match detail', () => {
 
 		await page.getByRole('button', { name: "Didn't happen or wrong players" }).click();
 		await dialog.getByRole('button', { name: 'Dispute match' }).click();
-		await expect(page.getByText('Score disputed')).toBeVisible();
+		await expect(page.getByText('Match disputed')).toBeVisible();
 		await expect(page.getByTestId('status-panel')).toHaveAttribute('data-status', 'disputed');
 		await expect(page.getByRole('heading', { name: 'Disputed' })).toBeFocused();
 		await expect(page.getByRole('button', { name: 'Confirm score' })).toHaveCount(0);
@@ -940,7 +940,7 @@ test.describe('disputes', () => {
 		await page.goto(`/matches/${MY_DISPUTE}`);
 		const panel = page.getByTestId('status-panel');
 		await expect(panel).toHaveAttribute('data-status', 'disputed');
-		await expect(panel.getByText(/You said this score is wrong/)).toBeVisible();
+		await expect(panel.getByText(/You disputed this match/)).toBeVisible();
 		await expect(page.getByText(/moderator/i)).toHaveCount(0);
 
 		await page.getByRole('button', { name: 'Withdraw my dispute' }).click();
@@ -975,7 +975,7 @@ test.describe('disputes', () => {
 		const panel = page.getByTestId('status-panel');
 		await expect(panel).toHaveAttribute('data-status', 'disputed');
 		await expect(
-			panel.getByText(/You withdrew your dispute, but another player still says/)
+			panel.getByText(/You withdrew your dispute, but another player still disputes this match/)
 		).toBeVisible();
 		await expect(actionButtons(panel)).toHaveCount(0);
 	});

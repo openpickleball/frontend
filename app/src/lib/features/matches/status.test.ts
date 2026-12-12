@@ -56,7 +56,7 @@ describe('matchStatusCopy', () => {
 	it('offers Withdraw on a disputed match the player disputed', () => {
 		const copy = matchStatusCopy(viewerMatch({ decision: 'dispute' }, { status: 'disputed' }));
 		expect(copy.title).toBe('Disputed');
-		expect(copy.text).toMatch(/^You said this score is wrong,/);
+		expect(copy.text).toMatch(/^You disputed this match,/);
 		expect(copy.actions).toEqual(['withdraw', 'correct']);
 	});
 
@@ -84,7 +84,7 @@ describe('matchStatusCopy', () => {
 
 	it('says who settles a dispute and how it ends, with no moderator and no date', () => {
 		for (const text of [DISPUTE_ENDS, DISPUTE_ENDS_EVENT]) {
-			expect(text).toMatch(/every player who disputed the score withdraws/);
+			expect(text).toMatch(/every player who disputed the match withdraws/);
 			expect(text).toMatch(/voided/);
 			expect(text).not.toMatch(/moderator/i);
 			expect(text).not.toMatch(/\d/);
@@ -163,7 +163,7 @@ describe('matchStatusCopy for a held match', () => {
 			vouched: false
 		});
 		expect(copy.title).toBe('Disputed');
-		expect(copy.text).toBe('You said this score is wrong, and the match is also on hold.');
+		expect(copy.text).toBe("You disputed this match, and it's also on hold.");
 		expect(copy.actions).toEqual(['withdraw', 'vouch', 'correct']);
 	});
 
