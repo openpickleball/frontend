@@ -6,10 +6,10 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import type { HoldState, MatchAction } from '../cache.svelte.js';
 	import {
+		disputeLabel,
 		matchStatusCopy,
 		panelTone,
 		statusInfo,
-		type PanelAction,
 		type PanelTone
 	} from '../status.js';
 
@@ -58,7 +58,6 @@
 	// Disputed, on hold and vouch are explained in a popover by the title, for players who ask.
 	const info = $derived(statusInfo(match, hold));
 	const held = $derived(hold !== undefined && match.status !== 'voided');
-	const offers = (action: PanelAction) => panel.actions.includes(action);
 	// One panel style for every state. Only the edge changes, and it carries the meaning.
 	const EDGE: Record<PanelTone, string> = {
 		disputed: 'border-l-disputed',
@@ -105,64 +104,65 @@
 	{/if}
 	{#if panel.actions.length > 0}
 		<div class="mt-4 flex flex-wrap gap-3">
-			{#if offers('confirm')}
-				<Button
-					id="confirm-button"
-					onclick={() => busy === null && onconfirm()}
-					aria-disabled={busy !== null}
-					aria-busy={busy === 'confirm'}
-				>
-					{#if busy === 'confirm'}<Spinner />{/if}
-					{busy === 'confirm' ? 'Confirming…' : 'Confirm score'}
-				</Button>
-			{/if}
-			{#if offers('dispute')}
-				<Button
-					id="dispute-button"
-					variant="destructive"
-					onclick={() => busy === null && ondispute()}
-					aria-disabled={busy !== null}
-					aria-busy={busy === 'dispute'}
-				>
-					Dispute
-				</Button>
-			{/if}
-			{#if offers('withdraw')}
-				<Button
-					id="withdraw-button"
-					variant="outline"
-					onclick={() => busy === null && onwithdraw()}
-					aria-disabled={busy !== null}
-					aria-busy={busy === 'withdraw'}
-				>
-					{#if busy === 'withdraw'}<Spinner />{/if}
-					{busy === 'withdraw' ? 'Withdrawing…' : 'Withdraw my dispute'}
-				</Button>
-			{/if}
-			{#if offers('vouch')}
-				<!-- The main button when it is the only one, else after Confirm and Dispute. -->
-				<Button
-					id="vouch-button"
-					variant={panel.actions.length === 1 ? 'default' : 'outline'}
-					onclick={() => busy === null && onvouch()}
-					aria-disabled={busy !== null}
-					aria-busy={busy === 'vouch'}
-				>
-					{#if busy === 'vouch'}<Spinner />{/if}
-					{busy === 'vouch' ? 'Vouching…' : 'This match really happened'}
-				</Button>
-			{/if}
-			{#if offers('correct') && correctHref}
-				<!-- A link to the correction page. Never the main button: a match doesn't wait on it. -->
-				<Button
-					id="correct-button"
-					variant="outline"
-					href={busy === null ? correctHref : undefined}
-					aria-disabled={busy !== null || undefined}
-				>
-					Correct the score
-				</Button>
-			{/if}
+			<!-- In the order `matchStatusCopy` gives, so the order has one home. -->
+			{#each panel.actions as action (action)}
+				{#if action === 'confirm'}
+					<Button
+						id="confirm-button"
+						onclick={() => busy === null && onconfirm()}
+						aria-disabled={busy !== null}
+						aria-busy={busy === 'confirm'}
+					>
+						{#if busy === 'confirm'}<Spinner />{/if}
+						{busy === 'confirm' ? 'Confirming…' : 'Confirm score'}
+					</Button>
+				{:else if action === 'correct' && correctHref}
+					<!-- A link to the correction page. Never the main button: a match doesn't wait on it. -->
+					<Button
+						id="correct-button"
+						variant="outline"
+						href={busy === null ? correctHref : undefined}
+						aria-disabled={busy !== null || undefined}
+					>
+						Correct the score
+					</Button>
+				{:else if action === 'dispute'}
+					<Button
+						id="dispute-button"
+						variant="destructive"
+						class="max-w-full whitespace-normal"
+						onclick={() => busy === null && ondispute()}
+						aria-disabled={busy !== null}
+						aria-busy={busy === 'dispute'}
+					>
+						{disputeLabel(match)}
+					</Button>
+				{:else if action === 'withdraw'}
+					<Button
+						id="withdraw-button"
+						variant="outline"
+						onclick={() => busy === null && onwithdraw()}
+						aria-disabled={busy !== null}
+						aria-busy={busy === 'withdraw'}
+					>
+						{#if busy === 'withdraw'}<Spinner />{/if}
+						{busy === 'withdraw' ? 'Withdrawing…' : 'Withdraw my dispute'}
+					</Button>
+				{:else if action === 'vouch'}
+					<!-- The main button when it is the only one, else after Confirm and Dispute. -->
+					<Button
+						id="vouch-button"
+						variant={panel.actions.length === 1 ? 'default' : 'outline'}
+						class="max-w-full whitespace-normal"
+						onclick={() => busy === null && onvouch()}
+						aria-disabled={busy !== null}
+						aria-busy={busy === 'vouch'}
+					>
+						{#if busy === 'vouch'}<Spinner />{/if}
+						{busy === 'vouch' ? 'Vouching…' : 'This match really happened'}
+					</Button>
+				{/if}
+			{/each}
 		</div>
 	{/if}
 </section>

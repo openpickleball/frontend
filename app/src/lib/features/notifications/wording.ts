@@ -18,7 +18,7 @@ export const NOTIFICATION_COPY: Readonly<Record<NotificationKind, NotificationCo
 	},
 	match_disputed: {
 		title: 'A match was disputed',
-		text: 'A player said the score is wrong.'
+		text: "It doesn't count while the dispute is open."
 	},
 	match_held: {
 		title: 'A match is on hold',
@@ -82,7 +82,7 @@ export function whenLabel(createdAt: string, now: Date = new Date()): string {
 
 /**
  * The row link's name: whether it is unread, what it says and when, such as "Unread. A match was
- * disputed. A player said the score is wrong. 2 h ago".
+ * disputed. It doesn't count while the dispute is open. 2 h ago".
  */
 export function rowName(notification: AppNotification, now: Date = new Date()): string {
 	const { title, text } = notificationCopy(notification.kind);
