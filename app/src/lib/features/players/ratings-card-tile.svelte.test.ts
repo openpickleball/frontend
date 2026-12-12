@@ -103,27 +103,30 @@ describe('the info popover of the ratings', () => {
 		expect(await info()).toEqual([
 			['Reliability', RATING_TERMS.reliability.text],
 			['Reliability from an external rating', RATING_TERMS.imported.text],
-			['Doubles', 'Last played 3 Nov 2026. Reliability from an external rating: 30 out of 100.'],
-			['Singles', 'Last played 2 Nov 2026.']
+			[
+				'Doubles',
+				'31 matches. Last played 3 Nov 2026. Reliability from an external rating: 30 out of 100.'
+			],
+			['Singles', '31 matches. Last played 2 Nov 2026.']
 		]);
 	});
 
 	it('leaves a format out when the backend sent neither for it', async () => {
 		await render(RatingsCard, {
 			ratings: sent(
-				rating({ lastPlayed: null }),
+				rating({ matchesPlayed: null, lastPlayed: null }),
 				rating({ format: 'singles', lastPlayed: null, importedReliability: 45 })
 			)
 		});
 		expect(await info()).toEqual([
 			['Reliability', RATING_TERMS.reliability.text],
 			['Reliability from an external rating', RATING_TERMS.imported.text],
-			['Singles', 'Reliability from an external rating: 45 out of 100.']
+			['Singles', '31 matches. Reliability from an external rating: 45 out of 100.']
 		]);
 	});
 
 	it('only explains reliability when the backend sent neither for any format', async () => {
-		await render(RatingsCard, { ratings: sent(rating({ lastPlayed: null })) });
+		await render(RatingsCard, { ratings: sent(rating({ matchesPlayed: null, lastPlayed: null })) });
 		expect(await info()).toEqual([['Reliability', RATING_TERMS.reliability.text]]);
 	});
 
@@ -134,7 +137,7 @@ describe('the info popover of the ratings', () => {
 		});
 		expect(await info()).toEqual([
 			['Reliability', RATING_TERMS.reliability.text],
-			['Doubles', 'Last played 3 Nov 2026.']
+			['Doubles', '31 matches. Last played 3 Nov 2026.']
 		]);
 	});
 });
