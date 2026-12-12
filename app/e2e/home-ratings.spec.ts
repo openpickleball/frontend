@@ -47,7 +47,7 @@ test('reads me/player once on a fresh load', async ({ page }) => {
 	expect(reads).toHaveLength(1);
 });
 
-test('has no picker: one Doubles tile, no Singles tile without a singles rating, ending with its record', async ({
+test('has no picker: one Doubles tile, no Singles tile without a singles rating, holding only the rating and its reliability', async ({
 	page
 }) => {
 	await expect(page.getByTestId('format-picker')).toHaveCount(0);
@@ -55,11 +55,7 @@ test('has no picker: one Doubles tile, no Singles tile without a singles rating,
 	await expect(tile(page)).toHaveCount(1);
 	await expect(tile(page).first()).toContainText('Doubles');
 	await expect(page.getByTestId('ratings')).not.toContainText('Singles');
-	for (const one of await tile(page).all()) {
-		await expect(one.getByTestId('record-line')).toHaveText(
-			/Played\s+\d+\s+Won\s+\d+\s+Lost\s+\d+/
-		);
-	}
+	await expect(tile(page).first()).toHaveText(/^\s*Doubles\s+3\.41\s+(New|Building|Reliable)\s*$/);
 	await expect(page.getByRole('link', { name: 'Insights' })).toHaveAttribute(
 		'href',
 		`/players/${tamsin.code}/insights`
@@ -95,13 +91,13 @@ test('opens the match from anywhere on a recent match row on Home', async ({ pag
 test('opens the reliability popover below its button, over the tiles, not the page title', async ({
 	page
 }) => {
-	const button = page.getByRole('button', { name: 'What does reliability mean?' });
+	const button = page.getByRole('button', { name: 'About these ratings' });
 	await button.evaluate((element) => {
 		const { bottom } = element.getBoundingClientRect();
 		window.scrollBy({ top: bottom - window.innerHeight + 60, behavior: 'instant' });
 	});
 	await button.tap();
-	const popover = page.getByRole('dialog', { name: 'What does reliability mean?' });
+	const popover = page.getByRole('dialog', { name: 'About these ratings' });
 	await expect(popover).toHaveAttribute('data-side', 'bottom');
 	const buttonBox = (await button.boundingBox())!;
 	const popoverBox = (await popover.boundingBox())!;
@@ -114,9 +110,10 @@ for (const scheme of ['light', 'dark'] as const) {
 		page
 	}) => {
 		await page.emulateMedia({ colorScheme: scheme });
-		await page.getByRole('button', { name: 'What does reliability mean?' }).tap();
-		const reliability = page.getByRole('dialog', { name: 'What does reliability mean?' });
+		await page.getByRole('button', { name: 'About these ratings' }).tap();
+		const reliability = page.getByRole('dialog', { name: 'About these ratings' });
 		await expect(reliability).toContainText('New: only a few matches so far.');
+		await expect(reliability).toContainText('Last played 16 Nov 2026.');
 		await expect(reliability).not.toContainText(/OPEN rating/i);
 		await page.waitForFunction(() =>
 			document.getAnimations().every((animation) => animation.playState !== 'running')

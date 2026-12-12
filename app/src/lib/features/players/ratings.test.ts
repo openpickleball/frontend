@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OpenComponents } from '#lib/api/index.js';
-import { RATING_TERMS, formatLastPlayed, formatMatchesPlayed, toPlayerRatings } from './ratings.js';
-
-describe('formatMatchesPlayed', () => {
-	it('counts matches, and says "1 match" for one', () => {
-		expect(formatMatchesPlayed(212)).toBe('212 matches');
-		expect(formatMatchesPlayed(2)).toBe('2 matches');
-		expect(formatMatchesPlayed(1)).toBe('1 match');
-		expect(formatMatchesPlayed(0)).toBe('0 matches');
-	});
-});
+import { RATING_TERMS, formatLastPlayed, toPlayerRatings } from './ratings.js';
 
 describe('formatLastPlayed', () => {
 	it('writes the date the backend sent, whatever the time zone', () => {

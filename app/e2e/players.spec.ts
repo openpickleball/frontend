@@ -50,16 +50,23 @@ test.describe('signed in', () => {
 		await expect(tiles).toHaveCount(2);
 		await expect(tiles.nth(1)).toContainText('Singles');
 		await expect(tiles.nth(1)).toContainText('3.62');
-		await expect(tiles.nth(1).getByTestId('record-line')).toContainText(/Played\s+14/);
 		const tile = tiles.first();
 		await expect(tile).toContainText('Doubles');
 		await expect(tile).toContainText('3.79');
 		await expect(tile.getByRole('img', { name: 'Reliability: Reliable' })).toBeVisible();
 		await expect(page.getByTestId('ratings')).not.toContainText(/Men's doubles|Doubles breakdown/);
-		// The backend shares last played on Singles and Doubles. Matches played is the record line
-		// from the stats, at the foot of the tile.
-		await expect(tile).toContainText('Last played 17 Nov 2026');
-		await expect(tile.getByTestId('record-line')).toContainText(/Played\s+\d+/);
+		// The record is on Insights, and last played is in the info popover, by format.
+		await expect(page.getByTestId('ratings')).not.toContainText(/Played|Won|Lost|Last played/);
+		await page.getByRole('button', { name: 'About these ratings' }).tap();
+		const about = page.getByRole('dialog', { name: 'About these ratings' });
+		await expect(about.locator('dt', { hasText: 'Doubles' }).locator('..')).toContainText(
+			'Last played 17 Nov 2026.'
+		);
+		await expect(about.locator('dt', { hasText: 'Singles' }).locator('..')).toContainText(
+			'Last played 12 Nov 2026.'
+		);
+		await page.keyboard.press('Escape');
+		await expect(about).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Demonstration, what this means' })).toHaveCount(
 			1
 		);
@@ -104,7 +111,7 @@ test.describe('signed in', () => {
 		const tile = tiles.nth(1);
 		await expect(tile).toContainText('Singles');
 		await expect(tile.getByRole('img', { name: 'Reliability: Reliable' })).toBeVisible();
-		await expect(tile).toContainText('Last played 15 Nov 2026');
+		await expect(tile).not.toContainText('Last played');
 		await expect(tiles.first()).toContainText('Doubles');
 		await expect(tiles.first()).toContainText('No Doubles rating yet');
 	});
@@ -250,12 +257,8 @@ test.describe('signed in', () => {
 		await expect(page.getByTestId('format-picker')).toHaveCount(0);
 		await expect(page.getByTestId('ratings-main').getByRole('listitem')).toHaveCount(1);
 		await expect(page.getByTestId('ratings').getByText('3.41', { exact: true })).toBeVisible();
-		// Each tile ends with its format's record, and a link leads to the rest.
-		const records = page.getByTestId('record-line');
-		await expect(records).toHaveCount(1);
-		for (const record of await records.all()) {
-			await expect(record).toHaveText(/Played\s+\d+\s+Won\s+\d+\s+Lost\s+\d+/);
-		}
+		// The tile has no record: a link leads to it and the rest.
+		await expect(page.getByTestId('ratings')).not.toContainText(/Played|Won|Lost/);
 		await expect(page.getByRole('region', { name: 'Stats' })).toHaveCount(0);
 		await expect(page.getByRole('link', { name: 'Insights' })).toHaveAttribute(
 			'href',
@@ -467,7 +470,7 @@ test.describe('signed in', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto(`/players/${oren.code}`);
 			await expect(page.getByTestId('ratings')).toBeVisible();
-			await expect(page.getByTestId('record-line').first()).toBeVisible();
+			await expect(page.getByTestId('ratings').getByRole('img').first()).toBeVisible();
 			await expect(page.getByTestId('feed-row').first()).toBeVisible();
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
