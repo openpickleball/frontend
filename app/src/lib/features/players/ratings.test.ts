@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { OpenComponents } from '#lib/api/index.js';
-import { RELIABLE_FROM } from '#lib/ui/reliability-meter/index.js';
 import { RATING_TERMS, formatLastPlayed, formatMatchesPlayed, toPlayerRatings } from './ratings.js';
 
 describe('formatMatchesPlayed', () => {
@@ -53,10 +52,50 @@ describe('toPlayerRatings', () => {
 	});
 });
 
+describe('reliability level', () => {
+	it('is the backend level for each rating, never worked out from the number', () => {
+		const base = {
+			rating: 3.4,
+			imported_reliability: null,
+			provisional: false,
+			demonstration: true,
+			spec_version: '1.0.0rc1',
+			updated_at: '2026-11-17T09:00:00Z',
+			official: true,
+			matches_played: 3,
+			last_played: '2026-11-15'
+		} as const;
+		const found = toPlayerRatings({
+			code: 'ABCD-1234',
+			profile_url: 'https://example.test/ABCD-1234',
+			demonstration: true,
+			ratings: {
+				singles: { ...base, reliability: 95, established: false, reliability_level: 'new' },
+				doubles: { ...base, reliability: 5, established: true, reliability_level: 'reliable' },
+				mixed_doubles: {
+					...base,
+					reliability: 61,
+					established: true,
+					reliability_level: 'building'
+				}
+			}
+		} as OpenComponents['schemas']['PlayerRatingsOut']);
+		expect(found.ratings.map((r) => [r.format, r.reliabilityLevel])).toEqual([
+			['doubles', 'reliable'],
+			['singles', 'new'],
+			['mixed_doubles', 'building']
+		]);
+	});
+});
+
 describe('RATING_TERMS', () => {
-	it('says from what reliability the meter counts a rating as reliable', () => {
-		expect(RATING_TERMS.reliability.text).toBe(
-			`How sure a rating is, from 0 to 100. ${RELIABLE_FROM} or more counts as reliable.`
-		);
+	it('explains the three levels, with no threshold of our own', () => {
+		const text = RATING_TERMS.reliability.text;
+		for (const word of ['New', 'Building', 'Reliable']) expect(text).toContain(word);
+		expect(text).not.toMatch(/\d/);
+		expect(text).not.toMatch(/accura|trust|confiden/i);
+	});
+	it('has no early estimate or provisional term', () => {
+		expect(Object.keys(RATING_TERMS)).toEqual(['reliability', 'imported']);
 	});
 });

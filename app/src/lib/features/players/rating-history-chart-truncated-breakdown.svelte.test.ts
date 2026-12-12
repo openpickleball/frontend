@@ -20,7 +20,7 @@ function mixed(day: number): RatingChange {
 		reliability: 58,
 		importedReliability: null,
 		established: true,
-		provisional: false,
+		reliabilityLevel: 'reliable',
 		demonstration: true,
 		recordedAt: new Date(Date.UTC(2026, 10, 1) - day * 3_600_000).toISOString(),
 		match: null,

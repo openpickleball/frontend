@@ -88,9 +88,7 @@
 	// One popover for the section, not one per tile. It explains the lines the tiles show.
 	const terms = $derived<InfoTerm[]>([
 		RATING_TERMS.reliability,
-		...(list.some((rating) => rating.importedReliability !== null) ? [RATING_TERMS.imported] : []),
-		...(list.some((rating) => !rating.established) ? [RATING_TERMS.early] : []),
-		...(list.some((rating) => rating.provisional) ? [RATING_TERMS.provisional] : [])
+		...(list.some((rating) => rating.importedReliability !== null) ? [RATING_TERMS.imported] : [])
 	]);
 </script>
 
@@ -110,7 +108,7 @@
 				{formatRating(rating.value)}
 			</span>
 			<span class="grid gap-1 text-sm text-muted">
-				<ReliabilityMeter value={rating.reliability} />
+				<ReliabilityMeter level={rating.reliabilityLevel} />
 				<!-- Only what the backend sent. It holds both back on a doubles category for another player. -->
 				{#if rating.matchesPlayed !== null && !(under && hasRecord?.(rating.format))}
 					<span>{formatMatchesPlayed(rating.matchesPlayed)}</span>
@@ -122,12 +120,6 @@
 					<span>
 						Reliability from an external rating: {formatReliability(rating.importedReliability)}
 					</span>
-				{/if}
-				{#if !rating.established}
-					<span>Early estimate.</span>
-				{/if}
-				{#if rating.provisional}
-					<span>May still change.</span>
 				{/if}
 			</span>
 			{#if !quiet}

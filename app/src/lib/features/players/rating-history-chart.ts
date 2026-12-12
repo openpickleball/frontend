@@ -140,6 +140,15 @@ export function formatDelta(delta: number): string {
 	return `${delta > 0 ? '+' : '−'}${text}`;
 }
 
+/**
+ * The text color for a change as sent: green for a rise, red for a fall, the surrounding color for
+ * none. The sign and the words stay, so color is never the only cue. It reads the sign only.
+ */
+export function deltaClass(delta: number | null | undefined): string {
+	if (delta === null || delta === undefined || Number(Math.abs(delta).toFixed(2)) === 0) return '';
+	return delta > 0 ? 'text-success' : 'text-danger';
+}
+
 /** The change a row made, or the kind's title when the backend sent no change ("Recounted"). */
 export function changeText(change: RatingChange): string {
 	return change.delta === null ? CHANGE_KINDS[change.kind].title : formatDelta(change.delta);

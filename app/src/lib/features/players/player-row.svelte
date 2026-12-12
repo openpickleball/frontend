@@ -3,9 +3,8 @@
 		/** The format's name. Left out when the list is already in one format. */
 		format?: string;
 		value: number;
-		reliability: number;
-		/** The rating can still change a lot, so the row says so. */
-		provisional?: boolean;
+		/** The backend's `reliability_level`. */
+		reliabilityLevel: ReliabilityLevel;
 	};
 </script>
 
@@ -15,7 +14,7 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Avatar, AvatarFallback } from '#lib/ui/avatar/index.js';
 	import { Item, ItemActions, ItemContent, ItemTitle } from '#lib/ui/item/index.js';
-	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
+	import { ReliabilityMeter, type ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
 	import { formatRating } from './ratings.js';
 	import type { WinLossRecord } from './types.js';
 	import { initials } from './player-profile.svelte.js';
@@ -70,10 +69,7 @@
 				<span class="text-lg font-semibold text-secondary tabular-nums">
 					{formatRating(rating.value)}
 				</span>
-				<ReliabilityMeter value={rating.reliability} />
-				{#if rating.provisional}
-					<span class="text-sm text-muted">May still change</span>
-				{/if}
+				<ReliabilityMeter level={rating.reliabilityLevel} />
 			</span>
 		{/each}
 		{#if record}

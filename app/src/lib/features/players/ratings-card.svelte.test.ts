@@ -11,9 +11,9 @@ function rating(more: Partial<Rating>): Rating {
 		format: 'singles',
 		value: 3.05,
 		reliability: 72,
+		reliabilityLevel: 'reliable',
 		importedReliability: null,
 		established: true,
-		provisional: false,
 		demonstration: true,
 		updatedAt: '2026-11-15T09:00:00Z',
 		matchesPlayed: 31,
@@ -25,11 +25,17 @@ function rating(more: Partial<Rating>): Rating {
 const RATINGS: PlayerRatings = {
 	demonstration: true,
 	ratings: [
-		rating({ format: 'mixed_doubles', value: 3.42, reliability: 40.4, provisional: true }),
+		rating({
+			format: 'mixed_doubles',
+			value: 3.42,
+			reliability: 40.4,
+			reliabilityLevel: 'building'
+		}),
 		rating({
 			format: 'doubles_women',
 			value: 3.31,
 			reliability: 65,
+			reliabilityLevel: 'new',
 			established: false,
 			importedReliability: 30
 		})
@@ -48,11 +54,14 @@ describe('RatingsCard', () => {
 		expect(first.textContent).toContain('3.42');
 		expect(second.textContent).toContain("Women's doubles");
 		expect(second.textContent).toContain('3.31');
-		// Reliability is the shared meter, named with its value and level.
-		expect(second.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
-			'Reliability 65 out of 100, reliable'
+		// Reliability is the shared meter, named with the backend's level, never the number.
+		expect(first.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
+			'Reliability: Building'
 		);
-		expect(second.textContent).not.toContain('Reliability: 65 out of 100');
+		expect(second.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
+			'Reliability: New'
+		);
+		expect(second.textContent).not.toContain('65');
 	});
 
 	it('takes another section title', async () => {
@@ -86,9 +95,7 @@ describe('RatingsCard', () => {
 		const screen = await render(RatingsCard, { ratings: RATINGS });
 		await expect.element(screen.getByText('Mixed doubles')).toBeVisible();
 		await expect.element(screen.getByText('3.42')).toBeVisible();
-		await expect
-			.element(screen.getByRole('img', { name: 'Reliability 40 out of 100, not yet reliable' }))
-			.toBeVisible();
+		await expect.element(screen.getByRole('img', { name: 'Reliability: Building' })).toBeVisible();
 		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
 	});
 
@@ -104,7 +111,7 @@ describe('RatingsCard', () => {
 		});
 		const [doubles, singles] = screen.getByRole('listitem').elements();
 		expect(singles.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
-			'Reliability 72 out of 100, reliable'
+			'Reliability: Reliable'
 		);
 		expect(singles.textContent).toContain('212 matches');
 		expect(singles.textContent).toContain('Last played 2 Nov 2026');
@@ -119,17 +126,16 @@ describe('RatingsCard', () => {
 				ratings: [rating({ format: 'mixed_doubles', matchesPlayed: null, lastPlayed: null })]
 			}
 		});
-		await expect
-			.element(screen.getByRole('img', { name: 'Reliability 72 out of 100, reliable' }))
-			.toBeVisible();
+		await expect.element(screen.getByRole('img', { name: 'Reliability: Reliable' })).toBeVisible();
 		await expect.element(screen.getByText(/match/)).not.toBeInTheDocument();
 		await expect.element(screen.getByText(/Last played/)).not.toBeInTheDocument();
 	});
 
-	it('names an early estimate, a rating that can still change and imported reliability', async () => {
+	it('names imported reliability, and no early estimate or provisional line', async () => {
 		const screen = await render(RatingsCard, { ratings: RATINGS });
-		await expect.element(screen.getByText('Early estimate.')).toBeVisible();
-		await expect.element(screen.getByText('May still change.')).toBeVisible();
+		await expect.element(screen.getByText('Early estimate.')).not.toBeInTheDocument();
+		await expect.element(screen.getByText('May still change.')).not.toBeInTheDocument();
+		await expect.element(screen.getByText(/rovisional/)).not.toBeInTheDocument();
 		await expect
 			.element(screen.getByText('Reliability from an external rating: 30 out of 100'))
 			.toBeVisible();
@@ -153,7 +159,7 @@ describe('RatingsCard', () => {
 		await screen.getByRole('button', { name: 'What does reliability mean?' }).click();
 		const popover = page.getByRole('dialog', { name: 'What does reliability mean?' });
 		await expect.element(popover.getByText(RATING_TERMS.reliability.text)).toBeVisible();
-		for (const item of [RATING_TERMS.imported, RATING_TERMS.early, RATING_TERMS.provisional]) {
+		for (const item of [RATING_TERMS.imported]) {
 			await expect.element(popover.getByText(item.text)).not.toBeInTheDocument();
 		}
 	});

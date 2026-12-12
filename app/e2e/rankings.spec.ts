@@ -222,7 +222,7 @@ test.describe('signed in', () => {
 		const first = rows(page, 'Doubles').first();
 		const name = (await first.locator('[data-slot=item-title]').textContent())!.trim();
 		const meter = await first
-			.getByRole('img', { name: /^Reliability / })
+			.getByRole('img', { name: /^Reliability: / })
 			.getAttribute('aria-label');
 		await first.getByRole('link').click();
 		await expect(page).toHaveURL(/\/players\/P-/);
@@ -408,8 +408,8 @@ test.describe('at 320px', () => {
 	test('keeps each reliability meter on one line inside its row', async ({ page }) => {
 		await page.goto('/players');
 		await expect(rows(page, 'Doubles')).toHaveCount(25);
-		const meters = list(page, 'Doubles').getByRole('img', { name: /^Reliability / });
-		await expect(meters.filter({ hasText: 'Not yet reliable' }).first()).toBeVisible();
+		const meters = list(page, 'Doubles').getByRole('img', { name: /^Reliability: / });
+		await expect(meters.filter({ hasText: 'Building' }).first()).toBeVisible();
 		const boxes = await meters.evaluateAll((all) =>
 			all.map((meter) => {
 				const box = meter.getBoundingClientRect();
@@ -418,7 +418,7 @@ test.describe('at 320px', () => {
 			})
 		);
 		for (const box of boxes) {
-			// One line of text-sm: "Not yet reliable" never wraps under the bar.
+			// One line of text-sm: "Building" never wraps under the bar.
 			expect(box.height).toBeLessThanOrEqual(24);
 			expect(box.right).toBeLessThanOrEqual(box.rowRight);
 		}

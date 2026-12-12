@@ -12,8 +12,8 @@ export function rankingEntry(n: number, more: Partial<RankingEntry> = {}): Ranki
 		displayName: `${FIRST[n % FIRST.length]} ${LAST[(n * 3) % LAST.length]}`,
 		rating: Math.round((5 - n * 0.02) * 100) / 100,
 		reliability: 60 + (n % 30),
+		reliabilityLevel: 'reliable',
 		importedReliability: null,
-		provisional: false,
 		...more
 	};
 }

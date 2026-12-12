@@ -15,7 +15,7 @@ const items: RatingChange[] = Array.from({ length: 12 }, (_, i) => ({
 	reliability: 50,
 	importedReliability: null,
 	established: true,
-	provisional: false,
+	reliabilityLevel: 'reliable',
 	demonstration: true,
 	recordedAt: new Date(Date.UTC(2026, 10, 20 - i, 9)).toISOString(),
 	match: buildCode('match', `RVNG${String(i).padStart(7, '0')}`),

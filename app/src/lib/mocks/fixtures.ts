@@ -1484,7 +1484,7 @@ export const RANKING_PLAYERS: readonly FixtureRankingPlayer[] = Array.from(
 		const rating = n % 9 === 4 ? to2(5.6 - (n - 1) * 0.022) : base;
 		const doubles: FixtureRankingRating = {
 			rating,
-			reliability: 45 + ((n * 13) % 50),
+			reliability: 15 + ((n * 13) % 80),
 			importedReliability: n % 11 === 5 ? 20 + (n % 40) : null,
 			provisional: n % 7 === 3
 		};

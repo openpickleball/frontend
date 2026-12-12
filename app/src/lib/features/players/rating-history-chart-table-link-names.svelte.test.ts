@@ -14,7 +14,7 @@ const change = (hour: number, value: number, delta: number, random: string): Rat
 	reliability: 50,
 	importedReliability: null,
 	established: true,
-	provisional: false,
+	reliabilityLevel: 'reliable',
 	demonstration: true,
 	recordedAt: new Date(Date.UTC(2026, 10, 14, hour)).toISOString(),
 	match: buildCode('match', random),

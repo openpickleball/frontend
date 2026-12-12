@@ -116,7 +116,7 @@ for (const scheme of ['light', 'dark'] as const) {
 		await page.emulateMedia({ colorScheme: scheme });
 		await page.getByRole('button', { name: 'What does reliability mean?' }).tap();
 		const reliability = page.getByRole('dialog', { name: 'What does reliability mean?' });
-		await expect(reliability).toContainText('How sure a rating is, from 0 to 100.');
+		await expect(reliability).toContainText('New: only a few matches so far.');
 		await expect(reliability).not.toContainText(/OPEN rating/i);
 		await page.waitForFunction(() =>
 			document.getAnimations().every((animation) => animation.playState !== 'running')

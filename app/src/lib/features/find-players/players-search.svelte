@@ -114,7 +114,7 @@
 				ratings={(hit.ratings ?? []).map((rating) => ({
 					format: FORMAT_LABELS[rating.format as keyof typeof FORMAT_LABELS],
 					value: rating.value,
-					reliability: rating.reliability
+					reliabilityLevel: rating.reliabilityLevel
 				}))}
 			/>
 		{/each}

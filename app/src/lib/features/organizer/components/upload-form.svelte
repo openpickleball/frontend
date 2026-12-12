@@ -103,7 +103,7 @@
 			<p>{note}</p>
 		{/each}
 		<ul class="grid gap-1">
-			<!-- eslint-disable svelte/no-navigation-without-resolve -- the backend's docs on GitHub, not in the app -->
+			<!-- eslint-disable svelte/no-navigation-without-resolve -- the partner docs site, not in the app -->
 			<li>
 				<a
 					href={CSV_FORMAT_URL}
