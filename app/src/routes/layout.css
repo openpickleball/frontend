@@ -44,6 +44,7 @@
 	--color-confirmed: light-dark(#3b5c12, #bad446); /* confirmed status; ball green in black */
 	--color-disputed: light-dark(#a3301b, #ff8b73); /* disputed status */
 	--color-danger: light-dark(#a3301b, #ff8b73); /* errors and destructive actions */
+	--color-success: var(--color-confirmed); /* a rating that went up; the confirmed green */
 	--color-pending: var(--color-muted); /* pending stays neutral on purpose */
 	--color-warning: light-dark(
 		#b45309,

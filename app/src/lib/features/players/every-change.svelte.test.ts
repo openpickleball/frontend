@@ -70,7 +70,16 @@ describe('EveryChange', () => {
 			.elements()
 			.map((one) => one.textContent);
 		expect(deltas).toEqual(['+0.04', '−0.05']);
+		const [up, down] = section().getByTestId('history-delta').elements();
+		expect(up.className).toMatch(/text-success/);
+		expect(down.className).toMatch(/text-danger/);
 		await expect.element(section().getByText('Rating +0.04')).toBeVisible();
+	});
+
+	it('colors no change that is zero', async () => {
+		await shown([change({ delta: 0 })]);
+		const one = section().getByTestId('history-delta').element();
+		expect(one.className).not.toMatch(/text-(success|danger)/);
 	});
 
 	it('opens the match of an update after a match on your own page only', async () => {
