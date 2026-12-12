@@ -144,7 +144,7 @@
 	});
 
 	// Only what the backend sent: a null city or region leaves no gap and no placeholder.
-	// Gender and age group the same way: whichever the backend sent, never a placeholder.
+	// Gender and age the same way: whichever the backend sent, never a placeholder.
 	const divisionAndAge = $derived(view.profile ? divisionAndAgeText(view.profile) : '');
 	const place = $derived(
 		[view.profile?.city, view.profile?.region].filter((part) => !!part).join(', ')

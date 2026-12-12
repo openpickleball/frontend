@@ -377,7 +377,7 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		division: 'mens',
 		place: ['Zorvale', 'Quenmarch']
 	}),
-	// Hides her gender division, so the profile shows only her age group.
+	// Hides her gender division, so the profile shows only her age.
 	player(
 		'bea',
 		'M2CF7YP',

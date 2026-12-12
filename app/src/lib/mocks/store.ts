@@ -83,6 +83,7 @@ import {
 	nameFormatIssues,
 	privacyNullIssues,
 	profileIssues,
+	shownAge,
 	widenBefore18Issues,
 	signupNameIssues,
 	type NameFormat,
@@ -2395,9 +2396,9 @@ export function createMockStore() {
 				city: shown ? player.city || null : null,
 				region: shown ? player.region || null : null,
 				home_club: null,
-				// The app does not show these yet. Each follows its own setting (ADR 0080).
+				// The age and the age group share one setting (ADR 0132). The app never shows the group.
 				gender_division: visible('gender_division_visibility') ? player.genderDivision : null,
-				age: null,
+				age: visible('age_group_visibility') ? shownAge(player.birthYear, player.birthMonth) : null,
 				age_group: visible('age_group_visibility')
 					? ageGroup(player.birthYear, player.birthMonth)
 					: null,

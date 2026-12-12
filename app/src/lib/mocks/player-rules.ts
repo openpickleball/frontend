@@ -167,14 +167,17 @@ export function isMinor(year: number, month: number, now = new Date()): boolean 
 }
 
 /**
- * The backend's `age_group` (`apps/players/age.py`, ADR 0080): the highest band the player has
- * reached, or null under 18. Mock only: the app never works out an age or a band.
+ * The backend's `shown_age` (`apps/players/age.py`, ADR 0132): the age in whole years, or null
+ * under 18, for every viewer. Mock only: the app never works out an age.
  */
-export function ageGroup(year: number, month: number, now = new Date()): string | null {
+export function shownAge(year: number, month: number, now = new Date()): number | null {
 	const age = ageOn(year, month, now);
-	const bands = [65, 50, 35, 18] as const;
-	const band = bands.find((lower) => age >= lower);
-	return band === undefined ? null : `${band}+`;
+	return age >= 18 ? age : null;
+}
+
+/** The backend's `age_group`: `50+` from age 50, the only group, or null. The app never shows it. */
+export function ageGroup(year: number, month: number, now = new Date()): string | null {
+	return ageOn(year, month, now) >= 50 ? '50+' : null;
 }
 
 /** Whole years old, from the last day of the birth month, on today's date at UTC-12. */

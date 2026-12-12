@@ -18,16 +18,16 @@ export function genderText(gender: string): string {
 }
 
 /**
- * The line under a player's name: "Man · Age group 35+", or whichever of the two the
+ * The line under a player's name: "Man · Age 42", or whichever of the two the
  * backend sent, or empty. A null field leaves no gap and no placeholder.
  */
 export function divisionAndAgeText(player: {
 	genderDivision: string | null;
-	ageGroup: string | null;
+	age: number | null;
 }): string {
 	return [
 		player.genderDivision ? `${genderText(player.genderDivision)}` : '',
-		player.ageGroup ? `Age group ${player.ageGroup}` : ''
+		player.age === null ? '' : `Age ${player.age}`
 	]
 		.filter(Boolean)
 		.join(' · ');

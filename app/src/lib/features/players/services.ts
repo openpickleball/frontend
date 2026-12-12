@@ -360,7 +360,9 @@ function toPlayerProfile(dto: PlayerProfileOut): PlayerProfile {
 		city: dto.city,
 		region: dto.region,
 		genderDivision: dto.gender_division,
-		ageGroup: dto.age_group,
+		// The type says it is always sent, but backend v0.1.3 and older send only an age group, which
+		// the app never shows.
+		age: dto.age ?? null,
 		picture: toPicture(dto.picture)
 	};
 }
