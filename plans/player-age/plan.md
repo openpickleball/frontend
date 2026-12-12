@@ -41,7 +41,7 @@ A player's profile shows their age instead of an age group, as the backend sends
 
 **Files**
 
-- `app/src/lib/api/schema/open.json` and `generated/`: a snapshot of backend `main`, at a commit named in the commit message. #606 also moves the snapshot, so take it again after #606 merges.
+- `app/src/lib/api/schema/open.json` and `generated/`: a snapshot of backend `main`, at a commit named in the commit message. #606 also moved the snapshot, so this one was taken again after #606 merged.
 - `features/players/types.ts`, `services.ts`, `profile-copy.ts`, `player-profile.svelte`, `profile-header.svelte` (comment), `index.ts` (comment), `settings.ts`: `ageGroup: string | null` becomes `age: number | null`, read as `dto.age ?? null`.
 - `mocks/player-rules.ts` and `store.ts`: the mock sends `age` and the `50+` group as the backend works them out.
 - `site/public/privacy/index.html`: version 17.
@@ -54,7 +54,7 @@ A player's profile shows their age instead of an age group, as the backend sends
 
 ## Order of work
 
-1. Snapshot from backend `main`, alone in its commit.
+1. Snapshot from backend `main`, in one commit with the mocks and the test data its new fields need, so the app passes its checks before the age work starts. Taken again after #606 merged.
 2. Failing tests, then the app change.
 3. The policy, read whole for contradictions.
 
@@ -62,11 +62,13 @@ A player's profile shows their age instead of an age group, as the backend sends
 
 Tests that pin the old band text or the "Age group" name: `profile-copy.test.ts`, `settings.test.ts`, `services.test.ts`, `player-profile.test.ts`, `player-profile.svelte.test.ts`, `profile-header.svelte.test.ts`, `privacy-gender-age.svelte.test.ts`, `privacy-locks.svelte.test.ts`, `privacy-search.svelte.test.ts`, `mocks/age-group.test.ts`, `mocks/fixtures.test.ts`, `mocks/integration.test.ts`, `e2e/players.spec.ts`, `e2e/profile.spec.ts`, and the `player-profile-*` fixtures that set `ageGroup`. Each changes only the field, the name or the band text. What it proves stays.
 
+The snapshot also makes fields required that the app does not use (`sent_by_app`, `void_dispute`). Test data that spells out a whole match gains them, and no assertion changes: `domain/mappers.test.ts` and `domain/win-by-cap.test.ts`.
+
 ## Risks
 
 - **Release order.** The policy goes live when this merges. The backend release must come after it, and must also move `PRIVACY_POLICY_VERSION` to 17. The app release comes after the backend.
 - **The policy's own promise.** It says OPEN emails players before a change that matters to them takes effect. Nothing in the code sends that email, so a person has to.
-- The snapshot brings API that this change does not use, such as disputing an organizer's void.
+- The snapshot brings API that this change does not use, such as disputing an organizer's void. Its new notification kind, `match_void_disputed`, reads as "Something changed. Open it to see what." until it gets its own words, as `match_voided` does since #606.
 
 ## Not in this change
 

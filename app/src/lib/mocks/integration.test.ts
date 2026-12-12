@@ -1284,6 +1284,7 @@ describe('player profile endpoints', () => {
 				home_club: null,
 				gender_division: 'womens',
 				// Born April 1988, so 35 to 49 until 2038.
+				age: null,
 				age_group: '35+',
 				picture: null
 			});

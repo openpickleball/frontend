@@ -2191,6 +2191,7 @@ export function createMockStore() {
 					: null,
 				submission_batches: [],
 				submitted_matches: [],
+				void_disputes: [],
 				vouches: []
 			};
 		},
@@ -2396,6 +2397,7 @@ export function createMockStore() {
 				home_club: null,
 				// The app does not show these yet. Each follows its own setting (ADR 0080).
 				gender_division: visible('gender_division_visibility') ? player.genderDivision : null,
+				age: null,
 				age_group: visible('age_group_visibility')
 					? ageGroup(player.birthYear, player.birthMonth)
 					: null,
@@ -2578,6 +2580,8 @@ export function createMockStore() {
 				games: match.games.map((g, i) => ({ number: i + 1, team_a: g.a, team_b: g.b })),
 				event: match.event ? { ...match.event } : null,
 				club: match.club ? { ...match.club } : null,
+				sent_by_app: null,
+				void_dispute: null,
 				viewer_state: own && (onA || onB) ? viewerStateOf(match, own.code) : null
 			};
 		},

@@ -58,6 +58,7 @@ describe('fixtures', () => {
 			home_club: null,
 			gender_division: 'mens',
 			// Born January 1990, so 35 to 49 until 2040.
+			age: null,
 			age_group: '35+',
 			picture: null
 		});
