@@ -162,7 +162,13 @@ test.describe('Change email with an authenticator app', () => {
 				if (width !== null) await page.setViewportSize({ width, height: 720 });
 				const axe = async () => {
 					await page.waitForFunction(() =>
-						document.getAnimations().every((animation) => animation.playState !== 'running')
+						document
+							.getAnimations()
+							.every(
+								(animation) =>
+									animation.playState !== 'running' ||
+									animation.effect?.getTiming().iterations === Infinity
+							)
 					);
 					const results = await new AxeBuilder({ page })
 						.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
