@@ -71,3 +71,5 @@ These four pin the block this issue removes: the two `add_email_blocked` tests i
 Filled in by the work.
 
 ## Decisions
+
+- 2026-12-12: the project owner approved this plan, the message for a refusal that is left, and updating the five tests above.
