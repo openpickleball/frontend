@@ -1,6 +1,6 @@
 # A round reliability mark, and less in each rating tile
 
-Status: in progress
+Status: done
 
 Issue: frontend#562. Branch `issue-562-round-reliability`.
 
@@ -21,10 +21,10 @@ A rating tile says two things: the rating, and how much to trust it.
 
 ### The tile
 
-- A tile in "Current ratings" holds the format's name, the rating, and the mark right next to the rating, on the same line where it fits. At 320px it may wrap under the rating, and nothing is cut.
+- A tile in "Current ratings" holds the format's name, the rating, and the mark right next to the rating, on the same line where it fits. Tiles stack on a phone, so it fits there too. With larger text it may wrap under the rating, and nothing is cut.
 - A tile with no rating still says "No Doubles rating yet", and nothing else.
 - The record line (Played, Won, Lost) and the matches-played line go. The Stats section on Insights has the record.
-- Last played and the reliability from an external rating go into the info popover by the section title, each naming its format, and only where the backend sent them. The popover keeps its explanation of the levels.
+- Last played and the reliability from an external rating go into the info popover by the section title, each naming its format, and only where the backend sent them. The popover keeps its explanation of the levels, and its button is named "About these ratings".
 
 ### Elsewhere
 
@@ -57,7 +57,7 @@ A rating tile says two things: the rating, and how much to trust it.
 
 ## Risks
 
-- The popover now holds facts about a player, not only definitions. Its name, "What does reliability mean?", has to still fit what is in it.
+- The popover now holds facts about a player, not only definitions. Its old name, "What does reliability mean?", no longer fit what is in it, so it is now "About these ratings".
 - A chart tooltip is one live region or label in places. The mark must not be read twice there.
 - Every e2e that looks for "Played" on Home.
 
@@ -68,9 +68,16 @@ A rating tile says two things: the rating, and how much to trust it.
 
 ## Proof
 
-Filled in by the work.
+- The new tests failed first for the missing ring, the extra lines in the tile, the popover name and the bare word in the chart. They pass with the change.
+- Gate: format, lint, type check, 4959 unit and component tests, both builds, the build check and 463 e2e tests pass.
+- Driven on the mock build at Pixel 7, 320px and 1280x720, in both themes: Home, another player's profile with two ratings and with none, all three levels, the popover with and without last played and an external reliability, rankings, search, Insights and Rating history. Nothing is cut and no page scrolls sideways. One, two and three parts can be told apart at 20px, in grayscale too.
+- The chart's tooltip and table show no reliability on any page today (`reliability={false}` on Insights), so the mark there was checked in the component, in both themes.
 
 ## Decisions
 
 - 2026-12-12: the project owner chose the ring with the level's name visible over the ring alone, so players understand it without opening anything.
 - 2026-12-12: the project owner chose to take the record line off the tiles, since Insights has it, and to move last played and the external reliability into the info popover.
+- 2026-12-12: the popover's button is "About these ratings", because last played is not about what reliability means. Each format is a term in it, with its facts below.
+- 2026-12-12: tiles stack below 448px of room. In two columns on a Pixel 7, "New" fit beside its rating and "Building" wrapped under it, so the tiles did not line up.
+- 2026-12-12: the gap between the parts of a player row went from 12px to 8px, so "Doubles", its rating and the mark fit on one line at 320px.
+- 2026-12-12: `formatMatchesPlayed` went with the matches-played line, since nothing else used it.
