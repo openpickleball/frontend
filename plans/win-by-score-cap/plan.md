@@ -1,6 +1,6 @@
 # Win by 1 or 2, and a score cap
 
-Status: in progress
+Status: done
 
 Issue: frontend#571. Branch `issue-571-win-by-score-cap`. Backend: openpickleball/backend#572, in backend `v0.1.3`.
 
@@ -97,8 +97,13 @@ Tests, by criterion:
 6. `match-view-win-by-cap.svelte.test.ts` and `e2e/win-by-cap.spec.ts`.
 7. `pnpm api:gen` leaves no diff, and `schema/open.json` holds the same JSON as backend `v0.1.3`. `notifications/wording.test.ts` covers `match_voided`.
 8. `e2e/win-by-cap.spec.ts` checks the open form with an error at 320px in both themes, for overflow and with axe.
+9. `record-form-settings-hint.svelte.test.ts` (recording, correcting, settling, a refused queued match, and the scores that don't get the line) and `e2e/win-by-cap-hint.spec.ts` (by keyboard at 320px, with axe in both themes).
+10. `record-match/game-error-settings.test.ts`.
+11. `domain/mappers-older-backend.test.ts`.
 
 Driven by hand (a Playwright script against the mock build, at Pixel 7, 320px and 1280x720, in both themes): an ordinary match, 15-14 with a cap of 15, 12-11 with win by 1, each refused case by pointer and by keyboard, a reload, an offline match sent later, a correction that clears the cap, and a settlement that does the same. The bodies sent had 2 and null, 2 and 15, 1 and null, and null after a cleared cap. A closed row opened on an error after submit, from the rules and from the backend, and the summary link moved focus to the cap field or the chosen win-by. Chromium's accessibility tree gave the row its name and expanded state, and each error as its field's description. No screen reader was run. A `match_voided` row opened the voided match and was marked read.
+
+Review round 1 was driven the same way, at the same sizes and themes, by pointer and by keyboard. The line showed for 15-14, 11-10 and 12-11 and not for 15-12, 11-11 or 9-8, and led to the open row, when recording and when correcting. A backend error on a game went when the cap and then the win-by changed, and the match was sent. With the two fields taken out of every match answer, the match page showed neither setting, and the correction opened with the row closed and the cap empty. Settling, a refused queued match and a changed game target are covered by the tests only.
 
 ## Decisions
 
