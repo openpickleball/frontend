@@ -19,15 +19,13 @@ describe('ProfileHeader', () => {
 		await expect.element(page.getByText('Insights')).not.toBeInTheDocument();
 	});
 
-	it('shows the page label above the name in the compact variant', async () => {
+	it('has no label above the name in the compact variant', async () => {
 		render(ProfileHeader, {
 			name: 'Oren Quill',
 			titleId: 'player-title',
 			place: 'Harrowmere, Quenmarch',
-			pageName: 'Rating history',
 			compact: true
 		});
-		await expect.element(page.getByText('Rating history')).toBeVisible();
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
 		await expect.element(page.getByTestId('player-place')).toBeVisible();
 	});

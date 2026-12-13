@@ -8,7 +8,6 @@
 		titleId,
 		place = '',
 		divisionAge = '',
-		pageName,
 		compact = false,
 		picture = null
 	}: {
@@ -18,8 +17,6 @@
 		place?: string;
 		/** Gender and age, only what the viewer is shown. */
 		divisionAge?: string;
-		/** On a subpage, the small label above the name: "Insights", "Rating history". */
-		pageName?: string;
 		/** The subpage size: a smaller avatar and place and gender on one line. */
 		compact?: boolean;
 		/** The picture the API sent, or null for the initials. The small size fits every header. */
@@ -42,9 +39,6 @@
 		</Avatar>
 	{/key}
 	<div class="grid min-w-0 gap-1">
-		{#if pageName}
-			<p class="label">{pageName}</p>
-		{/if}
 		<h1 id={titleId} tabindex="-1" class="page-title outline-none">{name}</h1>
 		{#if place}
 			<p class="text-muted wrap-anywhere" data-testid="player-place">{place}</p>

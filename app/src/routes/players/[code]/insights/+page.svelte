@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
-	import { Button } from '#lib/ui/button/index.js';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { SectionLink } from '#lib/ui/section/index.js';
 	import {
 		PartnerStatsView,
@@ -13,6 +12,7 @@
 		RatingHistorySeries,
 		combineSections,
 		myCode,
+		playerTrail,
 		viewerCode
 	} from '#lib/features/players/index.js';
 	import { addressPick } from './address-pick.svelte.js';
@@ -57,23 +57,7 @@
 		const parsed = parsePlayerCode(code);
 		return mine !== null && parsed.ok && parsed.value === mine;
 	});
-	// Home for your own page, otherwise the player's profile.
-	const back = $derived(
-		own
-			? { href: resolve(ROUTES.home), label: 'Home' }
-			: { href: resolve(ROUTES.player, { code }), label: 'Profile' }
-	);
 </script>
-
-<div class="pt-4">
-	<Button
-		variant="link"
-		href={back.href}
-		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
-	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" />{back.label}
-	</Button>
-</div>
 
 <PlayerProfile
 	{code}
@@ -85,6 +69,16 @@
 	pageName="Insights"
 	loadingDelay={250}
 >
+	{#snippet trail(profile)}
+		<Trail
+			items={playerTrail({
+				own,
+				code,
+				name: profile?.displayName ?? null,
+				steps: [{ label: 'Insights' }]
+			})}
+		/>
+	{/snippet}
 	{#snippet history(profile)}
 		<PlayerRatingHistory {series} player={profile.code} {mine} format={pick.format}>
 			{#snippet aside()}

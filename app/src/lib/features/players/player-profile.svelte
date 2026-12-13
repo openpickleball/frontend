@@ -43,6 +43,7 @@
 		loadingDelay = 0,
 		viewer = null,
 		statsAside,
+		trail,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -123,6 +124,11 @@
 		/** On the Insights page, a link next to the Stats title. */
 		statsAside?: Snippet;
 		/**
+		 * The page's breadcrumb trail (frontend#618), above the header. It is given the profile, or
+		 * null while the page loads or fails, so the trail holds its place and nothing jumps.
+		 */
+		trail?: Snippet<[PlayerProfile | null]>;
+		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
 		 * the Insights link, or on the Insights page below Your record.
 		 */
@@ -191,12 +197,12 @@
 	<NotFound headingId={TITLE_ID} />
 {:else if view.status === 'ready' && view.profile}
 	{@const profile = view.profile}
+	{@render trail?.(profile)}
 	<ProfileHeader
 		name={profile.displayName}
 		titleId={TITLE_ID}
 		{place}
 		divisionAge={divisionAndAge}
-		pageName={detail ? (pageName ?? 'Insights') : undefined}
 		compact={detail}
 		picture={profile.picture}
 	/>
@@ -254,6 +260,7 @@
 	{/if}
 	{@render children?.(profile)}
 {:else}
+	{@render trail?.(null)}
 	<div class="pt-4">
 		<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">Player</h1>
 	</div>
