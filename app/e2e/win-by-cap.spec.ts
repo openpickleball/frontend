@@ -31,7 +31,7 @@ async function fillSingles(page: Page, ours: string, theirs: string) {
 	const opponent = page.getByLabel('Your opponent: name or OPEN code');
 	await opponent.fill(codeOf('kit'));
 	await opponent.blur();
-	await expect(page.getByRole('button', { name: `Remove ${codeOf('kit')}` })).toBeVisible();
+	await expect(page.getByTestId('chip').filter({ hasText: codeOf('kit') })).toBeVisible();
 	await page.getByLabel("Game 1, your team's points").fill(ours);
 	await page.getByLabel("Game 1, opponents' points").fill(theirs);
 }

@@ -6,8 +6,9 @@
  *   from the backend) and an `onrecorded` callback. The form does not load the player's own
  *   code itself, so the page wires it. It does use find-players, for the name search and for the
  *   name behind a typed code (`lookupPlayer`, see `code-names.ts`), and find-players reads
- *   profiles from players. So read `lookupPlayer` only when called, never as a module loads. It validates inline, maps the server's 422 errors
- *   onto its fields, and shows the duplicate notices itself. With no connection it keeps the match on the device instead
+ *   profiles from players. So read `lookupPlayer` only when called, never as a module loads.
+ *   It validates inline, maps the server's 422 errors onto its fields, and shows the duplicate
+ *   notices itself. With no connection it keeps the match on the device instead
  *   (`queueMatch`, `features/offline`, frontend#33) and calls `onqueued`. A correction is never
  *   queued: it shows the offline notice. Pass `fixing` to start from a queued match the backend
  *   refused, with its field errors shown. It keeps what the player entered in `sessionStorage` (per own code) until the match is recorded, so a reload or a
