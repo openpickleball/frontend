@@ -137,7 +137,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 
 ### Neutral
 
-- **Muted** (`muted`): body copy under a headline, the numbers in the promises list and the How it works steps, the About and For organizers nav links, the footer text (its column labels are Ink), the filled button's hover and the outline button's border on hover. Most paragraph text on the page is this color.
+- **Muted** (`muted`): body copy under a headline, the numbers in the promises list and the How it works steps, the About and For organizers nav links, the Sign in link, the footer text (its column labels are Ink), the filled button's hover and the outline button's border on hover. Most paragraph text on the page is this color.
 - **Faint** (`faint`): fine print only, such as the footer's legal bar and the version line on the legal pages.
 - **Line** (`line`): every rule and border: section dividers, the top rule on list items, the footer bar, the icon button ring, the outline button's border and the note panel's border.
 - **Surface** (`surface`): raised panels. Today only the note at the top of the Terms and Privacy pages uses it.
@@ -179,7 +179,7 @@ The legal pages style their long text with the `legal` utility: a 42rem measure,
 - **Sections:** stacked, each with `clamp(72px, 11vw, 148px)` of space above and below and a rule on top. In order: `#promises` (What we promise), `#how` (How it works), `#free` (Free, all of it), `#players-and-organizers` (Nothing to give up and For organizers and apps, two columns from `md`, stacked below it with Nothing to give up first; the right column is `#partners`), `#data` (Your data is yours: from `md`, the title in the left 5 of 12 columns and the list and Privacy Policy link in the right 7), `#open-source` (Built in the open), `#who` (Who runs OPEN: the title, then two parts under `h3`s, from `md` side by side in 7 and 5 of 12 columns, Built to stay independent first), `#status` (Where we are: the title and intro, then Done and Next, from `md` side by side in 5 and 7 of 12 columns, stacked below it with Done first) and `#help` (Get involved: the intro, four asks, then the filled button and the email). The first section, `#promises`, has more space above it and no rule, because the teaser leads into it. It ends with its list and "Read the charter".
 - **Lists:** one column below `md` (768px). From `md`, the How it works steps and the Built in the open list have three columns, the Free, all of it checklist has two, at most `max-w-4xl` wide, and Players and organizers has two columns across the full column, each with its own `h2`, their tops in line. The promises list stays one column of ruled rows. From `md`, each row puts the number and title in the left 5 of 12 columns and the promise in the right 7. Breakpoints are Tailwind defaults.
 - **Measure:** intro paragraphs are at most `max-w-2xl`, and section titles at most 20 characters.
-- **Header:** on the home page, 64px tall (`h-16`) and fixed. It is hidden while the teaser fills the screen and shows once most of the teaser has scrolled away. It also shows while one of its links has keyboard focus, and it stays visible without JavaScript. The nav has About (to `#promises`), For organizers (to `#partners`) and Get involved (to `#help`). Below `md`, it shows only Get involved. On the legal pages, the header is the same height but not fixed.
+- **Header:** on the home page, 64px tall (`h-16`) and fixed. It is hidden while the teaser fills the screen and shows once most of the teaser has scrolled away. It also shows while one of its links has keyboard focus, and it stays visible without JavaScript. The nav has About (to `#promises`), For organizers (to `#partners`) and Get involved (to `#help`). Below `md`, it shows only Get involved. Sign in is not in the bar: it is a text link in the fixed top right corner beside the theme toggle (see Navigation), and the bar's right padding leaves room for it. Below `sm` the bar shows only the mark, and the wordmark text is for screen readers. On the legal pages, the header is the same height but not fixed.
 
 ## Elevation & Depth
 
@@ -228,7 +228,7 @@ Where we are marks each item's state with an icon as well as its list heading, n
 
 ### Navigation
 
-On the home page, a fixed bar with the mark and the OPEN wordmark on the left and the nav links on the right. It sits on the page color at 80% with a backdrop blur. The theme toggle is fixed in the top right corner on its own, so it stays reachable over the teaser while the bar is hidden.
+On the home page, a fixed bar with the mark and the OPEN wordmark on the left and the nav links on the right. It sits on the page color at 80% with a backdrop blur. The theme toggle and a Sign in text link (Muted, small, wide tracking, to the app in the same tab) are fixed in the top right corner on their own, so both stay reachable over the teaser while the bar is hidden. Sign in is never filled or outlined, so Get involved stays the page's one filled button.
 
 On the Terms and Privacy pages, the bar is static, with a rule below it. It has the mark and wordmark, linking home, and the theme toggle inside the bar on the right. It has no nav links.
 
