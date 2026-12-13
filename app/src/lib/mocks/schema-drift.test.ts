@@ -22,7 +22,8 @@ import {
 	PICTURE_REPORT_REASONS,
 	DISPUTE_OUTCOMES,
 	MY_MATCH_STATES,
-	SETTLE_REASON_MAX_LENGTH
+	SETTLE_REASON_MAX_LENGTH,
+	VOID_RESOLUTIONS
 } from './validation';
 import { MEMBER_ROLES } from './fixtures';
 import {
@@ -62,7 +63,8 @@ describe('schema/open.json against the domain and the mock', () => {
 		['ResultRow', RESULT_ROWS],
 		['MyMatchState', MY_MATCH_STATES],
 		['MyVoidDispute', MY_VOID_DISPUTES],
-		['VoidDisputeResult', VOID_DISPUTE_RESULTS]
+		['VoidDisputeResult', VOID_DISPUTE_RESULTS],
+		['VoidResolution', VOID_RESOLUTIONS]
 	] as const)('%s lists the same values', (name, values) => {
 		expect([...(schemas[name].enum ?? [])].sort()).toEqual([...values].sort());
 	});
@@ -90,7 +92,7 @@ describe('schema/open.json against the domain and the mock', () => {
 		expect(properties?.games.maxItems).toBe(MAX_GAME_ENTRIES);
 	});
 
-	it.each(['DisputeResolutionIn', 'DisputeCorrectionIn'])(
+	it.each(['DisputeResolutionIn', 'DisputeCorrectionIn', 'VoidDisputeResolutionIn'])(
 		'limits the reason of %s as the mock does',
 		(name) => {
 			const reason = schemas[name].properties?.reason;

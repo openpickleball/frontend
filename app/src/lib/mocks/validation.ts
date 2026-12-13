@@ -362,6 +362,9 @@ export function pictureReportIssues(body: unknown): FieldIssue[] {
 /** `DisputeOutcome`, as the schema lists it. `schema-drift.test.ts` pins it. */
 export const DISPUTE_OUTCOMES = ['confirmed', 'voided'] as const;
 
+/** `VoidResolution`, as the schema lists it. */
+export const VOID_RESOLUTIONS = ['restored', 'upheld'] as const;
+
 /** The longest settle reason the schema takes. */
 export const SETTLE_REASON_MAX_LENGTH = 1000;
 
@@ -410,10 +413,24 @@ export function organizerReasonIssues(body: unknown): FieldIssue[] {
 	return [];
 }
 
-/** Issues in the shape of `DisputeCorrectionIn` for `correct_event_match`. */
+/**
+ * Issues in the shape of `DisputeCorrectionIn` for `correct_event_match` and
+ * `correct_disputed_void`.
+ */
 export function eventCorrectionIssues(body: unknown): FieldIssue[] {
 	const issues = matchCreateIssues(body);
 	return isObject(body) ? [...issues, ...organizerReasonIssues(body)] : issues;
+}
+
+/** Issues in the shape of `VoidDisputeResolutionIn`: a listed outcome and a reason. */
+export function voidResolutionIssues(body: unknown): FieldIssue[] {
+	if (!isObject(body)) return matchCreateIssues(body);
+	const issues: FieldIssue[] = [];
+	if (body.outcome === undefined) issues.push(missing('body.outcome'));
+	else if (!VOID_RESOLUTIONS.includes(body.outcome as never)) {
+		issues.push(enumIssue('body.outcome', VOID_RESOLUTIONS));
+	}
+	return [...issues, ...organizerReasonIssues(body)];
 }
 
 /** Issues in the shape of `DisputeResolutionIn`: a listed outcome and a reason. */

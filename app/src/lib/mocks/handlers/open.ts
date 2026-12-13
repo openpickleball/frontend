@@ -38,7 +38,8 @@ import {
 	pageQuery,
 	pictureReportIssues,
 	resultsUploadIssues,
-	showQuery
+	showQuery,
+	voidResolutionIssues
 } from '../validation';
 import { verificationRequestIssues } from '../verification-validation';
 
@@ -52,6 +53,7 @@ type PictureReportIn = components['schemas']['PictureReportIn'];
 type OrganizerVerificationRequestIn = components['schemas']['OrganizerVerificationRequestIn'];
 type OrganizerCreateIn = components['schemas']['OrganizerCreateIn'];
 type DisputeResolutionIn = components['schemas']['DisputeResolutionIn'];
+type VoidDisputeResolutionIn = components['schemas']['VoidDisputeResolutionIn'];
 type DisputeCorrectionIn = components['schemas']['DisputeCorrectionIn'];
 
 /** Fixed texts, as `apps/events/api.py` has them. */
@@ -857,6 +859,68 @@ export function createOpenHandlers(store: MockStore) {
 			}
 		),
 
+		// `dispute_match_void` and `withdraw_void_dispute`: a player disputes the organizer's void of
+		// their match once, and may withdraw. The match stays voided (backend ADR 0131).
+		http.post('/api/v1/matches/{code}/void-dispute', ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const code = normalizeCode(params.code, 'match');
+			if (!code.ok) return response.untyped(notFound());
+			const result = store.disputeVoid(email, code.value);
+			if (!result.ok) {
+				return response.untyped(result.kind === 'conflict' ? stateConflict() : notFound());
+			}
+			return response(200).json(store.matchOut(result.match, email));
+		}),
+		http.post(
+			'/api/v1/matches/{code}/void-dispute/withdraw',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const code = normalizeCode(params.code, 'match');
+				if (!code.ok) return response.untyped(notFound());
+				const result = store.withdrawVoidDispute(email, code.value);
+				if (!result.ok) {
+					return response.untyped(result.kind === 'conflict' ? stateConflict() : notFound());
+				}
+				return response(200).json(store.matchOut(result.match, email));
+			}
+		),
+
+		// `resolve_void_dispute` and `correct_disputed_void`: a member settles the dispute of the void.
+		// A restore and a correction answer with the new match.
+		http.post(
+			'/api/v1/matches/{code}/void-dispute/resolve',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const body = await readJson(request);
+				const shape = voidResolutionIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const code = normalizeCode(params.code, 'match');
+				if (!code.ok) return response.untyped(notFound());
+				const { outcome } = body as VoidDisputeResolutionIn;
+				const result = store.resolveVoidDispute(email, code.value, outcome);
+				if (!result.ok) return response.untyped(changeRefusal(result, email));
+				return response(200).json(store.matchOut(result.match, email));
+			}
+		),
+		http.post(
+			'/api/v1/matches/{code}/void-dispute/correction',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const body = await readJson(request);
+				const shape = eventCorrectionIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const code = normalizeCode(params.code, 'match');
+				if (!code.ok) return response.untyped(notFound());
+				const result = store.correctDisputedVoid(email, code.value, body as DisputeCorrectionIn);
+				if (!result.ok) return response.untyped(changeRefusal(result, email));
+				return response(200).json(store.matchOut(result.match, email));
+			}
+		),
+
 		http.post('/api/v1/matches/{code}/vouch', ({ request, cookies, params, response }) => {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);
@@ -900,6 +964,32 @@ export function createOpenHandlers(store: MockStore) {
 
 		// `list_organizer_disputes`: the disputed Event matches the account may settle. Anyone else
 		// gets an empty page.
+		http.get('/api/v1/me/matches/void-disputes', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const url = new URL(request.url);
+			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
+			if (!page.ok) return response.untyped(validationError(page.issues));
+			const result = store.listMyVoidDisputes(email, page.value.limit, page.value.offset);
+			return response(200).json({
+				items: result.items.map((match) => store.matchOut(match, email)),
+				count: result.count
+			});
+		}),
+
+		http.get('/api/v1/me/matches/organizer-void-disputes', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const url = new URL(request.url);
+			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
+			if (!page.ok) return response.untyped(validationError(page.issues));
+			const result = store.listOrganizerVoidDisputes(email, page.value.limit, page.value.offset);
+			return response(200).json({
+				items: result.items.map((match) => store.matchOut(match, email)),
+				count: result.count
+			});
+		}),
+
 		http.get('/api/v1/me/matches/organizer-disputes', ({ request, cookies, response }) => {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);
