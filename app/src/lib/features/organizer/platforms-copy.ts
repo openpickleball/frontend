@@ -64,8 +64,14 @@ export const GRANT_TITLE = 'Grant access';
 export const GRANT_SUBMIT = 'Grant access';
 export const CLIENT_ID_HINT = 'The platform gives you its client ID.';
 export const CLIENT_ID_MAX = 255;
-export const grantMeans = (organizer: string): string[] => [
+/** `inTrial`: nobody but the players and OPEN confirms a match for the organizer until it ends. */
+export const grantMeans = (organizer: string, inTrial: boolean): string[] => [
 	`With access, a platform can act for ${organizer}. If OPEN approved it to send matches, it can add and confirm matches in the Events of ${organizer}, and correct or void the ones it sent.`,
+	...(inTrial
+		? [
+				`${organizer} is in its trial, so a platform can't confirm a match for it yet. A match counts once a player on each team confirms it, or an OPEN moderator releases it.`
+			]
+		: []),
 	'Access starts at once. Only enter a client ID that you got from the platform itself.'
 ];
 export const grantByAdmin = (organizer: string) =>

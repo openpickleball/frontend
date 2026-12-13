@@ -412,7 +412,7 @@
 					{:else if !membership.verified}
 						<p>{grantNeedsVerification(name)}</p>
 					{:else}
-						{#each grantMeans(name) as paragraph (paragraph)}
+						{#each grantMeans(name, membership.in_trial) as paragraph (paragraph)}
 							<p>{paragraph}</p>
 						{/each}
 					{/if}
