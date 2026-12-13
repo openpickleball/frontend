@@ -1138,6 +1138,17 @@ export function createMockStore() {
 		return row.email === email && !row.used && row.expiresAt > now() ? { request, row } : undefined;
 	}
 
+	/**
+	 * `shared_with_partners` (backend `apps/players/sharing.py`): an active account and a stored
+	 * birth date of 13 or more. A player aged 13 to 17 is shared like an adult.
+	 */
+	function sharedWithPartners({ birthYear, birthMonth }: MockPlayer, email: string): boolean {
+		if (accountByEmail(email)?.active !== true || birthYear === null || birthMonth === null) {
+			return false;
+		}
+		return isOldEnough(birthYear, birthMonth);
+	}
+
 	/** The redirect URI with an answer's query, as the backend builds it. */
 	function linkRedirect(request: FixtureLinkRequest, answer: Record<string, string>): string {
 		const query = new URLSearchParams({
@@ -1839,8 +1850,7 @@ export function createMockStore() {
 			if (!found) return { ok: false, kind: 'not_found' };
 			const player = playerOfAccount(email);
 			if (!player) return { ok: false, kind: 'not_allowed', message: LINK_NO_PLAYER };
-			const { birthYear, birthMonth } = player;
-			if (birthYear !== null && birthMonth !== null && isMinor(birthYear, birthMonth)) {
+			if (!sharedWithPartners(player, email)) {
 				return { ok: false, kind: 'not_allowed', message: LINK_NOT_SHAREABLE };
 			}
 			found.row.used = true;
@@ -2368,8 +2378,8 @@ export function createMockStore() {
 					permissions: []
 				},
 				profile: player ? this.myPlayerOut(player) : null,
-				// The mock's pictures are SVG, not the WebP the export holds, so it sends none. It has
-				// no partner apps or links to export.
+				// The mock's pictures are SVG, not the WebP the export holds, so it sends none. An
+				// allowed link request leaves no link behind in the mock, so it exports none either.
 				profile_picture: null,
 				picture_reports: (state.pictureReports ?? [])
 					.filter((r) => r.email === email)
