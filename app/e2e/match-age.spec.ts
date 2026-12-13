@@ -45,7 +45,7 @@ test('a match is refused on day 31, kept offline on day 30, and fixed once it wa
 	await page.context().setOffline(false);
 	const refused = page.getByTestId('queue-refused');
 	await expect(refused).toContainText(
-		"This match wasn't recorded in time. A match must be sent within 30 days of the day it was played."
+		"It wasn't sent in time. A match must be sent within 30 days of the day it was played."
 	);
 	await expect(refused).toContainText('If the date is wrong, fix it and record the match again.');
 	await expect(refused.getByRole('button', { name: 'Delete' })).toBeVisible();

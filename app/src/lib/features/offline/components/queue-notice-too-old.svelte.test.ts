@@ -12,7 +12,7 @@ const EMAIL = 'avery.nightjar@example.test';
 const OWN = 'P-AAAA-BBBB';
 const BACKEND = 'A match must be sent to OPEN within 30 days of the date it was played.';
 const LATE =
-	"This match wasn't recorded in time. A match must be sent within 30 days of the day it was played.";
+	"It wasn't sent in time. A match must be sent within 30 days of the day it was played.";
 const FIX = 'If the date is wrong, fix it and record the match again.';
 
 const body: MatchBody = {
