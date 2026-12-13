@@ -43,6 +43,8 @@
  *   `keepAuthorizeNext(path, search)` carries either from one account page to another.
  *   `holdsLinkAddress(url)`: the address holds a link request, the authorize address or an
  *   organizer's invite, so leaving the page must replace its history entry.
+ * - `hideAddress(url, document)`: no Referer for a page load at such an address. The client's `init`
+ *   calls it before any request.
  * - `loginUrl(next)`: the sign-in page, which goes on to `next`.
  * - `isBarePath(pathname)`: the pages with no nav.
  * - `watchSessionExpiry(onExpired)`: the root layout calls it once. The first 401 from the API
@@ -130,6 +132,7 @@ export {
 	type AgreementName,
 	type AgreementsStatus
 } from './agreements.svelte.js';
+export { hideAddress } from './referrer.js';
 export {
 	authorizeNext,
 	holdsLinkAddress,

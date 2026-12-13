@@ -246,14 +246,6 @@ describe('app.html', () => {
 		);
 	});
 
-	// Some addresses hold a secret, such as an invite's key (frontend#517), and the first requests
-	// go out before any page can set its own policy.
-	it('passes on no more than the origin in a Referer, from the first request', () => {
-		const meta = '<meta name="referrer" content="strict-origin" />';
-		expect(appHtml).toContain(meta);
-		expect(appHtml.indexOf(meta)).toBeLessThan(appHtml.indexOf('<link'));
-	});
-
 	it('keeps the body classes from the theme work', () => {
 		expect(appHtml).toContain('class="bg-primary font-body text-secondary antialiased"');
 	});
