@@ -93,7 +93,7 @@ Each step: failing tests first, then the code, and its own commit.
 
 ## Not in this change
 
-- The Privacy Policy, which doesn't yet say that OPEN remembers which app a player allowed, or where to remove one. A merge under `site/` goes live at once, so it has its own issue. `plans/link-consent/plan.md` records that no app may link players before that text is published.
+- The Privacy Policy, which doesn't yet say that OPEN remembers which app a player allowed, or where to remove one. A merge under `site/` goes live at once, so it has its own issue, #643. `plans/link-consent/plan.md` records that no app may link players before that text is published.
 - A line on the consent page that says where to remove an app.
 
 ## Decisions
