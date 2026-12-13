@@ -169,20 +169,23 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		await trail(page).waitFor();
 		// Narrow it further so even a short name wraps, then check every step.
 		await trail(page).evaluate((nav) => (nav.style.maxWidth = '150px'));
-		const bad = await trail(page).evaluate((nav) => {
-			const items = [...nav.querySelectorAll('li')];
-			const tops = items.map((li) => li.getBoundingClientRect().top);
-			// A chevron on its own line sits below the text it follows.
-			return items.flatMap((li, index) => {
-				const link = li.querySelector('a');
-				const chevron = li.querySelector('[data-separator]');
-				if (!link || !chevron) return [];
-				const text = link.getBoundingClientRect();
+		const bad = await trail(page).evaluate((nav) =>
+			[...nav.querySelectorAll('[data-separator]')].flatMap((chevron, index) => {
+				// The chevron sits right after the last line of the text it follows.
+				const link = chevron.closest('a');
+				if (!link) return [];
+				const rects = link.getClientRects();
+				const text = rects[rects.length - 1];
 				const sep = chevron.getBoundingClientRect();
-				return sep.top >= text.bottom - 1 ? [index + ':' + tops[index]] : [];
-			});
-		});
+				const sameLine = Math.abs(sep.top + sep.height / 2 - (text.top + text.height / 2)) < 14;
+				// Text comes before it on the same line: the line does not start at the chevron.
+				const close = sep.left - text.left > 8;
+				return sameLine && close ? [] : [index];
+			})
+		);
 		expect(bad).toEqual([]);
+		// The check ran on real chevrons.
+		await expect(trail(page).locator('[data-separator]')).toHaveCount(3);
 		// And the steps still wrap: more than one line of items.
 		const lines = await trail(page).evaluate(
 			(nav) =>

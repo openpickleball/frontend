@@ -12,42 +12,44 @@
 	let { items }: { items: readonly TrailItem[] } = $props();
 
 	const last = $derived(items.length - 1);
+
+	/**
+	 * Splits a label before its last word (a space or a hyphen ends a word), so that word and the
+	 * chevron can stay together on one line.
+	 */
+	function split(label: string): [string, string] {
+		const cut = Math.max(label.lastIndexOf(' '), label.lastIndexOf('-')) + 1;
+		return [label.slice(0, cut), label.slice(cut)];
+	}
 </script>
 
 <div class="pt-4">
 	<Breadcrumb aria-label="Breadcrumb" class="mt-2">
-		<BreadcrumbList class="gap-x-1 gap-y-0 text-base text-muted">
+		<!-- Inline flow, so a chevron follows the last word of its step wherever the line breaks, and a
+		     wrapped line never starts with one. leading-10 and py-3 keep each line 40px tall. -->
+		<BreadcrumbList class="block text-base leading-10 text-muted">
 			{#each items as item, index (index)}
-				<!-- The chevron belongs to the step before it, in the same item, so a wrapped trail never
-				     starts a line with one: "Players ›", then "Long Name ›", then "Insights ›". -->
-				<BreadcrumbItem class="min-w-0 max-w-full items-end gap-0">
+				<BreadcrumbItem class="mr-1.5 inline">
 					{#if item.loading}
 						<!-- The same height as a link, so the page does not move when the name arrives. -->
-						<span class="inline-flex min-h-10 items-center" aria-hidden="true">
-							<Skeleton class="h-5 w-24" />
-						</span>
+						<Skeleton class="inline-block h-5 w-24 align-middle" aria-hidden="true" />
 					{:else if index === last}
-						<BreadcrumbPage class="min-h-10 py-2 font-semibold wrap-anywhere text-secondary">
+						<BreadcrumbPage class="font-semibold wrap-anywhere text-secondary">
 							{item.label}
 						</BreadcrumbPage>
 					{:else}
+						{@const [head, tail] = split(item.label)}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- every href is resolved by the page that builds the trail -->
-						<a
-							href={item.href}
-							class="inline-flex min-h-10 min-w-0 items-center rounded-sm wrap-anywhere underline-offset-4 hover:text-secondary hover:underline focus-visible:focus-ring"
-						>
-							{item.label}
-						</a>
+						<!-- prettier-ignore -->
+						<a href={item.href} class="rounded-sm py-3 underline-offset-4 hover:text-secondary hover:underline focus-visible:focus-ring">{head}<span class="whitespace-nowrap">{tail}<ChevronRightIcon class="ml-0.5 inline-block size-4 align-text-bottom" aria-hidden="true" data-separator /></span></a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 					{/if}
-					{#if index < last}
-						<span
-							class="inline-flex min-h-10 shrink-0 items-center pl-1"
+					{#if index < last && item.loading}
+						<ChevronRightIcon
+							class="ml-0.5 inline-block size-4 align-text-bottom"
 							aria-hidden="true"
 							data-separator
-						>
-							<ChevronRightIcon class="size-4" />
-						</span>
+						/>
 					{/if}
 				</BreadcrumbItem>
 			{/each}
