@@ -106,7 +106,7 @@ describe('voiding a match', () => {
 		await openDialog();
 		await expect
 			.element(
-				dialog().getByText('The match stops counting, and its players are told. This is final.')
+				dialog().getByText('The match stops counting, and its players are told.', { exact: true })
 			)
 			.toBeVisible();
 		await expect.element(reason()).toHaveFocus();
@@ -124,7 +124,9 @@ describe('voiding a match', () => {
 		expect(send).toHaveBeenCalledExactlyOnceWith(CODE, 'Recorded twice.');
 		expect(toast).toHaveBeenCalledExactlyOnceWith('Match voided.');
 		await expect.element(page.getByText('Voided', { exact: true })).toBeVisible();
-		await expect.element(page.getByText(VOIDED_NOTE)).toBeVisible();
+		await expect
+			.element(page.getByText("This match was voided. It doesn't count.", { exact: true }))
+			.toBeVisible();
 		await expect.element(page.getByText('F-MOCK-0007')).toBeVisible();
 		await expect.element(openButton()).not.toBeInTheDocument();
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveFocus();

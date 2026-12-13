@@ -174,7 +174,7 @@ describe('EventMatchCorrectPage', () => {
 		await expect
 			.element(
 				page.getByText(
-					'A player in this match has a private account, so their place is empty. Ask them for their OPEN code and fill it in.'
+					"This match has a private player, so the app can't fill in their place. Enter their OPEN code if you have it, or go back and void the match instead."
 				)
 			)
 			.toBeVisible();
