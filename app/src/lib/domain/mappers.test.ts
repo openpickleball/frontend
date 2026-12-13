@@ -281,6 +281,34 @@ describe('toMatch rating change', () => {
 	});
 });
 
+describe("toMatch, the dispute of an organizer's void", () => {
+	it('keeps null when the match has none', () => {
+		expect(toMatch(dto({ status: 'voided' })).voidDispute).toBeNull();
+	});
+
+	it('renames its fields and keeps its days as the API sent them', () => {
+		const match = toMatch(
+			dto({
+				status: 'voided',
+				void_dispute: {
+					open: true,
+					ends_on: '2027-01-11',
+					can_dispute_until: '2027-01-10',
+					my_dispute: 'withdrawn',
+					outcome: null
+				}
+			})
+		);
+		expect(match.voidDispute).toEqual({
+			open: true,
+			endsOn: '2027-01-11',
+			canDisputeUntil: '2027-01-10',
+			mine: 'withdrawn',
+			outcome: null
+		});
+	});
+});
+
 describe('toMatchPage', () => {
 	it('maps the items and keeps the count', () => {
 		const page = toMatchPage({ items: [dto(), dto({ status: 'confirmed' })], count: 47 });

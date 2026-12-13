@@ -54,6 +54,7 @@ const match = (overrides: Partial<Match> = {}): Match => ({
 	event: null,
 	club: null,
 	sentByApp: null,
+	voidDispute: null,
 	viewerState: 'confirmed',
 	...overrides
 });

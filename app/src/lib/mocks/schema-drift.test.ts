@@ -6,7 +6,9 @@ import {
 	GAME_TARGETS,
 	MATCH_FORMATS,
 	MATCH_STATUSES,
-	SCORING_TYPES
+	MY_VOID_DISPUTES,
+	SCORING_TYPES,
+	VOID_DISPUTE_RESULTS
 } from '../domain/models';
 import { RESULT_ROWS, RESULTS_FILE_STATUSES, RESULTS_LOCATION_MAX } from '../domain/results-file';
 import {
@@ -58,7 +60,9 @@ describe('schema/open.json against the domain and the mock', () => {
 		['DisputeOutcome', DISPUTE_OUTCOMES],
 		['ResultsFileStatus', RESULTS_FILE_STATUSES],
 		['ResultRow', RESULT_ROWS],
-		['MyMatchState', MY_MATCH_STATES]
+		['MyMatchState', MY_MATCH_STATES],
+		['MyVoidDispute', MY_VOID_DISPUTES],
+		['VoidDisputeResult', VOID_DISPUTE_RESULTS]
 	] as const)('%s lists the same values', (name, values) => {
 		expect([...(schemas[name].enum ?? [])].sort()).toEqual([...values].sort());
 	});

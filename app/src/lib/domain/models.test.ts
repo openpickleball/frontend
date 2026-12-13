@@ -53,6 +53,7 @@ function makeMatch(overrides: Partial<Match> = {}): Match {
 		event: null,
 		club: null,
 		sentByApp: null,
+		voidDispute: null,
 		viewerState: null,
 		...overrides
 	};
