@@ -130,6 +130,45 @@ describe('CorrectView', () => {
 		await expect.element(page.getByText(/has a private account/)).toBeVisible();
 	});
 
+	describe('a match with a private player', () => {
+		const reason = () => page.getByTestId('cannot-correct').getByText(/has a private account/);
+		const PRIVATE =
+			"A player in this match has a private account, so the app can't name them in a correction.";
+		const ADVICE = 'If the score is wrong, dispute the match instead.';
+		const overrides = { teamB: team('b', privatePlayer, kit) };
+
+		it('says to dispute it instead when the match page offers Dispute', async () => {
+			mocked.getMatch.mockResolvedValue(viewerMatch({}, overrides));
+			await render(CorrectView, { code: code() });
+			await expect.element(reason()).toHaveTextContent(`${PRIVATE} ${ADVICE}`);
+		});
+
+		for (const [label, match] of [
+			['their dispute is used', viewerMatch({}, { ...overrides, canDispute: false })],
+			["the player's team confirmed", viewerMatch({ a: true, decision: 'confirm' }, overrides)],
+			['another player disputed it', viewerMatch({}, { ...overrides, status: 'disputed' })]
+		] as const) {
+			it(`gives no dispute advice when ${label}`, async () => {
+				mocked.getMatch.mockResolvedValue(match);
+				await render(CorrectView, { code: code() });
+				await expect.element(reason()).toBeVisible();
+				await expect.element(page.getByText(/dispute the match/)).not.toBeInTheDocument();
+			});
+		}
+	});
+
+	it('gives no dispute advice on a confirmed match when their one dispute is used', async () => {
+		mocked.getMatch.mockResolvedValue(
+			viewerMatch(
+				{ a: true, b: true, decision: 'confirm' },
+				{ status: 'confirmed', canDispute: false }
+			)
+		);
+		await render(CorrectView, { code: code() });
+		await expect.element(page.getByText(/^This match is confirmed/)).toBeVisible();
+		await expect.element(page.getByText(/dispute the match/)).not.toBeInTheDocument();
+	});
+
 	describe('a match with an Event or a Club', () => {
 		const EVENT = { code: 'E-TEST-0001', name: 'Test Winter League', organizer: 'O-TEST-0001' };
 		const CLUB = { code: 'C-TEST-0001', name: 'Test Court Club' };

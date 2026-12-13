@@ -927,34 +927,30 @@ test.describe('disputing a confirmed match', () => {
 		await expect(something(page)).not.toContainText('correct');
 	});
 
-	test('says so when her one dispute was used before she confirmed', async ({ page }) => {
-		await page.goto(`/matches/${CONFIRMED}`);
-		await expect(open(page)).toBeVisible();
-		// She disputed it, withdrew and confirmed, as the mock store keeps it across a reload.
-		await page.evaluate((code) => {
-			for (const key of Object.keys(sessionStorage)) {
-				const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null') as {
-					matches?: { code: string; decisions: { player: string; decision: string }[] }[];
-				} | null;
-				const match = saved?.matches?.find((m) => m.code === code);
-				if (!match) continue;
-				const hers = match.decisions.find((d) => d.decision === 'confirm')!.player;
-				match.decisions = [
-					{ player: hers, decision: 'dispute' },
-					{ player: hers, decision: 'withdraw' },
-					...match.decisions
-				];
-				sessionStorage.setItem(key, JSON.stringify(saved));
-			}
-		}, CONFIRMED);
+	test('offers no second dispute after she disputed, withdrew and confirmed', async ({ page }) => {
+		const panel = page.getByTestId('status-panel');
+		const neither = page.getByRole('button', {
+			name: /^(Dispute|Didn't happen or wrong players|Withdraw my dispute)$/
+		});
+		await page.goto(`/matches/${WAITING_ON_ME}`);
+		await page.getByRole('button', { name: "Didn't happen or wrong players" }).click();
+		await page.getByRole('button', { name: 'Dispute match' }).click();
+		await expect(panel).toHaveAttribute('data-status', 'disputed');
+
+		await page.getByRole('button', { name: 'Withdraw my dispute' }).click();
+		await page.getByRole('button', { name: 'Withdraw dispute' }).click();
+		await expect(panel).toHaveAttribute('data-status', 'pending');
+		await expect(neither).toHaveCount(0);
+
+		// Her latest decision is the confirm now, and her one dispute is still used.
+		await page.getByRole('button', { name: 'Confirm score' }).click();
+		await expect(page.getByText('Confirmed. The match now counts.')).toBeVisible();
+		await expect(panel).toHaveCount(0);
+		await expect(neither).toHaveCount(0);
 		await page.reload();
-		await open(page).click();
-		await confirmDispute(page).click();
-		await expect(something(page).getByRole('alert')).toContainText(
-			"You already disputed this match once, so you can't dispute it again."
-		);
-		await expect(open(page)).toBeFocused();
-		await expect(page.getByTestId('status-panel')).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Details' })).toBeVisible();
+		await expect(something(page)).toHaveCount(0);
+		await expect(neither).toHaveCount(0);
 	});
 
 	test('fits a 320px phone, and has no WCAG 2.1 AA violations in either theme', async ({

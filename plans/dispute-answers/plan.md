@@ -43,7 +43,7 @@ All under `app/`.
 - `src/lib/api/schema/open.json`, `src/lib/api/generated/open.d.ts`: synced from the backend's `main` with `pnpm api:pull` and `pnpm api:gen`, never by hand. It also brings partner webhook operations and a `format` filter on `list_my_matches`. This change uses neither.
 - `src/lib/domain/models.ts`, `mappers.ts`: `Match` gets `canDispute`, `canWithdrawDispute` and `sentByApp: { name: string } | null`. Missing fields read as false, false and null, as `win_by` is handled for an older backend. Tests: `mappers.test.ts`, `mappers-older-backend.test.ts`, `win-by-cap.test.ts`.
 - `src/lib/features/matches/status.ts`: the rules below. Test: `status.test.ts`.
-- `src/lib/features/matches/components/match-view.svelte`: a dispute went through when the answer's `canWithdrawDispute` is true. `changed()` compares both answers.
+- `src/lib/features/matches/components/match-view.svelte`: a dispute went through when the answer's `canWithdrawDispute` is true. `changed()` compares both answers, and so does the read after a refused action (`refresh()`), because a refused withdrawal can leave the match disputed with only the answer changed.
 - `src/lib/features/matches/components/correct-view.svelte`: the reason for a match an app sent, and dispute advice only when Dispute is offered.
 - `src/lib/features/matches/components/match-extras.svelte`, `match-row.svelte`, `player-match-row.svelte`, `match-details.svelte`, and one helper in `format.ts` for the name to show.
 - `src/lib/features/matches/testing.ts`, `src/lib/features/organizer/event-match-testing.ts` and other tests that build a `Match`.

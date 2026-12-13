@@ -68,6 +68,24 @@ describe('matchStatusCopy', () => {
 		}
 	});
 
+	it('offers no new place to dispute a match another player disputes, though the API allows one', () => {
+		const match = viewerMatch({ a: true, decision: 'confirm' }, { status: 'disputed' });
+		expect(match.canDispute).toBe(true);
+		expect(matchStatusCopy(match).actions).toEqual(['correct']);
+		expect(canDisputeConfirmed(match)).toBe(false);
+	});
+
+	it('offers Withdraw by the answer alone, whatever the latest decision', () => {
+		const match = viewerMatch(
+			{ decision: 'confirm' },
+			{ status: 'disputed', canWithdrawDispute: true }
+		);
+		const copy = matchStatusCopy(match);
+		expect(copy.text).toMatch(/^You disputed this match,/);
+		expect(copy.actions).toContain('withdraw');
+		expect(matchStatusCopy(match, { vouched: true }).text).toMatch(/^You disputed this match,/);
+	});
+
 	it('offers nothing for a match the player is not in', () => {
 		for (const status of ['pending', 'confirmed', 'disputed', 'voided'] as const) {
 			expect(matchStatusCopy(sampleMatch({ status })).actions).toEqual([]);

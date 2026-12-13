@@ -106,7 +106,7 @@ export type Match = {
 	/**
 	 * The latest confirm, dispute or withdraw the signed-in player recorded, `none` if there is
 	 * none. `withdraw` means they withdrew their dispute. The match can still be disputed by
-	 * another player.
+	 * another player. It doesn't say whether a dispute is open: read `canWithdrawDispute`.
 	 */
 	viewerDecision: 'confirm' | 'dispute' | 'withdraw' | 'none';
 	/**

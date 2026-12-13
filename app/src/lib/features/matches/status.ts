@@ -79,7 +79,7 @@ export const CORRECT_EVENT_NOTE =
  */
 export const CORRECT_CLUB_NOTE = "A match recorded for a club can't be corrected by its players.";
 
-/** Added after `CORRECT_CLUB_NOTE` when the status panel offers the player Dispute. */
+/** Added to the correction page's reason when the status panel offers the player Dispute. */
 export const CORRECT_CLUB_DISPUTE = 'If the score is wrong, dispute the match instead.';
 
 /** Added to the correction page's reason for a confirmed match the player may dispute first. */
@@ -88,10 +88,32 @@ export const CORRECT_AFTER_DISPUTE =
 
 /**
  * Shown when a dispute changed nothing: the backend answers a second dispute with the match as it
- * was. `viewerDecision` is only the latest decision, so it can't show a dispute the player
- * withdrew before they confirmed.
+ * was. The app offers Dispute only with `canDispute`, so this is for a page that was out of date.
  */
 export const DISPUTE_USED = "You already disputed this match once, so you can't dispute it again.";
+
+/**
+ * Who disputes a disputed match, as the player reads it. `you` only with an open dispute of theirs,
+ * as the API answers it (`canWithdrawDispute`): their latest decision can be a dispute the
+ * organizer settled, before another player disputed the match. `withdrawn` when they withdrew
+ * theirs and another player still disputes it.
+ */
+function disputedBy(match: Match): 'you' | 'withdrawn' | 'other' {
+	if (match.canWithdrawDispute) return 'you';
+	return match.viewerDecision === 'withdraw' ? 'withdrawn' : 'other';
+}
+
+const HELD_DISPUTE = {
+	you: "You disputed this match, and it's also on hold.",
+	withdrawn: "Another player still disputes this match, and it's also on hold.",
+	other: "A player disputed this match, and it's also on hold."
+};
+
+const DISPUTE = {
+	you: "You disputed this match, so it doesn't count for now.",
+	withdrawn: 'You withdrew your dispute, but another player still disputes this match.',
+	other: "A player disputed this match, so it doesn't count for now."
+};
 
 /** The vouch button, while the viewer's side has not vouched. */
 function vouchAction(hold: HoldState): PanelAction[] {
@@ -118,12 +140,7 @@ function heldCopy(match: Match, hold: HoldState): MatchStatusCopy {
 	if (match.status === 'disputed') {
 		return {
 			...base,
-			text:
-				match.viewerDecision === 'dispute'
-					? "You disputed this match, and it's also on hold."
-					: match.viewerDecision === 'withdraw'
-						? "Another player still disputes this match, and it's also on hold."
-						: "A player disputed this match, and it's also on hold.",
+			text: HELD_DISPUTE[disputedBy(match)],
 			actions: [...base.actions, ...vouchAction(hold)]
 		};
 	}
@@ -166,16 +183,11 @@ function playersMayCorrect(match: Match): boolean {
 }
 
 /**
- * True when the signed-in player may dispute this confirmed match: they played in it, and their
- * latest decision is no dispute and no withdrawn one, since a player disputes a match once. The
- * match page offers it under Details, not in the status panel. The backend decides (rule 6).
+ * True when the signed-in player may dispute this confirmed match, as the API answers it. The match
+ * page offers it under Details, not in the status panel. The backend decides (rule 6).
  */
 export function canDisputeConfirmed(match: Match): boolean {
-	return (
-		match.status === 'confirmed' &&
-		match.viewerSide !== null &&
-		(match.viewerDecision === 'none' || match.viewerDecision === 'confirm')
-	);
+	return match.status === 'confirmed' && match.canDispute;
 }
 
 /** True when a dispute of this confirmed match may let one of its players correct the score. */
@@ -244,21 +256,11 @@ function statusCopy(match: Match): MatchStatusCopy {
 				actions: []
 			};
 		case 'disputed':
-			if (decision === 'dispute') {
-				return {
-					title: 'Disputed',
-					text: "You disputed this match, so it doesn't count for now.",
-					// The backend refuses a withdraw from anyone else with no open dispute (409).
-					actions: match.viewerSide ? ['withdraw'] : []
-				};
-			}
+			// `canDispute` can be true here, but the app offers no Dispute on a disputed match.
 			return {
 				title: 'Disputed',
-				text:
-					decision === 'withdraw'
-						? 'You withdrew your dispute, but another player still disputes this match.'
-						: "A player disputed this match, so it doesn't count for now.",
-				actions: []
+				text: DISPUTE[disputedBy(match)],
+				actions: match.canWithdrawDispute ? ['withdraw'] : []
 			};
 		case 'voided':
 			return {
@@ -279,16 +281,15 @@ function statusCopy(match: Match): MatchStatusCopy {
 	}
 	if (needsViewerConfirmation(match)) {
 		const otherConfirmed = confirmed[otherSide(match.viewerSide)];
-		// A withdrawn dispute is still the player's one dispute: disputing again changes nothing.
-		const withdrawn = decision === 'withdraw';
 		return {
 			title: 'Is this the right score?',
-			text: withdrawn
-				? "You withdrew your dispute, so you can't dispute this match again."
-				: otherConfirmed
-					? 'The other team confirmed this score, and the match counts once your team does too.'
-					: 'The match counts once a player on each team confirms this score.',
-			actions: withdrawn ? ['confirm'] : ['confirm', 'dispute']
+			text:
+				decision === 'withdraw'
+					? "You withdrew your dispute, so you can't dispute this match again."
+					: otherConfirmed
+						? 'The other team confirmed this score, and the match counts once your team does too.'
+						: 'The match counts once a player on each team confirms this score.',
+			actions: match.canDispute ? ['confirm', 'dispute'] : ['confirm']
 		};
 	}
 	if (!waitingOnOtherTeam(match)) {

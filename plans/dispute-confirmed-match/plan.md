@@ -16,7 +16,7 @@ Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The 
 
 - `dispute_match` takes a pending, confirmed or disputed match from any player in it. A voided match answers 409. It takes no reason.
 - A player disputes a match once. A repeat changes nothing, also after a withdraw, or after the organizer settled the dispute as confirmed. So a confirmed match whose `viewerDecision` is `dispute` or `withdraw` offers no Dispute.
-- `viewerDecision` is only the player's latest decision. A player who disputed a pending match, withdrew and then confirmed it reads `confirm`, although their one dispute is used. Nothing in `MatchOut` shows that. Disputing then answers 200 with the match unchanged.
+- `viewerDecision` is only the player's latest decision. A player who disputed a pending match, withdrew and then confirmed it reads `confirm`, although their one dispute is used. Nothing in `MatchOut` showed that then. Disputing then answers 200 with the match unchanged. The API now says whether the player can dispute or withdraw, and the app follows it (`plans/dispute-answers/`).
 - A player can correct a pending or disputed match with no event and no club, unless a partner app sent it (a direct match, backend ADR 0128). `MatchOut` can't tell a direct match apart. A confirmed one answers 409 until someone disputes it.
 - When every dispute is withdrawn, a match that was confirmed is confirmed again.
 
@@ -96,7 +96,7 @@ A player can now dispute a match for more than its score, so no text after a dis
 - `act()` keeps one `error` for the page, and the page shows the status panel when there is one. A failed dispute on a confirmed match must not open the panel too.
 - A 409 rereads the match. If it is now voided the section goes, and focus has to land on the status heading.
 - A repeat dispute answers 200, not an error, so the page has to read the status and `viewerDecision` in the answer before it says the match is disputed.
-- A limit the app can't detect: on an event match, player B disputes, the organizer settles it as confirmed, then player A disputes it. B's `viewerDecision` is still `dispute`, so the panel says B disputed it and offers Withdraw my dispute. The backend refuses that with a 409, and the app shows its existing explanation. `MatchOut` has no field that tells an open dispute from a settled one. A backend field for whether the viewer can dispute or withdraw would fix this and the used dispute.
+- A limit the app can't detect: on an event match, player B disputes, the organizer settles it as confirmed, then player A disputes it. B's `viewerDecision` is still `dispute`, so the panel says B disputed it and offers Withdraw my dispute. The backend refuses that with a 409, and the app shows its existing explanation. `MatchOut` has no field that tells an open dispute from a settled one. A backend field for whether the viewer can dispute or withdraw would fix this and the used dispute. The backend now has both, and the app reads them (`plans/dispute-answers/`).
 - A withdrawn dispute doesn't always make the match count again: it may still be on hold. The toast says it counts only when the match is confirmed and not held.
 
 ## Not in this PR

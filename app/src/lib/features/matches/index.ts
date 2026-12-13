@@ -15,12 +15,17 @@
  * - Dispute takes no body and stores no reason, so the dialog asks for none.
  * - `GET me/matches/disputes` lists the disputed matches the player played in, whoever disputed
  *   them. A player withdraws their own open dispute with `POST matches/{code}/withdraw-dispute`.
- *   The match stays disputed while another player's dispute is open. A withdrawn dispute still
- *   counts as the player's one dispute, so the page offers no Dispute after it.
- *   A confirmed match offers Dispute in its own section under Details (`canDisputeConfirmed`),
- *   not in the status panel. The API answers a second dispute with the match unchanged, and
- *   `my_decision` can't show a dispute behind a later confirm. So the page says `DISPUTE_USED`
- *   unless the answer is disputed and `my_decision` is `dispute`.
+ *   The match stays disputed while another player's dispute is open. A withdrawn or settled
+ *   dispute still counts as the player's one dispute.
+ * - The API says whether the player can dispute (`canDispute`) and whether they have an open
+ *   dispute to withdraw (`canWithdrawDispute`). The screens offer Dispute and Withdraw my dispute
+ *   only then, and say "You disputed this match" only with an open dispute. They never work either
+ *   out from `viewerDecision`, which is only the latest decision. A backend that sends neither gets
+ *   neither button. `canDispute` can be true on a match another player disputes, where the page
+ *   offers no Dispute. A confirmed match offers it in its own section under Details
+ *   (`canDisputeConfirmed`), not in the status panel. The match can change after the page loads, and
+ *   the API answers a second dispute with the match unchanged, so the page says `DISPUTE_USED`
+ *   unless the answer has an open dispute of theirs. Disputing an organizer's void is separate.
  * - A possible duplicate hold keeps a match from counting when another match has the same teams
  *   and date with other scores. `MatchOut` has no hold field, only the viewer's one state
  *   (`viewer_state`), and the other match is never named.

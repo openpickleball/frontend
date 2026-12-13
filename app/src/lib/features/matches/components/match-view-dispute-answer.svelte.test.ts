@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { toast } from 'svelte-sonner';
+import { AppError } from '#lib/api/index.js';
 import type { Match } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
@@ -138,5 +139,70 @@ describe('MatchView when a used dispute meets a dispute by another player', () =
 			.element(page.getByTestId('status-panel').getByRole('alert'))
 			.toHaveTextContent("You already disputed this match once, so you can't dispute it again.");
 		expect(toast).not.toHaveBeenCalled();
+	});
+});
+
+describe("MatchView when the API's dispute answers change", () => {
+	// The organizer settled the player's dispute, and another player disputed the match since.
+	const settled = () =>
+		viewerMatch(
+			{ a: true, b: true, decision: 'dispute' },
+			{ status: 'disputed', canWithdrawDispute: false }
+		);
+	const mine = () => viewerMatch({ a: true, b: true, decision: 'dispute' }, { status: 'disputed' });
+	const confirmed = (overrides: Partial<Match> = {}) =>
+		viewerMatch({ a: true, b: true, decision: 'confirm' }, { status: 'confirmed', ...overrides });
+	const CHANGED = 'This match changed. Here is where it stands.';
+
+	it('says the dispute was used when the answer is disputed but has no open dispute of theirs', async () => {
+		mocked.disputeMatch.mockResolvedValue(settled());
+		await open(confirmed());
+
+		await page.getByRole('button', { name: 'Dispute', exact: true }).click();
+		await page.getByRole('button', { name: 'Dispute match' }).click();
+
+		await expect
+			.element(page.getByTestId('status-panel').getByRole('alert'))
+			.toHaveTextContent("You already disputed this match once, so you can't dispute it again.");
+		await expect
+			.element(page.getByRole('button', { name: 'Withdraw my dispute' }))
+			.not.toBeInTheDocument();
+		expect(toast).not.toHaveBeenCalled();
+	});
+
+	for (const [label, before, after] of [
+		['whether they can dispute', confirmed(), confirmed({ canDispute: false })],
+		['whether they can withdraw', mine(), settled()]
+	] as const) {
+		it(`says the match changed when a fresh read changes only ${label}`, async () => {
+			matchCache.remember(before);
+			mocked.getMatch.mockResolvedValue(after);
+			await render(MatchView, { code: code() });
+
+			await expect.poll(() => vi.mocked(toast).mock.calls).toEqual([[CHANGED]]);
+			await expect
+				.element(page.getByRole('button', { name: /^(Dispute|Withdraw my dispute)$/ }))
+				.not.toBeInTheDocument();
+		});
+	}
+
+	it('says it after a refused withdraw too, when the match is still disputed', async () => {
+		await open(mine());
+		mocked.withdrawDispute.mockRejectedValue(
+			new AppError({ kind: 'conflict', status: 409, code: 'conflict', message: 'No.', fields: {} })
+		);
+		await page.getByRole('button', { name: 'Withdraw my dispute' }).click();
+		mocked.getMatch.mockResolvedValue(settled());
+		await page.getByRole('button', { name: 'Withdraw dispute' }).click();
+
+		await expect
+			.element(page.getByRole('alert').getByText(/no dispute of yours to withdraw/))
+			.toBeVisible();
+		await expect.element(page.getByText(/^A player disputed this match/)).toBeVisible();
+		await expect
+			.element(page.getByRole('button', { name: 'Withdraw my dispute' }))
+			.not.toBeInTheDocument();
+		await expect.element(page.getByRole('heading', { name: 'Disputed' })).toHaveFocus();
+		expect(vi.mocked(toast).mock.calls).toEqual([[CHANGED]]);
 	});
 });
