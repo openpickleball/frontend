@@ -19,7 +19,7 @@
 	<p>
 		Signed in as
 		<strong class="font-semibold">{myCode.displayName ?? session.email}</strong>
-		{#if myCode.code}<span class="text-muted">{myCode.code}</span>{/if}
+		{#if myCode.code}<span class="whitespace-nowrap text-muted">{myCode.code}</span>{/if}
 	</p>
 	<div class="flex flex-wrap items-center gap-3">
 		<span class="text-muted">Not you?</span>
