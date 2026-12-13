@@ -135,6 +135,11 @@ export interface AccountInfo {
 	/** The display name. */
 	name: string;
 	/**
+	 * The first name, for the side nav button where room is short. Empty when the backend holds
+	 * none, and the button then shows `name`.
+	 */
+	firstName?: string;
+	/**
 	 * Up to two letters: the avatar when the player has no picture, and while the picture loads or
 	 * when it fails to load.
 	 */

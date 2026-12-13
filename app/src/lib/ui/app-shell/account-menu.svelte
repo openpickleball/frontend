@@ -24,6 +24,15 @@
 	let { pathname, account }: { pathname: string; account: AccountInfo } = $props();
 
 	let feedbackOpen = $state(false);
+	// The button shows the first name. The rest of the full name is read out, not repeated.
+	const shown = $derived(account.firstName || account.name);
+	const rest = $derived(
+		account.firstName
+			? account.name.startsWith(account.firstName)
+				? account.name.slice(account.firstName.length)
+				: `, ${account.name}`
+			: ''
+	);
 	const inSettings = $derived(isCurrent(SETTINGS_ITEM, pathname));
 </script>
 
@@ -49,7 +58,7 @@
 			</Avatar>
 		{/key}
 		<span class="min-w-0 flex-1 truncate">
-			{account.name}<span class="sr-only">, account menu</span>
+			{shown}<span class="sr-only">{rest}, account menu</span>
 		</span>
 	</DropdownMenu.Trigger>
 	<DropdownMenu.Content side="top" align="start">

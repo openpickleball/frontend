@@ -225,7 +225,8 @@ test('from 1024px the side bar is the banner: the bell on the logo row, the acco
 	const account = accountButton(page);
 	const theme = bar.getByRole('button', { name: /^Switch to/ });
 	await expect(bell).toBeVisible();
-	await expect(account).toContainText('Tamsin Vale');
+	await expect(account).toContainText('Tamsin');
+	await expect(account).toHaveAccessibleName('Tamsin Vale, account menu');
 	await expect(theme).toHaveAttribute('title', /^Switch to/);
 	const [bellBox, accountBox, themeBox] = await Promise.all(
 		[bell, account, theme].map((item) => item.boundingBox())

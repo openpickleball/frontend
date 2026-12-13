@@ -12,6 +12,7 @@ import type { MyPlayer } from './types.js';
 const PREVIOUS: MyPlayer = {
 	code: buildCode('player', '4RWN8TQ') as PlayerCode,
 	displayName: 'Odile Varnum',
+	firstName: 'Odile',
 	division: null,
 	city: '',
 	region: '',
