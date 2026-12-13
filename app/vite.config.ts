@@ -112,7 +112,9 @@ export default defineConfig(({ command, mode }) => ({
 		// false: Host then matches Origin (localhost:5173), which Django's origin check needs.
 		proxy: {
 			'/api': { target: 'http://127.0.0.1:8000', changeOrigin: false },
-			'/_allauth': { target: 'http://127.0.0.1:8000', changeOrigin: false }
+			'/_allauth': { target: 'http://127.0.0.1:8000', changeOrigin: false },
+			// The browser goes to /oauth/authorize/ itself (Log in with OPEN).
+			'/oauth/': { target: 'http://127.0.0.1:8000', changeOrigin: false }
 		}
 	},
 	test: {

@@ -10,7 +10,9 @@
 		ReauthPrompt,
 		SignOutButton,
 		agreements,
+		holdsLinkAddress,
 		isAccountPath,
+		isBarePath,
 		loadAccountState,
 		onSignOut,
 		passkeysSupported,
@@ -133,6 +135,15 @@
 	// Say when queued matches reach the backend, and hand new ones to the match cache.
 	onDestroy(offlineQueue.onSent(announceSent));
 
+	// Leaving a page whose address holds a link request takes its place in the history (frontend#520).
+	const inPlace = $derived(holdsLinkAddress(page.url));
+
+	/** Open a page of the app from a toast, which is outside the links that `inPlace` covers. */
+	function open(href: string) {
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- every caller resolves the path
+		void (inPlace ? goto(href, { replaceState: true }) : goto(href));
+	}
+
 	function announceSent(sent: SentMatch[]) {
 		for (const item of sent) if (item.match) rememberMatch(item.match);
 		const [only] = sent;
@@ -141,13 +152,13 @@
 			toast(only.duplicate ? 'Your match was already recorded' : 'Your match was sent', {
 				action: {
 					label: 'View',
-					onClick: () => void goto(resolve('/matches/[code]', { code }))
+					onClick: () => open(resolve('/matches/[code]', { code }))
 				}
 			});
 			return;
 		}
 		toast(sent.length === 1 ? 'Your match was sent' : `${sent.length} matches were sent`, {
-			action: { label: 'View', onClick: () => void goto(resolve(ROUTES.matches)) }
+			action: { label: 'View', onClick: () => open(resolve(ROUTES.matches)) }
 		});
 	}
 
@@ -196,7 +207,7 @@
 			toast('This needs two-factor authentication.', {
 				id: 'mfa-required',
 				description: 'Set up two-factor authentication in your profile, then try again.',
-				action: { label: 'Set up two-factor', onClick: () => void goto(resolve(ROUTES.twoFactor)) }
+				action: { label: 'Set up two-factor', onClick: () => open(resolve(ROUTES.twoFactor)) }
 			});
 		})
 	);
@@ -281,26 +292,29 @@
 />
 
 <!-- The account pages have no nav: most are for a player who isn't signed in yet, and the data
-	export link keeps the same bare page. -->
-<AppShell
-	pathname={page.url.pathname}
-	bare={isAccountPath(page.url.pathname)}
-	account={session.isSignedIn ? accountInfo : null}
-	needsYou={session.isSignedIn ? needsYou.count : 0}
-	unread={session.isSignedIn && notifications.unread}
-	organizer={session.isSignedIn && session.isOrganizer}
-	ownCode={session.isSignedIn ? myCode.code : null}
->
-	{#if session.isSignedIn}
-		<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->
-		<AgreementsNotice focusOnHold={inUse} />
-	{/if}
-	{#if session.isSignedIn && !isAccountPath(page.url.pathname)}
-		<QueueNotice onfix={fix} />
-	{/if}
-	<!-- A new key after an accept that ended a hold on the page's own read, so it loads again. -->
-	{#key pageKey}{@render children()}{/key}
-</AppShell>
+	export link and the two link pages keep the same bare page. -->
+<!-- Every link inside takes this: no link request stays behind in the history (`inPlace`). -->
+<div class="contents" data-sveltekit-replacestate={inPlace ? 'true' : undefined}>
+	<AppShell
+		pathname={page.url.pathname}
+		bare={isBarePath(page.url.pathname)}
+		account={session.isSignedIn ? accountInfo : null}
+		needsYou={session.isSignedIn ? needsYou.count : 0}
+		unread={session.isSignedIn && notifications.unread}
+		organizer={session.isSignedIn && session.isOrganizer}
+		ownCode={session.isSignedIn ? myCode.code : null}
+	>
+		{#if session.isSignedIn}
+			<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->
+			<AgreementsNotice focusOnHold={inUse} />
+		{/if}
+		{#if session.isSignedIn && !isBarePath(page.url.pathname)}
+			<QueueNotice onfix={fix} />
+		{/if}
+		<!-- A new key after an accept that ended a hold on the page's own read, so it loads again. -->
+		{#key pageKey}{@render children()}{/key}
+	</AppShell>
+</div>
 <Toaster />
 <!-- One prompt for every call that needs a recent password or code (withReauth). -->
 <ReauthPrompt />

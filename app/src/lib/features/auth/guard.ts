@@ -18,7 +18,9 @@ const GUARDED_BASES: readonly string[] = [
 	// backend sends, but only a signed-in player can download with it.
 	ROUTES.dataExport,
 	// The signed-in devices page. It is under /account/ because the new sign-in email links there.
-	ROUTES.sessions
+	ROUTES.sessions,
+	ROUTES.linkConsent,
+	ROUTES.linkContinue
 ];
 
 function under(pathname: string, base: string): boolean {
@@ -36,6 +38,18 @@ export function isAccountPath(pathname: string): boolean {
 }
 
 /**
+ * Pages with no nav: the account pages, and the two pages a player passes through to link their
+ * account to a platform (Log in with OPEN).
+ */
+export function isBarePath(pathname: string): boolean {
+	return (
+		isAccountPath(pathname) ||
+		under(pathname, ROUTES.linkConsent) ||
+		under(pathname, ROUTES.linkContinue)
+	);
+}
+
+/**
  * The account pages a signed-in player has no use for. The verify and reset-key pages are
  * left out: the backend allows changing an email, so a signed-in player can get a verify link.
  */
@@ -47,11 +61,21 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 
 /**
  * Does this page need a signed-in player? Home, record, matches, ratings, profile, settings, organizer, the
- * data export link and the signed-in devices page do.
+ * data export link, the signed-in devices page and the link pages do.
  */
 export function isGuardedPath(pathname: string): boolean {
 	return pathname === ROUTES.home || GUARDED_BASES.some((base) => under(pathname, base));
 }
+
+/** The backend's own page where Log in with OPEN starts (its ADR 0115). Not a page of the app. */
+const AUTHORIZE_PATH = '/oauth/authorize/';
+
+const NEXT_MAX_LENGTH = 2048;
+/**
+ * An authorize address can be longer than any page of the app: its `state` alone takes up to 6000
+ * characters once encoded. This is the longest request line the backend answers (its ADR 0091).
+ */
+const AUTHORIZE_MAX_LENGTH = 8190;
 
 /**
  * `next` from a query string, only if it is safe to send the player there: a path on this
@@ -60,7 +84,9 @@ export function isGuardedPath(pathname: string): boolean {
  * devices page are allowed: they need a signed-in player and do not bounce back.
  */
 export function safeNext(raw: string | null | undefined): string | null {
-	if (!raw || raw.length > 2048) return null;
+	if (!raw) return null;
+	const max = raw.startsWith(`${AUTHORIZE_PATH}?`) ? AUTHORIZE_MAX_LENGTH : NEXT_MAX_LENGTH;
+	if (raw.length > max) return null;
 	// Only a path that starts with exactly one slash. No backslashes or control characters,
 	// which some browsers treat as a slash or strip.
 	// eslint-disable-next-line no-control-regex
@@ -82,6 +108,48 @@ export function safeNext(raw: string | null | undefined): string | null {
 	return parsed.pathname + parsed.search + parsed.hash;
 }
 
+/**
+ * `next`, only if it is the backend's authorize address: that exact path on this site, with any
+ * query. Null for everything else. The server has to answer it, so load it with `loadPage`.
+ */
+export function authorizeNext(raw: string | null | undefined): string | null {
+	const safe = safeNext(raw);
+	return safe !== null && safe.split(/[?#]/, 1)[0] === AUTHORIZE_PATH ? safe : null;
+}
+
+/**
+ * A link from one account page to another, with `next` kept when it is the authorize address, so a
+ * player who signs up first still gets back to linking. Any other `next` is left off.
+ */
+export function keepAuthorizeNext(path: string, search: Pick<URLSearchParams, 'get'>): string {
+	const next = authorizeNext(search.get('next'));
+	return next ? `${path}?next=${encodeURIComponent(next)}` : path;
+}
+
+/**
+ * Does `next` lead to linking an account: the authorize address or one of the two link pages? An
+ * address with one must not stay in the history, where the next player on this device finds it.
+ */
+export function leadsToLink(raw: string | null | undefined): boolean {
+	const path = safeNext(raw)?.split(/[?#]/, 1)[0];
+	return (
+		path !== undefined &&
+		(path === AUTHORIZE_PATH || under(path, ROUTES.linkConsent) || under(path, ROUTES.linkContinue))
+	);
+}
+
+/**
+ * Does this address hold a link request or the authorize address, itself or in `next`? Leaving such
+ * a page replaces its history entry.
+ */
+export function holdsLinkAddress(url: Pick<URL, 'pathname' | 'search'>): boolean {
+	const search = new URLSearchParams(url.search);
+	return (
+		(under(url.pathname, ROUTES.linkConsent) && search.has('request')) ||
+		leadsToLink(search.get('next'))
+	);
+}
+
 /** The sign-in page, remembering where the player was going. */
 export function loginUrl(next: string): string {
 	const safe = safeNext(next);
@@ -89,15 +157,35 @@ export function loginUrl(next: string): string {
 }
 
 /**
+ * The consent page without a link request. There is nothing to protect or to come back to: a
+ * request belongs to the account that opened it, so the next player has to start again.
+ */
+function isConsentWithoutRequest(url: Pick<URL, 'pathname' | 'search'>): boolean {
+	return url.pathname === ROUTES.linkConsent && !new URLSearchParams(url.search).has('request');
+}
+
+/**
  * Where a visit should go instead, or null to show the page.
  * - Signed out on a signed-in page: the sign-in page, with `next`.
- * - Signed in on the sign-in, sign-up or reset-request page: home.
+ * - Signed out on the consent page with no request in the address: stay. "Not you? Sign out"
+ *   there ends on it, and it only says to start again.
+ * - Signed in on the sign-in, sign-up or reset-request page: home. With `next` at the authorize
+ *   address, the continue page: the backend sends a signed-in player to sign in when they have
+ *   something to do first, and going straight back could go round forever.
  */
 export function redirectFor(
 	url: Pick<URL, 'pathname' | 'search'>,
 	signedIn: boolean
 ): string | null {
-	if (signedIn) return isSignedOutOnlyPath(url.pathname) ? ROUTES.home : null;
-	if (isGuardedPath(url.pathname)) return loginUrl(url.pathname + url.search);
+	if (signedIn) {
+		if (!isSignedOutOnlyPath(url.pathname)) return null;
+		const search = new URLSearchParams(url.search);
+		return authorizeNext(search.get('next'))
+			? keepAuthorizeNext(ROUTES.linkContinue, search)
+			: ROUTES.home;
+	}
+	if (isGuardedPath(url.pathname) && !isConsentWithoutRequest(url)) {
+		return loginUrl(url.pathname + url.search);
+	}
 	return null;
 }

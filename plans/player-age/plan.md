@@ -23,7 +23,7 @@ A player's profile shows their age instead of an age group, as the backend sends
 2. No age group shows anywhere in the app, "50+" included. The app uses it for nothing.
 3. Against a backend that sends no `age`, the profile loads and shows no age. It never falls back to a band.
 4. The app never works out an age. No list, search result or ranking shows one.
-5. Profile visibility calls the setting "Age". Its note says what others see, and for a player aged 13 to 17 that nobody sees an age until they turn 18.
+5. Profile visibility calls the setting "Age". Its note says what others see, and for a player aged 13 to 17 that other players can't see their age until they turn 18.
 6. The Privacy Policy is version 17. It says who sees an age and from when, that the setting hides it, that someone who checks often could learn the birth month and year, and that no one sees the age of a player under 18 on a profile.
 7. The policy's partner section says a platform will see a player's age and gender division only when the player links their account and allows it, whatever the OPEN privacy settings say, players aged 13 to 17 included. It no longer says partners never see the gender division.
 8. Nothing else in the policy contradicts 6 and 7: "How we use it", "Your choices", and the section on players aged 13 to 17 agree.
@@ -37,7 +37,7 @@ A player's profile shows their age instead of an age group, as the backend sends
 | Under a player's name | `Man · Age 42` |
 | Setting | `Age` |
 | Note, adult | `Your age in years, never your birth month or year.` |
-| Note, aged 13 to 17 | `Nobody sees your age until you turn 18. This choice applies from then.` |
+| Note, aged 13 to 17 | `Other players can't see your age until you turn 18. This choice applies from then.` (changed with #520) |
 
 **Files**
 
@@ -72,7 +72,7 @@ The snapshot also makes fields required that the app does not use (`sent_by_app`
 
 ## Not in this change
 
-- The page where a player allows a platform to read their age (#520). The app's note "Nobody sees your age until you turn 18" has to change with it, because a player aged 13 to 17 can then let a partner app read their age.
+- The page where a player allows a platform to read their age (#520). Done there on 2026-12-13: the app's note no longer says "Nobody sees your age until you turn 18", because a player aged 13 to 17 can let a partner app read their age. It now says "Other players can't see your age until you turn 18."
 - Disputing an organizer's void.
 - Any use of the `50+` group.
 

@@ -1,9 +1,13 @@
 <script lang="ts">
+	import { browser } from '$app/env';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		LoginForm,
 		PasskeyOffer,
 		goAfterSignIn,
+		keepAuthorizeNext,
 		loadAccountState,
 		passkeyStepDue
 	} from '#lib/features/auth/index.js';
@@ -36,5 +40,10 @@
 {#if step}
 	<PasskeyOffer onfinish={go} />
 {:else}
-	<LoginForm onsuccess={signedIn} />
+	<LoginForm
+		onsuccess={signedIn}
+		signupHref={browser
+			? keepAuthorizeNext(resolve(ROUTES.signup), page.url.searchParams)
+			: undefined}
+	/>
 {/if}

@@ -14,7 +14,8 @@ const DIVISION_NOTE =
 const DIVISION_LOCKED_NOTE =
 	"Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
 const AGE_NOTE = 'Your age in years, never your birth month or year.';
-const UNDER_18_NOTE = 'Nobody sees your age until you turn 18. This choice applies from then.';
+const UNDER_18_NOTE =
+	"Other players can't see your age until you turn 18. This choice applies from then.";
 
 function settings(
 	division: Visibility,
@@ -165,7 +166,7 @@ describe('the age switch', () => {
 });
 
 describe('a player aged 13 to 17 (the backend locks the name)', () => {
-	it('starts both off, and says nobody sees the age until 18', async () => {
+	it('starts both off, and says no other player sees the age until 18', async () => {
 		const { screen } = await renderWith(settings('private', 'private', { nameLocked: true }));
 		const age = screen.getByRole('switch', { name: 'Age', exact: true });
 		await expect.element(age).not.toBeChecked();

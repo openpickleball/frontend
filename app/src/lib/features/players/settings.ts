@@ -100,7 +100,7 @@ export function privacyNote(
 				: "Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
 		case 'age_group':
 			return nameLocked
-				? 'Nobody sees your age until you turn 18. This choice applies from then.'
+				? "Other players can't see your age until you turn 18. This choice applies from then."
 				: 'Your age in years, never your birth month or year.';
 		case 'search':
 			if (!shown) {

@@ -140,6 +140,12 @@ export const AGREEMENTS_REQUIRED = 'agreements_required';
 export const AGREEMENTS_REQUIRED_MESSAGE =
 	'Accept the updated terms at the top of the page, then try again.';
 
+/**
+ * The OPEN API's 403 code for an account that can't be linked to a partner app: no player yet, or a
+ * profile that can't be shared (backend ADR 0115). Its message says which, so it is shown.
+ */
+export const LINK_NOT_ALLOWED = 'link_not_allowed';
+
 /** Our own text for the 403 codes that are not a match permission refusal. */
 const FORBIDDEN_MESSAGES: Record<string, string> = {
 	[MFA_REQUIRED]: MFA_REQUIRED_MESSAGE,
@@ -156,6 +162,7 @@ function messageFor(
 ): string {
 	if (kind === 'forbidden' && Object.hasOwn(FORBIDDEN_MESSAGES, code))
 		return FORBIDDEN_MESSAGES[code];
+	if (code === LINK_NOT_ALLOWED && kind === 'forbidden' && serverText) return serverText;
 	if (code === LOGIN_LOCKOUT && serverText) return serverText;
 	if (code === LAST_MFA_ADMIN && serverText) return serverText;
 	if (code === UNVERIFIED_EMAIL && kind === 'conflict' && serverText) return serverText;

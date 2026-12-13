@@ -1,6 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
-	import { PASSWORD_MIN_LENGTH, ROUTES } from '#lib/domain/index.js';
+	import { PASSWORD_MIN_LENGTH } from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
@@ -17,6 +16,7 @@
 		values = $bindable(),
 		errors,
 		busy,
+		loginHref,
 		oncontinue
 	}: {
 		values: SignupValues;
@@ -24,6 +24,8 @@
 		errors: Record<string, string>;
 		/** The password check is waiting for the backend. */
 		busy: boolean;
+		/** Where Sign in goes. */
+		loginHref: string;
 		/** The form was sent: check these fields and move on. */
 		oncontinue: (event: SubmitEvent) => void;
 	} = $props();
@@ -80,9 +82,7 @@
 		</Button>
 		<p class="flex flex-wrap items-center gap-x-1 text-sm text-muted">
 			Already have an account?
-			<Button variant="link" href={resolve(ROUTES.login)} class="min-h-10 px-0 text-sm">
-				Sign in
-			</Button>
+			<Button variant="link" href={loginHref} class="min-h-10 px-0 text-sm">Sign in</Button>
 		</p>
 	</CardFooter>
 </form>

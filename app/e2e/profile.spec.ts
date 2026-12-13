@@ -567,7 +567,7 @@ test.describe('an account with no player and no signup details held', () => {
 		const age = page.getByRole('switch', { name: 'Age', exact: true });
 		await expect(age).not.toBeChecked();
 		await expect(age).toHaveAccessibleDescription(
-			'Only me Nobody sees your age until you turn 18. This choice applies from then.'
+			"Only me Other players can't see your age until you turn 18. This choice applies from then."
 		);
 		await age.click();
 		await expect(age).toBeChecked();

@@ -5,8 +5,9 @@
 
 /**
  * Paths that always go to the network and are never cached. `/api/` and `/_allauth/` carry the
- * session. `/oauth/` is Django's partner token endpoint on the same host (see "Hosting on App
- * Platform" in README.md). The app never calls it, and network-only keeps the worker out of it.
+ * session. `/oauth/` is Django's too: the partner token endpoints, and `/oauth/authorize/`, where
+ * Log in with OPEN starts (see "Hosting on App Platform" in README.md). The app never fetches it,
+ * but it sends the browser to `/oauth/authorize/`, and that page load must reach Django.
  */
 const NETWORK_ONLY_PREFIXES = ['/api/', '/_allauth/', '/oauth/'];
 

@@ -21,6 +21,7 @@ import {
 	SIGNUP_DETAILS_NOT_FOUND,
 	hasMfa,
 	type EventResult,
+	type LinkAnswer,
 	type MockStore,
 	type OrganizerChangeResult
 } from '../store';
@@ -206,6 +207,13 @@ export function createOpenHandlers(store: MockStore) {
 		}
 	}
 
+	/** An answer to a link request as the backend sends it. */
+	function linkRefusal(answer: Extract<LinkAnswer, { ok: false }>): Response {
+		return answer.kind === 'not_found'
+			? notFound()
+			: ninjaError(403, 'link_not_allowed', answer.message);
+	}
+
 	function guard(request: Request, cookies: Record<string, string | undefined>): Response | string {
 		const account = store.currentAccount();
 		if (!account) return unauthorized();
@@ -252,6 +260,36 @@ export function createOpenHandlers(store: MockStore) {
 			if (!csrfValid(request, cookies, store)) return csrfFailed();
 			return agreementsRequired();
 		}),
+
+		// `get_link_request`: another account's, an ended, a used and an unknown one are one 404.
+		http.get('/api/v1/me/link-requests/{handle}', ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const link = store.linkRequest(params.handle, email);
+			return link ? response(200).json(link) : response.untyped(notFound());
+		}),
+
+		// `approve_link_request` and `deny_link_request`: each works once.
+		http.post(
+			'/api/v1/me/link-requests/{handle}/approve',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const answer = store.approveLink(params.handle, email);
+				if (!answer.ok) return response.untyped(linkRefusal(answer));
+				return response(200).json({ redirect_to: answer.redirectTo });
+			}
+		),
+		http.post(
+			'/api/v1/me/link-requests/{handle}/deny',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const answer = store.denyLink(params.handle, email);
+				if (!answer.ok) return response.untyped(linkRefusal(answer));
+				return response(200).json({ redirect_to: answer.redirectTo });
+			}
+		),
 
 		// `get_agreements`: works while held.
 		http.get('/api/v1/accounts/me/agreements', ({ request, cookies, response }) => {
