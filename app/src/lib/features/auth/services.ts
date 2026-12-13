@@ -183,6 +183,16 @@ export async function settledMemberships(options: ApiOption = {}): Promise<Organ
 /** Counts the account state reads started, so only the newest one writes the organizer list. */
 let accountReads = 0;
 
+/**
+ * A membership as a change of it answered (a rename, your own role, an accepted invite), for the
+ * account signed in now. It is newer than any read that is out, so those no longer write the list.
+ */
+export function takeMembership(membership: OrganizerMembership): void {
+	accountReads++;
+	const others = (session.organizers ?? []).filter((m) => m.organizer !== membership.organizer);
+	session.organizers = [...others, membership].sort((a, b) => (a.organizer < b.organizer ? -1 : 1));
+}
+
 /** The account state read in flight, so a notice can wait until two-factor is known. */
 let accountStateLoading: Promise<void> | null = null;
 

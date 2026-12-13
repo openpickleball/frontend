@@ -73,7 +73,7 @@ In `app/`:
 ## Order of work
 
 1. [x] Mocks with their tests.
-2. [ ] Services with their tests.
+2. [x] Services with their tests.
 3. [ ] Rename, the Members page, the form and the confirms, with component tests.
 4. [ ] The invite page and the guard, with tests.
 5. [ ] `e2e/organizer-members.spec.ts` and `e2e/organizer-invite.spec.ts`, the existing lists, and docs.

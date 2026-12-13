@@ -73,6 +73,7 @@
  *   `requireSession`, then waits until the memberships are known. Empty for a non-member.
  * - `loadAccountState()`: read the memberships and two-factor state again, such as after the
  *   backend refused an organizer action.
+ * - `takeMembership(membership)`: put a membership that a change answered with into the list.
  * - `refreshSession()`: ask the backend who is signed in now, and update `session`. Another tab
  *   can sign out or change the account, so ask before a change that must not reach another one.
  * - `OrganizerMfaPrompt`: tells an organizer member without two-factor that organizer actions
@@ -103,6 +104,7 @@ export {
 	checkMfaEnrolled,
 	loadAccountState,
 	refreshSession,
+	takeMembership,
 	watchMfaRequired,
 	watchSessionExpiry,
 	onSignOut,
