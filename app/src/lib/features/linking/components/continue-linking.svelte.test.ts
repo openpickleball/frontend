@@ -33,7 +33,9 @@ describe('ContinueLinking', () => {
 				})
 			)
 			.toBeVisible();
-		expect(screen.getByRole('button').elements()).toHaveLength(1);
+		expect(screen.getByRole('button', { name: 'Continue', exact: true }).elements()).toHaveLength(
+			1
+		);
 		await new Promise((resolve) => setTimeout(resolve, 200));
 		expect(loadPage).not.toHaveBeenCalled();
 	});

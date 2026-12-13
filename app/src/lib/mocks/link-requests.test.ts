@@ -9,8 +9,8 @@ import {
 	LARKSPUR,
 	LINK_HANDLES,
 	MFA_REQUIRED_EMAIL,
-	MINOR_PLAYER,
 	MOCK_PASSWORD,
+	NO_BIRTH_DATE_PLAYER,
 	ORGANIZER_EMAIL,
 	VERIFIED_EMAIL
 } from './fixtures';
@@ -146,7 +146,7 @@ describe('POST approve and deny', () => {
 	it.each([
 		[
 			'a profile that cannot be shared',
-			MINOR_PLAYER.accountEmail,
+			NO_BIRTH_DATE_PLAYER.accountEmail,
 			'This OPEN player profile cannot be linked to a partner app.'
 		],
 		[

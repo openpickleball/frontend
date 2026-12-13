@@ -4,9 +4,9 @@ import {
 	AGREEMENTS_PRIVACY_EMAIL,
 	LINK_HANDLES,
 	MFA_REQUIRED_EMAIL,
-	MINOR_PLAYER,
 	MOCK_PASSWORD,
 	MOCK_TOTP_CODE,
+	NO_BIRTH_DATE_PLAYER,
 	ORGANIZER_EMAIL,
 	TWO_FACTOR_EMAIL,
 	VERIFIED_EMAIL
@@ -72,7 +72,7 @@ test('a signed-out player signs in, allows the link and lands on the platform', 
 	await expect(heading(page, 'Link your account')).toBeVisible();
 	expect(asked).toEqual([AUTHORIZE]);
 	await expect(page.getByText('Paddle Planner wants to link to your OPEN account.')).toBeVisible();
-	await expect(page.getByText('It is run by a platform.')).toBeVisible();
+	await expect(page.getByText("It's a partner platform. OPEN doesn't run it.")).toBeVisible();
 	await expect(page.getByRole('main').getByText('Tamsin Vale')).toBeVisible();
 	await expect(page.getByRole('navigation')).toHaveCount(0);
 	await scan(page);
@@ -135,7 +135,7 @@ test('an ended, an unknown and a missing request say to start again', async ({ p
 
 test('an account that may not link can only turn it down', async ({ page }) => {
 	await standIns(page);
-	await signIn(page, MINOR_PLAYER.accountEmail, MOCK_PASSWORD);
+	await signIn(page, NO_BIRTH_DATE_PLAYER.accountEmail, MOCK_PASSWORD);
 	await page.goto(consent(LINK_HANDLES.platform));
 	await allow(page).click();
 	await expect(

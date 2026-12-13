@@ -115,7 +115,9 @@ describe('what the page shows', () => {
 		await expect
 			.element(screen.getByText('Paddle Planner wants to link to your OPEN account.'))
 			.toBeVisible();
-		await expect.element(screen.getByText('It is run by a platform.')).toBeVisible();
+		await expect
+			.element(screen.getByText("It's a partner platform. OPEN doesn't run it."))
+			.toBeVisible();
 		const items = screen.getByRole('listitem').elements();
 		expect(items.map((item) => item.textContent?.trim())).toEqual([
 			'Made-up description one.',
