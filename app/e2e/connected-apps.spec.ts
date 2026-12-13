@@ -123,8 +123,11 @@ test('a removal that loses the connection keeps the app, and works on a retry', 
 test('a list that does not load can be tried again', async ({ page }) => {
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	await page.goto('/settings');
-	await page.evaluate(() => window.__openMock?.failNext('GET', '/api/v1/me/linked-apps', 500));
-	await page.getByRole('link', { name: /^Connected apps/ }).click();
+	// The row shows once the app and its mocks have started, so the failure is set in time.
+	const row = page.getByRole('link', { name: /^Connected apps/ });
+	await expect(row).toBeVisible();
+	await page.evaluate(() => window.__openMock!.failNext('GET', '/api/v1/me/linked-apps', 500));
+	await row.click();
 	await expect(page.getByRole('alert')).toContainText("We can't load your connected apps");
 	await page.getByRole('button', { name: 'Try again' }).click();
 	await expect(rows(page)).toHaveCount(2);
