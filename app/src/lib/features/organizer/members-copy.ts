@@ -1,0 +1,162 @@
+/**
+ * Every string about an organizer's name, members and invites (frontend#517): Rename on "Your
+ * organizers", `/organizer/members/[code]` and `/organizer/invites/[key]`. `organizer` is the
+ * organizer's name and `member` what a member is called: their name, or their OPEN Code.
+ *
+ * Two things the copy must not do. It never says or hints whether an invited address has an
+ * account, is a member or was invited before. And it never says who is waiting as a new member, or
+ * for how long, because no answer of the backend does.
+ */
+import type { AppError } from '#lib/api/index.js';
+import { ORGANIZER_NAME_MAX } from './copy.js';
+import { platformsProblem } from './platforms-copy.js';
+import type { MemberRole } from './services.js';
+
+/** Why a change did not go through. `notAllowed` is for a plain 403 or a 404. */
+export const membersProblem = (error: AppError, notAllowed: string): string =>
+	platformsProblem(error, notAllowed);
+
+const maybeNotAdmin =
+	'You may not be an admin any more. If you became one lately, you may have to wait.';
+
+export const ROLE_LABEL: Record<MemberRole, string> = {
+	admin: 'Admin',
+	match_manager: 'Match manager'
+};
+
+// Rename.
+
+export const RENAME = 'Rename';
+export const RENAME_TITLE = 'Rename this organizer';
+export const RENAME_MEANS = 'Players see the new name wherever the organizer shows.';
+export const RENAMED = 'Name changed';
+export const NAME_TOO_LONG = `Keep the name to ${ORGANIZER_NAME_MAX} characters or fewer.`;
+export const NAME_REFUSED = "This name can't be used. Check it and try again.";
+export const nameLocked = (organizer: string) =>
+	`OPEN verified ${organizer} under this name, so it can't be changed here. Only OPEN can change it.`;
+export const renameNotAllowed = (organizer: string) =>
+	`You can't rename ${organizer} right now. ${maybeNotAdmin}`;
+export const RENAME_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to change the name.';
+
+// The Members page.
+
+export const MEMBERS_TITLE = 'Members';
+export const MEMBERS_LOADING = 'Loading the members…';
+export const MEMBERS_LOAD_FAILED =
+	"We can't load these members right now. Check your connection and try again.";
+export const membersNotShown = (organizer: string) =>
+	`We can't show you the members of ${organizer}. If you joined lately, you may have to wait before you can see them.`;
+export const managedByAdmin = (organizer: string) =>
+	`An admin of ${organizer} manages its members.`;
+export const MEMBERS_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to see members.';
+
+export const rolesMean = (organizer: string): string[] => [
+	`A match manager adds Events, records matches and settles disputes for ${organizer}.`,
+	`An admin does all of that, and also manages the members, the platforms and the application to OPEN for ${organizer}.`,
+	'Both need two-factor sign-in to do it.'
+];
+export const newMembersWait = (organizer: string) =>
+	`A new member of ${organizer} waits for a while before they can record matches that count or manage anything. OPEN sets the time.`;
+export const countsOnceVerified = (organizer: string) =>
+	`No match counts for ${organizer} until OPEN verifies it.`;
+
+export const YOU = 'You';
+export const NO_NAME = 'No name to show';
+export const NO_PLAYER = 'No player profile';
+export const NO_PLAYER_WHY =
+	"This member has no player profile yet, so you can't change their role or remove them here.";
+export const NO_PLAYER_WHY_YOU =
+	"You have no player profile yet, so you can't change your role or leave here.";
+
+// The invite.
+
+export const INVITE_TITLE = 'Invite someone';
+export const INVITE_MEANS =
+	'They get an email with a link. To accept, they sign in to OPEN with that address, or create an account with it.';
+export const EMAIL = 'Email';
+export const ROLE = 'Role';
+export const SEND_INVITE = 'Send invite';
+export const ENTER_EMAIL = 'Enter an email address.';
+export const EMAIL_REFUSED = 'Enter a valid email address.';
+/** The same two lines for every address. */
+export const INVITED_TITLE = 'If this address can be invited, an email with a link is on its way.';
+export const INVITED_TEXT =
+	'The link works once and for 7 days. The person accepts while signed in to OPEN with that address.';
+export const tooManyInvites = (organizer: string) =>
+	`${organizer} has too many open invites. Wait until some are accepted or run out, then try again.`;
+export const inviteNotAllowed = (organizer: string) =>
+	`You can't invite anyone for ${organizer} right now. ${maybeNotAdmin}`;
+
+// A role change and a removal.
+
+export const MAKE: Record<MemberRole, string> = {
+	admin: 'Make admin',
+	match_manager: 'Make match manager'
+};
+export const REMOVE = 'Remove';
+export const LEAVE = 'Leave';
+
+const THEIR_INVITES = 'Invites they sent stop working.';
+const YOUR_INVITES = 'Invites you sent stop working.';
+const MATCHES_STAY = 'Matches already recorded stay.';
+
+/** What a confirm asks, and what will change. */
+export type ChangeText = { title: string; means: string[] };
+
+export const makeAdminText = (member: string, organizer: string): ChangeText => ({
+	title: `Make ${member} an admin?`,
+	means: [
+		`${member} can then manage the members, the platforms and the application to OPEN for ${organizer}, as well as add Events, record matches and settle disputes.`
+	]
+});
+export const makeManagerText = (member: string, organizer: string): ChangeText => ({
+	title: `Make ${member} a match manager?`,
+	means: [
+		`${member} can still add Events, record matches and settle disputes for ${organizer}, but can't manage its members or platforms any more.`,
+		THEIR_INVITES
+	]
+});
+export const giveUpAdminText = (organizer: string): ChangeText => ({
+	title: 'Give up your admin role?',
+	means: [
+		`You can still add Events, record matches and settle disputes for ${organizer}, but can't manage its members or platforms any more.`,
+		YOUR_INVITES,
+		'Only another admin can undo this.'
+	]
+});
+export const removeText = (member: string, organizer: string, admin: boolean): ChangeText => ({
+	title: `Remove ${member} from ${organizer}?`,
+	means: [
+		`${member} can't do anything for ${organizer} any more.`,
+		...(admin ? [THEIR_INVITES] : []),
+		MATCHES_STAY,
+		'They can only come back with a new invite.'
+	]
+});
+export const leaveText = (organizer: string): ChangeText => ({
+	title: `Leave ${organizer}?`,
+	means: [
+		`You can't do anything for ${organizer} any more.`,
+		YOUR_INVITES,
+		MATCHES_STAY,
+		'Only another admin can undo this, with a new invite.'
+	]
+});
+
+const a = (role: MemberRole) => (role === 'admin' ? 'an admin' : 'a match manager');
+export const roleChanged = (member: string, organizer: string, role: MemberRole) =>
+	`${member} is now ${a(role)} of ${organizer}.`;
+export const yourRoleChanged = (organizer: string, role: MemberRole) =>
+	`You are now ${a(role)} of ${organizer}.`;
+export const memberGone = (member: string, organizer: string) =>
+	`${member} is no longer a member of ${organizer}.`;
+export const youLeft = (organizer: string) => `You left ${organizer}.`;
+
+export const lastAdmin = (organizer: string) =>
+	`${organizer} must keep an admin with two-factor sign-in. A new member who is still waiting doesn't count. Make another member with two-factor sign-in an admin first.`;
+export const adminRefused = (member: string) =>
+	`${member} can't be an admin yet. They need an active account with a verified email address.`;
+export const changeNotAllowed = (member: string, organizer: string) =>
+	`You can't change ${member}'s membership right now. You may not be an admin of ${organizer} any more. If you became one lately, you may have to wait.`;
+export const yourChangeNotAllowed = (organizer: string) =>
+	`You can't change your membership of ${organizer} right now. ${maybeNotAdmin}`;
