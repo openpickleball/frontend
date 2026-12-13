@@ -88,6 +88,7 @@ describe('fetchMyPlayer', () => {
 		expect(await fetchMyPlayer({ api })).toEqual({
 			code: tamsin.code,
 			displayName: tamsin.displayName,
+			firstName: tamsin.firstName,
 			division: 'doubles_women',
 			city: 'Zorvale',
 			region: 'Quenmarch',
@@ -465,6 +466,7 @@ describe('createMyPlayer', () => {
 			player: {
 				code: mockStore.playerOfAccount(FRESH)?.code,
 				displayName: 'Fern Mock',
+				firstName: 'Fern',
 				division: 'doubles_women',
 				city: '',
 				region: '',

@@ -32,6 +32,8 @@ export type PictureReportReason = OpenComponents['schemas']['PictureReportReason
 export type MyPlayer = {
 	code: PlayerCode;
 	displayName: string;
+	/** The first name the backend holds, or empty when it holds none. Never split from `displayName`. */
+	firstName: string;
 	/**
 	 * The player's own doubles division from their details, `doubles_women` or `doubles_men`, or
 	 * null when none is set. The Ratings tab offers it after Overall and Mixed (frontend#408).
