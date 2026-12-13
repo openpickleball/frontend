@@ -75,7 +75,7 @@ export const CORRECTED_TOAST = 'Correction saved.';
 export const CORRECTED_PENDING_TOAST =
 	'Correction saved. The match still waits for its players to confirm it.';
 export const ADDED_TOAST = 'Match added.';
-/** The add repeated a match of the Event: one that was pending, or the member's own earlier add. */
+/** The add repeated a match of the Event: one that was pending, or that the member's own earlier add confirmed. */
 export const ADDED_REPEAT_TOAST = 'This match was already recorded. It is now confirmed.';
 export const ADDED_REPORT_TOAST =
 	"The players had already reported this match. It is now confirmed. It isn't in this event's list, so you can't correct or void it here.";

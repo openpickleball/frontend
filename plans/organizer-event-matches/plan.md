@@ -1,6 +1,6 @@
 # Organizers see, correct, void and add an event's matches (issue #573)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. It lets one person change other players' matches and ratings (the backend enforces who), it sends players notices, and it adds three routes and a new mode of the record form.
 
@@ -96,7 +96,7 @@ Each step: failing tests, committed red, then the code.
 - A match recorded during the trial is still refused with `organizer_trial` after the trial ends, and the API doesn't show which matches those are. The message for that code covers both cases.
 - 2026-12-12: the project owner approved changing one line of a committed test, in `event-match-page.svelte.test.ts`. It checked the first team's row with `toHaveTextContent('Tamsin Vale')`, which in Vitest 5 compares the whole text. The row also holds the partner, the result and the points, so no right page could pass. It is now `toMatchTextContent(/^Tamsin Vale/)`.
 - The Matches section is passed into `EventPage` by its route, instead of being part of it. The Event page's existing component tests count the organizer requests that page makes, and they stay as they are.
-- The backend also answers "Add a match" with 200 when the same member added that match before, for example after a lost connection. The toast for a 200 on a match of the event is "This match was already recorded. It is now confirmed.", which is true for both.
+- The backend also answers "Add a match" with 200 when the member sends again an add that confirmed a pending match, for example after a lost connection. Sending again an add that made a new match is refused as a duplicate. The toast for a 200 on a match of the event is "This match was already recorded. It is now confirmed.", which is true for both.
 - A refusal that would repeat is remembered in memory, so the match page shows its sentence after the form or the dialog is closed. It is dropped when the memberships are read again, on a reload, and when the account leaves. It also covers a correction that was refused only because it added the member to a disputed match. The member can then reload the page and correct it without that.
 - A game row of the record form wraps its Remove button where it does not fit. With two games or more the row was 38px wider than a 320px screen, on the player's correction page too. Wider screens look the same.
 
@@ -118,3 +118,20 @@ Against the code as committed, without step 2, in a separate worktree with its o
 Failed to resolve import "../event-match-copy.js" from ".../components/event-match-page.svelte.test.ts". Does the file exist?
 Test Files  1 failed (1)
 ```
+
+**Tests first.** Each step's tests were committed failing before its code: missing handlers and functions (step 1), missing modules, routes and sections (steps 2 to 4), and the old words for `match_voided` and a game row 38px too wide at 320px (step 5). Four of the six new browser tests passed when first committed, because steps 2 to 4 had already built what they cover.
+
+**The gate**, on the final code: format, lint and type checks are clean, 5332 unit and component tests in 581 files pass, both builds and `check:build` pass, and 484 browser tests pass.
+
+**By hand**, against the mocks, in Chromium at Pixel 7, 320px and 1280x720:
+
+- The four pages and the void dialog fit, with no WCAG 2.1 AA violation from axe, at all three sizes in both themes.
+- Adding and correcting work with the keyboard alone at 1280x720. A browser test voids with the keyboard alone.
+- Correcting a pending, a confirmed and a disputed match, with a changed player, format and score, and with a private player.
+- A match the member played in, disputed and with a settled dispute. The trial. The last day and the day after it, also with the form left open past the end.
+- Adding a new match, one that repeats a players' report, a pending match of the event, and a confirmed match. A date outside the event.
+- The two-factor step cancelled, refused and confirmed. A connection lost after the change was saved. A match voided by someone else while the form was open.
+- An answer held back while the member signs out and another signs in: no toast and no page change for the next one.
+- Recording a match, correcting one as a player and settling a dispute still work.
+
+The two-factor step was not tried with a passkey, and nothing was run against a real backend.

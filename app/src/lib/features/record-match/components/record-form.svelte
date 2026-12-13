@@ -787,9 +787,9 @@
 		</FieldSet>
 	{/if}
 
-	<div class={cn(sectionClass, 'grid gap-3')}>
-		<!-- Sending again would fail the same way: the notice above says why. -->
-		{#if !over}
+	<!-- Gone when sending again would fail the same way: the notice above says why. -->
+	{#if !over}
+		<div class={cn(sectionClass, 'grid gap-3')}>
 			<div>
 				<Button
 					type="submit"
@@ -806,19 +806,17 @@
 					{/if}
 				</Button>
 			</div>
-		{/if}
-		<!-- The button says what a new match does. A correction does more, so it gets a warning. -->
-		{#if organizes}
-			{#if !over}
+			<!-- The button says what a new match does. A correction does more, so it gets a warning. -->
+			{#if organizes}
 				<p id="submit-note" class="max-w-md text-base text-muted">{organizes.submitNote}</p>
+			{:else if settles}
+				<p id="submit-note" class="max-w-md text-base text-muted">{SETTLE_SUBMIT_NOTE}</p>
+			{:else if target}
+				<p id="submit-note" class="max-w-md text-base text-muted">
+					This voids the match and records the corrected one with a new match code. It confirms the
+					score for your team.
+				</p>
 			{/if}
-		{:else if settles}
-			<p id="submit-note" class="max-w-md text-base text-muted">{SETTLE_SUBMIT_NOTE}</p>
-		{:else if target}
-			<p id="submit-note" class="max-w-md text-base text-muted">
-				This voids the match and records the corrected one with a new match code. It confirms the
-				score for your team.
-			</p>
-		{/if}
-	</div>
+		</div>
+	{/if}
 </form>
