@@ -75,14 +75,19 @@
 		if (open) problem = '';
 	});
 
+	/** What a refusal means: of the removal, or of the list read after it. */
+	let notAllowed = '';
+
 	/** True when the grant is gone. False says why in the dialog. */
 	async function removeGrant(target: OrganizerPlatform): Promise<boolean> {
+		notAllowed = removeNotAllowed(target.name, name);
 		try {
 			await removePlatformGrant(organizer, target.application);
 			return true;
 		} catch (cause) {
 			if (destroyed || toAppError(cause).kind !== 'not_found') throw cause;
 		}
+		notAllowed = platformsNotShown(name);
 		const rows = await listOrganizerPlatforms(organizer);
 		if (destroyed) return false;
 		onrows(rows);
@@ -110,7 +115,7 @@
 				onmfarequired();
 				return;
 			}
-			problem = platformsProblem(error, platformsNotShown(name));
+			problem = platformsProblem(error, notAllowed);
 		} finally {
 			busy = false;
 		}

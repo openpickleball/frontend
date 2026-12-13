@@ -149,6 +149,12 @@
 		if (reading) void load();
 	}
 
+	/** A whole list, just read, so an earlier failure to read it is over. */
+	function showFresh(next: OrganizerPlatform[]) {
+		loadFailure = null;
+		setRows(next);
+	}
+
 	function askForTwoFactor() {
 		reads++;
 		reading = false;
@@ -215,9 +221,14 @@
 		}
 	}
 
-	/** The list with a new grant, where the backend lists it: by client ID, after the owned ones. */
+	/**
+	 * The list with a new grant, where the backend lists it: by client ID, after the owned ones. A
+	 * read that answered first can have brought the same grant already.
+	 */
 	function withGrant(row: OrganizerPlatform): OrganizerPlatform[] {
-		const others = rows ?? [];
+		const others = (rows ?? []).filter(
+			(other) => other.relation !== 'grant' || other.application !== row.application
+		);
 		const at = others.findIndex(
 			(other) => other.relation === 'grant' && other.application > row.application
 		);
@@ -453,7 +464,7 @@
 	platform={asked}
 	owned={askedOwned}
 	onremoved={removed}
-	onrows={setRows}
+	onrows={showFresh}
 	onmfarequired={mfaRequired}
 	onclosed={closed}
 />
