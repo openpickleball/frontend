@@ -58,7 +58,7 @@ In `app/`:
 3. [x] The page, the form and the confirm, with component tests for each criterion.
 4. [x] The route, the section on Events, and the existing lists of routes, titles, accessibility pages and trails.
 5. [x] `e2e/organizer-platforms.spec.ts`: turn on two-factor, open the page from Events, grant by keyboard with an old two-factor step, see the row, remove it, reload and see it gone; a refused client ID; the match manager's view; 320px with long names.
-6. [ ] Docs.
+6. [x] Docs.
 
 ## Risks
 
