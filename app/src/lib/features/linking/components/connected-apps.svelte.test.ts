@@ -9,6 +9,13 @@ import type { LinkedApp } from '../services.js';
 import ConnectedApps from './connected-apps.svelte';
 
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), invalidateAll: vi.fn() }));
+// A removal asks who is signed in first. Here the answer is always the account of these tests:
+// another one is in src/routes/profile/connected-apps-two-tabs.svelte.test.ts.
+const { refreshSession } = vi.hoisted(() => ({ refreshSession: vi.fn() }));
+vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	refreshSession
+}));
 // The services have their own tests against the mock API. Here they are stand-ins.
 vi.mock('../services.js', () => ({ listLinkedApps: vi.fn(), removeLinkedApp: vi.fn() }));
 
@@ -97,6 +104,7 @@ beforeEach(() => {
 	vi.resetAllMocks();
 	list.mockResolvedValue([PLANNER, SIGN_UPS]);
 	remove.mockResolvedValue();
+	refreshSession.mockResolvedValue({ status: 'signed_in', email: EMAIL });
 	session.apply({ status: 'signed_in', email: EMAIL });
 });
 afterEach(() => session.reset());

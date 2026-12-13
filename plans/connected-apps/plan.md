@@ -28,7 +28,7 @@ Read from the backend's `main` (ADR 0117). Both operations are in `v0.1.3` and i
 5. Confirming sends one DELETE for that app's `application`, with a busy state, and the dialog can't close or send again while it is out. After a 204 or a 404 the dialog closes, the app leaves the list, a message says "{name} is no longer linked to your OPEN account.", and focus is on the message.
 6. Any other failure (lost connection, 429, server error) keeps the dialog open with a message, keeps the app in the list, and can be tried again. A 429 says when, as the consent page does.
 7. While the list loads, the page loading state shows. When it fails, a message and "Try again" show, and after "Try again" keyboard focus stays in the page's content.
-8. A late answer does nothing for another account, or after the page is gone.
+8. A late answer does nothing for another account, or after the page is gone. Tabs share one cookie, so a confirmed removal first asks who is signed in. When another tab signed in as someone else, nothing is removed, nothing says so, and the page shows that account's apps. When another tab signed out, nothing is removed and the player goes to sign in and back. When the question itself fails, the dialog stays open with the reason and can be tried again.
 9. Nothing asks for a password or code, and the page stores nothing on the device.
 10. Works at 320px with long unbroken names, by keyboard alone, in both themes, with no WCAG 2.1 AA violation.
 11. In the mock, allowing a link request adds that app to the account's list, removing it takes it away, and the data export lists the same apps. Made-up names only.
@@ -44,7 +44,10 @@ In `app/`:
 - `src/lib/features/linking/services.ts`: `listLinkedApps` and `removeLinkedApp`, in the style of the link request functions.
 - `src/lib/features/linking/components/connected-apps.svelte`: the list, its states and the confirm. `components/link-owner.svelte`: the "It is run by ..." line, moved out of `consent-request.svelte` so both pages share it. The consent page's text must not change. `consent-request.svelte`'s `problemText` (a 429's wait) moves to a shared module in the feature too, so there is one copy.
 - `src/lib/features/linking/index.ts`: export `ConnectedApps`.
+- `src/lib/features/auth/index.ts`: export `refreshSession`, for the check before a removal.
 - `src/lib/mocks/fixtures.ts`, `store.ts`, `handlers/open.ts`: the two operations, below.
+- `src/routes/profile/connected-apps-page.svelte.test.ts`: another account gets its own list, and a signed-out player gets none.
+- `src/routes/profile/connected-apps-two-tabs.svelte.test.ts`: the two-tab cases of criterion 8.
 - Tests and docs: below.
 
 ## Copy
@@ -77,6 +80,7 @@ Each step: failing tests first, then the code, and its own commit.
 
 - **Promising too much.** A player could think removal hides their ratings from the app. The confirm says it doesn't.
 - **Removing the wrong app.** The dialog holds the app it was opened for, and the request uses that app's `client_id`, encoded in the path.
+- **Another tab.** A removal sent after another tab changed the account would be that account's. The page asks who is signed in right before it. A change in the moment between the answer and the removal is still possible, and only the backend could rule it out.
 - **An answer lost on the way.** The app may be gone although the call failed. A retry then gets 404, which counts as removed.
 - **The consent page.** Moving its owner line must leave its tests passing unchanged.
 
@@ -98,3 +102,4 @@ Each step: failing tests first, then the code, and its own commit.
 - 2026-12-13: the page says "linked", the consent page's word. "Connected apps" is the issue's name for the page.
 - 2026-12-13: an intended behavior change in a committed test. `settings-page.test.ts` said that Settings shows no "connected apps" row, a guard from 2026-12-01 against rows for settings that don't exist yet. This setting now exists, so that one term left the pattern, and the rest of the test stays. New tests in the same file check that the row is there with its link, and that a signed-out visitor doesn't get it. The pull request says so too.
 - 2026-12-13: the live drive showed the sticky top bar over the first line of the removal message on a phone, where the app's name is. The message leaves room for the bar now, and `e2e/connected-apps-message.spec.ts` checks it.
+- 2026-12-13: a removal asks the backend who is signed in first (`refreshSession`), found in review. Tabs share one cookie, so a removal could reach another account, or a 404 for that account could say that this one's app was gone. A 404 to that question never counts as removed.

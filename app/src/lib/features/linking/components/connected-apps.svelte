@@ -1,9 +1,10 @@
 <script lang="ts">
+	import { invalidateAll } from '$app/navigation';
 	import { onMount, tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import { toAppError } from '#lib/api/index.js';
-	import { session } from '#lib/features/auth/index.js';
+	import { refreshSession, session } from '#lib/features/auth/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
 		AlertDialog,
@@ -87,18 +88,37 @@
 		open = true;
 	}
 
+	/**
+	 * Is the account this list belongs to still the one signed in? Another tab shares the cookie, so
+	 * a removal sent without asking could take an app away from another account. Throws when the
+	 * backend can't say.
+	 */
+	async function stillSameAccount(): Promise<boolean> {
+		const state = await refreshSession();
+		if (state.status === 'signed_in') return state.email === email;
+		// The guard sends the player to sign in and back. Only an ended session says that it ended.
+		if (state.status === 'signed_out') session.expire();
+		void invalidateAll();
+		return false;
+	}
+
 	async function remove() {
 		const app = asked;
 		if (!app || busy) return;
 		busy = true;
 		problem = null;
+		/** The removal went out, so a 404 is about the app and not about who is signed in. */
+		let sent = false;
 		try {
+			// For another account, the page shows that account's list in place of this one.
+			if (!(await stillSameAccount()) || !current()) return;
+			sent = true;
 			await removeLinkedApp(app.application);
 		} catch (cause) {
 			if (!current()) return;
 			const error = toAppError(cause);
 			// Not linked any more is what the player asked for, as after an answer that got lost.
-			if (error.kind !== 'not_found') {
+			if (!sent || error.kind !== 'not_found') {
 				problem = problemText(error);
 				return;
 			}
