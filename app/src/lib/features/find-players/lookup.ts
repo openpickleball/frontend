@@ -1,5 +1,5 @@
 /**
- * Finding a player by their whole OPEN code, for the Players page.
+ * Finding a player by their whole OPEN code, for the Players page and the record form.
  *
  * `lookupPlayer` reads the player's profile with `fetchPlayerProfile` and answers a
  * `SearchResult`, like a name search: the one player, or no players on a 404 or for a blank

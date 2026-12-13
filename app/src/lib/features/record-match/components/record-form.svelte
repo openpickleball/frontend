@@ -38,7 +38,9 @@
 		SETTLE_SUBMIT_NOTE,
 		type QueueFn
 	} from '../form.svelte.js';
-	import { searchPlayers, type SearchFn } from '#lib/features/find-players/index.js';
+	import type { LookupFn } from '../code-names.js';
+	import { session } from '#lib/features/auth/index.js';
+	import { lookupPlayer, searchPlayers, type SearchFn } from '#lib/features/find-players/index.js';
 	import {
 		correctDisputedMatch,
 		correctMatch,
@@ -62,6 +64,7 @@
 		settle,
 		queue,
 		search = searchPlayers,
+		lookup = lookupPlayer,
 		drafts: keptDrafts
 	}: {
 		/**
@@ -113,6 +116,8 @@
 		queue?: QueueFn;
 		/** The name search. Tests pass a stand-in. */
 		search?: SearchFn;
+		/** Finds the player behind a typed code, for their name. Tests pass a stand-in. */
+		lookup?: LookupFn;
 		/** Where the draft is kept between visits. Tests pass a stand-in. */
 		drafts?: DraftStore;
 	} = $props();
@@ -143,7 +148,9 @@
 	const form = new RecordForm(own, {
 		correcting: target !== undefined,
 		settling: settles !== undefined,
-		organizer: organizes ?? null
+		organizer: organizes ?? null,
+		// The players of a correction are the match's, and stay as they are.
+		lookup: target ? undefined : lookup
 	});
 	if (target) form.restore(target.draft);
 	if (organizes) form.restore(organizes.draft);
@@ -160,6 +167,9 @@
 	const fixDraft = fix ? parseDraft(fix.form) : null;
 	if (fix && fixDraft) form.restore(fixDraft);
 	if (fix) form.showServerErrors(fix.fields);
+	form.lookUpNames();
+	onDestroy(() => form.stopLookups());
+	onDestroy(session.onLeaveSignedIn(() => form.stopLookups()));
 	// svelte-ignore state_referenced_locally
 	const keep: QueueFn | undefined = target || organizes ? undefined : (queue ?? queueMatch);
 
@@ -194,13 +204,15 @@
 		// `settle` keeps what the answer says (the cache, the toast) before this point.
 		if ((settles || organizes) && destroyed) return;
 		if (result === 'queued') {
-			// The queue has the match now, so the draft is done.
+			// The queue has the match now, so the draft is done. A late name would write it again.
+			form.stopLookups();
 			drafts.clear(draftOwner);
 			onqueued?.();
 			return;
 		}
 		if (result) {
-			// The match is saved, so the draft is done.
+			// The match is saved, so the draft is done. A late name would write it again.
+			form.stopLookups();
 			drafts.clear(draftOwner);
 			onrecorded(result);
 			return;
@@ -307,6 +319,8 @@
 	const gameA11y = (index: number) =>
 		fieldA11y({ id: `game-${index}`, error: errors[`games.${index}`]?.[0] ?? '' });
 </script>
+
+<svelte:window ononline={() => form.lookUpNames()} />
 
 <form {onsubmit} novalidate class="grid">
 	{#if summary.length > 0}
@@ -537,6 +551,7 @@
 					label={slotLabel('First', 'first')}
 					code={form.first.code}
 					name={form.first.name}
+					notFound={form.first.notFound}
 					exclude={form.taken}
 					{search}
 					onpick={(hit) => form.choose(form.first, hit)}
@@ -563,6 +578,7 @@
 					code={form.partner.code}
 					fixed={target !== undefined}
 					name={form.partner.name}
+					notFound={form.partner.notFound}
 					exclude={form.taken}
 					{search}
 					onpick={(hit) => form.choose(form.partner, hit)}
@@ -587,6 +603,7 @@
 					code={slot.code}
 					fixed={target !== undefined}
 					name={slot.name}
+					notFound={slot.notFound}
 					exclude={form.taken}
 					{search}
 					onpick={(hit) => form.choose(slot, hit)}
