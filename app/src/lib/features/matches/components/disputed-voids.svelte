@@ -19,7 +19,7 @@
 	}: {
 		you: PlayerCode;
 		title: string;
-		/** One line under the title. */
+		/** One line under the title, about the matches listed. */
 		text: string;
 		/** One page of the list. */
 		fetch: (offset: number) => Promise<MatchPage>;
@@ -34,11 +34,15 @@
 
 	// The last answer decides while the next one loads, so the section doesn't come and go.
 	const shown = $derived(view.count > 0 || view.errorKind !== null);
+	// The line speaks of "these matches". It stays while another page loads, so it doesn't flicker.
+	const introduced = $derived(view.items.length > 0 && view.status !== 'error');
 </script>
 
 {#if shown}
 	<Section {title}>
-		<p class="mb-4 max-w-md text-base text-muted">{text}</p>
+		{#if introduced}
+			<p class="mb-4 max-w-md text-base text-muted">{text}</p>
+		{/if}
 		<PagedMatchList
 			{view}
 			{you}

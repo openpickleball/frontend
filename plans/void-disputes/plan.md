@@ -145,7 +145,7 @@ A section "Disputed voids to settle" right after "Disputes to settle", with the 
 ## Decisions
 
 - The app leads to Matches for a restored or corrected match, since the API doesn't say which match replaced the old one.
-- The void sections hide when empty. Most players and members never have one, and a second empty box says nothing.
+- The void sections hide when empty. Most players and members never have one, and a second empty box says nothing. When the list did not load, the section has its title and the error, without the line about "these matches".
 - The notice reads "The void of a match was disputed. The event's organizer can settle it. The match stays voided meanwhile." It goes to players and to members, so it says nothing that is true for one of them only.
 - After a settle, a toast says what was recorded, never that the match counts, since the new match can be put on hold as a near copy.
 - The line under the chosen option of the settle dialog had a contrast of about 2 to 1, also for an ordinary dispute. It is fixed here, with its own test (`e2e/settle-choice-contrast.spec.ts`), because the two new options would have had it too.
