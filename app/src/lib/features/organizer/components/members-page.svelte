@@ -369,11 +369,12 @@
 	<Button
 		variant={to === 'removed' ? 'destructive' : 'outline'}
 		size="sm"
+		aria-label={`${label}, ${memberName(member)}`}
 		aria-disabled={inviting}
 		onclick={(event: MouseEvent & { currentTarget: HTMLElement }) =>
 			ask(member, to, event.currentTarget)}
 	>
-		<span>{label}<span class="sr-only">{`, ${memberName(member)}`}</span></span>
+		{label}
 	</Button>
 {/snippet}
 

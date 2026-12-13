@@ -169,10 +169,10 @@ describe('the page', () => {
 	it("shows each member in the backend's order, one with no name or player in words", async () => {
 		const screen = await ready();
 		expect(texts(screen)).toEqual([
-			'Marit Holloway You Admin P-ME00-0001 Make match manager, Marit Holloway Leave, Marit Holloway',
-			'Ottoline Reed Admin P-BOSS-0002 Make match manager, Ottoline Reed Remove, Ottoline Reed',
-			'Corin Ashby Match manager P-CORN-0003 Make admin, Corin Ashby Remove, Corin Ashby',
-			'No name to show Match manager P-NONE-0004 Make admin, P-NONE-0004 Remove, P-NONE-0004',
+			'Marit Holloway You Admin P-ME00-0001 Make match manager Leave',
+			'Ottoline Reed Admin P-BOSS-0002 Make match manager Remove',
+			'Corin Ashby Match manager P-CORN-0003 Make admin Remove',
+			'No name to show Match manager P-NONE-0004 Make admin Remove',
 			"No player profile Match manager This member has no player profile yet, so you can't change their role or remove them here."
 		]);
 	});
