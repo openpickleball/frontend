@@ -23,7 +23,7 @@ test('a match is refused on day 31, kept offline on day 30, and fixed once it wa
 	const opponent = page.getByLabel('Your opponent: name or OPEN code');
 	await opponent.fill(codeOf('kit'));
 	await opponent.blur();
-	await expect(page.getByRole('button', { name: `Remove ${codeOf('kit')}` })).toBeVisible();
+	await expect(page.getByTestId('chip').filter({ hasText: codeOf('kit') })).toBeVisible();
 	await page.getByLabel("Game 1, your team's points").fill('11');
 	await page.getByLabel("Game 1, opponents' points").fill('3');
 
