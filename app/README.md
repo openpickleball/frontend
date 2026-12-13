@@ -72,7 +72,7 @@ The mocks also take a CSV results file on an Event page (`/organizer/events/{cod
 
 ### The `/api` proxy
 
-`pnpm dev` forwards `/api` and `/_allauth` to the backend at `http://127.0.0.1:8000` (see `vite.config.ts`). The browser only ever talks to the backend through `localhost:5173`, so the session cookie and CSRF protection work without CORS settings.
+`pnpm dev` forwards `/api`, `/_allauth` and `/oauth/` to the backend at `http://127.0.0.1:8000` (see `vite.config.ts`). The browser only ever talks to the backend through `localhost:5173`, so the session cookie and CSRF protection work without CORS settings.
 
 ## Run the whole stack
 
@@ -222,7 +222,7 @@ Things to know:
 
 ### Why the app joins the backend's app
 
-App Platform routes paths only between components of one app. The app calls `/api/` and `/_allauth/` on its own origin, and the backend keeps `CORS_ALLOW_CREDENTIALS` off, so sign-in only works when the backend and the app share a host. `/oauth/` is Django's partner token endpoint (`token/` and `revoke_token/`), which the app never calls. It goes to Django on the same host too, and the service worker leaves it alone. The app is therefore a `static_sites` component in the backend's spec, `.do/production.yaml` in `openpickleball/backend` (app `open-backend-production`), next to its `web` service.
+App Platform routes paths only between components of one app. The app calls `/api/` and `/_allauth/` on its own origin, and the backend keeps `CORS_ALLOW_CREDENTIALS` off, so sign-in only works when the backend and the app share a host. `/oauth/` goes to Django on the same host too, and the service worker leaves it alone. It holds the partner token endpoints (`token/` and `revoke_token/`), which only partners call, and `authorize/`, where Log in with OPEN starts. The app never fetches any of them, but after a sign-in it can send the browser to `/oauth/authorize/`. The app is therefore a `static_sites` component in the backend's spec, `.do/production.yaml` in `openpickleball/backend` (app `open-backend-production`), next to its `web` service.
 
 ### The addition to `.do/production.yaml`
 
