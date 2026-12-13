@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { resolve } from '$app/paths';
 	import { tick } from 'svelte';
-	import { signupAccountSchema, signupAgeSchema, signupSchema } from '#lib/domain/index.js';
+	import { ROUTES, signupAccountSchema, signupAgeSchema, signupSchema } from '#lib/domain/index.js';
 	import { PlaceSearch } from '#lib/features/places/index.js';
 	import { Card } from '#lib/ui/card/index.js';
 	import { asAppError, issueMessages, serverMessages } from '../forms.js';
@@ -14,10 +15,13 @@
 
 	let {
 		onsuccess,
+		loginHref = resolve(ROUTES.login),
 		places = new PlaceSearch()
 	}: {
 		/** Called if the backend signs the player in straight away. Normally they check their email. */
 		onsuccess: () => void;
+		/** Where Sign in goes. The page adds `next` for a player on the way to linking. */
+		loginHref?: string;
 		/** City suggestions. Tests pass one with a stand-in search. */
 		places?: PlaceSearch;
 	} = $props();
@@ -191,7 +195,7 @@
 </svelte:head>
 
 {#if session.status === 'pending_verification'}
-	<CheckEmail />
+	<CheckEmail {loginHref} />
 {:else}
 	<Card aria-labelledby="signup-title">
 		{#if step === 'account'}
@@ -199,6 +203,7 @@
 				bind:values
 				errors={form.errors}
 				busy={form.busy}
+				{loginHref}
 				oncontinue={continueToDetails}
 			/>
 		{:else}

@@ -28,8 +28,15 @@
 	import PasskeyButton from './passkey-button.svelte';
 	import SessionCheck from './session-check.svelte';
 
-	/** Called once the player is signed in. The page decides where they go next. */
-	let { onsuccess }: { onsuccess: () => void } = $props();
+	let {
+		onsuccess,
+		signupHref = resolve(ROUTES.signup)
+	}: {
+		/** Called once the player is signed in. The page decides where they go next. */
+		onsuccess: () => void;
+		/** Where Create account goes. The page adds `next` for a player on the way to linking. */
+		signupHref?: string;
+	} = $props();
 
 	let email = $state('');
 	let password = $state('');
@@ -317,7 +324,7 @@
 				{/if}
 				<p class="flex flex-wrap items-center gap-x-1 text-sm text-muted">
 					New to OPEN?
-					<Button variant="link" href={resolve(ROUTES.signup)} class="min-h-10 px-0 text-sm">
+					<Button variant="link" href={signupHref} class="min-h-10 px-0 text-sm">
 						Create account
 					</Button>
 				</p>

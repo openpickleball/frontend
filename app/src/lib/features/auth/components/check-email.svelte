@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
 	import MailIcon from '@lucide/svelte/icons/mail';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { onMount } from 'svelte';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
@@ -13,6 +11,9 @@
 		CardTitle
 	} from '#lib/ui/card/index.js';
 	import { session } from '../session.svelte.js';
+
+	/** Where Go to sign in goes. */
+	let { loginHref }: { loginHref: string } = $props();
 
 	let heading = $state<HTMLElement | null>(null);
 	// Tell screen reader users the page changed.
@@ -50,7 +51,7 @@
 	</CardContent>
 	<CardFooter>
 		<!-- The sign-in page keeps the pending notice above its form, so nothing is cleared here. -->
-		<Button variant="outline" href={resolve(ROUTES.login)} class="w-full">Go to sign in</Button>
+		<Button variant="outline" href={loginHref} class="w-full">Go to sign in</Button>
 		<p class="flex flex-wrap items-center gap-x-1 text-sm text-muted">
 			Wrong address?
 			<Button variant="link" class="min-h-10 px-0 text-sm" onclick={() => session.clearPending()}>

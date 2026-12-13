@@ -33,7 +33,12 @@
  *   its row as the `trigger`, and Profile details renders the "delete your account" words in its
  *   lines as inline link triggers.
  * - `goAfterSignIn(searchParams)`: go to `next`, or home, once signed in. The sign-in and
- *   sign-up pages call it.
+ *   sign-up pages call it. `next` at the backend's authorize address (Log in with OPEN) is loaded
+ *   from the server.
+ * - `loadPage(address)`: leave the app for an address its router can't open, in place of this page.
+ * - `authorizeNext(next)`: `next` when it is the authorize address, otherwise null.
+ *   `keepAuthorizeNext(path, search)` carries it from one account page to another.
+ * - `isBarePath(pathname)`: the pages with no nav.
  * - `watchSessionExpiry(onExpired)`: the root layout calls it once. The first 401 from the API
  *   marks the session signed out (so the layout clears the player's code and cached matches)
  *   and calls `onExpired`, which re-runs the guard to send the player to sign in.
@@ -114,7 +119,8 @@ export {
 	type AgreementName,
 	type AgreementsStatus
 } from './agreements.svelte.js';
-export { isAccountPath, safeNext } from './guard.js';
+export { authorizeNext, isAccountPath, isBarePath, keepAuthorizeNext, safeNext } from './guard.js';
+export { loadPage } from './page-load.js';
 export { twoFactorStatus } from './two-factor-status.js';
 export { goAfterSignIn } from './navigation.js';
 export { passkeysSupported } from './webauthn.js';
@@ -146,8 +152,8 @@ export {
 /**
  * Read the session once (and set up CSRF), then redirect if this visit isn't allowed:
  * a signed-out player on a signed-in page (including the data export link) goes to sign in,
- * and a signed-in player on the sign-in, sign-up or reset-request page goes home. Called by
- * the root layout's `load`.
+ * and a signed-in player on the sign-in, sign-up or reset-request page goes home, or to the
+ * continue page on the way to linking. Called by the root layout's `load`.
  */
 export async function enforceGuard(url: Pick<URL, 'pathname' | 'search'>): Promise<void> {
 	await bootstrap();

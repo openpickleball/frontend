@@ -11,6 +11,7 @@
 		SignOutButton,
 		agreements,
 		isAccountPath,
+		isBarePath,
 		loadAccountState,
 		onSignOut,
 		passkeysSupported,
@@ -281,10 +282,10 @@
 />
 
 <!-- The account pages have no nav: most are for a player who isn't signed in yet, and the data
-	export link keeps the same bare page. -->
+	export link and the two link pages keep the same bare page. -->
 <AppShell
 	pathname={page.url.pathname}
-	bare={isAccountPath(page.url.pathname)}
+	bare={isBarePath(page.url.pathname)}
 	account={session.isSignedIn ? accountInfo : null}
 	needsYou={session.isSignedIn ? needsYou.count : 0}
 	unread={session.isSignedIn && notifications.unread}
@@ -295,7 +296,7 @@
 		<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->
 		<AgreementsNotice focusOnHold={inUse} />
 	{/if}
-	{#if session.isSignedIn && !isAccountPath(page.url.pathname)}
+	{#if session.isSignedIn && !isBarePath(page.url.pathname)}
 		<QueueNotice onfix={fix} />
 	{/if}
 	<!-- A new key after an accept that ended a hold on the page's own read, so it loads again. -->

@@ -1,6 +1,12 @@
 <script lang="ts">
+	import { browser } from '$app/env';
 	import { page } from '$app/state';
-	import { SignupForm, goAfterSignIn } from '#lib/features/auth/index.js';
+	import { resolve } from '$app/paths';
+	import { ROUTES } from '#lib/domain/index.js';
+	import { SignupForm, goAfterSignIn, keepAuthorizeNext } from '#lib/features/auth/index.js';
 </script>
 
-<SignupForm onsuccess={() => void goAfterSignIn(page.url.searchParams)} />
+<SignupForm
+	onsuccess={() => void goAfterSignIn(page.url.searchParams)}
+	loginHref={browser ? keepAuthorizeNext(resolve(ROUTES.login), page.url.searchParams) : undefined}
+/>
