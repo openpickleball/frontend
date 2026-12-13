@@ -65,7 +65,7 @@ export const GRANT_SUBMIT = 'Grant access';
 export const CLIENT_ID_HINT = 'The platform gives you its client ID.';
 export const CLIENT_ID_MAX = 255;
 export const grantMeans = (organizer: string): string[] => [
-	`With access, a platform can act for ${organizer}. If OPEN approved it to send matches, it can add, correct and void matches in the Events of ${organizer}.`,
+	`With access, a platform can act for ${organizer}. If OPEN approved it to send matches, it can add and confirm matches in the Events of ${organizer}, and correct or void the ones it sent.`,
 	'Access starts at once. Only enter a client ID that you got from the platform itself.'
 ];
 export const grantByAdmin = (organizer: string) =>
@@ -93,9 +93,12 @@ export const REMOVE_ACCESS = 'Remove access';
 export const removeTitle = (platform: string) => `Remove access for ${platform}?`;
 export const removeMeans = (platform: string, organizer: string) =>
 	`${platform} can't send or change matches for ${organizer} any more. Matches already recorded stay. It can only act for ${organizer} again if an admin grants it again.`;
-/** The organizer owns it too. It can't be granted again while that is so, so this doesn't offer it. */
+/**
+ * The organizer owns it too. It can't be granted again while that is so, so this doesn't offer it,
+ * and it may be suspended or the organizer not verified, so this doesn't say that it can act.
+ */
 export const removeMeansOwned = (platform: string, organizer: string) =>
-	`This removes the grant only. ${organizer} owns ${platform}, so it can still act for ${organizer}. Matches already recorded stay.`;
+	`This removes the grant only. ${organizer} still owns ${platform}, and removing the grant doesn't change what it can do as ${organizer}'s own platform. Matches already recorded stay.`;
 export const removedNotice = (platform: string, organizer: string) =>
 	`${platform} no longer has access for ${organizer}.`;
 export const removedNoticeOwned = (platform: string, organizer: string) =>

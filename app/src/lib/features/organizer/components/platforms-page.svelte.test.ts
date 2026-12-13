@@ -306,7 +306,7 @@ describe('who may do what', () => {
 		await expect
 			.element(
 				screen.getByText(
-					`With access, a platform can act for ${ORG}. If OPEN approved it to send matches, it can add, correct and void matches in the Events of ${ORG}.`
+					`With access, a platform can act for ${ORG}. If OPEN approved it to send matches, it can add and confirm matches in the Events of ${ORG}, and correct or void the ones it sent.`
 				)
 			)
 			.toBeVisible();
@@ -515,13 +515,13 @@ describe('the confirm', () => {
 		expect(remove).not.toHaveBeenCalled();
 	});
 
-	it('says that an owned platform can still act, and the message says so too', async () => {
+	it('says that an owned platform stays owned, and the message says so too', async () => {
 		list.mockResolvedValue([OWNED, { ...OWNED, relation: 'grant', granted_at: WREN.granted_at }]);
 		const screen = await asked('Saltmarsh Sign-ups');
 		await expect
 			.element(dialog(screen))
 			.toHaveAccessibleDescription(
-				`This removes the grant only. ${ORG} owns Saltmarsh Sign-ups, so it can still act for ${ORG}. Matches already recorded stay.`
+				`This removes the grant only. ${ORG} still owns Saltmarsh Sign-ups, and removing the grant doesn't change what it can do as ${ORG}'s own platform. Matches already recorded stay.`
 			);
 		await confirm(screen).click();
 		await expect
