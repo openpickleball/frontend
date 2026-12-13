@@ -1,7 +1,7 @@
 /**
  * What the app says when an organizer settles a dispute on its Event's match: the match page's
  * "Settle this dispute" section and dialog, and the correction page. Display only: the backend
- * decides who may settle (backend ADR 0034, ADR 0043).
+ * decides who may settle (backend ADR 0034, ADR 0043), also when the dispute is of a void (ADR 0131).
  */
 import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError, type AppError } from '#lib/api/index.js';
 import {

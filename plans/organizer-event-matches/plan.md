@@ -86,7 +86,7 @@ Each step: failing tests, committed red, then the code.
 
 ## Not in this change
 
-- Players disputing an organizer's void, which is on the backend's `main` and not released yet (backend#586). The API snapshot has it: for 30 days a player can dispute a void that did not settle a dispute, and the organizer can then restore or correct the match. The app says nothing about it yet, and `match_void_disputed` has no words.
+- Players disputing an organizer's void, which is on the backend's `main` and not released yet (backend#586). `plans/void-disputes/` has since added it to the app.
 - Win-by and cap for a results file.
 - Filtering or searching an event's matches.
 

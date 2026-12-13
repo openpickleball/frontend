@@ -1,6 +1,6 @@
 # Let players dispute an organizer's void, and organizers settle it
 
-Status: active
+Status: done
 
 Issue: frontend#603. Branch `issue-603-dispute-organizer-void`.
 
@@ -49,11 +49,11 @@ All under `app/src/lib/` unless said.
 - `features/matches/services.ts`: `disputeVoid`, `withdrawVoidDispute`, `listMyVoidDisputes`, `listOrganizerVoidDisputes`, `findOrganizerVoidDispute`, `resolveVoidDispute`. Same account and cache rules as their neighbors. The two lists read a 404 as an empty page (criterion 12): the API never answers them with 404.
 - `features/matches/cache.svelte.ts`: `MatchAction` gets `dispute-void` and `withdraw-void`. `action-problem.ts`: their words.
 - `features/matches/status.ts`: the voided cases and panel actions.
-- `features/matches/components/`: `status-panel.svelte`, `match-view.svelte`, `settle-section.svelte`, `settle-dialog.svelte`, `settle-view.svelte`, `organizer-disputes.svelte`, `history-view.svelte`, `dispute-dialog.svelte` and `withdraw-dialog.svelte` (words by match), and one new paged list component shared by the organizer's disputes, the organizer's disputed voids and the player's disputed voids.
-- `features/matches/settle.ts`: words and refusals for a void.
+- `features/matches/components/`: `status-panel.svelte`, `match-view.svelte`, `settle-section.svelte`, `settle-dialog.svelte`, `settle-view.svelte`, `organizer-disputes.svelte`, `history-view.svelte`, `dispute-dialog.svelte` and `withdraw-dialog.svelte` (words by match), one new paged list (`paged-match-list.svelte`, on the existing `MatchListView`) shared by the organizer's disputes, the organizer's disputed voids and the player's disputed voids, and the section around the last two (`disputed-voids.svelte`), which hides when empty.
+- `features/matches/settle.ts`: words and refusals for a void. `find-to-settle.ts`: the match from either of the organizer's lists, for the match page and the correction page.
 - `features/record-match/service.ts`: `correctDisputedVoid`. `form.svelte.ts`, `components/record-form.svelte`: the settling mode says "keep the void" and not "void the match" for a voided match, under Players and under the save button.
 - `features/notifications/copy.ts`, `wording.ts`: the new kind, in the list that checks every kind.
-- `mocks/store.ts`, `handlers/open.ts`, `fixtures.ts`, and the validation helper for the two bodies.
+- `mocks/store.ts`, `handlers/open.ts`, and the validation helper for the two bodies.
 - Test builders, tests next to each file, `app/e2e/`.
 - Comments that describe the old state (`features/matches/index.ts`), `app/AGENTS.md`, and `plans/organizer-event-matches/plan.md` where it says the app says nothing about void disputes.
 
@@ -105,7 +105,7 @@ A section "Disputed voids to settle" right after "Disputes to settle", with the 
 - `MockMatch` gets the time the organizer voided it (only `voidEventMatch` on a match that was not disputed) and its void dispute rows (player, time opened, outcome). One helper builds `void_dispute` for a viewer as `_void_dispute_out` does. 30 days to dispute, 30 days to settle.
 - `maySettle` already has the organizer rule. Settling a void counts as a settled dispute (`settledDispute`).
 - Restoring makes a new confirmed match with the same content, refuses a date outside the Event (422 under `match`), an exact copy (409) and a missing club consent (404). A dispute queues `match_void_disputed` for the players who have not disputed and the members who may settle, when it opens the case. Only for accounts the mocks have.
-- Fixtures: prefer marking an existing voided Event match, so list counts in other tests hold. Add one only if none fits, and then give the reason here.
+- Fixtures: no change. There is no voided Event match to mark, and a new one would change the counts other tests assert. Tests void the counted Event match, through the organizer's void or in the mock state. `maySettle` ignores an organizer's trial, as before, and only the void's rule checks it.
 
 ## Order of work
 
@@ -146,3 +146,6 @@ A section "Disputed voids to settle" right after "Disputes to settle", with the 
 
 - The app leads to Matches for a restored or corrected match, since the API doesn't say which match replaced the old one.
 - The void sections hide when empty. Most players and members never have one, and a second empty box says nothing.
+- The notice reads "The void of a match was disputed. The event's organizer can settle it. The match stays voided meanwhile." It goes to players and to members, so it says nothing that is true for one of them only.
+- After a settle, a toast says what was recorded, never that the match counts, since the new match can be put on hold as a near copy.
+- The line under the chosen option of the settle dialog had a contrast of about 2 to 1, also for an ordinary dispute. It is fixed here, with its own test (`e2e/settle-choice-contrast.spec.ts`), because the two new options would have had it too.
