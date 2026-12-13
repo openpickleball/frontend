@@ -60,7 +60,8 @@ describe('privacyNote', () => {
 	const DIVISION_LOCKED =
 		"Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
 	const AGE = 'Your age in years, never your birth month or year.';
-	const UNDER_18 = 'Nobody sees your age until you turn 18. This choice applies from then.';
+	const UNDER_18 =
+		"Other players can't see your age until you turn 18. This choice applies from then.";
 
 	it('says hiding the gender also hides the doubles category ratings', () => {
 		expect(privacyNote('gender_division', true, false)).toBe(DIVISION);
@@ -93,7 +94,7 @@ describe('privacyNote', () => {
 		expect(privacyNote('age_group', false, false)).toBe(AGE);
 	});
 
-	it('says nobody sees the age of a player aged 13 to 17, and the choice applies from 18', () => {
+	it('says no other player sees the age of a player aged 13 to 17, and the choice applies from 18', () => {
 		expect(privacyNote('age_group', true, true)).toBe(UNDER_18);
 		expect(privacyNote('age_group', false, true)).toBe(UNDER_18);
 	});
