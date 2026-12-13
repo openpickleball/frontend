@@ -1,6 +1,6 @@
 # Tests that don't depend on the font or the timing
 
-Status: active
+Status: done
 
 Issues: frontend#632, with frontend#605 folded in. Branch `issue-632-rankings-test-font`.
 
@@ -44,6 +44,11 @@ Measured on `main` (3ef38f9f):
 - Criteria 3 and 4: with an init script in `e2e/fixtures.ts` that holds each `PATCH /api/v1/me/player` back for 400 ms before sending it (not committed), `pnpm e2e e2e/profile.spec.ts e2e/profile-picture.spec.ts` has 8 failures and 29 passes. The failures are the tests at lines 255, 284, 311, 334, 353, 378 and 522 of `profile.spec.ts` and line 211 of `profile-picture.spec.ts`.
 
 After the change, the same two runs must pass. The rankings file must also pass with extra letter spacing forced on every element (not committed), as a stand-in for a wider font.
+
+Measured after the change, on the same machine. The letter spacing and the delay were temporary edits, not committed:
+
+- Criteria 1 and 2: the rankings file has 35 passed. With `* { letter-spacing: 0.08em !important }` added to the page it also has 35 passed, so no other test in the file failed at that width.
+- Criteria 3 and 4: with each `PATCH /api/v1/me/player` held for 400 ms, the two specs have 37 passed. "changes the gender and age group with the keyboard" passes 10 times out of 10 with `--repeat-each=10`.
 
 ## Decisions
 

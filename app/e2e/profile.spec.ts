@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openFromNav, submitSignIn } from './helpers';
+import { openFromNav, savePlayer, submitSignIn } from './helpers';
 import {
 	MOCK_KEYS,
 	MOCK_PASSWORD,
@@ -124,7 +124,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(name).toBeEnabled();
 		await expect(name).toHaveAccessibleDescription(`Shown as ${tamsin.displayName}`);
 
-		await name.click();
+		await savePlayer(page, () => name.click());
 		await expect(name).toBeChecked();
 		await expect(name).toHaveAccessibleDescription(`Shown as ${initial}`);
 		await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
@@ -138,7 +138,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(name).toBeChecked();
 		await expect(name).toHaveAccessibleDescription(`Shown as ${initial}`);
 
-		await name.click();
+		await savePlayer(page, () => name.click());
 		await expect(name).not.toBeChecked();
 		await expect(name).toHaveAccessibleDescription(`Shown as ${tamsin.displayName}`);
 		await page.getByRole('main').getByRole('link', { name: 'Settings' }).click();
@@ -189,13 +189,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		// Cleared, the city and region are gone. The field is already empty, so wait for the save
 		// itself before reloading.
 		await city.fill('');
-		const cleared = page.waitForResponse(
-			(response) =>
-				response.request().method() === 'PATCH' &&
-				new URL(response.url()).pathname === '/api/v1/me/player'
-		);
-		await page.getByRole('button', { name: 'Save' }).click();
-		expect((await cleared).status()).toBe(200);
+		await savePlayer(page, () => page.getByRole('button', { name: 'Save' }).click());
 		await expect(page.getByText('Saved')).toBeVisible();
 		await page.reload();
 		await expect(page.getByRole('combobox', { name: 'City' })).toHaveValue('');
@@ -267,7 +261,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 			await expect(page.getByRole('switch', { name })).toHaveCount(0);
 		}
 
-		await stats.click();
+		await savePlayer(page, () => stats.click());
 		await expect(stats).not.toBeChecked();
 		await expect(page.locator('#privacy-stats-state')).toHaveText('Only me');
 
@@ -295,10 +289,10 @@ test.describe('an account that has a player (me/player exists)', () => {
 			'Signed-in players Your age in years, never your birth month or year.'
 		);
 
-		await division.click();
+		await savePlayer(page, () => division.click());
 		await expect(division).not.toBeChecked();
 		await expect(page.locator('#privacy-gender_division-state')).toHaveText('Only me');
-		await age.click();
+		await savePlayer(page, () => age.click());
 		await expect(age).not.toBeChecked();
 		await expect(page.locator('#privacy-age_group-state')).toHaveText('Only me');
 
@@ -318,13 +312,13 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await city.focus();
 		await page.keyboard.press('Tab');
 		await expect(division).toBeFocused();
-		await page.keyboard.press('Space');
+		await savePlayer(page, () => page.keyboard.press('Space'));
 		await expect(division).not.toBeChecked();
 		await page.keyboard.press('Tab');
 		await expect(age).toBeFocused();
-		await page.keyboard.press('Enter');
+		await savePlayer(page, () => page.keyboard.press('Enter'));
 		await expect(age).not.toBeChecked();
-		await page.keyboard.press('Space');
+		await savePlayer(page, () => page.keyboard.press('Space'));
 		await expect(age).toBeChecked();
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Gender' })).not.toBeChecked();
@@ -338,7 +332,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		// An adult starts in every ranking.
 		await expect(main).toBeChecked();
 		await expect(area).toBeChecked();
-		await main.click();
+		await savePlayer(page, () => main.click());
 		await expect(main).not.toBeChecked();
 		// The main switch rules the area one.
 		await expect(area).toBeDisabled();
@@ -358,7 +352,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(search).toHaveAccessibleDescription(
 			'Signed-in players Other players can still add you to a match by your OPEN Code, and your profile still opens by code.'
 		);
-		await search.click();
+		await savePlayer(page, () => search.click());
 		await expect(search).not.toBeChecked();
 		await expect(page.locator('#privacy-search-state')).toHaveText('Only me');
 		await expect(search).toHaveAccessibleDescription(
@@ -369,7 +363,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page.getByRole('switch', { name: 'Player search' })).not.toBeChecked();
 		await expect(page.getByRole('switch', { name: 'Age', exact: true })).toBeChecked();
 
-		await page.getByRole('switch', { name: 'Player search' }).click();
+		await savePlayer(page, () => page.getByRole('switch', { name: 'Player search' }).click());
 		await expect(page.getByRole('switch', { name: 'Player search' })).toBeChecked();
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Player search' })).toBeChecked();
@@ -384,11 +378,11 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await age.focus();
 		await page.keyboard.press('Tab');
 		await expect(search).toBeFocused();
-		await page.keyboard.press('Space');
+		await savePlayer(page, () => page.keyboard.press('Space'));
 		await expect(search).not.toBeChecked();
-		await page.keyboard.press('Enter');
+		await savePlayer(page, () => page.keyboard.press('Enter'));
 		await expect(search).toBeChecked();
-		await page.keyboard.press('Space');
+		await savePlayer(page, () => page.keyboard.press('Space'));
 		await expect(search).not.toBeChecked();
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Player search' })).not.toBeChecked();
@@ -569,7 +563,7 @@ test.describe('an account with no player and no signup details held', () => {
 		await expect(age).toHaveAccessibleDescription(
 			"Only me Other players can't see your age until you turn 18. This choice applies from then."
 		);
-		await age.click();
+		await savePlayer(page, () => age.click());
 		await expect(age).toBeChecked();
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Age', exact: true })).toBeChecked();

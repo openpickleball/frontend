@@ -230,3 +230,19 @@ export async function clientNav(page: Page, path: string) {
 		link.remove();
 	}, path);
 }
+
+/**
+ * Do `action` and wait for the player settings save it sends to answer. A switch moves before its
+ * save answers, so a reload without this wait can drop the change.
+ */
+export async function savePlayer(page: Page, action: () => Promise<void>) {
+	const [response] = await Promise.all([
+		page.waitForResponse(
+			(response) =>
+				response.request().method() === 'PATCH' &&
+				new URL(response.url()).pathname === '/api/v1/me/player'
+		),
+		action()
+	]);
+	expect(response.status()).toBe(200);
+}
