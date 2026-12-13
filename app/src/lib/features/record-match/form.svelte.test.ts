@@ -149,8 +149,8 @@ describe('RecordForm score and date checks', () => {
 	});
 
 	it('gives no hint for a recent date', () => {
-		const form = filled();
-		expect(form.dateHint).toBeNull();
+		expect(filled().dateHint).toBeNull();
+		const form = new RecordForm(code('tamsin'), { correcting: true });
 		form.playedOn = '2000-01-01';
 		expect(form.dateHint).toBeNull();
 	});

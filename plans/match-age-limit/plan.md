@@ -27,7 +27,7 @@ Read from the backend's `main` (ADR 0133, not released yet; the latest release i
 2. The same holds for an organizer adding a match. The event's own dates still apply: the picker starts at the later of the two days, and a date that is too old shows only this error.
 3. A player's correction, an organizer's correction and a settle are never refused by the app for an old date. When the backend answers `too_old`, its text shows at the date field, as other answers do.
 4. The limit is worked out again when the date field is used and when the form is sent, so a form left open past midnight is right.
-5. A queued match the backend refuses with `too_old` says: "This match wasn't recorded in time. A match must be sent within 30 days of the day it was played." and "If the date is wrong, fix it and record the match again." Both buttons stay.
+5. A queued match the backend refuses with `too_old` says: "It wasn't sent in time. A match must be sent within 30 days of the day it was played." and "If the date is wrong, fix it and record the match again." Both buttons stay.
 6. A queued match that is already too old opens to fix with its date error showing.
 7. The organizer's CSV upload help says: "Upload each match within 30 days of the day it was played." The add form says the same for one match. A report row with `too_old` reads clearly.
 8. The mock refuses new matches and CSV rows as the backend does, and follows the backend's rule for corrections.
@@ -36,7 +36,7 @@ Read from the backend's `main` (ADR 0133, not released yet; the latest release i
 ## Design
 
 - The rule lives in `domain/scores.ts`, as a function for the earliest date and an optional `earliest` input to the check. Without it nothing is checked, so a path that corrects a match can't refuse an old date by accident.
-- The limit is on for every new match by default, so a new way to record one can't leave it out.
+- The limit is on by default in the record form, and the mock checks every new match, so a new form or a new mock route has it without asking. `submitMatch` and `queueMatch` don't check it: code that calls them without the form gets the backend's answer instead.
 - The app words the rule itself where it checks first, and passes on the backend's text elsewhere. The shared check gives the backend's text, as its other rules do, so the mock answers with it. The record form swaps in its own words.
 - The date field shows one message about the age. When the form's own check refuses the date, the backend's answer about the same date is left out.
 
@@ -63,6 +63,10 @@ Read from the backend's `main` (ADR 0133, not released yet; the latest release i
 
 - 2026-12-13: the project owner approved this plan.
 - 2026-12-13: "Check the year" (`dateHint`) now shows only in a correction or a settle, since criterion 1 makes a date that old an error on a new match. The test "hints, without blocking, at a date long ago" used a new match, so it now uses a correction, with the same checks. A new test checks that the same date on a new match shows the error and no hint.
+- 2026-12-13: "gives no hint for a recent date" in the same file checks where the hint starts, 2000-01-01. A new match with that date is refused and never gets a hint, so the test now uses a correction too.
+- 2026-12-13: the project owner approved a shorter first line for the late notice, "It wasn't sent in time.", because the notice's title already says the match wasn't recorded. The two tests that hold the sentence, `queue-notice-too-old.svelte.test.ts` and `e2e/match-age.spec.ts`, changed with it.
+- 2026-12-13: the device keeps the mark that a match came too late. A match refused before this change has no mark, and keeps the general words with the backend's text.
+- 2026-12-13: the upload help also says that a row already recorded shows as too old, not as a duplicate, after 30 days. The backend checks a row's age before it looks for repeats.
 
 ## Proof
 
