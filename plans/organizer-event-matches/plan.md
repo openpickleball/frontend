@@ -161,9 +161,9 @@ event-match-void.svelte.test.ts > shows the match voided, keeps its results file
 
 **The late read** (after the rebase onto #612 and #614): 6 tests failed before the code, for a voided and a corrected match, with the old read landing before the new one, after it, and before a new one that fails. Each found the old copy back in the match cache.
 
-**The gate**, on the final code: format, lint and type checks are clean, 5429 unit and component tests in 595 files pass, and both builds and `check:build` pass. The first browser run had one failure, the known flaky "offers the form in a new tab when the device is offline" (`feedback.spec.ts`). The next full run, with nothing changed, passed all 497. `pnpm build` in `site/` passes.
+**The gate**, on the final code after the second rebase: format, lint and type checks are clean, 5495 unit and component tests in 600 files pass, both builds and `check:build` pass, all 497 browser tests pass on the first run, and the 5 tests of the installed app (`pnpm e2e:pwa`) pass. `pnpm build` in `site/` passes.
 
-**By hand**, against the mocks, in Chromium at Pixel 7, 320px and 1280x720. All but the last four points were before the rebase:
+**By hand**, against the mocks, in Chromium at Pixel 7, 320px and 1280x720. The points up to "After the rebase" were before the first rebase:
 
 - The four pages and the void dialog fit, with no WCAG 2.1 AA violation from axe, at all three sizes in both themes.
 - Adding and correcting work with the keyboard alone at 1280x720. A browser test voids with the keyboard alone.
@@ -177,6 +177,7 @@ event-match-void.svelte.test.ts > shows the match voided, keeps its results file
 
 - After the review, with the two-factor prompt in most of them: a void, a correction with and without the member, and a match someone else voided first, each with the bell's count before and after. A private player at 320px. Adding on the first day in Los Angeles and in Auckland. The add page moved to a closed event. A remembered refusal on the correction page. A refused add in the trial, which reads the memberships once. A match of another event. Another account taking over in place, on the dev server.
 - After the second review round: the Needs you filter with the old read and the new one held back, which keeps loading until the new one lands. A correction that leaves the member out while another of their matches changed on the server, after which the bell drops both.
+- After the second rebase: a void and a correction of a match the member played in, with the two-factor prompt. The bell went from 4 to 3 after the void, and stayed at 4 after the correction.
 - The Privacy Policy in both themes, at 1280px and at 320px with reduced motion.
 
 Nothing was run against a real backend.
