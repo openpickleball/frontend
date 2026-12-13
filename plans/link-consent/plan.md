@@ -51,7 +51,7 @@ Read from the backend at `v0.1.3` and `main` (ADR 0115, ADR 0116).
 1. [x] Sign-in's return to `/oauth/authorize/`, and `/link/continue`.
 2. [x] Mock and service functions.
 3. [x] The consent page.
-4. [ ] `e2e/`: allow, don't allow, ended, not allowed, and signed out first. Docs in `app/AGENTS.md`.
+4. [x] `e2e/`: allow, don't allow, ended, not allowed, and signed out first. Docs in `app/AGENTS.md`.
 
 Each step: failing tests, committed red, then the code.
 
