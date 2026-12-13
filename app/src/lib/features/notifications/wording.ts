@@ -1,52 +1,17 @@
 import { ROUTES } from '#lib/domain/index.js';
+import { NOTIFICATION_COPY, copyForKind, type NotificationCopy } from './copy.js';
 import type { AppNotification, NotificationKind } from './services.js';
 
-/** What a notification row says: a title, then one line on what to do or what it means. */
-export interface NotificationCopy {
-	title: string;
-	text: string;
-}
+export { NOTIFICATION_COPY, type NotificationCopy } from './copy.js';
 
-/**
- * The wording for each kind. The backend sends no text and no names (ADR 0075), so neither does
- * the app: the match page says which match it is. `match_voided` (frontend#573) and
- * `match_void_disputed` have no words of their own yet, so each reads as a kind this version does
- * not know.
- */
-export const NOTIFICATION_COPY: Readonly<
+/** Every kind but the two with no words yet has words. `wording.test.ts` checks there are no others. */
+const _everyKind: Readonly<
 	Record<Exclude<NotificationKind, 'match_voided' | 'match_void_disputed'>, NotificationCopy>
-> = {
-	match_confirmation_requested: {
-		title: 'A match needs your confirmation',
-		text: 'Confirm the score, or dispute it if it is wrong.'
-	},
-	match_disputed: {
-		title: 'A match was disputed',
-		text: "It doesn't count while the dispute is open."
-	},
-	match_held: {
-		title: 'A match is on hold',
-		text: 'It may repeat another match. Vouch for it if it is right.'
-	},
-	match_recorded: {
-		title: 'A match was recorded',
-		text: 'It counts without the players confirming it.'
-	},
-	data_export_ready: {
-		title: 'Your data export is ready',
-		text: 'Use the link in the email we sent you.'
-	}
-};
-
-/** For a kind this version of the app does not know yet. */
-const UNKNOWN_COPY: NotificationCopy = {
-	title: 'Something changed',
-	text: 'Open it to see what.'
-};
+> = NOTIFICATION_COPY;
+void _everyKind;
 
 export function notificationCopy(kind: NotificationKind): NotificationCopy {
-	const copy: Partial<Record<NotificationKind, NotificationCopy>> = NOTIFICATION_COPY;
-	return (Object.hasOwn(copy, kind) && copy[kind]) || UNKNOWN_COPY;
+	return copyForKind(kind);
 }
 
 /**

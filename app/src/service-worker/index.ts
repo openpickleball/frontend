@@ -1,9 +1,11 @@
 // The app shell worker (plans/frontend-v1/proposal.md section 8). It precaches the build and the
 // static files, falls back to the cached index.html when a page load fails, and never touches
-// /api/, /_allauth/ or /oauth/. The routing decision is in pwa/routing.ts.
+// /api/, /_allauth/ or /oauth/. The routing decision is in pwa/routing.ts. It also shows web push
+// notifications and opens their links (frontend#340, pwa/push.ts).
 import { self as sw } from '$app/service-worker';
 import { version } from '$app/env';
 import { assets as staticFiles, immutable } from '$app/manifest';
+import { openPush, pushNotice, readPush } from '../pwa/push';
 import { cacheName, route, staleCaches } from '../pwa/routing';
 
 // The SPA fallback page. adapter-static writes it, but it is not in the build or static files.
@@ -82,4 +84,15 @@ sw.addEventListener('fetch', (event) => {
 			return shell ?? Response.error();
 		})
 	);
+});
+
+// A push holds only its kind and a link. The words come from the kind (pwa/push.ts).
+sw.addEventListener('push', (event) => {
+	const notice = pushNotice(readPush(event.data ? () => event.data!.text() : null));
+	event.waitUntil(sw.registration.showNotification(notice.title, notice.options));
+});
+
+sw.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	event.waitUntil(openPush(sw.clients, sw.location.origin, event.notification.data));
 });

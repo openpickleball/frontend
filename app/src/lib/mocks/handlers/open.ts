@@ -50,6 +50,12 @@ const EVENT_LOCKED = 'This event has matches, so its name and dates cannot chang
 const EVENT_PROTECTED = 'This event has matches or uploads, so it cannot be deleted.';
 
 /** Fixed texts, as `apps/matches/results_files.py` and `config/auth.py` have them. */
+/**
+ * A made-up VAPID public key for `get_push_config`: a P-256 point with no server behind it, so a
+ * browser can subscribe with it but no push ever comes.
+ */
+const MOCK_VAPID_PUBLIC_KEY =
+	'BIKseopMjRwI0B-FmHJNmnnYl3mep6n7uLbCmSqp1jQiyTqAtmqT1wIJN0K0G4dBIyIR2EADhEwyCnp52G0cYBU';
 const FILE_TOO_LARGE = 'The file is too large.';
 const STEP_UP = 'Confirm your two-factor method again, then retry.';
 const STEP_UP_NO_MFA = 'Confirm your password or a two-factor code again, then retry.';
@@ -573,6 +579,25 @@ export function createOpenHandlers(store: MockStore) {
 				return response(204).empty();
 			}
 		),
+
+		// `get_push_config` (ADR 0075): push is on, with a made-up key. The mocks send no push.
+		http.get('/api/v1/push/config', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			return response(200).json({ enabled: true, public_key: MOCK_VAPID_PUBLIC_KEY });
+		}),
+
+		// `register_push_subscription` and `remove_push_subscription`: accepted and kept nowhere.
+		http.post('/api/v1/me/push-subscriptions', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			return response(204).empty();
+		}),
+		http.delete('/api/v1/me/push-subscriptions', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			return response(204).empty();
+		}),
 
 		http.post('/api/v1/matches/', async ({ request, cookies, response }) => {
 			const email = guard(request, cookies);

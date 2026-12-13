@@ -23,7 +23,7 @@
 		watchSessionExpiry
 	} from '#lib/features/auth/index.js';
 	import { matchCache, needsYou, ownerKey, rememberMatch } from '#lib/features/matches/index.js';
-	import { notifications } from '#lib/features/notifications/index.js';
+	import { devicePush, notifications } from '#lib/features/notifications/index.js';
 	import {
 		QueueNotice,
 		offlineQueue,
@@ -62,12 +62,15 @@
 		if (session.status === 'unknown') return;
 		const account = `${session.status}|${session.email}`;
 		if (lastAccount !== null && lastAccount !== account) {
+			const wasSignedIn = lastAccount.startsWith('signed_in|');
 			untrack(() => {
 				agreements.reset();
 				myCode.reset();
 				matchCache.reset();
 				needsYou.reset();
 				notifications.reset();
+				// Another account on this device must never get this one's notices.
+				if (wasSignedIn) void devicePush.forget();
 			});
 		}
 		lastAccount = account;
@@ -95,6 +98,12 @@
 		if (session.isSignedIn) untrack(() => void notifications.load());
 	});
 
+	// Web push on this device (frontend#340): where it stands, for Settings, and the subscription
+	// registered again when it is on, so the backend keeps it. Asks for no permission.
+	$effect(() => {
+		if (session.isSignedIn) untrack(() => void devicePush.check());
+	});
+
 	// The offline queue belongs to the signed-in account, and sends when it is set (frontend#33).
 	$effect(() => {
 		const email = session.isSignedIn ? session.email : null;
@@ -113,6 +122,8 @@
 			myCode.reset();
 			needsYou.reset();
 			notifications.reset();
+			// The backend removes this device's subscription on a sign out. The browser drops it too.
+			void devicePush.forget();
 			void (email ? offlineQueue.forgetEmail(email) : offlineQueue.forget());
 		})
 	);

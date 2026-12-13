@@ -3,6 +3,7 @@ import { PUBLIC_STATUS_URL } from '$app/env/public';
 import { render } from 'svelte/server';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
+import { devicePush } from '#lib/features/notifications/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
 import { PRIVACY_URL, TERMS_URL } from '#lib/ui/legal.js';
@@ -35,6 +36,7 @@ function renderSignedIn() {
 afterEach(() => {
 	session.reset();
 	myCode.reset();
+	devicePush.status = 'checking';
 });
 
 /** myCode as the gate leaves it once the backend sent the player's code and name. */
@@ -50,6 +52,21 @@ describe('the settings page', () => {
 		const titles = [...body.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => textOf(m[1]));
 		expect(titles).toEqual(['Account', 'Privacy', 'Your data', 'Help and about']);
 		expect(body.lastIndexOf('Sign out')).toBeGreaterThan(body.indexOf('App version'));
+	});
+
+	it('adds Notifications after Account once this device can get web push', () => {
+		devicePush.status = 'off';
+		const body = renderSignedIn();
+		const titles = [...body.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => textOf(m[1]));
+		expect(titles).toEqual(['Account', 'Notifications', 'Privacy', 'Your data', 'Help and about']);
+		expect(textOf(body)).toContain('Allow notifications on this device');
+	});
+
+	it('leaves Notifications out where the device has no web push or push is off', () => {
+		for (const status of ['hidden', 'unavailable'] as const) {
+			devicePush.status = status;
+			expect(renderSignedIn()).not.toContain('Allow notifications on this device');
+		}
 	});
 
 	it('links each settings row to its page', () => {
