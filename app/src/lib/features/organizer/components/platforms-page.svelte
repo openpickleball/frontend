@@ -259,6 +259,8 @@
 				(other) => other.relation !== 'grant' || other.application !== row.application
 			)
 		);
+		// What the last grant met may not be true any more, such as "already listed".
+		fieldError = '';
 		grantProblem = '';
 		const text = askedOwned ? removedNoticeOwned : removedNotice;
 		done = { count: (done?.count ?? 0) + 1, title: text(row.name, name), text: null };
