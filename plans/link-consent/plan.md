@@ -1,0 +1,72 @@
+# Log in with OPEN: the consent page (issue #520)
+
+**Status:** active
+
+Risk tier: High. It decides which platform may act on a player's identity, and it changes where sign-in sends a player afterwards.
+
+Domain skills: superpowers:test-driven-development (invoke), chrome-devtools-mcp:a11y-debugging (invoke for the live drive). frontend-design and impeccable (not applicable: the page reuses the bare account layout, Button, Alert and LoadingState).
+
+## Goal
+
+A platform sends a player to OPEN to link their account. The player sees who asks and for what, allows it or not, and lands back on the platform.
+
+## What is true today
+
+Read from the backend at `v0.1.3` and `main` (ADR 0115, ADR 0116).
+
+- The platform sends the browser to `/oauth/authorize/?...` on the app's own host, which the backend serves. A signed-in player goes on to `/link/consent?request={handle}`. One who already allowed the same scopes skips the page.
+- A player who is signed out, hasn't passed two-factor, or has new agreements to accept goes to `/account/login?next=/oauth/authorize/?...`. The handle doesn't exist yet at that point.
+- The app's sign-in would break that in two ways:
+  - After signing in, `goAfterSignIn` opens `next` with the app's own router. `/oauth/authorize/` is not a page of the app, so the player gets "not found".
+  - A player who is signed in, and only has agreements to accept, is sent Home from the sign-in page, and `next` is lost.
+- `GET me/link-requests/{handle}` gives the application's name, its owner (an organizer with its OPEN Code and name, or a platform with neither), the scopes with the backend's descriptions, and when it ends. `POST .../approve` and `.../deny` answer `redirect_to` and work once. A request lives 10 minutes.
+- Another account's, an ended, a used and an unknown request are the same 404. Approve can answer 403 `link_not_allowed` with one of two messages: no player yet, or a profile that can't be shared. Deny still works then.
+- These calls take only the browser session, with CSRF. The app's API client already works that way.
+
+## Acceptance criteria
+
+1. `/link/consent?request=...` needs a signed-in player, has no nav, like the account pages, and shows: the application's name, who runs it (the organizer's name and OPEN Code, or that it is a platform), each scope's description exactly as the backend sends it, and which OPEN player is signed in.
+2. "Allow" and "Don't allow" each send once, with a busy state, and then take the browser to `redirect_to`, replacing the page in the history. The app opens it only if it is an `https` address. Anything else shows an error.
+3. A 404, a missing `request` and a used request say: "This request has ended. Go back to the app you came from and start again." No button is left that would fail.
+4. A 403 `link_not_allowed` shows the backend's message, with "Don't allow" still there and "Allow" gone. For an account with no player, there is also a link to Home, where the profile is created. Nothing about age is written.
+5. A lost connection, a 429 and a server error say what to do, keep both buttons and change nothing. If a retry then answers 404, the page says the request may already have been answered.
+6. After signing in or signing up with `next` at `/oauth/authorize/`, the browser loads that address from the server. Every other `next` works as today, and `next` still can't leave the site.
+7. A signed-in player who is sent to sign in with that `next` gets a page that says "Continue linking your account", with one Continue button, instead of Home. The agreements notice shows above it as on every page. The app never goes on by itself there, so the two sides can't send a player back and forth.
+8. If the account needs two-factor that isn't set up, that page says so and links to set it up.
+9. Switching account, or signing out, on the consent page shows nothing of the earlier request.
+10. The handle and the authorize address are never logged, stored, cached by the service worker, or sent to the feedback form.
+11. Works at 320px with long names, with the keyboard alone, in both themes, with no WCAG 2.1 AA violation.
+
+## Design
+
+- **Routes:** `/link/consent` and `/link/continue`, both bare and guarded. A new feature, `features/linking`, holds the service functions and the two pages.
+- **Sign-in:** `goAfterSignIn` loads the page from the server for the exact path `/oauth/authorize/` only. `redirectFor` sends a signed-in player with that `next` to `/link/continue`.
+- **Service worker:** it already leaves `/oauth/` alone, and it caches only the build's own files. A test fixes both for the two new addresses.
+- **The mock** gets the three operations, with made-up platforms, and a stand-in for `/oauth/authorize/` in tests.
+
+## Order of work
+
+1. Sign-in's return to `/oauth/authorize/`, and `/link/continue`.
+2. Mock and service functions.
+3. The consent page.
+4. `e2e/`: allow, don't allow, ended, not allowed, and signed out first. Docs in `app/AGENTS.md`.
+
+Each step: failing tests, committed red, then the code.
+
+## Risks
+
+- **Sign-in is shared by everyone.** The change is limited to one exact path, and the existing sign-in tests must pass unchanged.
+- **An open redirect.** `next` never leaves the site, and `redirect_to` comes only from the backend, which matches it to an address a moderator reviewed.
+- **Allowing without meaning to.** Nothing is sent before a press of "Allow", and neither button has focus when the page opens.
+
+## Not in this change
+
+- Seeing and removing connected apps (#277). Until it ships, the page doesn't say that a player can remove an app.
+- The Privacy Policy. It already describes linking "once there are partner apps", and there are none yet.
+
+## Decisions
+
+- 2026-12-12: the project owner approved this plan, the page with a Continue button included.
+- 2026-12-12: the project owner chose to build #277 (seeing and removing linked apps) right after this one.
+
+## Proof
