@@ -6,6 +6,7 @@ import { ownPlace } from './own-place.js';
 const PLAYER = {
 	code: 'P-TEST-0001' as PlayerCode,
 	displayName: 'Wren Hollis',
+	firstName: 'Wren',
 	division: null,
 	city: 'Brook',
 	region: 'Reeds',

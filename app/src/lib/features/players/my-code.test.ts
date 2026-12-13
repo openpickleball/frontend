@@ -15,6 +15,7 @@ function appError(kind: AppError['kind'], status: number | null): AppError {
 const SERVER_PLAYER: MyPlayer = {
 	code: CODE_A,
 	displayName: 'Sample Player',
+	firstName: 'Sample',
 	division: null,
 	city: '',
 	region: '',
@@ -141,6 +142,7 @@ describe('myCode reset', () => {
 		player = {
 			code: CODE_B,
 			displayName: 'Other Player',
+			firstName: 'Other',
 			division: null,
 			city: '',
 			region: '',
@@ -220,6 +222,7 @@ describe('myCode when me/player fails', () => {
 					: Promise.resolve({
 							code: CODE_B,
 							displayName: 'Second',
+							firstName: 'Second',
 							division: null,
 							city: '',
 							region: '',

@@ -107,6 +107,8 @@ export class MyCode {
 	status = $state<MyCodeStatus>('idle');
 	code = $state<PlayerCode | null>(null);
 	displayName = $state<string | null>(null);
+	/** The player's own first name, from the same read as the code. Empty when the backend has none. */
+	firstName = $state('');
 	/** The player's own doubles division, from the same read as the code. */
 	division = $state<DivisionFormat | null>(null);
 	/** Where the player plays, from the same read as the code. Empty when not set. */
@@ -334,6 +336,7 @@ export class MyCode {
 		this.detailProblem = null;
 		this.code = null;
 		this.displayName = null;
+		this.firstName = '';
 		this.division = null;
 		this.city = '';
 		this.region = '';
@@ -444,6 +447,7 @@ export class MyCode {
 		this.signupDetails = null;
 		this.code = player.code;
 		this.displayName = player.displayName;
+		this.firstName = player.firstName;
 		this.division = player.division;
 		this.city = player.city;
 		this.region = player.region;
@@ -455,6 +459,7 @@ export class MyCode {
 		this.signupDetails = null;
 		this.code = null;
 		this.displayName = null;
+		this.firstName = '';
 		this.division = null;
 		this.city = '';
 		this.region = '';

@@ -97,6 +97,7 @@ describe('ownPlayerCode', () => {
 			ownPlayerCode(null, async () => ({
 				code: viewerCode,
 				displayName: 'Tamsin Vale',
+				firstName: 'Tamsin',
 				division: null,
 				city: '',
 				region: '',
