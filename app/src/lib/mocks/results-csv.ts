@@ -1,7 +1,7 @@
 /**
  * A minimal stand-in for the backend's results file processing (`apps/matches/csv_format.py`
  * and `results_files.py`), for the mocks only. It checks the header, counts the rows, and per
- * row checks the date form and its age, looks up each player ID among the mock players, compares each name
+ * row checks the date and its age, looks up each player ID among the mock players, compares each name
  * with the player's display name, and finds exact repeats of a recorded match. It does not check
  * scores. Like the backend, the report holds column names, codes and fixed messages, never a cell.
  */
@@ -9,7 +9,7 @@ import type { components } from '../api/generated/open';
 import { normalizeCode } from '../domain/codes';
 import { csvRecords } from '../domain/csv-rows';
 import { RESULTS_FILE_MAX_ROWS } from '../domain/results-file';
-import { TOO_OLD, earliestPlayedOn } from '../domain/scores';
+import { TOO_OLD, earliestPlayedOn, isCalendarDate } from '../domain/scores';
 
 type ResultsRowOut = components['schemas']['ResultsRowOut'];
 type ResultsIssueOut = components['schemas']['ResultsIssueOut'];
@@ -125,7 +125,7 @@ export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutc
 		const issues: ResultsIssueOut[] = [];
 		const warnings: ResultsIssueOut[] = [];
 		const date = cell(3);
-		if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+		if (!isCalendarDate(date)) {
 			issues.push({ columns: ['date'], code: 'invalid_date', message: INVALID_DATE });
 		} else if (date < earliest) {
 			issues.push({ columns: ['date'], code: 'too_old', message: TOO_OLD });

@@ -50,7 +50,7 @@ export function matchSummary(item: QueuedMatch): string {
 
 /** What a match that reached the backend too late says, in place of the backend's text. */
 const TOO_LATE = [
-	`This match wasn't recorded in time. A match must be sent within ${MATCH_MAX_AGE_DAYS} days of the day it was played.`,
+	`It wasn't sent in time. A match must be sent within ${MATCH_MAX_AGE_DAYS} days of the day it was played.`,
 	'If the date is wrong, fix it and record the match again.'
 ];
 

@@ -344,7 +344,8 @@ export function todayLocal(now: Date = new Date()): string {
 	return `${String(now.getFullYear()).padStart(4, '0')}-${month}-${day}`;
 }
 
-function isCalendarDate(text: string): boolean {
+/** Whether `text` is a real day, as `YYYY-MM-DD`. 2026-02-30 is not. */
+export function isCalendarDate(text: string): boolean {
 	const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
 	if (!match) return false;
 	if (Number(match[1]) < 1) return false;
