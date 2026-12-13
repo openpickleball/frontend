@@ -2,10 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+	LARKSPUR,
 	MANAGER_EMAIL,
 	MOCK_PASSWORD,
 	MOCK_TOTP_CODE,
 	PLAYERS,
+	THISTLE_BAY,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { signIn, submitSignIn } from './helpers';
@@ -135,6 +137,20 @@ for (const scheme of ['dark', 'light'] as const) {
 			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 			.analyze();
 		expect(results.violations).toEqual([]);
+	});
+
+	test(`an organizer's platforms have no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await signInAsManager(page);
+		// Larkspur has every status. Thistle Bay has a long name and a button.
+		for (const code of [LARKSPUR, THISTLE_BAY]) {
+			await page.goto(`/organizer/platforms/${code}`);
+			await expect(page.getByTestId('platform').first()).toBeVisible();
+			const results = await new AxeBuilder({ page })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+				.analyze();
+			expect(results.violations).toEqual([]);
+		}
 	});
 
 	for (const route of ROUTES) {

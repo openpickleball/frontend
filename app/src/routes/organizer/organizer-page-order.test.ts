@@ -43,3 +43,10 @@ it('has one "Set up two-factor" link for a member without two-factor', () => {
 	);
 	expect(body).toContain('You need two-factor sign-in to see and settle disputes.');
 });
+
+it('ends with "Your organizers", after the disputes', () => {
+	session.mfaEnrolled = true;
+	const body = render$();
+	expect(body.indexOf('Your organizers')).toBeGreaterThan(body.indexOf('Disputes to settle'));
+	expect(body).toContain('/organizer/platforms/O-TEST-0001');
+});

@@ -1,7 +1,13 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import {
+	LARKSPUR,
+	MOCK_PASSWORD,
+	ORGANIZER_EMAIL,
+	PLAYERS,
+	VERIFIED_EMAIL
+} from '../src/lib/mocks/fixtures';
+import { signIn, signOut } from './helpers';
 
 // frontend#428 and #431. Runs against PUBLIC_API_MOCK=all, signed in as player@example.com
 // (Tamsin Vale). Every player here is a made-up fixture player.
@@ -162,6 +168,15 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 			expect(await steps(page)).toEqual(['Settings', title]);
 			expect(await walkUp(page)).toEqual([path, '/settings']);
 		}
+	});
+
+	test("an organizer's platforms go to Events", async ({ page }) => {
+		await signOut(page);
+		await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
+		const platforms = `/organizer/platforms/${LARKSPUR}`;
+		await page.goto(platforms);
+		expect(await steps(page)).toEqual(['Events', 'Platforms']);
+		expect(await walkUp(page)).toEqual([platforms, '/organizer']);
 	});
 
 	test('a wrapped trail never starts a line with a separator', async ({ page }) => {
