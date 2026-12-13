@@ -1,33 +1,23 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import type { AppErrorKind } from '#lib/api/index.js';
-	import type { Match, PlayerCode } from '#lib/domain/index.js';
+	import { onDestroy, untrack } from 'svelte';
+	import type { PlayerCode } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
-	import { Button } from '#lib/ui/button/index.js';
-	import {
-		Empty,
-		EmptyContent,
-		EmptyDescription,
-		EmptyHeader,
-		EmptyTitle
-	} from '#lib/ui/empty/index.js';
-	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { myCode } from '#lib/features/players/index.js';
+	import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { rangeLabel } from '../format.js';
-	import { PAGE_SIZE, listOrganizerDisputes, mayListOrganizerDisputes } from '../services.js';
+	import { matchCache } from '../cache.svelte.js';
+	import { MatchListView } from '../list-view.svelte.js';
+	import { listOrganizerDisputes, mayListOrganizerDisputes } from '../services.js';
 	import {
-		BACK_TO_NEWEST,
 		DISPUTES_EMPTY_TEXT,
 		DISPUTES_EMPTY_TITLE,
 		DISPUTES_LABEL,
 		DISPUTES_NEED_TWO_FACTOR,
-		DISPUTES_PAST_THE_END,
 		DISPUTES_TITLE,
 		DISPUTES_TRIAL_NOTE
 	} from '../settle.js';
 	import CodeGate from './code-gate.svelte';
-	import LoadError from './load-error.svelte';
-	import MatchList from './match-list.svelte';
+	import PagedMatchList from './paged-match-list.svelte';
 
 	/**
 	 * The organizer area's "Disputes to settle": the disputed matches of the account's
@@ -38,41 +28,16 @@
 	 * Display only: the backend decides what the list holds.
 	 */
 
-	let status = $state<'loading' | 'ready' | 'error'>('loading');
-	let items = $state<Match[]>([]);
-	let count = $state(0);
-	let offset = $state(0);
-	let errorKind = $state<AppErrorKind | null>(null);
-	let reads = 0;
-
-	async function load(from: number) {
-		const mine = ++reads;
-		status = 'loading';
-		try {
-			const page = await listOrganizerDisputes(from);
-			if (mine !== reads) return;
-			items = page.items;
-			count = page.count;
-			offset = from;
-			status = 'ready';
-		} catch (error) {
-			if (mine !== reads) return;
-			errorKind =
-				typeof error === 'object' && error !== null && 'kind' in error
-					? (error.kind as AppErrorKind)
-					: null;
-			status = 'error';
-		}
-	}
+	const view = new MatchListView(matchCache, (_, offset) => listOrganizerDisputes(offset));
+	onDestroy(() => view.cancel());
 
 	// Ask once the account may list them, and again if that changes (two-factor turned on).
 	const allowed = $derived(mayListOrganizerDisputes());
+	const you = $derived(myCode.status === 'ready' ? myCode.code : null);
 	$effect(() => {
-		if (allowed) untrack(() => void load(0));
+		const player = you;
+		if (allowed && player) untrack(() => void view.load(player));
 	});
-
-	const hasNewer = $derived(offset > 0);
-	const hasOlder = $derived(offset + items.length < count);
 </script>
 
 {#if session.isOrganizer}
@@ -85,56 +50,22 @@
 		{:else}
 			<CodeGate>
 				{#snippet children(you: PlayerCode)}
-					{#if status === 'error'}
-						<LoadError kind={errorKind} onretry={() => load(offset)} />
-					{:else if status === 'loading'}
-						<LoadingState label="Loading disputes…" variant="line" />
-					{:else if count === 0}
-						<Empty>
-							<EmptyHeader>
-								<EmptyTitle>{DISPUTES_EMPTY_TITLE}</EmptyTitle>
-								<EmptyDescription>{DISPUTES_EMPTY_TEXT}</EmptyDescription>
-							</EmptyHeader>
-						</Empty>
-					{:else if items.length === 0}
-						<!-- A page past the end: a dispute on an earlier page was settled meanwhile. -->
-						<Empty>
-							<EmptyHeader>
-								<EmptyTitle>{DISPUTES_PAST_THE_END}</EmptyTitle>
-							</EmptyHeader>
-							<EmptyContent>
-								<Button variant="outline" onclick={() => load(0)}>{BACK_TO_NEWEST}</Button>
-							</EmptyContent>
-						</Empty>
-					{:else}
-						<MatchList matches={items} {you} label={DISPUTES_LABEL} underTitle />
-						{#if count > PAGE_SIZE}
-							<nav
-								class="mt-4 flex flex-wrap items-center justify-between gap-3"
-								aria-label="Dispute pages"
-							>
-								<span class="text-base text-muted">{rangeLabel(offset, items.length, count)}</span>
-								<div class="flex gap-2">
-									<Button
-										variant="outline"
-										size="sm"
-										disabled={!hasNewer}
-										onclick={() => load(Math.max(0, offset - PAGE_SIZE))}
-									>
-										Newer
-									</Button>
-									<Button
-										variant="outline"
-										size="sm"
-										disabled={!hasOlder}
-										onclick={() => load(offset + PAGE_SIZE)}
-									>
-										Older
-									</Button>
-								</div>
-							</nav>
-						{/if}
-					{/if}
+					<PagedMatchList
+						{view}
+						{you}
+						label={DISPUTES_LABEL}
+						loading="Loading disputes…"
+						pages="Dispute pages"
+					>
+						{#snippet empty()}
+							<Empty>
+								<EmptyHeader>
+									<EmptyTitle>{DISPUTES_EMPTY_TITLE}</EmptyTitle>
+									<EmptyDescription>{DISPUTES_EMPTY_TEXT}</EmptyDescription>
+								</EmptyHeader>
+							</Empty>
+						{/snippet}
+					</PagedMatchList>
 				{/snippet}
 			</CodeGate>
 		{/if}

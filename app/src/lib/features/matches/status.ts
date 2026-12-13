@@ -105,6 +105,11 @@ export const DISPUTE_USED = "You already disputed this match once, so you can't 
 export const VOID_DISPUTE_USED =
 	"You already disputed this void once, so you can't dispute it again.";
 
+// Matches' section of the player's matches whose void is disputed.
+export const MY_DISPUTED_VOIDS_TITLE = 'Disputed voids';
+export const MY_DISPUTED_VOIDS_TEXT =
+	"These matches stay voided while the event's organizer settles the dispute.";
+
 /**
  * Who disputes a disputed match, as the player reads it. `you` only with an open dispute of theirs,
  * as the API answers it (`canWithdrawDispute`): their latest decision can be a dispute the
