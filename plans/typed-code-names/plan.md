@@ -1,6 +1,6 @@
 # Name the player behind a typed code (issue #570)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. It adds an async lookup to the app's most used form, with late answers and account changes to get right. It changes no API call that writes, and nothing that counts.
 
@@ -32,7 +32,7 @@ On Record a match, a player entered by OPEN code shows as the code alone, and no
 
 ## Design
 
-- The lookup lives with the form's state (`form.svelte.ts` or a small module next to it), not in `PlayerSlot`, so a name reaches the draft and the queue like any other. Each `Slot` gains a flag for "not found".
+- The lookup lives with the form's state (`code-names.ts`, next to `form.svelte.ts`), not in `PlayerSlot`, so a name reaches the draft and the queue like any other. Each `Slot` gains a flag for "not found".
 - `RecordMatchForm` takes the lookup as a prop with `lookupPlayer` as the default, as it does for `search`, so tests pass a stand-in. find-players imports players, which imports record-match, so it may be read only when called, never as the module loads. `load-order.test.ts` checks that.
 - The note uses the slot's description, so it is tied to the remove button as an error is. An error and a note never show together: the error wins.
 - The notice `aria-live` region of `PlayerSlot` says the name or the note.
@@ -56,5 +56,14 @@ On Record a match, a player entered by OPEN code shows as the code alone, and no
 ## Decisions
 
 - 2026-12-12: the project owner chose the code with a note over the code alone when no active player has the code, with the note's words, and approved this plan.
+- 2026-12-12: a screen reader hears "P-XXXX-XXXX is Oren Quill." when a name arrives. Several can arrive at once, as when a draft opens, so each one says its code. A name or note the slot already had when it showed is not said.
+- 2026-12-12: the lookups stop once the match is recorded or queued. A name that came after that would have written the finished draft again.
+- 2026-12-12: the lookups stop when the account leaves (`session.onLeaveSignedIn`), as the organizer pages already do with their forms.
+- 2026-12-12: a lookup that was open when the device came back online, and then fails, is asked once more. It may have been sent before the connection returned.
+- 2026-12-12: four e2e specs waited for a remove button named after the code. They now look for the chip that holds the code.
 
 ## Proof
+
+- Tests: `form-names.test.ts` and `code-names.test.ts` (the form's state), `player-slot-names.svelte.test.ts` and `record-form-names.svelte.test.ts` (the chip, the note, what is said, and the form's wiring), and `e2e/typed-code-names.spec.ts` (320px, a reload, axe in both themes). Each failed before its code was written, except a guard that a name already there is not said. The e2e test was run against a build with the lookup switched off to see it fail.
+- The full gate passed: format, lint, types, 5,532 unit and component tests, both builds, the build check and 498 e2e tests. Two earlier unit runs failed on time limits while other work loaded the machine, and the next full run passed.
+- Live drive on a mock build, in Chromium at Pixel 7, 320px and 1280x720, in both themes, by touch on the phones and by keyboard on the desktop: 42 of 42 runs passed. It covered lower case with no hyphens, an unknown code, a long name, slow answers with the slot cleared, refilled or hidden by singles, sending first, offline then online, a 500, a draft with no name, a queued match opened to fix, the organizer's add and correct forms, and a player's correction and a settle, which asked for nobody. The change of account is covered by a component test only.
