@@ -181,10 +181,13 @@ describe('correctionDraft with a win-by and a cap', () => {
 		games: [{ number: 1, teamA: 15, teamB: 14 }],
 		viewerSide: 'a',
 		viewerDecision: 'dispute',
+		canDispute: false,
+		canWithdrawDispute: true,
 		confirmedBySide: { a: false, b: true },
 		createdAt: '2026-11-14T18:00:00Z',
 		event: null,
 		club: null,
+		sentByApp: null,
 		viewerState: 'disputed'
 	};
 

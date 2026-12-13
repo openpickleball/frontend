@@ -17,6 +17,7 @@ import {
 	rowLabel,
 	rowPlayers,
 	rowTeamNames,
+	sentBy,
 	scoreLine,
 	scoringName,
 	sideScores,
@@ -317,5 +318,27 @@ describe('ratingChangeLabel', () => {
 		expect(ratingChangeLabel(0.04)).toBe('Rating +0.04');
 		expect(ratingChangeLabel(-0.03)).toBe('Rating \u22120.03');
 		expect(ratingChangeLabel(0)).toBe('Rating 0.00');
+	});
+});
+
+describe('sentBy', () => {
+	const by = (name: string) => sentBy(sampleMatch({ sentByApp: { name } }));
+
+	it('is null for a match no app sent', () => {
+		expect(sentBy(sampleMatch())).toBeNull();
+	});
+
+	it('names the app, for Details and for a row', () => {
+		expect(by('Marigold Match Desk')).toEqual({
+			name: 'Marigold Match Desk',
+			line: 'Sent by Marigold Match Desk'
+		});
+		expect(by('  Marigold  ')).toEqual({ name: 'Marigold', line: 'Sent by Marigold' });
+	});
+
+	it('says an app when the name is empty or blank', () => {
+		for (const name of ['', '   ', '\u00a0\n']) {
+			expect(by(name)).toEqual({ name: 'An app', line: 'Sent by an app' });
+		}
 	});
 });

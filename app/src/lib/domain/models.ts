@@ -106,9 +106,18 @@ export type Match = {
 	/**
 	 * The latest confirm, dispute or withdraw the signed-in player recorded, `none` if there is
 	 * none. `withdraw` means they withdrew their dispute. The match can still be disputed by
-	 * another player.
+	 * another player. It doesn't say whether a dispute is open: read `canWithdrawDispute`.
 	 */
 	viewerDecision: 'confirm' | 'dispute' | 'withdraw' | 'none';
+	/**
+	 * Whether the signed-in player can dispute the match now, as the API answers it. Each player can
+	 * dispute a match once, and a dispute they withdrew or an organizer settled counts. Never worked
+	 * out from `viewerDecision`, which is only the latest decision. It can be true while another
+	 * player disputes the match.
+	 */
+	canDispute: boolean;
+	/** Whether the signed-in player has an open dispute of the match to withdraw, as the API answers it. */
+	canWithdrawDispute: boolean;
 	/**
 	 * Whether any player on each side has confirmed. A dispute is not a confirmation, and a
 	 * confirmation stays after the same player disputes or withdraws. A match an organizer
@@ -122,6 +131,11 @@ export type Match = {
 	event: MatchEvent | null;
 	/** The Club the match names, or null when it has none. */
 	club: MatchClub | null;
+	/**
+	 * The app that sent a match with no Event, or null for any other match. `name` is text the app's
+	 * owner chose. It can be empty or long, so show it through `sentBy` in `features/matches`.
+	 */
+	sentByApp: { name: string } | null;
 	/** The match's one state from the signed-in player's side, or null when they did not play. */
 	viewerState: ViewerState | null;
 	/**

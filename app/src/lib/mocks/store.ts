@@ -451,6 +451,13 @@ export type MockMatch = {
 	 * when not set.
 	 */
 	disputedFrom?: 'pending' | 'confirmed';
+	/**
+	 * Where the current disputed period starts: the index in `decisions` of the dispute that made
+	 * the match disputed. A dispute before it belongs to an earlier period, which was settled. Set
+	 * only while the match is disputed. Without it, as in the fixtures, every dispute not withdrawn
+	 * is open.
+	 */
+	disputedSince?: number;
 	/** Set while a possible duplicate hold keeps the match from counting. */
 	hold?: MockHold;
 	/**
@@ -460,6 +467,11 @@ export type MockMatch = {
 	event?: MatchEventOut;
 	/** The Club the match names, as `MatchOut` sends it. Null in `matchOut` when unset. */
 	club?: MatchClubOut;
+	/**
+	 * The app that sent the match, with no Event. As for an Event or a Club, its players can't
+	 * correct it. `matchOut` sends null when unset.
+	 */
+	sentByApp?: { name: string };
 	/** The code of the match this one corrects, as `corrects` links them in the backend. */
 	corrects?: string;
 	/** The code of the results file that recorded the match. */
@@ -818,6 +830,7 @@ function seed(): MockState {
 				? { hold: { vouched: [...m.hold.vouched], otherVouched: m.hold.otherVouched } }
 				: {}),
 			...matchPlace(m.event, m.club),
+			...(m.sentByApp === undefined ? {} : { sentByApp: { name: m.sentByApp } }),
 			...(m.ratingDelta === undefined ? {} : { ratingDelta: m.ratingDelta })
 		})),
 		ratings,
@@ -1366,7 +1379,7 @@ export function createMockStore() {
 	function voidStored(old: MockMatch): void {
 		if (old.status === 'disputed') old.settledDispute = true;
 		old.status = 'voided';
-		delete old.disputedFrom;
+		endDisputedPeriod(old);
 		delete old.hold;
 	}
 
@@ -2793,6 +2806,7 @@ export function createMockStore() {
 			// The latest decision this player recorded, as the backend reports it.
 			const latest =
 				onA || onB ? match.decisions.findLast((d) => d.player === own?.code) : undefined;
+			const viewer = onA || onB ? own?.code : undefined;
 			return {
 				code: match.code,
 				my_team: onA ? 'A' : onB ? 'B' : null,
@@ -2813,9 +2827,11 @@ export function createMockStore() {
 				games: match.games.map((g, i) => ({ number: i + 1, team_a: g.a, team_b: g.b })),
 				event: match.event ? { ...match.event } : null,
 				club: match.club ? { ...match.club } : null,
-				sent_by_app: null,
+				sent_by_app: match.sentByApp ? { ...match.sentByApp } : null,
 				void_dispute: null,
-				viewer_state: own && (onA || onB) ? viewerStateOf(match, own.code) : null
+				viewer_state: own && (onA || onB) ? viewerStateOf(match, own.code) : null,
+				can_dispute: viewer !== undefined && canDispute(match, viewer),
+				can_withdraw_dispute: viewer !== undefined && openDisputes(match).has(viewer)
 			};
 		},
 
@@ -2887,8 +2903,8 @@ export function createMockStore() {
 
 		/**
 		 * `correct_match` after the request body has passed schema validation (backend#267). Follows
-		 * `apps/matches/api.py`: anyone who did not play, and a match with an Event or Club, get the
-		 * unknown-code 404 first. A match that is not pending or disputed is a 409. Then every code
+		 * `apps/matches/api.py`: anyone who did not play, and a match with an Event or Club or one an
+		 * app sent, get the unknown-code 404 first. A match that is not pending or disputed is a 409. Then every code
 		 * must belong to a player (422), the teams must be the match's own two, in either order (404),
 		 * the score rules (422) and the duplicate check (409). The old match is voided, and the
 		 * correction is pending with the corrector's confirmation, submitted by the corrector. A
@@ -2903,6 +2919,7 @@ export function createMockStore() {
 				!own ||
 				old.event ||
 				old.club ||
+				old.sentByApp ||
 				![...old.teamA, ...old.teamB].includes(own.code)
 			) {
 				return { ok: false, kind: 'not_found' };
@@ -2947,6 +2964,7 @@ export function createMockStore() {
 			const added = record('dispute');
 			if (added && match.status !== 'disputed') {
 				match.disputedFrom = match.status;
+				match.disputedSince = match.decisions.length - 1;
 				match.status = 'disputed';
 			}
 			return { ok: true, match };
@@ -2957,8 +2975,7 @@ export function createMockStore() {
 		 * unknown-code 404. A voided match is a 409 first, even after a withdraw. A repeat withdraw
 		 * changes nothing. A match that is not disputed, or has no open dispute of theirs, is a 409.
 		 * The match stays disputed while another player's dispute is open, and goes back to how it
-		 * was before the dispute once none is. The mock has no way for an Event's organizer to
-		 * settle a dispute, so every dispute not withdrawn is open.
+		 * was before the dispute once none is.
 		 */
 		withdrawDispute(email: string, code: string): ChangeResult {
 			const match = this.matchByCode(code);
@@ -2967,20 +2984,15 @@ export function createMockStore() {
 				return { ok: false, kind: 'not_found' };
 			}
 			if (match.status === 'voided') return { ok: false, kind: 'conflict' };
-			const withdrew = (player: string) =>
-				match.decisions.some((d) => d.player === player && d.decision === 'withdraw');
-			if (withdrew(own.code)) return { ok: true, match };
-			if (match.status !== 'disputed') return { ok: false, kind: 'conflict' };
-			const open = new Set(
-				match.decisions
-					.filter((d) => d.decision === 'dispute' && !withdrew(d.player))
-					.map((d) => d.player)
-			);
+			if (match.decisions.some((d) => d.player === own.code && d.decision === 'withdraw')) {
+				return { ok: true, match };
+			}
+			const open = openDisputes(match);
 			if (!open.has(own.code)) return { ok: false, kind: 'conflict' };
 			match.decisions.push({ player: own.code, decision: 'withdraw' });
 			if (open.size === 1) {
 				match.status = match.disputedFrom ?? 'pending';
-				delete match.disputedFrom;
+				endDisputedPeriod(match);
 			}
 			return { ok: true, match };
 		},
@@ -3180,7 +3192,7 @@ export function createMockStore() {
 			if (match.status !== 'disputed') return { ok: false, kind: 'conflict' };
 			match.status = outcome;
 			match.settledDispute = true;
-			delete match.disputedFrom;
+			endDisputedPeriod(match);
 			delete match.hold;
 			return { ok: true, match };
 		},
@@ -4084,6 +4096,40 @@ function inMyState(m: MockMatch, ownCode: string, state: MyMatchState): boolean 
 		case 'voided':
 			return m.status === state;
 	}
+}
+
+/**
+ * `workflow.can_dispute` for a player in the match: it is not voided, and they never disputed it. A
+ * dispute they withdrew or an organizer settled is still their one dispute.
+ */
+function canDispute(m: MockMatch, ownCode: string): boolean {
+	return (
+		m.status !== 'voided' &&
+		!m.decisions.some((d) => d.player === ownCode && d.decision === 'dispute')
+	);
+}
+
+/**
+ * The players with an open dispute, as `workflow.open_disputes_of`: they disputed the match in its
+ * current disputed period and did not withdraw. Empty when the match is not disputed.
+ */
+function openDisputes(m: MockMatch): Set<string> {
+	if (m.status !== 'disputed') return new Set();
+	const withdrew = new Set(
+		m.decisions.filter((d) => d.decision === 'withdraw').map((d) => d.player)
+	);
+	return new Set(
+		m.decisions
+			.slice(m.disputedSince ?? 0)
+			.filter((d) => d.decision === 'dispute' && !withdrew.has(d.player))
+			.map((d) => d.player)
+	);
+}
+
+/** The match is no longer disputed, so nothing of the disputed period is kept. */
+function endDisputedPeriod(m: MockMatch): void {
+	delete m.disputedFrom;
+	delete m.disputedSince;
 }
 
 /** The history order: newest played date first, then the latest submitted. */

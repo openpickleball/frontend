@@ -166,6 +166,19 @@ describe('MatchView', () => {
 				.not.toBeInTheDocument();
 		});
 
+		it('names the app that sent the match, and offers no Correct', async () => {
+			showing({ sentByApp: { name: 'Marigold Match Desk' } });
+			const screen = await render(MatchView, { code: code() });
+			const details = screen.getByRole('region', { name: 'Details' });
+			await expect.element(row(details, 'Sent by')).toBeVisible();
+			await expect.element(details.getByText('Marigold Match Desk', { exact: true })).toBeVisible();
+			await expect.element(row(details, 'Event')).not.toBeInTheDocument();
+			await expect
+				.element(page.getByRole('link', { name: 'Correct the score' }))
+				.not.toBeInTheDocument();
+			expect(screen.container.textContent).not.toMatch(/organize/i);
+		});
+
 		it('shows neither row on a match with neither, and still offers Correct', async () => {
 			showing({});
 			const screen = await render(MatchView, { code: code() });

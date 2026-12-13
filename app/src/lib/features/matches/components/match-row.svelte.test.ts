@@ -215,3 +215,38 @@ describe('MatchRow event and rating change', () => {
 		await expect.element(page.getByTestId('row-rating')).not.toBeInTheDocument();
 	});
 });
+
+describe('MatchRow on a match an app sent', () => {
+	const row = () => page.getByTestId('row-app');
+
+	it('says which app sent it, with no map pin and no organizer', async () => {
+		await renderRow(viewerMatch({ b: true }, { sentByApp: { name: 'Marigold Match Desk' } }));
+		await expect.element(row()).toHaveTextContent('Sent by Marigold Match Desk');
+		expect(row().element().querySelector('svg')).toBeNull();
+		await expect.element(page.getByTestId('row-event')).not.toBeInTheDocument();
+		expect(page.getByTestId('match-row').element().textContent).not.toMatch(/organized/i);
+	});
+
+	it('says Sent by an app when the name is empty or blank', async () => {
+		for (const name of ['', '   ']) {
+			const screen = await render(MatchRow, {
+				match: viewerMatch({ b: true }, { sentByApp: { name } }),
+				you: TAMSIN
+			});
+			await expect.element(row()).toHaveTextContent('Sent by an app');
+			await screen.unmount();
+		}
+	});
+
+	it('shows the name as text, never as markup', async () => {
+		const name = '<b>Marigold</b>';
+		await renderRow(viewerMatch({ b: true }, { sentByApp: { name } }));
+		await expect.element(row()).toHaveTextContent(`Sent by ${name}`);
+		expect(row().element().querySelector('b')).toBeNull();
+	});
+
+	it('says nothing of an app on a match with none', async () => {
+		await renderRow(viewerMatch({ b: true }));
+		await expect.element(row()).not.toBeInTheDocument();
+	});
+});

@@ -999,7 +999,7 @@ export interface paths {
 		};
 		/**
 		 * List My Matches
-		 * @description The matches you played in, newest first, filtered by state.
+		 * @description The matches you played in, newest first, filtered by state and format.
 		 *
 		 *     Without show, every match you played in is listed, whatever its
 		 *     status. Each show value lists the matches whose viewer_state is that
@@ -1021,9 +1021,15 @@ export interface paths {
 		 *     - confirmed: the match is confirmed.
 		 *
 		 *     Repeat show to combine values: a match with any of them is listed.
-		 *     Every value together lists every match you played in, each once, and
-		 *     count is the number of matches listed. An unknown value gets a 422. Only matches you
-		 *     played in are listed. An Account with no player gets an empty page.
+		 *     Every value together lists every match you played in, each once.
+		 *
+		 *     Add format to list only your singles or only your doubles matches. It
+		 *     takes one value and combines with show: a match is listed when it has
+		 *     the format and any of the states. Without format, both are listed.
+		 *
+		 *     count is the number of matches listed. An unknown value gets a 422.
+		 *     Only matches you played in are listed. An Account with no player gets
+		 *     an empty page.
 		 *
 		 *     Each match carries rating_change: the change it made to your rating in
 		 *     singles for a singles match and in overall doubles for every doubles
@@ -1725,7 +1731,8 @@ export interface paths {
 		 *     Event, with two-factor authentication, once the organizer's trial has
 		 *     ended, and until 30 days after the Event's end date (UTC). You may
 		 *     add a match you played in. The body
-		 *     is create_match's; the date must be within the Event's dates. Its
+		 *     is create_match's; the date must be within the Event's dates, and at
+		 *     most 30 days before today (UTC). Its
 		 *     players get the recorded match notice and can dispute it. The answer
 		 *     is 201 with the new match, or 200 when it repeats a pending match
 		 *     exactly (the Event's or a player's own report), which it then
@@ -1778,9 +1785,10 @@ export interface paths {
 		 *     after the size checks; nothing is stored. The file is processed in
 		 *     the background: the response is 202 with the file pending, and
 		 *     ``get_results_file`` shows the report. Only the good rows are
-		 *     recorded. A row that repeats a match already recorded, a pending one
-		 *     included, is reported as a duplicate. A row may name your own
-		 *     player: a member may upload matches they played in.
+		 *     recorded. A row played more than 30 days before the upload (UTC)
+		 *     fails with `too_old`. A row that repeats a match already recorded, a pending one
+		 *     included, is reported as a duplicate, unless it is too old by then.
+		 *     A row may name your own player: a member may upload matches they played in.
 		 */
 		post: operations['create_results_file'];
 		delete?: never;
@@ -2508,15 +2516,17 @@ export interface paths {
 		 *     A new match answers 201. Its status is `confirmed`, or `pending` while
 		 *     the Event's Organizer is in its trial period. An application approved
 		 *     to submit matches directly may leave out `event` and label the match
-		 *     with `match_type` instead; that match is `pending` until a player on
-		 *     each team confirms it, and never names a Club. When your match is
+		 *     with `match_type` instead; such a match never names a Club. It is
+		 *     `confirmed`, or, while your application is in its trial period,
+		 *     `pending` until a player on each team confirms it or an OPEN
+		 *     moderator releases it. When your match is
 		 *     already in OPEN as a pending match the players reported themselves,
 		 *     with the same players, date, and scores, your submission for an
 		 *     Event confirms that match instead and answers 200 with it as stored: its own
 		 *     `external_id` (empty), no Event, and its players' team order. That
 		 *     match is not your application's submission, so the reads do not list
 		 *     it. A submission with no Event never confirms a match: its exact
-		 *     duplicate of any stored match that is not voided always answers 409.
+		 *     duplicate of any stored match that is not voided answers 409.
 		 *
 		 *     The checks run in this order: the body, then the Event (an unknown
 		 *     Event is a 422 on `body.event`, and nothing else is checked), then
@@ -2527,7 +2537,11 @@ export interface paths {
 		 *     application's approval to submit directly, with no Club (the same
 		 *     403); a platform player ID then finds only a player who linked it
 		 *     through Log in with OPEN. A repeated `external_id` is a 409 that
-		 *     names the earlier match.
+		 *     names the earlier match. A match sent again more than 30 days after
+		 *     it was played (UTC) gets 422 `too_old` instead of a 200 or a 409,
+		 *     recorded or not: list your matches by `external_id` to see whether
+		 *     it was recorded. The list leaves out a match the players reported
+		 *     themselves that your submission confirmed (the 200).
 		 */
 		post: operations['submit_partner_match'];
 		delete?: never;
@@ -2564,7 +2578,9 @@ export interface paths {
 		 *     A repeated `external_id`, from an earlier request or earlier in this
 		 *     one, fails with `duplicate_match` and names the earlier match, so
 		 *     sending the same request again records nothing new and lists every
-		 *     match as a duplicate. A bulk request never confirms a pending match
+		 *     match as a duplicate. The exception is a match played more than 30
+		 *     days ago (UTC) by then: it fails with `too_old`, recorded or not, so
+		 *     list it by external ID. A bulk request never confirms a pending match
 		 *     the players reported themselves: that match fails as a duplicate.
 		 *     The matches one request records form one batch, and each player gets
 		 *     one notice for the whole batch. The request counts once against your
@@ -2676,7 +2692,10 @@ export interface paths {
 		 *     correction is recorded with a new OPEN Code, which this answers with.
 		 *     The old match then names it as its `correction`. The correction keeps
 		 *     the match's `external_id`, Event, and Club, and, for a match with no
-		 *     Event, its `match_type`; that correction is `pending`. Give the date,
+		 *     Event, its `match_type`. The correction of a match with no Event is
+		 *     `pending` when the old match was, when your application is in its trial
+		 *     period, or when the match was recorded during it, and `confirmed`
+		 *     otherwise. Give the date,
 		 *     format, and games whole. A team left out keeps the match's players on that
 		 *     team, including a player OPEN no longer shares with you (shown with a
 		 *     null `code`). A location, scoring type, game target, or label left out
@@ -2883,6 +2902,114 @@ export interface paths {
 		 *     refusals never depend on the players.
 		 */
 		post: operations['lookup_partner_ratings_by_body'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/partner/webhooks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Webhook Endpoints
+		 * @description Your application's webhook endpoints, oldest first. Never a signing
+		 *     secret.
+		 */
+		get: operations['list_webhook_endpoints'];
+		put?: never;
+		/**
+		 * Create Webhook Endpoint
+		 * @description Register a URL for events.
+		 *
+		 *     OPEN does not send events yet: you can register now, and nothing
+		 *     arrives until a later release.
+		 *
+		 *     The URL must be https on port 443, with no user name, password, or
+		 *     `#fragment`, and its name must resolve to public addresses only. Any
+		 *     other URL is a 422 with code `webhook_url`, which never says why. The
+		 *     answer holds the signing `secret`, once: store it now, since OPEN
+		 *     never shows it again. If you lose the answer, find the endpoint in the
+		 *     list and rotate its secret. 409 when your application already has as
+		 *     many endpoints as it may keep (5 by default); one that is turned off
+		 *     counts too.
+		 *
+		 *     OPEN looks up the URL's host name, so creates and URL changes that need a
+		 *     lookup share a lower limit of their own (5 a minute and 50 a day by
+		 *     default). Past it the answer is a 429 with a `Retry-After` header.
+		 */
+		post: operations['create_webhook_endpoint'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/partner/webhooks/{code}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Webhook Endpoint
+		 * @description One of your application's webhook endpoints. Never its signing
+		 *     secret. Another application's endpoint and an unknown code get the
+		 *     same 404.
+		 */
+		get: operations['get_webhook_endpoint'];
+		put?: never;
+		post?: never;
+		/**
+		 * Delete Webhook Endpoint
+		 * @description Delete an endpoint with its URL and signing secrets.
+		 *
+		 *     This cannot be undone. To turn an endpoint off and keep it, set
+		 *     `active` to false instead. OPEN does not send events yet, on or off.
+		 *     Another application's endpoint and an unknown code get the same 404.
+		 */
+		delete: operations['delete_webhook_endpoint'];
+		options?: never;
+		head?: never;
+		/**
+		 * Update Webhook Endpoint
+		 * @description Change an endpoint's URL, its events, or whether it is on.
+		 *
+		 *     Send only what changes. `events` replaces the whole list. A new `url`
+		 *     is checked and limited as at registration, and keeps the signing
+		 *     secret: rotate the secret too if the old receiver should not have it.
+		 *     Another application's endpoint and an unknown code get the same 404.
+		 */
+		patch: operations['update_webhook_endpoint'];
+		trace?: never;
+	};
+	'/api/v1/partner/webhooks/{code}/rotate-secret': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Rotate Webhook Secret
+		 * @description Give an endpoint a new signing secret.
+		 *
+		 *     The answer holds the new `secret`, once: store it now. The old one
+		 *     stays valid until `previous_secret_expires_at` (24 hours by default).
+		 *     Once OPEN sends events, each one during that time is signed with both,
+		 *     so you can switch without dropping any. Rotating again during that
+		 *     time ends the older secret at once: only the secret the latest
+		 *     rotation replaced is kept. Another application's endpoint and an
+		 *     unknown code get the same 404.
+		 */
+		post: operations['rotate_webhook_secret'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -3730,6 +3857,7 @@ export interface components {
 			/**
 			 * Played On
 			 * Format: date
+			 * @description The date played. The match's own date is always accepted, however old. A changed date is refused (`too_old`) when it is more than 30 days, counted in UTC days, before the day the match was recorded. When the match is itself a correction, that is the day the first match it goes back to was recorded.
 			 */
 			played_on: string;
 			/** Reason */
@@ -3826,6 +3954,16 @@ export interface components {
 		 */
 		EventMatchOut: {
 			best_of: components['schemas']['BestOf'];
+			/**
+			 * Can Dispute
+			 * @description Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.
+			 */
+			can_dispute: boolean;
+			/**
+			 * Can Withdraw Dispute
+			 * @description Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.
+			 */
+			can_withdraw_dispute: boolean;
 			club: components['schemas']['MatchClubOut'] | null;
 			/** Code */
 			code: string;
@@ -4127,6 +4265,16 @@ export interface components {
 			best_of: components['schemas']['BestOf'];
 			/** Bracket Label */
 			bracket_label: string;
+			/**
+			 * Can Dispute
+			 * @description Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.
+			 */
+			can_dispute: boolean;
+			/**
+			 * Can Withdraw Dispute
+			 * @description Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.
+			 */
+			can_withdraw_dispute: boolean;
 			club: components['schemas']['MatchClubOut'] | null;
 			/** Code */
 			code: string;
@@ -5216,6 +5364,7 @@ export interface components {
 			/**
 			 * Played On
 			 * Format: date
+			 * @description The date played. The match's own date is always accepted, however old. A changed date is refused (`too_old`) when it is more than 30 days, counted in UTC days, before the day the match was recorded. When the match is itself a correction, that is the day the first match it goes back to was recorded.
 			 */
 			played_on: string;
 			/**
@@ -5250,6 +5399,7 @@ export interface components {
 			/**
 			 * Played On
 			 * Format: date
+			 * @description The date played. A match played more than 30 days before today is refused (`too_old`), with or without an Event, and so is one in the future (`future_date`). The 30 days are counted in UTC days.
 			 */
 			played_on: string;
 			/**
@@ -5312,8 +5462,8 @@ export interface components {
 		 *     removed: a player who confirmed, disputed, then withdrew shows
 		 *     ``withdraw`` while their confirmation stays in ``confirmed_by_team``.
 		 *     It counts player confirmations only: a match confirmed by an organizer,
-		 *     or a correction, can be confirmed with both false, so
-		 *     read ``status`` for whether the match is confirmed. ``created_at`` is when the match was submitted.
+		 *     a match an app sent with no Event, one a moderator released, or a
+		 *     correction, can be confirmed with both false, so read ``status`` for whether the match is confirmed. ``created_at`` is when the match was submitted.
 		 *     ``event`` is the Event the match was recorded under, null for a match
 		 *     with none, and ``club`` the match's own Club, null for a match with
 		 *     none. ``sent_by_app`` is the app that sent a match with no Event
@@ -5327,6 +5477,16 @@ export interface components {
 		 */
 		MatchOut: {
 			best_of: components['schemas']['BestOf'];
+			/**
+			 * Can Dispute
+			 * @description Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.
+			 */
+			can_dispute: boolean;
+			/**
+			 * Can Withdraw Dispute
+			 * @description Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.
+			 */
+			can_withdraw_dispute: boolean;
 			club: components['schemas']['MatchClubOut'] | null;
 			/** Code */
 			code: string;
@@ -5453,6 +5613,7 @@ export interface components {
 			/**
 			 * Played On
 			 * Format: date
+			 * @description The date played. A match played more than 30 days before today is refused (`too_old`), with or without an Event, and so is one in the future (`future_date`). The 30 days are counted in UTC days.
 			 */
 			played_on: string;
 			/**
@@ -5515,6 +5676,16 @@ export interface components {
 		 */
 		MyMatchOut: {
 			best_of: components['schemas']['BestOf'];
+			/**
+			 * Can Dispute
+			 * @description Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.
+			 */
+			can_dispute: boolean;
+			/**
+			 * Can Withdraw Dispute
+			 * @description Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.
+			 */
+			can_withdraw_dispute: boolean;
 			club: components['schemas']['MatchClubOut'] | null;
 			/** Code */
 			code: string;
@@ -5564,10 +5735,13 @@ export interface components {
 		MyMatchState: 'needs-you' | 'waiting' | 'disputed' | 'on-hold' | 'confirmed' | 'voided';
 		/**
 		 * MyMatchesQuery
-		 * @description The ``show`` filter of ``list_my_matches``: repeat it for several
-		 *     values (``?show=needs-you&show=disputed``).
+		 * @description The filters of ``list_my_matches``. Repeat ``show`` for several
+		 *     values (``?show=needs-you&show=disputed``); ``format`` takes one. A
+		 *     match is listed when it meets both.
 		 */
 		MyMatchesQuery: {
+			/** @description List only your singles matches or only your doubles matches. doubles lists every doubles match, whoever played in it. It combines with show: a match must meet both. Leave it out to list both formats. */
+			format?: components['schemas']['MatchFormat'] | null;
 			/**
 			 * Show
 			 * @description Which of your matches to list. Repeat it to list matches in any of several states. Leave it out to list all your matches.
@@ -6416,6 +6590,7 @@ export interface components {
 			/**
 			 * Played On
 			 * Format: date
+			 * @description The date played. The match's own date is always accepted, however old. A changed date is refused (`too_old`) when it is more than 30 days, counted in UTC days, before the day the match was recorded. When the match is itself a correction, that is the day the first match it goes back to was recorded.
 			 */
 			played_on: string;
 			/** Reason */
@@ -7938,6 +8113,131 @@ export interface components {
 		 * @enum {string}
 		 */
 		VoidResolution: 'restored' | 'upheld';
+		/**
+		 * WebhookEndpointCreateIn
+		 * @description A new webhook endpoint.
+		 */
+		WebhookEndpointCreateIn: {
+			/**
+			 * Events
+			 * @description The events the endpoint is for, each named once.
+			 */
+			events: ('rating.updated' | 'match.confirmed' | 'match.updated' | 'match.deleted')[];
+			/**
+			 * Url
+			 * Format: uri
+			 * @description A public https URL on port 443, with no user name, password, or #fragment, whose name resolves to public addresses only.
+			 * @example https://hooks.example.com/open
+			 */
+			url: string;
+		};
+		/**
+		 * WebhookEndpointOut
+		 * @description One of your application's webhook endpoints. Never its signing
+		 *     secret.
+		 */
+		WebhookEndpointOut: {
+			/**
+			 * Active
+			 * @description False while the endpoint is off.
+			 */
+			active: boolean;
+			/**
+			 * Code
+			 * @description The endpoint's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/**
+			 * Disabled At
+			 * @description When the endpoint was turned off, or null while it is on.
+			 */
+			disabled_at: string | null;
+			/** Events */
+			events: components['schemas']['WebhookEvent'][];
+			/**
+			 * Previous Secret Expires At
+			 * @description When the signing secret the latest rotation replaced stops being valid, or null when it already has or there is none.
+			 */
+			previous_secret_expires_at: string | null;
+			/** Url */
+			url: string;
+		};
+		/**
+		 * WebhookEndpointSecretOut
+		 * @description An endpoint with its new signing secret, shown only here, once.
+		 *     Store it now: OPEN never shows it again.
+		 */
+		WebhookEndpointSecretOut: {
+			/**
+			 * Active
+			 * @description False while the endpoint is off.
+			 */
+			active: boolean;
+			/**
+			 * Code
+			 * @description The endpoint's OPEN Code.
+			 */
+			code: string;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/**
+			 * Disabled At
+			 * @description When the endpoint was turned off, or null while it is on.
+			 */
+			disabled_at: string | null;
+			/** Events */
+			events: components['schemas']['WebhookEvent'][];
+			/**
+			 * Previous Secret Expires At
+			 * @description When the signing secret the latest rotation replaced stops being valid, or null when it already has or there is none.
+			 */
+			previous_secret_expires_at: string | null;
+			/**
+			 * Secret
+			 * @description The signing secret, shown once: `whsec_` and standard base64.
+			 */
+			secret: string;
+			/** Url */
+			url: string;
+		};
+		/**
+		 * WebhookEndpointUpdateIn
+		 * @description What to change. A field left out keeps its value; a null is
+		 *     refused.
+		 */
+		WebhookEndpointUpdateIn: {
+			/**
+			 * Active
+			 * @description False turns the endpoint off and true turns it on again.
+			 */
+			active?: boolean;
+			/**
+			 * Events
+			 * @description The events the endpoint is for, each named once.
+			 */
+			events?: ('rating.updated' | 'match.confirmed' | 'match.updated' | 'match.deleted')[];
+			/**
+			 * Url
+			 * Format: uri
+			 * @description A public https URL on port 443, with no user name, password, or #fragment, whose name resolves to public addresses only.
+			 * @example https://hooks.example.com/open
+			 */
+			url?: string;
+		};
+		/**
+		 * WebhookEvent
+		 * @description What an endpoint can ask to hear about. Stored in this order.
+		 * @enum {string}
+		 */
+		WebhookEvent: 'rating.updated' | 'match.confirmed' | 'match.updated' | 'match.deleted';
 		/**
 		 * WinBy
 		 * @description The margin a game is won by (#564). The engine's ``GameFormat.win_by``.
@@ -10591,6 +10891,8 @@ export interface operations {
 			query?: {
 				/** @description Which of your matches to list. Repeat it to list matches in any of several states. Leave it out to list all your matches. */
 				show?: ('needs-you' | 'waiting' | 'disputed' | 'on-hold' | 'confirmed' | 'voided')[];
+				/** @description List only your singles matches or only your doubles matches. doubles lists every doubles match, whoever played in it. It combines with show: a match must meet both. Leave it out to list both formats. */
+				format?: components['schemas']['MatchFormat'] | null;
 				limit?: number;
 				offset?: number;
 			};
@@ -15631,6 +15933,432 @@ export interface operations {
 				headers: {
 					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
 					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_webhook_endpoints: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebhookEndpointOut'][];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	create_webhook_endpoint: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['WebhookEndpointCreateIn'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebhookEndpointSecretOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `webhook_endpoint_limit`: your application already has as many webhook endpoints as it may keep. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_webhook_endpoint: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebhookEndpointOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	delete_webhook_endpoint: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	update_webhook_endpoint: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['WebhookEndpointUpdateIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebhookEndpointOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	rotate_webhook_secret: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebhookEndpointSecretOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
 					[name: string]: unknown;
 				};
 				content: {

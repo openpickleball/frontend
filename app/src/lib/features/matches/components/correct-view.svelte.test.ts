@@ -130,6 +130,81 @@ describe('CorrectView', () => {
 		await expect.element(page.getByText(/has a private account/)).toBeVisible();
 	});
 
+	describe('a match with a private player', () => {
+		const reason = () => page.getByTestId('cannot-correct').getByText(/has a private account/);
+		const PRIVATE =
+			"A player in this match has a private account, so the app can't name them in a correction.";
+		const ADVICE = 'If the score is wrong, dispute the match instead.';
+		const overrides = { teamB: team('b', privatePlayer, kit) };
+
+		it('says to dispute it instead when the match page offers Dispute', async () => {
+			mocked.getMatch.mockResolvedValue(viewerMatch({}, overrides));
+			await render(CorrectView, { code: code() });
+			await expect.element(reason()).toHaveTextContent(`${PRIVATE} ${ADVICE}`);
+		});
+
+		for (const [label, match] of [
+			['their dispute is used', viewerMatch({}, { ...overrides, canDispute: false })],
+			["the player's team confirmed", viewerMatch({ a: true, decision: 'confirm' }, overrides)],
+			['another player disputed it', viewerMatch({}, { ...overrides, status: 'disputed' })]
+		] as const) {
+			it(`gives no dispute advice when ${label}`, async () => {
+				mocked.getMatch.mockResolvedValue(match);
+				await render(CorrectView, { code: code() });
+				await expect.element(reason()).toBeVisible();
+				await expect.element(page.getByText(/dispute the match/)).not.toBeInTheDocument();
+			});
+		}
+	});
+
+	describe('a match an app sent', () => {
+		const NOTE = "A match an app sent can't be corrected by its players.";
+		const ADVICE = 'If the score is wrong, dispute the match instead.';
+		const sentByApp = { name: 'Marigold Match Desk' };
+		const reason = () => page.getByTestId('cannot-correct').getByRole('paragraph');
+
+		for (const [label, match, text] of [
+			['to dispute it while it waits on them', viewerMatch({}, { sentByApp }), `${NOTE} ${ADVICE}`],
+			[
+				'no more when their dispute is used',
+				viewerMatch({}, { sentByApp, canDispute: false }),
+				NOTE
+			],
+			['no more when it is disputed', viewerMatch({}, { sentByApp, status: 'disputed' }), NOTE],
+			[
+				'the same before the private player',
+				viewerMatch({}, { sentByApp, teamB: team('b', privatePlayer, kit) }),
+				`${NOTE} ${ADVICE}`
+			],
+			[
+				'only that it is confirmed, with no promise of a correction',
+				viewerMatch({}, { sentByApp, status: 'confirmed' }),
+				"This match is confirmed, so it can't be corrected."
+			]
+		] as const) {
+			it(`says why it can't be corrected, and ${label}`, async () => {
+				mocked.getMatch.mockResolvedValue(match);
+				await render(CorrectView, { code: code() });
+				await expect.element(reason()).toHaveTextContent(text);
+				await expect
+					.element(page.getByRole('button', { name: 'Save the correction' }))
+					.not.toBeInTheDocument();
+			});
+		}
+	});
+
+	it('gives no dispute advice on a confirmed match when their one dispute is used', async () => {
+		mocked.getMatch.mockResolvedValue(
+			viewerMatch(
+				{ a: true, b: true, decision: 'confirm' },
+				{ status: 'confirmed', canDispute: false }
+			)
+		);
+		await render(CorrectView, { code: code() });
+		await expect.element(page.getByText(/^This match is confirmed/)).toBeVisible();
+		await expect.element(page.getByText(/dispute the match/)).not.toBeInTheDocument();
+	});
+
 	describe('a match with an Event or a Club', () => {
 		const EVENT = { code: 'E-TEST-0001', name: 'Test Winter League', organizer: 'O-TEST-0001' };
 		const CLUB = { code: 'C-TEST-0001', name: 'Test Court Club' };

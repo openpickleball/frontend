@@ -260,6 +260,17 @@ export function pageFromSearch(search: URLSearchParams): number {
 	return page >= 1 ? page : 1;
 }
 
+/**
+ * The app that sent a match with no Event: its name for Details, and the line for a match row.
+ * "An app" and "Sent by an app" when the name is empty or blank. Null for a match no app sent.
+ * Never say "organized by" an app. The name can be long, so cut it short where it shows.
+ */
+export function sentBy(match: Pick<Match, 'sentByApp'>): { name: string; line: string } | null {
+	if (!match.sentByApp) return null;
+	const name = match.sentByApp.name.trim();
+	return name ? { name, line: `Sent by ${name}` } : { name: 'An app', line: 'Sent by an app' };
+}
+
 /** "1 match" or "47 matches". */
 export function matchCountLabel(count: number): string {
 	return count === 1 ? '1 match' : `${count} matches`;

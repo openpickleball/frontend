@@ -20,6 +20,7 @@
 	import { getMatch, rememberCorrection } from '../services.js';
 	import {
 		CORRECT_AFTER_DISPUTE,
+		CORRECT_APP_NOTE,
 		CORRECT_CLUB_DISPUTE,
 		CORRECT_CLUB_NOTE,
 		CORRECT_EVENT_NOTE,
@@ -90,19 +91,26 @@
 			return correctableAfterDispute(match) ? `${confirmed} ${CORRECT_AFTER_DISPUTE}` : confirmed;
 		}
 		if (match.status === 'voided') return 'This match was voided, so there is nothing to correct.';
-		// The backend answers 404 for a match with an Event or a Club. Checked before the private
-		// player, since `canCorrect` refuses these too and that reason would be false here.
+		// The backend answers 404 for a match with an Event or a Club, or one an app sent. Checked
+		// before the private player, since `canCorrect` refuses these too and that reason would be
+		// false here.
 		if (match.event) return CORRECT_EVENT_NOTE;
-		// The dispute advice only when the status panel offers this player Dispute, by its own rule.
-		if (match.club) {
-			return matchStatusCopy(match).actions.includes('dispute')
-				? `${CORRECT_CLUB_NOTE} ${CORRECT_CLUB_DISPUTE}`
-				: CORRECT_CLUB_NOTE;
-		}
+		if (match.sentByApp) return withDisputeAdvice(match, CORRECT_APP_NOTE);
+		if (match.club) return withDisputeAdvice(match, CORRECT_CLUB_NOTE);
 		if (!canCorrect(match)) {
-			return "A player in this match has a private account, so the app can't name them in a correction. If the score is wrong, dispute the match instead.";
+			return withDisputeAdvice(
+				match,
+				"A player in this match has a private account, so the app can't name them in a correction."
+			);
 		}
 		return null;
+	}
+
+	/** The dispute advice only when the status panel offers this player Dispute, by its own rule. */
+	function withDisputeAdvice(match: Match, reason: string): string {
+		return matchStatusCopy(match).actions.includes('dispute')
+			? `${reason} ${CORRECT_CLUB_DISPUTE}`
+			: reason;
 	}
 </script>
 

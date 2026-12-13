@@ -15,9 +15,9 @@ A player can dispute a confirmed match they played in. On a pending match, a pla
 Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The app only hides controls (hard rule 6).
 
 - `dispute_match` takes a pending, confirmed or disputed match from any player in it. A voided match answers 409. It takes no reason.
-- A player disputes a match once. A repeat changes nothing, also after a withdraw, or after the organizer settled the dispute as confirmed. So a confirmed match whose `viewerDecision` is `dispute` or `withdraw` offers no Dispute.
-- `viewerDecision` is only the player's latest decision. A player who disputed a pending match, withdrew and then confirmed it reads `confirm`, although their one dispute is used. Nothing in `MatchOut` shows that. Disputing then answers 200 with the match unchanged.
-- A player can correct a pending or disputed match with no event and no club, unless a partner app sent it (a direct match, backend ADR 0128). `MatchOut` can't tell a direct match apart. A confirmed one answers 409 until someone disputes it.
+- A player disputes a match once. A repeat changes nothing, also after a withdraw, or after the organizer settled the dispute as confirmed. So a confirmed match whose `viewerDecision` was `dispute` or `withdraw` offered no Dispute. The app now reads the API's answer instead (`plans/dispute-answers/`).
+- `viewerDecision` is only the player's latest decision. A player who disputed a pending match, withdrew and then confirmed it reads `confirm`, although their one dispute is used. Nothing in `MatchOut` showed that then. Disputing then answers 200 with the match unchanged. The API now says whether the player can dispute or withdraw, and the app follows it (`plans/dispute-answers/`).
+- A player can correct a pending or disputed match with no event and no club, unless a partner app sent it (a direct match, backend ADR 0128). `MatchOut` couldn't tell a direct match apart then. It now names the sending app, and the app offers no correction for one (`plans/dispute-answers/`). A confirmed match its players could otherwise correct answers 409 until someone disputes it.
 - When every dispute is withdrawn, a match that was confirmed is confirmed again.
 
 ## Design
@@ -96,14 +96,14 @@ A player can now dispute a match for more than its score, so no text after a dis
 - `act()` keeps one `error` for the page, and the page shows the status panel when there is one. A failed dispute on a confirmed match must not open the panel too.
 - A 409 rereads the match. If it is now voided the section goes, and focus has to land on the status heading.
 - A repeat dispute answers 200, not an error, so the page has to read the status and `viewerDecision` in the answer before it says the match is disputed.
-- A limit the app can't detect: on an event match, player B disputes, the organizer settles it as confirmed, then player A disputes it. B's `viewerDecision` is still `dispute`, so the panel says B disputed it and offers Withdraw my dispute. The backend refuses that with a 409, and the app shows its existing explanation. `MatchOut` has no field that tells an open dispute from a settled one. A backend field for whether the viewer can dispute or withdraw would fix this and the used dispute.
+- A limit the app can't detect: on an event match, player B disputes, the organizer settles it as confirmed, then player A disputes it. B's `viewerDecision` is still `dispute`, so the panel says B disputed it and offers Withdraw my dispute. The backend refuses that with a 409, and the app shows its existing explanation. `MatchOut` has no field that tells an open dispute from a settled one. A backend field for whether the viewer can dispute or withdraw would fix this and the used dispute. The backend now has both, and the app reads them (`plans/dispute-answers/`).
 - A withdrawn dispute doesn't always make the match count again: it may still be on hold. The toast says it counts only when the match is confirmed and not held.
 
 ## Not in this PR
 
 - The home page wording that #499 softened ("Disputing a wrong score before your team confirms it", "you're told about each match"). `site/` deploys on merge and the app deploys on a release tag, so restoring it here would make it false until the release. It follows in its own PR once the app is released.
 - A player whose teammate already confirmed a pending match still has no Dispute until it is confirmed. Neither issue asks for it.
-- `canCorrect` already offers a correction on a pending direct match, which the backend would refuse. The released backend (`v0.1.2`) has no direct matches, and an app needs two moderators' approval to send one, so no match in production is one today. The app can tell them apart once openpickleball/backend#561 adds the sending app to match reads (frontend#548).
+- `canCorrect` already offers a correction on a pending direct match, which the backend would refuse. The released backend (`v0.1.2`) has no direct matches, and an app needs two moderators' approval to send one, so no match in production is one today. The app can tell them apart once openpickleball/backend#561 adds the sending app to match reads (frontend#548). Done in `plans/dispute-answers/`.
 
 ## Proof
 
@@ -114,7 +114,7 @@ Which test covers which criterion (unit tests are under `app/src/lib/features/ma
 3. `status.test.ts` "the dispute wording", `dispute-dialog.svelte.test.ts` and `correct-view.svelte.test.ts` "a confirmed match".
 4. `status.test.ts` "still asks nothing of the player: quiet, plain, and with no actions".
 5. `status.test.ts` "offers Confirm, then Correct, then Dispute..." and `status-panel.svelte.test.ts` "correcting the score". `status-panel-order.svelte.test.ts` keeps the other orders as they were.
-6. `match-view.svelte.test.ts` "shows why a dispute failed next to the button...", "drops the section after a 409..." and the three "says the dispute was used..." tests, and `e2e/matches.spec.ts` "says so when her one dispute was used before she confirmed".
+6. `match-view.svelte.test.ts` "shows why a dispute failed next to the button...", "drops the section after a 409..." and the three "says the dispute was used..." tests. After `plans/dispute-answers/` the page no longer offers that dispute, which `e2e/matches.spec.ts` "offers no second dispute after she disputed, withdrew and confirmed" shows.
 7. `e2e/matches.spec.ts` "fits a 320px phone..." and "tabs through the match in reading order...", and `e2e/match-panel-narrow.spec.ts`.
 
 The wording after a dispute: `dispute-wording.test.ts`. The answers to a used dispute and to a withdraw on a held match: `match-view-dispute-answer.svelte.test.ts`.

@@ -680,6 +680,7 @@
 						"type": "array"
 					},
 					"played_on": {
+						"description": "The date played. The match's own date is always accepted, however old. A changed date is refused (`too_old`) when it is more than 30 days, counted in UTC days, before the day the match was recorded. When the match is itself a correction, that is the day the first match it goes back to was recorded.",
 						"format": "date",
 						"title": "Played On",
 						"type": "string"
@@ -842,6 +843,16 @@
 				"properties": {
 					"best_of": {
 						"$ref": "#/components/schemas/BestOf"
+					},
+					"can_dispute": {
+						"description": "Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.",
+						"title": "Can Dispute",
+						"type": "boolean"
+					},
+					"can_withdraw_dispute": {
+						"description": "Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.",
+						"title": "Can Withdraw Dispute",
+						"type": "boolean"
 					},
 					"club": {
 						"anyOf": [
@@ -1013,6 +1024,8 @@
 					"created_at",
 					"viewer_state",
 					"void_dispute",
+					"can_dispute",
+					"can_withdraw_dispute",
 					"results_file"
 				],
 				"title": "EventMatchOut",
@@ -1414,6 +1427,16 @@
 						"title": "Bracket Label",
 						"type": "string"
 					},
+					"can_dispute": {
+						"description": "Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.",
+						"title": "Can Dispute",
+						"type": "boolean"
+					},
+					"can_withdraw_dispute": {
+						"description": "Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.",
+						"title": "Can Withdraw Dispute",
+						"type": "boolean"
+					},
 					"club": {
 						"anyOf": [
 							{
@@ -1620,6 +1643,8 @@
 					"created_at",
 					"viewer_state",
 					"void_dispute",
+					"can_dispute",
+					"can_withdraw_dispute",
 					"match_type",
 					"location",
 					"played_at",
@@ -3538,6 +3563,7 @@
 						"type": "array"
 					},
 					"played_on": {
+						"description": "The date played. The match's own date is always accepted, however old. A changed date is refused (`too_old`) when it is more than 30 days, counted in UTC days, before the day the match was recorded. When the match is itself a correction, that is the day the first match it goes back to was recorded.",
 						"format": "date",
 						"title": "Played On",
 						"type": "string"
@@ -3631,6 +3657,7 @@
 						"type": "array"
 					},
 					"played_on": {
+						"description": "The date played. A match played more than 30 days before today is refused (`too_old`), with or without an Event, and so is one in the future (`future_date`). The 30 days are counted in UTC days.",
 						"format": "date",
 						"title": "Played On",
 						"type": "string"
@@ -3716,10 +3743,20 @@
 				"type": "string"
 			},
 			"MatchOut": {
-				"description": "A match, its teams, and its games, as the signed-in Account sees it.\n\n``my_team`` is the viewer's own team, null when the viewer's Player did\nnot play in the match. ``my_decision`` is the latest confirm, dispute,\nor withdraw this player recorded on the match, ``none`` when they\nrecorded none or did not play. A repeated decision is not recorded\nagain, so confirming again after a dispute that the Event's verified\norganizer resolved still shows ``dispute``. An organizer's confirmation is not a player\ndecision: a player who confirms as a member of the match's Event\nOrganizer still shows ``none``. For a participant, ``confirmed_by_team``\nsays whether a player on each team recorded a confirmation (a dispute is\nnot a confirmation); it is null for anyone else. A confirmation still\nshows in ``confirmed_by_team`` after the same player disputes, and\nafter they withdraw that dispute, since a recorded decision is never\nremoved: a player who confirmed, disputed, then withdrew shows\n``withdraw`` while their confirmation stays in ``confirmed_by_team``.\nIt counts player confirmations only: a match confirmed by an organizer,\nor a correction, can be confirmed with both false, so\nread ``status`` for whether the match is confirmed. ``created_at`` is when the match was submitted.\n``event`` is the Event the match was recorded under, null for a match\nwith none, and ``club`` the match's own Club, null for a match with\nnone. ``sent_by_app`` is the app that sent a match with no Event\n(\"Sent by [name]\"), whatever the app's approval is now. It is null for\nevery other match: one with an Event, even when an app sent it, and one\nthe players reported themselves, which is the only match whose\n``event``, ``club``, and ``sent_by_app`` are all null.\n``viewer_state`` is the match's one state from the viewer's\nside, null when the viewer's Player did not play in it.\n``void_dispute`` is the players' dispute of the organizer's void.",
+				"description": "A match, its teams, and its games, as the signed-in Account sees it.\n\n``my_team`` is the viewer's own team, null when the viewer's Player did\nnot play in the match. ``my_decision`` is the latest confirm, dispute,\nor withdraw this player recorded on the match, ``none`` when they\nrecorded none or did not play. A repeated decision is not recorded\nagain, so confirming again after a dispute that the Event's verified\norganizer resolved still shows ``dispute``. An organizer's confirmation is not a player\ndecision: a player who confirms as a member of the match's Event\nOrganizer still shows ``none``. For a participant, ``confirmed_by_team``\nsays whether a player on each team recorded a confirmation (a dispute is\nnot a confirmation); it is null for anyone else. A confirmation still\nshows in ``confirmed_by_team`` after the same player disputes, and\nafter they withdraw that dispute, since a recorded decision is never\nremoved: a player who confirmed, disputed, then withdrew shows\n``withdraw`` while their confirmation stays in ``confirmed_by_team``.\nIt counts player confirmations only: a match confirmed by an organizer,\na match an app sent with no Event, one a moderator released, or a\ncorrection, can be confirmed with both false, so read ``status`` for whether the match is confirmed. ``created_at`` is when the match was submitted.\n``event`` is the Event the match was recorded under, null for a match\nwith none, and ``club`` the match's own Club, null for a match with\nnone. ``sent_by_app`` is the app that sent a match with no Event\n(\"Sent by [name]\"), whatever the app's approval is now. It is null for\nevery other match: one with an Event, even when an app sent it, and one\nthe players reported themselves, which is the only match whose\n``event``, ``club``, and ``sent_by_app`` are all null.\n``viewer_state`` is the match's one state from the viewer's\nside, null when the viewer's Player did not play in it.\n``void_dispute`` is the players' dispute of the organizer's void.",
 				"properties": {
 					"best_of": {
 						"$ref": "#/components/schemas/BestOf"
+					},
+					"can_dispute": {
+						"description": "Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.",
+						"title": "Can Dispute",
+						"type": "boolean"
+					},
+					"can_withdraw_dispute": {
+						"description": "Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.",
+						"title": "Can Withdraw Dispute",
+						"type": "boolean"
 					},
 					"club": {
 						"anyOf": [
@@ -3879,7 +3916,9 @@
 					"sent_by_app",
 					"created_at",
 					"viewer_state",
-					"void_dispute"
+					"void_dispute",
+					"can_dispute",
+					"can_withdraw_dispute"
 				],
 				"title": "MatchOut",
 				"type": "object"
@@ -4008,6 +4047,7 @@
 						"description": "Only for a match with no `event`, from an application approved to submit matches directly: `tournament`, `league`, or `rec_verified`. Required then, and refused with an `event`, whose kind sets the type."
 					},
 					"played_on": {
+						"description": "The date played. A match played more than 30 days before today is refused (`too_old`), with or without an Event, and so is one in the future (`future_date`). The 30 days are counted in UTC days.",
 						"format": "date",
 						"title": "Played On",
 						"type": "string"
@@ -4103,6 +4143,16 @@
 				"properties": {
 					"best_of": {
 						"$ref": "#/components/schemas/BestOf"
+					},
+					"can_dispute": {
+						"description": "Whether you can dispute this match now (dispute_match). False when you did not play in it, when it is voided, and when you disputed it before: each player can dispute a match once, and a dispute you withdrew or the organizer settled counts. It does not cover disputing an organizer's void: for that, read void_dispute.",
+						"title": "Can Dispute",
+						"type": "boolean"
+					},
+					"can_withdraw_dispute": {
+						"description": "Whether you have an open dispute of this match that you can withdraw now (withdraw_match_dispute). False when you did not play in it, when you have not disputed it, and when your dispute was withdrawn or settled, even while another player's dispute is open.",
+						"title": "Can Withdraw Dispute",
+						"type": "boolean"
 					},
 					"club": {
 						"anyOf": [
@@ -4274,6 +4324,8 @@
 					"created_at",
 					"viewer_state",
 					"void_dispute",
+					"can_dispute",
+					"can_withdraw_dispute",
 					"rating_change"
 				],
 				"title": "MyMatchOut",
@@ -4286,8 +4338,19 @@
 				"type": "string"
 			},
 			"MyMatchesQuery": {
-				"description": "The ``show`` filter of ``list_my_matches``: repeat it for several\nvalues (``?show=needs-you&show=disputed``).",
+				"description": "The filters of ``list_my_matches``. Repeat ``show`` for several\nvalues (``?show=needs-you&show=disputed``); ``format`` takes one. A\nmatch is listed when it meets both.",
 				"properties": {
+					"format": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/MatchFormat"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "List only your singles matches or only your doubles matches. doubles lists every doubles match, whoever played in it. It combines with show: a match must meet both. Leave it out to list both formats."
+					},
 					"show": {
 						"description": "Which of your matches to list. Repeat it to list matches in any of several states. Leave it out to list all your matches.",
 						"items": {
@@ -5860,6 +5923,7 @@
 						"title": "Location"
 					},
 					"played_on": {
+						"description": "The date played. The match's own date is always accepted, however old. A changed date is refused (`too_old`) when it is more than 30 days, counted in UTC days, before the day the match was recorded. When the match is itself a correction, that is the day the first match it goes back to was recorded.",
 						"format": "date",
 						"title": "Played On",
 						"type": "string"
@@ -8440,6 +8504,212 @@
 				"description": "How the Event's Organizer settles the dispute of its void, other\nthan with a corrected match.",
 				"enum": ["restored", "upheld"],
 				"title": "VoidResolution",
+				"type": "string"
+			},
+			"WebhookEndpointCreateIn": {
+				"description": "A new webhook endpoint.",
+				"properties": {
+					"events": {
+						"description": "The events the endpoint is for, each named once.",
+						"items": {
+							"enum": ["rating.updated", "match.confirmed", "match.updated", "match.deleted"],
+							"type": "string"
+						},
+						"minItems": 1,
+						"title": "Events",
+						"type": "array",
+						"uniqueItems": true
+					},
+					"url": {
+						"description": "A public https URL on port 443, with no user name, password, or #fragment, whose name resolves to public addresses only.",
+						"examples": ["https://hooks.example.com/open"],
+						"format": "uri",
+						"maxLength": 2048,
+						"title": "Url",
+						"type": "string"
+					}
+				},
+				"required": ["url", "events"],
+				"title": "WebhookEndpointCreateIn",
+				"type": "object"
+			},
+			"WebhookEndpointOut": {
+				"description": "One of your application's webhook endpoints. Never its signing\nsecret.",
+				"properties": {
+					"active": {
+						"description": "False while the endpoint is off.",
+						"title": "Active",
+						"type": "boolean"
+					},
+					"code": {
+						"description": "The endpoint's OPEN Code.",
+						"title": "Code",
+						"type": "string"
+					},
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"disabled_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "When the endpoint was turned off, or null while it is on.",
+						"title": "Disabled At"
+					},
+					"events": {
+						"items": {
+							"$ref": "#/components/schemas/WebhookEvent"
+						},
+						"title": "Events",
+						"type": "array"
+					},
+					"previous_secret_expires_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "When the signing secret the latest rotation replaced stops being valid, or null when it already has or there is none.",
+						"title": "Previous Secret Expires At"
+					},
+					"url": {
+						"title": "Url",
+						"type": "string"
+					}
+				},
+				"required": [
+					"code",
+					"url",
+					"events",
+					"active",
+					"created_at",
+					"disabled_at",
+					"previous_secret_expires_at"
+				],
+				"title": "WebhookEndpointOut",
+				"type": "object"
+			},
+			"WebhookEndpointSecretOut": {
+				"description": "An endpoint with its new signing secret, shown only here, once.\nStore it now: OPEN never shows it again.",
+				"properties": {
+					"active": {
+						"description": "False while the endpoint is off.",
+						"title": "Active",
+						"type": "boolean"
+					},
+					"code": {
+						"description": "The endpoint's OPEN Code.",
+						"title": "Code",
+						"type": "string"
+					},
+					"created_at": {
+						"format": "date-time",
+						"title": "Created At",
+						"type": "string"
+					},
+					"disabled_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "When the endpoint was turned off, or null while it is on.",
+						"title": "Disabled At"
+					},
+					"events": {
+						"items": {
+							"$ref": "#/components/schemas/WebhookEvent"
+						},
+						"title": "Events",
+						"type": "array"
+					},
+					"previous_secret_expires_at": {
+						"anyOf": [
+							{
+								"format": "date-time",
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "When the signing secret the latest rotation replaced stops being valid, or null when it already has or there is none.",
+						"title": "Previous Secret Expires At"
+					},
+					"secret": {
+						"description": "The signing secret, shown once: `whsec_` and standard base64.",
+						"title": "Secret",
+						"type": "string"
+					},
+					"url": {
+						"title": "Url",
+						"type": "string"
+					}
+				},
+				"required": [
+					"code",
+					"url",
+					"events",
+					"active",
+					"created_at",
+					"disabled_at",
+					"previous_secret_expires_at",
+					"secret"
+				],
+				"title": "WebhookEndpointSecretOut",
+				"type": "object"
+			},
+			"WebhookEndpointUpdateIn": {
+				"description": "What to change. A field left out keeps its value; a null is\nrefused.",
+				"properties": {
+					"active": {
+						"description": "False turns the endpoint off and true turns it on again.",
+						"title": "Active",
+						"type": "boolean"
+					},
+					"events": {
+						"description": "The events the endpoint is for, each named once.",
+						"items": {
+							"enum": ["rating.updated", "match.confirmed", "match.updated", "match.deleted"],
+							"type": "string"
+						},
+						"minItems": 1,
+						"title": "Events",
+						"type": "array",
+						"uniqueItems": true
+					},
+					"url": {
+						"description": "A public https URL on port 443, with no user name, password, or #fragment, whose name resolves to public addresses only.",
+						"examples": ["https://hooks.example.com/open"],
+						"format": "uri",
+						"maxLength": 2048,
+						"title": "Url",
+						"type": "string"
+					}
+				},
+				"title": "WebhookEndpointUpdateIn",
+				"type": "object"
+			},
+			"WebhookEvent": {
+				"description": "What an endpoint can ask to hear about. Stored in this order.",
+				"enum": ["rating.updated", "match.confirmed", "match.updated", "match.deleted"],
+				"title": "WebhookEvent",
 				"type": "string"
 			},
 			"WinBy": {
@@ -12345,7 +12615,7 @@
 		},
 		"/api/v1/me/matches": {
 			"get": {
-				"description": "The matches you played in, newest first, filtered by state.\n\nWithout show, every match you played in is listed, whatever its\nstatus. Each show value lists the matches whose viewer_state is that\nvalue, so a filter lists exactly the matches with that tag. A match\ncan meet more than one of these, and then its viewer_state is the\nfirst it meets, in this order:\n\n- voided: the match is voided.\n- disputed: the match is disputed.\n- needs-you: you have something to do. The match is pending and\n  nobody on your team has confirmed it yet, or it is held as a\n  possible duplicate and nobody on your team has vouched for it. Only\n  a match with no Event and no Club, or one recorded during its\n  organizer's trial, is ever held for you to vouch for.\n- on-hold: a possible duplicate hold keeps the match from counting,\n  and your team has vouched for it or cannot vouch for it.\n- waiting: the match is pending, your team has confirmed it, and the\n  other team has not yet.\n- confirmed: the match is confirmed.\n\nRepeat show to combine values: a match with any of them is listed.\nEvery value together lists every match you played in, each once, and\ncount is the number of matches listed. An unknown value gets a 422. Only matches you\nplayed in are listed. An Account with no player gets an empty page.\n\nEach match carries rating_change: the change it made to your rating in\nsingles for a singles match and in overall doubles for every doubles\nmatch (plain, mixed, men's, or women's; overall doubles is the official\nrating, and the mixed, men's, and women's values are category stats),\nexactly the delta your rating\nhistory shows for this match in that format, with the rating's\nprovisional label and the demonstration\nlabel. Every rating is a demonstration rating while the engine is a\ndemonstration package. It is null when the match does not count now\n(pending, disputed, voided, or on hold) and when no live update of\nyour rating names it (not applied yet, or rated only by a replay).",
+				"description": "The matches you played in, newest first, filtered by state and format.\n\nWithout show, every match you played in is listed, whatever its\nstatus. Each show value lists the matches whose viewer_state is that\nvalue, so a filter lists exactly the matches with that tag. A match\ncan meet more than one of these, and then its viewer_state is the\nfirst it meets, in this order:\n\n- voided: the match is voided.\n- disputed: the match is disputed.\n- needs-you: you have something to do. The match is pending and\n  nobody on your team has confirmed it yet, or it is held as a\n  possible duplicate and nobody on your team has vouched for it. Only\n  a match with no Event and no Club, or one recorded during its\n  organizer's trial, is ever held for you to vouch for.\n- on-hold: a possible duplicate hold keeps the match from counting,\n  and your team has vouched for it or cannot vouch for it.\n- waiting: the match is pending, your team has confirmed it, and the\n  other team has not yet.\n- confirmed: the match is confirmed.\n\nRepeat show to combine values: a match with any of them is listed.\nEvery value together lists every match you played in, each once.\n\nAdd format to list only your singles or only your doubles matches. It\ntakes one value and combines with show: a match is listed when it has\nthe format and any of the states. Without format, both are listed.\n\ncount is the number of matches listed. An unknown value gets a 422.\nOnly matches you played in are listed. An Account with no player gets\nan empty page.\n\nEach match carries rating_change: the change it made to your rating in\nsingles for a singles match and in overall doubles for every doubles\nmatch (plain, mixed, men's, or women's; overall doubles is the official\nrating, and the mixed, men's, and women's values are category stats),\nexactly the delta your rating\nhistory shows for this match in that format, with the rating's\nprovisional label and the demonstration\nlabel. Every rating is a demonstration rating while the engine is a\ndemonstration package. It is null when the match does not count now\n(pending, disputed, voided, or on hold) and when no live update of\nyour rating names it (not applied yet, or rated only by a replay).",
 				"operationId": "list_my_matches",
 				"parameters": [
 					{
@@ -12363,6 +12633,23 @@
 							},
 							"title": "Show",
 							"type": "array"
+						}
+					},
+					{
+						"description": "List only your singles matches or only your doubles matches. doubles lists every doubles match, whoever played in it. It combines with show: a match must meet both. Leave it out to list both formats.",
+						"in": "query",
+						"name": "format",
+						"required": false,
+						"schema": {
+							"anyOf": [
+								{
+									"$ref": "#/components/schemas/MatchFormat"
+								},
+								{
+									"type": "null"
+								}
+							],
+							"description": "List only your singles matches or only your doubles matches. doubles lists every doubles match, whoever played in it. It combines with show: a match must meet both. Leave it out to list both formats."
 						}
 					},
 					{
@@ -15430,7 +15717,7 @@
 				"tags": ["matches"]
 			},
 			"post": {
-				"description": "Add a match to your Event. It counts at once.\n\nFor a member, either role, of the verified organizer that runs the\nEvent, with two-factor authentication, once the organizer's trial has\nended, and until 30 days after the Event's end date (UTC). You may\nadd a match you played in. The body\nis create_match's; the date must be within the Event's dates. Its\nplayers get the recorded match notice and can dispute it. The answer\nis 201 with the new match, or 200 when it repeats a pending match\nexactly (the Event's or a player's own report), which it then\nconfirms. It never confirms a match you played in when that match, or\nan earlier match it corrects, was disputed, unless the dispute was\nwithdrawn: that is 409 duplicate_match, and a player on each team, or\nanother member, confirms it. Refusals: 403\nreauthentication_required when the session's latest two-factor step\nis older than a few minutes, before any lookup: confirm through\nauth/2fa/reauthenticate or auth/webauthn/reauthenticate, then retry; 404\nfor anyone else or an unknown Event; 409 organizer_trial during the trial; 409\nchange_window_closed after the 30 days; 409 duplicate_match for a\nmatch already recorded; 422 for a body problem.",
+				"description": "Add a match to your Event. It counts at once.\n\nFor a member, either role, of the verified organizer that runs the\nEvent, with two-factor authentication, once the organizer's trial has\nended, and until 30 days after the Event's end date (UTC). You may\nadd a match you played in. The body\nis create_match's; the date must be within the Event's dates, and at\nmost 30 days before today (UTC). Its\nplayers get the recorded match notice and can dispute it. The answer\nis 201 with the new match, or 200 when it repeats a pending match\nexactly (the Event's or a player's own report), which it then\nconfirms. It never confirms a match you played in when that match, or\nan earlier match it corrects, was disputed, unless the dispute was\nwithdrawn: that is 409 duplicate_match, and a player on each team, or\nanother member, confirms it. Refusals: 403\nreauthentication_required when the session's latest two-factor step\nis older than a few minutes, before any lookup: confirm through\nauth/2fa/reauthenticate or auth/webauthn/reauthenticate, then retry; 404\nfor anyone else or an unknown Event; 409 organizer_trial during the trial; 409\nchange_window_closed after the 30 days; 409 duplicate_match for a\nmatch already recorded; 422 for a body problem.",
 				"operationId": "create_event_match",
 				"parameters": [
 					{
@@ -15567,7 +15854,7 @@
 		},
 		"/api/v1/organizer/events/{code}/results-files": {
 			"post": {
-				"description": "Upload a CSV results file for an Event of your verified Organizer.\n\nThe file is in the CSV results format (``docs/csv-format.md``), at\nmost 1 MiB and 1000 match rows. Every player needs an OPEN player\nID, which only a player 13 or older can have, so the upload asks for\nno age confirmation; a row without a known player ID fails. A\nsession whose latest two-factor step (any sign-in step, without\ntwo-factor authentication) is older than a few minutes gets 403 with code\n`reauthentication_required`: confirm through\n`auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or\n`auth/reauthenticate` without two-factor authentication), then\nretry. ``game_target`` (11, 15, or 21), ``win_by`` (1 or 2, default\n2), ``score_cap`` (above the game target, or left out for none), and\n``location`` apply to every row. Anyone who may not manage the\nEvent's matches gets the same 404 as an unknown Event. A larger file\ngets 413. An Event that ended more than 30 days ago (UTC) gets 409\nwith code `change_window_closed`, during the organizer's trial too,\nafter the size checks; nothing is stored. The file is processed in\nthe background: the response is 202 with the file pending, and\n``get_results_file`` shows the report. Only the good rows are\nrecorded. A row that repeats a match already recorded, a pending one\nincluded, is reported as a duplicate. A row may name your own\nplayer: a member may upload matches they played in.",
+				"description": "Upload a CSV results file for an Event of your verified Organizer.\n\nThe file is in the CSV results format (``docs/csv-format.md``), at\nmost 1 MiB and 1000 match rows. Every player needs an OPEN player\nID, which only a player 13 or older can have, so the upload asks for\nno age confirmation; a row without a known player ID fails. A\nsession whose latest two-factor step (any sign-in step, without\ntwo-factor authentication) is older than a few minutes gets 403 with code\n`reauthentication_required`: confirm through\n`auth/2fa/reauthenticate` or `auth/webauthn/reauthenticate` (or\n`auth/reauthenticate` without two-factor authentication), then\nretry. ``game_target`` (11, 15, or 21), ``win_by`` (1 or 2, default\n2), ``score_cap`` (above the game target, or left out for none), and\n``location`` apply to every row. Anyone who may not manage the\nEvent's matches gets the same 404 as an unknown Event. A larger file\ngets 413. An Event that ended more than 30 days ago (UTC) gets 409\nwith code `change_window_closed`, during the organizer's trial too,\nafter the size checks; nothing is stored. The file is processed in\nthe background: the response is 202 with the file pending, and\n``get_results_file`` shows the report. Only the good rows are\nrecorded. A row played more than 30 days before the upload (UTC)\nfails with `too_old`. A row that repeats a match already recorded, a pending one\nincluded, is reported as a duplicate, unless it is too old by then.\nA row may name your own player: a member may upload matches they played in.",
 				"operationId": "create_results_file",
 				"parameters": [
 					{
@@ -18925,7 +19212,7 @@
 				"tags": ["partner"]
 			},
 			"post": {
-				"description": "Submit one match in the open submission format, version 1.\n\nA new match answers 201. Its status is `confirmed`, or `pending` while\nthe Event's Organizer is in its trial period. An application approved\nto submit matches directly may leave out `event` and label the match\nwith `match_type` instead; that match is `pending` until a player on\neach team confirms it, and never names a Club. When your match is\nalready in OPEN as a pending match the players reported themselves,\nwith the same players, date, and scores, your submission for an\nEvent confirms that match instead and answers 200 with it as stored: its own\n`external_id` (empty), no Event, and its players' team order. That\nmatch is not your application's submission, so the reads do not list\nit. A submission with no Event never confirms a match: its exact\nduplicate of any stored match that is not voided always answers 409.\n\nThe checks run in this order: the body, then the Event (an unknown\nEvent is a 422 on `body.event`, and nothing else is checked), then\nyour application's authority for that Event (403 before any player,\nClub, or platform player ID is looked up), then the players and the\nClub (422), then the match itself (403, 422, or 409). With no Event,\nthe Event step is skipped, and the authority check is your\napplication's approval to submit directly, with no Club (the same\n403); a platform player ID then finds only a player who linked it\nthrough Log in with OPEN. A repeated `external_id` is a 409 that\nnames the earlier match.",
+				"description": "Submit one match in the open submission format, version 1.\n\nA new match answers 201. Its status is `confirmed`, or `pending` while\nthe Event's Organizer is in its trial period. An application approved\nto submit matches directly may leave out `event` and label the match\nwith `match_type` instead; such a match never names a Club. It is\n`confirmed`, or, while your application is in its trial period,\n`pending` until a player on each team confirms it or an OPEN\nmoderator releases it. When your match is\nalready in OPEN as a pending match the players reported themselves,\nwith the same players, date, and scores, your submission for an\nEvent confirms that match instead and answers 200 with it as stored: its own\n`external_id` (empty), no Event, and its players' team order. That\nmatch is not your application's submission, so the reads do not list\nit. A submission with no Event never confirms a match: its exact\nduplicate of any stored match that is not voided answers 409.\n\nThe checks run in this order: the body, then the Event (an unknown\nEvent is a 422 on `body.event`, and nothing else is checked), then\nyour application's authority for that Event (403 before any player,\nClub, or platform player ID is looked up), then the players and the\nClub (422), then the match itself (403, 422, or 409). With no Event,\nthe Event step is skipped, and the authority check is your\napplication's approval to submit directly, with no Club (the same\n403); a platform player ID then finds only a player who linked it\nthrough Log in with OPEN. A repeated `external_id` is a 409 that\nnames the earlier match. A match sent again more than 30 days after\nit was played (UTC) gets 422 `too_old` instead of a 200 or a 409,\nrecorded or not: list your matches by `external_id` to see whether\nit was recorded. The list leaves out a match the players reported\nthemselves that your submission confirmed (the 200).",
 				"operationId": "submit_partner_match",
 				"parameters": [],
 				"requestBody": {
@@ -19047,7 +19334,7 @@
 		},
 		"/api/v1/partner/matches/bulk": {
 			"post": {
-				"description": "Submit from 1 to 100 matches in one request, each in the open\nsubmission format, version 1.\n\nEach match is checked and recorded on its own, in request order, with\nthe single endpoint's checks in the same order (the Event, your\napplication's authority for it, or with no Event your approval to\nsubmit directly, before any player is looked up, the players and\nClub, then the match), and each recorded in its own\ntransaction. It is never all or nothing: one invalid match fails only\nitself, and the others are still recorded. The answer is 200 with a\n`succeeded` and a `failed` list. An empty list or more than 100\nmatches is a 422 on `body.matches`, and nothing is checked or\nrecorded.\n\nA repeated `external_id`, from an earlier request or earlier in this\none, fails with `duplicate_match` and names the earlier match, so\nsending the same request again records nothing new and lists every\nmatch as a duplicate. A bulk request never confirms a pending match\nthe players reported themselves: that match fails as a duplicate.\nThe matches one request records form one batch, and each player gets\none notice for the whole batch. The request counts once against your\napplication's rate limit. Rating updates run after the request, not\nin it. To re-check a request's matches later, list them by external\nID (`GET /api/v1/partner/matches`).",
+				"description": "Submit from 1 to 100 matches in one request, each in the open\nsubmission format, version 1.\n\nEach match is checked and recorded on its own, in request order, with\nthe single endpoint's checks in the same order (the Event, your\napplication's authority for it, or with no Event your approval to\nsubmit directly, before any player is looked up, the players and\nClub, then the match), and each recorded in its own\ntransaction. It is never all or nothing: one invalid match fails only\nitself, and the others are still recorded. The answer is 200 with a\n`succeeded` and a `failed` list. An empty list or more than 100\nmatches is a 422 on `body.matches`, and nothing is checked or\nrecorded.\n\nA repeated `external_id`, from an earlier request or earlier in this\none, fails with `duplicate_match` and names the earlier match, so\nsending the same request again records nothing new and lists every\nmatch as a duplicate. The exception is a match played more than 30\ndays ago (UTC) by then: it fails with `too_old`, recorded or not, so\nlist it by external ID. A bulk request never confirms a pending match\nthe players reported themselves: that match fails as a duplicate.\nThe matches one request records form one batch, and each player gets\none notice for the whole batch. The request counts once against your\napplication's rate limit. Rating updates run after the request, not\nin it. To re-check a request's matches later, list them by external\nID (`GET /api/v1/partner/matches`).",
 				"operationId": "submit_partner_matches_bulk",
 				"parameters": [],
 				"requestBody": {
@@ -19504,7 +19791,7 @@
 				"tags": ["partner"]
 			},
 			"patch": {
-				"description": "Correct a match your application submitted.\n\nOPEN never edits a match in place. The match is voided and a\ncorrection is recorded with a new OPEN Code, which this answers with.\nThe old match then names it as its `correction`. The correction keeps\nthe match's `external_id`, Event, and Club, and, for a match with no\nEvent, its `match_type`; that correction is `pending`. Give the date,\nformat, and games whole. A team left out keeps the match's players on that\nteam, including a player OPEN no longer shares with you (shown with a\nnull `code`). A location, scoring type, game target, or label left out\nkeeps the match's value, and a missing best-of is inferred from the\ngames. The correction is checked like a new submission: invalid scores\nget 422, and a correction that repeats another match gets 409.\n\nA disputed match is corrected only with a `reason`, which is kept in\nthe match's audit log and cannot be erased, so do not name a player in\nit. Its correction is confirmed. While the Event's Organizer is in its\ntrial period, or for a match recorded during it, a disputed match gets\n409: the players settle it. Any other match takes no reason (422). A\nvoided match gets 409. A disputed match with no Event gets 409: the\nplayers settle it. Another application's match, a match for an\nEvent whose Organizer no longer owns or grants your application, or\nis no longer verified, a match with no Event after your approval to\nsubmit directly ends, and an unknown code all get the same 404. So\ndoes a correction of a match whose Club, or whose Event's Club, has\nsince removed its grant to the Organizer.",
+				"description": "Correct a match your application submitted.\n\nOPEN never edits a match in place. The match is voided and a\ncorrection is recorded with a new OPEN Code, which this answers with.\nThe old match then names it as its `correction`. The correction keeps\nthe match's `external_id`, Event, and Club, and, for a match with no\nEvent, its `match_type`. The correction of a match with no Event is\n`pending` when the old match was, when your application is in its trial\nperiod, or when the match was recorded during it, and `confirmed`\notherwise. Give the date,\nformat, and games whole. A team left out keeps the match's players on that\nteam, including a player OPEN no longer shares with you (shown with a\nnull `code`). A location, scoring type, game target, or label left out\nkeeps the match's value, and a missing best-of is inferred from the\ngames. The correction is checked like a new submission: invalid scores\nget 422, and a correction that repeats another match gets 409.\n\nA disputed match is corrected only with a `reason`, which is kept in\nthe match's audit log and cannot be erased, so do not name a player in\nit. Its correction is confirmed. While the Event's Organizer is in its\ntrial period, or for a match recorded during it, a disputed match gets\n409: the players settle it. Any other match takes no reason (422). A\nvoided match gets 409. A disputed match with no Event gets 409: the\nplayers settle it. Another application's match, a match for an\nEvent whose Organizer no longer owns or grants your application, or\nis no longer verified, a match with no Event after your approval to\nsubmit directly ends, and an unknown code all get the same 404. So\ndoes a correction of a match whose Club, or whose Event's Club, has\nsince removed its grant to the Organizer.",
 				"operationId": "update_partner_match",
 				"parameters": [
 					{
@@ -20251,6 +20538,676 @@
 					}
 				],
 				"summary": "Lookup Partner Ratings By Body",
+				"tags": ["partner"]
+			}
+		},
+		"/api/v1/partner/webhooks": {
+			"get": {
+				"description": "Your application's webhook endpoints, oldest first. Never a signing\nsecret.",
+				"operationId": "list_webhook_endpoints",
+				"parameters": [],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"items": {
+										"$ref": "#/components/schemas/WebhookEndpointOut"
+									},
+									"title": "Response",
+									"type": "array"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"PartnerAuth": ["webhooks:manage"]
+					}
+				],
+				"summary": "List Webhook Endpoints",
+				"tags": ["partner"]
+			},
+			"post": {
+				"description": "Register a URL for events.\n\nOPEN does not send events yet: you can register now, and nothing\narrives until a later release.\n\nThe URL must be https on port 443, with no user name, password, or\n`#fragment`, and its name must resolve to public addresses only. Any\nother URL is a 422 with code `webhook_url`, which never says why. The\nanswer holds the signing `secret`, once: store it now, since OPEN\nnever shows it again. If you lose the answer, find the endpoint in the\nlist and rotate its secret. 409 when your application already has as\nmany endpoints as it may keep (5 by default); one that is turned off\ncounts too.\n\nOPEN looks up the URL's host name, so creates and URL changes that need a\nlookup share a lower limit of their own (5 a minute and 50 a day by\ndefault). Past it the answer is a 429 with a `Retry-After` header.",
+				"operationId": "create_webhook_endpoint",
+				"parameters": [],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/WebhookEndpointCreateIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"201": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WebhookEndpointSecretOut"
+								}
+							}
+						},
+						"description": "Created"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"409": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Conflict. Code `webhook_endpoint_limit`: your application already has as many webhook endpoints as it may keep.",
+						"x-error-codes": ["webhook_endpoint_limit"]
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"PartnerAuth": ["webhooks:manage"]
+					}
+				],
+				"summary": "Create Webhook Endpoint",
+				"tags": ["partner"]
+			}
+		},
+		"/api/v1/partner/webhooks/{code}": {
+			"delete": {
+				"description": "Delete an endpoint with its URL and signing secrets.\n\nThis cannot be undone. To turn an endpoint off and keep it, set\n`active` to false instead. OPEN does not send events yet, on or off.\nAnother application's endpoint and an unknown code get the same 404.",
+				"operationId": "delete_webhook_endpoint",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "W-7K3M-QX9B"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix.",
+							"examples": ["W-7K3M-QX9B"],
+							"title": "Code",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "No Content"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"PartnerAuth": ["webhooks:manage"]
+					}
+				],
+				"summary": "Delete Webhook Endpoint",
+				"tags": ["partner"]
+			},
+			"get": {
+				"description": "One of your application's webhook endpoints. Never its signing\nsecret. Another application's endpoint and an unknown code get the\nsame 404.",
+				"operationId": "get_webhook_endpoint",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "W-7K3M-QX9B"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix.",
+							"examples": ["W-7K3M-QX9B"],
+							"title": "Code",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WebhookEndpointOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"PartnerAuth": ["webhooks:manage"]
+					}
+				],
+				"summary": "Get Webhook Endpoint",
+				"tags": ["partner"]
+			},
+			"patch": {
+				"description": "Change an endpoint's URL, its events, or whether it is on.\n\nSend only what changes. `events` replaces the whole list. A new `url`\nis checked and limited as at registration, and keeps the signing\nsecret: rotate the secret too if the old receiver should not have it.\nAnother application's endpoint and an unknown code get the same 404.",
+				"operationId": "update_webhook_endpoint",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "W-7K3M-QX9B"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix.",
+							"examples": ["W-7K3M-QX9B"],
+							"title": "Code",
+							"type": "string"
+						}
+					}
+				],
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"$ref": "#/components/schemas/WebhookEndpointUpdateIn"
+							}
+						}
+					},
+					"required": true
+				},
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WebhookEndpointOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"PartnerAuth": ["webhooks:manage"]
+					}
+				],
+				"summary": "Update Webhook Endpoint",
+				"tags": ["partner"]
+			}
+		},
+		"/api/v1/partner/webhooks/{code}/rotate-secret": {
+			"post": {
+				"description": "Give an endpoint a new signing secret.\n\nThe answer holds the new `secret`, once: store it now. The old one\nstays valid until `previous_secret_expires_at` (24 hours by default).\nOnce OPEN sends events, each one during that time is signed with both,\nso you can switch without dropping any. Rotating again during that\ntime ends the older secret at once: only the secret the latest\nrotation replaced is kept. Another application's endpoint and an\nunknown code get the same 404.",
+				"operationId": "rotate_webhook_secret",
+				"parameters": [
+					{
+						"description": "An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix.",
+						"examples": {
+							"example0": {
+								"value": "W-7K3M-QX9B"
+							}
+						},
+						"in": "path",
+						"name": "code",
+						"required": true,
+						"schema": {
+							"description": "An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix.",
+							"examples": ["W-7K3M-QX9B"],
+							"title": "Code",
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WebhookEndpointSecretOut"
+								}
+							}
+						},
+						"description": "OK"
+					},
+					"401": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not authenticated.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"403": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them.",
+						"headers": {
+							"WWW-Authenticate": {
+								"description": "The Bearer challenge (RFC 6750), on a refusal of the access token: `error=\"invalid_token\"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error=\"insufficient_scope\"` with `scope` on a 403.",
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					},
+					"404": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Not Found"
+					},
+					"422": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "The request is not valid."
+					},
+					"429": {
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ErrorResponse"
+								}
+							}
+						},
+						"description": "Too many requests. Retry after the seconds in Retry-After.",
+						"headers": {
+							"Retry-After": {
+								"description": "Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets.",
+								"schema": {
+									"minimum": 1,
+									"type": "integer"
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"PartnerAuth": ["webhooks:manage"]
+					}
+				],
+				"summary": "Rotate Webhook Secret",
 				"tags": ["partner"]
 			}
 		},
@@ -21829,7 +22786,7 @@
 	],
 	"tags": [
 		{
-			"description": "The partner contract (ADR 0121): submit, correct, void, and read the application's own matches, read shared players' ratings, and list the Organizers it acts for. Every operation takes PartnerAuth.",
+			"description": "The partner contract (ADR 0121): submit, correct, void, and read the application's own matches, read shared players' ratings, list the Organizers it acts for, and register its webhook endpoints. Every operation takes PartnerAuth.",
 			"name": "partner"
 		},
 		{

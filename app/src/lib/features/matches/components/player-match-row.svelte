@@ -17,16 +17,16 @@
 		type Player,
 		type PlayerCode
 	} from '#lib/domain/index.js';
-	import { STATUS_LABELS, matchSubtitle, rowPlayers, scoreLine } from '../format.js';
+	import { STATUS_LABELS, matchSubtitle, rowPlayers, scoreLine, sentBy } from '../format.js';
 	import MatchExtras from './match-extras.svelte';
 	import MatchTags from './match-tags.svelte';
 
 	/**
 	 * One match on a player's profile, read from that player's side, not the signed-in player's:
 	 * who played with and against them (names in plain text), the score, the format and date with
-	 * the result, the Event, and on the player's own matches the change to their rating. The row is
-	 * not a link, because only the match's players can open the match page. With `href`, the whole
-	 * row opens it.
+	 * the result, the Event or the app that sent it, and on the player's own matches the change to
+	 * their rating. The row is not a link, because only the match's players can open the match page.
+	 * With `href`, the whole row opens it.
 	 */
 	let {
 		match,
@@ -108,6 +108,7 @@
 	</div>
 	<MatchExtras
 		event={organizer ? null : (match.event?.name ?? null)}
+		app={organizer ? null : sentBy(match)?.line}
 		delta={ratingChange ? match.ratingChange?.delta : null}
 		testid="feed"
 	/>

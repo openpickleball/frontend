@@ -16,8 +16,9 @@ export function ownerKey(email: string | null, code: PlayerCode | null): string 
 }
 
 /**
- * Matches by code. Every match carries the signed-in player's side, their latest decision and
- * which teams confirmed (`viewerSide`, `viewerDecision`, `confirmedBySide`), so the cache keeps
+ * Matches by code. Every match carries the signed-in player's side, their latest decision, whether
+ * they can dispute or withdraw a dispute, and which teams confirmed (`viewerSide`,
+ * `viewerDecision`, `canDispute`, `canWithdrawDispute`, `confirmedBySide`), so the cache keeps
  * nothing else. A confirm or dispute replaces the match with the one the API returns.
  *
  * The cache belongs to one account and player (`ownerKey`), which it reads from its one owner

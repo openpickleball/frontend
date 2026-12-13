@@ -193,3 +193,55 @@ describe('PlayerMatchRow', () => {
 		expect((screen.container as HTMLElement).scrollWidth).toBeLessThanOrEqual(320);
 	});
 });
+
+describe('PlayerMatchRow on a match an app sent', () => {
+	const sent = (name: string): Match => ({ ...CONFIRMED, sentByApp: { name } });
+
+	it('says which app sent it, with no map pin', async () => {
+		await renderRow(sent('Marigold Match Desk'), OREN);
+		expect(text('feed-app')).toBe('Sent by Marigold Match Desk');
+		expect(page.getByTestId('feed-app').element().querySelector('svg')).toBeNull();
+		await expect.element(page.getByTestId('feed-event')).not.toBeInTheDocument();
+	});
+
+	it('says Sent by an app when the name is empty or blank', async () => {
+		for (const name of ['', '   ']) {
+			const screen = await renderRow(sent(name), OREN);
+			expect(text('feed-app')).toBe('Sent by an app');
+			await screen.unmount();
+		}
+	});
+
+	it("names no app on the organizer's own list", async () => {
+		await render(PlayerMatchRow, { match: sent('Marigold'), player: null, organizer: true });
+		await expect.element(page.getByTestId('feed-row')).toBeVisible();
+		await expect.element(page.getByTestId('feed-app')).not.toBeInTheDocument();
+	});
+
+	for (const [label, name] of [
+		['many words', 'Northfenwickshire and Oxley Meadows Match Desk '.repeat(8).trim()],
+		['one long word', 'Northfenwickshireandoxleymeadows'.repeat(10)]
+	] as const) {
+		for (const props of [{}, { href: '/matches/x', ratingChange: true }]) {
+			it(`cuts a name of ${label} short on one line, ${props.href ? 'in a link' : 'on a profile'}`, async () => {
+				await page.viewport(320, 740);
+				const ratingChange = { delta: 0.04, provisional: false };
+				// The page's own width with a short name. The row's hover area reaches past its edge.
+				const short = await renderRow({ ...sent('Marigold'), ratingChange }, OREN, props);
+				const width = document.documentElement.scrollWidth;
+				await short.unmount();
+				await renderRow({ ...sent(name), ratingChange }, OREN, props);
+				const line = page.getByTestId('feed-app').element() as HTMLElement;
+				expect(line.scrollWidth).toBeGreaterThan(line.clientWidth);
+				expect(line.getBoundingClientRect().height).toBeLessThan(30);
+				expect(document.documentElement.scrollWidth).toBe(width);
+				if (props.href) {
+					// The rating change stays whole next to it.
+					const rating = page.getByTestId('feed-rating').element().getBoundingClientRect();
+					expect(rating.right).toBeLessThanOrEqual(320);
+					expect(text('feed-rating')).toBe('Rating +0.04');
+				}
+			});
+		}
+	}
+});

@@ -49,10 +49,13 @@ export function sampleMatch(overrides: Partial<Match> = {}): Match {
 		games: games([11, 7], [9, 11], [11, 4]),
 		viewerSide: null,
 		viewerDecision: 'none',
+		canDispute: false,
+		canWithdrawDispute: false,
 		confirmedBySide: null,
 		createdAt: '2026-11-14T18:00:00Z',
 		event: null,
 		club: null,
+		sentByApp: null,
 		viewerState: null,
 		...overrides
 	};
@@ -63,6 +66,10 @@ export function sampleMatch(overrides: Partial<Match> = {}): Match {
  * whether a player on each team has confirmed. `decision` is Tamsin's own latest decision. Its
  * `viewerState` is the backend's for a match with no hold: Needs you until her team confirmed,
  * then Waiting, or the status once it is no longer pending.
+ *
+ * `canDispute` and `canWithdrawDispute` are the API's answers for a player whose `decision` is the
+ * only one she recorded. Pass them in `overrides` for a longer history, such as a dispute she
+ * withdrew before she confirmed, or one the organizer settled.
  */
 export function viewerMatch(
 	{
@@ -76,6 +83,8 @@ export function viewerMatch(
 	return sampleMatch({
 		viewerSide: 'a',
 		viewerDecision: decision,
+		canDispute: status !== 'voided' && (decision === 'none' || decision === 'confirm'),
+		canWithdrawDispute: status === 'disputed' && decision === 'dispute',
 		confirmedBySide: { a, b },
 		viewerState: status !== 'pending' ? status : a ? 'waiting' : 'needs-you',
 		...overrides

@@ -9,6 +9,7 @@
 		rowLabel,
 		rowPlayers,
 		scoreLine,
+		sentBy,
 		viewpoint
 	} from '../format.js';
 	import MatchExtras from './match-extras.svelte';
@@ -16,8 +17,8 @@
 
 	/**
 	 * One match in a list, the same on Home's Needs you and on Matches: who played, the format and
-	 * date, the score and the result, then the Event, the rating change and the tags. The whole row opens the match page, where
-	 * Confirm, Dispute and Vouch are.
+	 * date, the score and the result, then the Event or the app that sent it, the rating change and
+	 * the tags. The whole row opens the match page, where Confirm, Dispute and Vouch are.
 	 */
 	let {
 		match,
@@ -75,6 +76,7 @@
 		<div class="mt-1">
 			<MatchExtras
 				event={match.event?.name ?? null}
+				app={sentBy(match)?.line}
 				delta={match.ratingChange?.delta}
 				testid="row"
 			/>

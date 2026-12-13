@@ -53,6 +53,8 @@ function dto(overrides: Partial<MatchDto> = {}): MatchDto {
 		sent_by_app: null,
 		void_dispute: null,
 		viewer_state: null,
+		can_dispute: false,
+		can_withdraw_dispute: false,
 		...overrides
 	};
 }
@@ -131,6 +133,26 @@ describe('toMatch', () => {
 
 	it('carries a withdrawn dispute through as withdraw', () => {
 		expect(toMatch(dto({ my_team: 'A', my_decision: 'withdraw' })).viewerDecision).toBe('withdraw');
+	});
+
+	it("carries the API's two dispute answers through, whatever the latest decision", () => {
+		const settled = toMatch(dto({ my_team: 'A', my_decision: 'dispute', status: 'disputed' }));
+		expect(settled).toMatchObject({ canDispute: false, canWithdrawDispute: false });
+		expect(toMatch(dto({ can_dispute: true }))).toMatchObject({
+			canDispute: true,
+			canWithdrawDispute: false
+		});
+		expect(toMatch(dto({ can_withdraw_dispute: true }))).toMatchObject({
+			canDispute: false,
+			canWithdrawDispute: true
+		});
+	});
+
+	it('keeps the app that sent a match, with an empty name too, and null for none', () => {
+		const sent = toMatch(dto({ sent_by_app: { name: 'Marigold Match Desk' } }));
+		expect(sent.sentByApp).toEqual({ name: 'Marigold Match Desk' });
+		expect(toMatch(dto({ sent_by_app: { name: '' } })).sentByApp).toEqual({ name: '' });
+		expect(toMatch(dto()).sentByApp).toBeNull();
 	});
 
 	it('renames every field and parses the codes', () => {

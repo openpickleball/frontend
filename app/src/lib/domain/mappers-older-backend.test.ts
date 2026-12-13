@@ -32,3 +32,13 @@ it('reads a match from an older backend as win by 2 with no cap', () => {
 	expect(match.winBy).toBe(2);
 	expect(match.scoreCap).toBeNull();
 });
+
+it('reads a match from an older backend as one the player can neither dispute nor withdraw from', () => {
+	const match = toMatch({ ...older, my_team: 'A', my_decision: 'dispute', status: 'disputed' });
+	expect(match.canDispute).toBe(false);
+	expect(match.canWithdrawDispute).toBe(false);
+});
+
+it('reads a match from an older backend as one no app sent', () => {
+	expect(toMatch(older).sentByApp).toBeNull();
+});

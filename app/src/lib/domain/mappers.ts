@@ -115,6 +115,10 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 		games: dto.games.map(toGame),
 		viewerSide: dto.my_team === null ? null : dto.my_team === 'A' ? 'a' : 'b',
 		viewerDecision: dto.my_decision,
+		// The types say both are always sent, but a backend of v0.1.3 or older sends neither. The app
+		// then offers neither action, and doesn't guess from the latest decision.
+		canDispute: dto.can_dispute ?? false,
+		canWithdrawDispute: dto.can_withdraw_dispute ?? false,
 		confirmedBySide: dto.confirmed_by_team,
 		createdAt: dto.created_at,
 		event:
@@ -122,6 +126,8 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 				? null
 				: { code: dto.event.code, name: dto.event.name, organizer: dto.event.organizer },
 		club: dto.club === null ? null : { code: dto.club.code, name: dto.club.name },
+		// An older backend doesn't send it, so it can be undefined here.
+		sentByApp: dto.sent_by_app ? { name: dto.sent_by_app.name } : null,
 		viewerState: dto.viewer_state,
 		// `GET me/matches` and `GET matches/{code}` send it. Never worked out here.
 		...('rating_change' in dto

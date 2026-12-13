@@ -41,7 +41,8 @@
 
 <ul class={['grid', !inSection && 'border-b border-line']} aria-label={label}>
 	{#each matches as match (match.code)}
-		<li class={['border-t border-line', underTitle && 'first:border-t-0']}>
+		<!-- `min-w-0`: a grid item is as wide as its text otherwise, and an app's name can be long. -->
+		<li class={['min-w-0 border-t border-line', underTitle && 'first:border-t-0']}>
 			{#if row}
 				{@render row(match)}
 			{:else if you}

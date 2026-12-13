@@ -144,6 +144,14 @@
 		}
 	}
 
+	/** Did the API's answer change on whether the player can dispute, or withdraw a dispute? */
+	function answersChanged(before: Match, after: Match): boolean {
+		return (
+			before.canDispute !== after.canDispute ||
+			before.canWithdrawDispute !== after.canWithdrawDispute
+		);
+	}
+
 	/** Did the read change what the player sees or can do? */
 	function changed(
 		before: Match,
@@ -156,6 +164,7 @@
 			// A hold the page did not know of before is not a change the player saw.
 			(holdBefore !== undefined && holdBefore.vouched !== holdAfter?.vouched) ||
 			before.viewerDecision !== after.viewerDecision ||
+			answersChanged(before, after) ||
 			JSON.stringify(before.confirmedBySide) !== JSON.stringify(after.confirmedBySide)
 		);
 	}
@@ -373,14 +382,18 @@
 	async function refresh(acted: MatchCode): Promise<boolean> {
 		try {
 			// What the page shows now. The fresh read replaces it in the cache.
-			const shown = match?.status;
+			const shown = match;
 			const heldBefore = hold !== undefined;
 			const token = ++run;
 			const { match: found, listed: settleable } = await read(acted, listed);
 			adopt(found);
 			if (token === run && result.code === acted) result.listed = settleable;
 			const heldNow = matchCache.holdOf(acted) !== undefined;
-			if (code === acted && (found.status !== shown || heldBefore !== heldNow)) {
+			const differs =
+				found.status !== shown?.status ||
+				heldBefore !== heldNow ||
+				(shown !== undefined && answersChanged(shown, found));
+			if (code === acted && differs) {
 				toast('This match changed. Here is where it stands.');
 			}
 			return true;
@@ -436,9 +449,9 @@
 			} else if (action === 'dispute') {
 				const updated = await disputeMatch(acted);
 				adopt(updated);
-				// Both: the match can be disputed by another player only, and a dispute of this
-				// player's can be settled already.
-				if (updated.status === 'disputed' && updated.viewerDecision === 'dispute') {
+				// Only an open dispute of this player's: the match can be disputed by another player
+				// only, and a dispute of this player's can be settled already.
+				if (updated.canWithdrawDispute) {
 					toast('Match disputed');
 				} else {
 					// Not an error: the backend answers a second dispute with the match as it was.

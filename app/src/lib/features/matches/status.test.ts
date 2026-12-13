@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	CORRECT_APP_NOTE,
 	CORRECT_CLUB_DISPUTE,
 	CORRECT_CLUB_NOTE,
 	CORRECT_EVENT_NOTE,
@@ -66,6 +67,24 @@ describe('matchStatusCopy', () => {
 			expect(copy.title).toBe('Disputed');
 			expect(copy.actions).toEqual(['correct']);
 		}
+	});
+
+	it('offers no new place to dispute a match another player disputes, though the API allows one', () => {
+		const match = viewerMatch({ a: true, decision: 'confirm' }, { status: 'disputed' });
+		expect(match.canDispute).toBe(true);
+		expect(matchStatusCopy(match).actions).toEqual(['correct']);
+		expect(canDisputeConfirmed(match)).toBe(false);
+	});
+
+	it('offers Withdraw by the answer alone, whatever the latest decision', () => {
+		const match = viewerMatch(
+			{ decision: 'confirm' },
+			{ status: 'disputed', canWithdrawDispute: true }
+		);
+		const copy = matchStatusCopy(match);
+		expect(copy.text).toMatch(/^You disputed this match,/);
+		expect(copy.actions).toContain('withdraw');
+		expect(matchStatusCopy(match, { vouched: true }).text).toMatch(/^You disputed this match,/);
 	});
 
 	it('offers nothing for a match the player is not in', () => {
@@ -238,6 +257,20 @@ describe('correcting a match', () => {
 		}
 	});
 
+	it('offers no Correct on a match an app sent, with a name or without', () => {
+		for (const status of ['pending', 'disputed'] as const) {
+			for (const name of ['Marigold Match Desk', '']) {
+				const match = viewerMatch({}, { status, sentByApp: { name } });
+				expect(canCorrect(match)).toBe(false);
+				expect(matchStatusCopy(match).actions).not.toContain('correct');
+			}
+		}
+		expect(matchStatusCopy(viewerMatch({}, { sentByApp: { name: '' } })).actions).toEqual([
+			'confirm',
+			'dispute'
+		]);
+	});
+
 	it('offers Correct on a match with neither an event nor a club', () => {
 		expect(canCorrect(viewerMatch({}, { event: null, club: null }))).toBe(true);
 	});
@@ -359,7 +392,8 @@ describe('statusInfo', () => {
 		for (const text of [
 			CORRECT_EVENT_NOTE,
 			CORRECT_CLUB_NOTE,
-			`${CORRECT_CLUB_NOTE} ${CORRECT_CLUB_DISPUTE}`
+			`${CORRECT_CLUB_NOTE} ${CORRECT_CLUB_DISPUTE}`,
+			`${CORRECT_APP_NOTE} ${CORRECT_CLUB_DISPUTE}`
 		]) {
 			expect(text).not.toContain('—');
 			expect(text).not.toMatch(/moderator|OPEN rating/i);
@@ -373,6 +407,7 @@ const DISPUTED_FROM = {
 	event: { event: EVENT, club: CLUB },
 	correctable: {},
 	club: { club: CLUB },
+	app: { sentByApp: { name: 'Marigold Match Desk' } },
 	private: { teamB: team('b', privatePlayer, kit) }
 } as const;
 
@@ -404,7 +439,7 @@ describe('the dispute wording', () => {
 	const confirmed = (kind: keyof typeof DISPUTED_FROM) =>
 		viewerMatch({}, { status: 'confirmed', ...DISPUTED_FROM[kind] });
 	const pending = (kind: keyof typeof DISPUTED_FROM) => viewerMatch({}, DISPUTED_FROM[kind]);
-	const KINDS = ['event', 'correctable', 'club', 'private'] as const;
+	const KINDS = ['event', 'correctable', 'club', 'app', 'private'] as const;
 
 	it("names the event's organizer only on an event match, and only for some matches", () => {
 		for (const kind of KINDS) {
@@ -471,7 +506,7 @@ describe('the dispute wording', () => {
 			title: 'Is this match wrong?',
 			action: 'Dispute match'
 		});
-		for (const kind of ['event', 'club', 'private'] as const) {
+		for (const kind of ['event', 'club', 'app', 'private'] as const) {
 			expect(disputeCopy(pending(kind))).toMatchObject({
 				title: 'Dispute this score?',
 				action: 'Dispute score'
@@ -481,7 +516,7 @@ describe('the dispute wording', () => {
 
 	it('names the button by when to use it on a pending match the player can correct', () => {
 		expect(disputeLabel(pending('correctable'))).toBe("Didn't happen or wrong players");
-		for (const kind of ['event', 'club', 'private'] as const) {
+		for (const kind of ['event', 'club', 'app', 'private'] as const) {
 			expect(disputeLabel(pending(kind))).toBe('Dispute');
 		}
 		for (const kind of KINDS) expect(disputeLabel(confirmed(kind))).toBe('Dispute');
