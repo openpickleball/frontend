@@ -21,6 +21,8 @@ useMockApi();
 afterEach(() => vi.useRealTimers());
 
 async function signIn(api: Api, email: string): Promise<Api> {
+	// The mock has one session at a time, as one browser does: sign the last account out first.
+	await api.allauth.DELETE('/_allauth/{client}/v1/auth/session', { params: allauthParams });
 	await api.allauth.POST('/_allauth/{client}/v1/auth/login', {
 		params: allauthParams,
 		body: { email, password: MOCK_PASSWORD }
