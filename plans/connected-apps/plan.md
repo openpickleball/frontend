@@ -1,6 +1,6 @@
 # Connected apps (issue #277)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. The page shows, and takes away, a platform's access to a player's account.
 
@@ -89,9 +89,11 @@ Each step: failing tests first, then the code, and its own commit.
 
 ## Proof
 
-- Criteria 1, 10: route, nav and Settings tests, `e2e/a11y.test.ts`, `e2e/breadcrumbs.spec.ts`, and the live drive. Criteria 2 to 9: `connected-apps.svelte.test.ts` and `e2e/connected-apps.spec.ts`. Criterion 11: `linked-apps.test.ts` and `data-export.test.ts`, unchanged.
+- Criteria 1, 10: route, nav and Settings tests, `e2e/a11y.test.ts`, `e2e/breadcrumbs.spec.ts`, and the live drive. Criteria 2 to 7 and 9: `connected-apps.svelte.test.ts`, `connected-apps-on-hold.svelte.test.ts`, `e2e/connected-apps.spec.ts` and `e2e/connected-apps-message.spec.ts`. Criterion 8: `connected-apps.svelte.test.ts`, and `connected-apps-page`, `connected-apps-two-tabs` and `connected-apps-sign-up-elsewhere` in `src/routes/profile/`, with `session-pending-address.test.ts` for the session store. Criterion 11: `linked-apps.test.ts` and `data-export.test.ts`, unchanged.
 - The live drive shows the page at 320px and at 1280px, in both themes, by keyboard: loading, empty, the list, the confirm, a removal, a lost connection, a 429, a 404, and a failed load.
 - Baseline on `cc555eb2`: `pnpm test` has 6033 passed and none failed.
+- Gate on `33550b6e`, 2026-12-13: format, lint, check, `pnpm test:coverage` (6103 passed), both builds, the check for mocks and `e2e:pwa` (6 passed) are green. `e2e` has 568 passed and 1 failed, twice: the breadcrumbs test of issue 638, which waits for the trail but not for the player's name. Run alone 40 times, it failed 3 times on `cc555eb2` and 4 times on this branch. An earlier run, on `1213c325`, had all 569 passed.
+- The live drive and a second, independent one found no defect left, and axe found no WCAG 2.1 AA violation. The two-tab cases ran against one shared mock backend, because each mock tab keeps its own session.
 
 ## Not in this change
 
