@@ -3229,12 +3229,15 @@ export function createMockStore() {
 			viewerEmail: string,
 			states: readonly MyMatchState[],
 			limit: number,
-			offset: number
+			offset: number,
+			format: MatchOut['format'] | null = null
 		): { items: MockMatch[]; count: number } {
 			const own = playerOfAccount(viewerEmail);
 			if (!own) return { items: [], count: 0 };
+			// `format` (backend#645) narrows before paging, so `count` covers only the matching matches.
 			const all = state.matches
 				.filter((m) => [...m.teamA, ...m.teamB].includes(own.code))
+				.filter((m) => format === null || m.format === format)
 				.filter((m) => states.length === 0 || states.includes(viewerStateOf(m, own.code)))
 				.sort(newestFirst);
 			return { items: all.slice(offset, offset + limit), count: all.length };

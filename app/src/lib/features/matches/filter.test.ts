@@ -4,6 +4,8 @@ import openJson from '#lib/api/schema/open.json?raw';
 import {
 	emptyTitle,
 	fetcherFor,
+	formatFromSearch,
+	formatLabel,
 	listsEveryMatch,
 	matchesQuery,
 	statesFromSearch,
@@ -92,6 +94,37 @@ describe('matchesQuery', () => {
 	});
 });
 
+describe('format pick', () => {
+	it('reads ?format=, and takes anything else as All', () => {
+		expect(formatFromSearch(search('format=doubles'))).toBe('doubles');
+		expect(formatFromSearch(search('format=singles'))).toBe('singles');
+		expect(formatFromSearch(search(''))).toBeNull();
+		expect(formatFromSearch(search('format=mixed'))).toBeNull();
+		expect(formatFromSearch(search('format='))).toBeNull();
+	});
+
+	it('names the format for titles, and nothing for All', () => {
+		expect(formatLabel('doubles')).toBe('Doubles');
+		expect(formatLabel('singles')).toBe('Singles');
+		expect(formatLabel(null)).toBe('');
+	});
+
+	it('goes first in the address, and is left out for All', () => {
+		expect(matchesQuery([], 1, null)).toBe('');
+		expect(matchesQuery([], 1, 'doubles')).toBe('?format=doubles');
+		expect(matchesQuery(['needs-you'], 2, 'singles')).toBe('?format=singles&show=needs-you&page=2');
+		expect(formatFromSearch(search(matchesQuery([], 1, 'singles').slice(1)))).toBe('singles');
+	});
+
+	it('names the empty state with the format', () => {
+		expect(emptyTitle([], 'doubles')).toBe('No Doubles matches yet');
+		expect(emptyTitle(['disputed'], 'singles')).toBe('No Singles matches with this status');
+		expect(emptyTitle(['disputed', 'voided'], 'singles')).toBe(
+			'No Singles matches with these statuses'
+		);
+	});
+});
+
 describe('labels', () => {
 	it('names the six pills, in order', () => {
 		expect(STATE_FILTERS.map(({ label }) => label)).toEqual([
@@ -170,6 +203,40 @@ describe('fetcherFor', () => {
 			expect(mocked.listMyMatches).toHaveBeenCalledWith([state], 20, options);
 		}
 	);
+
+	it('sends the format with the history and with the pills, read at each fetch', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [match], count: 1 });
+		let format: 'doubles' | 'singles' | null = 'doubles';
+		const fetch = fetcherFor(
+			() => [],
+			() => format
+		);
+		await fetch(TAMSIN, 0, options);
+		expect(mocked.listMyMatches).toHaveBeenLastCalledWith([], 0, { ...options, format: 'doubles' });
+		format = 'singles';
+		const states: StateFilter[] = ['disputed'];
+		await fetcherFor(
+			() => states,
+			() => format
+		)(TAMSIN, 20, options);
+		expect(mocked.listMyMatches).toHaveBeenLastCalledWith(['disputed'], 20, {
+			...options,
+			format: 'singles'
+		});
+	});
+
+	it('reads the backend list for Needs you alone with a format, since the app-wide list has every format', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [match], count: 2 });
+		const fetch = fetcherFor(
+			() => ['needs-you'],
+			() => 'doubles'
+		);
+		expect(await fetch(TAMSIN, 0, options)).toEqual({ items: [match], count: 2 });
+		expect(mocked.listMyMatches).toHaveBeenCalledWith(['needs-you'], 0, {
+			...options,
+			format: 'doubles'
+		});
+	});
 
 	it('asks for every pill that is on, read at each fetch', async () => {
 		mocked.listMyMatches.mockResolvedValue({ items: [match], count: 1 });

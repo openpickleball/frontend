@@ -375,10 +375,54 @@ test.describe('matches filter', () => {
 			await expect(buttons.nth(index)).toHaveAttribute('aria-pressed', 'false');
 		}
 		await expect(pill(page, 'Needs you').getByTestId('pill-count')).toHaveText('3');
-		// The old All matches and Needs you switch is gone.
-		await expect(page.getByRole('radio')).toHaveCount(0);
+		// The old All matches and Needs you switch is gone: the only radios are the Format control's.
+		await expect(page.getByRole('group', { name: 'Status' }).getByRole('radio')).toHaveCount(0);
 		await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
 		await expect(page.getByTestId('range')).toHaveText(`1–20 of ${HERS}`);
+	});
+
+	test('filters by Format, kept in the address, with Clear resetting it', async ({ page }) => {
+		const hers = MATCHES.filter((m) => [...m.teamA, ...m.teamB].includes('tamsin'));
+		const doubles = hers.filter((m) => m.format === 'doubles').length;
+		const singles = hers.filter((m) => m.format === 'singles').length;
+		expect(singles).toBeGreaterThan(0);
+		const radio = (name: string) =>
+			page.getByRole('group', { name: 'Format' }).getByRole('radio', { name, exact: true });
+
+		await page.goto('/matches');
+		await openFilter(page);
+		await expect(radio('All')).toBeChecked();
+		await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
+
+		await radio('Singles').click();
+		await expect(page).toHaveURL(/\/matches\?format=singles$/);
+		await expect(page.getByRole('heading', { level: 2, name: 'Matches · Singles' })).toBeVisible();
+		await expect(page.getByTestId('range')).toHaveText(`1–${singles} of ${singles}`);
+		await expect(page).toHaveTitle('Matches, Singles, page 1 of 1 · OPEN Pickleball');
+		// The Needs you count is the bell's, in every format.
+		await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you, 3');
+
+		await pill(page, 'Confirmed').click();
+		await expect(page).toHaveURL(/\/matches\?format=singles&show=confirmed$/);
+		await expect(
+			page.getByRole('heading', { level: 2, name: 'Matches · Singles · Confirmed' })
+		).toBeVisible();
+
+		// A reload keeps both.
+		await page.reload();
+		await openFilter(page);
+		await expect(radio('Singles')).toBeChecked();
+		await expect(pill(page, 'Confirmed')).toHaveAttribute('aria-pressed', 'true');
+
+		await page.getByRole('button', { name: 'Clear filters' }).click();
+		await expect(page).toHaveURL(/\/matches$/);
+		await expect(radio('All')).toBeChecked();
+		await expect(page.getByTestId('range')).toHaveText(`1–20 of ${HERS}`);
+
+		await radio('Doubles').click();
+		await expect(page.getByTestId('range')).toHaveText(`1–${Math.min(20, doubles)} of ${doubles}`);
+		await radio('All').click();
+		await expect(page).toHaveURL(/\/matches$/);
 	});
 
 	test('opens Needs you from an old link, and a reload keeps it', async ({ page }) => {

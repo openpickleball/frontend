@@ -24,7 +24,15 @@ vi.mock('../services.js', async (importOriginal) => ({
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), snapshot: vi.fn() }));
 const mocked = vi.mocked(services);
-const renderView = (props: { page: number; states?: StateFilter[] }) => render(HistoryView, props);
+const renderView = (props: {
+	page: number;
+	states?: StateFilter[];
+	format?: 'doubles' | 'singles' | null;
+}) => render(HistoryView, props);
+
+/** A format pick in the Filter popover, by name. */
+const formatPill = (name: string) =>
+	page.getByRole('group', { name: 'Format' }).getByRole('radio', { name, exact: true });
 
 /** A status pill in the Filter popover, by name. Needs you takes its count into its name. */
 const pill = (name: string | RegExp) =>
@@ -380,6 +388,123 @@ describe('HistoryView Filter', () => {
 	});
 });
 
+describe('HistoryView format', () => {
+	it('has a Format control above Status, All, Doubles and Singles, with All picked', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 1 });
+		await openFilter();
+
+		const names = page.getByRole('group', { name: 'Format' }).getByRole('radio').elements();
+		expect(
+			names.map((radio) => radio.getAttribute('aria-label') ?? radio.textContent?.trim())
+		).toEqual(['All', 'Doubles', 'Singles']);
+		await expect.element(formatPill('All')).toBeChecked();
+		const dialog = page.getByRole('dialog', { name: 'Filter matches' }).element();
+		const format = dialog.querySelector('[role="radiogroup"]')!;
+		const status = dialog.querySelector('[data-slot="toggle-group"]')!;
+		expect(format.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		await expect.element(page.getByRole('button', { name: /^Clear/ })).not.toBeInTheDocument();
+	});
+
+	it('keeps the pick in the address, and leaves All out', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 3, states: ['disputed'] });
+		await openFilter();
+
+		await formatPill('Doubles').click();
+		expect(goto).toHaveBeenLastCalledWith('/matches?format=doubles&show=disputed', {
+			reset: false
+		});
+		await formatPill('All').click();
+		expect(goto).toHaveBeenLastCalledWith('/matches?show=disputed', { reset: false });
+	});
+
+	it('sends the format to the list, and names it in the section and tab titles', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 1, format: 'doubles' });
+
+		await expect.element(page.getByRole('heading', { name: 'Matches · Doubles' })).toBeVisible();
+		expect(mocked.listMyMatches).toHaveBeenCalledWith([], 0, {
+			limit: 20,
+			cache: matchCache,
+			format: 'doubles'
+		});
+		await vi.waitFor(() =>
+			expect(document.title).toBe('Matches, Doubles, page 1 of 1 · OPEN Pickleball')
+		);
+		await openFilter();
+		await expect.element(formatPill('Doubles')).toBeChecked();
+	});
+
+	it('puts the format before the status picks', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 1, format: 'singles', states: ['needs-you'] });
+
+		await expect
+			.element(page.getByRole('heading', { name: 'Matches · Singles · Needs you' }))
+			.toBeVisible();
+		await vi.waitFor(() =>
+			expect(document.title).toBe('Matches, Singles, Needs you, page 1 of 1 · OPEN Pickleball')
+		);
+		expect(mocked.listMyMatches).toHaveBeenCalledWith(['needs-you'], 0, {
+			limit: 20,
+			cache: matchCache,
+			format: 'singles'
+		});
+	});
+
+	it('keeps the format in the paging links', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 26 });
+		await renderView({ page: 1, format: 'doubles' });
+
+		await expect
+			.element(page.getByRole('link', { name: 'Older' }))
+			.toHaveAttribute('href', '/matches?format=doubles&page=2');
+	});
+
+	it('shows Clear for a format alone, and Clear resets the format and the pills', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 1, format: 'singles', states: ['disputed'] });
+		await openFilter();
+
+		await page.getByRole('button', { name: 'Clear filters' }).click();
+		expect(goto).toHaveBeenLastCalledWith('/matches', { reset: false });
+		await expect.element(formatPill('All')).toBeChecked();
+	});
+
+	it('shows Clear when only the format is picked', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 1, format: 'singles' });
+		await openFilter();
+
+		await expect.element(page.getByRole('button', { name: 'Clear filters' })).toBeVisible();
+	});
+
+	it('says so when no match has the format, with a way to all matches', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [], count: 0 });
+		await renderView({ page: 1, format: 'singles' });
+
+		await expect
+			.element(page.getByRole('heading', { name: 'No Singles matches yet' }))
+			.toBeVisible();
+		await expect
+			.element(page.getByRole('link', { name: 'See all matches' }))
+			.toHaveAttribute('href', '/matches');
+	});
+
+	it('leaves the Needs you count as the bell has it, whatever the format', async () => {
+		matchCache.setOwnerSource(() => myCode.code);
+		needsYouList([viewerMatch({ b: true })]);
+		await needsYou.load();
+		mocked.listMyMatches.mockClear();
+		mocked.listMyMatches.mockResolvedValue({ items: [], count: 0 });
+		await renderView({ page: 1, format: 'singles' });
+		await openFilter();
+
+		await expect.element(pill(/^Needs you/)).toHaveAccessibleName('Needs you, 1');
+	});
+});
+
 describe('HistoryView pills', () => {
 	// The 320px test narrows the page. Widen it again even when that test fails.
 	afterEach(async () => {
@@ -403,8 +528,8 @@ describe('HistoryView pills', () => {
 			'Voided'
 		]);
 		for (const button of buttons) expect(button.getAttribute('aria-pressed')).toBe('false');
-		// The old two-option switch is gone.
-		await expect.element(page.getByRole('radio')).not.toBeInTheDocument();
+		// The old two-option switch is gone: the only radios are the Format control's.
+		await expect.element(group.getByRole('radio')).not.toBeInTheDocument();
 		await expect.element(page.getByRole('button', { name: /^Clear/ })).not.toBeInTheDocument();
 		expect(mocked.listMyMatches).toHaveBeenCalledWith([], 0, expect.anything());
 	});

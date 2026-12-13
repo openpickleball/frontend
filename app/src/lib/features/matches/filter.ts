@@ -1,3 +1,4 @@
+import type { MatchFormat } from '#lib/domain/index.js';
 import type { PageFetcher } from './list-view.svelte.js';
 import { needsYou } from './needs-you.svelte.js';
 import { listMyMatches } from './services.js';
@@ -25,6 +26,27 @@ export const STATE_FILTERS = [
 
 export type StateFilter = (typeof STATE_FILTERS)[number]['value'];
 
+/**
+ * The Format pick on Matches (frontend#649), above Status: All, Doubles or Singles. All is no
+ * pick, so the address has no `format` and the API gets none. Doubles then Singles, as everywhere.
+ */
+export const FORMAT_FILTERS = [
+	{ value: 'all', label: 'All' },
+	{ value: 'doubles', label: 'Doubles' },
+	{ value: 'singles', label: 'Singles' }
+] as const;
+
+/** The format in `?format=`, or null for All. An unknown value is All, so a stale link still opens. */
+export function formatFromSearch(search: URLSearchParams): MatchFormat | null {
+	const raw = search.get('format');
+	return raw === 'doubles' || raw === 'singles' ? raw : null;
+}
+
+/** The format as a word for titles: "Doubles", "Singles", or nothing for All. */
+export function formatLabel(format: MatchFormat | null): string {
+	return FORMAT_FILTERS.find(({ value }) => value === format)?.label ?? '';
+}
+
 /** True when the pills that are on list every match: none, or all of them. */
 export function listsEveryMatch(states: readonly StateFilter[]): boolean {
 	return states.length === 0 || STATE_FILTERS.every(({ value }) => states.includes(value));
@@ -50,12 +72,17 @@ export function statesLabel(states: readonly StateFilter[]): string {
 }
 
 /**
- * The query string for the pills and a page of Matches, such as
- * `?show=disputed&show=on-hold&page=2`. The defaults (no pill, page 1) are left out, so the plain
- * address stays `/matches`.
+ * The query string for the pills, the format and a page of Matches, such as
+ * `?format=doubles&show=disputed&show=on-hold&page=2`. The defaults (no pill, All formats, page 1)
+ * are left out, so the plain address stays `/matches`.
  */
-export function matchesQuery(states: readonly StateFilter[] = [], page = 1): string {
+export function matchesQuery(
+	states: readonly StateFilter[] = [],
+	page = 1,
+	format: MatchFormat | null = null
+): string {
 	const search = new URLSearchParams();
+	if (format) search.set('format', format);
 	for (const { value } of STATE_FILTERS) if (states.includes(value)) search.append('show', value);
 	if (page > 1) search.set('page', String(page));
 	const query = search.toString();
@@ -66,7 +93,15 @@ export function matchesQuery(states: readonly StateFilter[] = [], page = 1): str
  * The empty state when pills are on. Every match (`listsEveryMatch`) has its own. One pill names
  * its state, several say so together.
  */
-export function emptyTitle(states: readonly StateFilter[]): string {
+export function emptyTitle(
+	states: readonly StateFilter[],
+	format: MatchFormat | null = null
+): string {
+	if (format) {
+		const word = formatLabel(format);
+		if (listsEveryMatch(states)) return `No ${word} matches yet`;
+		return `No ${word} matches with ${states.length > 1 ? 'these statuses' : 'this status'}`;
+	}
 	if (states.length > 1) return 'No matches with these statuses';
 	switch (states[0]) {
 		case 'needs-you':
@@ -88,19 +123,26 @@ export function emptyTitle(states: readonly StateFilter[]): string {
 
 /**
  * Fetches one page of Matches for the pills that are on, read at each fetch, so one list follows
- * the pills and a newer choice wins over an older answer.
+ * the pills and format, and a newer choice wins over an older answer.
  */
-export function fetcherFor(states: () => readonly StateFilter[]): PageFetcher {
+export function fetcherFor(
+	states: () => readonly StateFilter[],
+	format: () => MatchFormat | null = () => null
+): PageFetcher {
 	return async (_player, offset, options) => {
 		const chosen = states();
+		const picked = format();
+		// No format pick adds nothing to the options.
+		const withFormat = picked ? { ...options, format: picked } : options;
 		// Every match too comes from `GET me/matches` (with no `show`), which carries each match's
 		// rating change. The history is always the signed-in player's own.
-		if (listsEveryMatch(chosen)) return listMyMatches([], offset, options);
-		if (chosen.length === 1 && chosen[0] === 'needs-you') {
+		if (listsEveryMatch(chosen)) return listMyMatches([], offset, withFormat);
+		// The app-wide list holds every format, so a format pick reads the backend's list instead.
+		if (picked === null && chosen.length === 1 && chosen[0] === 'needs-you') {
 			// The app-wide list, on the app-wide cache, so the count here is the badge's count.
 			const all = await needsYou.read();
 			return { items: all.slice(offset, offset + options.limit), count: all.length };
 		}
-		return listMyMatches(chosen, offset, options);
+		return listMyMatches(chosen, offset, withFormat);
 	};
 }

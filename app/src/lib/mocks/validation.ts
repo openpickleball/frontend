@@ -12,7 +12,8 @@ import {
 	GAME_TARGETS,
 	MATCH_FORMATS,
 	SCORING_TYPES,
-	WIN_BY_VALUES
+	WIN_BY_VALUES,
+	type MatchFormat
 } from '../domain/models';
 import { RESULTS_LOCATION_MAX } from '../domain/results-file';
 import type { FieldIssue } from './store';
@@ -234,6 +235,19 @@ export function showQuery(
 			: [enumIssue(`query.filters.show.${index}`, MY_MATCH_STATES)]
 	);
 	return issues.length > 0 ? { ok: false, issues } : { ok: true, value: raw as MyMatchState[] };
+}
+
+/**
+ * `MyMatchesQuery.format`: one of the two match formats, or absent. Anything else (an empty value
+ * included) is an `enum` issue at `query.filters.format`, which never echoes the value sent.
+ */
+export function formatQuery(
+	raw: string | null
+): { ok: true; value: MatchFormat | null } | { ok: false; issues: FieldIssue[] } {
+	if (raw === null) return { ok: true, value: null };
+	return (MATCH_FORMATS as readonly string[]).includes(raw)
+		? { ok: true, value: raw as MatchFormat }
+		: { ok: false, issues: [enumIssue('query.filters.format', MATCH_FORMATS)] };
 }
 
 /** The limits of `EventPagination.Input`, the same as the match history's. */

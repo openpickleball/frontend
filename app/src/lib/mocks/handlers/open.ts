@@ -40,6 +40,7 @@ import {
 	pageQuery,
 	pictureReportIssues,
 	resultsUploadIssues,
+	formatQuery,
 	showQuery,
 	voidResolutionIssues
 } from '../validation';
@@ -1100,10 +1101,21 @@ export function createOpenHandlers(store: MockStore) {
 			if (typeof email !== 'string') return response.untyped(email);
 			const url = new URL(request.url);
 			const show = showQuery(url.searchParams.getAll('show'));
+			const format = formatQuery(url.searchParams.get('format'));
 			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
-			const issues = [...(show.ok ? [] : show.issues), ...(page.ok ? [] : page.issues)];
-			if (!show.ok || !page.ok) return response.untyped(validationError(issues));
-			const result = store.listMyMatches(email, show.value, page.value.limit, page.value.offset);
+			const issues = [
+				...(show.ok ? [] : show.issues),
+				...(format.ok ? [] : format.issues),
+				...(page.ok ? [] : page.issues)
+			];
+			if (!show.ok || !format.ok || !page.ok) return response.untyped(validationError(issues));
+			const result = store.listMyMatches(
+				email,
+				show.value,
+				page.value.limit,
+				page.value.offset,
+				format.value
+			);
 			return response(200).json({
 				items: result.items.map((match) => store.myMatchOut(match, email)),
 				count: result.count

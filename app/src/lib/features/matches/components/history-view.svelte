@@ -6,20 +6,23 @@
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { ROUTES } from '#lib/domain/index.js';
+	import { ROUTES, type MatchFormat } from '#lib/domain/index.js';
 	import { ProfileHeader, myCode } from '#lib/features/players/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Popover, PopoverContent, PopoverTrigger } from '#lib/ui/popover/index.js';
 	import { Section } from '#lib/ui/section/index.js';
+	import { Segmented } from '#lib/ui/segmented/index.js';
 	import { ToggleGroup, ToggleGroupItem } from '#lib/ui/toggle-group/index.js';
 	import { matchCache } from '../cache.svelte.js';
 	import { keepScroll } from '../keep-scroll.svelte.js';
 	import {
+		FORMAT_FILTERS,
 		STATE_FILTERS,
 		emptyTitle,
 		fetcherFor,
+		formatLabel,
 		listsEveryMatch,
 		matchesQuery,
 		statesLabel,
@@ -38,16 +41,24 @@
 
 	/**
 	 * `page` is 1 for the newest matches, 2 for the next 20, and so on. `states` are the pills that
-	 * are on, from `?show=` in the address. Paging stays within them. The paging range ("1–20 of 26")
+	 * are on, from `?show=` in the address, and `format` is the Format pick from `?format=` (null is All). Paging stays within them. The paging range ("1–20 of 26")
 	 * gives the count, so the page has no count line of its own.
 	 */
-	let { page = 1, states = [] }: { page?: number; states?: StateFilter[] } = $props();
+	let {
+		page = 1,
+		states = [],
+		format = null
+	}: { page?: number; states?: StateFilter[]; format?: MatchFormat | null } = $props();
+	const uid = $props.id();
 
-	// One list that reads the pills at each fetch, so a newer choice of pills wins over an older
-	// answer.
+	// One list that reads the pills and the format at each fetch, so a newer choice wins over an
+	// older answer.
 	const view = new MatchListView(
 		matchCache,
-		fetcherFor(() => states)
+		fetcherFor(
+			() => states,
+			() => format
+		)
 	);
 	onDestroy(() => view.cancel());
 	// Back on Matches, the page is back where the player left it once the list has loaded.
@@ -59,12 +70,17 @@
 		const code = myCode.code;
 		const offset = (page - 1) * PAGE_SIZE;
 		void statesKey;
+		void format;
 		if (myCode.status === 'ready' && code) untrack(() => void view.load(code, offset));
 	});
 
-	/** The address of a page, keeping the pills unless told otherwise. */
-	function href(target: number, chosen: readonly StateFilter[] = states): string {
-		return `${resolve(ROUTES.matches)}${matchesQuery(chosen, target)}`;
+	/** The address of a page, keeping the pills and the format unless told otherwise. */
+	function href(
+		target: number,
+		chosen: readonly StateFilter[] = states,
+		chosenFormat: MatchFormat | null = format
+	): string {
+		return `${resolve(ROUTES.matches)}${matchesQuery(chosen, target, chosenFormat)}`;
 	}
 
 	function go(address: string) {
@@ -83,10 +99,19 @@
 		go(href(1, next as StateFilter[]));
 	}
 
+	// The format follows the address too, and changes at once when picked. All is no `format`.
+	let formatPick = $derived<string>(format ?? 'all');
+	function chooseFormat(next: string) {
+		formatPick = next;
+		go(href(1, states, next === 'all' ? null : (next as MatchFormat)));
+	}
+
 	// Clear goes away once nothing is picked, so focus moves to the first pill rather than the page.
+	// It resets the format too.
 	async function clearFilters() {
 		chips = [];
-		go(href(1, []));
+		formatPick = 'all';
+		go(href(1, [], null));
 		await tick();
 		chipGroup?.querySelector<HTMLElement>('[data-slot="toggle-group-item"]')?.focus();
 	}
@@ -107,9 +132,11 @@
 	);
 	const pastTheEnd = $derived(view.status === 'ready' && view.count > 0 && view.items.length === 0);
 	// The picks in words, for the section title and the tab title: "Matches · Needs you".
-	const picked = $derived(!listsEveryMatch(states));
-	const sectionTitle = $derived(!picked ? 'Your matches' : `Matches · ${narrowedTo}`);
-	const titleStart = $derived(narrowedTo ? `Matches, ${narrowedTo}` : 'Matches');
+	// "Matches · Doubles · Needs you": the format first, then the status picks.
+	const picks = $derived([formatLabel(format), narrowedTo].filter(Boolean));
+	const picked = $derived(picks.length > 0);
+	const sectionTitle = $derived(!picked ? 'Your matches' : `Matches · ${picks.join(' · ')}`);
+	const titleStart = $derived(picked ? `Matches, ${picks.join(', ')}` : 'Matches');
 	const title = $derived(
 		pastTheEnd
 			? `${titleStart}, no matches on this page · OPEN Pickleball`
@@ -164,6 +191,14 @@
 						class="w-80 max-w-[calc(100vw-2rem)]"
 					>
 						<div class="grid gap-4">
+							<div>
+								<Segmented
+									name="{uid}-format"
+									label="Format"
+									options={FORMAT_FILTERS}
+									bind:value={() => formatPick, chooseFormat}
+								/>
+							</div>
 							<div class="grid gap-2">
 								<span id="match-states-label" class="text-base font-semibold text-secondary">
 									Status
@@ -199,7 +234,7 @@
 									{/each}
 								</ToggleGroup>
 							</div>
-							{#if chips.length > 0}
+							{#if chips.length > 0 || format !== null}
 								<div>
 									<Button variant="link" size="sm" class="px-0" onclick={clearFilters}>
 										Clear <span class="sr-only">filters</span>
@@ -216,13 +251,13 @@
 				</div>
 			{:else if view.status === 'loading'}
 				<LoadingState label="Loading your matches…" variant="list" />
-			{:else if view.count === 0 && !listsEveryMatch(states)}
+			{:else if view.count === 0 && picked}
 				<Empty>
 					<EmptyHeader>
-						<EmptyTitle>{emptyTitle(states)}</EmptyTitle>
+						<EmptyTitle>{emptyTitle(states, format)}</EmptyTitle>
 					</EmptyHeader>
 					<EmptyContent>
-						<Button href={href(1, [])} variant="outline">See all matches</Button>
+						<Button href={href(1, [], null)} variant="outline">See all matches</Button>
 					</EmptyContent>
 				</Empty>
 			{:else if view.count === 0}
@@ -256,7 +291,7 @@
 				</div>
 			{/if}
 		</Section>
-		{#if picked && states.includes('disputed')}
+		{#if !listsEveryMatch(states) && states.includes('disputed')}
 			<!-- A match whose void is disputed stays voided, so the list above hasn't got it. -->
 			<DisputedVoids
 				{you}
