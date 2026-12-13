@@ -128,6 +128,7 @@ test('an admin changes a role and removes a member, and the list keeps it', asyn
 	await expect(confirm(page)).toHaveAccessibleName('Make Corin Ashby an admin?');
 	await scan(page);
 	await answer(page, 'Make admin').click();
+	await expect(codeField(page)).toBeFocused();
 	await page.keyboard.type(MOCK_TOTP_CODE);
 	await page.keyboard.press('Enter');
 	await expect(confirm(page)).toHaveCount(0);
