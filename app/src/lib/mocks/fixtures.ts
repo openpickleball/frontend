@@ -549,6 +549,77 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
 ];
 
 /**
+ * A platform's request to link an account (Log in with OPEN, backend ADR 0115), open in
+ * `/link/consent?request={handle}`. Made up, with addresses that reach nobody (RFC 2606). The first
+ * account that reads one owns it, as the backend's authorize step would have made it.
+ */
+export type FixtureLinkRequest = {
+	handle: string;
+	application: string;
+	owner: components['schemas']['LinkOwnerOut'];
+	scopes: components['schemas']['LinkScopeOut'][];
+	/** Where an answer sends the browser, before its query. */
+	redirectUri: string;
+	/** Already over, so it is a 404 from the start. */
+	ended?: boolean;
+};
+
+const PROFILE_SCOPE = {
+	scope: 'profile:read',
+	description: 'See your OPEN player ID and the link to your OPEN profile.'
+};
+const RATINGS_SCOPE = {
+	scope: 'ratings:read',
+	description: 'See OPEN ratings, yours included, as any partner can.'
+};
+const PLATFORM_OWNER = { kind: 'platform', organizer: null, name: null } as const;
+
+/** The handles, in the shape the backend makes: 43 characters that are safe in a URL. */
+export const LINK_HANDLES = {
+	platform: 'made-up_platform-request'.padEnd(43, '0'),
+	organizer: 'made-up_organizer-request'.padEnd(43, '0'),
+	longNames: 'made-up_long-names-request'.padEnd(43, '0'),
+	ended: 'made-up_ended-request'.padEnd(43, '0')
+} as const;
+
+export const LINK_REQUESTS: readonly FixtureLinkRequest[] = [
+	{
+		handle: LINK_HANDLES.platform,
+		application: 'Paddle Planner',
+		owner: PLATFORM_OWNER,
+		scopes: [PROFILE_SCOPE, RATINGS_SCOPE],
+		redirectUri: 'https://planner.example/open/callback'
+	},
+	{
+		handle: LINK_HANDLES.organizer,
+		application: 'Larkspur Sign-ups',
+		owner: { kind: 'organizer', organizer: LARKSPUR, name: 'Larkspur Paddle League' },
+		scopes: [PROFILE_SCOPE],
+		redirectUri: 'https://larkspur.example/open/callback'
+	},
+	{
+		handle: LINK_HANDLES.longNames,
+		// Spaces to break at here, and none in the owner: a page must cope with both.
+		application:
+			'The Brindlequay and Larchmere Combined Evening Ladder and Weekend Round Robin Planner'.padEnd(
+				100,
+				'r'
+			),
+		owner: { kind: 'organizer', organizer: THISTLE_BAY, name: 'Thistlebay'.repeat(20) },
+		scopes: [PROFILE_SCOPE, RATINGS_SCOPE],
+		redirectUri: 'https://long-names.example/open/callback'
+	},
+	{
+		handle: LINK_HANDLES.ended,
+		application: 'Paddle Planner',
+		owner: PLATFORM_OWNER,
+		scopes: [PROFILE_SCOPE],
+		redirectUri: 'https://planner.example/open/callback',
+		ended: true
+	}
+];
+
+/**
  * A signed-in session on another device, for the signed-in devices page. Made up: the user
  * agents are generic, and the IP addresses are from the documentation ranges (RFC 5737).
  * `ageSeconds` is how long before the mock started it signed in.

@@ -36,6 +36,7 @@ Read from the backend at `v0.1.3` and `main` (ADR 0115, ADR 0116).
 9. Switching account, or signing out, on the consent page shows nothing of the earlier request.
 10. The handle and the authorize address are never logged, stored, cached by the service worker, or sent to the feedback form.
 11. Works at 320px with long names, with the keyboard alone, in both themes, with no WCAG 2.1 AA violation.
+12. Next to the signed-in player's name on the consent page is "Not you?" with a Sign out control, which still warns about unsent matches. After signing out there, the player reads "You're signed out. Go back to the app you came from and start again." They aren't sent to sign in with the old request in `next`, because a request belongs to the account that opened it, and the handle leaves the address. Signing out sends no answer. A session that expires by itself still goes to sign in with `next`.
 
 ## Design
 
@@ -47,7 +48,7 @@ Read from the backend at `v0.1.3` and `main` (ADR 0115, ADR 0116).
 ## Order of work
 
 1. [x] Sign-in's return to `/oauth/authorize/`, and `/link/continue`.
-2. [ ] Mock and service functions.
+2. [x] Mock and service functions.
 3. [ ] The consent page.
 4. [ ] `e2e/`: allow, don't allow, ended, not allowed, and signed out first. Docs in `app/AGENTS.md`.
 
@@ -63,6 +64,8 @@ Each step: failing tests, committed red, then the code.
 
 - Seeing and removing connected apps (#277). Until it ships, the page doesn't say that a player can remove an app.
 - The Privacy Policy. It already describes linking "once there are partner apps", and there are none yet.
+- A session that ends on `/link/continue` with an address over 2048 characters. Signing in again then leads Home, and the player starts again from the platform.
+- Password reset and the links in emails, which lose `next`, as for every page.
 
 ## Decisions
 
@@ -70,5 +73,9 @@ Each step: failing tests, committed red, then the code.
 - 2026-12-12: the project owner chose to build #277 (seeing and removing linked apps) right after this one.
 - 2026-12-12, during the build: `next` at the authorize address may be up to 8190 characters, the longest request line the backend answers. Every other `next` keeps the 2048 limit. The backend takes a `state` of 500 characters, which is up to 6000 once encoded, and over the old limit the player would have landed on Home with no word.
 - 2026-12-12, during the build: the links between Sign in, Create account and Check your email carry `next` when it is the authorize address. Without that, criterion 6 fails for a player who signs up. Any other `next` is dropped there, as before. The password reset pages and the links in emails still lose every `next`. Carrying it there would mean storing the address, which criterion 10 rules out.
+- 2026-12-12: the project owner approved a change to one committed test file, `app/src/lib/mocks/link-requests.test.ts`: its `signIn` helper signs the last account out first. The mock has one session at a time and refuses a second sign-in, so two tests checked the wrong account. No assertion changed.
+- 2026-12-12: the project owner chose "Not you? Sign out" (criterion 12), because a page with no nav gives a player on the wrong account no other way out.
 
 ## Proof
+
+- **The corrected test still catches the defect.** With the production code of `63b14c6c`, before the mock had link requests, 14 of its 14 tests fail: `TypeError: Cannot read properties of undefined (reading 'platform')`, and `Tests  14 failed (14)`. Against the finished mock, each of its two corrected tests also fails when the behavior it checks is taken out: a request open to any account gives `expected 200 to be 404`, and no two-factor check gives the wrong refusal. Restored, `Tests  14 passed (14)`.

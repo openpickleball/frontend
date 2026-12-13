@@ -27,6 +27,7 @@
  *   `mock-pictures.ts`, the upload and age rules, `picture_visibility` and picture reports.
  * - `apps/matches/api.py` (`create_results_file`, `get_results_file`) for CSV results files,
  *   processed by `results-csv.ts`.
+ * - `apps/partners/linking_api.py` for the Log in with OPEN consent calls (ADR 0115).
  *
  * State is plain data (no Maps, no classes), so `snapshot` and `restore` can keep it in
  * `sessionStorage` across a page reload in the browser.
@@ -43,6 +44,7 @@ import {
 	AGREEMENT_VERSIONS,
 	CLUBS,
 	EVENTS,
+	LINK_REQUESTS,
 	MATCHES,
 	MINOR_PLAYER,
 	MOCK_KEYS,
@@ -65,6 +67,7 @@ import {
 	type AgreementName,
 	type FixtureAccount,
 	type FixtureEvent,
+	type FixtureLinkRequest,
 	type FixtureMembership,
 	type FixtureRankingPlayer,
 	type FixtureVerificationRequest,
@@ -118,6 +121,7 @@ type OrganizerClubGrantOut = Schemas['OrganizerClubGrantOut'];
 type MatchEventOut = Schemas['MatchEventOut'];
 type MatchClubOut = Schemas['MatchClubOut'];
 type AgreementStatusOut = Schemas['AgreementStatusOut'];
+type LinkRequestOut = components['schemas']['LinkRequestOut'];
 
 /** An Event in the store: the fixture's shape, with its creation order for the tie-break. */
 export type MockEvent = FixtureEvent & { seq: number };
@@ -587,7 +591,26 @@ export type MockState = {
 	verificationRequests?: Record<string, MockVerificationRequest>;
 	/** The current agreement versions, once one moved. Left out: `AGREEMENT_VERSIONS`. */
 	agreementVersions?: Record<AgreementName, number>;
+	/** Link requests an account has opened, by handle. Older snapshots have none. */
+	linkRequests?: Record<string, MockLinkRequest>;
 };
+
+/** Whose a link request is, until when (epoch seconds), and whether it was answered. */
+type MockLinkRequest = { email: string; expiresAt: number; used: boolean };
+
+/** A pending link request lives 10 minutes (`apps/partners/linking.py`). */
+const LINK_REQUEST_SECONDS = 600;
+
+/** `LinkNotAllowed` in `apps/partners/linking.py`: its two fixed texts. */
+const LINK_NO_PLAYER =
+	'Create your OPEN player profile before you link an account to a partner app.';
+const LINK_NOT_SHAREABLE = 'This OPEN player profile cannot be linked to a partner app.';
+
+/** An answer to a link request: the address to open, a 404, or a 403 with its text. */
+export type LinkAnswer =
+	| { ok: true; redirectTo: string }
+	| { ok: false; kind: 'not_found' }
+	| { ok: false; kind: 'not_allowed'; message: string };
 
 /** The agreements in the order `get_agreements` lists them, Terms first, with their fields. */
 const AGREEMENT_FIELDS: readonly { agreement: AgreementName; field: string; message: string }[] = [
@@ -1094,6 +1117,31 @@ export function createMockStore() {
 			month <= 12 &&
 			year >= 1900;
 		return known && !isMinor(year, month);
+	}
+
+	/**
+	 * A link request that is this account's, open and unanswered. The first account that asks for
+	 * one gets it, since the mock has no authorize step to make it for someone.
+	 */
+	function pendingLink(
+		handle: string,
+		email: string
+	): { request: FixtureLinkRequest; row: MockLinkRequest } | undefined {
+		const request = LINK_REQUESTS.find((r) => r.handle === handle);
+		if (!request || request.ended) return undefined;
+		const rows = (state.linkRequests ??= {});
+		const row = (rows[handle] ??= { email, expiresAt: now() + LINK_REQUEST_SECONDS, used: false });
+		return row.email === email && !row.used && row.expiresAt > now() ? { request, row } : undefined;
+	}
+
+	/** The redirect URI with an answer's query, as the backend builds it. */
+	function linkRedirect(request: FixtureLinkRequest, answer: Record<string, string>): string {
+		const query = new URLSearchParams({
+			...answer,
+			state: 'made-up-state',
+			iss: 'https://app.example'
+		});
+		return `${request.redirectUri}?${query}`;
 	}
 
 	/** Count a request of the account and say whether it is over `limit` for the day. */
@@ -1766,6 +1814,40 @@ export function createMockStore() {
 			if (!account) return false;
 			if (hasMfa(account)) return !this.sessionPassedMfa();
 			return account.mfaRequired === true;
+		},
+
+		/** `get_link_request`. Undefined is a 404. */
+		linkRequest(handle: string, email: string): LinkRequestOut | undefined {
+			const found = pendingLink(handle, email);
+			if (!found) return undefined;
+			const { application, owner, scopes } = found.request;
+			return {
+				application,
+				owner: { ...owner },
+				scopes: structuredClone(scopes),
+				expires_at: new Date(found.row.expiresAt * 1000).toISOString()
+			};
+		},
+
+		/** `approve_link_request`. A refusal leaves the request open, so it can be turned down. */
+		approveLink(handle: string, email: string): LinkAnswer {
+			const found = pendingLink(handle, email);
+			if (!found) return { ok: false, kind: 'not_found' };
+			const player = playerOfAccount(email);
+			if (!player) return { ok: false, kind: 'not_allowed', message: LINK_NO_PLAYER };
+			if (isMinor(player.birthYear, player.birthMonth)) {
+				return { ok: false, kind: 'not_allowed', message: LINK_NOT_SHAREABLE };
+			}
+			found.row.used = true;
+			return { ok: true, redirectTo: linkRedirect(found.request, { code: 'made-up-code' }) };
+		},
+
+		/** `deny_link_request`. */
+		denyLink(handle: string, email: string): LinkAnswer {
+			const found = pendingLink(handle, email);
+			if (!found) return { ok: false, kind: 'not_found' };
+			found.row.used = true;
+			return { ok: true, redirectTo: linkRedirect(found.request, { error: 'access_denied' }) };
 		},
 
 		/**
