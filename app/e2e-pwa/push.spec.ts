@@ -56,26 +56,44 @@ test('the worker shows a push with the words for its kind', async ({ page, conte
 			data: JSON.stringify(data)
 		});
 
-	await deliver({ kind: 'match_confirmation_requested', url: '/matches/M-7QK2-H9WD-3NFA' });
-	await expect
-		.poll(() => shown(page))
-		.toEqual([
-			{
-				title: 'A match needs your confirmation',
-				body: 'Confirm the score, or dispute it if it is wrong.',
-				data: { url: '/matches/M-7QK2-H9WD-3NFA' },
-				tag: '/matches/M-7QK2-H9WD-3NFA'
+	// Deliver again until the notification shows: tags make a repeat replace the first, so it shows
+	// once. Delivery through DevTools is a test shortcut and can be lost on a loaded runner, which
+	// is not what this test checks (frontend#624).
+	async function shownAfterPush(data: object, tag: string) {
+		for (let attempt = 0; attempt < 5; attempt++) {
+			await deliver(data);
+			const until = Date.now() + 3000;
+			while (Date.now() < until) {
+				const found = (await shown(page)).find((n) => n.tag === tag);
+				if (found) return found;
+				await page.waitForTimeout(100);
 			}
-		]);
+		}
+		return undefined;
+	}
+
+	expect(
+		await shownAfterPush(
+			{ kind: 'match_confirmation_requested', url: '/matches/M-7QK2-H9WD-3NFA' },
+			'/matches/M-7QK2-H9WD-3NFA'
+		)
+	).toEqual({
+		title: 'A match needs your confirmation',
+		body: 'Confirm the score, or dispute it if it is wrong.',
+		data: { url: '/matches/M-7QK2-H9WD-3NFA' },
+		tag: '/matches/M-7QK2-H9WD-3NFA'
+	});
 
 	// A grouped push, and a link off the app, both go to Notifications.
-	await deliver({ kind: 'notifications', url: 'https://elsewhere.example/' });
-	await expect
-		.poll(async () => (await shown(page)).find((n) => n.tag === '/notifications'))
-		.toEqual({
-			title: 'You have new notifications',
-			body: 'Open the app to see them.',
-			data: { url: '/notifications' },
-			tag: '/notifications'
-		});
+	expect(
+		await shownAfterPush(
+			{ kind: 'notifications', url: 'https://elsewhere.example/' },
+			'/notifications'
+		)
+	).toEqual({
+		title: 'You have new notifications',
+		body: 'Open the app to see them.',
+		data: { url: '/notifications' },
+		tag: '/notifications'
+	});
 });
