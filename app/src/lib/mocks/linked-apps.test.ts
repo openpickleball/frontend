@@ -54,7 +54,7 @@ async function exported(api: Api) {
 		body: { key: MOCK_KEYS.dataExport },
 		parseAs: 'text'
 	});
-	return (JSON.parse(file.data ?? '{}') as { linked_apps?: unknown }).linked_apps;
+	return JSON.parse(file.data ?? '{}') as { linked_apps?: unknown; link_consents?: unknown };
 }
 
 describe('the fixtures', () => {
@@ -232,7 +232,7 @@ describe('what else holds the apps', () => {
 		await approve(api, LINK_HANDLES.platform);
 		await approve(api, LINK_HANDLES.organizer);
 		const listed = await apps(api);
-		expect(await exported(api)).toEqual(
+		expect((await exported(api)).linked_apps).toEqual(
 			listed.map(({ application, name, linked_at, last_used_at }, index) => ({
 				application,
 				name,
@@ -242,7 +242,30 @@ describe('what else holds the apps', () => {
 			}))
 		);
 		await remove(api, listed[0].application);
-		expect(await exported(api)).toHaveLength(1);
+		expect((await exported(api)).linked_apps).toHaveLength(1);
+	});
+
+	it('the data export has what the player allowed each app, until it is removed', async () => {
+		const api = await signedIn();
+		await approve(api, LINK_HANDLES.platform);
+		await approve(api, LINK_HANDLES.organizer);
+		const [planner, larkspur] = await apps(api);
+		expect((await exported(api)).link_consents).toEqual([
+			{
+				application: planner.application,
+				scope: 'profile:read ratings:read',
+				first_granted_at: planner.linked_at,
+				granted_at: planner.linked_at
+			},
+			{
+				application: larkspur.application,
+				scope: 'profile:read',
+				first_granted_at: larkspur.linked_at,
+				granted_at: larkspur.linked_at
+			}
+		]);
+		await remove(api, planner.application);
+		expect((await exported(api)).link_consents).toHaveLength(1);
 	});
 
 	it('they follow the account to a new login address', async () => {

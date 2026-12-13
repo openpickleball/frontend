@@ -64,7 +64,7 @@ In `app/`:
 - The store keeps linked apps per account. An older snapshot has none, so the field is optional, as `otherSessions` is. `approveLink` adds one with `last_used_at` null, unless the account has it.
 - `organizer@example.com` starts with two, so the list can be seen without a link request: one run by a platform that was used, one run by an organizer that was not. `player@example.com` starts with none, which shows the empty state, and an existing export test fixes that.
 - GET and DELETE use the handlers' `guard` (401, then CSRF). Another account's or an unknown id is the plain 404.
-- `deleteAccount` drops the account's. The export's `linked_apps` has the same apps in the shape of `ExportLinkedAppOut`, with the scopes sorted and space separated. Fix the export comment that says an allowed link leaves nothing behind.
+- `deleteAccount` drops the account's. The export's `linked_apps` has the same apps in the shape of `ExportLinkedAppOut`, with the scopes sorted and space separated, and `link_consents` has what the player allowed each of them (`granted_at` stays at the link's date, as the mock doesn't move it). Fix the export comment that says an allowed link leaves nothing behind.
 
 ## Order of work
 

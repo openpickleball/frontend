@@ -646,6 +646,13 @@ const LINK_NO_PLAYER =
 	'Create your OPEN player profile before you link an account to a partner app.';
 const LINK_NOT_SHAREABLE = 'This OPEN player profile cannot be linked to a partner app.';
 
+/** An app's scopes as the data export has them: sorted, in one string. */
+const exportScope = (app: LinkedAppOut): string =>
+	app.scopes
+		.map(({ scope }) => scope)
+		.sort()
+		.join(' ');
+
 /** An answer to a link request: the address to open, a 404, or a 403 with its text. */
 export type LinkAnswer =
 	| { ok: true; redirectTo: string }
@@ -2528,14 +2535,18 @@ export function createMockStore() {
 						created_at: r.createdAt,
 						closed_at: null
 					})),
-				link_consents: [],
+				// What the player allowed goes with the app. Allowing it again moves `granted_at` in the
+				// backend. The mock leaves it as it was.
+				link_consents: this.linkedApps(email).map((app) => ({
+					application: app.application,
+					scope: exportScope(app),
+					first_granted_at: app.linked_at,
+					granted_at: app.linked_at
+				})),
 				linked_apps: this.linkedApps(email).map((app) => ({
 					application: app.application,
 					name: app.name,
-					scope: app.scopes
-						.map(({ scope }) => scope)
-						.sort()
-						.join(' '),
+					scope: exportScope(app),
 					linked_at: app.linked_at,
 					last_used_at: app.last_used_at
 				})),
