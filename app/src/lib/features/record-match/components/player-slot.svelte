@@ -1,9 +1,14 @@
+<script module lang="ts">
+	/** Under a code no active player has. The backend doesn't say if it is a typo or a closed account. */
+	const NOT_FOUND_NOTE = "We couldn't find a player with this code. Check it with them.";
+</script>
+
 <script lang="ts">
 	import XIcon from '@lucide/svelte/icons/x';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { CODE_INPUT_MAX_LENGTH, type PlayerCode } from '#lib/domain/index.js';
 	import * as Combobox from '#lib/ui/combobox/index.js';
-	import { FieldError, fieldA11y } from '#lib/ui/field/index.js';
+	import { FieldDescription, FieldError, fieldA11y } from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
 	import { PlayerSearch } from '../player-search.svelte.js';
 	import {
@@ -20,6 +25,7 @@
 		placeholder = 'Name or P-XXXX-XXXX',
 		code,
 		name = '',
+		notFound = false,
 		text = $bindable(''),
 		error = '',
 		locked = false,
@@ -37,8 +43,10 @@
 		placeholder?: string;
 		/** The checked code, once there is one. It shows as a chip. */
 		code: PlayerCode | null;
-		/** The player's name, when they were picked from a search. The chip leads with it. */
+		/** The player's name, once it is known. The chip leads with it. */
 		name?: string;
+		/** No active player has the code: a note says so, unless there is an error. */
+		notFound?: boolean;
 		/** What is typed, until it becomes a chip. */
 		text?: string;
 		error?: string;
@@ -58,7 +66,7 @@
 	} = $props();
 
 	let input = $state<HTMLInputElement | null>(null);
-	const a11y = $derived(fieldA11y({ id, error }));
+	const a11y = $derived(fieldA11y({ id, error, hint: code !== null && notFound }));
 	let list = $state<HTMLElement | null>(null);
 
 	// Bits UI's Combobox owns the list: the arrow keys, the highlighted option, Enter and Escape,
@@ -75,6 +83,18 @@
 	let wanted = $state(false);
 	/** What the slot last told a screen reader about itself, such as "Added Oren Quill." */
 	let said = $state('');
+	/** The code whose name or note is already known to the player, so it is not said again. */
+	// svelte-ignore state_referenced_locally
+	let told = name || (notFound && !error) ? code : null;
+
+	// A typed code's name, or the note, comes after the chip: say it once, wherever focus is.
+	$effect(() => {
+		if (!code || code === told) return;
+		if (name) said = `${code} is ${name}.`;
+		else if (notFound && !error) said = NOT_FOUND_NOTE;
+		else return;
+		told = code;
+	});
 
 	const hits = $derived(finder.items.filter((hit) => !exclude.includes(hit.code)));
 	const showList = $derived(wanted && hits.length > 0 && finder.status !== 'empty');
@@ -123,7 +143,8 @@
 	/** Focus what the slot shows now: the chip's remove button, or the box. Both use `id`. */
 	async function refocus(added: boolean) {
 		await tick();
-		if (added && code) said = `Added ${name || code}.`;
+		// A code entered again has its answer at once, and that has been said.
+		if (added && code && code !== told) said = `Added ${code}.`;
 		document.getElementById(id)?.focus();
 	}
 
@@ -133,6 +154,11 @@
 		wanted = false;
 		finder.clear();
 		onpick?.(hit);
+		// Refused when the player is already in the match: there is no chip then.
+		if (code === hit.code) {
+			told = code;
+			said = `Added ${name || code}.`;
+		}
 		void refocus(true);
 	}
 
@@ -153,6 +179,7 @@
 	async function remove() {
 		onremove();
 		said = '';
+		told = null;
 		await tick();
 		input?.focus();
 	}
@@ -262,5 +289,9 @@
 	</div>
 	{#if error}
 		<FieldError id={a11y.errorId}>{error}</FieldError>
+	{:else if code && notFound}
+		<FieldDescription id={a11y.hintId} class="max-w-md text-base text-muted">
+			{NOT_FOUND_NOTE}
+		</FieldDescription>
 	{/if}
 </div>

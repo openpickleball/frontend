@@ -28,7 +28,7 @@ async function addPlayer(page: Page, label: string, code: string) {
 	const field = page.getByLabel(label);
 	await field.fill(code);
 	await field.blur();
-	await expect(page.getByRole('button', { name: `Remove ${code}` })).toBeVisible();
+	await expect(page.getByTestId('chip').filter({ hasText: code })).toBeVisible();
 }
 
 async function recordWhileOffline(page: Page) {

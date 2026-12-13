@@ -23,7 +23,7 @@ async function addPlayer(page: Page, label: string, code: string) {
 	const field = page.getByLabel(label);
 	await field.fill(code);
 	await field.blur();
-	await expect(page.getByRole('button', { name: `Remove ${code}` })).toBeVisible();
+	await expect(page.getByTestId('chip').filter({ hasText: code })).toBeVisible();
 }
 
 async function fillDoublesMatch(page: Page) {
@@ -86,7 +86,7 @@ test('keeps the draft through a reload and drops it once the match is recorded',
 	// A reload keeps the chips and scores.
 	await page.reload();
 	for (const key of ['oren', 'kit', 'bea']) {
-		await expect(page.getByRole('button', { name: `Remove ${codeOf(key)}` })).toBeVisible();
+		await expect(page.getByTestId('chip').filter({ hasText: codeOf(key) })).toBeVisible();
 	}
 	await expect(page.getByLabel("Game 2, your team's points")).toHaveValue('11');
 	await expect(page.getByLabel("Game 2, opponents' points")).toHaveValue('8');
@@ -95,7 +95,7 @@ test('keeps the draft through a reload and drops it once the match is recorded',
 	await clientNav(page, '/matches');
 	await expect(page).toHaveURL(/\/matches$/);
 	await page.goBack();
-	await expect(page.getByRole('button', { name: `Remove ${codeOf('kit')}` })).toBeVisible();
+	await expect(page.getByTestId('chip').filter({ hasText: codeOf('kit') })).toBeVisible();
 
 	// Once recorded, a new visit starts empty.
 	await page.getByRole('button', { name: 'Record and confirm score' }).click();
@@ -110,7 +110,8 @@ test('accepts a code in any spelling and shows the canonical one', async ({ page
 	const field = page.getByLabel('Your partner: name or OPEN code');
 	await field.fill(codeOf('oren').toLowerCase().replaceAll('-', ' '));
 	await field.press('Enter');
-	await expect(page.getByRole('button', { name: `Remove ${codeOf('oren')}` })).toBeFocused();
+	await expect(page.getByRole('button', { name: 'Remove Oren Quill' })).toBeFocused();
+	await expect(page.getByTestId('chip').filter({ hasText: codeOf('oren') })).toBeVisible();
 });
 
 test('singles hides the partner and the second opponent', async ({ page }) => {

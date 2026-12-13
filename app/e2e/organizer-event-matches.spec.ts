@@ -67,7 +67,10 @@ async function fillSlot(page: Page, name: RegExp, key: string) {
 	await page.getByRole('combobox', { name }).fill(player(key).code);
 	await page.keyboard.press('Tab');
 	await expect(
-		page.getByRole('button', { name: `Remove ${player(key).code}` }).first()
+		page
+			.getByTestId('chip')
+			.filter({ hasText: player(key).code })
+			.first()
 	).toBeVisible();
 }
 
