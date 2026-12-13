@@ -24,6 +24,7 @@ describe('notificationCopy', () => {
 			'match_disputed',
 			'match_held',
 			'match_recorded',
+			'match_voided',
 			'data_export_ready'
 		];
 		expect(Object.keys(NOTIFICATION_COPY).sort()).toEqual([...kinds].sort());
@@ -42,13 +43,15 @@ describe('notificationCopy', () => {
 		expect(notificationCopy('match_new_kind' as NotificationKind).title).toBe('Something changed');
 	});
 
-	it('never leaves a voided match with an empty row (frontend#571)', () => {
+	it('words a voided match, and opens it (frontend#573)', () => {
 		const voided = notice({ kind: 'match_voided' });
 		expect(notificationCopy(voided.kind)).toEqual({
-			title: 'Something changed',
-			text: 'Open it to see what.'
+			title: 'A match was voided',
+			text: 'An organizer removed it or corrected it, so it no longer counts.'
 		});
-		expect(rowName(voided)).toMatch(/^Unread\. Something changed\. Open it to see what\. /);
+		expect(rowName(voided)).toMatch(
+			/^Unread\. A match was voided\. An organizer removed it or corrected it, so it no longer counts\. /
+		);
 		expect(notificationTarget(voided).route).toBe('/matches/[code]');
 	});
 });

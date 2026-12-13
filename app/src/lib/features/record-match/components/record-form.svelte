@@ -14,7 +14,7 @@
 	} from '#lib/domain/index.js';
 	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { FieldError, FieldLegend, FieldSet, fieldA11y } from '#lib/ui/field/index.js';
 	import { sectionClass } from '#lib/ui/section/index.js';
@@ -46,15 +46,17 @@
 		submitMatch,
 		type SubmitResult
 	} from '../service.js';
+	import type { OrganizerForm } from '../organizer-form.js';
 	import PlayerSlot from './player-slot.svelte';
 
 	let {
-		own,
+		own = null,
 		onrecorded,
 		onqueued,
 		fixing,
 		correcting,
 		settling,
+		organizer,
 		onrefused,
 		submit,
 		settle,
@@ -64,9 +66,9 @@
 	}: {
 		/**
 		 * The signed-in player's own OPEN code. In `settling` mode it is the first team's first
-		 * player instead, since the organizer plays in neither team.
+		 * player instead, since the organizer plays in neither team. Left out with `organizer`.
 		 */
-		own: PlayerCode;
+		own?: PlayerCode | null;
 		/**
 		 * Called once the match is saved. The backend records the submitter's team confirmation with
 		 * the match, so `result.match` waits on the other team only. For a correction, `result.match`
@@ -96,6 +98,11 @@
 		 * reason too. `onrecorded` gets the correction, confirmed.
 		 */
 		settling?: { code: MatchCode; draft: Draft; name: string };
+		/**
+		 * An Event's organizer adds a match, or corrects one, with every player and the format open
+		 * to change. Nothing is kept between visits.
+		 */
+		organizer?: OrganizerForm;
 		/** A settle got 409 (`conflict`) or 404 (`organizer`), so the page can react. */
 		onrefused?: (kind: 'conflict' | 'organizer') => void;
 		/** The service that sends the match. Tests pass a stand-in. */
@@ -116,40 +123,50 @@
 	// svelte-ignore state_referenced_locally
 	const target = settles ?? correcting;
 	// svelte-ignore state_referenced_locally
-	const drafts = target ? noDrafts : (keptDrafts ?? createDraftStore());
+	const organizes = organizer;
+	/** Saving replaces a match, so the form says "correction". */
+	const corrects = target !== undefined || organizes?.asksReason === true;
+	const asksReason = settles !== undefined || organizes?.asksReason === true;
+	// svelte-ignore state_referenced_locally
+	const drafts = target || organizes ? noDrafts : (keptDrafts ?? createDraftStore());
 	const send: typeof submitMatch = (input, player, options) =>
-		settles
-			? (settle ?? correctDisputedMatch)(settles.code, input, form.reason.trim(), options)
-			: submit
-				? submit(input, player, options)
-				: target
-					? correctMatch(target.code, input, player, options)
-					: submitMatch(input, player, options);
+		organizes
+			? organizes.send(input, form.reason.trim())
+			: settles
+				? (settle ?? correctDisputedMatch)(settles.code, input, form.reason.trim(), options)
+				: submit
+					? submit(input, player, options)
+					: target
+						? correctMatch(target.code, input, player, options)
+						: submitMatch(input, player, options);
 	// svelte-ignore state_referenced_locally
 	const form = new RecordForm(own, {
 		correcting: target !== undefined,
-		settling: settles !== undefined
+		settling: settles !== undefined,
+		organizer: organizes ?? null
 	});
 	if (target) form.restore(target.draft);
+	if (organizes) form.restore(organizes.draft);
 
 	// Put back what this player had entered before a reload or a stray tap, and keep it current.
 	// svelte-ignore state_referenced_locally
-	const kept = drafts.read(own);
+	const draftOwner = own ?? '';
+	const kept = drafts.read(draftOwner);
 	if (kept) form.restore(kept);
 
 	// A refused queued match replaces any kept draft: the player chose to fix it.
 	// svelte-ignore state_referenced_locally
-	const fix = target ? undefined : fixing;
+	const fix = target || organizes ? undefined : fixing;
 	const fixDraft = fix ? parseDraft(fix.form) : null;
 	if (fix && fixDraft) form.restore(fixDraft);
 	if (fix) form.showServerErrors(fix.fields);
 	// svelte-ignore state_referenced_locally
-	const keep: QueueFn | undefined = target ? undefined : (queue ?? queueMatch);
+	const keep: QueueFn | undefined = target || organizes ? undefined : (queue ?? queueMatch);
 
 	$effect(() => {
 		const draft = form.draft;
-		if (isBlank(draft, todayLocal())) drafts.clear(own);
-		else drafts.write(own, draft);
+		if (isBlank(draft, todayLocal())) drafts.clear(draftOwner);
+		else drafts.write(draftOwner, draft);
 	});
 
 	let summaryBox = $state<HTMLDivElement | null>(null);
@@ -157,27 +174,34 @@
 
 	const errors = $derived(form.errors);
 	const summary = $derived(form.submitted ? form.summary : []);
+	const over = $derived(form.failure?.kind === 'organizer-change' && form.failure.final);
 	// Read again on focus and on submit, so a form left open past midnight does not allow tomorrow.
-	let maxDate = $state(todayLocal());
+	let maxDate = $state(lastDate());
+	/** Today, or the last day of an organizer's Event once that has passed. */
+	function lastDate(): string {
+		const today = todayLocal();
+		const end = organizes?.dates.max;
+		return end && end < today ? end : today;
+	}
 
 	async function onsubmit(event: SubmitEvent) {
 		event.preventDefault();
 		// The button is aria-disabled while sending, so Enter in a field can still land here.
-		if (form.sending) return;
-		maxDate = todayLocal();
-		const result = await form.send(send, keep);
+		if (form.sending || over) return;
+		maxDate = lastDate();
+		const result = await form.send(send, keep, organizes?.explain);
 		// An organizer's correction that answers after the member left sends them nowhere. The page's
 		// `settle` keeps what the answer says (the cache, the toast) before this point.
-		if (settles && destroyed) return;
+		if ((settles || organizes) && destroyed) return;
 		if (result === 'queued') {
 			// The queue has the match now, so the draft is done.
-			drafts.clear(own);
+			drafts.clear(draftOwner);
 			onqueued?.();
 			return;
 		}
 		if (result) {
 			// The match is saved, so the draft is done.
-			drafts.clear(own);
+			drafts.clear(draftOwner);
 			onrecorded(result);
 			return;
 		}
@@ -192,23 +216,27 @@
 	onDestroy(() => (destroyed = true));
 
 	// What the form calls each team. An organizer is in neither team.
-	const words = settles
-		? {
-				teamA: 'First team',
-				teamB: 'Second team',
-				pointsA: "first team's points",
-				pointsB: "second team's points",
-				columnA: 'First',
-				columnB: 'Second'
-			}
-		: {
-				teamA: 'Your team',
-				teamB: 'Opponents',
-				pointsA: "your team's points",
-				pointsB: "opponents' points",
-				columnA: 'You',
-				columnB: 'Opponents'
-			};
+	const words =
+		settles || organizes
+			? {
+					teamA: 'First team',
+					teamB: 'Second team',
+					pointsA: "first team's points",
+					pointsB: "second team's points",
+					columnA: 'First',
+					columnB: 'Second'
+				}
+			: {
+					teamA: 'Your team',
+					teamB: 'Opponents',
+					pointsA: "your team's points",
+					pointsB: "opponents' points",
+					columnA: 'You',
+					columnB: 'Opponents'
+				};
+	/** An organizer's player slot, such as "First team, second player: name or OPEN code". */
+	const slotLabel = (team: 'First' | 'Second', place: 'first' | 'second') =>
+		`${team} team, ${form.doubles ? `${place} player` : 'player'}: name or OPEN code`;
 	const reasonA11y = $derived(
 		fieldA11y({
 			id: 'settle-reason',
@@ -288,7 +316,11 @@
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>
 					{`${summary.length === 1 ? 'Fix 1 thing' : `Fix ${summary.length} things`} ${
-						target ? 'to save this correction' : 'to record this match'
+						corrects
+							? 'to save this correction'
+							: organizes
+								? 'to add this match'
+								: 'to record this match'
 					}`}
 				</AlertTitle>
 				<AlertDescription>
@@ -335,86 +367,95 @@
 							? "We couldn't correct this match"
 							: "We couldn't record this match"}
 				</AlertTitle>
-				<AlertDescription class="grid gap-1.5">
-					{#if (form.failure.kind === 'organizer' || form.failure.kind === 'conflict') && settles}
-						<p>
-							<Button variant="link" size="inline" href={resolve(ROUTES.organizer)}>
-								Back to disputes
-							</Button>
-						</p>
-					{:else if form.failure.kind === 'duplicate' && settles}
-						<p>Check the correction, then try again.</p>
-						<p>
-							<Button
-								variant="link"
-								size="inline"
-								href={resolve('/matches/[code]', { code: settles.code })}
-							>
-								Back to the match
-							</Button>
-						</p>
-					{:else if form.failure.kind === 'offline' && settles}
-						<p>Check your connection, then try again.</p>
-						<p>Everything you entered is still here.</p>
-					{:else if form.failure.kind === 'organizer' && target}
-						<p>
-							Players can only correct a match that players recorded themselves. A match an
-							organizer recorded, such as one played at an event, can only be changed by that
-							organizer.
-						</p>
-						<p>
-							<Button
-								variant="link"
-								size="inline"
-								href={resolve('/matches/[code]', { code: target.code })}
-							>
-								Back to the match
-							</Button>
-						</p>
-					{:else if form.failure.kind === 'conflict' && target}
-						<p>
-							Only a pending or disputed match can be corrected. It may have been confirmed or
-							voided since you opened it.
-						</p>
-						<p>
-							<Button
-								variant="link"
-								size="inline"
-								href={resolve('/matches/[code]', { code: target.code })}
-							>
-								See where it stands
-							</Button>
-						</p>
-					{:else if form.failure.kind === 'offline'}
-						<p>
-							Everything you entered is still here. Check your matches before you try again, so the
-							same match is not recorded twice. Then connect to the internet and send it again.
-						</p>
-					{:else if form.failure.kind === 'duplicate'}
-						{#if form.failure.matchCode}
+				{#if form.failure.kind !== 'organizer-change'}
+					<AlertDescription class="grid gap-1.5">
+						{#if (form.failure.kind === 'organizer' || form.failure.kind === 'conflict') && settles}
+							<p>
+								<Button variant="link" size="inline" href={resolve(ROUTES.organizer)}>
+									Back to disputes
+								</Button>
+							</p>
+						{:else if form.failure.kind === 'duplicate' && settles}
+							<p>Check the correction, then try again.</p>
 							<p>
 								<Button
 									variant="link"
 									size="inline"
-									href={resolve('/matches/[code]', { code: form.failure.matchCode })}
+									href={resolve('/matches/[code]', { code: settles.code })}
 								>
-									See the match
+									Back to the match
 								</Button>
 							</p>
-							<p>You may still need to confirm it.</p>
-						{:else}
+						{:else if form.failure.kind === 'offline' && settles}
+							<p>Check your connection, then try again.</p>
+							<p>Everything you entered is still here.</p>
+						{:else if form.failure.kind === 'organizer' && target}
 							<p>
-								Look in <Button variant="link" size="inline" href={resolve(ROUTES.matches)}>
-									your matches
-								</Button> to find it. You may still need to confirm it.
+								Players can only correct a match that players recorded themselves. A match an
+								organizer recorded, such as one played at an event, can only be changed by that
+								organizer.
 							</p>
+							<p>
+								<Button
+									variant="link"
+									size="inline"
+									href={resolve('/matches/[code]', { code: target.code })}
+								>
+									Back to the match
+								</Button>
+							</p>
+						{:else if form.failure.kind === 'conflict' && target}
+							<p>
+								Only a pending or disputed match can be corrected. It may have been confirmed or
+								voided since you opened it.
+							</p>
+							<p>
+								<Button
+									variant="link"
+									size="inline"
+									href={resolve('/matches/[code]', { code: target.code })}
+								>
+									See where it stands
+								</Button>
+							</p>
+						{:else if form.failure.kind === 'offline'}
+							<p>
+								Everything you entered is still here. Check your matches before you try again, so
+								the same match is not recorded twice. Then connect to the internet and send it
+								again.
+							</p>
+						{:else if form.failure.kind === 'duplicate'}
+							{#if form.failure.matchCode}
+								<p>
+									<Button
+										variant="link"
+										size="inline"
+										href={resolve('/matches/[code]', { code: form.failure.matchCode })}
+									>
+										See the match
+									</Button>
+								</p>
+								<p>You may still need to confirm it.</p>
+							{:else}
+								<p>
+									Look in <Button variant="link" size="inline" href={resolve(ROUTES.matches)}>
+										your matches
+									</Button> to find it. You may still need to confirm it.
+								</p>
+							{/if}
+						{:else if form.failure.kind === 'forbidden'}
+							<p>Everything you entered is still here.</p>
+						{:else}
+							<p>{form.failure.message}</p>
 						{/if}
-					{:else if form.failure.kind === 'forbidden'}
-						<p>Everything you entered is still here.</p>
-					{:else}
-						<p>{form.failure.message}</p>
-					{/if}
-				</AlertDescription>
+					</AlertDescription>
+				{:else if form.failure.twoFactorLink}
+					<AlertAction>
+						<Button variant="outline" size="sm" href={resolve(ROUTES.twoFactor)}>
+							Set up two-factor
+						</Button>
+					</AlertAction>
+				{/if}
 			</Alert>
 		</div>
 	{/if}
@@ -447,9 +488,10 @@
 					id="played-on"
 					type="date"
 					bind:value={form.playedOn}
+					min={organizes?.dates.min}
 					max={maxDate}
 					class="w-52"
-					onfocus={() => (maxDate = todayLocal())}
+					onfocus={() => (maxDate = lastDate())}
 					{...dateA11y.attrs}
 					onblur={() => form.touch('played_on')}
 				/>
@@ -473,6 +515,9 @@
 				A correction keeps the same players. If the players are wrong, dispute the match instead.
 			</p>
 		{/if}
+		{#each organizes?.playerNotes ?? [] as note (note)}
+			<p class="max-w-md text-base text-muted">{note}</p>
+		{/each}
 
 		<div class="grid gap-3" role="group" aria-labelledby="team-a-title">
 			<h2 id="team-a-title" class="text-base font-semibold text-secondary">{words.teamA}</h2>
@@ -480,17 +525,31 @@
 				<PlayerSlot
 					id="first-player"
 					label="First team, first player"
-					code={own}
+					code={form.firstCode}
 					name={settles.name}
 					fixed
 					oncommit={() => {}}
 					onremove={() => {}}
 				/>
+			{:else if organizes}
+				<PlayerSlot
+					id="first-player"
+					label={slotLabel('First', 'first')}
+					code={form.first.code}
+					name={form.first.name}
+					exclude={form.taken}
+					{search}
+					onpick={(hit) => form.choose(form.first, hit)}
+					bind:text={form.first.text}
+					error={first('team_a.0') || first('team_a')}
+					oncommit={() => form.commit(form.first)}
+					onremove={() => form.remove(form.first)}
+				/>
 			{:else}
 				<PlayerSlot
 					id="you"
 					label="Your OPEN code"
-					code={own}
+					code={form.firstCode}
 					locked
 					oncommit={() => {}}
 					onremove={() => {}}
@@ -499,7 +558,7 @@
 			{#if form.doubles}
 				<PlayerSlot
 					id="partner"
-					label="Your partner: name or OPEN code"
+					label={organizes ? slotLabel('First', 'second') : 'Your partner: name or OPEN code'}
 					placeholder="Name or P-XXXX-XXXX"
 					code={form.partner.code}
 					fixed={target !== undefined}
@@ -508,7 +567,7 @@
 					{search}
 					onpick={(hit) => form.choose(form.partner, hit)}
 					bind:text={form.partner.text}
-					error={first('team_a.1') || first('team_a')}
+					error={first('team_a.1') || (organizes ? '' : first('team_a'))}
 					oncommit={() => form.commit(form.partner)}
 					onremove={() => form.remove(form.partner)}
 				/>
@@ -520,9 +579,11 @@
 			{#each form.visibleOpponents as slot, index (index)}
 				<PlayerSlot
 					id="opponent-{index}"
-					label={form.doubles
-						? `${index === 0 ? 'First' : 'Second'} opponent: name or OPEN code`
-						: 'Your opponent: name or OPEN code'}
+					label={organizes
+						? slotLabel('Second', index === 0 ? 'first' : 'second')
+						: form.doubles
+							? `${index === 0 ? 'First' : 'Second'} opponent: name or OPEN code`
+							: 'Your opponent: name or OPEN code'}
 					code={slot.code}
 					fixed={target !== undefined}
 					name={slot.name}
@@ -641,7 +702,8 @@
 					role="group"
 					aria-label="Game {index + 1}"
 				>
-					<div class="flex items-center gap-x-2">
+					<!-- Wraps on the narrowest phones, where Remove does not fit on the line. -->
+					<div class="flex flex-wrap items-center gap-x-2">
 						<span class="w-20 text-base font-semibold text-secondary">Game {index + 1}</span>
 						<Input
 							id="game-{index}-a"
@@ -702,7 +764,7 @@
 		</div>
 	</FieldSet>
 
-	{#if settles}
+	{#if asksReason}
 		<FieldSet class={cn(sectionClass, 'gap-4')}>
 			<FieldLegend>Reason</FieldLegend>
 			<div class="grid gap-2">
@@ -725,29 +787,36 @@
 		</FieldSet>
 	{/if}
 
-	<div class={cn(sectionClass, 'grid gap-3')}>
-		<div>
-			<Button
-				type="submit"
-				aria-disabled={form.sending}
-				aria-describedby={target ? 'submit-note' : undefined}
-			>
-				{#if form.sending}<Spinner />{/if}
-				{#if target}
-					{form.sending ? 'Saving…' : 'Save the correction'}
-				{:else}
-					{form.sending ? 'Recording…' : 'Record and confirm score'}
-				{/if}
-			</Button>
+	<!-- Gone when sending again would fail the same way: the notice above says why. -->
+	{#if !over}
+		<div class={cn(sectionClass, 'grid gap-3')}>
+			<div>
+				<Button
+					type="submit"
+					aria-disabled={form.sending}
+					aria-describedby={target || organizes ? 'submit-note' : undefined}
+				>
+					{#if form.sending}<Spinner />{/if}
+					{#if corrects}
+						{form.sending ? 'Saving…' : 'Save the correction'}
+					{:else if organizes}
+						{form.sending ? 'Adding…' : 'Add the match'}
+					{:else}
+						{form.sending ? 'Recording…' : 'Record and confirm score'}
+					{/if}
+				</Button>
+			</div>
+			<!-- The button says what a new match does. A correction does more, so it gets a warning. -->
+			{#if organizes}
+				<p id="submit-note" class="max-w-md text-base text-muted">{organizes.submitNote}</p>
+			{:else if settles}
+				<p id="submit-note" class="max-w-md text-base text-muted">{SETTLE_SUBMIT_NOTE}</p>
+			{:else if target}
+				<p id="submit-note" class="max-w-md text-base text-muted">
+					This voids the match and records the corrected one with a new match code. It confirms the
+					score for your team.
+				</p>
+			{/if}
 		</div>
-		<!-- The button says what a new match does. A correction does more, so it gets a warning. -->
-		{#if settles}
-			<p id="submit-note" class="max-w-md text-base text-muted">{SETTLE_SUBMIT_NOTE}</p>
-		{:else if target}
-			<p id="submit-note" class="max-w-md text-base text-muted">
-				This voids the match and records the corrected one with a new match code. It confirms the
-				score for your team.
-			</p>
-		{/if}
-	</div>
+	{/if}
 </form>

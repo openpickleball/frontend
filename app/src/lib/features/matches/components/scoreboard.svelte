@@ -5,7 +5,14 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import { sideScores, viewpoint, wonTag } from '../format.js';
 
-	let { match, you }: { match: Match; you: PlayerCode } = $props();
+	let {
+		match,
+		you
+	}: {
+		match: Match;
+		/** The signed-in player, to mark their name. Left out for an organizer's page. */
+		you?: PlayerCode;
+	} = $props();
 
 	const first = $derived(viewpoint(match));
 	const teams = $derived(

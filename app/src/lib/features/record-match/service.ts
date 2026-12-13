@@ -131,6 +131,12 @@ export async function correctDisputedMatch(
 }
 
 /**
+ * The request body of a match the sender need not play in, once the draft passes the score rules.
+ * Throws the same `validation` error as `submitMatch` for one that doesn't.
+ */
+export const matchBody = (draft: MatchInput) => checkedBody(draft, null);
+
+/**
  * The request body, once the draft passes the score rules and `myCode` is one of the players.
  * `myCode` is null for an organizer's correction, which has no player check.
  */

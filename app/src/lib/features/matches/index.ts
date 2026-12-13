@@ -208,10 +208,12 @@ export {
 	ON_HOLD_LABEL,
 	STATUS_LABELS,
 	formatDate,
+	formatDayMonth,
 	formatLongDate,
 	formatName,
 	matchCountLabel,
 	matchHeadline,
+	matchSubtitle,
 	matchTag,
 	matchTitle,
 	pageFromSearch,
@@ -243,3 +245,5 @@ export { default as DisputeDialog } from './components/dispute-dialog.svelte';
 export { default as WithdrawDialog } from './components/withdraw-dialog.svelte';
 export { default as VouchDialog } from './components/vouch-dialog.svelte';
 export { default as Scoreboard } from './components/scoreboard.svelte';
+export { default as MatchDetails } from './components/match-details.svelte';
+export { default as LoadError } from './components/load-error.svelte';

@@ -54,9 +54,17 @@ const UNKNOWN_PLAYER = 'No player has this OPEN player ID.';
 const NAME_MISMATCH = "This name does not match the player's display name.";
 const INVALID_DATE = 'Enter the date as YYYY-MM-DD.';
 
+type MatchBody = components['schemas']['MatchCreateIn'];
+
+/** A recorded row as `create_match` takes a match. The file's own game target is added later. */
+export type CsvMatch = Pick<
+	MatchBody,
+	'format' | 'played_on' | 'team_a' | 'team_b' | 'games' | 'scoring_type'
+>;
+
 export type CsvOutcome =
 	| { ok: false; error: 'not_utf8' | 'bad_header' | 'no_rows' | 'too_many_rows' }
-	| { ok: true; rows: ResultsRowOut[]; recorded: { key: string; match: string }[] };
+	| { ok: true; rows: ResultsRowOut[]; recorded: { key: string; match: string; body: CsvMatch }[] };
 
 export type CsvLookup = {
 	/** The display name of the active player with this stored code, or undefined. */
@@ -108,7 +116,7 @@ export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutc
 	if (matchRows.length > RESULTS_FILE_MAX_ROWS) return { ok: false, error: 'too_many_rows' };
 
 	const rows: ResultsRowOut[] = [];
-	const recorded: { key: string; match: string }[] = [];
+	const recorded: { key: string; match: string; body: CsvMatch }[] = [];
 	matchRows.forEach(({ record, row }, index) => {
 		const cell = (at: number) => (record[at] ?? '').trim();
 		const issues: ResultsIssueOut[] = [];
@@ -161,7 +169,21 @@ export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutc
 			return;
 		}
 		const match = lookup.nextMatchCode();
-		recorded.push({ key, match });
+		const points = Array.from({ length: 5 }, (_, i) => [games[i * 2], games[i * 2 + 1]]);
+		recorded.push({
+			key,
+			match,
+			body: {
+				format: teams.a.length > 1 ? 'doubles' : 'singles',
+				played_on: date,
+				team_a: teams.a,
+				team_b: teams.b,
+				games: points
+					.filter(([a, b]) => a !== '' || b !== '')
+					.map(([a, b]) => ({ team_a: Number(a), team_b: Number(b) })),
+				scoring_type: cell(1).toUpperCase() === 'RALLY' ? 'rally' : 'side_out'
+			}
+		});
 		rows.push({ ...base, result: 'recorded', match, issues: [], warnings });
 	});
 	return { ok: true, rows, recorded };

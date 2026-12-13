@@ -98,9 +98,7 @@ export function fetcherFor(states: () => readonly StateFilter[]): PageFetcher {
 		if (listsEveryMatch(chosen)) return listMyMatches([], offset, options);
 		if (chosen.length === 1 && chosen[0] === 'needs-you') {
 			// The app-wide list, on the app-wide cache, so the count here is the badge's count.
-			await needsYou.load();
-			if (needsYou.status === 'error') throw needsYou.error;
-			const all = needsYou.matches;
+			const all = await needsYou.read();
 			return { items: all.slice(offset, offset + options.limit), count: all.length };
 		}
 		return listMyMatches(chosen, offset, options);

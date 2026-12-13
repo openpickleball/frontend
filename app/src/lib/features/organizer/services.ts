@@ -1,7 +1,7 @@
 /**
  * The organizer's Event operations (`/api/v1/organizer/events`), the club grants an admin
  * reads for the club picker, and the CSV results files (`create_results_file`,
- * `get_results_file`). Each throws an `AppError` when it fails.
+ * `get_results_file`), and the Event's matches: the list, add, correct and void. Each throws an `AppError` when it fails.
  *
  * Display only: the backend decides who may manage an Event. A 403 on create, or a 404 on a
  * change or delete, may mean the account lost its membership or authority, so those read the
@@ -18,16 +18,25 @@ import {
 	type ReauthMethod
 } from '#lib/api/index.js';
 import {
+	toEventMatchPage,
+	toMatch,
 	toOrganizerEvent,
 	toOrganizerEventPage,
 	toResultsFile,
 	type EventCreateBody,
+	type EventMatch,
+	type EventMatchPage,
 	type GameTarget,
+	type Match,
+	type MatchCode,
+	type MatchInput,
 	type OrganizerEvent,
 	type OrganizerEventPage,
 	type ResultsFile
 } from '#lib/domain/index.js';
 import { loadAccountState, session, withReauth } from '#lib/features/auth/index.js';
+import { matchCache, needsYou } from '#lib/features/matches/index.js';
+import { matchBody } from '#lib/features/record-match/index.js';
 
 /** How many Events one page shows, the API's default. */
 export const EVENTS_PAGE_SIZE = 20;
@@ -339,6 +348,189 @@ export async function findOrganizerEvent(
 		}
 		return null;
 	});
+}
+
+// An Event's matches (backend ADR 0126 and 0130, plan `organizer-event-matches`)
+
+/** How many of an Event's matches one page shows, the API's default. */
+export const EVENT_MATCHES_PAGE_SIZE = 20;
+
+/**
+ * One page of an Event's matches, in any status, newest first. A 404 reads the memberships again
+ * first, as a removed member gets one. Throws `AccountChanged` when another account signed in
+ * before the answer came back.
+ */
+export async function listEventMatches(
+	event: string,
+	offset: number,
+	{ limit = EVENT_MATCHES_PAGE_SIZE, ...options }: ApiOption & { limit?: number } = {}
+): Promise<EventMatchPage> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		try {
+			return toEventMatchPage(
+				await unwrap(
+					api.open.GET('/api/v1/organizer/events/{code}/matches', {
+						params: { path: { code: event }, query: { limit, offset } }
+					})
+				)
+			);
+		} catch (error) {
+			if (changed()) throw error;
+			return refreshOn(404, error, options);
+		}
+	});
+}
+
+/**
+ * One of an Event's matches, by its code, or null when the list doesn't have it. There is no
+ * single read for an organizer, so this pages the list, at most 10 pages of 100.
+ */
+export async function findEventMatch(
+	event: string,
+	code: string,
+	options: ApiOption = {}
+): Promise<EventMatch | null> {
+	const wanted = looseCode(code);
+	return forThisAccount(async () => {
+		for (let pages = 0; pages < LOOKUP_MAX_PAGES; pages++) {
+			const offset = pages * LOOKUP_PAGE;
+			const page = await listEventMatches(event, offset, { limit: LOOKUP_PAGE, ...options });
+			const found = page.items.find((match) => looseCode(match.code) === wanted);
+			if (found) return found;
+			if (page.items.length === 0 || offset + page.items.length >= page.count) return null;
+		}
+		return null;
+	});
+}
+
+/**
+ * Keeps the member's own matches current after a change: `/matches/{code}` starts from the match
+ * cache, and the bell counts `needsYou`. `match` is the answer, and `changed` the match that was
+ * voided or replaced. A match the member did not play in is not kept: it is not one of their own.
+ */
+function noteOwnMatches(match: Match, changed: MatchCode = match.code): void {
+	matchCache.forget(changed);
+	const played = match.viewerSide !== null;
+	if (played) matchCache.remember(match);
+	// A correction has a new code, and it or a void can end the hold on another match. A correction
+	// that leaves the member out does not say if they played in the match it replaced.
+	if (played || changed !== match.code) void needsYou.refresh();
+}
+
+/**
+ * The backend refused a change because the match is not what the app thought: already voided (409
+ * `conflict`), or not the member's to change (404). Its copy goes, and the bell's list is read again.
+ */
+function dropOwnCopy(code: MatchCode, error: unknown): void {
+	if (!isAppError(error) || isAgreementsRequired(error)) return;
+	if (error.code !== 'conflict' && error.status !== 404) return;
+	matchCache.forget(code);
+	void needsYou.refresh();
+}
+
+/**
+ * Sends a change of an Event's match. It needs a recent two-factor step, so it runs through
+ * `withReauth`, which asks for one and sends once more. Throws `ReauthCancelled` on Cancel,
+ * `AccountChanged` when another account signed in meanwhile, and an `AppError` otherwise. A 404
+ * reads the memberships again first. `target` is the match it corrects or voids, null when it adds
+ * one. An add refused because of the trial reads the memberships again too, once, so the Event page
+ * stops offering one.
+ */
+async function changeEventMatch<T>(
+	target: MatchCode | null,
+	send: () => Promise<T>,
+	options: ApiOption
+): Promise<T> {
+	return forThisAccount(async (changed) => {
+		try {
+			return await withReauth(send, { only: stepUp() });
+		} catch (error) {
+			// The memberships of an account that is gone are not worth reading.
+			if (changed()) throw error;
+			if (target) dropOwnCopy(target, error);
+			const inTrial = isAppError(error) && error.code === 'organizer_trial';
+			if (!target && inTrial) return refreshOn(409, error, options);
+			return refreshOn(404, error, options);
+		}
+	});
+}
+
+/**
+ * `create_event_match`. `created` is false when the match repeats one that was pending, which the
+ * backend then confirmed. That one can be the players' own report, with no Event.
+ */
+export async function addEventMatch(
+	event: string,
+	draft: MatchInput,
+	options: ApiOption = {}
+): Promise<{ match: Match; created: boolean }> {
+	const { api = appApi } = options;
+	const body = matchBody(draft);
+	const answer = await changeEventMatch(
+		null,
+		async () => {
+			let created = true;
+			const match = await unwrap(
+				api.open
+					.POST('/api/v1/organizer/events/{code}/matches', {
+						params: { path: { code: event } },
+						body
+					})
+					.then((result) => {
+						created = result.response.status === 201;
+						return result;
+					})
+			);
+			return { match: toMatch(match), created };
+		},
+		options
+	);
+	noteOwnMatches(answer.match);
+	return answer;
+}
+
+/**
+ * `correct_event_match`: voids the match and gives the correction, a new match with a new code. It
+ * is confirmed, or pending when the match was. `reason` is kept for good.
+ */
+export async function correctEventMatch(
+	code: MatchCode,
+	draft: MatchInput,
+	reason: string,
+	options: ApiOption = {}
+): Promise<Match> {
+	const { api = appApi } = options;
+	const body = { ...matchBody(draft), reason };
+	const send = () =>
+		unwrap(
+			api.open.POST('/api/v1/organizer/matches/{code}/correction', {
+				params: { path: { code } },
+				body
+			})
+		);
+	const match = toMatch(await changeEventMatch(code, send, options));
+	noteOwnMatches(match, code);
+	return match;
+}
+
+/** `void_event_match`: gives the match back, voided. `reason` is kept for good. */
+export async function voidEventMatch(
+	code: MatchCode,
+	reason: string,
+	options: ApiOption = {}
+): Promise<Match> {
+	const { api = appApi } = options;
+	const send = () =>
+		unwrap(
+			api.open.POST('/api/v1/organizer/matches/{code}/void', {
+				params: { path: { code } },
+				body: { reason }
+			})
+		);
+	const match = toMatch(await changeEventMatch(code, send, options));
+	noteOwnMatches(match);
+	return match;
 }
 
 /**

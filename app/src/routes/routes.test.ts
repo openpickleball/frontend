@@ -40,6 +40,9 @@ const expected: Record<string, string> = {
 	'./organizer/+page.svelte': 'Events',
 	'./organizer/new/+page.svelte': 'Become an organizer',
 	'./organizer/events/[code]/+page.svelte': 'Upload results',
+	'./organizer/events/[code]/matches/[match]/+page.svelte': 'Match',
+	'./organizer/events/[code]/matches/[match]/correct/+page.svelte': 'Correct this match',
+	'./organizer/events/[code]/matches/new/+page.svelte': 'Add a match',
 	'./organizer/results-files/[code]/+page.svelte': 'Results file',
 	'./organizer/verification/[code]/+page.svelte': 'Apply for verification',
 	'./account/login/+page.svelte': 'Sign in',
@@ -75,6 +78,15 @@ const propsFor = (path: string): Record<string, unknown> => {
 		return { params: { code: MATCH_CODE } };
 	}
 	if (path === './organizer/events/[code]/+page.svelte') return { params: { code: 'E-SEED-0002' } };
+	if (path === './organizer/events/[code]/matches/[match]/+page.svelte') {
+		return { params: { code: 'E-SEED-0002', match: MATCH_CODE } };
+	}
+	if (path === './organizer/events/[code]/matches/[match]/correct/+page.svelte') {
+		return { params: { code: 'E-SEED-0002', match: MATCH_CODE } };
+	}
+	if (path === './organizer/events/[code]/matches/new/+page.svelte') {
+		return { params: { code: 'E-SEED-0002' } };
+	}
 	if (path === './organizer/verification/[code]/+page.svelte') {
 		return { params: { code: 'G-WN3P-8TQX' } };
 	}

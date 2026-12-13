@@ -133,7 +133,8 @@ export const UPLOAD_NOTES = [
 	'Every player needs an OPEN player ID.',
 	'Only rows without problems are recorded.',
 	'A row that repeats a match already recorded, a pending one included, is a duplicate.',
-	'So you can upload a fixed file again: the rows already recorded show as duplicates.'
+	'So you can upload a fixed file again: the rows already recorded show as duplicates.',
+	"If you corrected or voided a row's match here, take that row out first, or it will be recorded again."
 ] as const;
 export const CSV_FORMAT_URL = 'https://partner.openpb.org/match-results-csv/';
 export const CSV_TEMPLATE_URL = 'https://partner.openpb.org/match-results-template.csv';

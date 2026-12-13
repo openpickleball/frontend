@@ -21,7 +21,7 @@ import {
 	type ScoringType,
 	type WinBy
 } from '#lib/domain/index.js';
-import type { Draft } from './draft.js';
+import type { Draft, OrganizerDraft } from './draft.js';
 import { looksLikeCode } from '#lib/features/find-players/index.js';
 import { duplicateMatchCode, submitMatch, type SubmitResult } from './service.js';
 
@@ -62,7 +62,23 @@ export type Failure =
 	| { kind: 'organizer'; message: string }
 	/** A correction the backend answered with 409: the match is no longer pending or disputed. */
 	| { kind: 'conflict'; message: string }
+	/** An organizer's change of an Event's match, in the page's own words (`Explain`). */
+	| ({ kind: 'organizer-change' } & ChangeRefusal)
 	| { kind: 'other'; message: string };
+
+/** Why an organizer's change did not go through. `final`: sending again would fail the same way. */
+export type ChangeRefusal = { message: string; final: boolean; twoFactorLink: boolean };
+
+/** Words a failed change, or null when there is nothing to say, such as after Cancel. */
+export type Explain = (cause: unknown) => ChangeRefusal | null;
+
+/** How an organizer's form differs from a player's. */
+export type OrganizerMode = {
+	/** A correction asks for a reason. A new match doesn't. */
+	asksReason: boolean;
+	/** The Event's dates, and what to say about a date outside them. */
+	dates: { min: string; max: string; message: string };
+};
 
 export const OFFLINE_MESSAGE = 'We lost the connection. Your match may not have been saved.';
 export const FORBIDDEN_MESSAGE =
@@ -151,9 +167,10 @@ function order(key: string): number {
 export class RecordForm {
 	/**
 	 * The signed-in player's own code. Always on team A, and cannot be removed. In `settling` mode
-	 * it is the first team's first player, since the organizer plays in neither team.
+	 * it is the first team's first player, since the organizer plays in neither team. Null in
+	 * `organizer` mode, where `first` is that player's slot.
 	 */
-	readonly own: PlayerCode;
+	readonly own: PlayerCode | null;
 
 	format = $state<MatchFormat>('doubles');
 	playedOn = $state(todayLocal());
@@ -162,10 +179,12 @@ export class RecordForm {
 	winBy = $state<WinBy>(2);
 	/** The score cap as typed. Empty for none. */
 	scoreCap = $state('');
+	/** Team A's first player in `organizer` mode, a slot like any other. Unused in the others. */
+	first = $state<Slot>(emptySlot());
 	partner = $state<Slot>(emptySlot());
 	opponents = $state<[Slot, Slot]>([emptySlot(), emptySlot()]);
 	games = $state<GameRow[]>([{ a: '', b: '' }]);
-	/** Why the organizer corrects the match. Only a `settling` form asks for it. */
+	/** Why the organizer corrects the match. Only an organizer's correction asks for it. */
 	reason = $state('');
 
 	/** Set once the player has tried to submit: every error shows from then on. */
@@ -194,13 +213,26 @@ export class RecordForm {
 	 */
 	readonly settling: boolean;
 
+	/** Set when an Event's organizer adds or corrects one of its matches. `own` is null then. */
+	readonly organizer: OrganizerMode | null;
+
 	constructor(
-		own: PlayerCode,
-		{ correcting = false, settling = false }: { correcting?: boolean; settling?: boolean } = {}
+		own: PlayerCode | null,
+		{
+			correcting = false,
+			settling = false,
+			organizer = null
+		}: { correcting?: boolean; settling?: boolean; organizer?: OrganizerMode | null } = {}
 	) {
 		this.own = own;
+		this.organizer = organizer;
 		this.correcting = correcting || settling;
 		this.settling = settling;
+	}
+
+	/** Team A's first player: the fixed one, or whoever is in the first slot. */
+	get firstCode(): PlayerCode | null {
+		return this.own ?? this.first.code;
 	}
 
 	/** What the player has entered, in a shape that can be kept and put back with `restore`. */
@@ -220,8 +252,8 @@ export class RecordForm {
 	}
 
 	/** Put a kept draft back. A code that is the player's own or is repeated is left out. */
-	restore(draft: Draft): void {
-		const seen: string[] = [this.own];
+	restore(draft: Draft | OrganizerDraft): void {
+		const seen: string[] = this.own ? [this.own] : [];
 		const fill = (target: Slot, from: { code: PlayerCode | null; name: string }) => {
 			const usable = from.code !== null && !seen.includes(from.code);
 			if (usable) seen.push(from.code!);
@@ -234,6 +266,7 @@ export class RecordForm {
 		this.scoringType = draft.scoringType;
 		this.winBy = draft.winBy;
 		this.scoreCap = draft.scoreCap;
+		if ('first' in draft) fill(this.first, draft.first);
 		fill(this.partner, draft.partner);
 		fill(this.opponents[0], draft.opponents[0]);
 		fill(this.opponents[1], draft.opponents[1]);
@@ -259,7 +292,10 @@ export class RecordForm {
 
 	/** What the domain rules and the service take. */
 	get input(): MatchInput {
-		const teamA = [this.own, ...(this.doubles && this.partner.code ? [this.partner.code] : [])];
+		const teamA = [
+			...(this.firstCode ? [this.firstCode] : []),
+			...(this.doubles && this.partner.code ? [this.partner.code] : [])
+		];
 		const teamB = this.visibleOpponents.flatMap((slot) => (slot.code ? [slot.code] : []));
 		return {
 			format: this.format,
@@ -277,6 +313,17 @@ export class RecordForm {
 	/** Players still to add. These only show once the player has tried to submit. */
 	get #missing(): FieldErrors {
 		const missing: FieldErrors = {};
+		if (this.organizer) {
+			const add = (key: string, slot: Slot, team: string, place: string) => {
+				if (slot.code) return;
+				missing[key] = [`Add the ${team} team's ${this.doubles ? `${place} player` : 'player'}.`];
+			};
+			add('team_a.0', this.first, 'first', 'first');
+			if (this.doubles) add('team_a.1', this.partner, 'first', 'second');
+			add('team_b.0', this.opponents[0], 'second', 'first');
+			if (this.doubles) add('team_b.1', this.opponents[1], 'second', 'second');
+			return missing;
+		}
 		if (this.doubles && !this.partner.code) {
 			missing['team_a.1'] = ["Add your partner's OPEN code."];
 		}
@@ -295,8 +342,10 @@ export class RecordForm {
 	/** Problems with codes that were typed but did not check out. */
 	get #typed(): FieldErrors {
 		const typed: FieldErrors = {};
+		if (this.organizer && this.first.error) typed['team_a.0'] = [this.first.error];
 		if (this.doubles && this.partner.error) typed['team_a.1'] = [this.partner.error];
-		if (this.settling && this.submitted && this.reason.trim() === '') {
+		const asksReason = this.settling || this.organizer?.asksReason;
+		if (asksReason && this.submitted && this.reason.trim() === '') {
 			typed.reason = [REASON_MISSING_MESSAGE];
 		}
 		this.visibleOpponents.forEach((slot, index) => {
@@ -324,6 +373,10 @@ export class RecordForm {
 		if (!rules.played_on && this.playedOn > todayLocal()) {
 			rules.played_on = ['The date played cannot be in the future.'];
 		}
+		const dates = this.organizer?.dates;
+		if (dates && !rules.played_on && (this.playedOn < dates.min || this.playedOn > dates.max)) {
+			rules.played_on = [dates.message];
+		}
 		return rules;
 	}
 
@@ -347,7 +400,7 @@ export class RecordForm {
 			winBy: this.winBy,
 			scoreCap: this.scoreCap,
 			games: this.games.map((g) => ({ ...g })),
-			own: this.own,
+			own: this.firstCode ?? '',
 			partner: this.partner.code ?? '',
 			opponents: [this.opponents[0].code ?? '', this.opponents[1].code ?? ''],
 			reason: this.reason,
@@ -437,6 +490,7 @@ export class RecordForm {
 	/** The id of the field an error belongs to. Null for an error about the form as a whole. */
 	targetFor(key: string): string | null {
 		if (key === 'played_on') return 'played-on';
+		if (this.organizer && (key === 'team_a.0' || key === 'team_a')) return 'first-player';
 		if (key === 'team_a.1' || key === 'team_a') return this.doubles ? 'partner' : 'opponent-0';
 		const opponent = /^team_b(?:\.(\d+))?$/.exec(key);
 		if (opponent) return `opponent-${Math.min(Number(opponent[1] ?? 0), this.doubles ? 1 : 0)}`;
@@ -472,7 +526,7 @@ export class RecordForm {
 		}
 		// Only the slots in use count. Singles ignores a partner or second opponent entered before.
 		const taken = [
-			this.own,
+			this.firstCode,
 			...(this.doubles ? [this.partner.code] : []),
 			...this.visibleOpponents.map((s) => s.code)
 		];
@@ -498,7 +552,7 @@ export class RecordForm {
 	/** Every code in the match, for the slots to leave out of their search results. */
 	get taken(): string[] {
 		return [
-			this.own,
+			...(this.firstCode ? [this.firstCode] : []),
 			...(this.doubles && this.partner.code ? [this.partner.code] : []),
 			...this.visibleOpponents.flatMap((s) => (s.code ? [s.code] : []))
 		];
@@ -514,6 +568,7 @@ export class RecordForm {
 	/** Chip any code still waiting in a text box, so a submit never ignores one. */
 	commitAll(): void {
 		const slots = this.doubles ? [this.partner, ...this.visibleOpponents] : this.visibleOpponents;
+		if (this.organizer) this.commit(this.first);
 		for (const slot of slots) this.commit(slot);
 	}
 
@@ -549,10 +604,12 @@ export class RecordForm {
 	 * Check, then send. Returns the result when the match was recorded, or `'queued'` when there
 	 * was no connection and `queue` kept it on the device (never for a correction). Otherwise the
 	 * reason is on the form: `errors` for fields, `failure` for the rest. The form stays filled.
+	 * An organizer's change is never queued, and `explain` words what a field can't show.
 	 */
 	async send(
 		submit: typeof submitMatch = submitMatch,
-		queue?: QueueFn
+		queue?: QueueFn,
+		explain?: Explain
 	): Promise<SubmitResult | 'queued' | null> {
 		if (this.sending) return null;
 		this.submitted = true;
@@ -565,25 +622,40 @@ export class RecordForm {
 		const sent = this.#view();
 		const input = this.input;
 		const draft = this.draft;
+		// Every form has its first player by now: a missing one is in the summary above.
+		const own = this.firstCode as PlayerCode;
 		try {
-			return await submit(input, this.own);
+			return await submit(input, own);
 		} catch (cause) {
-			if (queue && !this.correcting && isAppError(cause) && cause.kind === 'network') {
+			if (
+				queue &&
+				!this.correcting &&
+				!this.organizer &&
+				isAppError(cause) &&
+				cause.kind === 'network'
+			) {
 				try {
-					await queue(input, this.own, draft);
+					await queue(input, own, draft);
 					return 'queued';
 				} catch {
 					// Not kept on the device: say the connection was lost, as without a queue.
 				}
 			}
-			this.#fail(cause, sent);
+			this.#fail(cause, sent, explain);
 			return null;
 		} finally {
 			this.sending = false;
 		}
 	}
 
-	#fail(cause: unknown, sent: FormView): void {
+	#fail(cause: unknown, sent: FormView, explain?: Explain): void {
+		const onFields =
+			isAppError(cause) && cause.kind === 'validation' && Object.keys(cause.fields).length > 0;
+		if (explain && !onFields) {
+			const refusal = explain(cause);
+			this.failure = refusal && { kind: 'organizer-change', ...refusal };
+			return;
+		}
 		if (!isAppError(cause)) {
 			this.failure = { kind: 'other', message: 'Something went wrong. Try again.' };
 			return;

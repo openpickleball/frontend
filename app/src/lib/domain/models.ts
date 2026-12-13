@@ -133,6 +133,12 @@ export type Match = {
 };
 
 /**
+ * A match of an organizer's Event, as its organizer sees it. `resultsFile` is the code of the CSV
+ * results file that recorded it, or null.
+ */
+export type EventMatch = Match & { resultsFile: string | null };
+
+/**
  * A held match the signed-in account may vouch for (`HoldOut`). A possible duplicate hold keeps
  * a match from counting when another match has the same teams and date with other scores. The
  * API never names that other match. `MatchOut` has no hold field, so only the holds list says a
