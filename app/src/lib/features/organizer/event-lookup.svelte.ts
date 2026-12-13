@@ -1,6 +1,6 @@
 import { onDestroy, untrack } from 'svelte';
 import { isAppError, type AppErrorKind } from '#lib/api/index.js';
-import type { EventMatch, OrganizerEvent } from '#lib/domain/index.js';
+import type { EventMatch, Match, OrganizerEvent } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { AccountChanged, findEventMatch, findOrganizerEvent } from './services.js';
 
@@ -89,4 +89,25 @@ export class EventLookup {
 		}
 		if (mine === this.#run) this.view = next;
 	};
+
+	/** Shows the match as a change's answer gives it, with the results file it came from. */
+	showMatch(match: Match): void {
+		if (this.view.kind !== 'found') return;
+		const resultsFile = this.view.match?.resultsFile ?? null;
+		this.view = { ...this.view, match: { ...match, resultsFile } };
+	}
+
+	/** Reads the match again behind what is on screen, which stays when that fails. */
+	async reread(): Promise<void> {
+		const mine = this.#run;
+		const { view } = this;
+		if (view.kind !== 'found' || !view.match) return;
+		try {
+			const match = await findEventMatch(view.event.code, view.match.code);
+			if (mine !== this.#run) return;
+			this.view = match ? { ...view, match } : { kind: 'missing', what: 'match' };
+		} catch {
+			// The refusal that asked for this already says what happened.
+		}
+	}
 }

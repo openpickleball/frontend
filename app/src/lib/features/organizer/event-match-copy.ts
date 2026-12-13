@@ -28,3 +28,24 @@ export const SETTLES_DISPUTE =
 export const KEEP_SCORE = 'To keep the score as it is, settle the dispute instead.';
 export const SETTLE_DISPUTE_LINK = 'Settle the dispute';
 export const VOIDED_NOTE = "This match was voided. It doesn't count, and it can't be changed.";
+
+// Voiding a match, and what a refused change says.
+
+export const VOID_MATCH = 'Void this match';
+export const VOID_DIALOG_TITLE = 'Void this match?';
+export const VOID_MEANS = 'The match stops counting, and its players are told. This is final.';
+export const VOID_SUBMIT = 'Void the match';
+export const VOIDED_TOAST = 'Match voided.';
+export const REASON_LABEL = 'Reason';
+export const SENDING = 'Sending…';
+
+export const CHANGE_NOT_FOUND =
+	"You can't change this match. If you played in it and it was disputed, another member of your organizer has to change it.";
+export const ADD_NOT_FOUND =
+	"You can't add a match to this Event. It may have been deleted, or you may no longer manage it.";
+export const ALREADY_CHANGED =
+	'This match was already corrected or voided, so nothing was changed now.';
+export const MATCH_IN_TRIAL =
+	"You can't change this match. Your organizer is in its trial, or the match was recorded during it.";
+export const MAYBE_SAVED =
+	"We can't tell if this was saved. Check the Event's matches before you try again.";
