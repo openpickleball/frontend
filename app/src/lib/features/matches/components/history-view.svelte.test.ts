@@ -25,9 +25,15 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), snapshot: vi.fn
 const mocked = vi.mocked(services);
 const renderView = (props: { page: number; states?: StateFilter[] }) => render(HistoryView, props);
 
-/** A filter pill, by name. Needs you takes its count into its name, so it may need a pattern. */
+/** A status pill in the Filter popover, by name. Needs you takes its count into its name. */
 const pill = (name: string | RegExp) =>
-	page.getByRole('group', { name: 'Show' }).getByRole('button', { name, exact: true });
+	page.getByRole('group', { name: 'Status' }).getByRole('button', { name, exact: true });
+
+/** Opens the Filter popover, where the status pills are. */
+async function openFilter() {
+	await page.getByRole('button', { name: 'Filter' }).click();
+	await expect.element(page.getByRole('dialog', { name: 'Filter matches' })).toBeVisible();
+}
 
 /** The tags of the nth row, as drawn. */
 async function tagsOf(row = 0): Promise<string[]> {
@@ -182,6 +188,7 @@ describe('HistoryView Needs you pill', () => {
 		);
 		needsYouList([...toConfirm, held]);
 		await renderView({ page: 2, states: ['needs-you'] });
+		await openFilter();
 
 		// Oldest first, so the 21st is the newest one to confirm.
 		await expect.element(page.getByTestId('range')).toHaveTextContent('21–21 of 21');
@@ -196,7 +203,7 @@ describe('HistoryView Needs you pill', () => {
 		expect(mocked.listAwaitingConfirmation).not.toHaveBeenCalled();
 		expect(mocked.listMyHolds).not.toHaveBeenCalled();
 		await expect.element(pill(/^Needs you/)).toHaveAttribute('aria-pressed', 'true');
-		await expect.element(page.getByRole('list', { name: 'Your matches, Needs you' })).toBeVisible();
+		await expect.element(page.getByRole('list', { name: 'Matches · Needs you' })).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Newer' }))
 			.toHaveAttribute('href', '/matches?show=needs-you');
@@ -243,6 +250,7 @@ describe('HistoryView Needs you pill', () => {
 		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 		needsYouList([viewerMatch({ b: true })]);
 		await renderView({ page: 1 });
+		await openFilter();
 		const needs = pill(/^Needs you/);
 		await expect.element(needs).toHaveAccessibleName('Needs you');
 		await expect.element(needs.getByTestId('pill-count')).toHaveTextContent('');
@@ -281,11 +289,12 @@ describe('HistoryView one state pill', () => {
 	it('lists the backend list of its state, with paging, a label and a title', async () => {
 		mocked.listMyMatches.mockResolvedValue({ items: [disputed(0)], count: 21 });
 		await renderView({ page: 2, states: ['disputed'] });
+		await openFilter();
 
 		await expect.element(page.getByTestId('range')).toHaveTextContent('21–21 of 21');
 		expect(mocked.listMyMatches).toHaveBeenCalledWith(['disputed'], 20, expect.anything());
 		await expect.element(pill('Disputed')).toHaveAttribute('aria-pressed', 'true');
-		await expect.element(page.getByRole('list', { name: 'Your matches, Disputed' })).toBeVisible();
+		await expect.element(page.getByRole('list', { name: 'Matches · Disputed' })).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Newer' }))
 			.toHaveAttribute('href', '/matches?show=disputed');
@@ -339,17 +348,48 @@ describe('HistoryView one state pill', () => {
 	});
 });
 
+describe('HistoryView Filter', () => {
+	it('has a Filter button in the section header, titled Your matches with nothing picked', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 1 });
+
+		await expect.element(page.getByRole('heading', { name: 'Your matches' })).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Filter' })).toBeVisible();
+		// The pills are in the popover, not on the page.
+		await expect.element(page.getByRole('group', { name: 'Status' })).not.toBeInTheDocument();
+		await openFilter();
+		await expect.element(page.getByRole('group', { name: 'Status' })).toBeVisible();
+	});
+
+	it('names the picks in the section title, so the popover need not be open', async () => {
+		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
+		await renderView({ page: 1, states: ['disputed', 'on-hold'] });
+
+		await expect
+			.element(page.getByRole('heading', { name: 'Matches · On hold or Disputed' }))
+			.toBeVisible();
+	});
+
+	it('keeps the Filter button while the list loads, fails or is empty', async () => {
+		mocked.listMyMatches.mockRejectedValue(new Error('down'));
+		await renderView({ page: 1, states: ['voided'] });
+		await expect.element(page.getByText("Your matches didn't load.")).toBeVisible();
+		await expect.element(page.getByRole('button', { name: 'Filter' })).toBeVisible();
+	});
+});
+
 describe('HistoryView pills', () => {
 	// The 320px test narrows the page. Widen it again even when that test fails.
 	afterEach(async () => {
 		await page.viewport(1280, 800);
 	});
 
-	it('shows six pills in one group named Show, in order, none pressed, with no Clear', async () => {
+	it('shows six pills in one group named Status, in order, none pressed, with no Clear', async () => {
 		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 		await renderView({ page: 1 });
+		await openFilter();
 
-		const group = page.getByRole('group', { name: 'Show' });
+		const group = page.getByRole('group', { name: 'Status' });
 		await expect.element(group).toBeVisible();
 		const buttons = group.getByRole('button').elements();
 		expect(buttons.map((button) => button.textContent?.trim() ?? '')).toEqual([
@@ -370,6 +410,7 @@ describe('HistoryView pills', () => {
 	it('turns pills on and off with a click or the keyboard, keeping each in the address', async () => {
 		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 26 });
 		await renderView({ page: 2 });
+		await openFilter();
 
 		await pill('Disputed').click();
 		await expect.element(pill('Disputed')).toHaveAttribute('aria-pressed', 'true');
@@ -394,6 +435,7 @@ describe('HistoryView pills', () => {
 	it('lists the chosen states from the backend, and pages within them', async () => {
 		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 21 });
 		await renderView({ page: 2, states: ['disputed', 'on-hold'] });
+		await openFilter();
 
 		await expect.element(page.getByTestId('range')).toHaveTextContent('21–21 of 21');
 		expect(mocked.listMyMatches).toHaveBeenCalledWith(['disputed', 'on-hold'], 20, {
@@ -404,7 +446,7 @@ describe('HistoryView pills', () => {
 		await expect.element(pill('On hold')).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(pill('Waiting')).toHaveAttribute('aria-pressed', 'false');
 		await expect
-			.element(page.getByRole('list', { name: 'Your matches, On hold or Disputed' }))
+			.element(page.getByRole('list', { name: 'Matches · On hold or Disputed' }))
 			.toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Newer' }))
@@ -418,6 +460,7 @@ describe('HistoryView pills', () => {
 		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 26 });
 		const all = ['needs-you', 'waiting', 'on-hold', 'disputed', 'confirmed', 'voided'] as const;
 		await renderView({ page: 1, states: [...all] });
+		await openFilter();
 
 		await expect.element(page.getByTestId('range')).toHaveTextContent('1–1 of 26');
 		expect(mocked.listMyMatches).toHaveBeenCalledWith([], 0, expect.anything());
@@ -431,6 +474,7 @@ describe('HistoryView pills', () => {
 	it('clears every pill and moves focus to the first pill', async () => {
 		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 		await renderView({ page: 1, states: ['disputed'] });
+		await openFilter();
 
 		const clear = page.getByRole('button', { name: 'Clear filters' });
 		await clear.click();
@@ -456,8 +500,9 @@ describe('HistoryView pills', () => {
 		await page.viewport(320, 640);
 		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 		await renderView({ page: 1 });
+		await openFilter();
 
-		const group = page.getByRole('group', { name: 'Show' });
+		const group = page.getByRole('group', { name: 'Status' });
 		await expect.element(group).toBeVisible();
 		const box = group.element() as HTMLElement;
 		expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
@@ -474,7 +519,7 @@ describe('HistoryView pills', () => {
 
 	// Each pill's box, by name, at the current viewport.
 	function boxes(): Map<string, { x: number; y: number; width: number; height: number }> {
-		const group = page.getByRole('group', { name: 'Show' }).element();
+		const group = page.getByRole('group', { name: 'Status' }).element();
 		return new Map(
 			[...group.querySelectorAll<HTMLElement>('[data-slot="toggle-group-item"]')].map((item) => {
 				const { x, y, width, height } = item.getBoundingClientRect();
@@ -489,7 +534,8 @@ describe('HistoryView pills', () => {
 			matchCache.setOwnerSource(() => myCode.code);
 			mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch()], count: 1 });
 			await renderView({ page: 1 });
-			const group = page.getByRole('group', { name: 'Show' });
+			await openFilter();
+			const group = page.getByRole('group', { name: 'Status' });
 			await expect.element(group).toBeVisible();
 			const names = group.getByRole('button').elements().length;
 			const before = boxes();
