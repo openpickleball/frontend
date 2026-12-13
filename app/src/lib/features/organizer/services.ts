@@ -411,10 +411,11 @@ export async function findEventMatch(
  */
 function noteOwnMatches(match: Match, changed: MatchCode = match.code): void {
 	matchCache.forget(changed);
-	if (match.viewerSide === null) return;
-	matchCache.remember(match);
-	// A correction has a new code, and a void can end the hold on another match.
-	void needsYou.refresh();
+	const played = match.viewerSide !== null;
+	if (played) matchCache.remember(match);
+	// A correction has a new code, and it or a void can end the hold on another match. A correction
+	// that leaves the member out does not say if they played in the match it replaced.
+	if (played || changed !== match.code) void needsYou.refresh();
 }
 
 /**
