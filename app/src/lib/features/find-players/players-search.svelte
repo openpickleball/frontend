@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import type { PlayerCode } from '#lib/domain/index.js';
-	import { FORMAT_LABELS, PlayerRow } from '#lib/features/players/index.js';
+	import { FORMAT_LABELS, PlayerRow, myCode } from '#lib/features/players/index.js';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { Field, FieldLabel } from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
@@ -109,6 +109,7 @@
 		{#each finder.items as hit (hit.code)}
 			<PlayerRow
 				code={hit.code}
+				you={myCode.status === 'ready' && myCode.code === hit.code}
 				name={hit.name}
 				place={[hit.city, hit.region].filter(Boolean).join(', ')}
 				ratings={(hit.ratings ?? []).map((rating) => ({

@@ -253,6 +253,25 @@ test.describe('signed in', () => {
 		}
 	});
 
+	test('says your public profile is your profile as others see it, and only there', async ({
+		page
+	}) => {
+		const callout = page.getByTestId('own-profile-note');
+		await page.goto(`/players/${tamsin.code}`);
+		await expect(callout).toContainText('This is your profile as other players see it.');
+		await expect(callout.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
+		await expect(callout.getByRole('link', { name: 'Profile visibility' })).toHaveAttribute(
+			'href',
+			'/profile/privacy'
+		);
+		await page.goto(`/players/${oren.code}`);
+		await expect(page.getByRole('heading', { level: 1, name: oren.displayName })).toBeVisible();
+		await expect(callout).toHaveCount(0);
+		await page.goto('/');
+		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
+		await expect(callout).toHaveCount(0);
+	});
+
 	test('shows your own profile, with your city and ratings', async ({ page }) => {
 		await page.goto(`/players/${tamsin.code}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();

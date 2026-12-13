@@ -287,6 +287,7 @@
 						<PlayerRow
 							id={rowId(index)}
 							code={entry.code}
+							you={myCode.status === 'ready' && myCode.code === entry.code}
 							name={entry.displayName}
 							rank={entry.rank}
 							note={entry.importedReliability !== null

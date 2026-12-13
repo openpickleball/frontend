@@ -9,6 +9,7 @@
 		rank?: number;
 		place?: string;
 		note?: string;
+		you?: boolean;
 		ratings?: PlayerRowRating[];
 	} = $props();
 </script>
