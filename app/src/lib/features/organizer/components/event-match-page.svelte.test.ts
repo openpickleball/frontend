@@ -77,7 +77,7 @@ describe('EventMatchPage', () => {
 		find.mockResolvedValue(playedByMember({ status: 'pending' }));
 		await open();
 		const teams = page.getByTestId('scoreboard-team');
-		await expect.element(teams.first()).toHaveTextContent('Tamsin Vale');
+		await expect.element(teams.first()).toMatchTextContent(/^Tamsin Vale/);
 		await expect.element(page.getByText('Pending', { exact: true })).toBeVisible();
 		expect(document.body.textContent).not.toContain('(you)');
 		expect(document.body.textContent).not.toContain('Needs your');
