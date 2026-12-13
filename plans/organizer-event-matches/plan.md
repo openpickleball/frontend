@@ -12,7 +12,7 @@ An organizer who uploads or records results can find each match of their event, 
 
 ## What is true today
 
-Read from the API snapshot and the backend at `v0.1.3` (ADR 0126 and ADR 0130).
+Read from the API snapshot and the backend at `v0.1.3` (ADR 0126 and ADR 0130). The snapshot was since regenerated from backend `23439392`, which is not released. The calls below are the same there, apart from what it adds about disputing a void.
 
 - `GET organizer/events/{code}/matches`: every match of the event in any status, newest first, with `results_file`. Works during the organizer's trial. Needs two-factor. Anyone else gets 404. There is no read of a single match, and `GET matches/{code}` answers players only.
 - `POST organizer/events/{code}/matches`: adds a match, which counts at once. 201 for a new match, 200 when it repeats a pending one, which it then confirms. That pending match can be one the players reported themselves. It keeps no event (`event` is null), so it is not in the event's list, and correct and void answer 404 for it.
@@ -84,7 +84,7 @@ Each step: failing tests, committed red, then the code.
 
 ## Not in this change
 
-- Players disputing an organizer's void, which is on the backend's `main` and not released yet (backend#586).
+- Players disputing an organizer's void, which is on the backend's `main` and not released yet (backend#586). The API snapshot has it: for 30 days a player can dispute a void that did not settle a dispute, and the organizer can then restore or correct the match. Once that is released, "This is final." in the void dialog and "it can't be changed" on a voided match are no longer always true. `match_void_disputed` has no words yet either.
 - Win-by and cap for a results file.
 - Filtering or searching an event's matches.
 
@@ -121,9 +121,9 @@ Test Files  1 failed (1)
 
 **Tests first.** Each step's tests were committed failing before its code: missing handlers and functions (step 1), missing modules, routes and sections (steps 2 to 4), and the old words for `match_voided` and a game row 38px too wide at 320px (step 5). Four of the six new browser tests passed when first committed, because steps 2 to 4 had already built what they cover.
 
-**The gate**, on the final code: format, lint and type checks are clean, 5332 unit and component tests in 581 files pass, both builds and `check:build` pass, and 484 browser tests pass.
+**The gate**, on the final code: format, lint and type checks are clean, after a rebase onto `main` at `96274454`: 5389 unit and component tests in 588 files pass, both builds and `check:build` pass, and 497 browser tests pass. The first test run after the rebase failed because Vite bundled new dependencies and reloaded in the middle of it. The next run, with nothing changed, passed.
 
-**By hand**, against the mocks, in Chromium at Pixel 7, 320px and 1280x720:
+**By hand**, against the mocks, in Chromium at Pixel 7, 320px and 1280x720. All but the last point was before the rebase:
 
 - The four pages and the void dialog fit, with no WCAG 2.1 AA violation from axe, at all three sizes in both themes.
 - Adding and correcting work with the keyboard alone at 1280x720. A browser test voids with the keyboard alone.
@@ -133,5 +133,6 @@ Test Files  1 failed (1)
 - The two-factor step cancelled, refused and confirmed. A connection lost after the change was saved. A match voided by someone else while the form was open.
 - An answer held back while the member signs out and another signs in: no toast and no page change for the next one.
 - Recording a match, correcting one as a player and settling a dispute still work.
+- After the rebase: adding, correcting and voiding, each with the two-factor step cancelled and then confirmed, once with a code and once with a passkey (a virtual one). The password is never offered. A two-factor request that arrives after another member signed in opens no prompt and sends nothing.
 
-The two-factor step was not tried with a passkey, and nothing was run against a real backend.
+Nothing was run against a real backend.
