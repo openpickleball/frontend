@@ -27,6 +27,7 @@ export const ROUTES = {
 	playerInsightsPartners: '/players/[code]/insights/partners',
 	organizer: '/organizer',
 	organizerNew: '/organizer/new',
+	organizerPlatforms: '/organizer/platforms/[code]',
 	account: '/account',
 	login: '/account/login',
 	signup: '/account/signup',

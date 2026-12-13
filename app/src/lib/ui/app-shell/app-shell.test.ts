@@ -129,6 +129,7 @@ describe('isCurrent', () => {
 		expect(isCurrent(events, '/organizer/new')).toBe(false);
 		expect(isCurrent(events, '/organizer')).toBe(true);
 		expect(isCurrent(events, '/organizer/events/E-SEED-0001')).toBe(true);
+		expect(isCurrent(events, '/organizer/platforms/G-K7MQ-2RD4')).toBe(true);
 		expect(isCurrent(settings, '/organizer')).toBe(false);
 	});
 

@@ -26,6 +26,8 @@ import {
 	type OrganizerChangeResult
 } from '../store';
 import {
+	UNKNOWN_APPLICATION_MESSAGE,
+	applicationGrantIssues,
 	eventCorrectionIssues,
 	eventCreateIssues,
 	eventUpdateIssues,
@@ -44,6 +46,7 @@ import {
 import { verificationRequestIssues } from '../verification-validation';
 
 type PlayerCreateIn = components['schemas']['PlayerCreateIn'];
+type ApplicationGrantIn = components['schemas']['ApplicationGrantIn'];
 type EventCreateIn = components['schemas']['EventCreateIn'];
 type EventUpdateIn = components['schemas']['EventUpdateIn'];
 type PlayerUpdateIn = components['schemas']['PlayerUpdateIn'];
@@ -111,6 +114,8 @@ function throttledForADay(): Response {
 const ORGANIZER_ADDRESS_NOT_VERIFIED = 'Verify your email address before creating an organizer.';
 const ORGANIZER_CREATE_LIMIT_REACHED =
 	'This account is already an admin of as many organizers as it may create.';
+
+const ALREADY_GRANTED = 'This organizer already owns or granted this partner application.';
 
 /** A refused verification operation, as the backend sends it. */
 function verificationRefusal(
@@ -432,6 +437,73 @@ export function createOpenHandlers(store: MockStore) {
 				const open = store.verificationRequestOf(result.value.organizer);
 				if (!open) return response.untyped(notFound());
 				return response(202).json(store.verificationChecksOut(result.value.organizer, open));
+			}
+		),
+
+		// `list_organizer_partner_applications`: two-factor, then any member. A plain list.
+		http.get(
+			'/api/v1/organizer/organizers/{code}/partner-applications',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				if (!enrolledIn(store, email)) {
+					return response.untyped(verificationRefusal('mfa_required'));
+				}
+				const rows = store.organizerPlatforms(email, params.code);
+				return rows ? response(200).json(rows) : response.untyped(notFound());
+			}
+		),
+
+		// `grant_organizer_application`: the body (422), two-factor, a recent two-factor step, who may
+		// (404), then the application: 409 when owned or granted, one 422 for any that can't be.
+		http.post(
+			'/api/v1/organizer/organizers/{code}/application-grants',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const body = await readJson(request);
+				const shape = applicationGrantIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				if (!enrolledIn(store, email)) {
+					return response.untyped(verificationRefusal('mfa_required'));
+				}
+				if (!store.steppedUp()) return response.untyped(stepUpRefusal(store, email));
+				const { application } = body as ApplicationGrantIn;
+				const result = store.grantPlatform(email, params.code, application);
+				if (result.ok) return response(201).json(result.row);
+				switch (result.kind) {
+					case 'not_found':
+						return response.untyped(notFound());
+					case 'already_granted':
+						return response.untyped(ninjaError(409, 'already_granted', ALREADY_GRANTED));
+					case 'unknown':
+						return response.untyped(
+							validationError([
+								{
+									field: 'body.application',
+									code: 'invalid',
+									message: UNKNOWN_APPLICATION_MESSAGE
+								}
+							])
+						);
+				}
+			}
+		),
+
+		// `remove_organizer_application_grant`: the same guards. An owned application has no grant.
+		http.delete(
+			'/api/v1/organizer/organizers/{code}/application-grants/{application}',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				if (!enrolledIn(store, email)) {
+					return response.untyped(verificationRefusal('mfa_required'));
+				}
+				if (!store.steppedUp()) return response.untyped(stepUpRefusal(store, email));
+				if (!store.removePlatform(email, params.code, params.application)) {
+					return response.untyped(notFound());
+				}
+				return response(204).empty();
 			}
 		),
 

@@ -502,6 +502,24 @@ const CONTROL_CHARACTER = 'Remove control or invalid characters.';
 // eslint-disable-next-line no-control-regex
 const REFUSED = /[\u0000-\u001f\u007f-\u009f\ud800-\udfff]/;
 
+/** As `apps/partners/grants.py` has it: never the value sent, and never which rule refused it. */
+export const UNKNOWN_APPLICATION_MESSAGE =
+	'No partner application with this client ID can be granted.';
+const CLIENT_ID_MAX_LENGTH = 255;
+
+/** `ApplicationGrantIn`: `application`, 1 to 255 printable characters. */
+export function applicationGrantIssues(body: unknown): FieldIssue[] {
+	const field = 'body.application';
+	const value = isObject(body) ? body.application : undefined;
+	if (value === undefined) return [missing(field)];
+	const printable =
+		typeof value === 'string' &&
+		value.length > 0 &&
+		value.length <= CLIENT_ID_MAX_LENGTH &&
+		!REFUSED.test(value);
+	return printable ? [] : [{ field, code: 'invalid', message: UNKNOWN_APPLICATION_MESSAGE }];
+}
+
 /** `OrganizerCreateIn`: `name`, 1 to 200 characters after trimming, no control characters. */
 export function organizerCreateIssues(body: unknown): FieldIssue[] {
 	if (!isObject(body)) {

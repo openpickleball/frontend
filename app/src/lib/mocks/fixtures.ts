@@ -695,6 +695,75 @@ export const LINKED_APPS: readonly FixtureLinkedApp[] = [
 ];
 
 /**
+ * A made-up partner application as an organizer's members see it (`OrganizerApplicationOut`, backend
+ * ADR 0118). `owner` is the organizer that owns it, or null for a platform's own.
+ */
+export type FixturePlatform = {
+	clientId: string;
+	name: string;
+	status: components['schemas']['ApplicationStatus'];
+	owner: string | null;
+};
+
+/** The client IDs an organizer can meet, by a short name. `planner` is approved, for a grant. */
+export const PLATFORM_IDS = {
+	planner: CLIENT_IDS.planner,
+	signUps: CLIENT_IDS.larkspur,
+	// Not the one in LINK_REQUESTS: one application has one name.
+	longNames: 'madeUpBrindlequayLadder'.padEnd(40, '0'),
+	courtBoard: 'madeUpCourtBoard'.padEnd(40, '0'),
+	bracketwren: 'madeUpBracketwren'.padEnd(40, '0'),
+	quillcourt: 'madeUpQuillcourt'.padEnd(40, '0'),
+	oldFen: 'madeUpOldFenScoring'.padEnd(40, '0'),
+	dovetail: 'madeUpDovetailDraws'.padEnd(40, '0')
+} as const;
+
+export const PLATFORMS: readonly FixturePlatform[] = [
+	{ clientId: PLATFORM_IDS.planner, name: 'Paddle Planner', status: 'active', owner: null },
+	{
+		clientId: PLATFORM_IDS.signUps,
+		name: 'Larkspur Sign-ups',
+		status: 'active',
+		owner: LARKSPUR
+	},
+	{
+		clientId: PLATFORM_IDS.courtBoard,
+		name: 'Larkspur Court Board',
+		status: 'pending',
+		owner: LARKSPUR
+	},
+	{
+		clientId: PLATFORM_IDS.longNames,
+		// No space to break at.
+		name: 'BrindlequayAndLarchmereEveningLadder'.padEnd(100, 'r'),
+		status: 'active',
+		owner: THISTLE_BAY
+	},
+	{ clientId: PLATFORM_IDS.bracketwren, name: 'Bracketwren', status: 'active', owner: null },
+	{
+		clientId: PLATFORM_IDS.quillcourt,
+		name: 'Quillcourt Leagues',
+		status: 'suspended',
+		owner: null
+	},
+	{ clientId: PLATFORM_IDS.oldFen, name: 'Old Fen Scoring', status: 'revoked', owner: null },
+	// OPEN has not approved it, so it can't be granted.
+	{ clientId: PLATFORM_IDS.dovetail, name: 'Dovetail Draws', status: 'pending', owner: null }
+];
+
+/** A platform an organizer let act for it (`OrganizerApplicationGrant`). */
+export type FixtureApplicationGrant = { organizer: string; clientId: string; grantedAt: string };
+
+/** Larkspur owns `signUps` and granted it as well, so it is in its list twice. */
+export const APPLICATION_GRANTS: readonly FixtureApplicationGrant[] = [
+	{ organizer: LARKSPUR, clientId: PLATFORM_IDS.signUps, grantedAt: '2026-03-02T18:00:00Z' },
+	{ organizer: LARKSPUR, clientId: PLATFORM_IDS.bracketwren, grantedAt: '2026-05-11T18:00:00Z' },
+	{ organizer: LARKSPUR, clientId: PLATFORM_IDS.quillcourt, grantedAt: '2026-06-20T18:00:00Z' },
+	{ organizer: LARKSPUR, clientId: PLATFORM_IDS.oldFen, grantedAt: '2026-01-15T18:00:00Z' },
+	{ organizer: THISTLE_BAY, clientId: PLATFORM_IDS.planner, grantedAt: '2026-07-08T18:00:00Z' }
+];
+
+/**
  * A signed-in session on another device, for the signed-in devices page. Made up: the user
  * agents are generic, and the IP addresses are from the documentation ranges (RFC 5737).
  * `ageSeconds` is how long before the mock started it signed in.

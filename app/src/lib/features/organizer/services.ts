@@ -1,7 +1,8 @@
 /**
  * The organizer's Event operations (`/api/v1/organizer/events`), the club grants an admin
  * reads for the club picker, and the CSV results files (`create_results_file`,
- * `get_results_file`), and the Event's matches: the list, add, correct and void. Each throws an `AppError` when it fails.
+ * `get_results_file`), the Event's matches (the list, add, correct and void), and the platforms that
+ * may act for an organizer. Each throws an `AppError` when it fails.
  *
  * Display only: the backend decides who may manage an Event. A 403 on create, or a 404 on a
  * change or delete, may mean the account lost its membership or authority, so those read the
@@ -304,6 +305,91 @@ export async function answerVerification(
 				{ only: stepUp() }
 			)
 		)
+	);
+}
+
+// An organizer's platforms (`/organizer/platforms/[code]`, #519, backend ADR 0118)
+
+/** A platform the organizer owns or granted access: its client ID, name, relation and status. */
+export type OrganizerPlatform = OpenComponents['schemas']['OrganizerApplicationOut'];
+
+/**
+ * What the organizer owns, then what it granted, in the backend's order. A 404 reads the
+ * memberships again first, as a removed member gets one. Throws `AccountChanged` as the others do.
+ */
+export async function listOrganizerPlatforms(
+	organizer: string,
+	options: ApiOption = {}
+): Promise<OrganizerPlatform[]> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		try {
+			return await unwrap(
+				api.open.GET('/api/v1/organizer/organizers/{code}/partner-applications', {
+					params: { path: { code: organizer } }
+				})
+			);
+		} catch (error) {
+			if (changed()) throw error;
+			return refreshOn(404, error, options);
+		}
+	});
+}
+
+/**
+ * Sends a change of the organizer's grants. It needs a recent two-factor step, so it runs through
+ * `withReauth`. Throws `ReauthCancelled` on Cancel, `AccountChanged` when another account signed in
+ * meanwhile, and an `AppError` otherwise. A 404 reads the memberships again first, as the account
+ * may not be an admin any more, or the organizer not verified.
+ */
+async function changeGrants<T>(send: () => Promise<T>, options: ApiOption): Promise<T> {
+	return forThisAccount(async (changed) => {
+		try {
+			return await withReauth(send, { only: stepUp() });
+		} catch (error) {
+			if (changed()) throw error;
+			return refreshOn(404, error, options);
+		}
+	});
+}
+
+/** `grant_organizer_application`: the platform may act for the organizer at once. Gives its row. */
+export async function grantPlatform(
+	organizer: string,
+	application: string,
+	options: ApiOption = {}
+): Promise<OrganizerPlatform> {
+	const { api = appApi } = options;
+	return changeGrants(
+		() =>
+			unwrap(
+				api.open.POST('/api/v1/organizer/organizers/{code}/application-grants', {
+					params: { path: { code: organizer } },
+					body: { application }
+				})
+			),
+		options
+	);
+}
+
+/**
+ * `remove_organizer_application_grant`. A 404 can mean that the grant is gone already or that the
+ * account may not remove it: read the list to tell.
+ */
+export async function removePlatformGrant(
+	organizer: string,
+	application: string,
+	options: ApiOption = {}
+): Promise<void> {
+	const { api = appApi } = options;
+	await changeGrants(
+		() =>
+			unwrap(
+				api.open.DELETE('/api/v1/organizer/organizers/{code}/application-grants/{application}', {
+					params: { path: { code: organizer, application } }
+				})
+			),
+		options
 	);
 }
 
