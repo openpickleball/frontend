@@ -6,6 +6,7 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { PlayerMatchFeed, PlayerMatches } from '#lib/features/matches/index.js';
 	import {
+		CompareAction,
 		PlayerProfile,
 		PlayerStatsView,
 		combineSections,
@@ -62,8 +63,10 @@
 	loadingDelay={250}
 	viewer={mine}
 >
-	<!-- On your own page only, and only a note: the page hides nothing by your settings. -->
+	<!-- Compare with you, on another player's profile only. On your own page, only a note: the page
+	     hides nothing by your settings. -->
 	{#snippet note(profile)}
+		<CompareAction code={profile.code} viewer={mine} />
 		{#if mine && mine === profile.code}
 			<p class="mt-8 max-w-md text-muted" data-testid="own-profile-note">
 				You see everything here. Others see what your privacy settings allow.

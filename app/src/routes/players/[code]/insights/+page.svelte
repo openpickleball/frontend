@@ -6,7 +6,6 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { SectionLink } from '#lib/ui/section/index.js';
 	import {
-		HeadToHeadView,
 		PartnerStatsView,
 		PlayerProfile,
 		PlayerRatingHistory,
@@ -14,7 +13,6 @@
 		RatingHistorySeries,
 		combineSections,
 		myCode,
-		ownPlayerCode,
 		viewerCode
 	} from '#lib/features/players/index.js';
 	import { addressPick } from './address-pick.svelte.js';
@@ -27,16 +25,13 @@
 	// with the code itself.
 	const code = $derived(params.code);
 
-	// The rating history, the stats and the head-to-head, each loaded with the profile and waited
-	// for, so the page never shows one and then a 404 takes it away. The partners load for the
-	// "You with them as partner" line of the head-to-head.
+	// The rating history, the stats and the partners, each loaded with the profile and waited for,
+	// so the page never shows one and then a 404 takes it away. The partners feed the "Partner
+	// stats" link.
 	const series = new RatingHistorySeries();
 	const stats = new PlayerStatsView();
 	const partners = new PartnerStatsView();
-	// Your record with the player is read from your side with your code, and it stays out on your
-	// own page. A failed read shows in the section with Try again.
-	const headToHead = new HeadToHeadView({ viewer: () => ownPlayerCode(myCode.code) });
-	const section = combineSections(series, stats, partners, headToHead);
+	const section = combineSections(series, stats, partners);
 	// One picker for everything below it: Singles or Doubles, kept in the address (frontend#408).
 	const pick = addressPick(
 		() => resolve(ROUTES.playerInsights, { code }),
@@ -86,7 +81,6 @@
 	{pick}
 	{stats}
 	{partners}
-	{headToHead}
 	detail
 	pageName="Insights"
 	loadingDelay={250}

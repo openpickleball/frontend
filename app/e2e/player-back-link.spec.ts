@@ -98,6 +98,12 @@ test.describe('back links go up to a fixed parent', () => {
 		]);
 	});
 
+	test("Compare goes to the player's profile, then Players", async ({ page }) => {
+		const profile = `/players/${kit.code}`;
+		await page.goto(`${profile}/compare`);
+		expect(await walkUp(page)).toEqual([`${profile}/compare`, profile, '/players']);
+	});
+
 	test('a match goes up to Matches, then Home', async ({ page }) => {
 		await page.goto('/matches');
 		await page.getByTestId('match-row').first().click();

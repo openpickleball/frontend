@@ -23,12 +23,12 @@ const deps: PlayerProfileDeps = {
 	fetchRatings: async () => ({ demonstration: true, ratings: [] })
 };
 
-describe('PlayerProfile with a head-to-head and no partner list', () => {
-	it('shows the Head-to-head it loaded, with no partner group', async () => {
+describe('PlayerProfile with your record and no partner list', () => {
+	it('shows the record it loaded, with no partner group', async () => {
 		const fetch = vi.fn<HeadToHeadFetcher>(async () => HEAD_TO_HEAD);
 		const headToHead = new HeadToHeadView({ viewer: async () => VIEWER_CODE, fetch });
 		await render(PlayerProfile, { code: PROFILE_CODE, deps, headToHead, detail: true });
-		const section = page.getByRole('region', { name: 'Head-to-head' });
+		const section = page.getByRole('region', { name: 'Your record' });
 		await expect.element(section).toBeVisible();
 		expect(fetch).toHaveBeenCalledTimes(1);
 		await expect

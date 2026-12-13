@@ -6,9 +6,9 @@ import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixture
 import { signIn, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, signed in as player@example.com (Tamsin Vale). Made-up players:
-// Oren shows where he plays, his ratings and his stats, and his partners and head-to-head records
+// Oren shows where he plays, his ratings and his stats, and his partners and his record with you
 // come from the counted matches in the feed. Idris keeps where he plays to himself and has no
-// rating yet; his stats fixture has no counted match, while his partners and head-to-head come
+// rating yet; his stats fixture has no counted match, while his partners and his record with you come
 // from the matches in his feed. Nell keeps her stats and gender private, so others see
 // her matches, rating history and singles and doubles ratings, which every signed-in player sees
 // (backend ADR 0097), but not her stats. Saul's account is inactive. The mock service worker
@@ -362,21 +362,22 @@ test.describe('signed in', () => {
 	const figures = (row: Locator) => row.locator('dd').allTextContents();
 
 	for (const width of [320, 1280]) {
-		test(`shows your head-to-head on Insights in the picked format at ${width}px`, async ({
+		test(`shows your record on the compare page in the picked format at ${width}px`, async ({
 			page
 		}) => {
 			await page.setViewportSize({ width, height: 900 });
-			await page.goto(`/players/${oren.code}/insights`);
-			const h2h = page.getByRole('region', { name: 'Head-to-head' });
+			await page.goto(`/players/${oren.code}/compare`);
+			const h2h = page.getByRole('region', { name: 'Your record' });
 			await expect(h2h).toBeVisible();
-			// The rating history, Stats, then Head-to-head. Partners have a page of their own.
+			// The page is the picker and your record: no rating history, Stats or Partners.
 			const order = await page
 				.locator(
-					'[data-testid="format-stats"], [data-testid="head-to-head"], [data-testid="partner-records"], [data-testid="player-rating-history"]'
+					'[data-testid="format-stats"], [data-testid="your-record"], [data-testid="partner-records"], [data-testid="player-rating-history"]'
 				)
 				.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-testid')));
-			expect(order).toEqual(['player-rating-history', 'format-stats', 'head-to-head']);
+			expect(order).toEqual(['your-record']);
 			await expect(page.getByRole('region', { name: 'Partners' })).toHaveCount(0);
+			await expect(page.getByText('Compare', { exact: true })).toBeVisible();
 			// From Tamsin's side, in Doubles first: they won a doubles match each, with no heading
 			// that repeats the picker.
 			const against = h2h.getByRole('group', { name: 'You against Oren Quill' });
@@ -404,17 +405,23 @@ test.describe('signed in', () => {
 		});
 	}
 
-	test('reaches a profile from a match, and its Insights page shows the head-to-head', async ({
+	test('opens the compare page from a profile, and Insights has no record with you', async ({
 		page
 	}) => {
 		await page.goto(`/players/${kit.code}`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Kit Ashdown' })).toBeVisible();
-		// The profile has no Head-to-head: it is on his Insights page.
-		await expect(page.getByRole('region', { name: 'Head-to-head' })).toHaveCount(0);
+		// The profile has no record with you: "Compare with you" opens it on its own page.
+		await expect(page.getByRole('region', { name: 'Your record' })).toHaveCount(0);
 		// Kit has no rating and no counted match, so the profile has no Insights link (frontend#550).
 		await expect(page.getByRole('link', { name: 'Insights' })).toHaveCount(0);
 		await page.goto(`/players/${kit.code}/insights`);
-		const h2h = page.getByRole('region', { name: 'Head-to-head' });
+		await expect(page.getByTestId('format-picker')).toBeVisible();
+		await expect(page.getByRole('region', { name: 'Your record' })).toHaveCount(0);
+		await page.goBack();
+		await page.getByRole('link', { name: 'Compare with you' }).click();
+		await expect(page).toHaveURL(`/players/${kit.code}/compare`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Kit Ashdown' })).toBeVisible();
+		const h2h = page.getByRole('region', { name: 'Your record' });
 		const rows = h2h.getByRole('group', { name: 'You against Kit Ashdown' }).getByRole('listitem');
 		// Wait for the section to load before reading the figures.
 		await expect(rows.nth(0)).toBeVisible();
@@ -427,10 +434,10 @@ test.describe('signed in', () => {
 	test('leaves the partner group out when the partners are kept private, and never says why', async ({
 		page
 	}) => {
-		await page.goto(`/players/${nell.code}/insights`);
-		// Tamsin is one of the two, so she sees the head-to-head. Nell's partner list is hidden,
+		await page.goto(`/players/${nell.code}/compare`);
+		// Tamsin is one of the two, so she sees the record. Nell's partner list is hidden,
 		// so the partner group is left out too.
-		const h2h = page.getByRole('region', { name: 'Head-to-head' });
+		const h2h = page.getByRole('region', { name: 'Your record' });
 		const rows = h2h
 			.getByRole('group', { name: 'You against Nell Brightwater' })
 			.getByRole('listitem');
@@ -442,13 +449,14 @@ test.describe('signed in', () => {
 		await expect(page.locator('main')).not.toContainText(/private(?! player)|stats/i);
 	});
 
-	test('shows no Partners, no head-to-head and no Other changes on your own page', async ({
-		page
-	}) => {
+	test('shows no Partners, no record and no Other changes on your own page', async ({ page }) => {
+		await page.goto(`/players/${tamsin.code}`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Compare with you' })).toHaveCount(0);
 		await page.goto(`/players/${tamsin.code}/insights`);
 		await expect(page.getByRole('region', { name: 'Stats' })).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Partners' })).toHaveCount(0);
-		await expect(page.getByRole('region', { name: 'Head-to-head' })).toHaveCount(0);
+		await expect(page.getByRole('region', { name: 'Your record' })).toHaveCount(0);
 		await expect(page.getByRole('heading', { name: 'Other changes' })).toHaveCount(0);
 	});
 
@@ -482,7 +490,16 @@ test.describe('signed in', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto(`/players/${oren.code}/insights`);
 			await expect(page.getByTestId('format-stats')).toBeVisible();
-			await expect(page.getByTestId('head-to-head')).toBeVisible();
+			const results = await new AxeBuilder({ page })
+				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+				.analyze();
+			expect(results.violations).toEqual([]);
+		});
+
+		test(`a loaded compare page has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.goto(`/players/${oren.code}/compare`);
+			await expect(page.getByTestId('your-record')).toBeVisible();
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
 				.analyze();
