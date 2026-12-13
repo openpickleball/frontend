@@ -1,0 +1,106 @@
+# An organizer's name and members (issue #517)
+
+**Status:** in progress
+
+Risk tier: High. The work decides, through the backend, who may act for an organizer, sends real email, and handles a single-use secret in an address.
+
+Domain skills: superpowers:test-driven-development (invoke), chrome-devtools-mcp:a11y-debugging (invoke for the live drive). frontend-design and impeccable (not applicable: the screens reuse the Platforms page, the dialogs, Segmented, TextField, Card and Alert). django, django-ninja-api and django-allauth (not applicable: no backend change).
+
+## Goal
+
+An admin renames their organizer, sees its members, invites people by email, changes roles and removes members. An invited player opens the link from the email and accepts.
+
+## What is true today
+
+Read from the backend's `main` (`apps/clubs/api.py`, `self_service.py`, `emails.py`, ADR 0054 and 0057). The six operations are in `v0.1.3` and in the app's committed schema, so there is no schema sync.
+
+- `PATCH /api/v1/organizer/organizers/{code}` (`update_organizer`), `{ name }`, 1 to 200 characters. Answers the membership. Admin with two-factor (403 `mfa_required`), no recent step needed. 409 `name_locked` while the organizer is verified. An unchanged name is a 200.
+- `GET .../members` (`list_organizer_members`): a plain list, admins first. Admins with two-factor only. Each row has `player` (OPEN Code, null with no player), `display_name` (null with no player or an inactive account), `role` and `you`. **It says nothing about the hold or about two-factor**, so the page can only explain the hold in general.
+- `POST .../invites` (`invite_organizer_member`), `{ email, role }`: always the same 202 for a valid address. A member's address gets no email. A new invite to an address replaces the earlier one. 409 `open_invites_limit`, 422 on `body.email`, 429 per day with Retry-After. There is no operation to list or cancel invites.
+- `PATCH .../members/{player}` (`{ role }`) answers the changed row. 409 `last_admin` when no other active admin with two-factor and no hold would stay, 409 `admin_account_refused` when the account is inactive or its email not verified. `DELETE .../members/{player}` answers 204, with the same `last_admin`. Either can be about your own account. Demoting or removing an admin deletes the invites they sent.
+- The invite, the role change and the removal need a two-factor step from the last few minutes (403 `reauthentication_required`).
+- 404 is one answer for an unknown organizer or member, a match manager, and an admin on the new member hold.
+- The email links to `{FRONTEND_URL}/organizer/invites/{key}`. The key is 43 characters, works once and for 7 days. The email names only the organizer's OPEN Code and the role.
+- `POST /api/v1/organizer/invites/accept` (`accept_organizer_invite`), `{ key }`: answers the new membership. One 404 for an unknown, used or expired key, another address, an unverified address, an account with no player, and a sender who is no longer an admin. 409 `already_member` uses the invite up. It needs no two-factor.
+- A member who joins a verified organizer by invite is on hold for a time the backend sets, and has no organizer or admin authority until it ends. No answer gives the time.
+
+## Acceptance criteria
+
+### Rename
+1. On Events, each "Your organizers" row of an admin has "Rename" and "Members" beside "Platforms", each with the organizer's name in its accessible name. A match manager's row has only "Platforms".
+2. Rename opens a dialog with the name filled in. An empty name, or one over 200 characters, is refused with no call. Save sends one PATCH with the trimmed name. While it is out the dialog can't send again or close. After it, the dialog closes, a toast says so, focus returns to the button, and Events shows the new name everywhere.
+3. For a verified organizer the dialog has no form and says in plain words that the name can't be changed here, because OPEN verified the organizer under it. A 409 `name_locked` says the same. With no two-factor the dialog points to "Set up two-factor" and nothing is sent. A 404, 422, 429, a lost connection and any other failure say why, and what was typed stays.
+
+### Members page
+4. `/organizer/members/{code}`: tab title "Members · OPEN Pickleball", trail Events › Members, that `h1`, the organizer's name under it, and the nav marks Events. Signed out goes to sign in and back. No membership of that organizer is the not found page, with no call about it. Losing the membership takes the page away.
+5. An admin sees each member in the backend's order: the name, the OPEN Code, "Admin" or "Match manager", and "You" on their own row. A member with no player, or no name, still shows, in words. The page says what each role may do. Loading, failure with "Try again" (focus stays in the content), the agreements hold, a 404 (which says that someone who joined lately may have to wait) and an account without two-factor look and behave as on Platforms. A match manager reads that an admin manages the members, and the list is not asked for.
+6. For a verified organizer, the page says in plain words that a new member waits for a while before they can record matches that count or manage anything, and that OPEN sets the time. It doesn't say which member is waiting or for how long, because the backend doesn't.
+
+### Invite
+7. An admin has a form: "Email", a role (Match manager, the default, or Admin) and "Send invite". An empty or malformed address is refused with no call. One POST is sent, through the two-factor prompt when the backend asks; Cancel there keeps what was typed, with no error. After the 202 the email field is empty and a message with focus says the same for every address: if it can be invited, an email with a link is on its way, the link works once and for 7 days, and the person accepts while signed in with that address.
+8. No text, state or difference in the page says or hints whether an address has an account, is a member or was invited before.
+9. Refusals keep what was typed: 422 on the field, 409 `open_invites_limit`, 429 with when, 404, a lost connection and any other failure. Focus goes to the field or the message.
+
+### Roles and removal
+10. Each row with a player code has a role change ("Make admin" or "Make match manager") and "Remove" ("Leave" on your own row), with the member's name in the accessible name. A row with no player has neither, and says why. Each opens a confirm that says what will change: what the new role may do, that invites an admin sent stop working, that recorded matches stay, and for your own row that only another admin can undo it. Cancel and Escape change nothing and return focus to the button.
+11. Confirming sends one call through the two-factor prompt. The dialog stays until the answer, can't close or send again while it is out, and Cancel in the prompt leaves it open with no error. After a role change the row shows the new role; after a removal it leaves the list; and a message with focus says so.
+12. 409 `last_admin` says that the organizer must keep an admin with two-factor, that a new member still waiting doesn't count, and to make another member with two-factor an admin first. 409 `admin_account_refused` says that the person needs an active account with a verified email. A 404 is settled by reading the list again: a removal of a member who is gone counts as done, a role change says they are no longer a member, and a member still there, or a list that can't be read, gives the reason in the dialog.
+13. Giving up your own admin role turns the page into the match manager's view, with the message. Leaving goes to Events when the account has another organizer, otherwise to Home, with a toast, and never shows the not found page on the way.
+14. A late answer does nothing for another account, another organizer's page or a page that is gone. An older read of the list never overwrites a newer change.
+
+### Accepting an invite
+15. `/organizer/invites/{key}` is a bare page with one card: tab title "Organizer invite · OPEN Pickleball", what accepting does, the email the player is signed in with, that the invite must have been sent to that address, "Accept invite", and "Not you?" with Sign out. Opening it sends no accept. Only a press does, once at a time.
+16. Signed out, the player goes to sign in and comes back to the same invite. The way from Sign in to Create account, "Check your email" and back to Sign in keeps it. On "Check your email" and on Sign in's pending notice a line says that the invite can also be opened again from its email. Sign out on the invite page goes to Sign in with the same invite, for an account with the right address. A signed-in player who opens Sign in with an invite in `next` goes to the invite.
+17. After accepting, a message with focus names the organizer and the role. For a verified organizer it says that they wait for a while before they can record matches that count, and can do nothing for it until then. It says to set up two-factor when the account has none. A button goes to Events, which the nav now has. 409 `already_member` says that they are a member already.
+18. The 404 gives one text with every cause and what to do: sign in with the address the invite went to, verify it, or ask the organizer for a new invite. When the account has no player it also points to Home to finish the player details. A lost connection, the agreements hold, 429 and any other failure say so and can be tried again. When an answer got lost but the membership is there, it counts as joined.
+19. The key is never logged, stored on the device, sent anywhere but the accept, or passed on in a Referer. The page has `no-referrer`. Leaving it, or an account page that has it in `next`, replaces the history entry.
+
+### All
+20. Every screen works at 320px with long unbroken names and addresses, by keyboard alone, in both themes, with no WCAG 2.1 AA violation.
+21. The mocks answer the six operations with the backend's order of checks, texts and codes: the shape (422), two-factor, the recent step, who may (404), then the rest. Made-up organizers, players and addresses (`example.com`) only. A test goes through the real client for each call, the two-factor step and each refusal.
+
+## Files that change
+
+In `app/`:
+
+- `src/lib/domain/routes.ts`: `organizerMembers: '/organizer/members/[code]'`, `organizerInvite: '/organizer/invites/[key]'`.
+- `src/lib/features/auth/guard.ts`: one rule for an invite address. `isBarePath` takes it in, `leadsToLink` and `holdsLinkAddress` cover it (the page itself, and `next`), `keepAuthorizeNext` keeps it between the account pages, and `redirectFor` sends a signed-in player on an account page to it. Keep the function names, and correct their comments and the ones in `index.ts` and `navigation.ts`. `check-email.svelte` and the pending notice on Sign in get the line about the email.
+- `src/lib/features/organizer/`: `members-copy.ts` (every string), the six calls in `services.ts` with `forThisAccount`, and `withReauth` and `stepUp()` for the three that need them, `components/members-page.svelte`, `components/member-dialog.svelte` (the role change and the removal), `components/rename-organizer-dialog.svelte`, `components/accept-invite.svelte`, `components/your-organizers.svelte`, and the exports.
+- `src/routes/organizer/members/[code]/` (as the Platforms route, with `leaveOnMembershipLoss`) and `src/routes/organizer/invites/[key]/` (with `no-referrer`, and a new component for each key and account).
+- `src/lib/mocks/`: members and invites in the fixtures and the store, the checks in `validation.ts`, the handlers, and the made-up invite in `mail()` as the other emailed links are.
+- The lists of routes, titles, trails, bare pages and accessibility pages; `AGENTS.md` and `README.md`.
+
+## Order of work
+
+1. [ ] Mocks with their tests.
+2. [ ] Services with their tests.
+3. [ ] Rename, the Members page, the form and the confirms, with component tests.
+4. [ ] The invite page and the guard, with tests.
+5. [ ] `e2e/organizer-members.spec.ts` and `e2e/organizer-invite.spec.ts`, the existing lists, and docs.
+
+## Risks
+
+- **The key leaks.** Into history, `next`, a log, a Referer or the feedback form. The same protections as a link request, in the same functions, with tests.
+- **Saying whether an address has an account.** One fixed text after every 202.
+- **Accepting by accident.** Only a press accepts, never the page's opening, and never again by itself after a sign in or an agreements accept.
+- **Promising authority too early.** The hold has no time in any answer, so the copy gives none. An admin on hold gets a 404 on the list.
+- **A change of your own role.** The memberships change under the page. Leaving must navigate before the memberships are read again.
+- **A 404 with several meanings.** The list decides for a change, and one text covers every cause for an accept.
+
+## Proof
+
+- Criteria 1 to 14: component, service and route tests, and `e2e/organizer-members.spec.ts` (invite with an old two-factor step, change a role, remove, the last admin refusal, rename, leave). Criteria 15 to 19: guard, component and service tests, and `e2e/organizer-invite.spec.ts` (signed out, then in, then accept; the wrong account; sign up and back; history holds no key). Criterion 20: `e2e/a11y.test.ts` and the live drive. Criterion 21: a mock test through the real client.
+- The live drive shows every screen at 320px and 1280px, in both themes and by keyboard: loading, empty, each refusal, the prompt and its Cancel, a lost connection, and the views of a match manager, a verified and an unverified organizer, and an account without two-factor.
+
+## Not in this change
+
+- Listing or cancelling open invites: the backend has no operation for it.
+- Clubs and their admins (#518), player links (#426), the public listing (#512).
+
+## Decisions
+
+- 2026-12-13: Members has its own page, `/organizer/members/{code}`, beside Platforms. The invite route is the one the backend's email uses.
+- 2026-12-13: Rename is a dialog on the "Your organizers" row, where the name shows, not on the Members page. An admin of a verified organizer sees it too, and it says why the name is fixed, because a missing button explains nothing.
+- 2026-12-13: a match manager gets no Members link, since the backend refuses them the list.
+- 2026-12-13: the invite page is bare, as the link consent page is: the player passes through it. It shows the email, not only the name, because the address decides.
+- 2026-12-13: the key stays in the address until the player leaves the page, as a link request does. A reload or an ended session can then still come back to it.
