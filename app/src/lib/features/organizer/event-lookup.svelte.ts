@@ -12,6 +12,8 @@ export type LookupView =
 	| { kind: 'missing'; what: 'event' | 'match' }
 	| { kind: 'error'; what: 'event' | 'match'; code: string | null; error: AppErrorKind | null };
 
+const LOADING: LookupView = { kind: 'loading' };
+
 /**
  * An Event, and one of its matches when the page has one, for the page that creates this while it
  * initializes. There is no read of a single Event or of a single match for an organizer, so both
@@ -25,43 +27,54 @@ export type LookupView =
  * Display only: the backend decides who may read or change anything.
  */
 export class EventLookup {
-	view = $state<LookupView>({ kind: 'loading' });
 	#run = 0;
 	#address: () => { event: string; match?: string };
-	/** The account and address the view is for. */
-	#shownFor: string | null = null;
+	readonly #account = $derived(session.status === 'signed_in' ? session.email : null);
+	/** The account and address the page is for now. Null when nobody is signed in. */
+	readonly #key = $derived.by(() => {
+		const { event, match } = this.#address();
+		return this.#account === null ? null : `${this.#account}|${event}|${match ?? ''}`;
+	});
+	/** What the last lookup found, with the account and address it was for. */
+	#shown = $state.raw<{ for: string | null; view: LookupView }>({ for: null, view: LOADING });
+
+	/**
+	 * What to show. What was found for another account or address is never in it, not even for the
+	 * moment before the lookup starts again, so a page can build on it at once.
+	 */
+	get view(): LookupView {
+		return this.#key !== null && this.#shown.for === this.#key ? this.#shown.view : LOADING;
+	}
 
 	constructor(address: () => { event: string; match?: string }) {
 		this.#address = address;
 		onDestroy(() => this.#run++);
-		const account = $derived(session.status === 'signed_in' ? session.email : null);
 		const member = $derived(session.isOrganizer);
 		const readFailed = $derived(session.organizers !== null && session.organizersFailed);
-		const event = $derived(address().event);
-		const match = $derived(address().match);
 		$effect(() => {
-			const key = account === null ? null : `${account}|${event}|${match ?? ''}`;
+			const key = this.#key;
 			const mayLoad = member;
 			const keep = member || readFailed;
 			// Untracked: the lookup reads the session, which must not start it again.
 			untrack(() => {
-				if (key !== null && key === this.#shownFor && keep) return;
+				if (key !== null && key === this.#shown.for && keep) return;
 				if (key !== null && mayLoad) {
-					this.#shownFor = key;
 					void this.load();
 					return;
 				}
-				this.#shownFor = null;
 				this.#run++;
-				this.view = { kind: 'loading' };
+				this.#shown = { for: null, view: LOADING };
 			});
 		});
 	}
 
 	load = async (): Promise<void> => {
 		const mine = ++this.#run;
+		const key = this.#key;
 		const { event: eventCode, match: matchCode } = this.#address();
-		this.view = { kind: 'loading' };
+		this.#shown = { for: key, view: LOADING };
+		// Taken now, so a page that is left before it shows the answer does not leave it for later.
+		const kept = matchCode === undefined ? null : takeMatch(matchCode);
 		let what: 'event' | 'match' = 'event';
 		let next: LookupView;
 		try {
@@ -72,7 +85,7 @@ export class EventLookup {
 				next = { kind: 'found', event, match: null };
 			} else {
 				what = 'match';
-				const match = takeMatch(matchCode) ?? (await findEventMatch(event.code, matchCode));
+				const match = kept ?? (await findEventMatch(event.code, matchCode));
 				next = match ? { kind: 'found', event, match } : { kind: 'missing', what };
 			}
 		} catch (error) {
@@ -80,7 +93,7 @@ export class EventLookup {
 			// account signed in now is known, so the page does not stay loading.
 			next =
 				error instanceof AccountChanged
-					? { kind: 'loading' }
+					? LOADING
 					: {
 							kind: 'error',
 							what,
@@ -88,25 +101,28 @@ export class EventLookup {
 							error: isAppError(error) ? error.kind : null
 						};
 		}
-		if (mine === this.#run) this.view = next;
+		if (mine === this.#run) this.#shown = { for: key, view: next };
 	};
 
 	/** Shows the match as a change's answer gives it, with the results file it came from. */
 	showMatch(match: Match): void {
-		if (this.view.kind !== 'found') return;
-		const resultsFile = this.view.match?.resultsFile ?? null;
-		this.view = { ...this.view, match: { ...match, resultsFile } };
+		const { view } = this;
+		if (view.kind !== 'found') return;
+		const resultsFile = view.match?.resultsFile ?? null;
+		this.#shown = { ...this.#shown, view: { ...view, match: { ...match, resultsFile } } };
 	}
 
 	/** Reads the match again behind what is on screen, which stays when that fails. */
 	async reread(): Promise<void> {
 		const mine = this.#run;
 		const { view } = this;
+		const { for: key } = this.#shown;
 		if (view.kind !== 'found' || !view.match) return;
 		try {
 			const match = await findEventMatch(view.event.code, view.match.code);
 			if (mine !== this.#run) return;
-			this.view = match ? { ...view, match } : { kind: 'missing', what: 'match' };
+			const next: LookupView = match ? { ...view, match } : { kind: 'missing', what: 'match' };
+			this.#shown = { for: key, view: next };
 		} catch {
 			// The refusal that asked for this already says what happened.
 		}

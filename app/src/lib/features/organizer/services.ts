@@ -35,6 +35,7 @@ import {
 	type ResultsFile
 } from '#lib/domain/index.js';
 import { loadAccountState, session, withReauth } from '#lib/features/auth/index.js';
+import { matchCache, needsYou } from '#lib/features/matches/index.js';
 import { matchBody } from '#lib/features/record-match/index.js';
 
 /** How many Events one page shows, the API's default. */
@@ -404,18 +405,51 @@ export async function findEventMatch(
 }
 
 /**
+ * Keeps the member's own matches current after a change: `/matches/{code}` starts from the match
+ * cache, and the bell counts `needsYou`. `match` is the answer, and `changed` the match that was
+ * voided or replaced. A match the member did not play in is not kept: it is not one of their own.
+ */
+function noteOwnMatches(match: Match, changed: MatchCode = match.code): void {
+	matchCache.forget(changed);
+	if (match.viewerSide === null) return;
+	matchCache.remember(match);
+	// A correction has a new code, and a void can end the hold on another match.
+	void needsYou.refresh();
+}
+
+/**
+ * The backend refused a change because the match is not what the app thought: already voided (409
+ * `conflict`), or not the member's to change (404). Its copy goes, and the bell's list is read again.
+ */
+function dropOwnCopy(code: MatchCode, error: unknown): void {
+	if (!isAppError(error) || isAgreementsRequired(error)) return;
+	if (error.code !== 'conflict' && error.status !== 404) return;
+	matchCache.forget(code);
+	void needsYou.refresh();
+}
+
+/**
  * Sends a change of an Event's match. It needs a recent two-factor step, so it runs through
  * `withReauth`, which asks for one and sends once more. Throws `ReauthCancelled` on Cancel,
  * `AccountChanged` when another account signed in meanwhile, and an `AppError` otherwise. A 404
- * reads the memberships again first.
+ * reads the memberships again first. `target` is the match it corrects or voids, null when it adds
+ * one. An add refused because of the trial reads the memberships again too, once, so the Event page
+ * stops offering one.
  */
-async function changeEventMatch<T>(send: () => Promise<T>, options: ApiOption): Promise<T> {
+async function changeEventMatch<T>(
+	target: MatchCode | null,
+	send: () => Promise<T>,
+	options: ApiOption
+): Promise<T> {
 	return forThisAccount(async (changed) => {
 		try {
 			return await withReauth(send, { only: stepUp() });
 		} catch (error) {
 			// The memberships of an account that is gone are not worth reading.
 			if (changed()) throw error;
+			if (target) dropOwnCopy(target, error);
+			const inTrial = isAppError(error) && error.code === 'organizer_trial';
+			if (!target && inTrial) return refreshOn(409, error, options);
 			return refreshOn(404, error, options);
 		}
 	});
@@ -432,21 +466,27 @@ export async function addEventMatch(
 ): Promise<{ match: Match; created: boolean }> {
 	const { api = appApi } = options;
 	const body = matchBody(draft);
-	return changeEventMatch(async () => {
-		let created = true;
-		const match = await unwrap(
-			api.open
-				.POST('/api/v1/organizer/events/{code}/matches', {
-					params: { path: { code: event } },
-					body
-				})
-				.then((result) => {
-					created = result.response.status === 201;
-					return result;
-				})
-		);
-		return { match: toMatch(match), created };
-	}, options);
+	const answer = await changeEventMatch(
+		null,
+		async () => {
+			let created = true;
+			const match = await unwrap(
+				api.open
+					.POST('/api/v1/organizer/events/{code}/matches', {
+						params: { path: { code: event } },
+						body
+					})
+					.then((result) => {
+						created = result.response.status === 201;
+						return result;
+					})
+			);
+			return { match: toMatch(match), created };
+		},
+		options
+	);
+	noteOwnMatches(answer.match);
+	return answer;
 }
 
 /**
@@ -468,7 +508,9 @@ export async function correctEventMatch(
 				body
 			})
 		);
-	return toMatch(await changeEventMatch(send, options));
+	const match = toMatch(await changeEventMatch(code, send, options));
+	noteOwnMatches(match, code);
+	return match;
 }
 
 /** `void_event_match`: gives the match back, voided. `reason` is kept for good. */
@@ -485,7 +527,9 @@ export async function voidEventMatch(
 				body: { reason }
 			})
 		);
-	return toMatch(await changeEventMatch(send, options));
+	const match = toMatch(await changeEventMatch(code, send, options));
+	noteOwnMatches(match);
+	return match;
 }
 
 /**

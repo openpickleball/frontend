@@ -3765,7 +3765,11 @@ export function createMockStore() {
 					const account = player?.accountEmail ? accountByEmail(player.accountEmail) : undefined;
 					return player && account?.active !== false ? player.displayName : undefined;
 				},
-				recordedMatch: (key) => files.flatMap((f) => f.recorded).find((r) => r.key === key)?.match,
+				// As the backend's duplicate check, it skips a match that was voided or corrected since.
+				recordedMatch: (key) =>
+					files
+						.flatMap((f) => f.recorded)
+						.find((r) => r.key === key && this.matchByCode(r.match)?.status !== 'voided')?.match,
 				nextMatchCode: () => buildCode('match', counterCode(next(), 11, 'RF'))
 			});
 			const at = new Date().toISOString();

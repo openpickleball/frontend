@@ -15,7 +15,7 @@
 	} from '#lib/features/record-match/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { matchBlocked } from '../change-window.js';
-	import { keepMatch, keepRefusal } from '../event-match-answers.js';
+	import { keepMatch, keepRefusal, refusalOf } from '../event-match-answers.js';
 	import {
 		BACK_TO_MATCH,
 		CORRECTED_PENDING_TOAST,
@@ -43,7 +43,10 @@
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
 
-	/** The match each form was opened for. It stays when a refusal reads the match again. */
+	/**
+	 * The match each form was opened for. It stays when a refusal reads the match again. A match
+	 * whose change was refused before gets none: it would fail the same way.
+	 */
 	let started = $state.raw<{ for: string; match: EventMatch; form: OrganizerForm } | null>(null);
 	onDestroy(session.onLeaveSignedIn(() => (started = null)));
 	$effect.pre(() => {
@@ -51,7 +54,7 @@
 		if (view.kind !== 'found' || !view.match) return;
 		const key = `${session.email}|${view.match.code}`;
 		if (started?.for === key || view.match.status === 'voided') return;
-		if (matchBlocked(view.event, view.match)) return;
+		if (refusalOf(view.match.code) || matchBlocked(view.event, view.match)) return;
 		started = { for: key, match: view.match, form: formFor(view.event, view.match) };
 	});
 	const form = $derived(
@@ -78,9 +81,9 @@
 	}
 
 	async function corrected({ match }: SubmitResult) {
-		keepMatch(match);
 		toast(match.status === 'pending' ? CORRECTED_PENDING_TOAST : CORRECTED_TOAST);
 		if (destroyed) return;
+		keepMatch(match);
 		await goto(resolve('/organizer/events/[code]/matches/[match]', { code, match: match.code }));
 	}
 </script>
@@ -114,7 +117,9 @@
 				{/key}
 			{:else}
 				<p class="mt-8 max-w-md text-muted">
-					{match.status === 'voided' ? VOIDED_NOTE : matchBlocked(event, match)}
+					{match.status === 'voided'
+						? VOIDED_NOTE
+						: (refusalOf(match.code) ?? matchBlocked(event, match))}
 				</p>
 			{/if}
 		{/if}

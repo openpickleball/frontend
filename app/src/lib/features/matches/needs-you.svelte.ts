@@ -100,6 +100,17 @@ export class NeedsYouView {
 		return this.#pending;
 	}
 
+	/**
+	 * Read the list again because a match changed outside it, such as an Event's match its
+	 * organizer corrected. A read already on its way may be from before the change, so it is
+	 * dropped. Nothing while the list was never read: the account may have no player.
+	 */
+	async refresh(): Promise<void> {
+		if (!this.#pending && this.status === 'loading') return;
+		this.#pending = null;
+		await this.load();
+	}
+
 	async #read(): Promise<void> {
 		const run = ++this.#run;
 		const cache = this.#cache;

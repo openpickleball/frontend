@@ -16,6 +16,7 @@
 	import { addBlocked } from '../change-window.js';
 	import { keepMatch } from '../event-match-answers.js';
 	import {
+		ADDED_OTHER_EVENT_TOAST,
 		ADDED_REPEAT_TOAST,
 		ADDED_REPORT_TOAST,
 		ADDED_TOAST,
@@ -41,7 +42,10 @@
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
 
-	/** The form, once the Event is found. It stays if the Event closes while it is filled in. */
+	/**
+	 * The form, once the Event is found. It stays if the Event closes while it is filled in, and it
+	 * is for that Event and account only: its `send` adds to them.
+	 */
 	let started = $state.raw<{ for: string; form: OrganizerForm } | null>(null);
 	onDestroy(session.onLeaveSignedIn(() => (started = null)));
 	$effect.pre(() => {
@@ -51,6 +55,12 @@
 		if (started?.for === key || addBlocked(view.event)) return;
 		started = { for: key, form: formFor(view.event) };
 	});
+
+	const form = $derived(
+		lookup.view.kind === 'found' && started?.for === `${session.email}|${lookup.view.event.code}`
+			? started.form
+			: null
+	);
 
 	let created = true;
 	function formFor(event: OrganizerEvent): OrganizerForm {
@@ -70,16 +80,18 @@
 	}
 
 	async function added({ match }: SubmitResult, event: OrganizerEvent) {
-		// A report of the players keeps no Event, so no organizer page can show it.
+		// A report of the players keeps no Event, and a match of another Event keeps that one.
 		if (match.event?.code !== event.code) {
-			toast(ADDED_REPORT_TOAST, { duration: REPORT_TOAST_MS });
+			toast(match.event ? ADDED_OTHER_EVENT_TOAST : ADDED_REPORT_TOAST, {
+				duration: REPORT_TOAST_MS
+			});
 			if (!destroyed) await goto(resolve('/organizer/events/[code]', { code: event.code }));
 			return;
 		}
-		// Only a new match surely came from no results file.
-		if (created) keepMatch(match);
 		toast(created ? ADDED_TOAST : ADDED_REPEAT_TOAST);
 		if (destroyed) return;
+		// Only a new match surely came from no results file.
+		if (created) keepMatch(match);
 		await goto(
 			resolve('/organizer/events/[code]/matches/[match]', { code: event.code, match: match.code })
 		);
@@ -105,12 +117,9 @@
 <LookupGate {lookup}>
 	{#snippet children(event)}
 		<p class="label mt-4">{event.name}</p>
-		{#if started}
-			{#key started}
-				<RecordMatchForm
-					organizer={started.form}
-					onrecorded={(result) => void added(result, event)}
-				/>
+		{#if form}
+			{#key form}
+				<RecordMatchForm organizer={form} onrecorded={(result) => void added(result, event)} />
 			{/key}
 		{:else}
 			<p class="mt-8 max-w-md text-muted">{addBlocked(event)}</p>

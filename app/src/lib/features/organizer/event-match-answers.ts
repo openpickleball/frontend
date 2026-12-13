@@ -19,12 +19,15 @@ export function forgetAnswers(): void {
 }
 session.onLeaveSignedIn(forgetAnswers);
 
-/** Keeps the match an add or a correction gave back. No results file recorded it. */
+/**
+ * Keeps the match an add or a correction gave back, for its page, which the app is about to open.
+ * No results file recorded it: the backend gives a correction none, whatever recorded the original.
+ */
 export function keepMatch(match: Match): void {
 	matches.set(match.code, { ...match, resultsFile: null });
 }
 
-/** The kept match, once: the next time its page opens, it is read from the API. */
+/** The kept match, once: after that, its page reads it from the API. */
 export function takeMatch(code: string): EventMatch | null {
 	const match = matches.get(code) ?? null;
 	matches.delete(code);

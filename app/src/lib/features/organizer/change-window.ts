@@ -2,7 +2,7 @@
  * When an organizer may change an Event's matches, so the pages can hide what the backend would
  * refuse. Display only: the backend decides (its ADRs 0126 and 0130).
  */
-import { latestPlayableDate, type Match, type OrganizerEvent } from '#lib/domain/index.js';
+import { todayLocal, type Match, type OrganizerEvent } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import {
 	ADD_NOT_STARTED,
@@ -33,8 +33,8 @@ export function changesBlocked(event: OrganizerEvent): string | null {
 export function addBlocked(event: OrganizerEvent): string | null {
 	const blocked = changesBlocked(event);
 	if (blocked) return blocked;
-	// A match can't be played in the future, and the Event's first day starts first at UTC+14.
-	return event.startDate > latestPlayableDate(new Date()) ? ADD_NOT_STARTED : null;
+	// The record form takes no date after the member's own today, so adding opens with that day.
+	return event.startDate > todayLocal() ? ADD_NOT_STARTED : null;
 }
 
 /**

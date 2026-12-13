@@ -27,13 +27,13 @@ export const SETTLES_DISPUTE =
 	'This match is disputed. Correcting or voiding it also settles the dispute.';
 export const KEEP_SCORE = 'To keep the score as it is, settle the dispute instead.';
 export const SETTLE_DISPUTE_LINK = 'Settle the dispute';
-export const VOIDED_NOTE = "This match was voided. It doesn't count, and it can't be changed.";
+export const VOIDED_NOTE = "This match was voided. It doesn't count.";
 
 // Voiding a match, and what a refused change says.
 
 export const VOID_MATCH = 'Void this match';
 export const VOID_DIALOG_TITLE = 'Void this match?';
-export const VOID_MEANS = 'The match stops counting, and its players are told. This is final.';
+export const VOID_MEANS = 'The match stops counting, and its players are told.';
 export const VOID_SUBMIT = 'Void the match';
 export const VOIDED_TOAST = 'Match voided.';
 export const REASON_LABEL = 'Reason';
@@ -57,7 +57,7 @@ export const ADD_MATCH = 'Add a match';
 export const BACK_TO_MATCH = 'Back to the match';
 export const LEFT_OUT_NOTE = 'A player left out is told the match no longer counts for them.';
 export const PRIVATE_PLAYER_NOTE =
-	'A player in this match has a private account, so their place is empty. Ask them for their OPEN code and fill it in.';
+	"This match has a private player, so the app can't fill in their place. Enter their OPEN code if you have it, or go back and void the match instead.";
 export const dateOutside = (start: string, end: string) =>
 	start === end
 		? `Choose the Event's date, ${start}.`
@@ -77,5 +77,8 @@ export const CORRECTED_PENDING_TOAST =
 export const ADDED_TOAST = 'Match added.';
 /** The add repeated a match of the Event: one that was pending, or that the member's own earlier add confirmed. */
 export const ADDED_REPEAT_TOAST = 'This match was already recorded. It is now confirmed.';
+/** The add confirmed a pending match of another Event, which keeps that Event. */
+export const ADDED_OTHER_EVENT_TOAST =
+	"This match was already recorded for another event. It is now confirmed. It isn't in this event's list, so you can't correct or void it here.";
 export const ADDED_REPORT_TOAST =
 	"The players had already reported this match. It is now confirmed. It isn't in this event's list, so you can't correct or void it here.";
