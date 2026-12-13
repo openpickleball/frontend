@@ -460,6 +460,19 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('heading', { name: 'Other changes' })).toHaveCount(0);
 	});
 
+	test('sends your own compare page to your own Insights page, replacing the address', async ({
+		page
+	}) => {
+		await page.goto(`/players/${tamsin.code}`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
+		await page.goto(`/players/${tamsin.code}/compare`);
+		await expect(page).toHaveURL(`/players/${tamsin.code}/insights`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
+		// The address was replaced, so Back does not land on the compare page again.
+		await page.goBack();
+		await expect(page).not.toHaveURL(/\/compare$/);
+	});
+
 	test("links Insights back to the player's profile, and Home on your own", async ({ page }) => {
 		await page.goto(`/players/${oren.code}`);
 		await page.getByRole('link', { name: 'Insights' }).click();

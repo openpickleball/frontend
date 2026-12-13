@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
-	import { ROUTES } from '#lib/domain/index.js';
+	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
 		HeadToHeadView,
@@ -9,7 +11,8 @@
 		PlayerProfile,
 		combineSections,
 		myCode,
-		ownPlayerCode
+		ownPlayerCode,
+		viewerCode
 	} from '#lib/features/players/index.js';
 	import { addressPick } from '../insights/address-pick.svelte.js';
 	import type { PageProps } from './$types';
@@ -31,6 +34,25 @@
 		() => resolve(ROUTES.playerCompare, { code }),
 		() => data.format
 	);
+
+	// Comparing with yourself has nothing to show, so a direct link to your own compare page goes
+	// to your own Insights page instead, replacing the address. Only once your code is known.
+	$effect(() => {
+		const them = parsePlayerCode(code);
+		let live = true;
+		untrack(() => {
+			void viewerCode(myCode.code).then((mine) => {
+				if (!live || mine === null || !them.ok || them.value !== mine) return;
+				// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved just above, then the pick's query is added
+				void goto(`${resolve(ROUTES.playerInsights, { code: mine })}${pick.query}`, {
+					replaceState: true
+				});
+			});
+		});
+		return () => {
+			live = false;
+		};
+	});
 </script>
 
 <div class="pt-4">
