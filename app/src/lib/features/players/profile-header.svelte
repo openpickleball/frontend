@@ -16,7 +16,7 @@
 		titleId: string;
 		/** City and region, only what the viewer is shown. */
 		place?: string;
-		/** Gender and age group, only what the viewer is shown. */
+		/** Gender and age, only what the viewer is shown. */
 		divisionAge?: string;
 		/** On a subpage, the small label above the name: "Insights", "Rating history". */
 		pageName?: string;

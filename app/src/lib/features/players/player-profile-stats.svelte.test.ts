@@ -53,7 +53,7 @@ function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 			city: null,
 			region: null,
 			genderDivision: null,
-			ageGroup: null,
+			age: null,
 			picture: null
 		}),
 		fetchRatings: async () => RATINGS,

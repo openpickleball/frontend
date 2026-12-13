@@ -240,6 +240,8 @@ describe('toMatch with a win-by and a cap', () => {
 		games: [{ number: 1, team_a: 15, team_b: 14 }],
 		event: null,
 		club: null,
+		sent_by_app: null,
+		void_dispute: null,
 		viewer_state: null
 	};
 

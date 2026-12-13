@@ -9,11 +9,12 @@ export interface NotificationCopy {
 
 /**
  * The wording for each kind. The backend sends no text and no names (ADR 0075), so neither does
- * the app: the match page says which match it is. `match_voided` has no words of its own yet
- * (frontend#573), so it reads as a kind this version does not know.
+ * the app: the match page says which match it is. `match_voided` (frontend#573) and
+ * `match_void_disputed` have no words of their own yet, so each reads as a kind this version does
+ * not know.
  */
 export const NOTIFICATION_COPY: Readonly<
-	Record<Exclude<NotificationKind, 'match_voided'>, NotificationCopy>
+	Record<Exclude<NotificationKind, 'match_voided' | 'match_void_disputed'>, NotificationCopy>
 > = {
 	match_confirmation_requested: {
 		title: 'A match needs your confirmation',

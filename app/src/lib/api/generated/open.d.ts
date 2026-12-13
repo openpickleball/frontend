@@ -485,9 +485,10 @@ export interface paths {
 		 *     (``/withdraw-dispute``), and for a self-reported match you can
 		 *     correct it yourself (``/correction``).
 		 *
-		 *     Disputing again changes nothing, also after you withdrew your dispute. A voided match cannot be disputed
-		 *     (409). Anyone who did not play in the match gets 404, as for an
-		 *     unknown code.
+		 *     Disputing again changes nothing, also after you withdrew your
+		 *     dispute. A voided match gets 409: when the Event's organizer voided it
+		 *     itself, dispute the void with ``dispute_match_void`` instead. Anyone
+		 *     who did not play in the match gets 404, as for an unknown code.
 		 */
 		post: operations['dispute_match'];
 		delete?: never;
@@ -558,6 +559,145 @@ export interface paths {
 		 *     else gets 404, as for an unknown code.
 		 */
 		post: operations['resolve_match_dispute'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/matches/{code}/void-dispute': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Dispute Match Void
+		 * @description Dispute an organizer's decision to void a match you played in.
+		 *
+		 *     For a match the organizer of its event voided itself, up to 30 days
+		 *     after the void. The match stays voided while the organizer looks at
+		 *     it. The organizer then keeps the void, restores the match, or corrects
+		 *     it. When nobody settles the dispute within the dispute period
+		 *     (30 days by default), it ends and the void stands. ``void_dispute`` in the
+		 *     response shows its state and its dates.
+		 *
+		 *     You can dispute a void once, also after you withdrew. Disputing again
+		 *     changes nothing. 409 when the match is not voided, when anything else
+		 *     voided it, when the time to dispute is over, and when a dispute of the
+		 *     void was already settled. Anyone who did not play in the match gets
+		 *     404, as for an unknown code.
+		 */
+		post: operations['dispute_match_void'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/matches/{code}/void-dispute/correction': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Correct Disputed Void
+		 * @description Settle the players' dispute of your organizer's void with a
+		 *     corrected match.
+		 *
+		 *     For the members ``resolve_void_dispute`` allows, who do not play in
+		 *     the corrected match either. Use it when the match should count, but
+		 *     not as it was recorded. The corrected match is recorded as a new
+		 *     confirmed match and returned; the old one stays voided. What the body
+		 *     leaves out, its location, its labels, and its order come from the
+		 *     voided match, as for ``correct_disputed_match``. A player of the voided
+		 *     match the correction leaves out, whose account is active, gets the
+		 *     void notice. The correction also needs the consent of every club the
+		 *     match names to your organizer; without it you get 404 as well. The
+		 *     reason is required and is kept in the match's audit log, which cannot
+		 *     be erased, so do not name a player in it.
+		 *
+		 *     409 when no dispute of the void is open, and (``duplicate_match``)
+		 *     when the corrected result is already recorded. Anyone else gets 404,
+		 *     as for an unknown code.
+		 */
+		post: operations['correct_disputed_void'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/matches/{code}/void-dispute/resolve': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Resolve Void Dispute
+		 * @description Settle the players' dispute of your organizer's void.
+		 *
+		 *     For a member of the verified organizer that ran the match's event,
+		 *     with two-factor authentication, who did not play in the match, once
+		 *     the organizer's trial has ended and for a match not recorded during
+		 *     it. The member who voided the match may settle it. The change window
+		 *     of the event does not apply.
+		 *
+		 *     ``upheld`` keeps the match voided and returns it. ``restored`` records
+		 *     the match again as a new confirmed match, with the same players,
+		 *     scores, and event, and returns the new match: a voided match never
+		 *     changes, so the old one stays voided. ``restored`` also needs the
+		 *     consent of every club the match names to your organizer; without it
+		 *     you get 404 as well, and the dispute stays open. ``upheld`` does not
+		 *     need it. The reason is required and is kept in the match's audit log,
+		 *     which cannot be erased, so do not name a player in it.
+		 *
+		 *     409 when no dispute of the void is open, and (``duplicate_match``)
+		 *     when the same result was recorded again meanwhile; the dispute then
+		 *     stays open. ``restored`` checks the recorded match against today's
+		 *     rules. When one refuses it, for example because the event's dates
+		 *     changed, you get 422 with each error under ``match``, such as
+		 *     ``match.played_on``, nothing is recorded, and the dispute stays open:
+		 *     record the right result with ``correct_disputed_void``, or keep the
+		 *     void with ``upheld``. Anyone else gets 404, as for an unknown code.
+		 */
+		post: operations['resolve_void_dispute'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/matches/{code}/void-dispute/withdraw': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Withdraw Void Dispute
+		 * @description Withdraw your dispute of an organizer's void.
+		 *
+		 *     The match stays voided. Another player's dispute stays open. You
+		 *     cannot dispute the same void again. Withdrawing again changes nothing.
+		 *     409 when you did not dispute the void, or your dispute already ended.
+		 *     Anyone who did not play in the match gets 404, as for an unknown code.
+		 */
+		post: operations['withdraw_void_dispute'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -644,6 +784,33 @@ export interface paths {
 		 *     nothing else. Needs a token the player issued, with `profile:read`.
 		 */
 		get: operations['get_linked_player'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/eligibility': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Linked Player Eligibility
+		 * @description The age and gender division of the player who linked their OPEN
+		 *     account to your application, to check which events they can enter.
+		 *     Needs a token the player issued, with `eligibility:read`.
+		 *
+		 *     The player allows this on the consent page, so the answer does not
+		 *     depend on their OPEN privacy settings, and it covers players aged 13
+		 *     to 17. A player who linked without this scope is asked when you send
+		 *     them through Log in with OPEN again with it. A refresh never adds it.
+		 */
+		get: operations['get_linked_player_eligibility'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -980,6 +1147,60 @@ export interface paths {
 		 *     its dispute is settled or ends.
 		 */
 		get: operations['list_organizer_disputes'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/matches/organizer-void-disputes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Organizer Void Disputes
+		 * @description The voids of your organizers that players dispute and you can
+		 *     settle, newest first.
+		 *
+		 *     Lists each match your organizer voided while a player's dispute of
+		 *     that void is open, by the rules of ``list_organizer_disputes``: you
+		 *     are a member of the verified organizer, with two-factor
+		 *     authentication, you did not play in the match or a version of it, and
+		 *     neither the organizer nor the match is in a trial. Anyone else gets an
+		 *     empty page. A match leaves the list once its dispute is settled or
+		 *     ends.
+		 */
+		get: operations['list_organizer_void_disputes'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/me/matches/void-disputes': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List My Void Disputes
+		 * @description The matches you played in whose void is disputed, newest first.
+		 *
+		 *     Lists each match an organizer voided while a player's dispute of that
+		 *     void is open, whether you or another player of the match disputed it
+		 *     (``void_dispute.my_dispute`` says which). A match leaves the list once
+		 *     the dispute is withdrawn, settled, or ends.
+		 */
+		get: operations['list_my_void_disputes'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -1663,7 +1884,10 @@ export interface paths {
 		 *     reason is required and is kept in the match's audit log, which cannot
 		 *     be erased, so do not name a player in it. Each player whose account
 		 *     is active gets the void notice: an email and an in-app notification,
-		 *     and a push where the player turned it on. Refusals: 403
+		 *     and a push where the player turned it on. For 30 days after the void,
+		 *     a player of the match can dispute it (``dispute_match_void``), unless
+		 *     the void settled a dispute of the match; it stays voided meanwhile.
+		 *     Refusals: 403
 		 *     reauthentication_required when the session's latest two-factor step
 		 *     is older than a few minutes, before any lookup: confirm through
 		 *     auth/2fa/reauthenticate or auth/webauthn/reauthenticate, then retry; 404
@@ -2717,9 +2941,9 @@ export interface paths {
 		/**
 		 * Get Player
 		 * @description A player's OPEN Code and display name, and their city and region,
-		 *     home club, gender division, and age group when the player's privacy
-		 *     settings let the viewer see them. The age group is never shown before
-		 *     19, and the age never is.
+		 *     home club, gender division, age, and age group when the player's
+		 *     privacy settings let the viewer see them. The age and the age group
+		 *     are never shown before 18, not even to the player.
 		 *
 		 *     A player whose Account is inactive gets the same 404 as an unknown or
 		 *     malformed code. With ``view_as=signed_in``, the player sees their own
@@ -3043,8 +3267,8 @@ export interface paths {
 		 *     never shows a name, a score, or another person's text:
 		 *
 		 *     - `kind`: `match_confirmation_requested`, `match_disputed`,
-		 *       `match_held`, `match_recorded`, `match_voided`, or
-		 *       `data_export_ready` when the
+		 *       `match_held`, `match_recorded`, `match_voided`,
+		 *       `match_void_disputed`, or `data_export_ready` when the
 		 *       push is about one notification, or `notifications` when it groups
 		 *       several (one push per device per event, however many matches).
 		 *     - `url`: the app path to open: `/matches/{OPEN Code}` for a match
@@ -3470,6 +3694,8 @@ export interface components {
 			submission_batches: components['schemas']['ExportSubmissionBatchOut'][];
 			/** Submitted Matches */
 			submitted_matches: components['schemas']['ExportSubmittedMatchOut'][];
+			/** Void Disputes */
+			void_disputes: components['schemas']['ExportVoidDisputeOut'][];
 			/** Vouches */
 			vouches: components['schemas']['ExportVouchOut'][];
 		};
@@ -3626,6 +3852,7 @@ export interface components {
 			/** Score Cap */
 			score_cap: number | null;
 			scoring_type: components['schemas']['ScoringType'];
+			sent_by_app: components['schemas']['MatchAppOut'] | null;
 			status: components['schemas']['MatchStatus'];
 			/** Team A */
 			team_a: components['schemas']['ParticipantOut'][];
@@ -3633,6 +3860,8 @@ export interface components {
 			team_b: components['schemas']['ParticipantOut'][];
 			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
+			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
+			void_dispute: components['schemas']['VoidDisputeOut'] | null;
 			win_by: components['schemas']['WinBy'];
 		};
 		/**
@@ -3939,6 +4168,7 @@ export interface components {
 			/** Score Cap */
 			score_cap: number | null;
 			scoring_type: components['schemas']['ScoringType'];
+			sent_by_app: components['schemas']['MatchAppOut'] | null;
 			status: components['schemas']['MatchStatus'];
 			/** Team A */
 			team_a: components['schemas']['ParticipantOut'][];
@@ -3946,6 +4176,8 @@ export interface components {
 			team_b: components['schemas']['ParticipantOut'][];
 			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
+			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
+			void_dispute: components['schemas']['VoidDisputeOut'] | null;
 			win_by: components['schemas']['WinBy'];
 		};
 		/**
@@ -4517,6 +4749,29 @@ export interface components {
 			website: string;
 		};
 		/**
+		 * ExportVoidDisputeOut
+		 * @description One dispute the Player made of an organizer's void of their match.
+		 */
+		ExportVoidDisputeOut: {
+			/**
+			 * Closed At
+			 * @description Null while it is open.
+			 */
+			closed_at: string | null;
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/**
+			 * Match
+			 * @description The voided match's OPEN Code.
+			 */
+			match: string;
+			/** @description How it ended; null while it is open. */
+			outcome: components['schemas']['VoidDisputeOutcome'] | null;
+		};
+		/**
 		 * ExportVouchOut
 		 * @description One vouch the Account gave for a held match.
 		 */
@@ -4923,6 +5178,17 @@ export interface components {
 			marked: number;
 		};
 		/**
+		 * MatchAppOut
+		 * @description The app that sent a direct match, by its current name.
+		 *
+		 *     ``name`` is plain text the app's owner chose: show it as text, never
+		 *     as markup. It is empty only when staff cleared it.
+		 */
+		MatchAppOut: {
+			/** Name */
+			name: string;
+		};
+		/**
 		 * MatchClubOut
 		 * @description The Club a match names: its OPEN Code and name.
 		 */
@@ -5050,8 +5316,14 @@ export interface components {
 		 *     read ``status`` for whether the match is confirmed. ``created_at`` is when the match was submitted.
 		 *     ``event`` is the Event the match was recorded under, null for a match
 		 *     with none, and ``club`` the match's own Club, null for a match with
-		 *     none. ``viewer_state`` is the match's one state from the viewer's
+		 *     none. ``sent_by_app`` is the app that sent a match with no Event
+		 *     ("Sent by [name]"), whatever the app's approval is now. It is null for
+		 *     every other match: one with an Event, even when an app sent it, and one
+		 *     the players reported themselves, which is the only match whose
+		 *     ``event``, ``club``, and ``sent_by_app`` are all null.
+		 *     ``viewer_state`` is the match's one state from the viewer's
 		 *     side, null when the viewer's Player did not play in it.
+		 *     ``void_dispute`` is the players' dispute of the organizer's void.
 		 */
 		MatchOut: {
 			best_of: components['schemas']['BestOf'];
@@ -5079,6 +5351,7 @@ export interface components {
 			/** Score Cap */
 			score_cap: number | null;
 			scoring_type: components['schemas']['ScoringType'];
+			sent_by_app: components['schemas']['MatchAppOut'] | null;
 			status: components['schemas']['MatchStatus'];
 			/** Team A */
 			team_a: components['schemas']['ParticipantOut'][];
@@ -5086,6 +5359,8 @@ export interface components {
 			team_b: components['schemas']['ParticipantOut'][];
 			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
+			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
+			void_dispute: components['schemas']['VoidDisputeOut'] | null;
 			win_by: components['schemas']['WinBy'];
 		};
 		/**
@@ -5266,6 +5541,7 @@ export interface components {
 			/** Score Cap */
 			score_cap: number | null;
 			scoring_type: components['schemas']['ScoringType'];
+			sent_by_app: components['schemas']['MatchAppOut'] | null;
 			status: components['schemas']['MatchStatus'];
 			/** Team A */
 			team_a: components['schemas']['ParticipantOut'][];
@@ -5273,6 +5549,8 @@ export interface components {
 			team_b: components['schemas']['ParticipantOut'][];
 			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
+			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
+			void_dispute: components['schemas']['VoidDisputeOut'] | null;
 			win_by: components['schemas']['WinBy'];
 		};
 		/**
@@ -5343,6 +5621,12 @@ export interface components {
 			region: string;
 		};
 		/**
+		 * MyVoidDispute
+		 * @description Your own dispute of an organizer's void of a match you played in.
+		 * @enum {string}
+		 */
+		MyVoidDispute: 'none' | 'open' | 'withdrawn' | 'closed';
+		/**
 		 * NameFormat
 		 * @description How the display name shows the last name (issue #354, ADR 0062).
 		 *
@@ -5362,6 +5646,7 @@ export interface components {
 			| 'match_held'
 			| 'match_recorded'
 			| 'match_voided'
+			| 'match_void_disputed'
 			| 'data_export_ready';
 		/**
 		 * NotificationListIn
@@ -5963,7 +6248,13 @@ export interface components {
 		 * @description A new Partner Application, owned by the signed-in Account.
 		 *
 		 *     - ``name``: 1 to 255 characters after trimming, no control characters.
-		 *       Shown to OPEN staff and to you.
+		 *       Shown to OPEN staff, to you, and to members of an Organizer that
+		 *       owns or grants the application. Players see it when the
+		 *       application asks to link their account (the Log in with OPEN
+		 *       consent page), in their list of linked apps, and in their own data
+		 *       export. If the application submits matches with no Event, every
+		 *       signed-in player who can see one of them sees the name too. Do not
+		 *       use a person's name.
 		 *     - ``purpose``: what the application is for, 1 to 1000 characters,
 		 *       line breaks and tabs allowed. Moderators read it.
 		 *     - ``requested_scope_set``: ``read_only`` or ``submitter``. Approval
@@ -5980,8 +6271,10 @@ export interface components {
 		 *       grant it, and needs two moderators to approve it.
 		 *     - ``sharing_rules_accepted``: must be ``true``: you accept OPEN's
 		 *       partner sharing rules (OPEN never shares a player's birth year and
-		 *       month, city or region, gender division, or picture, and never a
-		 *       player whose data was removed or whose Account is inactive).
+		 *       month, city or region, or picture, and never a player whose data was
+		 *       removed or whose Account is inactive. It shares a player's age and
+		 *       gender division only when that player allowed your application to see
+		 *       them through Log in with OPEN, to check event eligibility).
 		 */
 		PartnerApplicationRegisterIn: {
 			/** Name */
@@ -6525,6 +6818,28 @@ export interface components {
 			region?: string | null;
 		};
 		/**
+		 * PlayerEligibilityOut
+		 * @description What your application needs to check the linked player's event
+		 *     eligibility.
+		 */
+		PlayerEligibilityOut: {
+			/**
+			 * Age
+			 * @description The player's age in whole years, 13 or older. OPEN does not store the day of birth, so a player counts as born on the last day of their birth month. The age changes when that date begins at UTC-12 (12:00 UTC).
+			 */
+			age: number;
+			/**
+			 * Gender Division
+			 * @description The player's gender division, mens or womens. Null when it is not known.
+			 */
+			gender_division: string | null;
+			/**
+			 * Player
+			 * @description The player's OPEN Code.
+			 */
+			player: string;
+		};
+		/**
 		 * PlayerPartnerStatsOut
 		 * @description A player's record with each partner in counted doubles matches.
 		 */
@@ -6569,15 +6884,20 @@ export interface components {
 		 *     are empty, so the answer never tells the two apart. ``home_club`` is
 		 *     null when the player's ``home_club_visibility`` hides it from the
 		 *     viewer, and when the player has none, alike (issue #157).
-		 *     ``gender_division`` and ``age_group`` (issue #404) are null when their
+		 *     ``gender_division``, ``age``, and ``age_group`` are null when their
 		 *     settings hide them from the viewer, and when the birth year and month
-		 *     or the gender division were removed, alike; ``age_group`` is null too
-		 *     before 19.
+		 *     or the gender division were removed, alike; ``age`` and ``age_group``
+		 *     are null too before 18, for every viewer.
 		 */
 		PlayerProfileOut: {
 			/**
+			 * Age
+			 * @description The player's age in whole years, while their privacy settings let the viewer see it; null otherwise, before 18, and when it is not known. OPEN does not store the day of birth, so a player counts as born on the last day of their birth month. The age changes when that date begins at UTC-12 (12:00 UTC).
+			 */
+			age: number | null;
+			/**
 			 * Age Group
-			 * @description The player's age group (18+, 35+, 50+, or 65+: the highest one they have reached), while their privacy settings let the viewer see it; null otherwise, before 18, and when it is not known. Never the age.
+			 * @description The player's age group: 50+ from age 50, the only one, under the same privacy setting as the age; null otherwise.
 			 */
 			age_group: string | null;
 			/** City */
@@ -6819,13 +7139,13 @@ export interface components {
 		 *     field.
 		 */
 		PrivacyIn: {
-			/** @description Who may see the player's age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. The age group is never shown before 19, whatever this setting, and the age itself never is. */
+			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
 			age_group_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city. */
 			city_region_visibility?: components['schemas']['Visibility'] | null;
-			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Rankings exist only for singles and doubles, and follow their own settings. */
+			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Rankings exist only for singles and doubles, and follow their own settings. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
 			gender_division_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Who may see the player's home club. It covers the home club only: the player's match history still names each match's Club. */
 			home_club_visibility?: components['schemas']['Visibility'] | null;
@@ -6844,13 +7164,13 @@ export interface components {
 		 * @description Who may see each of the player's other profile details.
 		 */
 		PrivacyOut: {
-			/** @description Who may see the player's age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. The age group is never shown before 19, whatever this setting, and the age itself never is. */
+			/** @description Who may see the player's age and age group on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it; the player may change it at any age. Neither is shown to anyone before 18, whatever this setting. It does not cover a partner application the player allowed to see their age through Log in with OPEN. */
 			age_group_visibility: components['schemas']['Visibility'];
 			/** @description Whether the player appears in rankings filtered by region or city: signed_in to be listed, private to be left out of them while staying in the rankings with no area. Has no effect while ranking_visibility is private, and the player is never in an area ranking while city_region_visibility is private. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. */
 			area_ranking_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's city and region on their profile and in player search results: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. At private the player is also in no ranking with a region or city. */
 			city_region_visibility: components['schemas']['Visibility'];
-			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Rankings exist only for singles and doubles, and follow their own settings. */
+			/** @description Who may see the player's gender division on their profile: signed_in for any signed-in player, private for only the player. A player who joined at 13 to 17 starts with private and keeps it at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. Private also hides the player's mixed, men's, and women's doubles category stats, and their rows in the rating history, from other players (ADR 0097). Rankings exist only for singles and doubles, and follow their own settings. It does not cover a partner application the player allowed to see their gender division through Log in with OPEN. */
 			gender_division_visibility: components['schemas']['Visibility'];
 			/** @description Who may see the player's home club. It covers the home club only: the player's match history still names each match's Club. */
 			home_club_visibility: components['schemas']['Visibility'];
@@ -7473,10 +7793,14 @@ export interface components {
 		 *     stored, with its own ``external_id``, Event, and team order. ``scoring_type``,
 		 *     ``best_of``, ``game_target``, ``win_by``, and ``score_cap`` (null for
 		 *     no cap) are the values OPEN stored, with the
-		 *     defaults and inference applied. ``correction`` is the OPEN Code of the
-		 *     match that corrected this one (#32), only when the same application
-		 *     submitted that correction, else null. It is always null in the
-		 *     submission response.
+		 *     defaults and inference applied. ``match_type`` is the stored kind of
+		 *     play: your own label for a match with no Event, the Event's kind when
+		 *     the match was recorded for a match with one, and ``self_reported``
+		 *     only when your submission confirmed a match the players reported
+		 *     themselves. ``correction`` is the OPEN Code of the match that
+		 *     corrected this one (#32), only when the same application submitted
+		 *     that correction, else null. It is always null in the submission
+		 *     response.
 		 */
 		SubmittedMatchOut: {
 			best_of: components['schemas']['BestOf'];
@@ -7507,6 +7831,7 @@ export interface components {
 			held: boolean;
 			/** Location */
 			location: string;
+			match_type: components['schemas']['MatchType'];
 			/**
 			 * Played On
 			 * Format: date
@@ -7556,6 +7881,63 @@ export interface components {
 		 * @enum {string}
 		 */
 		Visibility: 'signed_in' | 'private';
+		/**
+		 * VoidDisputeOut
+		 * @description The players' dispute of the organizer's void of a match (#586).
+		 *
+		 *     It never says which players disputed the void, only whether you did.
+		 */
+		VoidDisputeOut: {
+			/**
+			 * Can Dispute Until
+			 * @description The last date (UTC) you can dispute the void. Null when you cannot: you did not play in the match, you disputed the void already, the time is over, or a dispute of it was settled.
+			 */
+			can_dispute_until: string | null;
+			/**
+			 * Ends On
+			 * @description The date (UTC) an open dispute ends by itself when nobody settles it; the void then stands. Null when none is open.
+			 */
+			ends_on: string | null;
+			my_dispute: components['schemas']['MyVoidDispute'];
+			/**
+			 * Open
+			 * @description Whether a player's dispute waits for the organizer. The match stays voided meanwhile.
+			 */
+			open: boolean;
+			/** @description How the dispute ended, for every player: the organizer upheld the void, restored the match or corrected it (each as a new confirmed match), or nobody settled it in time. Null while it is open, when nobody disputed the void, and when every player withdrew. */
+			outcome: components['schemas']['VoidDisputeResult'] | null;
+		};
+		/**
+		 * VoidDisputeOutcome
+		 * @description How a player's dispute of an Organizer's void ended (#586).
+		 * @enum {string}
+		 */
+		VoidDisputeOutcome: 'withdrawn' | 'upheld' | 'restored' | 'corrected' | 'expired';
+		/**
+		 * VoidDisputeResolutionIn
+		 * @description The Organizer's decision on a disputed void, and why.
+		 *
+		 *     The reason is stored in the match's audit log, which cannot be
+		 *     erased, so it should not name a player.
+		 */
+		VoidDisputeResolutionIn: {
+			outcome: components['schemas']['VoidResolution'];
+			/** Reason */
+			reason: string;
+		};
+		/**
+		 * VoidDisputeResult
+		 * @description How the players' dispute of an organizer's void ended.
+		 * @enum {string}
+		 */
+		VoidDisputeResult: 'upheld' | 'restored' | 'corrected' | 'expired';
+		/**
+		 * VoidResolution
+		 * @description How the Event's Organizer settles the dispute of its void, other
+		 *     than with a corrected match.
+		 * @enum {string}
+		 */
+		VoidResolution: 'restored' | 'upheld';
 		/**
 		 * WinBy
 		 * @description The margin a game is won by (#564). The engine's ``GameFormat.win_by``.
@@ -9161,6 +9543,330 @@ export interface operations {
 			};
 		};
 	};
+	dispute_match_void: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a match. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Only a signed-in browser session request without a valid CSRF token. A caller who may not change this match gets 404, as for an unknown code. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	correct_disputed_void: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a match. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['DisputeCorrectionIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Only a signed-in browser session request without a valid CSRF token. A caller who may not change this match gets 404, as for an unknown code. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	resolve_void_dispute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a match. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['VoidDisputeResolutionIn'];
+			};
+		};
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Only a signed-in browser session request without a valid CSRF token. A caller who may not change this match gets 404, as for an unknown code. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid, or the recorded match cannot be restored as it is. Each error of the recorded match has a field under `match`, such as `match.played_on`; one of the request has a field under `body`. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	withdraw_void_dispute: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a match. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Only a signed-in browser session request without a valid CSRF token. A caller who may not change this match gets 404, as for an unknown code. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	vouch_for_match: {
 		parameters: {
 			query?: never;
@@ -9335,6 +10041,59 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['LinkedPlayerOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `player_token_required`: the access token was not issued for a player through Log in with OPEN (a client credentials token), or OPEN does not share that player with partners. It never says which. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_linked_player_eligibility: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PlayerEligibilityOut'];
 				};
 			};
 			/** @description The request is not authenticated. */
@@ -10074,6 +10833,128 @@ export interface operations {
 		};
 	};
 	list_organizer_disputes: {
+		parameters: {
+			query?: {
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PagedMatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_organizer_void_disputes: {
+		parameters: {
+			query?: {
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PagedMatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_my_void_disputes: {
 		parameters: {
 			query?: {
 				limit?: number;

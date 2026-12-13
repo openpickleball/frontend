@@ -110,11 +110,11 @@ describe('the player search switch', () => {
 		await expect.element(search).toBeChecked();
 	});
 
-	it('comes after the age group and before matches and ratings', async () => {
+	it('comes after the age and before matches and ratings', async () => {
 		const { screen } = await renderWith(settings('signed_in'));
 		const search = screen.getByRole('switch', { name: 'Player search' });
 		await expect.element(search).toBeVisible();
-		const age = screen.getByRole('switch', { name: 'Age group' }).element();
+		const age = screen.getByRole('switch', { name: 'Age', exact: true }).element();
 		const rating = screen.getByTestId('privacy-history-fixed').element();
 		const follows = (a: Element, b: Element) =>
 			Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);

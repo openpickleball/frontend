@@ -2,7 +2,7 @@
  * The real API client (`createApi`) against the mock handlers through msw/node. It is
  * the example later tests copy: `useMockApi()` once, a tiny cookie jar, then calls.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { allauthParams, createApi, unwrap } from '../api';
 import type { components } from '../api/generated/open';
 import { buildCode } from '../domain/codes';
@@ -1271,6 +1271,15 @@ describe('player profile endpoints', () => {
 	});
 
 	describe('a public profile', () => {
+		// Held still, so an age is the same on every run.
+		beforeEach(() => {
+			vi.useFakeTimers({ toFake: ['Date'] });
+			vi.setSystemTime(new Date('2026-12-12T18:00:00Z'));
+		});
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
 		const profile = (api: Api, path = tamsin) =>
 			api.open.GET('/api/v1/players/{code}', { params: { path: { code: path } } });
 
@@ -1283,13 +1292,14 @@ describe('player profile endpoints', () => {
 				region: tamsinFixture.region,
 				home_club: null,
 				gender_division: 'womens',
-				// Born April 1988, so 35 to 49 until 2038.
-				age_group: '35+',
+				// Born April 1988.
+				age: 38,
+				age_group: null,
 				picture: null
 			});
 		});
 
-		it('hides the gender and age group by their own settings, not from the owner', async () => {
+		it('hides the gender and the age by their own settings, not from the owner', async () => {
 			const player = mockStore.playerByCode(tamsin);
 			if (player) {
 				player.privacy.gender_division_visibility = 'private';
@@ -1299,13 +1309,15 @@ describe('player profile endpoints', () => {
 			expect((await profile(other)).data).toMatchObject({
 				city: tamsinFixture.city,
 				gender_division: null,
+				age: null,
 				age_group: null
 			});
 			mockStore.logout();
 			const owner = await signedIn();
 			expect((await profile(owner)).data).toMatchObject({
 				gender_division: 'womens',
-				age_group: '35+'
+				age: 38,
+				age_group: null
 			});
 		});
 

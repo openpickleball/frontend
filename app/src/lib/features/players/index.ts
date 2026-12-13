@@ -48,11 +48,11 @@
  *   not "your" ratings. Without it, the Ratings tab and Home read as before.
  * - Another player's profile at `ROUTES.player` (`/players/[code]`, guarded).
  *   `fetchPlayerProfile(code)` reads `GET players/{code}` (`get_player`) with the code as typed,
- *   and returns the name, code, city, region, gender and age group the backend sent,
+ *   and returns the name, code, city, region, gender and age the backend sent,
  *   or `null` on its 404 (an unknown or malformed code, or an inactive account). A null city,
- *   region, gender or age group means hidden or empty, and the page shows nothing for
- *   it. The page shows the gender and age group as one line under the name, built by
- *   `divisionAndAgeText` ("Man · Age group 35+", or whichever is sent).
+ *   region, gender or age means hidden or empty, and the page shows nothing for
+ *   it. The page shows the gender and age as one line under the name, built by
+ *   `divisionAndAgeText` ("Man · Age 42", or whichever is sent).
  *   `PlayerProfileView` loads the profile and the ratings at once, drops late answers for an
  *   earlier code, and keeps the ratings' own state.
  *   It stays loading until both have settled (a 404 or failure on the profile ends it early),

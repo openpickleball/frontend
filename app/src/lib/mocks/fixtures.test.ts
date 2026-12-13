@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildCode, parseMatchCode, parsePlayerCode } from '../domain/codes';
 import { validateMatch } from '../domain/scores';
 import {
@@ -9,6 +9,7 @@ import {
 	GRANTED_CLUB,
 	LARKSPUR,
 	MATCHES,
+	MINOR_PLAYER,
 	PLAYERS,
 	RATING_HISTORY,
 	RATINGS,
@@ -18,24 +19,51 @@ import {
 } from './fixtures';
 import { createMockStore } from './store';
 
+/** Holds today's date still, so an age is the same on every run. */
+function on(iso: string) {
+	vi.useFakeTimers({ toFake: ['Date'] });
+	vi.setSystemTime(new Date(iso));
+}
+
+afterEach(() => {
+	vi.useRealTimers();
+});
+
 describe('fixtures', () => {
-	it('has a player who hides the gender division and one who hides both, with the age group', () => {
+	it('has a player who hides the gender division and one who hides both, with the age', () => {
+		on('2026-12-12T18:00:00Z');
 		const store = createMockStore();
 		const bea = PLAYERS.find((p) => p.key === 'bea')!;
 		const rosa = PLAYERS.find((p) => p.key === 'rosa')!;
 		expect(store.publicProfile(bea.code, VERIFIED_EMAIL)).toMatchObject({
 			gender_division: null,
-			age_group: '18+'
+			age: 31,
+			age_group: null
 		});
 		expect(store.publicProfile(rosa.code, VERIFIED_EMAIL)).toMatchObject({
 			gender_division: null,
+			age: null,
 			age_group: null
 		});
 		// The player always sees their own.
 		expect(store.publicProfile(rosa.code, rosa.accountEmail!)).toMatchObject({
 			gender_division: 'womens',
+			age: 62,
 			age_group: '50+'
 		});
+	});
+
+	it('never sends an age under 18, to the player or anyone else, whatever the setting', () => {
+		const store = createMockStore();
+		const { code, accountEmail, birthYear } = MINOR_PLAYER;
+		store.playerByCode(code)!.privacy.age_group_visibility = 'signed_in';
+		for (const viewer of [accountEmail!, VERIFIED_EMAIL]) {
+			// Born in January, so 17 until the 31st of the year they turn 18.
+			on(`${birthYear + 18}-01-31T11:59:00Z`);
+			expect(store.publicProfile(code, viewer)).toMatchObject({ age: null, age_group: null });
+			on(`${birthYear + 18}-01-31T12:00:00Z`);
+			expect(store.publicProfile(code, viewer)).toMatchObject({ age: 18, age_group: null });
+		}
 	});
 
 	it('has about eight players with valid codes, one of them private', () => {
@@ -46,6 +74,7 @@ describe('fixtures', () => {
 	});
 
 	it('has a player who keeps where they play to themselves, with ratings shown', () => {
+		on('2026-12-12T18:00:00Z');
 		const store = createMockStore();
 		const idris = PLAYERS.find((p) => p.key === 'idris')!;
 		expect(idris.privacy).toMatchObject({ city_region_visibility: 'private' });
@@ -57,8 +86,9 @@ describe('fixtures', () => {
 			region: null,
 			home_club: null,
 			gender_division: 'mens',
-			// Born January 1990, so 35 to 49 until 2040.
-			age_group: '35+',
+			// Born January 1990.
+			age: 36,
+			age_group: null,
 			picture: null
 		});
 		// An adult's ratings are always shown to signed-in players. Idris has none yet.

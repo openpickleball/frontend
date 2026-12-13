@@ -66,8 +66,8 @@ export type PlayerProfile = {
 	region: string | null;
 	/** `mens` or `womens`, or null when hidden or not known. Never "Hidden". */
 	genderDivision: string | null;
-	/** `18+`, `35+`, `50+` or `65+`, or null when hidden, under 18 or not known. */
-	ageGroup: string | null;
+	/** The age in whole years, or null when hidden, under 18, not known or not sent. */
+	age: number | null;
 	/** The picture, or null when the player has none or their settings hide it from the viewer. */
 	picture: Picture | null;
 };
@@ -124,8 +124,8 @@ export type NameFormat = OpenComponents['schemas']['NameFormat'];
  * the player's `NameFormat`. So are the confirmed matches, the rating history and the current
  * ratings, to every signed-in player (backend ADR 0097). `home_club` stays while `PrivacyOut`
  * still has `home_club_visibility`. `gender_division` also hides the mixed, men's and women's
- * doubles ratings and their rating history from other players, since those formats name it. The
- * age group is a band, never the age. `search` is `search_visibility`: signed_in to appear in
+ * doubles ratings and their rating history from other players, since those formats name it.
+ * `age_group` covers the age in years. `search` is `search_visibility`: signed_in to appear in
  * player search, private to be left out. `ranking` and `area_ranking` choose which rankings the
  * player is in (backend ADR 0077): signed_in to be listed, private to be left out. They change no
  * rating. Only singles and doubles have rankings (backend ADR 0103), so there is no division

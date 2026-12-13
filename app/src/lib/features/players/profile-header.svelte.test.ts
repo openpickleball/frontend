@@ -11,7 +11,7 @@ describe('ProfileHeader', () => {
 			name: 'Oren Quill',
 			titleId: 'player-title',
 			place: 'Harrowmere, Quenmarch',
-			divisionAge: 'Man · Age group 35+'
+			divisionAge: 'Man · Age 42'
 		});
 		await expect.element(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
 		await expect.element(page.getByText('Harrowmere, Quenmarch')).toBeVisible();

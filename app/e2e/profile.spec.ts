@@ -275,12 +275,10 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page.getByRole('switch', { name: 'Stats' })).toBeChecked();
 	});
 
-	test('changes who sees the gender and age group, and keeps both after a reload', async ({
-		page
-	}) => {
+	test('changes who sees the gender and age, and keeps both after a reload', async ({ page }) => {
 		await page.goto('/profile/privacy');
 		const division = page.getByRole('switch', { name: 'Gender' });
-		const age = page.getByRole('switch', { name: 'Age group' });
+		const age = page.getByRole('switch', { name: 'Age', exact: true });
 		// An adult starts with both shown to signed-in players.
 		await expect(division).toBeChecked();
 		await expect(division).toHaveAccessibleDescription(
@@ -288,7 +286,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		);
 		await expect(age).toBeChecked();
 		await expect(age).toHaveAccessibleDescription(
-			'Signed-in players 18+, 35+, 50+ or 65+, never your exact age.'
+			'Signed-in players Your age in years, never your birth month or year.'
 		);
 
 		await division.click();
@@ -300,7 +298,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Gender' })).not.toBeChecked();
-		await expect(page.getByRole('switch', { name: 'Age group' })).not.toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Age', exact: true })).not.toBeChecked();
 		await expect(page.getByRole('switch', { name: 'City and region' })).toBeChecked();
 	});
 
@@ -308,9 +306,9 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.goto('/profile/privacy');
 		const city = page.getByRole('switch', { name: 'City and region' });
 		const division = page.getByRole('switch', { name: 'Gender' });
-		const age = page.getByRole('switch', { name: 'Age group' });
+		const age = page.getByRole('switch', { name: 'Age', exact: true });
 		await expect(age).toBeChecked();
-		// Tab order follows the rows: city and region, then the gender, then the age group.
+		// Tab order follows the rows: city and region, then the gender, then the age.
 		await city.focus();
 		await page.keyboard.press('Tab');
 		await expect(division).toBeFocused();
@@ -324,7 +322,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(age).toBeChecked();
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Gender' })).not.toBeChecked();
-		await expect(page.getByRole('switch', { name: 'Age group' })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Age', exact: true })).toBeChecked();
 	});
 
 	test('leaves rankings, keeps it after a reload, and rejoins', async ({ page }) => {
@@ -363,7 +361,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 
 		await page.reload();
 		await expect(page.getByRole('switch', { name: 'Player search' })).not.toBeChecked();
-		await expect(page.getByRole('switch', { name: 'Age group' })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Age', exact: true })).toBeChecked();
 
 		await page.getByRole('switch', { name: 'Player search' }).click();
 		await expect(page.getByRole('switch', { name: 'Player search' })).toBeChecked();
@@ -373,10 +371,10 @@ test.describe('an account that has a player (me/player exists)', () => {
 
 	test('changes player search with the keyboard', async ({ page }) => {
 		await page.goto('/profile/privacy');
-		const age = page.getByRole('switch', { name: 'Age group' });
+		const age = page.getByRole('switch', { name: 'Age', exact: true });
 		const search = page.getByRole('switch', { name: 'Player search' });
 		await expect(search).toBeChecked();
-		// Tab order follows the rows: the age group, then player search.
+		// Tab order follows the rows: the age, then player search.
 		await age.focus();
 		await page.keyboard.press('Tab');
 		await expect(search).toBeFocused();
@@ -393,7 +391,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 	test('fits the Profile visibility page at 320px with no sideways scroll', async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 900 });
 		await page.goto('/profile/privacy');
-		await expect(page.getByRole('switch', { name: 'Age group' })).toBeVisible();
+		await expect(page.getByRole('switch', { name: 'Age', exact: true })).toBeVisible();
 		await expect(page.getByRole('switch', { name: 'Player search' })).toBeVisible();
 		const scroll = await page.evaluate(
 			() => document.documentElement.scrollWidth - document.documentElement.clientWidth
@@ -439,7 +437,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto('/profile/privacy');
 			await expect(page.getByRole('switch', { name: 'Stats' })).toBeVisible();
-			await expect(page.getByRole('switch', { name: 'Age group' })).toBeVisible();
+			await expect(page.getByRole('switch', { name: 'Age', exact: true })).toBeVisible();
 			await expect(page.getByRole('switch', { name: 'Player search' })).toBeVisible();
 			await expectNoAxeViolations(page);
 		});
@@ -559,16 +557,16 @@ test.describe('an account with no player and no signup details held', () => {
 		await expect(rankings).not.toBeChecked();
 		await expect(rankings).toBeDisabled();
 		await expect(rankings).toHaveAccessibleDescription(/You can appear in rankings from age 18\./);
-		// No age group until 18, but the choice is theirs now, and both start private.
-		const age = page.getByRole('switch', { name: 'Age group' });
+		// No age until 18, but the choice is theirs now, and both start private.
+		const age = page.getByRole('switch', { name: 'Age', exact: true });
 		await expect(age).not.toBeChecked();
 		await expect(age).toHaveAccessibleDescription(
-			'Only me You have no age group until you turn 18. This choice applies from then.'
+			'Only me Nobody sees your age until you turn 18. This choice applies from then.'
 		);
 		await age.click();
 		await expect(age).toBeChecked();
 		await page.reload();
-		await expect(page.getByRole('switch', { name: 'Age group' })).toBeChecked();
+		await expect(page.getByRole('switch', { name: 'Age', exact: true })).toBeChecked();
 		// Out of player search until 18: the switch is off and can't be turned on.
 		const search = page.getByRole('switch', { name: 'Player search' });
 		await expect(search).not.toBeChecked();

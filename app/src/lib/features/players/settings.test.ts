@@ -16,7 +16,7 @@ describe('PRIVACY_ROWS', () => {
 		]);
 		expect(PRIVACY_ROWS.slice(-3).map((row) => row.label)).toEqual([
 			'Gender',
-			'Age group',
+			'Age',
 			'Player search'
 		]);
 		expect(PRIVACY_ROWS[0]).toEqual({ key: 'picture', label: 'Profile picture' });
@@ -59,8 +59,8 @@ describe('privacyNote', () => {
 		"Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
 	const DIVISION_LOCKED =
 		"Man or woman. You can show it from age 18. While it is hidden, so are your mixed, men's and women's doubles ratings.";
-	const BANDS = '18+, 35+, 50+ or 65+, never your exact age.';
-	const UNDER_18 = 'You have no age group until you turn 18. This choice applies from then.';
+	const AGE = 'Your age in years, never your birth month or year.';
+	const UNDER_18 = 'Nobody sees your age until you turn 18. This choice applies from then.';
 
 	it('says hiding the gender also hides the doubles category ratings', () => {
 		expect(privacyNote('gender_division', true, false)).toBe(DIVISION);
@@ -88,12 +88,12 @@ describe('privacyNote', () => {
 		expect(privacyNote('city_region', true, true)).toBeNull();
 	});
 
-	it('names the age groups, never the age, for a player whose name is not locked', () => {
-		expect(privacyNote('age_group', true, false)).toBe(BANDS);
-		expect(privacyNote('age_group', false, false)).toBe(BANDS);
+	it('says the age is in years, never the birth month or year, for a player whose name is not locked', () => {
+		expect(privacyNote('age_group', true, false)).toBe(AGE);
+		expect(privacyNote('age_group', false, false)).toBe(AGE);
 	});
 
-	it('says a player aged 13 to 17 has no age group yet, and the choice applies from 18', () => {
+	it('says nobody sees the age of a player aged 13 to 17, and the choice applies from 18', () => {
 		expect(privacyNote('age_group', true, true)).toBe(UNDER_18);
 		expect(privacyNote('age_group', false, true)).toBe(UNDER_18);
 	});

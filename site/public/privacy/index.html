@@ -79,7 +79,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 16 · Effective December 12, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 17 · Effective December 12, 2026</p>
 
       <div class="legal">
         <h2>The short version</h2>
@@ -136,12 +136,14 @@
           </li>
           <li><strong>Password.</strong> We store only a salted hash of it, never the password itself.</li>
           <li>
-            <strong>Birth month and year</strong>, never the day. We use them for age groups, age divisions and the rule
-            that players must be 13 or older.
+            <strong>Birth month and year</strong>, never the day. We use them for the age on your profile, age divisions
+            and the rule that players must be 13 or older. Once there are partner apps, an app you allow will also use your
+            age to check which events you can enter.
           </li>
           <li>
             <strong>Gender division</strong>: men's or women's. It decides which doubles rating formats you can play in:
-            men's or women's doubles, and mixed doubles.
+            men's or women's doubles, and mixed doubles. Once there are partner apps, an app you allow will also use it to
+            check which events you can enter.
           </li>
           <li>
             <strong>Your name.</strong> Signup asks for your first and last name. We store them, and also together as your
@@ -194,7 +196,7 @@
           <li>Whether you confirmed or disputed a match, and when.</li>
           <li>
             Your privacy settings. Nine choose who sees your stats, home club, city and region, gender division, age
-            group and profile picture, whether other players can find you in player search, and which rankings you appear
+            and profile picture, whether other players can find you in player search, and which rankings you appear
             in (any ranking, and rankings for a region or city). One more chooses whether your display name shows your
             last name in full or as an initial.
           </li>
@@ -475,8 +477,8 @@
         <p>
           Profiles are only for signed-in players. Visitors who are not signed in can't
           see them. "Staff" below means OPEN volunteers whose role needs the information. Moderators are volunteers who
-          review organizers and help run OPEN. They find a player by OPEN Code and see their display name and city and
-          region, never their email address, legal name, birth month and year or gender division. The only email
+          review organizers and help run OPEN. In that role, they find a player by OPEN Code and see their display name
+          and city and region, never their email address, legal name, birth month and year or gender division. The only email
           addresses moderators see are those of staff members and moderators who made a change or verified an organizer.
         </p>
         <ul>
@@ -512,10 +514,13 @@
           </li>
           <li>
             <strong>Birth month and year:</strong> you, and staff with access to personal data. Each time staff look, OPEN
-            records it. Other players never see them or your exact age. Other signed-in players see only your age group,
-            18+, 35+, 50+ or 65+, while your age group setting allows it. Players under 18 have no age group. Your age group
-            changes on the last day of your birth month, so someone who checks your profile every day could learn your birth
-            month and year when you turn 18, 35, 50 or 65.
+            records it. OPEN never shows them to other players.
+          </li>
+          <li>
+            <strong>Age:</strong> other signed-in players see your age in years on your profile while your age setting
+            allows it. Nobody sees it there before you turn 18, not even you. It doesn't show in player search, rankings
+            or matches. Your age changes at the end of your birth month, so someone who checks your profile often
+            could learn your birth month and year. To prevent that, set your age to "only you".
           </li>
           <li>
             <strong>Gender division:</strong> other signed-in players see it on your profile while your gender division
@@ -617,6 +622,14 @@
             for you. An app can look up your ratings with your OPEN Code, without asking you first.
           </li>
           <li>
+            <strong>Your age and gender division:</strong> an app will see these only if you link your OPEN account to
+            it and allow it to see them, so it can check which events you can enter. Your OPEN privacy settings won't
+            change this: if you allow it, the app will see both, even if you set them to "only you". This includes
+            players aged 13 to 17. The app will be able to read them again until you remove it, so an app that checks
+            often could learn your birth month and year. Removing the app will stop it from reading them again, but won't
+            erase what it has already read.
+          </li>
+          <li>
             <strong>Matches:</strong> an app will see the matches it sent in. If it sends in a match that players had
             already recorded and that still waits for confirmation, OPEN may show it that match as recorded.
           </li>
@@ -631,12 +644,14 @@
             get your first and last name in any other way.
           </li>
           <li>
-            <strong>What they will never see:</strong> your email address, birth month and year, city and region, gender
-            division or picture. They won't get your ratings in mixed, men's or women's doubles either, because those
-            show your division.
+            <strong>What they will never see:</strong> your email address, city and region, or picture. They won't
+            get your ratings in mixed, men's or women's doubles either, because those show your division, which an app will
+            see only if you allow it. OPEN will never send them your birth month and year, but an app that checks your age
+            often could work them out (see "Your age and gender division" above).
           </li>
           <li>
-            <strong>Players aged 13 to 17:</strong> apps will see the same things about them as about adults. A rating
+            <strong>Players aged 13 to 17:</strong> apps will see the same things about them as about adults. That
+            includes their age and gender division, but only if they link their account to the app and allow it. A rating
             is a measure of skill at a game, and it only works as a standard if every player can be rated and looked up
             the same way.
           </li>
@@ -866,6 +881,11 @@
             once OPEN has any, will see the same things about them as about adults (see "Partner apps" above).
           </li>
           <li>
+            Nobody sees the age of a player aged 13 to 17 on their profile. They can change their age setting at any time,
+            and the choice applies once they turn 18. If they leave it at "only you", their age stays hidden from other
+            players after that too.
+          </li>
+          <li>
             Like every player's, the confirmed matches, rating history and current ratings of players aged 13 to 17 show
             to every signed-in player. Their ratings in mixed, men's and women's doubles stay hidden from others while
             their gender division is hidden.
@@ -1036,10 +1056,14 @@
         <ul>
           <li>
             Nine of your privacy settings choose who sees your details or where you appear. Five cover your stats, home
-            club, city and region, gender division, and age group: other signed-in players, or only you. They start at
+            club, city and region, gender division, and age: other signed-in players, or only you. They start at
             "signed-in players", or at "only you" for players aged 13 to 17. Players aged 13 to 17 can't show their city
-            and region or gender division before they turn 18, and have no age group until then. No setting hides your
-            confirmed matches, rating history or current ratings from signed-in players.
+            and region or gender division before they turn 18, and nobody sees their age on their profile until
+            then. No setting hides your confirmed matches, rating history or current ratings from signed-in players.
+          </li>
+          <li>
+            These settings choose what other players see in OPEN, not what partner apps will see. Once there are partner
+            apps, an app will see your age and gender division only if you allow it (see "Partner apps" above).
           </li>
           <li>
             One setting covers your profile picture, if you have one or can add one: whether other signed-in players see

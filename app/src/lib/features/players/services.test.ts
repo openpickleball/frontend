@@ -4,6 +4,7 @@ import { AppError, allauthParams, createApi, type Api } from '#lib/api/index.js'
 import { buildCode } from '#lib/domain/index.js';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL, WAITING_EMAIL } from '#lib/mocks/fixtures.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
+import { shownAge } from '#lib/mocks/player-rules.js';
 import { mockStore } from '#lib/mocks/store.js';
 import { createMyCode } from './my-code.svelte.js';
 import {
@@ -757,22 +758,52 @@ describe('fetchPlayerProfile', () => {
 			city: 'Zorvale',
 			region: 'Quenmarch',
 			genderDivision: 'mens',
-			ageGroup: '35+',
+			age: shownAge(oren.birthYear, oren.birthMonth),
 			picture: null
 		});
 	});
 
-	it('keeps a null gender and age group as null', async () => {
+	it('keeps a null gender and age as null', async () => {
 		const bea = PLAYERS.find((p) => p.key === 'bea') as (typeof PLAYERS)[number];
 		const rosa = PLAYERS.find((p) => p.key === 'rosa') as (typeof PLAYERS)[number];
 		// Bea hides her gender and Rosa hides both, in the fixtures.
 		expect(await fetchPlayerProfile(bea.code, { api })).toMatchObject({
 			genderDivision: null,
-			ageGroup: expect.stringMatching(/^(18|35|50|65)\+$/)
+			age: shownAge(bea.birthYear, bea.birthMonth)
 		});
 		expect(await fetchPlayerProfile(rosa.code, { api })).toMatchObject({
 			genderDivision: null,
-			ageGroup: null
+			age: null
+		});
+	});
+
+	it('loads a profile with no age from a backend that sends none, and never uses its band', async () => {
+		server.use(
+			http.get(
+				'*/api/v1/players/:code',
+				// As backend v0.1.3 and older answer: an age group and no `age`.
+				() =>
+					HttpResponse.json({
+						code: tamsin.code,
+						display_name: 'Tamsin Vale',
+						city: null,
+						region: null,
+						home_club: null,
+						gender_division: 'womens',
+						age_group: '35+',
+						picture: null
+					}),
+				{ once: true }
+			)
+		);
+		expect(await fetchPlayerProfile(tamsin.code, { api })).toStrictEqual({
+			code: tamsin.code,
+			displayName: 'Tamsin Vale',
+			city: null,
+			region: null,
+			genderDivision: 'womens',
+			age: null,
+			picture: null
 		});
 	});
 
@@ -787,6 +818,7 @@ describe('fetchPlayerProfile', () => {
 						city: null,
 						region: null,
 						gender_division: null,
+						age: null,
 						age_group: null
 					}),
 				{ once: true }
@@ -798,7 +830,7 @@ describe('fetchPlayerProfile', () => {
 			city: null,
 			region: null,
 			genderDivision: null,
-			ageGroup: null,
+			age: null,
 			picture: null
 		});
 	});

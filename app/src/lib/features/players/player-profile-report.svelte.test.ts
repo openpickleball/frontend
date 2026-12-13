@@ -25,7 +25,7 @@ function profile(more: Partial<Profile> = {}): Profile {
 		city: null,
 		region: null,
 		genderDivision: null,
-		ageGroup: null,
+		age: null,
 		picture: PICTURE,
 		...more
 	};

@@ -12,7 +12,7 @@ const OREN: PlayerProfile = {
 	city: 'Zorvale',
 	region: 'Quenmarch',
 	genderDivision: 'mens',
-	ageGroup: '35+',
+	age: 47,
 	picture: null
 };
 const TAMSIN: PlayerProfile = {
@@ -21,7 +21,7 @@ const TAMSIN: PlayerProfile = {
 	city: null,
 	region: null,
 	genderDivision: null,
-	ageGroup: null,
+	age: null,
 	picture: null
 };
 const RATINGS: PlayerRatings = { ratings: [], demonstration: true };

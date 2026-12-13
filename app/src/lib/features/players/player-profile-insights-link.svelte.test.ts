@@ -41,7 +41,7 @@ async function show(ratings: PlayerRatings, stats: PlayerStats) {
 				city: null,
 				region: null,
 				genderDivision: null,
-				ageGroup: null,
+				age: null,
 				picture: null
 			}),
 			fetchRatings: async () => ratings

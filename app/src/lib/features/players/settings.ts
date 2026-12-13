@@ -12,7 +12,7 @@ export const PRIVACY_ROWS: readonly { key: VisibilityKey; label: string }[] = [
 	{ key: 'home_club', label: 'Home club' },
 	{ key: 'city_region', label: 'City and region' },
 	{ key: 'gender_division', label: 'Gender' },
-	{ key: 'age_group', label: 'Age group' },
+	{ key: 'age_group', label: 'Age' },
 	{ key: 'search', label: 'Player search' }
 ];
 
@@ -78,10 +78,10 @@ export function lockedOff(key: VisibilityKey, shown: boolean, nameLocked: boolea
 /**
  * The line under a privacy switch's state, or `null` for none. The gender says what
  * else it hides, since a mixed, men's or women's doubles rating names it (backend ADR 0097). The
- * age group says it is a band, never the age. A setting locked before 18 says from when it can be
+ * age says it is in years, never the birth month or year. A setting locked before 18 says from when it can be
  * turned on while it is off. Rankings don't read the gender: they have their own settings.
  * `nameLocked` is the backend's `name_format_locked`, true while the player is 13 to 17: such a
- * player has no age group yet, but may still choose.
+ * player's age shows to nobody yet, but they may still choose.
  */
 export function privacyNote(
 	key: VisibilityKey,
@@ -100,8 +100,8 @@ export function privacyNote(
 				: "Man or woman. Hiding it also hides your mixed, men's and women's doubles ratings on your profile. Rankings follow your ranking settings.";
 		case 'age_group':
 			return nameLocked
-				? 'You have no age group until you turn 18. This choice applies from then.'
-				: '18+, 35+, 50+ or 65+, never your exact age.';
+				? 'Nobody sees your age until you turn 18. This choice applies from then.'
+				: 'Your age in years, never your birth month or year.';
 		case 'search':
 			if (!shown) {
 				return locked
