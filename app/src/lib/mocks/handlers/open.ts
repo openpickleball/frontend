@@ -962,8 +962,7 @@ export function createOpenHandlers(store: MockStore) {
 			});
 		}),
 
-		// `list_organizer_disputes`: the disputed Event matches the account may settle. Anyone else
-		// gets an empty page.
+		// `list_my_void_disputes`: the player's matches whose void has an open dispute.
 		http.get('/api/v1/me/matches/void-disputes', ({ request, cookies, response }) => {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);
@@ -977,6 +976,8 @@ export function createOpenHandlers(store: MockStore) {
 			});
 		}),
 
+		// `list_organizer_void_disputes`: the disputed voids the account may settle. Anyone else gets
+		// an empty page.
 		http.get('/api/v1/me/matches/organizer-void-disputes', ({ request, cookies, response }) => {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);
@@ -990,6 +991,8 @@ export function createOpenHandlers(store: MockStore) {
 			});
 		}),
 
+		// `list_organizer_disputes`: the disputed Event matches the account may settle. Anyone else
+		// gets an empty page.
 		http.get('/api/v1/me/matches/organizer-disputes', ({ request, cookies, response }) => {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);

@@ -70,7 +70,8 @@
 	// `missing` is a 404: the API says the same for a match the player was not in and an unknown
 	// code. `signed-out` is a 401. The result belongs to one code, so a result for the code the
 	// page just left is ignored. `fetched` is the response itself, for when the cache won't keep it.
-	// `listed` says whether the organizer disputes list has the match, so the viewer may settle it.
+	// `listed` says whether one of the organizer's two lists has the match (its disputes, or its
+	// disputed voids), so the viewer may settle it.
 	// Null while that is not known. A read of the same code keeps the last answer until it has one.
 	// `ofVoid` says which dispute that is: of the match, or of its void. It is what the match said when
 	// it was read, because settling changes the cached match before the page leaves.
@@ -205,10 +206,10 @@
 	 * matches a member of the event's organizer may vouch for, which `GET matches/{code}` gives
 	 * players only, so a 404 shows the match from the holds list when it is there. Whether it is
 	 * held stays unknown when only the holds list fails. After those, a member of an organizer
-	 * reads the organizer disputes list: on a 404, for a match to settle, and for a disputed Event
-	 * match of its organizer, for whether it may settle it (`listed`). `before` is what the page
-	 * knew of that, kept when the disputes read fails. Throws what the match read threw, or, when
-	 * only the disputes list could have the match, what that read threw.
+	 * reads the organizer's lists: both on a 404, for a match to settle, and the disputes list for a
+	 * disputed Event match of its organizer, for whether it may settle it (`listed`). `before` is
+	 * what the page knew of that, kept when the disputes read fails. Throws what the match read
+	 * threw, or, when only the organizer's lists could have the match, what that read threw.
 	 */
 	async function read(
 		code: MatchCode,
@@ -441,8 +442,9 @@
 	}
 
 	/**
-	 * A settle got 409: the match is no longer disputed. Read it again. A member who did not play
-	 * can't read it once it leaves the disputes list, so the not-found text then says why.
+	 * A settle got 409: the match, or its void, is no longer disputed. Read it again. A member who
+	 * did not play can't read it once it leaves the organizer's lists, so the not-found text then
+	 * says why.
 	 */
 	async function settleConflict() {
 		if (!code) return;

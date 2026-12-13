@@ -265,10 +265,10 @@ export async function findHold(
 }
 
 /**
- * Whether the app may read the organizer disputes list: the account is an organizer member, and
- * two-factor is not known to be off. Without two-factor the backend leaves the organizer's
- * matches out and refuses to settle, so the app asks nothing then (backend ADR 0043). Display
- * only: the backend decides what the list holds.
+ * Whether the app may read the organizer's two lists, its disputes and its disputed voids: the
+ * account is an organizer member, and two-factor is not known to be off. Without two-factor the
+ * backend leaves the organizer's matches out and refuses to settle, so the app asks nothing then
+ * (backend ADR 0043). Display only: the backend decides what the lists hold.
  */
 export function mayListOrganizerDisputes(): boolean {
 	return session.isOrganizer && session.mfaEnrolled !== false;
