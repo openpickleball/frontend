@@ -14,6 +14,7 @@
 	} from '#lib/ui/alert-dialog/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
+	import { holdsLinkAddress } from '../guard.js';
 	import { logout, signOutWarning } from '../services.js';
 
 	let {
@@ -57,12 +58,18 @@
 		void signOut();
 	}
 
+	// The terms notice shows this button on the link pages too: leave no link request behind.
+	function toSignIn() {
+		const login = resolve(ROUTES.login);
+		return holdsLinkAddress(window.location) ? goto(login, { replaceState: true }) : goto(login);
+	}
+
 	async function signOut() {
 		if (busy || held) return;
 		busy = true;
 		let worked = true;
 		// Read now: signing out can take this button off the page.
-		const goOn = onsignedout ?? (() => goto(resolve(ROUTES.login)));
+		const goOn = onsignedout ?? toSignIn;
 		try {
 			await logout();
 		} catch {

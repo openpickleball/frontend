@@ -126,6 +126,30 @@ export function keepAuthorizeNext(path: string, search: Pick<URLSearchParams, 'g
 	return next ? `${path}?next=${encodeURIComponent(next)}` : path;
 }
 
+/**
+ * Does `next` lead to linking an account: the authorize address or one of the two link pages? An
+ * address with one must not stay in the history, where the next player on this device finds it.
+ */
+export function leadsToLink(raw: string | null | undefined): boolean {
+	const path = safeNext(raw)?.split(/[?#]/, 1)[0];
+	return (
+		path !== undefined &&
+		(path === AUTHORIZE_PATH || under(path, ROUTES.linkConsent) || under(path, ROUTES.linkContinue))
+	);
+}
+
+/**
+ * Does this address hold a link request or the authorize address, itself or in `next`? Leaving such
+ * a page replaces its history entry.
+ */
+export function holdsLinkAddress(url: Pick<URL, 'pathname' | 'search'>): boolean {
+	const search = new URLSearchParams(url.search);
+	return (
+		(under(url.pathname, ROUTES.linkConsent) && search.has('request')) ||
+		leadsToLink(search.get('next'))
+	);
+}
+
 /** The sign-in page, remembering where the player was going. */
 export function loginUrl(next: string): string {
 	const safe = safeNext(next);
