@@ -293,6 +293,21 @@ export function createOpenHandlers(store: MockStore) {
 			}
 		),
 
+		// `list_linked_apps`: a plain list, oldest first.
+		http.get('/api/v1/me/linked-apps', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			return response(200).json(store.linkedApps(email));
+		}),
+
+		// `revoke_linked_app`: another account's, a removed and an unknown one are one 404.
+		http.delete('/api/v1/me/linked-apps/{client_id}', ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			if (!store.removeLinkedApp(params.client_id, email)) return response.untyped(notFound());
+			return response(204).empty();
+		}),
+
 		// `get_agreements`: works while held.
 		http.get('/api/v1/accounts/me/agreements', ({ request, cookies, response }) => {
 			const email = guard(request, cookies);

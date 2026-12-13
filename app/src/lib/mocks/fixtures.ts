@@ -577,6 +577,8 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
  */
 export type FixtureLinkRequest = {
 	handle: string;
+	/** The application's own id, the same on each of its requests. */
+	clientId: string;
 	application: string;
 	owner: components['schemas']['LinkOwnerOut'];
 	scopes: components['schemas']['LinkScopeOut'][];
@@ -594,7 +596,18 @@ const RATINGS_SCOPE = {
 	scope: 'ratings:read',
 	description: 'See OPEN ratings, yours included, as any partner can.'
 };
+/** Made-up client ids, in the shape the backend makes: 40 letters and digits. */
+const CLIENT_IDS = {
+	planner: 'madeUpPaddlePlanner'.padEnd(40, '0'),
+	larkspur: 'madeUpLarkspurSignUps'.padEnd(40, '0'),
+	longNames: 'madeUpLongNames'.padEnd(40, '0')
+} as const;
 const PLATFORM_OWNER = { kind: 'platform', organizer: null, name: null } as const;
+const LARKSPUR_OWNER = {
+	kind: 'organizer',
+	organizer: LARKSPUR,
+	name: 'Larkspur Paddle League'
+} as const;
 
 /** The handles, in the shape the backend makes: 43 characters that are safe in a URL. */
 export const LINK_HANDLES = {
@@ -607,6 +620,7 @@ export const LINK_HANDLES = {
 export const LINK_REQUESTS: readonly FixtureLinkRequest[] = [
 	{
 		handle: LINK_HANDLES.platform,
+		clientId: CLIENT_IDS.planner,
 		application: 'Paddle Planner',
 		owner: PLATFORM_OWNER,
 		scopes: [PROFILE_SCOPE, RATINGS_SCOPE],
@@ -614,13 +628,15 @@ export const LINK_REQUESTS: readonly FixtureLinkRequest[] = [
 	},
 	{
 		handle: LINK_HANDLES.organizer,
+		clientId: CLIENT_IDS.larkspur,
 		application: 'Larkspur Sign-ups',
-		owner: { kind: 'organizer', organizer: LARKSPUR, name: 'Larkspur Paddle League' },
+		owner: LARKSPUR_OWNER,
 		scopes: [PROFILE_SCOPE],
 		redirectUri: 'https://larkspur.example/open/callback'
 	},
 	{
 		handle: LINK_HANDLES.longNames,
+		clientId: CLIENT_IDS.longNames,
 		// Spaces to break at here, and none in the owner: a page must cope with both.
 		application:
 			'The Brindlequay and Larchmere Combined Evening Ladder and Weekend Round Robin Planner'.padEnd(
@@ -633,11 +649,48 @@ export const LINK_REQUESTS: readonly FixtureLinkRequest[] = [
 	},
 	{
 		handle: LINK_HANDLES.ended,
+		clientId: CLIENT_IDS.planner,
 		application: 'Paddle Planner',
 		owner: PLATFORM_OWNER,
 		scopes: [PROFILE_SCOPE],
 		redirectUri: 'https://planner.example/open/callback',
 		ended: true
+	}
+];
+
+/**
+ * An app an account linked with Log in with OPEN before the mock started (backend ADR 0117), oldest
+ * first. `organizer@example.com` has two, so the Connected apps page has a list to show without a
+ * link request: one that was used and one that was not.
+ */
+export type FixtureLinkedApp = {
+	/** Whose it is. */
+	email: string;
+	app: components['schemas']['LinkedAppOut'];
+};
+
+export const LINKED_APPS: readonly FixtureLinkedApp[] = [
+	{
+		email: ORGANIZER_EMAIL,
+		app: {
+			application: CLIENT_IDS.planner,
+			name: 'Paddle Planner',
+			owner: PLATFORM_OWNER,
+			scopes: [PROFILE_SCOPE, RATINGS_SCOPE],
+			linked_at: '2026-03-14T18:00:00Z',
+			last_used_at: '2026-05-02T18:00:00Z'
+		}
+	},
+	{
+		email: ORGANIZER_EMAIL,
+		app: {
+			application: CLIENT_IDS.larkspur,
+			name: 'Larkspur Sign-ups',
+			owner: LARKSPUR_OWNER,
+			scopes: [PROFILE_SCOPE],
+			linked_at: '2026-04-20T18:00:00Z',
+			last_used_at: null
+		}
 	}
 ];
 

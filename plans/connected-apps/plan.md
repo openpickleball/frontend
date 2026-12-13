@@ -66,7 +66,7 @@ In `app/`:
 
 Each step: failing tests first, then the code, and its own commit.
 
-1. [ ] Mock, with tests in `src/lib/mocks/linked-apps.test.ts`.
+1. [x] Mock, with tests in `src/lib/mocks/linked-apps.test.ts`.
 2. [ ] Service functions, with tests in `features/linking/`.
 3. [ ] The component, with `connected-apps.svelte.test.ts`, and the shared owner line.
 4. [ ] Route, nav entry and Settings row, with the existing lists extended: `routes.test.ts`, `settings-page.test.ts`, `app-shell.test.ts`, `e2e/a11y.test.ts`, `e2e/profile.spec.ts`, `e2e/breadcrumbs.spec.ts`, `e2e/account-menu.spec.ts`.
