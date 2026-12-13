@@ -36,7 +36,9 @@ Read from the backend's `main` (ADR 0133, not released yet; the latest release i
 ## Design
 
 - The rule lives in `domain/scores.ts`, as a function for the earliest date and an optional `earliest` input to the check. Without it nothing is checked, so a path that corrects a match can't refuse an old date by accident.
-- The app words the rule itself where it checks first, and passes on the backend's text elsewhere.
+- The limit is on for every new match by default, so a new way to record one can't leave it out.
+- The app words the rule itself where it checks first, and passes on the backend's text elsewhere. The shared check gives the backend's text, as its other rules do, so the mock answers with it. The record form swaps in its own words.
+- The date field shows one message about the age. When the form's own check refuses the date, the backend's answer about the same date is left out.
 
 ## Order of work
 
@@ -47,7 +49,7 @@ Read from the backend's `main` (ADR 0133, not released yet; the latest release i
 
 ## Risks
 
-- **Tests with fixed dates.** Many use dates in November 2026, which are passing the limit now. A test that records a new match sets its own clock or date. No test's meaning changes.
+- **Tests with fixed dates.** Many use dates in November 2026, which are passing the limit now. A test that records a new match sets its own clock or date, and checks what it did before. One test changes meaning: see Decisions.
 - **UTC against the player's day.** The limit counts UTC days as the backend does, so near midnight the first day in the picker can be one off from the player's own count.
 - **Order of release.** Until the backend releases the rule, the app is stricter than the backend. That is safe: it refuses nothing the next release would accept.
 
@@ -55,9 +57,11 @@ Read from the backend's `main` (ADR 0133, not released yet; the latest release i
 
 - A warning while a match waits offline that its 30 days are running out.
 - Any change to how long a queued match stays on the device.
+- "reads the same for a member who played" in `event-matches.svelte.test.ts`, which will fail by itself once its fixed dates are old enough. The limit has no part in it.
 
 ## Decisions
 
 - 2026-12-13: the project owner approved this plan.
+- 2026-12-13: "Check the year" (`dateHint`) now shows only in a correction or a settle, since criterion 1 makes a date that old an error on a new match. The test "hints, without blocking, at a date long ago" used a new match, so it now uses a correction, with the same checks. A new test checks that the same date on a new match shows the error and no hint.
 
 ## Proof
