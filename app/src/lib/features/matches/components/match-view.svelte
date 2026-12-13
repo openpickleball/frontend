@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
@@ -110,11 +110,16 @@
 	// keeps what the home list or this page's own lookup found.
 	const hold = $derived(match && code ? matchCache.holdOf(code) : undefined);
 	// "Doubles, 14 Nov". The match code is in Details, not in the tab.
-	const title = $derived(
-		match
-			? `${formatName(match.format)}, ${formatDayMonth(match.playedOn)} · OPEN Pickleball`
-			: 'Match · OPEN Pickleball'
+	// The page's name: the tab title without the site name, and the trail's last step.
+	const pageName = $derived(
+		match ? `${formatName(match.format)}, ${formatDayMonth(match.playedOn)}` : 'Match'
 	);
+	const title = $derived(`${pageName} · OPEN Pickleball`);
+	const trail = $derived([
+		{ label: 'Home', href: resolve(ROUTES.home) },
+		{ label: 'Matches', href: matchesHref },
+		{ label: pageName }
+	]);
 
 	// Counts reads and actions. A read that finishes after a newer one started, or after the player
 	// confirmed or disputed, is ignored, so it can't bring back an older state.
@@ -504,13 +509,7 @@
 
 {#if match && myCode.code}
 	{@const you = myCode.code}
-	<Button
-		variant="link"
-		href={matchesHref}
-		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
-	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" />Matches
-	</Button>
+	<Trail items={trail} />
 	{#if lookup === 'error' || retrying}
 		<div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-base text-muted">
 			<span role="status">Showing a saved copy.</span>
@@ -586,11 +585,13 @@
 		onclosed={dialogClosed}
 	/>
 {:else if code && (lookup === 'loading' || lookup === 'done')}
+	<Trail items={trail} />
 	<h1 class="page-title">Match</h1>
 	<CodeGate>
 		<LoadingState label="Loading the match…" variant="page" />
 	</CodeGate>
 {:else if code && lookup === 'signed-out'}
+	<Trail items={trail} />
 	<h1 class="page-title">Match</h1>
 	<section class="mt-8 grid justify-items-start gap-3">
 		<p class="max-w-md text-muted">Sign in to see your matches.</p>
@@ -602,6 +603,7 @@
 		</Button>
 	</section>
 {:else if code && lookup === 'error'}
+	<Trail items={trail} />
 	<h1 class="page-title">Match</h1>
 	<div class="mt-8">
 		<Alert variant={offline ? 'default' : 'destructive'}>

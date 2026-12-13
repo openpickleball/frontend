@@ -2,15 +2,15 @@
 	import { untrack } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
-	import { Button } from '#lib/ui/button/index.js';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import {
 		HeadToHeadView,
 		PartnerStatsView,
 		PlayerProfile,
 		combineSections,
 		myCode,
+		playerTrail,
 		ownPlayerCode,
 		viewerCode
 	} from '#lib/features/players/index.js';
@@ -55,17 +55,6 @@
 	});
 </script>
 
-<div class="pt-4">
-	<!-- The one fixed parent: the player's profile. -->
-	<Button
-		variant="link"
-		href={resolve(ROUTES.player, { code })}
-		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
-	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" />Profile
-	</Button>
-</div>
-
 <PlayerProfile
 	{code}
 	{section}
@@ -75,4 +64,15 @@
 	detail
 	pageName="Compare"
 	loadingDelay={250}
-/>
+>
+	{#snippet trail(profile)}
+		<Trail
+			items={playerTrail({
+				own: false,
+				code,
+				name: profile?.displayName ?? null,
+				steps: [{ label: 'Compare' }]
+			})}
+		/>
+	{/snippet}
+</PlayerProfile>

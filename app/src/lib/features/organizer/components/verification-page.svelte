@@ -3,6 +3,7 @@
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-question-mark';
 	import ShieldAlertIcon from '@lucide/svelte/icons/shield-alert';
@@ -18,7 +19,6 @@
 		ANSWER_SENT,
 		ANSWER_TITLE,
 		APPLY_TITLE,
-		BACK_TO_EVENTS,
 		BACK_TO_REQUEST,
 		LOADING_REQUEST,
 		NOT_AN_ADMIN,
@@ -134,6 +134,7 @@
 </svelte:head>
 
 {#if answering}
+	<Trail items={[{ label: 'Events', href: resolve(ROUTES.organizer) }, { label: title }]} />
 	<Button
 		variant="link"
 		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
@@ -142,13 +143,7 @@
 		<ArrowLeftIcon class="size-4" aria-hidden="true" />{BACK_TO_REQUEST}
 	</Button>
 {:else}
-	<Button
-		variant="link"
-		href={resolve(ROUTES.organizer)}
-		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
-	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" />{BACK_TO_EVENTS}
-	</Button>
+	<Trail items={[{ label: 'Events', href: resolve(ROUTES.organizer) }, { label: title }]} />
 {/if}
 
 <div class="pt-4">

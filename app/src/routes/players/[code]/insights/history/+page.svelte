@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
-	import { Button } from '#lib/ui/button/index.js';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import {
 		EveryChange,
 		PlayerProfile,
 		RatingHistorySeries,
 		combineSections,
 		myCode,
+		playerTrail,
 		viewerCode
 	} from '#lib/features/players/index.js';
 	import { addressPick } from '../address-pick.svelte.js';
@@ -50,17 +50,20 @@
 	});
 </script>
 
-<div class="pt-4">
-	<Button
-		variant="link"
-		href={`${resolve(ROUTES.playerInsights, { code })}${pick.query}`}
-		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
-	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" />Insights
-	</Button>
-</div>
-
 <PlayerProfile {code} {section} {pick} detail pageName="Rating history" loadingDelay={250}>
+	{#snippet trail(profile)}
+		<Trail
+			items={playerTrail({
+				own,
+				code,
+				name: profile?.displayName ?? null,
+				steps: [
+					{ label: 'Insights', href: `${resolve(ROUTES.playerInsights, { code })}${pick.query}` },
+					{ label: 'Rating history' }
+				]
+			})}
+		/>
+	{/snippet}
 	{#snippet history()}
 		<EveryChange
 			{series}

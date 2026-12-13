@@ -56,7 +56,7 @@ describe('EventMatchPage', () => {
 		expect(find).toHaveBeenCalledWith(LEAGUE.code, eventMatch().code);
 		await expect.element(page.getByText('Confirmed', { exact: true })).toBeVisible();
 		await expect
-			.element(page.getByRole('link', { name: 'Back to the Event' }))
+			.element(page.getByRole('link', { name: 'Event', exact: true }))
 			.toHaveAttribute('href', `/organizer/events/${LEAGUE.code}`);
 		const score = page.getByRole('table', { name: 'Score by game' });
 		await expect.element(score.getByRole('link', { name: 'Tamsin Vale' })).toBeVisible();
@@ -137,7 +137,7 @@ describe('EventMatchPage', () => {
 			.element(page.getByText("We couldn't find this match in this Event."))
 			.toBeVisible();
 		await expect.element(heading()).toHaveTextContent('Match');
-		await expect.element(page.getByRole('link', { name: 'Back to the Event' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Event', exact: true })).toBeVisible();
 	});
 
 	it('offers Try again after a failed read', async () => {

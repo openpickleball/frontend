@@ -49,7 +49,7 @@ describe('ResultsFilePage', () => {
 		read.mockRejectedValue(appError(404, 'not_found', 'not_found'));
 		await render(ResultsFilePage, { code: 'F-NONE-0000' });
 		await expect.element(page.getByText(REPORT_NOT_FOUND)).toBeVisible();
-		await expect.element(page.getByRole('link', { name: 'Back to Events' })).toBeVisible();
+		await expect.element(page.getByRole('link', { name: 'Events', exact: true })).toBeVisible();
 	});
 
 	it('offers Try again on another failure', async () => {

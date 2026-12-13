@@ -325,3 +325,4 @@ export type {
 } from './types.js';
 
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
+export { playerTrail } from './profile-trail.js';

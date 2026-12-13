@@ -88,7 +88,7 @@ describe('EventMatchCorrectPage', () => {
 			.element(page.getByRole('heading', { level: 1 }))
 			.toHaveTextContent('Correct this match');
 		await expect
-			.element(page.getByRole('link', { name: 'Back to the match' }))
+			.element(page.getByRole('link', { name: 'Match', exact: true }))
 			.toHaveAttribute('href', `/organizer/events/${LEAGUE.code}/matches/${CODE}`);
 		for (const { displayName } of [tamsin, oren, bea, kit]) {
 			await expect

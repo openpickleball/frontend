@@ -257,10 +257,12 @@ test.describe('match history', () => {
 		await expect(page.getByRole('switch', { name: 'Match history' })).toHaveCount(0);
 	});
 
-	test('has a Home back link above the profile header, like other pages', async ({ page }) => {
+	test('has a Home breadcrumb above the profile header, like other pages', async ({ page }) => {
 		await page.goto('/matches');
 		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
-		const back = page.locator('#main').getByRole('link', { name: 'Home', exact: true });
+		const back = page
+			.getByRole('navigation', { name: 'Breadcrumb' })
+			.getByRole('link', { name: 'Home', exact: true });
 		await expect(back).toHaveAttribute('href', '/');
 		await back.click();
 		await expect(page).toHaveURL(/\/$/);
@@ -771,8 +773,14 @@ test.describe('match detail', () => {
 		page
 	}) => {
 		await page.goto(`/matches/${WAITING_ON_ME}`);
-		const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
+		// Wait for the whole page, so a late read can't replace the trail and drop focus.
+		await expect(page.getByRole('button', { name: 'Confirm score' })).toBeVisible();
+		const back = page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', {
+			name: 'Matches',
+			exact: true
+		});
 		await back.focus();
+		await expect(back).toBeFocused();
 		// Confirm, Correct and Dispute come right after the header, before the scoreboard.
 		// The header's title and badges have no stop of their own.
 		await page.keyboard.press('Tab');
@@ -1487,10 +1495,12 @@ test.describe('match page header', () => {
 	});
 });
 
-test.describe('match page back link', () => {
-	/** The back link above the match page's title. */
+test.describe('match page breadcrumb', () => {
+	/** The Matches step of the trail above the match page's title. */
 	function backLink(page: Page) {
-		return page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
+		return page
+			.getByRole('navigation', { name: 'Breadcrumb' })
+			.getByRole('link', { name: 'Matches', exact: true });
 	}
 
 	test('always goes to Matches, with no filter, whatever page opened the match', async ({
@@ -1522,8 +1532,10 @@ test.describe('match page back link', () => {
 		await rowFor(page, WAITING_ON_ME_TOO).click();
 		await page.getByRole('link', { name: 'Correct the score' }).click();
 
-		// The correction page goes to the match, and the match goes to Matches.
-		const toMatch = page.locator('#main').getByRole('link', { name: 'Back to the match' });
+		// The correction page's trail goes to the match, and the match goes to Matches.
+		const toMatch = page
+			.getByRole('navigation', { name: 'Breadcrumb' })
+			.getByRole('link', { name: 'Match', exact: true });
 		await expect(toMatch).toHaveAttribute('href', `/matches/${WAITING_ON_ME_TOO}`);
 		await toMatch.click();
 		await expect(page).toHaveURL(new RegExp(`/matches/${WAITING_ON_ME_TOO}$`));

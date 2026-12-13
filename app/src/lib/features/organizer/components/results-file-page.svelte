@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { AGREEMENTS_REQUIRED_MESSAGE, isAgreementsRequired } from '#lib/api/index.js';
@@ -11,7 +11,6 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
-		BACK_TO_EVENTS,
 		CHECKING,
 		CHECK_AGAIN,
 		LOADING_REPORT,
@@ -68,13 +67,7 @@
 	<title>{REPORT_TITLE} · OPEN Pickleball</title>
 </svelte:head>
 
-<Button
-	variant="link"
-	href={resolve(ROUTES.organizer)}
-	class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
->
-	<ArrowLeftIcon class="size-4" aria-hidden="true" />{BACK_TO_EVENTS}
-</Button>
+<Trail items={[{ label: 'Events', href: resolve(ROUTES.organizer) }, { label: REPORT_TITLE }]} />
 
 <div class="pt-4">
 	<h1 class="page-title">{REPORT_TITLE}</h1>

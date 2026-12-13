@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
@@ -126,23 +126,14 @@
 	<title>{title}</title>
 </svelte:head>
 
-<div class="pt-4">
-	<Button
-		variant="link"
-		href={resolve(ROUTES.home)}
-		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
-	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" />Home
-	</Button>
-</div>
-<!-- The player's avatar and name as the h1, with "Matches" as the kicker, once the name is known.
+<Trail items={[{ label: 'Home', href: resolve(ROUTES.home) }, { label: 'Matches' }]} />
+<!-- The player's avatar and name as the h1, once the name is known.
 	Until then (loading, signed out, or no player yet) the h1 is just "Matches". -->
 {#if myCode.status === 'ready' && myCode.displayName}
 	<ProfileHeader
 		name={myCode.displayName}
 		picture={myCode.picture}
 		titleId="matches-title"
-		pageName="Matches"
 		compact
 	/>
 {:else}

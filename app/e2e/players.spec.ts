@@ -497,15 +497,21 @@ test.describe('signed in', () => {
 		await expect(page).not.toHaveURL(/\/compare$/);
 	});
 
-	test("links Insights back to the player's profile, and Home on your own", async ({ page }) => {
+	test("links Insights up to the player's profile, and Home on your own", async ({ page }) => {
 		await page.goto(`/players/${oren.code}`);
 		await page.getByRole('link', { name: 'Insights' }).click();
 		await expect(page).toHaveURL(`/players/${oren.code}/insights`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Oren Quill' })).toBeVisible();
-		const back = page.locator('#main').getByRole('link', { name: 'Profile', exact: true });
-		await expect(back).toHaveAttribute('href', `/players/${oren.code}`);
+		const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
+		await expect(trail.getByRole('link', { name: 'Oren Quill' })).toHaveAttribute(
+			'href',
+			`/players/${oren.code}`
+		);
 		await page.goto(`/players/${tamsin.code}/insights`);
-		const home = page.locator('#main').getByRole('link', { name: 'Home', exact: true });
+		const home = page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', {
+			name: 'Home',
+			exact: true
+		});
 		await expect(home).toHaveAttribute('href', '/');
 		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 	});

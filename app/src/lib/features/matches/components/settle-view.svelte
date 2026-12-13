@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -172,13 +172,14 @@
 </svelte:head>
 
 {#if code}
-	<Button
-		variant="link"
-		href={resolve('/matches/[code]', { code })}
-		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
-	>
-		<ArrowLeftIcon class="size-4" aria-hidden="true" />Back to the match
-	</Button>
+	<Trail
+		items={[
+			{ label: 'Home', href: resolve(ROUTES.home) },
+			{ label: 'Matches', href: resolve(ROUTES.matches) },
+			{ label: 'Match', href: resolve('/matches/[code]', { code }) },
+			{ label: CORRECT_SCORE }
+		]}
+	/>
 {/if}
 
 <div class="pt-4">
