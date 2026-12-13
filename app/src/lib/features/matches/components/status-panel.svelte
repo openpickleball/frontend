@@ -7,6 +7,7 @@
 	import type { HoldState, MatchAction } from '../cache.svelte.js';
 	import {
 		disputeLabel,
+		leadsToMatches,
 		matchStatusCopy,
 		panelTone,
 		statusInfo,
@@ -22,6 +23,7 @@
 		corrected = false,
 		correctHref,
 		replacedByHref,
+		matchesHref,
 		onconfirm,
 		ondispute,
 		onwithdraw = () => {},
@@ -45,8 +47,13 @@
 		 * doesn't link the two, so the app only knows it then.
 		 */
 		replacedByHref?: string;
+		/**
+		 * The player's matches. The panel links there when the organizer settled the dispute of a void
+		 * with a new match, since the API doesn't say which one it is.
+		 */
+		matchesHref?: string;
 		onconfirm: () => void;
-		/** Opens the dispute dialog. The dialog's own button disputes. */
+		/** Opens the dispute dialog, for the match or its void. The dialog's own button disputes. */
 		ondispute: () => void;
 		/** Opens the withdraw dialog. The dialog's own button withdraws. */
 		onwithdraw?: () => void;
@@ -97,6 +104,11 @@
 			<Button variant="link" size="inline" href={replacedByHref}>See the corrected match</Button>
 		</p>
 	{/if}
+	{#if matchesHref && leadsToMatches(match)}
+		<p class="mt-2 max-w-md">
+			<Button variant="link" size="inline" href={matchesHref}>Go to your matches</Button>
+		</p>
+	{/if}
 	{#if error}
 		<Alert variant="destructive" class="mt-4 max-w-md">
 			<AlertDescription>{error}</AlertDescription>
@@ -126,27 +138,27 @@
 					>
 						Correct the score
 					</Button>
-				{:else if action === 'dispute'}
+				{:else if action === 'dispute' || action === 'dispute-void'}
 					<Button
-						id="dispute-button"
+						id="{action}-button"
 						variant="destructive"
 						class="max-w-full whitespace-normal"
 						onclick={() => busy === null && ondispute()}
 						aria-disabled={busy !== null}
-						aria-busy={busy === 'dispute'}
+						aria-busy={busy === action}
 					>
-						{disputeLabel(match)}
+						{action === 'dispute' ? disputeLabel(match) : 'Dispute this void'}
 					</Button>
-				{:else if action === 'withdraw'}
+				{:else if action === 'withdraw' || action === 'withdraw-void'}
 					<Button
-						id="withdraw-button"
+						id="{action}-button"
 						variant="outline"
 						onclick={() => busy === null && onwithdraw()}
 						aria-disabled={busy !== null}
-						aria-busy={busy === 'withdraw'}
+						aria-busy={busy === action}
 					>
-						{#if busy === 'withdraw'}<Spinner />{/if}
-						{busy === 'withdraw' ? 'Withdrawing…' : 'Withdraw my dispute'}
+						{#if busy === action}<Spinner />{/if}
+						{busy === action ? 'Withdrawing…' : 'Withdraw my dispute'}
 					</Button>
 				{:else if action === 'vouch'}
 					<!-- The main button when it is the only one, else after Confirm and Dispute. -->

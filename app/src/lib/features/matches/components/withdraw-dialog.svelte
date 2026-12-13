@@ -1,12 +1,17 @@
 <script lang="ts">
+	import type { Match } from '#lib/domain/index.js';
+	import { withdrawCopy } from '../status.js';
 	import ActionDialog from './action-dialog.svelte';
 
 	let {
 		open = $bindable(false),
+		match,
 		onconfirm,
 		onclosed
 	}: {
 		open?: boolean;
+		/** The match. A voided one has the dispute of its void to withdraw, which the words say. */
+		match?: Match;
 		/** Called when the player presses "Withdraw dispute", as the dialog closes. */
 		onconfirm: () => void;
 		/** Called once the dialog is gone and has handed focus back, however it closed. */
@@ -18,7 +23,7 @@
 <ActionDialog
 	bind:open
 	title="Withdraw your dispute?"
-	description="You can't dispute this match again after you withdraw. If no other player still disputes it, the match goes back to how it was before your dispute."
+	description={withdrawCopy(match)}
 	action="Withdraw dispute"
 	{onconfirm}
 	{onclosed}

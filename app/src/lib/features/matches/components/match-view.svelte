@@ -27,12 +27,14 @@
 	import {
 		confirmMatch,
 		disputeMatch,
+		disputeVoid,
 		findHold,
 		findOrganizerDispute,
 		getMatch,
 		mayListOrganizerDisputes,
 		vouchForMatch,
-		withdrawDispute
+		withdrawDispute,
+		withdrawVoidDispute
 	} from '../services.js';
 	import {
 		BACK_TO_DISPUTES,
@@ -40,7 +42,7 @@
 		NO_LONGER_DISPUTED,
 		TWO_FACTOR_LINK
 	} from '../settle.js';
-	import { DISPUTE_USED, canDisputeConfirmed, panelIsQuiet } from '../status.js';
+	import { DISPUTE_USED, VOID_DISPUTE_USED, canDisputeConfirmed, panelIsQuiet } from '../status.js';
 	import CodeGate from './code-gate.svelte';
 	import DisputeDialog from './dispute-dialog.svelte';
 	import DisputeSection from './dispute-section.svelte';
@@ -144,11 +146,15 @@
 		}
 	}
 
-	/** Did the API's answer change on whether the player can dispute, or withdraw a dispute? */
+	/**
+	 * Did the API's answer change on whether the player can dispute, or withdraw a dispute, or on
+	 * where the dispute of the organizer's void stands?
+	 */
 	function answersChanged(before: Match, after: Match): boolean {
 		return (
 			before.canDispute !== after.canDispute ||
-			before.canWithdrawDispute !== after.canWithdrawDispute
+			before.canWithdrawDispute !== after.canWithdrawDispute ||
+			JSON.stringify(before.voidDispute) !== JSON.stringify(after.voidDispute)
 		);
 	}
 
@@ -324,6 +330,8 @@
 	let disputeOpen = $state(false);
 	let withdrawOpen = $state(false);
 	let vouchOpen = $state(false);
+	// The dispute and withdraw dialogs say what the match's status calls for, and their buttons do it.
+	const voided = $derived(match?.status === 'voided');
 	// The match the open dialog asks about. Its button acts on this one or on nothing.
 	let asked: MatchCode | null = null;
 
@@ -428,6 +436,10 @@
 	 */
 	async function act(action: MatchAction, acted: MatchCode | null) {
 		if (!acted || acted !== code || busy) return;
+		const onVoid = action === 'dispute-void' || action === 'withdraw-void';
+		// An answer about a void that lands after the account changed is not the new account's to see.
+		const sentBy = session.email;
+		const notTheirs = () => onVoid && session.email !== sentBy;
 		busy = action;
 		error = null;
 		// Why the action did nothing, if it did.
@@ -458,6 +470,26 @@
 					reason = DISPUTE_USED;
 					focusId = 'dispute-button';
 				}
+			} else if (action === 'dispute-void') {
+				const updated = await disputeVoid(acted);
+				if (notTheirs()) return;
+				adopt(updated);
+				if (updated.voidDispute?.mine === 'open') {
+					toast('Void disputed. The match stays voided.');
+				} else {
+					// Not an error, as above.
+					reason = VOID_DISPUTE_USED;
+					focusId = 'dispute-void-button';
+				}
+			} else if (action === 'withdraw-void') {
+				const updated = await withdrawVoidDispute(acted);
+				if (notTheirs()) return;
+				adopt(updated);
+				toast(
+					updated.voidDispute?.open
+						? 'Dispute withdrawn. Another player still disputes this void.'
+						: 'Dispute withdrawn. The match stays voided.'
+				);
 			} else if (action === 'vouch') {
 				const updated = await vouchForMatch(acted);
 				adopt(updated);
@@ -495,13 +527,14 @@
 				);
 			}
 		} catch (cause) {
+			if (notTheirs()) return;
 			const conflict = isAppError(cause) && cause.kind === 'conflict';
 			const refreshed = conflict && code === acted && (await refresh(acted));
 			if (!refreshed) {
 				reason = actionProblem(cause, action);
 				// The button the player pressed is still here, so put focus back on it.
 				focusId = `${action}-button`;
-			} else if (action === 'withdraw' || action === 'vouch') {
+			} else if (action === 'withdraw' || action === 'vouch' || onVoid) {
 				// The page now shows where the match stands. Say why the action did nothing.
 				reason = actionProblem(cause, action);
 			}
@@ -551,6 +584,7 @@
 			recorded={justRecorded}
 			corrected={justCorrected}
 			correctHref={resolve('/matches/[code]/correct', { code: match.code })}
+			{matchesHref}
 			replacedByHref={replacedBy ? resolve('/matches/[code]', { code: replacedBy }) : undefined}
 			onconfirm={() => act('confirm', code)}
 			ondispute={() => openDialog('dispute')}
@@ -584,12 +618,13 @@
 	<DisputeDialog
 		bind:open={disputeOpen}
 		{match}
-		onconfirm={() => act('dispute', asked)}
+		onconfirm={() => act(voided ? 'dispute-void' : 'dispute', asked)}
 		onclosed={dialogClosed}
 	/>
 	<WithdrawDialog
 		bind:open={withdrawOpen}
-		onconfirm={() => act('withdraw', asked)}
+		{match}
+		onconfirm={() => act(voided ? 'withdraw-void' : 'withdraw', asked)}
 		onclosed={dialogClosed}
 	/>
 	<VouchDialog
