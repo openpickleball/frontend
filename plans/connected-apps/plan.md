@@ -45,10 +45,12 @@ In `app/`:
 - `src/lib/features/linking/components/connected-apps.svelte`: the list, its states and the confirm. `components/link-owner.svelte`: the "It is run by ..." line, moved out of `consent-request.svelte` so both pages share it. The consent page's text must not change. `consent-request.svelte`'s `problemText` (a 429's wait) moves to a shared module in the feature too, so there is one copy.
 - `src/lib/features/linking/index.ts`: export `ConnectedApps`.
 - `src/lib/features/auth/index.ts`: export `refreshSession`, for the check before a removal.
+- `src/lib/features/auth/session.svelte.ts`: a pending verification with no typed address forgets the address of the account that was signed in here, so Sign in doesn't name the wrong one. `session-pending-address.test.ts` beside it tests it.
 - `src/lib/mocks/fixtures.ts`, `store.ts`, `handlers/open.ts`: the two operations, below.
 - `src/lib/features/linking/components/connected-apps-on-hold.svelte.test.ts`: the text of a load refused for the agreements.
 - `src/routes/profile/connected-apps-page.svelte.test.ts`: another account gets its own list, and a signed-out player gets none.
 - `src/routes/profile/connected-apps-two-tabs.svelte.test.ts`: the two-tab cases of criterion 8.
+- `src/routes/profile/connected-apps-sign-up-elsewhere.svelte.test.ts`: what Sign in says when the other tab signed up as someone else.
 - Tests and docs: below.
 
 ## Copy
@@ -104,3 +106,4 @@ Each step: failing tests first, then the code, and its own commit.
 - 2026-12-13: an intended behavior change in a committed test. `settings-page.test.ts` said that Settings shows no "connected apps" row, a guard from 2026-12-01 against rows for settings that don't exist yet. This setting now exists, so that one term left the pattern, and the rest of the test stays. New tests in the same file check that the row is there with its link, and that a signed-out visitor doesn't get it. The pull request says so too.
 - 2026-12-13: the live drive showed the sticky top bar over the first line of the removal message on a phone, where the app's name is. The message leaves room for the bar now, and `e2e/connected-apps-message.spec.ts` checks it.
 - 2026-12-13: a removal asks the backend who is signed in first (`refreshSession`), found in review. Tabs share one cookie, so a removal could reach another account, or a 404 for that account could say that this one's app was gone. A 404 to that question never counts as removed.
+- 2026-12-13: the session store changes too, found in review. The check before a removal can find a sign-up from another tab that waits for its email link. The store kept the address of the account that was signed in here, so Sign in said that the link went to it. It forgets that address now and Sign in says "your email address". A typed address, and the address of a verification that was already pending, stay as before.
