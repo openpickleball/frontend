@@ -37,7 +37,7 @@ A player's profile shows their age instead of an age group, as the backend sends
 | Under a player's name | `Man · Age 42` |
 | Setting | `Age` |
 | Note, adult | `Your age in years, never your birth month or year.` |
-| Note, aged 13 to 17 | `Nobody sees your age until you turn 18. This choice applies from then.` |
+| Note, aged 13 to 17 | `Other players can't see your age until you turn 18. This choice applies from then.` (changed with #520) |
 
 **Files**
 
@@ -72,7 +72,7 @@ The snapshot also makes fields required that the app does not use (`sent_by_app`
 
 ## Not in this change
 
-- The page where a player allows a platform to read their age (#520). The app's note "Nobody sees your age until you turn 18" has to change with it, because a player aged 13 to 17 can then let a partner app read their age.
+- The page where a player allows a platform to read their age (#520). Done there on 2026-12-13: the app's note no longer says "Nobody sees your age until you turn 18", because a player aged 13 to 17 can let a partner app read their age. It now says "Other players can't see your age until you turn 18.".
 - Disputing an organizer's void.
 - Any use of the `50+` group.
 
