@@ -1,6 +1,6 @@
 # An organizer's name and members (issue #517)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: High. The work decides, through the backend, who may act for an organizer, sends real email, and handles a single-use secret in an address.
 
@@ -92,6 +92,15 @@ In `app/`:
 
 - Criteria 1 to 14: component, service and route tests, and `e2e/organizer-members.spec.ts` (invite with an old two-factor step, change a role, remove, the last admin refusal, rename, leave). Criteria 15 to 19: guard, component and service tests, and `e2e/organizer-invite.spec.ts` (signed out, then in, then accept; the wrong account; sign up and back; history holds no key). Criterion 20: `e2e/a11y.test.ts` and the live drive. Criterion 21: a mock test through the real client.
 - The live drive shows every screen at 320px and 1280px, in both themes and by keyboard: loading, empty, each refusal, the prompt and its Cancel, a lost connection, and the views of a match manager, a verified and an unverified organizer, and an account without two-factor.
+
+### Results, 2026-12-13
+
+- Gate: `format:check`, `lint` and `check` clean. `test:coverage`: 6394 passed in 680 files. The build with the mocks off and `check:build` pass. `e2e`: 597 passed. `e2e:pwa`: 6 passed. An earlier `e2e` run failed "Compare goes to the player's profile, then Players" (#638), and it passed in the later runs.
+- Without `hideAddress`, the invite spec fails: 9 calls to the backend carried the key in a Referer. With it, none do.
+- Live drive with the mocks, 34 states at 320px and 1280px in both themes: no WCAG 2.1 AA violation by axe, no sideways scroll and no page error. It covered loading, a failed load, the members of a verified and an unverified organizer, the invite's refusals (empty, malformed, offline, 429), the code prompt and its Cancel, the last admin, a refused account, a member already gone, giving up the admin role, a match manager, an account without two-factor, rename with its refusals, and the invite page before, after, offline, used and for an account with no player.
+- By keyboard alone at both widths: rename, a role change, an invite as admin, and leaving. Focus stayed inside each dialog, went back to its button, and went to each message.
+- Not driven live, only in component or mock tests: `open_invites_limit` (the 429 comes first in the mocks), an admin on the new member hold, `already_member`, and the agreements hold on a change.
+- The real backend was not driven. The mocks follow its code at `origin/main`.
 
 ## Not in this change
 
