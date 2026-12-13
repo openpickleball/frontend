@@ -3,6 +3,9 @@ import { api as appApi, unwrap, type ApiOption, type OpenComponents } from '#lib
 /** Who asks, for what, and until when. */
 export type LinkRequest = OpenComponents['schemas']['LinkRequestOut'];
 
+/** An app the player linked: who runs it, what it can see, and when it was linked and last used. */
+export type LinkedApp = OpenComponents['schemas']['LinkedAppOut'];
+
 const at = (handle: string) => ({ params: { path: { handle } } });
 
 /**
@@ -38,4 +41,24 @@ export async function denyLinkRequest(
 ): Promise<string> {
 	const answer = await unwrap(api.open.POST('/api/v1/me/link-requests/{handle}/deny', at(handle)));
 	return answer.redirect_to;
+}
+
+/** The apps the signed-in player linked, oldest first. Throws an `AppError`. */
+export async function listLinkedApps({ api = appApi }: ApiOption = {}): Promise<LinkedApp[]> {
+	return unwrap(api.open.GET('/api/v1/me/linked-apps'));
+}
+
+/**
+ * Remove a linked app, named by its `application` (the client id). Its access ends at once, and it
+ * must ask the player again. Throws an `AppError`: 404 for an app that isn't linked any more.
+ */
+export async function removeLinkedApp(
+	application: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<void> {
+	await unwrap(
+		api.open.DELETE('/api/v1/me/linked-apps/{client_id}', {
+			params: { path: { client_id: application } }
+		})
+	);
 }

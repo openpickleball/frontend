@@ -67,7 +67,7 @@ In `app/`:
 Each step: failing tests first, then the code, and its own commit.
 
 1. [x] Mock, with tests in `src/lib/mocks/linked-apps.test.ts`.
-2. [ ] Service functions, with tests in `features/linking/`.
+2. [x] Service functions, with tests in `features/linking/`.
 3. [ ] The component, with `connected-apps.svelte.test.ts`, and the shared owner line.
 4. [ ] Route, nav entry and Settings row, with the existing lists extended: `routes.test.ts`, `settings-page.test.ts`, `app-shell.test.ts`, `e2e/a11y.test.ts`, `e2e/profile.spec.ts`, `e2e/breadcrumbs.spec.ts`, `e2e/account-menu.spec.ts`.
 5. [ ] `e2e/connected-apps.spec.ts`: allow a request on the consent page, see the app, remove it by keyboard, reload and see it gone; the empty state; a failed removal then a retry; 320px with the long names.
