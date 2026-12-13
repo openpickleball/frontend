@@ -184,6 +184,12 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 			})
 		);
 		expect(bad).toEqual([]);
+		// A step that fits on a line has one line box: "Rating history" never splits.
+		const rating = await trail(page).evaluate((nav) => {
+			const page = nav.querySelector('[aria-current="page"]')!;
+			return Math.round(page.getBoundingClientRect().height);
+		});
+		expect(rating).toBeLessThanOrEqual(42);
 		// The check ran on real chevrons.
 		await expect(trail(page).locator('[data-separator]')).toHaveCount(3);
 		// And the steps still wrap: more than one line of items.

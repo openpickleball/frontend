@@ -25,31 +25,30 @@
 
 <div class="pt-4">
 	<Breadcrumb aria-label="Breadcrumb" class="mt-2">
-		<!-- Inline flow, so a chevron follows the last word of its step wherever the line breaks, and a
-		     wrapped line never starts with one. leading-10 and py-3 keep each line 40px tall. -->
-		<BreadcrumbList class="block text-base leading-10 text-muted">
+		<!-- Each step is one inline box: a short step never splits, a step that does not fit moves to the
+		     next line whole, and only a step longer than the line wraps inside its own box, with its
+		     chevron after its last word. The padding makes each box 40px tall. -->
+		<BreadcrumbList class="block text-base text-muted">
 			{#each items as item, index (index)}
-				<BreadcrumbItem class="mr-1.5 inline">
+				<BreadcrumbItem class="mr-1.5 inline-block max-w-full align-top">
 					{#if item.loading}
 						<!-- The same height as a link, so the page does not move when the name arrives. -->
-						<Skeleton class="inline-block h-5 w-24 align-middle" aria-hidden="true" />
+						<span class="inline-block py-2.5" aria-hidden="true">
+							<Skeleton class="inline-block h-5 w-24 align-middle" />
+							<ChevronRightIcon class="ml-0.5 inline-block size-4 align-text-bottom" />
+						</span>
 					{:else if index === last}
-						<BreadcrumbPage class="font-semibold wrap-anywhere text-secondary">
+						<BreadcrumbPage
+							class="inline-block max-w-full py-2 font-semibold wrap-anywhere text-secondary"
+						>
 							{item.label}
 						</BreadcrumbPage>
 					{:else}
 						{@const [head, tail] = split(item.label)}
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- every href is resolved by the page that builds the trail -->
 						<!-- prettier-ignore -->
-						<a href={item.href} class="rounded-sm py-3 underline-offset-4 hover:text-secondary hover:underline focus-visible:focus-ring">{head}<span class="whitespace-nowrap">{tail}<ChevronRightIcon class="ml-0.5 inline-block size-4 align-text-bottom" aria-hidden="true" data-separator /></span></a>
+						<a href={item.href} class="inline-block max-w-full rounded-sm py-2 underline-offset-4 hover:text-secondary hover:underline focus-visible:focus-ring">{head}<span class="whitespace-nowrap">{tail}<ChevronRightIcon class="ml-0.5 inline-block size-4 align-text-bottom" aria-hidden="true" data-separator /></span></a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
-					{/if}
-					{#if index < last && item.loading}
-						<ChevronRightIcon
-							class="ml-0.5 inline-block size-4 align-text-bottom"
-							aria-hidden="true"
-							data-separator
-						/>
 					{/if}
 				</BreadcrumbItem>
 			{/each}
