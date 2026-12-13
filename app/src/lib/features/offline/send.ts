@@ -73,7 +73,8 @@ export function outcomeOf(error: unknown): SendOutcome {
 				problem: {
 					kind: 'invalid',
 					message: Object.keys(error.fields).length > 0 ? INVALID_MESSAGE : error.message,
-					fields: error.fields
+					fields: error.fields,
+					...(error.fieldCodes?.played_on?.includes('too_old') ? { tooOld: true } : {})
 				}
 			};
 		case 'forbidden':

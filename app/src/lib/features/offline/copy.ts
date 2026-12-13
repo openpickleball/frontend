@@ -1,3 +1,4 @@
+import { MATCH_MAX_AGE_DAYS } from '#lib/domain/index.js';
 import type { QueuedMatch } from './types.js';
 import type { WaitReason } from './queue.svelte.js';
 
@@ -47,11 +48,19 @@ export function matchSummary(item: QueuedMatch): string {
 	return games ? `Played ${date} · ${games}` : `Played ${date}`;
 }
 
-/** The backend's messages for a refused match, one per line, without repeats. */
+/** What a match that reached the backend too late says, in place of the backend's text. */
+const TOO_LATE = [
+	`This match wasn't recorded in time. A match must be sent within ${MATCH_MAX_AGE_DAYS} days of the day it was played.`,
+	'If the date is wrong, fix it and record the match again.'
+];
+
+/** Why a match was refused, one line for each problem, without repeats. */
 export function problemLines(item: QueuedMatch): string[] {
 	if (!item.problem) return [];
-	const lines = [item.problem.message];
-	for (const messages of Object.values(item.problem.fields)) {
+	const { message, fields, tooOld } = item.problem;
+	const lines = tooOld ? [...TOO_LATE] : [message];
+	for (const [field, messages] of Object.entries(fields)) {
+		if (tooOld && field === 'played_on') continue;
 		for (const message of messages) if (!lines.includes(message)) lines.push(message);
 	}
 	return lines;
