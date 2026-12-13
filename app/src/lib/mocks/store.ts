@@ -34,7 +34,7 @@
 import type { components } from '../api/generated/open';
 import { ALPHABET, buildCode, normalizeCode, parsePlayerCode } from '../domain/codes';
 import { canonicalEmailSchema, emailError, normalizeEmail } from '../domain/schemas';
-import { validateMatch, type Issue } from '../domain/scores';
+import { earliestPlayedOn, validateMatch, type Issue } from '../domain/scores';
 import { PRIVATE_PLAYER_NAME } from '../domain/mappers';
 import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
 import type { GameTarget } from '../domain/models';
@@ -1215,22 +1215,32 @@ export function createMockStore() {
 
 	/**
 	 * The score rules on a body, with what it leaves out taken from `old`, then the Event's dates:
-	 * a day outside them is an issue of its own unless the date has one already.
+	 * a day outside them is an issue of its own unless the date has one already. `earliest` is the
+	 * oldest date played allowed, or undefined for a date that is not checked for its age.
 	 */
-	function checkMatch(body: MatchCreateIn, old?: MockMatch, event?: MockEvent) {
-		const checked = validateMatch({
-			format: body.format,
-			playedOn: body.played_on,
-			teamA: body.team_a,
-			teamB: body.team_b,
-			games: body.games.map((g) => ({ teamA: g.team_a, teamB: g.team_b })),
-			bestOf: body.best_of,
-			gameTarget: body.game_target ?? old?.gameTarget,
-			scoringType: body.scoring_type ?? old?.scoringType,
-			winBy: body.win_by ?? old?.winBy,
-			// Null removes the cap. Left out keeps it.
-			scoreCap: body.score_cap === undefined ? old?.scoreCap : body.score_cap
-		});
+	function checkMatch(
+		body: MatchCreateIn,
+		earliest: string | undefined,
+		old?: MockMatch,
+		event?: MockEvent
+	) {
+		const checked = validateMatch(
+			{
+				format: body.format,
+				playedOn: body.played_on,
+				teamA: body.team_a,
+				teamB: body.team_b,
+				games: body.games.map((g) => ({ teamA: g.team_a, teamB: g.team_b })),
+				bestOf: body.best_of,
+				gameTarget: body.game_target ?? old?.gameTarget,
+				scoringType: body.scoring_type ?? old?.scoringType,
+				winBy: body.win_by ?? old?.winBy,
+				// Null removes the cap. Left out keeps it.
+				scoreCap: body.score_cap === undefined ? old?.scoreCap : body.score_cap
+			},
+			new Date(),
+			earliest
+		);
 		const issues = checked.ok ? [] : checked.error.map(inBody);
 		const outside = event && (body.played_on < event.startDate || body.played_on > event.endDate);
 		if (outside && !issues.some((issue) => issue.field === 'body.played_on')) {
@@ -1257,6 +1267,21 @@ export function createMockStore() {
 				games: valid.games.map((g) => ({ a: g.teamA, b: g.teamB }))
 			} satisfies Partial<MockMatch>
 		};
+	}
+
+	/**
+	 * `_earliest_correction_date`: a correction may always keep the match's date. A new date must
+	 * have been in time when the first match of its chain was recorded.
+	 */
+	function earliestCorrection(old: MockMatch, playedOn: string): string | undefined {
+		if (playedOn === old.playedOn) return undefined;
+		let first = old;
+		while (first.corrects) {
+			const before = state.matches.find((m) => m.code === first.corrects);
+			if (!before) break;
+			first = before;
+		}
+		return earliestPlayedOn(new Date(first.createdAt));
 	}
 
 	type CheckedFields = Extract<ReturnType<typeof checkMatch>, { ok: true }>['fields'];
@@ -1337,7 +1362,7 @@ export function createMockStore() {
 			return { ok: false, kind: 'not_found' };
 		}
 
-		const checked = checkMatch(body, old);
+		const checked = checkMatch(body, earliestCorrection(old, body.played_on), old);
 		if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
 
 		// The old match is voided before the duplicate check, so a correction may repeat it.
@@ -2743,7 +2768,7 @@ export function createMockStore() {
 			const unknown = unknownPlayers(body);
 			if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
 
-			const checked = checkMatch(body);
+			const checked = checkMatch(body, earliestPlayedOn());
 			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
 			const duplicate = repeatedMatch(checked.fields);
 			if (duplicate) return { ok: false, kind: 'duplicate', existing: duplicate.code };
@@ -3157,7 +3182,7 @@ export function createMockStore() {
 			if (!event || refused) return { ok: false, kind: refused ?? 'not_found' };
 			const unknown = unknownPlayers(body, isActivePlayer);
 			if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
-			const checked = checkMatch(body, undefined, event);
+			const checked = checkMatch(body, earliestPlayedOn(), undefined, event);
 			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
 
 			const repeated = repeatedMatch(checked.fields);
@@ -3216,7 +3241,7 @@ export function createMockStore() {
 			const sent = [...body.team_a, ...body.team_b].map((raw) => normalizePlayer(raw) as string);
 			const joins = this.organizerRefusal(email, event, old, sent);
 			if (joins) return { ok: false, kind: joins };
-			const checked = checkMatch(body, old, event);
+			const checked = checkMatch(body, earliestCorrection(old, body.played_on), old, event);
 			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
 			const repeated = repeatedMatch(checked.fields, old);
 			if (repeated) {
@@ -3806,7 +3831,11 @@ export function createMockStore() {
 			);
 			for (const { match: code, body } of file.recorded) {
 				if (!body) continue;
-				const checked = checkMatch({ ...body, game_target: file.gameTarget as GameTarget });
+				// The report already judged the row's age, by the day of the upload.
+				const checked = checkMatch(
+					{ ...body, game_target: file.gameTarget as GameTarget },
+					undefined
+				);
 				if (!checked.ok || repeatedMatch(checked.fields)) continue;
 				state.matches.push({
 					...checked.fields,

@@ -45,6 +45,8 @@ export const DEFAULT_GAME_TARGET: GameTarget = 11;
 export const DEFAULT_SCORING_TYPE: ScoringType = 'side_out';
 /** The most characters a score input takes. Scores are whole numbers, so three digits is plenty. */
 export const SCORE_INPUT_MAX_LENGTH = 3;
+/** A new match is refused when it was played more than this many days ago (backend ADR 0133). */
+export const MATCH_MAX_AGE_DAYS = 30;
 /** The highest UTC offset anywhere on Earth, in minutes (UTC+14). */
 const MAX_UTC_OFFSET_MINUTES = 840;
 
@@ -122,6 +124,8 @@ const TARGET_CHOICE = `Choose a game target of ${orList(GAME_TARGETS)}.`;
 const WIN_BY_CHOICE = `Choose a win-by of ${orList(WIN_BY_VALUES)}.`;
 const SCORE_CAP_INVALID = 'Enter a score cap above the game target, or none.';
 const BEST_OF_CHOICE = `Choose a best-of of ${orList(BEST_OF_VALUES)}.`;
+/** The backend's text for `too_old`. */
+export const TOO_OLD = `A match must be sent to OPEN within ${MATCH_MAX_AGE_DAYS} days of the date it was played.`;
 const CANNOT_INFER = `The games do not decide a best of ${orList(BEST_OF_VALUES)} match.`;
 
 function isInt(value: unknown): value is number {
@@ -323,6 +327,16 @@ export function latestPlayableDate(now: Date): string {
 	return new Date(now.getTime() + MAX_UTC_OFFSET_MINUTES * 60_000).toISOString().slice(0, 10);
 }
 
+/**
+ * The oldest date played that OPEN takes for a new match it gets at `received`, as `YYYY-MM-DD`.
+ * Days are counted in UTC, as the backend does, whatever the player's own time zone.
+ */
+export function earliestPlayedOn(received: Date = new Date()): string {
+	const day = new Date(received);
+	day.setUTCDate(day.getUTCDate() - MATCH_MAX_AGE_DAYS);
+	return day.toISOString().slice(0, 10);
+}
+
 /** Today in the player's own time zone, as `YYYY-MM-DD`. */
 export function todayLocal(now: Date = new Date()): string {
 	const month = String(now.getMonth() + 1).padStart(2, '0');
@@ -343,7 +357,7 @@ function isCalendarDate(text: string): boolean {
 	);
 }
 
-function playedOnIssue(playedOn: unknown, now: Date): Issue | null {
+function playedOnIssue(playedOn: unknown, now: Date, earliest?: string): Issue | null {
 	if (typeof playedOn !== 'string' || !isCalendarDate(playedOn)) {
 		return { field: 'played_on', code: 'invalid', message: 'Enter the date played as a date.' };
 	}
@@ -354,16 +368,22 @@ function playedOnIssue(playedOn: unknown, now: Date): Issue | null {
 			message: 'The date played cannot be in the future.'
 		};
 	}
+	if (earliest !== undefined && playedOn < earliest) {
+		return { field: 'played_on', code: 'too_old', message: TOO_OLD };
+	}
 	return null;
 }
 
 /**
  * Checks a match against every rule and returns it with defaults applied, or
- * every issue found. `now` is the current time, for the "not in the future" rule.
+ * every issue found. `now` is the current time, for the "not in the future" rule. `earliest` is
+ * the oldest date played allowed: `earliestPlayedOn()` for a new match. Without it no date is too
+ * old, as for a correction, which may keep the match's date (the backend decides about a new one).
  */
 export function validateMatch(
 	draft: MatchDraft,
-	now: Date = new Date()
+	now: Date = new Date(),
+	earliest?: string
 ): Result<ValidatedMatch, Issue[]> {
 	const issues: Issue[] = [];
 
@@ -491,7 +511,7 @@ export function validateMatch(
 		}
 	}
 
-	const dateIssue = playedOnIssue(draft.playedOn, now);
+	const dateIssue = playedOnIssue(draft.playedOn, now, earliest);
 	if (dateIssue) issues.push(dateIssue);
 
 	if (
