@@ -78,6 +78,8 @@ export function eventMatch(overrides: Partial<EventMatch> = {}): EventMatch {
 		],
 		viewerSide: null,
 		viewerDecision: 'none',
+		canDispute: false,
+		canWithdrawDispute: false,
 		confirmedBySide: null,
 		createdAt: '2026-11-14T18:00:00Z',
 		event: { code: LEAGUE.code, name: LEAGUE.name, organizer: LEAGUE.organizer },

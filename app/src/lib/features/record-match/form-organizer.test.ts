@@ -47,6 +47,8 @@ const match = (overrides: Partial<Match> = {}): Match => ({
 	// As a member who played on team B gets it: the form still starts from team A.
 	viewerSide: 'b',
 	viewerDecision: 'none',
+	canDispute: false,
+	canWithdrawDispute: false,
 	confirmedBySide: null,
 	createdAt: '2026-11-14T18:00:00Z',
 	event: null,

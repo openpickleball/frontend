@@ -110,6 +110,15 @@ export type Match = {
 	 */
 	viewerDecision: 'confirm' | 'dispute' | 'withdraw' | 'none';
 	/**
+	 * Whether the signed-in player can dispute the match now, as the API answers it. Each player can
+	 * dispute a match once, and a dispute they withdrew or an organizer settled counts. Never worked
+	 * out from `viewerDecision`, which is only the latest decision. It can be true while another
+	 * player disputes the match.
+	 */
+	canDispute: boolean;
+	/** Whether the signed-in player has an open dispute of the match to withdraw, as the API answers it. */
+	canWithdrawDispute: boolean;
+	/**
 	 * Whether any player on each side has confirmed. A dispute is not a confirmation, and a
 	 * confirmation stays after the same player disputes or withdraws. A match an organizer
 	 * confirmed, or a corrected match, can show both sides false, so read `status` for whether the

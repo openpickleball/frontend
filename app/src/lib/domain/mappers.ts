@@ -115,6 +115,10 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 		games: dto.games.map(toGame),
 		viewerSide: dto.my_team === null ? null : dto.my_team === 'A' ? 'a' : 'b',
 		viewerDecision: dto.my_decision,
+		// The types say both are always sent, but a backend of v0.1.3 or older sends neither. The app
+		// then offers neither action, and doesn't guess from the latest decision.
+		canDispute: dto.can_dispute ?? false,
+		canWithdrawDispute: dto.can_withdraw_dispute ?? false,
 		confirmedBySide: dto.confirmed_by_team,
 		createdAt: dto.created_at,
 		event:

@@ -46,6 +46,8 @@ function makeMatch(overrides: Partial<Match> = {}): Match {
 		],
 		viewerSide: null,
 		viewerDecision: 'none',
+		canDispute: false,
+		canWithdrawDispute: false,
 		confirmedBySide: null,
 		createdAt: '2026-06-01T18:00:00Z',
 		event: null,

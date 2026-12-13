@@ -242,7 +242,9 @@ describe('toMatch with a win-by and a cap', () => {
 		club: null,
 		sent_by_app: null,
 		void_dispute: null,
-		viewer_state: null
+		viewer_state: null,
+		can_dispute: false,
+		can_withdraw_dispute: false
 	};
 
 	it('carries both, and null for no cap', () => {

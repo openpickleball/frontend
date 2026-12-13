@@ -8,6 +8,7 @@ import {
 	EVENT_MATCH,
 	GRANTED_CLUB,
 	LARKSPUR,
+	MANAGER_EMAIL,
 	MATCHES,
 	MINOR_PLAYER,
 	PLAYERS,
@@ -17,7 +18,7 @@ import {
 	UNGRANTED_CLUB,
 	VERIFIED_EMAIL
 } from './fixtures';
-import { createMockStore } from './store';
+import { createMockStore, type MockMatch } from './store';
 
 /** Holds today's date still, so an age is the same on every run. */
 function on(iso: string) {
@@ -258,6 +259,74 @@ describe('fixtures', () => {
 		expect(store.changeMatch(VERIFIED_EMAIL, disputed.code, 'dispute').ok).toBe(true);
 		expect(disputed.decisions).toHaveLength(before);
 		expect(store.matchOut(disputed, VERIFIED_EMAIL).my_decision).toBe('withdraw');
+	});
+
+	it('says whether the player can dispute, or withdraw an open dispute', () => {
+		const store = createMockStore();
+		const answers = (match: MockMatch, email: string | null) => {
+			const { can_dispute, can_withdraw_dispute } = store.matchOut(match, email);
+			return { can_dispute, can_withdraw_dispute };
+		};
+		const neither = { can_dispute: false, can_withdraw_dispute: false };
+		const disputable = { can_dispute: true, can_withdraw_dispute: false };
+		const open = { can_dispute: false, can_withdraw_dispute: true };
+		const email = (key: string) => PLAYERS.find((p) => p.key === key)!.accountEmail!;
+		const find = (random: string) => store.matchByCode(buildCode('match', random))!;
+
+		// Pending and confirmed, and someone who did not play or is not known.
+		const pending = find('7QK2H9WD3NF');
+		expect(answers(pending, VERIFIED_EMAIL)).toEqual(disputable);
+		expect(answers(pending, email('rosa'))).toEqual(neither);
+		expect(answers(pending, null)).toEqual(neither);
+		expect(answers(find('D9PW5KXE7RM'), VERIFIED_EMAIL)).toEqual(disputable);
+		expect(answers(find('B8TS4PCX1JW'), VERIFIED_EMAIL)).toEqual(neither);
+
+		// Tamsin withdrew, Bea's dispute is open, and Kit has not disputed.
+		const shared = find('R5GK9WBD2XF');
+		expect(answers(shared, VERIFIED_EMAIL)).toEqual(neither);
+		expect(answers(shared, email('bea'))).toEqual(open);
+		expect(answers(shared, email('kit'))).toEqual(disputable);
+	});
+
+	it('offers neither answer after a dispute, a withdrawal and a confirmation', () => {
+		for (const random of ['7QK2H9WD3NF', 'D9PW5KXE7RM']) {
+			const store = createMockStore();
+			const match = store.matchByCode(buildCode('match', random))!;
+			store.changeMatch(VERIFIED_EMAIL, match.code, 'dispute');
+			expect(store.matchOut(match, VERIFIED_EMAIL)).toMatchObject({
+				can_dispute: false,
+				can_withdraw_dispute: true
+			});
+			store.withdrawDispute(VERIFIED_EMAIL, match.code);
+			store.changeMatch(VERIFIED_EMAIL, match.code, 'confirm');
+			expect(store.matchOut(match, VERIFIED_EMAIL)).toMatchObject({
+				status: 'confirmed',
+				can_dispute: false,
+				can_withdraw_dispute: false
+			});
+		}
+	});
+
+	it('counts a dispute the organizer settled as closed once another player disputes', () => {
+		const store = createMockStore();
+		const nell = PLAYERS.find((p) => p.key === 'nell')!.accountEmail!;
+		const match = store.matchByCode(buildCode('match', EVENT_MATCH))!;
+		expect(store.matchOut(match, nell).can_withdraw_dispute).toBe(true);
+
+		expect(store.resolveDispute(MANAGER_EMAIL, match.code, 'confirmed').ok).toBe(true);
+		store.changeMatch(VERIFIED_EMAIL, match.code, 'dispute');
+
+		expect(store.matchOut(match, nell)).toMatchObject({
+			status: 'disputed',
+			my_decision: 'dispute',
+			can_dispute: false,
+			can_withdraw_dispute: false
+		});
+		expect(store.withdrawDispute(nell, match.code)).toEqual({ ok: false, kind: 'conflict' });
+		// Tamsin's is the only open one, so her withdrawal ends the dispute.
+		expect(store.matchOut(match, VERIFIED_EMAIL).can_withdraw_dispute).toBe(true);
+		expect(store.withdrawDispute(VERIFIED_EMAIL, match.code).ok).toBe(true);
+		expect(match.status).toBe('confirmed');
 	});
 
 	it('withdraws as workflow.withdraw_dispute does', () => {
