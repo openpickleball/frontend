@@ -561,10 +561,12 @@
 				);
 			}
 		} catch (cause) {
-			if (notTheirs()) return;
+			// Whatever the action was: a refusal that lands after the account changed is not the new
+			// account's. Reading the match again would also drop that account's own read.
+			if (session.email !== sentBy) return;
 			const conflict = isAppError(cause) && cause.kind === 'conflict';
 			const refreshed = conflict && code === acted && (await refresh(acted));
-			// Whatever the action was: the account may have changed while that read was out.
+			// The account may also have changed while that read was out.
 			if (session.email !== sentBy) return;
 			if (!refreshed) {
 				reason = actionProblem(cause, action);
