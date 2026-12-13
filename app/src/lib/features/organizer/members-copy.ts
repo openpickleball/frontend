@@ -160,3 +160,26 @@ export const changeNotAllowed = (member: string, organizer: string) =>
 	`You can't change ${member}'s membership right now. You may not be an admin of ${organizer} any more. If you became one lately, you may have to wait.`;
 export const yourChangeNotAllowed = (organizer: string) =>
 	`You can't change your membership of ${organizer} right now. ${maybeNotAdmin}`;
+
+// Accepting an invite.
+
+export const ACCEPT_TITLE = 'Organizer invite';
+export const ACCEPT_INVITE = 'Accept invite';
+export const ACCEPT_MEANS =
+	'If you accept, you can act for the organizer on OPEN, in the role the email names.';
+export const ACCEPT_ADDRESS = 'The invite must have been sent to this address.';
+export const youWait = (organizer: string) =>
+	`You wait for a while before you can record matches that count, and you can't do anything for ${organizer} until then. OPEN sets the time.`;
+export const youNeedTwoFactor = (organizer: string) =>
+	`You need two-factor sign-in to do anything for ${organizer}.`;
+export const ALREADY_MEMBER = 'You are a member of this organizer already.';
+export const GO_TO_EVENTS = 'Go to Events';
+/** One text for every cause: the backend never says which applies. */
+export const INVITE_REFUSED_TITLE = "This invite can't be accepted.";
+export const INVITE_REFUSED: string[] = [
+	'It works once, for 7 days, and only for the address it was sent to.',
+	'Sign in with that address, and verify it if you have not. If that is done, ask the organizer for a new invite.'
+];
+export const NO_PLAYER_YET =
+	'You also need to finish your player details first. Then open the invite again from its email.';
+export const FINISH_DETAILS = 'Finish your player details';

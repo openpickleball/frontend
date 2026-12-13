@@ -66,6 +66,7 @@ In `app/`:
 - `src/lib/domain/routes.ts`: `organizerMembers: '/organizer/members/[code]'`, `organizerInvite: '/organizer/invites/[key]'`.
 - `src/lib/features/auth/guard.ts`: one rule for an invite address. `isBarePath` takes it in, `leadsToLink` and `holdsLinkAddress` cover it (the page itself, and `next`), `keepAuthorizeNext` keeps it between the account pages, and `redirectFor` sends a signed-in player on an account page to it. Keep the function names, and correct their comments and the ones in `index.ts` and `navigation.ts`. `check-email.svelte` and the pending notice on Sign in get the line about the email.
 - `src/lib/features/organizer/`: `members-copy.ts` (every string), the six calls in `services.ts` with `forThisAccount`, and `withReauth` and `stepUp()` for the three that need them, `components/members-page.svelte`, `components/member-dialog.svelte` (the role change and the removal), `components/rename-organizer-dialog.svelte`, `components/accept-invite.svelte`, `components/your-organizers.svelte`, and the exports.
+- `src/app.html`: a `strict-origin` referrer policy for every page, so that the first requests, which go out before a page can set its own, don't carry the key.
 - `src/routes/organizer/members/[code]/` (as the Platforms route, with `leaveOnMembershipLoss`) and `src/routes/organizer/invites/[key]/` (with `no-referrer`, and a new component for each key and account).
 - `src/lib/mocks/`: members and invites in the fixtures and the store, the checks in `validation.ts`, the handlers, and the made-up invite in `mail()` as the other emailed links are.
 - The lists of routes, titles, trails, bare pages and accessibility pages; `AGENTS.md` and `README.md`.
@@ -75,7 +76,7 @@ In `app/`:
 1. [x] Mocks with their tests.
 2. [x] Services with their tests.
 3. [x] Rename, the Members page, the form and the confirms, with component tests.
-4. [ ] The invite page and the guard, with tests.
+4. [x] The invite page and the guard, with tests.
 5. [ ] `e2e/organizer-members.spec.ts` and `e2e/organizer-invite.spec.ts`, the existing lists, and docs.
 
 ## Risks
@@ -104,3 +105,4 @@ In `app/`:
 - 2026-12-13: a match manager gets no Members link, since the backend refuses them the list.
 - 2026-12-13: the invite page is bare, as the link consent page is: the player passes through it. It shows the email, not only the name, because the address decides.
 - 2026-12-13: the key stays in the address until the player leaves the page, as a link request does. A reload or an ended session can then still come back to it.
+- 2026-12-13: the `no-referrer` of the invite page comes only when it renders, after the first session calls. And Sign in and Create account can hold the key in `next`. So `app.html` sets `strict-origin` for every page: a Referer then carries the origin alone, which is all that other sites got before.

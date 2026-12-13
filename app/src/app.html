@@ -4,6 +4,11 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="text-scale" content="scale" />
+		<!--
+			Some addresses hold a secret, such as an organizer invite's key. Referers carry the origin
+			only, from the first request on. A page may set a stricter policy.
+		-->
+		<meta name="referrer" content="strict-origin" />
 		<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)" />
 		<meta name="theme-color" content="#f7f3e8" media="(prefers-color-scheme: light)" />
 		<link rel="manifest" href="/manifest.webmanifest" />

@@ -48,6 +48,7 @@ const expected: Record<string, string> = {
 	'./organizer/verification/[code]/+page.svelte': 'Apply for verification',
 	'./organizer/platforms/[code]/+page.svelte': 'Platforms',
 	'./organizer/members/[code]/+page.svelte': 'Members',
+	'./organizer/invites/[key]/+page.svelte': 'Organizer invite',
 	'./link/consent/+page.svelte': 'Link your account',
 	'./link/continue/+page.svelte': 'Continue linking your account',
 	'./account/login/+page.svelte': 'Sign in',
@@ -243,6 +244,14 @@ describe('app.html', () => {
 		expect(appHtml).toContain(
 			'<meta name="theme-color" content="#f7f3e8" media="(prefers-color-scheme: light)" />'
 		);
+	});
+
+	// Some addresses hold a secret, such as an invite's key (frontend#517), and the first requests
+	// go out before any page can set its own policy.
+	it('passes on no more than the origin in a Referer, from the first request', () => {
+		const meta = '<meta name="referrer" content="strict-origin" />';
+		expect(appHtml).toContain(meta);
+		expect(appHtml.indexOf(meta)).toBeLessThan(appHtml.indexOf('<link'));
 	});
 
 	it('keeps the body classes from the theme work', () => {

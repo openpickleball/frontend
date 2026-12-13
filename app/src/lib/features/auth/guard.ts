@@ -27,6 +27,13 @@ function under(pathname: string, base: string): boolean {
 	return pathname === base || pathname.startsWith(`${base}/`);
 }
 
+const INVITES_PATH = ROUTES.organizerInvite.replace('[key]', '');
+
+/** The address of an organizer's invite, from its email. It holds the invite's key, a secret. */
+function isInvitePath(pathname: string): boolean {
+	return pathname.startsWith(INVITES_PATH) && pathname.length > INVITES_PATH.length;
+}
+
 /**
  * The account pages (sign in, sign up, verify, reset, and the data export link). They have no
  * nav. Most are for signed-out players; the data export link is the one that needs a session.
@@ -38,14 +45,15 @@ export function isAccountPath(pathname: string): boolean {
 }
 
 /**
- * Pages with no nav: the account pages, and the two pages a player passes through to link their
- * account to a platform (Log in with OPEN).
+ * Pages with no nav: the account pages, and the pages a player passes through: the two that link
+ * their account to a platform (Log in with OPEN), and an organizer's invite.
  */
 export function isBarePath(pathname: string): boolean {
 	return (
 		isAccountPath(pathname) ||
 		under(pathname, ROUTES.linkConsent) ||
-		under(pathname, ROUTES.linkContinue)
+		under(pathname, ROUTES.linkContinue) ||
+		isInvitePath(pathname)
 	);
 }
 
@@ -117,35 +125,48 @@ export function authorizeNext(raw: string | null | undefined): string | null {
 	return safe !== null && safe.split(/[?#]/, 1)[0] === AUTHORIZE_PATH ? safe : null;
 }
 
+/** `next`, only if it is an organizer's invite. Null for everything else. */
+export function inviteNext(raw: string | null | undefined): string | null {
+	const safe = safeNext(raw);
+	return safe !== null && isInvitePath(safe.split(/[?#]/, 1)[0]) ? safe : null;
+}
+
 /**
- * A link from one account page to another, with `next` kept when it is the authorize address, so a
- * player who signs up first still gets back to linking. Any other `next` is left off.
+ * A link from one account page to another, with `next` kept when it is the authorize address or an
+ * organizer's invite, so a player who signs up first still gets back to it. Any other `next` is
+ * left off.
  */
 export function keepAuthorizeNext(path: string, search: Pick<URLSearchParams, 'get'>): string {
-	const next = authorizeNext(search.get('next'));
+	const raw = search.get('next');
+	const next = authorizeNext(raw) ?? inviteNext(raw);
 	return next ? `${path}?next=${encodeURIComponent(next)}` : path;
 }
 
 /**
- * Does `next` lead to linking an account: the authorize address or one of the two link pages? An
- * address with one must not stay in the history, where the next player on this device finds it.
+ * Does `next` lead to linking an account (the authorize address or one of the two link pages), or to
+ * an organizer's invite? An address with one must not stay in the history, where the next player on
+ * this device finds it.
  */
 export function leadsToLink(raw: string | null | undefined): boolean {
 	const path = safeNext(raw)?.split(/[?#]/, 1)[0];
 	return (
 		path !== undefined &&
-		(path === AUTHORIZE_PATH || under(path, ROUTES.linkConsent) || under(path, ROUTES.linkContinue))
+		(path === AUTHORIZE_PATH ||
+			under(path, ROUTES.linkConsent) ||
+			under(path, ROUTES.linkContinue) ||
+			isInvitePath(path))
 	);
 }
 
 /**
- * Does this address hold a link request or the authorize address, itself or in `next`? Leaving such
- * a page replaces its history entry.
+ * Does this address hold a link request, the authorize address or an organizer's invite, itself or
+ * in `next`? Leaving such a page replaces its history entry.
  */
 export function holdsLinkAddress(url: Pick<URL, 'pathname' | 'search'>): boolean {
 	const search = new URLSearchParams(url.search);
 	return (
 		(under(url.pathname, ROUTES.linkConsent) && search.has('request')) ||
+		isInvitePath(url.pathname) ||
 		leadsToLink(search.get('next'))
 	);
 }
@@ -171,7 +192,8 @@ function isConsentWithoutRequest(url: Pick<URL, 'pathname' | 'search'>): boolean
  *   there ends on it, and it only says to start again.
  * - Signed in on the sign-in, sign-up or reset-request page: home. With `next` at the authorize
  *   address, the continue page: the backend sends a signed-in player to sign in when they have
- *   something to do first, and going straight back could go round forever.
+ *   something to do first, and going straight back could go round forever. With `next` at an
+ *   organizer's invite, the invite.
  */
 export function redirectFor(
 	url: Pick<URL, 'pathname' | 'search'>,
@@ -182,7 +204,7 @@ export function redirectFor(
 		const search = new URLSearchParams(url.search);
 		return authorizeNext(search.get('next'))
 			? keepAuthorizeNext(ROUTES.linkContinue, search)
-			: ROUTES.home;
+			: (inviteNext(search.get('next')) ?? ROUTES.home);
 	}
 	if (isGuardedPath(url.pathname) && !isConsentWithoutRequest(url)) {
 		return loginUrl(url.pathname + url.search);

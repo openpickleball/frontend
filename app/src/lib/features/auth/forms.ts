@@ -134,3 +134,7 @@ export function parseMfaCode(raw: string, kind: CodeKind): CodeParse {
 	if (code === '') return fail('Enter a recovery code.');
 	return { success: true, data: { code } };
 }
+
+/** For a player who must verify their email on the way to an organizer's invite. */
+export const INVITE_IN_EMAIL =
+	'Your organizer invite is not lost: once you are signed in, you can open it again from its email.';

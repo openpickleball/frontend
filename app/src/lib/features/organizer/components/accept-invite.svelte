@@ -1,0 +1,199 @@
+<script lang="ts">
+	import { onDestroy, tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import { toAppError } from '#lib/api/index.js';
+	import { ROUTES } from '#lib/domain/index.js';
+	import {
+		SignOutButton,
+		loginUrl,
+		session,
+		type OrganizerMembership
+	} from '#lib/features/auth/index.js';
+	import { myCode } from '#lib/features/players/index.js';
+	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '#lib/ui/card/index.js';
+	import { Spinner } from '#lib/ui/spinner/index.js';
+	import {
+		ACCEPT_ADDRESS,
+		ACCEPT_INVITE,
+		ACCEPT_MEANS,
+		ACCEPT_TITLE,
+		ALREADY_MEMBER,
+		FINISH_DETAILS,
+		GO_TO_EVENTS,
+		INVITE_REFUSED,
+		INVITE_REFUSED_TITLE,
+		NO_PLAYER_YET,
+		countsOnceVerified,
+		membersProblem,
+		youNeedTwoFactor,
+		youWait,
+		yourRoleChanged
+	} from '../members-copy.js';
+	import { PLATFORMS_TWO_FACTOR_LINK } from '../platforms-copy.js';
+	import { AccountChanged, acceptInvite, readMemberships } from '../services.js';
+
+	/**
+	 * An invite to act for an organizer, for the signed-in account. The route mounts a new one for
+	 * another invite or account. It is accepted only by a press, one at a time, and never again by
+	 * itself. The key is a secret: it goes into the accept and, after a sign out, into `next`.
+	 */
+	let { inviteKey }: { inviteKey: string } = $props();
+
+	let accepting = $state(false);
+	let signingOut = $state(false);
+	/** What ended it: the new membership, or 'already' for a member. */
+	let over = $state<OrganizerMembership | 'already' | null>(null);
+	let refused = $state(false);
+	let problem = $state('');
+	let notice = $state<HTMLDivElement | null>(null);
+
+	// Only these mean the account has no player. An unread or failed code says nothing.
+	const noPlayer = $derived(
+		myCode.status === 'needs-details' || myCode.status === 'confirm-details'
+	);
+
+	let destroyed = false;
+	onDestroy(() => (destroyed = true));
+
+	/** The organizers the account was in before the first try. Undefined until then. */
+	let known: string[] | null | undefined;
+
+	async function membershipsBefore(): Promise<string[] | null> {
+		const read = session.organizersFailed ? null : session.organizers;
+		try {
+			return (read ?? (await readMemberships())).map((m) => m.organizer);
+		} catch (cause) {
+			if (cause instanceof AccountChanged) throw cause;
+			return null;
+		}
+	}
+
+	async function accept() {
+		if (accepting || signingOut) return;
+		accepting = true;
+		refused = false;
+		problem = '';
+		try {
+			if (known === undefined) known = await membershipsBefore();
+			if (destroyed) return;
+			await finish(await acceptInvite(inviteKey, known));
+		} catch (cause) {
+			if (destroyed || cause instanceof AccountChanged) return;
+			const error = toAppError(cause);
+			if (error.code === 'already_member') return finish('already');
+			if (error.kind === 'not_found') {
+				refused = true;
+				// Having no player is one of the causes.
+				if (myCode.status !== 'ready' && !noPlayer) void myCode.load();
+			} else {
+				problem = membersProblem(error, error.message);
+			}
+		} finally {
+			accepting = false;
+		}
+	}
+
+	/** The pressed button is gone, so focus goes to what took its place. */
+	async function finish(how: OrganizerMembership | 'already') {
+		if (destroyed) return;
+		over = how;
+		await tick();
+		notice?.focus();
+	}
+
+	/** The invite may be for another account of the same person, so it goes along. */
+	function signedOut() {
+		const invite = resolve(ROUTES.organizerInvite, { key: inviteKey });
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginUrl() gives a path of the app
+		return goto(loginUrl(invite), { replaceState: true });
+	}
+</script>
+
+<Card aria-labelledby="invite-title">
+	<CardHeader>
+		<CardTitle level="h1" id="invite-title">{ACCEPT_TITLE}</CardTitle>
+	</CardHeader>
+	{#if over}
+		<CardContent class="wrap-anywhere">
+			<Alert bind:ref={notice} variant="success" tabindex={-1} class="outline-none">
+				<CircleCheckIcon aria-hidden="true" />
+				<AlertTitle>
+					{over === 'already' ? ALREADY_MEMBER : yourRoleChanged(over.name, over.role)}
+				</AlertTitle>
+				{#if over !== 'already'}
+					<AlertDescription class="grid gap-2">
+						<p>{over.verified ? youWait(over.name) : countsOnceVerified(over.name)}</p>
+						{#if session.mfaEnrolled === false}
+							<p>
+								{youNeedTwoFactor(over.name)}
+								<Button variant="link" size="inline" href={resolve(ROUTES.twoFactor)}>
+									{PLATFORMS_TWO_FACTOR_LINK}
+								</Button>
+							</p>
+						{/if}
+					</AlertDescription>
+				{/if}
+			</Alert>
+		</CardContent>
+		<CardFooter>
+			<Button href={resolve(ROUTES.organizer)} class="w-full">{GO_TO_EVENTS}</Button>
+		</CardFooter>
+	{:else}
+		<CardContent class="gap-8 wrap-anywhere">
+			<p>{ACCEPT_MEANS}</p>
+			<div class="grid gap-2">
+				<p>Signed in as <strong class="font-semibold">{session.email}</strong></p>
+				<p class="text-muted">{ACCEPT_ADDRESS}</p>
+				<div class="flex flex-wrap items-center gap-3">
+					<span class="text-muted">Not you?</span>
+					<SignOutButton
+						bind:busy={signingOut}
+						held={accepting}
+						onsignedout={signedOut}
+						class="min-h-11"
+					/>
+				</div>
+			</div>
+			{#if refused}
+				<Alert variant="destructive">
+					<CircleAlertIcon aria-hidden="true" />
+					<AlertTitle>{INVITE_REFUSED_TITLE}</AlertTitle>
+					<AlertDescription class="grid gap-2">
+						{#each INVITE_REFUSED as line (line)}
+							<p>{line}</p>
+						{/each}
+						{#if noPlayer}
+							<p>{NO_PLAYER_YET}</p>
+							<p>
+								<Button variant="link" href={resolve(ROUTES.home)} class="min-h-11 px-0">
+									{FINISH_DETAILS}
+								</Button>
+							</p>
+						{/if}
+					</AlertDescription>
+				</Alert>
+			{:else if problem}
+				<Alert variant="destructive">
+					<CircleAlertIcon aria-hidden="true" />
+					<AlertTitle>{problem}</AlertTitle>
+				</Alert>
+			{/if}
+		</CardContent>
+		<CardFooter>
+			<Button
+				aria-disabled={accepting || signingOut}
+				aria-busy={accepting}
+				onclick={() => void accept()}
+				class="w-full"
+			>
+				{#if accepting}<Spinner />{/if}
+				{ACCEPT_INVITE}
+			</Button>
+		</CardFooter>
+	{/if}
+</Card>

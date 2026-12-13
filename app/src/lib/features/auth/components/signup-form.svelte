@@ -16,12 +16,15 @@
 	let {
 		onsuccess,
 		loginHref = resolve(ROUTES.login),
+		invited = false,
 		places = new PlaceSearch()
 	}: {
 		/** Called if the backend signs the player in straight away. Normally they check their email. */
 		onsuccess: () => void;
-		/** Where Sign in goes. The page adds `next` for a player on the way to linking. */
+		/** Where Sign in goes. The page adds `next` for a player on the way to linking or an invite. */
 		loginHref?: string;
+		/** The player is on the way to an organizer's invite. */
+		invited?: boolean;
 		/** City suggestions. Tests pass one with a stand-in search. */
 		places?: PlaceSearch;
 	} = $props();
@@ -195,7 +198,7 @@
 </svelte:head>
 
 {#if session.status === 'pending_verification'}
-	<CheckEmail {loginHref} />
+	<CheckEmail {loginHref} {invited} />
 {:else}
 	<Card aria-labelledby="signup-title">
 		{#if step === 'account'}

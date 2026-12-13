@@ -17,7 +17,7 @@
 	} from '#lib/ui/card/index.js';
 	import { TextField } from '#lib/ui/field/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { PASSKEY_SIGN_IN_LIMIT, isThrottled, lockoutMessage } from '../forms.js';
+	import { INVITE_IN_EMAIL, PASSKEY_SIGN_IN_LIMIT, isThrottled, lockoutMessage } from '../forms.js';
 	import { createAuthForm } from '../form.svelte.js';
 	import { session } from '../session.svelte.js';
 	import type { AppError } from '#lib/api/index.js';
@@ -30,12 +30,15 @@
 
 	let {
 		onsuccess,
-		signupHref = resolve(ROUTES.signup)
+		signupHref = resolve(ROUTES.signup),
+		invited = false
 	}: {
 		/** Called once the player is signed in. The page decides where they go next. */
 		onsuccess: () => void;
-		/** Where Create account goes. The page adds `next` for a player on the way to linking. */
+		/** Where Create account goes. The page adds `next` on the way to linking or an invite. */
 		signupHref?: string;
+		/** The player is on the way to an organizer's invite. */
+		invited?: boolean;
 	} = $props();
 
 	let email = $state('');
@@ -219,6 +222,7 @@
 										here. Opening it doesn't sign you in.
 									</p>
 								{/if}
+								{#if invited}<p>{INVITE_IN_EMAIL}</p>{/if}
 							</AlertDescription>
 						</Alert>
 					{/key}

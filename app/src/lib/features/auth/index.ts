@@ -39,9 +39,11 @@
  *   from the server.
  * - `loadPage(address)`: leave the app for an address its router can't open, in place of this page.
  * - `authorizeNext(next)`: `next` when it is the authorize address, otherwise null.
- *   `keepAuthorizeNext(path, search)` carries it from one account page to another.
- *   `holdsLinkAddress(url)`: the address holds a link request or the authorize address, so
- *   leaving the page must replace its history entry.
+ *   `inviteNext(next)`: the same for an organizer's invite.
+ *   `keepAuthorizeNext(path, search)` carries either from one account page to another.
+ *   `holdsLinkAddress(url)`: the address holds a link request, the authorize address or an
+ *   organizer's invite, so leaving the page must replace its history entry.
+ * - `loginUrl(next)`: the sign-in page, which goes on to `next`.
  * - `isBarePath(pathname)`: the pages with no nav.
  * - `watchSessionExpiry(onExpired)`: the root layout calls it once. The first 401 from the API
  *   marks the session signed out (so the layout clears the player's code and cached matches)
@@ -131,9 +133,11 @@ export {
 export {
 	authorizeNext,
 	holdsLinkAddress,
+	inviteNext,
 	isAccountPath,
 	isBarePath,
 	keepAuthorizeNext,
+	loginUrl,
 	safeNext
 } from './guard.js';
 export { loadPage } from './page-load.js';

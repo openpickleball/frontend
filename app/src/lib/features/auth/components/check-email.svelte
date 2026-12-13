@@ -10,10 +10,18 @@
 		CardHeader,
 		CardTitle
 	} from '#lib/ui/card/index.js';
+	import { INVITE_IN_EMAIL } from '../forms.js';
 	import { session } from '../session.svelte.js';
 
-	/** Where Go to sign in goes. */
-	let { loginHref }: { loginHref: string } = $props();
+	let {
+		loginHref,
+		invited = false
+	}: {
+		/** Where Go to sign in goes. */
+		loginHref: string;
+		/** The player is on the way to an organizer's invite. */
+		invited?: boolean;
+	} = $props();
 
 	let heading = $state<HTMLElement | null>(null);
 	// Tell screen reader users the page changed.
@@ -48,6 +56,7 @@
 			Still no link, or it stopped working? Sign in again with the same email and password, and we
 			will send a new one, at most once every 3 minutes.
 		</p>
+		{#if invited}<p class="text-sm">{INVITE_IN_EMAIL}</p>{/if}
 	</CardContent>
 	<CardFooter>
 		<!-- The sign-in page keeps the pending notice above its form, so nothing is cleared here. -->
