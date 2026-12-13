@@ -61,10 +61,11 @@
 		{/if}
 	{/snippet}
 	{#if aside}
-		<div class="flex flex-wrap items-baseline justify-between gap-x-4">
+		<!-- justify-between puts the aside at the right end of the title row, and at the left, under
+		     the title, when it wraps (a lone item on its own line sits at the start). -->
+		<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
 			{@render heading()}
-			<!-- ml-auto keeps a wrapped aside on the right, under the title. -->
-			<div class="ml-auto">{@render aside()}</div>
+			<div>{@render aside()}</div>
 		</div>
 	{:else}
 		{@render heading()}
