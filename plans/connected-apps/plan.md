@@ -97,3 +97,4 @@ Each step: failing tests first, then the code, and its own commit.
 - 2026-12-13: a 404 on removal counts as removed, because the player gets what they asked for.
 - 2026-12-13: the page says "linked", the consent page's word. "Connected apps" is the issue's name for the page.
 - 2026-12-13: an intended behavior change in a committed test. `settings-page.test.ts` said that Settings shows no "connected apps" row, a guard from 2026-12-01 against rows for settings that don't exist yet. This setting now exists, so that one term left the pattern, and the rest of the test stays. New tests in the same file check that the row is there with its link, and that a signed-out visitor doesn't get it. The pull request says so too.
+- 2026-12-13: the live drive showed the sticky top bar over the first line of the removal message on a phone, where the app's name is. The message leaves room for the bar now, and `e2e/connected-apps-message.spec.ts` checks it.
