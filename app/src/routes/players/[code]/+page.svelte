@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
+	import InfoIcon from '@lucide/svelte/icons/info';
+	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -55,6 +57,25 @@
 	</Button>
 </div>
 
+{#snippet ownCallout()}
+	<Alert data-testid="own-profile-note">
+		<InfoIcon aria-hidden="true" />
+		<AlertTitle>This is your profile as other players see it.</AlertTitle>
+		<AlertDescription>
+			Go to <a href={resolve(ROUTES.home)} class="text-secondary underline">Home</a>, or change what
+			others see in
+			<a href={resolve(ROUTES.profilePrivacy)} class="text-secondary underline">
+				Profile visibility
+			</a>.
+		</AlertDescription>
+	</Alert>
+{/snippet}
+
+<!-- Your own public profile: the callout says it is not Home. -->
+{#if mine && mine.toLowerCase() === params.code.toLowerCase()}
+	<div class="mt-4">{@render ownCallout()}</div>
+{/if}
+
 <PlayerProfile
 	code={params.code}
 	{section}
@@ -63,18 +84,9 @@
 	loadingDelay={250}
 	viewer={mine}
 >
-	<!-- Compare with you, on another player's profile only. On your own page, only a note: the page
-	     hides nothing by your settings. -->
+	<!-- Compare with you, on another player's profile only. -->
 	{#snippet note(profile)}
 		<CompareAction code={profile.code} viewer={mine} />
-		{#if mine && mine === profile.code}
-			<p class="mt-8 max-w-md text-muted" data-testid="own-profile-note">
-				You see everything here. Others see what your privacy settings allow.
-				<a href={resolve(ROUTES.profilePrivacy)} class="text-secondary underline">
-					Privacy settings
-				</a>
-			</p>
-		{/if}
 	{/snippet}
 	{#snippet children(profile)}
 		<PlayerMatches {feed} player={profile.code} name={profile.displayName} />

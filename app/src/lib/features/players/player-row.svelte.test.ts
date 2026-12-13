@@ -62,4 +62,25 @@ describe('PlayerRow', () => {
 		expect(screen.getByRole('link').elements()).toHaveLength(0);
 		await expect.element(screen.getByTestId('record-line')).toBeVisible();
 	});
+
+	it('marks your own row with "You", read after the name', async () => {
+		const screen = await render(PlayerRowList, {
+			code: 'P-AAAA-AAA1',
+			name: 'Tamsin Vale',
+			you: true,
+			ratings: [{ value: 4.1, reliabilityLevel: 'reliable' }]
+		});
+		await expect.element(screen.getByRole('link', { name: /^Tamsin Vale\W*You/ })).toBeVisible();
+		await expect.element(screen.getByTestId('you-marker')).toBeVisible();
+		expect(screen.getByTestId('you-marker').element().textContent).toContain('You');
+	});
+
+	it('has no marker on another player', async () => {
+		const screen = await render(PlayerRowList, {
+			code: 'P-AAAA-AAA1',
+			name: 'Wren Hollis',
+			ratings: [{ value: 4.1, reliabilityLevel: 'reliable' }]
+		});
+		expect(screen.getByTestId('you-marker').elements()).toHaveLength(0);
+	});
 });

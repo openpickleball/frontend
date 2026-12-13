@@ -27,6 +27,7 @@
 		place,
 		ratings = [],
 		note,
+		you = false,
 		id
 	}: {
 		/** The player's code. Null for the "Private player" item, which has no profile: no link. */
@@ -41,6 +42,8 @@
 		ratings?: PlayerRowRating[];
 		/** A line under the ratings, such as where a figure comes from. */
 		note?: string;
+		/** This is the signed-in player's own row. */
+		you?: boolean;
 		id?: string;
 	} = $props();
 </script>
@@ -57,7 +60,15 @@
 		</Avatar>
 	{/if}
 	<ItemContent>
-		<ItemTitle>{name}</ItemTitle>
+		<ItemTitle>
+			{name}
+			{#if you}
+				<!-- Quiet: small muted text that follows the name, so the rating stays the loudest figure. -->
+				<span class="text-sm font-normal text-muted" data-testid="you-marker">
+					<span class="sr-only">, </span>You
+				</span>
+			{/if}
+		</ItemTitle>
 		{#if place}
 			<p class="text-sm text-muted">{place}</p>
 		{/if}
