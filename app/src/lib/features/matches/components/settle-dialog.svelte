@@ -238,7 +238,8 @@
 							class="grid justify-start justify-items-start gap-1 rounded-2xl py-2 text-left whitespace-normal"
 						>
 							<span>{OUTCOME_LABELS[value]}</span>
-							<span class="text-sm font-normal text-muted">{OUTCOME_MEANS[value]}</span>
+							<!-- No color of its own: it follows the option, which changes when it is chosen. -->
+							<span class="text-sm font-normal">{OUTCOME_MEANS[value]}</span>
 						</RadioGroupItem>
 					{/each}
 				</RadioGroup>
