@@ -22,6 +22,7 @@
 		EmptyTitle
 	} from '#lib/ui/empty/index.js';
 	import { actionProblem } from '../action-problem.js';
+	import { findMatchToSettle } from '../find-to-settle.js';
 	import { matchCache, type HoldState, type MatchAction } from '../cache.svelte.js';
 	import { formatDayMonth, formatName, formatShortDate, matchTag } from '../format.js';
 	import {
@@ -40,6 +41,7 @@
 		BACK_TO_DISPUTES,
 		MATCH_NEEDS_TWO_FACTOR,
 		NO_LONGER_DISPUTED,
+		VOID_NO_LONGER_DISPUTED,
 		TWO_FACTOR_LINK
 	} from '../settle.js';
 	import { DISPUTE_USED, VOID_DISPUTE_USED, canDisputeConfirmed, panelIsQuiet } from '../status.js';
@@ -93,6 +95,8 @@
 	});
 	// A settle of this match got 409 and the match is gone, so the not-found text says why.
 	let settledElsewhere = $state<MatchCode | null>(null);
+	// Whether that dispute was of a void. The match is gone by then, so it is kept here.
+	let goneVoid = $state(false);
 	// It belongs to one visit to one match.
 	$effect.pre(() => {
 		void code;
@@ -216,10 +220,11 @@
 					? holdRead.value.match
 					: null;
 		if (found) return { match: found, listed: await listedToSettle(found, before) };
-		// A member who did not play reads a match to settle from the organizer disputes list only.
+		// A member who did not play reads a match to settle from the organizer's lists only: its
+		// disputes, then its disputed voids.
 		// A failed list read is the page's error, with Try again, not "not found".
 		if (notFound && mayListOrganizerDisputes()) {
-			const fromList = await findOrganizerDispute(code);
+			const fromList = await findMatchToSettle(code);
 			if (fromList) return { match: fromList, listed: true };
 		}
 		throw matchRead.status === 'rejected' ? matchRead.reason : new Error('unreachable');
@@ -417,14 +422,16 @@
 	async function settleConflict() {
 		if (!code) return;
 		const current = code;
+		const ofVoid = voided;
 		settledElsewhere = current;
+		goneVoid = ofVoid;
 		await load();
 		await tick();
 		if (code !== current) return;
 		if (result.state === 'missing') {
 			document.getElementById('match-gone-title')?.focus();
 		} else {
-			toast(NO_LONGER_DISPUTED);
+			toast(ofVoid ? VOID_NO_LONGER_DISPUTED : NO_LONGER_DISPUTED);
 			statusTarget()?.focus();
 		}
 	}
@@ -608,7 +615,7 @@
 		     organizer for a moment. -->
 		{#if listed === true}
 			{#key match.code}
-				<SettleSection code={match.code} onconflict={settleConflict} />
+				<SettleSection code={match.code} {voided} onconflict={settleConflict} />
 			{/key}
 		{:else if listed === false || (session.organizers !== null && !session.isMemberOf(match.event.organizer))}
 			<ReportOrganizer event={match.event} matchCode={match.code} />
@@ -681,7 +688,7 @@
 	<Empty class="mt-4">
 		<EmptyHeader>
 			<EmptyTitle level="h1" id="match-gone-title" tabindex={-1} class="outline-none">
-				{NO_LONGER_DISPUTED}
+				{goneVoid ? VOID_NO_LONGER_DISPUTED : NO_LONGER_DISPUTED}
 			</EmptyTitle>
 		</EmptyHeader>
 		<EmptyContent>

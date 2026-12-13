@@ -21,6 +21,7 @@ import SettleView from './settle-view.svelte';
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	findOrganizerDispute: vi.fn(),
+	findOrganizerVoidDispute: vi.fn(),
 	resolveDispute: vi.fn()
 }));
 const mocked = vi.mocked(services);

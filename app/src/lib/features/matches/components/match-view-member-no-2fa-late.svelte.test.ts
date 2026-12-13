@@ -19,7 +19,8 @@ vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	findHold: vi.fn(),
 	getMatch: vi.fn(),
-	findOrganizerDispute: vi.fn()
+	findOrganizerDispute: vi.fn(),
+	findOrganizerVoidDispute: vi.fn()
 }));
 const mocked = vi.mocked(services);
 vi.mock('$app/navigation', () => ({ afterNavigate: vi.fn(), goto: vi.fn(async () => {}) }));

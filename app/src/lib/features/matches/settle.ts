@@ -68,6 +68,8 @@ export const VOID_SETTLED_TOAST: Record<VoidDisputeOutcome, string> = {
 	restored: 'Dispute settled. The match was recorded again with a new code.'
 };
 export const CORRECTED_TOAST = 'Correction saved. The corrected match counts.';
+export const VOID_CORRECTED_TOAST =
+	'Dispute settled. The right result was recorded as a new match.';
 
 /** Said under the correction's submit button. */
 export const CORRECT_SUBMIT_NOTE = SETTLE_SUBMIT_NOTE;
@@ -91,10 +93,21 @@ export const NOT_OPEN_TO_SETTLE =
 /** The correction page, for a match with a private player. */
 export const PRIVATE_PLAYER_NOTE =
 	"A player in this match has a private account, so the app can't name them in a correction. You can still confirm or void the match.";
+export const VOID_PRIVATE_PLAYER_NOTE =
+	"A player in this match has a private account, so the app can't name them in a correction. You can still keep the void or restore the match.";
+/** The correction page's intro. */
+export const CORRECT_TEXT =
+	"Fix the date, the scoring or the games. Once it's saved, the corrected match counts.";
+export const CORRECT_VOID_TEXT =
+	'Fix the date, the scoring or the games. Saving records the right result as a new match.';
 
 // The organizer area's list.
 export const DISPUTES_TITLE = 'Disputes to settle';
 export const DISPUTES_LABEL = 'Disputes to settle';
+/** Its list of matches whose void is disputed. */
+export const VOID_DISPUTES_TITLE = 'Disputed voids to settle';
+export const VOID_DISPUTES_TEXT =
+	'A player disputed the void of these matches. They stay voided until you settle the dispute.';
 export const DISPUTES_EMPTY_TITLE = 'No disputes to settle';
 export const DISPUTES_EMPTY_TEXT = "Disputes on your Events' matches show here.";
 export const DISPUTES_NEED_TWO_FACTOR = 'You need two-factor sign-in to see and settle disputes.';

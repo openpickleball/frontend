@@ -113,6 +113,9 @@ export const SETTLE_REASON_NOTE =
 /** Said under the save button of an organizer's correction. */
 export const SETTLE_SUBMIT_NOTE =
 	'This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed and counts.';
+/** The same for a voided match, whose void was disputed. */
+export const SETTLE_VOID_SUBMIT_NOTE =
+	'This records the right result as a new match with a new match code. The voided match stays voided.';
 /** The longest settle reason the backend takes. */
 export const SETTLE_REASON_MAX_LENGTH = 1000;
 /** An organizer's correction with no reason, or one of only spaces. */
@@ -238,6 +241,9 @@ export class RecordForm {
 	 */
 	readonly settling: boolean;
 
+	/** True when the match it settles is voided, and the dispute is of its void. */
+	readonly #ofVoid: boolean;
+
 	/** Set when an Event's organizer adds or corrects one of its matches. `own` is null then. */
 	readonly organizer: OrganizerMode | null;
 
@@ -255,11 +261,13 @@ export class RecordForm {
 		{
 			correcting = false,
 			settling = false,
+			ofVoid = false,
 			organizer = null,
 			lookup
 		}: {
 			correcting?: boolean;
 			settling?: boolean;
+			ofVoid?: boolean;
 			organizer?: OrganizerMode | null;
 			lookup?: LookupFn;
 		} = {}
@@ -268,6 +276,7 @@ export class RecordForm {
 		this.organizer = organizer;
 		this.correcting = correcting || settling;
 		this.settling = settling;
+		this.#ofVoid = ofVoid;
 		this.#names = lookup
 			? new CodeNames(lookup, () => [this.first, this.partner, ...this.opponents])
 			: null;
@@ -803,7 +812,10 @@ export class RecordForm {
 				return;
 			case 'conflict':
 				if (this.settling) {
-					this.failure = { kind: 'conflict', message: SETTLE_CONFLICT_MESSAGE };
+					this.failure = {
+						kind: 'conflict',
+						message: this.#ofVoid ? SETTLE_VOID_CONFLICT_MESSAGE : SETTLE_CONFLICT_MESSAGE
+					};
 					return;
 				}
 				if (this.correcting) {

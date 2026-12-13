@@ -13,7 +13,8 @@ import SettleView from './settle-view.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
-	findOrganizerDispute: vi.fn()
+	findOrganizerDispute: vi.fn(),
+	findOrganizerVoidDispute: vi.fn()
 }));
 const list = vi.mocked(services.findOrganizerDispute);
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));

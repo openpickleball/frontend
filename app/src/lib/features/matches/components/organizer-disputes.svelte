@@ -7,16 +7,23 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import { matchCache } from '../cache.svelte.js';
 	import { MatchListView } from '../list-view.svelte.js';
-	import { listOrganizerDisputes, mayListOrganizerDisputes } from '../services.js';
+	import {
+		listOrganizerDisputes,
+		listOrganizerVoidDisputes,
+		mayListOrganizerDisputes
+	} from '../services.js';
 	import {
 		DISPUTES_EMPTY_TEXT,
 		DISPUTES_EMPTY_TITLE,
 		DISPUTES_LABEL,
 		DISPUTES_NEED_TWO_FACTOR,
 		DISPUTES_TITLE,
-		DISPUTES_TRIAL_NOTE
+		DISPUTES_TRIAL_NOTE,
+		VOID_DISPUTES_TEXT,
+		VOID_DISPUTES_TITLE
 	} from '../settle.js';
 	import CodeGate from './code-gate.svelte';
+	import DisputedVoids from './disputed-voids.svelte';
 	import PagedMatchList from './paged-match-list.svelte';
 
 	/**
@@ -25,6 +32,7 @@
 	 * where the settle controls are. The page is in-page state, since `?page=` is the Events
 	 * list's. Without two-factor the backend lists none, so the section asks for no list and says
 	 * why. The page's top already has the "Set up two-factor" link then (`OrganizerEvents`).
+	 * Under it, "Disputed voids to settle", only when there are any or they did not load.
 	 * Display only: the backend decides what the list holds.
 	 */
 
@@ -70,4 +78,13 @@
 			</CodeGate>
 		{/if}
 	</Section>
+	<!-- Its own list and its own load, so one that fails doesn't hide the other. -->
+	{#if allowed && you}
+		<DisputedVoids
+			{you}
+			title={VOID_DISPUTES_TITLE}
+			text={VOID_DISPUTES_TEXT}
+			fetch={listOrganizerVoidDisputes}
+		/>
+	{/if}
 {/if}

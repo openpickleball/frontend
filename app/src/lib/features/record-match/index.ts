@@ -25,7 +25,8 @@
  *   format fixed, nothing kept, never queued), the teams read "First team" and "Second team", it
  *   asks for a reason, and there is no player check. Its 404 and 409 read as a settle's
  *   (`SETTLE_NOT_FOUND_MESSAGE`, `SETTLE_CONFLICT_MESSAGE`), with "Back to disputes", and go to
- *   `onrefused`. `onrecorded` gets the correction, confirmed.
+ *   `onrefused`. `onrecorded` gets the correction, confirmed. Add `voided: true` for a match whose
+ *   void is disputed: it sends `correctDisputedVoid`, and its words keep the void.
  * - Pass `organizer` (`OrganizerForm`) for an Event's organizer adding or correcting one of its
  *   matches, with no `own`: the first player is a slot like the others, so every player and the
  *   format can change, and nothing says "you". It starts from `organizerDraft(match)`, where a
