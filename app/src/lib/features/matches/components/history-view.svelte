@@ -3,6 +3,7 @@
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import CheckIcon from '@lucide/svelte/icons/check';
 	import PlusIcon from '@lucide/svelte/icons/plus';
+	import SlidersHorizontalIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
@@ -10,6 +11,8 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { Popover, PopoverContent, PopoverTrigger } from '#lib/ui/popover/index.js';
+	import { Section } from '#lib/ui/section/index.js';
 	import { ToggleGroup, ToggleGroupItem } from '#lib/ui/toggle-group/index.js';
 	import { matchCache } from '../cache.svelte.js';
 	import { keepScroll } from '../keep-scroll.svelte.js';
@@ -78,9 +81,10 @@
 		go(href(1, next as StateFilter[]));
 	}
 
-	// Clear goes away once no pill is on, so focus moves to the first pill rather than the page.
-	async function clearStates() {
-		chooseStates([]);
+	// Clear goes away once nothing is picked, so focus moves to the first pill rather than the page.
+	async function clearFilters() {
+		chips = [];
+		go(href(1, []));
 		await tick();
 		chipGroup?.querySelector<HTMLElement>('[data-slot="toggle-group-item"]')?.focus();
 	}
@@ -100,6 +104,9 @@
 		view.status === 'ready' && view.items.length > 0 ? Math.ceil(view.count / PAGE_SIZE) : null
 	);
 	const pastTheEnd = $derived(view.status === 'ready' && view.count > 0 && view.items.length === 0);
+	// The picks in words, for the section title and the tab title: "Matches · Needs you".
+	const picked = $derived(!listsEveryMatch(states));
+	const sectionTitle = $derived(!picked ? 'Your matches' : `Matches · ${narrowedTo}`);
 	const titleStart = $derived(narrowedTo ? `Matches, ${narrowedTo}` : 'Matches');
 	const title = $derived(
 		pastTheEnd
@@ -144,98 +151,117 @@
 
 <CodeGate>
 	{#snippet children(you)}
-		<!-- One row of filter pills. None on, or all on, is every match. -->
-		<div class="mt-4 grid gap-2">
-			<!-- A fixed h-8, so Clear coming and going (it is a little taller) never moves the pills. -->
-			<div class="flex h-8 items-center justify-between gap-3">
-				<span id="match-states-label" class="text-base font-semibold text-secondary">Show</span>
-				{#if chips.length > 0}
-					<Button variant="link" size="sm" onclick={clearStates}>
-						Clear <span class="sr-only">filters</span>
-					</Button>
-				{/if}
-			</div>
-			<ToggleGroup
-				type="multiple"
-				bind:ref={chipGroup}
-				bind:value={() => chips, chooseStates}
-				aria-labelledby="match-states-label"
-			>
-				{#each STATE_FILTERS as option (option.value)}
-					{@const count = option.value === 'needs-you' ? needsCount : undefined}
-					<ToggleGroupItem
-						value={option.value}
-						aria-label={count === undefined ? undefined : `${option.label}, ${count}`}
+		<Section title={sectionTitle} data-testid="matches-section">
+			{#snippet aside()}
+				<Popover>
+					<PopoverTrigger>
+						{#snippet child({ props })}
+							<Button {...props} variant="outline" size="sm">
+								<SlidersHorizontalIcon aria-hidden="true" />
+								Filter
+							</Button>
+						{/snippet}
+					</PopoverTrigger>
+					<!-- w-80 is the most it takes; max-w-[calc(100vw-2rem)] (calc, so allowed) keeps it inside
+					     the phone gutter on a 320px screen. -->
+					<PopoverContent
+						role="dialog"
+						aria-label="Filter matches"
+						align="end"
+						class="w-80 max-w-[calc(100vw-2rem)]"
 					>
-						<!-- Plus off, check on, in the same slot, so a pill never changes size. -->
-						<PlusIcon class="group-data-[state=on]/toggle:hidden" aria-hidden="true" />
-						<CheckIcon class="hidden group-data-[state=on]/toggle:block" aria-hidden="true" />
-						{option.label}
-						{#if option.value === 'needs-you'}
-							<!-- The count's room (two digits) is always there, so the count arriving after
-							load, or changing, never changes the pill's width. -->
-							<span class="min-w-5 text-left font-normal tabular-nums" data-testid="pill-count">
-								{count ?? ''}
-							</span>
-						{/if}
-					</ToggleGroupItem>
-				{/each}
-			</ToggleGroup>
-		</div>
-
-		{#if view.status === 'error'}
-			<div class="mt-8">
-				<LoadError kind={view.errorKind} onretry={() => view.load(you, (page - 1) * PAGE_SIZE)} />
-			</div>
-		{:else if view.status === 'loading'}
-			<LoadingState label="Loading your matches…" variant="list" class="mt-8" />
-		{:else if view.count === 0 && !listsEveryMatch(states)}
-			<Empty class="mt-8">
-				<EmptyHeader>
-					<EmptyTitle>{emptyTitle(states)}</EmptyTitle>
-				</EmptyHeader>
-				<EmptyContent>
-					<Button href={href(1, [])} variant="outline">See all matches</Button>
-				</EmptyContent>
-			</Empty>
-		{:else if view.count === 0}
-			<EmptyMatches />
-		{:else if view.items.length === 0}
-			<!-- A page number past the end, such as an old link. -->
-			<Empty class="mt-8">
-				<EmptyHeader>
-					<EmptyTitle>There are no matches on this page</EmptyTitle>
-				</EmptyHeader>
-				<EmptyContent>
-					<Button href={href(1)} variant="outline">Back to the newest</Button>
-				</EmptyContent>
-			</Empty>
-		{:else}
-			<section
-				class="mt-8"
-				aria-label="Page {Math.floor(view.offset / PAGE_SIZE) + 1} of {Math.ceil(
-					view.count / PAGE_SIZE
-				)}"
-			>
-				<MatchList
-					matches={view.matches}
-					{you}
-					label={narrowedTo ? `Your matches, ${narrowedTo}` : 'Your matches'}
-				/>
-				<nav class="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Pages">
-					<span class="text-base text-muted" data-testid="range">
-						{rangeLabel(view.offset, view.items.length, view.count)}
-					</span>
-					<div class="flex gap-2">
-						<Button variant="outline" size="sm" href={href(newerPage)} disabled={!hasNewer}>
-							Newer
-						</Button>
-						<Button variant="outline" size="sm" href={href(olderPage)} disabled={!hasOlder}>
-							Older
-						</Button>
-					</div>
-				</nav>
-			</section>
-		{/if}
+						<div class="grid gap-4">
+							<div class="grid gap-2">
+								<span id="match-states-label" class="text-base font-semibold text-secondary">
+									Status
+								</span>
+								<ToggleGroup
+									type="multiple"
+									bind:ref={chipGroup}
+									bind:value={() => chips, chooseStates}
+									aria-labelledby="match-states-label"
+								>
+									{#each STATE_FILTERS as option (option.value)}
+										{@const count = option.value === 'needs-you' ? needsCount : undefined}
+										<ToggleGroupItem
+											value={option.value}
+											aria-label={count === undefined ? undefined : `${option.label}, ${count}`}
+										>
+											<!-- Plus off, check on, in the same slot, so a pill never changes size. -->
+											<PlusIcon class="group-data-[state=on]/toggle:hidden" aria-hidden="true" />
+											<CheckIcon
+												class="hidden group-data-[state=on]/toggle:block"
+												aria-hidden="true"
+											/>
+											{option.label}
+											{#if option.value === 'needs-you'}
+												<span
+													class="min-w-5 text-left font-normal tabular-nums"
+													data-testid="pill-count"
+												>
+													{count ?? ''}
+												</span>
+											{/if}
+										</ToggleGroupItem>
+									{/each}
+								</ToggleGroup>
+							</div>
+							{#if chips.length > 0}
+								<div>
+									<Button variant="link" size="sm" class="px-0" onclick={clearFilters}>
+										Clear <span class="sr-only">filters</span>
+									</Button>
+								</div>
+							{/if}
+						</div>
+					</PopoverContent>
+				</Popover>
+			{/snippet}
+			{#if view.status === 'error'}
+				<div>
+					<LoadError kind={view.errorKind} onretry={() => view.load(you, (page - 1) * PAGE_SIZE)} />
+				</div>
+			{:else if view.status === 'loading'}
+				<LoadingState label="Loading your matches…" variant="list" />
+			{:else if view.count === 0 && !listsEveryMatch(states)}
+				<Empty>
+					<EmptyHeader>
+						<EmptyTitle>{emptyTitle(states)}</EmptyTitle>
+					</EmptyHeader>
+					<EmptyContent>
+						<Button href={href(1, [])} variant="outline">See all matches</Button>
+					</EmptyContent>
+				</Empty>
+			{:else if view.count === 0}
+				<EmptyMatches />
+			{:else if view.items.length === 0}
+				<!-- A page number past the end, such as an old link. -->
+				<Empty>
+					<EmptyHeader>
+						<EmptyTitle>There are no matches on this page</EmptyTitle>
+					</EmptyHeader>
+					<EmptyContent>
+						<Button href={href(1)} variant="outline">Back to the newest</Button>
+					</EmptyContent>
+				</Empty>
+			{:else}
+				<div>
+					<MatchList inSection matches={view.matches} {you} label={sectionTitle} />
+					<nav class="mt-4 flex flex-wrap items-center justify-between gap-3" aria-label="Pages">
+						<span class="text-base text-muted" data-testid="range">
+							{rangeLabel(view.offset, view.items.length, view.count)}
+						</span>
+						<div class="flex gap-2">
+							<Button variant="outline" size="sm" href={href(newerPage)} disabled={!hasNewer}>
+								Newer
+							</Button>
+							<Button variant="outline" size="sm" href={href(olderPage)} disabled={!hasOlder}>
+								Older
+							</Button>
+						</div>
+					</nav>
+				</div>
+			{/if}
+		</Section>
 	{/snippet}
 </CodeGate>
