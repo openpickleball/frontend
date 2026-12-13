@@ -66,11 +66,13 @@
 		| { kind: 'two-factor' }
 		| { kind: 'error' };
 	let view = $state<State>({ kind: 'loading' });
-	// The cached copy says it while the page loads, so the title doesn't change under the member.
-	const voided = $derived(
-		(view.kind === 'done' ? view.match : code ? matchCache.get(code) : undefined)?.status ===
-			'voided'
-	);
+	// The cached copy says it while the page loads, so the title doesn't change under the member. Once
+	// the dispute is over the match is gone from the cache, and the view says what it was about.
+	const voided = $derived.by(() => {
+		if (view.kind === 'gone') return view.voided;
+		const match = view.kind === 'done' ? view.match : code ? matchCache.get(code) : undefined;
+		return match?.status === 'voided';
+	});
 	const title = $derived(voided ? RECORD_RIGHT_RESULT : CORRECT_SCORE);
 	let run = 0;
 	let destroyed = false;
