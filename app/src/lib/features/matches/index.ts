@@ -158,6 +158,7 @@ export {
 	confirmMatch,
 	countMatches,
 	disputeMatch,
+	disputeVoid,
 	findHold,
 	getMatch,
 	listAwaitingConfirmation,
@@ -165,6 +166,7 @@ export {
 	listMyDisputes,
 	listMyHolds,
 	listMyMatches,
+	listMyVoidDisputes,
 	listOrganizerDisputes,
 	listPlayerMatches,
 	findOrganizerDispute,
@@ -174,6 +176,7 @@ export {
 	resolveDispute,
 	vouchForMatch,
 	withdrawDispute,
+	withdrawVoidDispute,
 	type DisputeOutcome
 } from './services.js';
 export {

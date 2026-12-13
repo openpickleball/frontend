@@ -2,12 +2,15 @@ import {
 	needsViewerConfirmation,
 	otherSide,
 	waitingOnOtherTeam,
-	type Match
+	type Match,
+	type VoidDispute
 } from '#lib/domain/index.js';
 import type { HoldState } from './cache.svelte.js';
+import { formatDate } from './format.js';
 
 /** A button the status panel can offer. Each one maps to a match action on the match page. */
-export type PanelAction = 'confirm' | 'dispute' | 'withdraw' | 'vouch' | 'correct';
+export type PanelAction =
+	'confirm' | 'dispute' | 'withdraw' | 'vouch' | 'correct' | 'dispute-void' | 'withdraw-void';
 
 /**
  * What the status panel says about a match and what it offers: a title, one sentence and the
@@ -97,6 +100,10 @@ export const CORRECT_AFTER_DISPUTE =
  * was. The app offers Dispute only with `canDispute`, so this is for a page that was out of date.
  */
 export const DISPUTE_USED = "You already disputed this match once, so you can't dispute it again.";
+
+/** `DISPUTE_USED` for a void: the backend answers a second dispute of it with the match as it was. */
+export const VOID_DISPUTE_USED =
+	"You already disputed this void once, so you can't dispute it again.";
 
 /**
  * Who disputes a disputed match, as the player reads it. `you` only with an open dispute of theirs,
@@ -229,6 +236,14 @@ export function disputeSectionText(match: Match): string {
 export type DisputeCopy = { title: string; description: string; action: string };
 
 export function disputeCopy(match: Match): DisputeCopy {
+	if (match.status === 'voided') {
+		return {
+			title: 'Dispute this void?',
+			description:
+				"This asks the event's organizer to look at the void again. The match stays voided meanwhile. You can withdraw your dispute later, but you can only dispute a void once.",
+			action: 'Dispute void'
+		};
+	}
 	const marks = "marks the match as disputed, and it doesn't count while it's disputed.";
 	const once = 'You can withdraw your dispute later, but you can only dispute a match once.';
 	if (match.status === 'pending' && canCorrect(match)) {
@@ -247,6 +262,80 @@ export function disputeCopy(match: Match): DisputeCopy {
 	return match.status === 'pending'
 		? { title: 'Dispute this score?', description, action: 'Dispute score' }
 		: { title: 'Dispute this match?', description, action: 'Dispute match' };
+}
+
+/**
+ * What the withdraw dialog says. A withdrawn dispute still counts as the player's one dispute, so it
+ * says so first.
+ */
+export function withdrawCopy(match?: Match): string {
+	return match?.status === 'voided'
+		? "You can't dispute this void again after you withdraw. The match stays voided. If another player disputes the void too, their dispute stays open."
+		: "You can't dispute this match again after you withdraw. If no other player still disputes it, the match goes back to how it was before your dispute.";
+}
+
+/** How the dispute of a void ended, for every player. */
+const VOID_OUTCOME: Record<NonNullable<VoidDispute['outcome']>, string> = {
+	upheld: "The void was disputed, and the event's organizer kept it.",
+	restored:
+		"The void was disputed, and the event's organizer restored the match. It's recorded again as a new match, with a new code.",
+	corrected:
+		"The void was disputed, and the event's organizer recorded the right result as a new match, with a new code. If you're in it, it's in your matches.",
+	expired:
+		"The void was disputed, but the organizer didn't settle it in time, so the match stays voided."
+};
+
+/**
+ * A voided match: the dispute of the organizer's void, when the API sends one. It never says who
+ * disputed, beyond "you", and the match stays voided in every case.
+ */
+function voidedCopy({ voidDispute: dispute }: Match): Omit<MatchStatusCopy, 'title'> {
+	const until = dispute?.canDisputeUntil ? formatDate(dispute.canDisputeUntil) : null;
+	if (dispute?.outcome) return { text: VOID_OUTCOME[dispute.outcome], actions: [] };
+	if (dispute?.open) {
+		const settle = `can settle it until ${formatDate(dispute.endsOn ?? '')}.`;
+		if (dispute.mine === 'open') {
+			return {
+				text: `You disputed this void. The event's organizer ${settle} The match stays voided and doesn't count meanwhile.`,
+				actions: ['withdraw-void']
+			};
+		}
+		if (dispute.mine === 'withdrawn') {
+			return {
+				text: `You withdrew your dispute, but another player still disputes this void. The organizer ${settle}`,
+				actions: []
+			};
+		}
+		const text = `A player disputed this void. The organizer ${settle} The match stays voided meanwhile.`;
+		return until
+			? { text: `${text} You can dispute it too until ${until}.`, actions: ['dispute-void'] }
+			: { text, actions: [] };
+	}
+	if (until) {
+		return {
+			text: `The event's organizer voided this match, so it doesn't count. If that's wrong, you can dispute the void until ${until}.`,
+			actions: ['dispute-void']
+		};
+	}
+	if (dispute?.mine === 'withdrawn') {
+		return {
+			text: "You withdrew your dispute, so you can't dispute this void again. The match stays voided.",
+			actions: []
+		};
+	}
+	return {
+		text: "This match was voided, so it doesn't count towards anyone's history.",
+		actions: []
+	};
+}
+
+/**
+ * True when the dispute of a void ended with a new match, so the panel leads its players to their
+ * matches: the API doesn't say which match replaced this one.
+ */
+export function leadsToMatches(match: Match): boolean {
+	const outcome = match.voidDispute?.outcome;
+	return match.viewerSide !== null && (outcome === 'restored' || outcome === 'corrected');
 }
 
 function statusCopy(match: Match): MatchStatusCopy {
@@ -269,11 +358,7 @@ function statusCopy(match: Match): MatchStatusCopy {
 				actions: match.canWithdrawDispute ? ['withdraw'] : []
 			};
 		case 'voided':
-			return {
-				title: 'Voided',
-				text: "This match was voided, so it doesn't count towards anyone's history.",
-				actions: []
-			};
+			return { title: 'Voided', ...voidedCopy(match) };
 		default:
 			break;
 	}
@@ -319,21 +404,23 @@ function statusCopy(match: Match): MatchStatusCopy {
 /**
  * True when the status panel offers the player something to do, so its edge reads "needs your
  * action". A correction alone doesn't count: it is there for when the score is wrong, not a step
- * the match waits on.
+ * the match waits on. Neither does disputing a void, as disputing a confirmed match doesn't.
  */
 export function hasActions(match: Match, hold?: HoldState): boolean {
-	return matchStatusCopy(match, hold).actions.some((action) => action !== 'correct');
+	return matchStatusCopy(match, hold).actions.some(
+		(action) => action !== 'correct' && action !== 'dispute-void'
+	);
 }
 
 /**
  * The edge of the status panel, which carries its meaning: `disputed` (danger) for a disputed
- * match, `held` (warning) for a match on hold, `action` (neutral, strong) when the player has
+ * match, or a voided one whose void is disputed, `held` (warning) for a match on hold, `action` (neutral, strong) when the player has
  * something to do, and `plain` otherwise.
  */
 export type PanelTone = 'disputed' | 'held' | 'action' | 'plain';
 
 export function panelTone(match: Match, hold?: HoldState): PanelTone {
-	if (match.status === 'disputed') return 'disputed';
+	if (match.status === 'disputed' || match.voidDispute?.open) return 'disputed';
 	if (hold && match.status !== 'voided') return 'held';
 	return hasActions(match, hold) ? 'action' : 'plain';
 }
@@ -388,6 +475,13 @@ export function statusInfo(match: Match, hold?: HoldState): StatusInfo | null {
 		terms.push({
 			term: 'Disputed',
 			text: match.event === null ? DISPUTE_ENDS : DISPUTE_ENDS_EVENT
+		});
+	}
+	if (match.voidDispute?.open && match.voidDispute.endsOn) {
+		const day = formatDate(match.voidDispute.endsOn);
+		terms.push({
+			term: 'Disputed void',
+			text: `If the event's organizer doesn't settle the dispute by ${day}, the void stands.`
 		});
 	}
 	if (hold && match.status !== 'voided') {
