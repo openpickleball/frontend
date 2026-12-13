@@ -48,7 +48,7 @@ In `app/`:
 - `src/routes/organizer/leave-on-loss.svelte.ts`: `leaveOnMembershipLoss` takes the page's organizer, so the page goes with that membership alone.
 - `src/routes/organizer/+page.svelte`: `YourOrganizers` after the disputes.
 - `src/lib/features/organizer/`: `platforms-copy.ts` (every string), `components/platforms-page.svelte`, `components/remove-platform-dialog.svelte`, `components/your-organizers.svelte`, the three calls in `services.ts` with `forThisAccount`, `withReauth` and `stepUp()` as `requestVerification` has them, and the exports in `index.ts`.
-- `src/lib/mocks/`: the fixtures, the store and the handlers in `handlers/open.ts`.
+- `src/lib/mocks/`: the fixtures, the store, the request checks in `validation.ts` and the handlers in `handlers/open.ts`.
 - `AGENTS.md` (the trails, and a line on Platforms) and `README.md` (the mock accounts).
 
 ## Order of work
@@ -89,3 +89,4 @@ In `app/`:
 - 2026-12-13: calls use the organizer area's account checks (`forThisAccount`), not the extra sign-in check that Connected apps makes. The address names the organizer, so another account can change nothing unless it is an admin of the same organizer with a recent two-factor step of its own.
 - 2026-12-13: the confirm doesn't promise that an admin can grant the platform again. Only an approved platform can be granted, only for a verified organizer, and never one the organizer owns (409), so it says "only if an admin grants it again", and nothing about it for an owned one.
 - 2026-12-13: while a grant is out, Remove access waits, so the page has one change and one two-factor prompt at a time.
+- 2026-12-13: a new grant's row is placed by client ID as the app compares text. The database's collation decides the backend's order, so with mixed-case IDs the row may move on the next read.

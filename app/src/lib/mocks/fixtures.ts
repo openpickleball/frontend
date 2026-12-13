@@ -709,7 +709,8 @@ export type FixturePlatform = {
 export const PLATFORM_IDS = {
 	planner: CLIENT_IDS.planner,
 	signUps: CLIENT_IDS.larkspur,
-	longNames: CLIENT_IDS.longNames,
+	// Not the one in LINK_REQUESTS: one application has one name.
+	longNames: 'madeUpBrindlequayLadder'.padEnd(40, '0'),
 	courtBoard: 'madeUpCourtBoard'.padEnd(40, '0'),
 	bracketwren: 'madeUpBracketwren'.padEnd(40, '0'),
 	quillcourt: 'madeUpQuillcourt'.padEnd(40, '0'),
