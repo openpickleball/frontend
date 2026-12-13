@@ -121,12 +121,12 @@
       data-hidden
       class="fixed inset-x-0 top-0 z-20 bg-primary/80 backdrop-blur-md transition-[opacity,translate] duration-300 data-hidden:pointer-events-none data-hidden:-translate-y-2 data-hidden:opacity-0 data-hidden:has-focus-visible:pointer-events-auto data-hidden:has-focus-visible:translate-y-0 data-hidden:has-focus-visible:opacity-100 motion-reduce:transition-none"
     >
-      <div class="wrap flex h-16 items-center justify-between gap-6 pr-[calc(var(--spacing-gutter)+44px)]">
+      <div class="wrap flex h-16 items-center justify-between gap-6 pr-[calc(var(--spacing-gutter)+44px+4.5rem)]">
         <a href="#top" class="flex items-center gap-3 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">
           <span class="mark size-6.5" aria-hidden="true"></span>
-          <span class="-mr-[0.1em] font-display text-lg leading-none tracking-widest">OPEN</span>
+          <span class="-mr-[0.1em] font-display text-lg leading-none tracking-widest max-sm:sr-only">OPEN</span>
         </a>
-        <nav aria-label="Main" class="flex gap-[clamp(16px,2.4vw,32px)] text-sm tracking-wide text-muted">
+        <nav aria-label="Main" class="flex gap-[clamp(16px,2.4vw,32px)] whitespace-nowrap text-sm tracking-wide text-muted">
           <a href="#promises" class="max-md:hidden hover:text-secondary">About</a>
           <a href="#partners" class="max-md:hidden hover:text-secondary">For organizers</a>
           <a href="#help" class="arrow-link text-secondary hover:text-muted">Get involved</a>
@@ -134,9 +134,17 @@
       </div>
     </header>
 
-    <!-- Theme toggle. Fixed so it stays reachable over the teaser, where the header is hidden. -->
+    <!--
+      Sign in and the theme toggle. Fixed so they stay reachable over the teaser, where the header is hidden.
+      Sign in sits here, not in the nav, so it shows from the first screen. The nav's right padding leaves room for it.
+    -->
     <div class="pointer-events-none fixed inset-x-0 top-0 z-30">
-      <div class="wrap flex h-16 items-center justify-end">
+      <div class="wrap flex h-16 items-center justify-end gap-4">
+        <a
+          href="https://app.openpb.org/"
+          class="pointer-events-auto text-sm tracking-wide text-muted hover:text-secondary focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current"
+          >Sign in</a
+        >
         <button
           id="theme-toggle"
           type="button"
@@ -448,6 +456,9 @@
                 <p class="mt-2.5 leading-normal text-pretty text-muted">OPEN will never ask you to leave anything.</p>
               </li>
             </ul>
+            <p class="reveal mt-12 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+              Ready to start? <a href="https://app.openpb.org/" class="text-secondary underline underline-offset-4 hover:text-muted focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current">Sign up in the app</a> and record your matches. The app is new, so recorded matches may be reset before launch.
+            </p>
           </div>
 
           <div id="partners" tabindex="-1" aria-labelledby="partners-title" role="group" class="outline-none">
@@ -659,7 +670,7 @@
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
-                  <span>App built and in testing</span>
+                  <span>App open to players. Ratings in it are demonstrations, and matches may be reset before launch</span>
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
