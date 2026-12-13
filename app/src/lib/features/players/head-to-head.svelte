@@ -7,7 +7,7 @@
 	import StatsAlert from './stats-alert.svelte';
 
 	/**
-	 * The signed-in player's record with another player, on that player's profile. "You against
+	 * The signed-in player's record with another player, on the compare page, "Compare with you" on that player's profile. "You against
 	 * {name}" is a Singles and a Doubles row, as the backend sent them from your side: no Overall
 	 * row and no doubles breakdown. "You with {name} as partner" is your item in their partner list,
 	 * found by your code, as sent. It shows only once that list has loaded; the Partners section
@@ -70,18 +70,18 @@
 {#if view.status !== 'idle' && view.status !== 'hidden'}
 	<Section
 		bind:ref={root}
-		title="Head-to-head"
+		title="Your record"
 		tabindex={-1}
 		class="outline-none"
-		data-testid="head-to-head"
+		data-testid="your-record"
 	>
 		{#if view.status === 'loading'}
-			<LoadingState label="Loading the head-to-head…" />
+			<LoadingState label="Loading your record…" />
 		{:else if view.status === 'error'}
 			<StatsAlert
 				kind={view.errorKind}
-				failed="The head-to-head didn't load."
-				offline="The head-to-head needs a connection."
+				failed="Your record didn't load."
+				offline="Your record needs a connection."
 				onretry={retry}
 			/>
 		{:else if record}

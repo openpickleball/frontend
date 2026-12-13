@@ -68,14 +68,14 @@
  *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
  *   `PlayerProfile` takes an optional `section` (`ProfileSection`: `load(code)`, which never
  *   rejects, and `cancel()`) and two snippets, each given the profile: `history`, shown right
- *   after Stats, and `children`, shown last, below whichever of Stats, `history`, Head-to-head
+ *   after Stats, and `children`, shown last, below whichever of Stats, `history`, Your record
  *   and Partners it was given. The page loads the section with the ratings, waits for it, and
  *   loads it again on Try again. The route passes the rating history and the match feed from
  *   `features/matches` this way, because that feature already imports this one: the rating
  *   history in `history`, so the chart sits right below Stats, and the matches in `children`.
  *   It also takes an optional `stats` (`PlayerStatsView`), loaded as one more section, so the
  *   page waits for it and Try again loads it again, and shows it as "Stats" (`FormatStats`)
- *   below the rating, above `history`, the head-to-head and `children`, whichever
+ *   below the rating, above `history`, your record and `children`, whichever
  *   are given. A stats 404 leaves it out. With `pick` (a `FormatPick` with the breakdown off) and
  *   `detail`, the format picker's row one sits above the chart the route passes in `history`,
  *   and Stats and the chart show the picked format, opening on Doubles (frontend#408). A profile
@@ -104,8 +104,7 @@
  *   so a reload keeps it. A profile has no picker.
  * - The Insights page is `/players/[code]/insights`, `PlayerProfile` with `detail`: the player's
  *   name as the title, the picker, the Rating history chart alone (no Chart or Table switch), an
- *   "All changes" link in its header, the full Stats (with a "Partner stats" link in its header for Doubles), and Head-to-head in the picked format (no format heading
- *   repeats the picker). Partners and "Other changes" are not on it. The profile (Home and
+ *   "All changes" link in its header, the full Stats (with a "Partner stats" link in its header for Doubles). Partners and "Other changes" are not on it. The profile (Home and
  *   `/players/[code]`) links to it as "Insights" in the "Current ratings" header.
  *   `/players/[code]/insights/history` is "Rating history": the picker, then `EveryChange`, every
  *   change in the picked format, recounts and removals among the updates after a match, in the
@@ -195,9 +194,9 @@
  *   A viewer that rejects is a failure, with Try again: the route passes `ownPlayerCode`, which
  *   throws when `GET me/player` fails, where the chart's `viewerCode` gives null.
  *   `PlayerProfile` takes them as `partners` and `headToHead`, loads them with the other sections,
- *   and shows "Head-to-head" (`HeadToHead`) then "Partners" (`PartnerRecords`) after "Stats" and
- *   `history` (the rating history), before `children` (the matches). Each
- *   shows with or without the other; the head-to-head's partner group needs `partners`.
+ *   and shows "Your record" (`HeadToHead`) on the compare page (`/players/[code]/compare`, reached by
+ *   `CompareAction`, "Compare with you", on another player's profile) and "Partners"
+ *   (`PartnerRecords`) on its own page. Your record's partner group needs `partners`.
  *   `HeadToHead` shows "You against {name}" (a Singles and a Doubles row, no Overall) and, once
  *   the partner list has loaded, "You with {name} as partner": your item in that list, looked up
  *   by your code. `PartnerRecords` links each partner to their profile (the private item is plain
@@ -255,6 +254,7 @@
  * answer to `myCode.showPicture` for the account tab and menu.
  */
 export { myCode } from './my-code.svelte.js';
+export { default as CompareAction } from './compare-action.svelte';
 export { default as ProfileHeader } from './profile-header.svelte';
 export { ownPlace, type OwnPlace } from './own-place.js';
 export { MyRatings } from './my-ratings.svelte.js';

@@ -69,22 +69,23 @@
 		 */
 		pick?: FormatPick;
 		/**
-		 * The player's partners, for the "You with them as partner" group of Head-to-head on the
-		 * Insights page (`detail`). They have no section of their own there. Loaded with the stats as
+		 * The player's partners, for the "You with them as partner" group of Your record on the
+		 * compare page (`detail`), and the Insights page's "Partner stats" link. They have no section of their own there. Loaded with the stats as
 		 * one more section, so the page waits for it and Try again loads it again. A 404 leaves it
 		 * out.
 		 */
 		partners?: PartnerStatsView;
 		/**
-		 * Your record with the player, shown as "Head-to-head" after Stats on the Insights
-		 * page (`detail`), not on the profile, for the picked format. Loaded as one more section. Left out on your own profile and on a 404. Its partner group shows only
+		 * Your record with the player, shown as "Your record" on the compare page (`detail`), after the picker
+		 * (and after Stats where a page gives them), not on the profile or Insights, for the picked format. Loaded as one more section. Left out on your own profile and on a 404. Its partner group shows only
 		 * with `partners`.
 		 */
 		headToHead?: HeadToHeadView;
 		/**
 		 * The Insights page (`/players/[code]/insights`) instead of the profile: the name as
-		 * the title and nothing about who the player is, the picker, `history`, the full Stats and
-		 * Head-to-head, then `children`. No rating tile. The profile shows the tiles and an
+		 * the title and nothing about who the player is, the picker, `history`, the full Stats,
+		 * then `children`. The compare page (`/players/[code]/compare`) is the same with
+		 * `headToHead`: the picker, then "Your record". No rating tile. The profile shows the tiles and an
 		 * "Insights" link to this page instead.
 		 */
 		detail?: boolean;
@@ -97,7 +98,7 @@
 		pageName?: string;
 		/**
 		 * On the Insights page (`detail`), what shows right after the picker, given the
-		 * profile: the rating history, whose chart the picker drives. Stats and Head-to-head come
+		 * profile: the rating history, whose chart the picker drives. Stats comes
 		 * after it.
 		 */
 		history?: Snippet<[PlayerProfile]>;
@@ -123,12 +124,12 @@
 		statsAside?: Snippet;
 		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
-		 * the Insights link, or on the Insights page below Head-to-head.
+		 * the Insights link, or on the Insights page below Your record.
 		 */
 		children?: Snippet<[PlayerProfile]>;
 	} = $props();
 
-	// The stats, the head-to-head and the partners load as more sections, so the page waits for
+	// The stats, your record and the partners load as more sections, so the page waits for
 	// them and Try again loads them.
 	const view = untrack(() => {
 		const sections = [section, stats, headToHead, partners].filter(

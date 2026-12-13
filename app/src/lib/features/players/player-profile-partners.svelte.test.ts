@@ -17,7 +17,7 @@ import { STATS } from './stats-testing.js';
 import { PlayerStatsView } from './stats.svelte.js';
 import type { HeadToHead, PartnerStats } from './types.js';
 
-// The Head-to-head section on an Insights page. Partners are not a section there: they only feed
+// The Your record section on the compare page. Partners are not a section there: they only feed
 // its "You with them as partner" group. Made-up players and records.
 
 function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
@@ -46,11 +46,11 @@ function views(
 	};
 }
 
-const h2h = () => page.getByRole('region', { name: 'Head-to-head' });
+const h2h = () => page.getByRole('region', { name: 'Your record' });
 const partnersSection = () => page.getByRole('region', { name: 'Partners' });
 
-describe('PlayerProfile head-to-head', () => {
-	it('shows the rating history, Stats, Head-to-head and the rest, in that order', async () => {
+describe('PlayerProfile your record', () => {
+	it('shows the rating history, Stats, Your record and the rest, in that order', async () => {
 		// Stats' format switcher drives the chart, so nothing sits between them (frontend#398).
 		const history = createRawSnippet(() => ({
 			render: () => '<h2 data-testid="history">Rating history</h2>'
@@ -72,10 +72,10 @@ describe('PlayerProfile head-to-head', () => {
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((heading) => heading.textContent?.trim());
-		expect(headings).toEqual(['Rating history', 'Stats', 'Head-to-head', 'Matches']);
+		expect(headings).toEqual(['Rating history', 'Stats', 'Your record', 'Matches']);
 	});
 
-	it('shows Head-to-head right after Stats when there is no rating history', async () => {
+	it('shows Your record right after Stats when there is no rating history', async () => {
 		const screen = await render(PlayerProfile, {
 			detail: true,
 			code: PROFILE_CODE,
@@ -88,10 +88,10 @@ describe('PlayerProfile head-to-head', () => {
 			.getByRole('heading', { level: 2 })
 			.elements()
 			.map((heading) => heading.textContent?.trim());
-		expect(headings).toEqual(['Stats', 'Head-to-head']);
+		expect(headings).toEqual(['Stats', 'Your record']);
 	});
 
-	it('waits for the partners and the head-to-head before it shows the player', async () => {
+	it('waits for the partners and your record before it shows the player', async () => {
 		let answerPartners!: (value: PartnerStats | null) => void;
 		let answerH2h!: (value: HeadToHead | null) => void;
 		const screen = await render(PlayerProfile, {
@@ -114,7 +114,7 @@ describe('PlayerProfile head-to-head', () => {
 			.toBeVisible();
 		await expect.element(h2h()).not.toBeInTheDocument();
 		await expect.element(partnersSection()).not.toBeInTheDocument();
-		expect(screen.container.textContent).not.toMatch(/partner|head-to-head|private|hidden/i);
+		expect(screen.container.textContent).not.toMatch(/partner|your record|private|hidden/i);
 	});
 
 	it("loads both again on the page's Try again", async () => {
@@ -138,7 +138,7 @@ describe('PlayerProfile head-to-head', () => {
 		expect(h2hFetch).toHaveBeenCalledTimes(2);
 	});
 
-	it('shows no Head-to-head and no Partners on your own profile', async () => {
+	it('shows no record and no Partners on your own profile', async () => {
 		const h2hFetch = vi.fn<HeadToHeadFetcher>(async () => HEAD_TO_HEAD);
 		await render(PlayerProfile, {
 			detail: true,
