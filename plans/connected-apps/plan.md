@@ -69,8 +69,8 @@ Each step: failing tests first, then the code, and its own commit.
 1. [x] Mock, with tests in `src/lib/mocks/linked-apps.test.ts`.
 2. [x] Service functions, with tests in `features/linking/`.
 3. [x] The component, with `connected-apps.svelte.test.ts`, and the shared owner line.
-4. [ ] Route, nav entry and Settings row, with the existing lists extended: `routes.test.ts`, `settings-page.test.ts`, `app-shell.test.ts`, `e2e/a11y.test.ts`, `e2e/profile.spec.ts`, `e2e/breadcrumbs.spec.ts`, `e2e/account-menu.spec.ts`.
-5. [ ] `e2e/connected-apps.spec.ts`: allow a request on the consent page, see the app, remove it by keyboard, reload and see it gone; the empty state; a failed removal then a retry; 320px with the long names.
+4. [x] Route, nav entry and Settings row, with the existing lists extended: `routes.test.ts`, `settings-page.test.ts`, `app-shell.test.ts`, `e2e/a11y.test.ts`, `e2e/profile.spec.ts`, `e2e/breadcrumbs.spec.ts`, `e2e/account-menu.spec.ts`.
+5. [ ] `e2e/connected-apps.spec.ts`: allow a request on the consent page, see the app, remove it by keyboard, reload and see it gone; the empty state; a failed removal then a retry; a failed load then Try again; 320px with the long names.
 6. [ ] Docs: `app/AGENTS.md` (the Settings pages list, and Log in with OPEN) and the mock accounts in `app/README.md`.
 
 ## Risks
@@ -96,3 +96,4 @@ Each step: failing tests first, then the code, and its own commit.
 - 2026-12-13: the page is at `/profile/connected-apps`, beside the other settings pages. A removal has no reauthentication step, because the backend asks for none.
 - 2026-12-13: a 404 on removal counts as removed, because the player gets what they asked for.
 - 2026-12-13: the page says "linked", the consent page's word. "Connected apps" is the issue's name for the page.
+- 2026-12-13: an intended behavior change in a committed test. `settings-page.test.ts` said that Settings shows no "connected apps" row, a guard from 2026-12-01 against rows for settings that don't exist yet. This setting now exists, so that one term left the pattern, and the rest of the test stays. New tests in the same file check that the row is there with its link, and that a signed-out visitor doesn't get it. The pull request says so too.

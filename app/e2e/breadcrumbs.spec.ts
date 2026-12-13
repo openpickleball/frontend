@@ -154,7 +154,8 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		const titles: Record<string, string> = {
 			'/profile/details': 'Profile details',
 			'/profile/security': 'Password and security',
-			'/profile/privacy': 'Profile visibility'
+			'/profile/privacy': 'Profile visibility',
+			'/profile/connected-apps': 'Connected apps'
 		};
 		for (const [path, title] of Object.entries(titles)) {
 			await page.goto(path);

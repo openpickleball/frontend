@@ -74,6 +74,7 @@ describe('the settings page', () => {
 		for (const [href, title] of [
 			['/profile/security', 'Password and security'],
 			['/profile/privacy', 'Profile visibility'],
+			['/profile/connected-apps', 'Connected apps'],
 			['/profile/data', 'Copy of your data']
 		]) {
 			const link = body.match(new RegExp(`<a href="${href}"[^>]*>(.*?)</a>`, 's'));
@@ -81,6 +82,23 @@ describe('the settings page', () => {
 			expect(textOf(link![1])).toContain(title);
 			expect(link![0]).not.toContain('target=');
 		}
+	});
+
+	it('has Connected apps after Profile visibility in Privacy', () => {
+		const body = renderSignedIn();
+		const section = body.match(/<section[^>]*>(?:(?!<\/section>).)*Privacy.*?<\/section>/s);
+		expect(section).not.toBeNull();
+		expect([...section![0].matchAll(/<a href="([^"]*)"/g)].map((m) => m[1])).toEqual([
+			'/profile/privacy',
+			'/profile/connected-apps'
+		]);
+		expect(textOf(section![0])).toContain('Apps linked to your OPEN account');
+	});
+
+	it('has no Connected apps row for a signed-out visitor', () => {
+		const body = render(SettingsPage).body;
+		expect(body).not.toContain('/profile/connected-apps');
+		expect(textOf(body)).not.toContain('Connected apps');
 	});
 
 	it('has Profile details, then Password and security in Account, and no Name row', () => {
@@ -258,7 +276,7 @@ describe('the settings page', () => {
 
 	it('shows no rows for settings that do not exist yet, and no numbers', () => {
 		const text = textOf(renderSignedIn());
-		expect(text).not.toMatch(/coming soon|leaderboard|connected apps/i);
+		expect(text).not.toMatch(/coming soon|leaderboard/i);
 		expect(text).not.toMatch(/rating|stats|matches/i);
 	});
 

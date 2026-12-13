@@ -15,6 +15,7 @@ export const ROUTES = {
 	twoFactor: '/profile/two-factor',
 	profileDetails: '/profile/details',
 	profilePrivacy: '/profile/privacy',
+	connectedApps: '/profile/connected-apps',
 	profileData: '/profile/data',
 	ratings: '/ratings',
 	rankings: '/rankings',

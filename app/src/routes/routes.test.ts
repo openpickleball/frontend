@@ -30,6 +30,7 @@ const expected: Record<string, string> = {
 	'./profile/details/+page.svelte': 'Profile details',
 	'./profile/privacy/+page.svelte': 'Profile visibility',
 	'./profile/security/+page.svelte': 'Password and security',
+	'./profile/connected-apps/+page.svelte': 'Connected apps',
 	'./profile/data/+page.svelte': 'Copy of your data',
 	'./players/+page.svelte': 'Players',
 	'./players/[code]/+page.svelte': 'Player',
