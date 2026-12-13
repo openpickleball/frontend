@@ -87,6 +87,12 @@ const none = (locator: ReturnType<typeof dialog>) =>
 const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
 const textOf = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim();
 
+/** A date as the page writes it, in this machine's language and time zone. */
+const date = (iso: string) =>
+	new Intl.DateTimeFormat(undefined, { dateStyle: 'long' })
+		.format(new Date(iso))
+		.replace(/\s+/g, ' ');
+
 const open = () => render(ConnectedApps);
 async function ready() {
 	const screen = await open();
@@ -116,8 +122,8 @@ describe('the list', () => {
 		const rows = screen.getByTestId('linked-app').elements();
 		// innerText puts a break between blocks, as the page shows them.
 		expect(rows.map((row) => (row as HTMLElement).innerText.replace(/\s+/g, ' ').trim())).toEqual([
-			"Paddle Planner It's a partner platform. OPEN doesn't run it. It can: Made-up description one. Made-up description two. Linked March 14, 2026 Last used May 2, 2026 Remove access for Paddle Planner",
-			'Test Sign-ups It is run by Test Paddle League (G-TEST-0001). It can: Made-up description one. Linked April 20, 2026 Not used yet Remove access for Test Sign-ups'
+			`Paddle Planner It's a partner platform. OPEN doesn't run it. It can: Made-up description one. Made-up description two. Linked ${date(PLANNER.linked_at)} Last used ${date(PLANNER.last_used_at!)} Remove access for Paddle Planner`,
+			`Test Sign-ups It is run by Test Paddle League (G-TEST-0001). It can: Made-up description one. Linked ${date(SIGN_UPS.linked_at)} Not used yet Remove access for Test Sign-ups`
 		]);
 		await none(screen.getByText(EMPTY));
 	});
