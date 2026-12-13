@@ -89,7 +89,7 @@ Each step is TDD (a failing test first, then the code) and its own commit, signe
 - Reading the recovery codes needs a recent reauthentication too (allauth's `view_recovery_codes`), so the read after turning TOTP on runs through `withReauth`, the page is always read again after a successful activation, and a failed read shows TOTP on with a message that offers "Make new recovery codes" (review finding A). The mock asks for the same reauthentication.
 - Recovery codes are shown once (`MFA_RECOVERY_CODES_SHOW_ONCE`). After that, `GET recovery-codes` returns an empty `unused_codes`. The settings show the unused count and offer new codes, and never promise to show the old ones again.
 - Removing TOTP ends the account's other sessions (ADR 0047). Say so in the confirm text.
-- An account with TOTP cannot add an email address. Not in scope: the app has no email change screen.
+- An account with TOTP cannot add an email address. Not in scope: the app has no email change screen. (No longer true: see `plans/two-factor-email-change/`.)
 - CSP: the QR code is an inline SVG with no `style` attributes, so no CSP change. Every e2e test fails on a violation, so this is checked.
 - The membership call adds a request after every sign-in. It is not awaited by the sign-in redirect.
 - The mock storage key bump drops saved mock state once. Only dev and tests use it.

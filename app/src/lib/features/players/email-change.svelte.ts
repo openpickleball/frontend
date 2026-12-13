@@ -1,4 +1,4 @@
-import { reauthFlowsOf, toAppError, type AppError } from '#lib/api/index.js';
+import { reauthFlowsOf, toAppError, type AppError, type ReauthMethod } from '#lib/api/index.js';
 import { canonicalEmailSchema } from '#lib/domain/index.js';
 import {
 	REAUTH_FAILED_CODE,
@@ -20,19 +20,33 @@ export type EmailChangeDeps = {
 	request: (email: string) => Promise<string>;
 	resend: (email: string) => Promise<boolean>;
 	cancel: (email: string) => Promise<void>;
-	/** Run a call, asking the player to confirm it is them when the backend says so. */
-	reauth: <T>(call: () => Promise<T>) => Promise<T>;
+	/**
+	 * Run a call, asking the player to confirm it is them when the backend says so. `only` narrows
+	 * the ways offered, when the backend lists any of them.
+	 */
+	reauth: <T>(call: () => Promise<T>, options?: { only?: readonly ReauthMethod[] }) => Promise<T>;
 	/** The account signed in now, or `null` when nobody is. */
 	account: () => string | null;
 	/** This session has ended: send the player to sign in. */
 	onEnded: () => void;
 };
 
-/** What the backend sends for an account with two-factor, which cannot change its login email. */
+/**
+ * allauth's refusal of a new address for an account with two-factor. The backend asks for a
+ * two-factor step instead (backend ADR 0105), so it should never come back. If it does, the
+ * player gets a plain message, not allauth's own.
+ */
 const BLOCKED_CODE = 'add_email_blocked';
 
+/**
+ * The ways to confirm a new address with two-factor on. The backend lists the password too, but
+ * takes only a two-factor step, so the password would ask again every time (backend ADR 0105).
+ * An account whose only way is the password still gets it (`withReauth`).
+ */
+const SEND_WITH: readonly ReauthMethod[] = ['passkey', 'code'];
+
 export const SAME_ADDRESS = "That's the address you sign in with now. Enter a different one.";
-const BLOCKED = "You can't change your email while two-factor sign-in is on.";
+const BLOCKED = "We couldn't change your email. Try again.";
 
 function signedInAccount(): string | null {
 	return session.isSignedIn ? session.email : null;
@@ -148,7 +162,9 @@ export class EmailChangeStore {
 		}
 		this.busy = 'send';
 		try {
-			const pending = await this.#deps.reauth(() => this.#deps.request(parsed.data));
+			const pending = await this.#deps.reauth(() => this.#deps.request(parsed.data), {
+				only: SEND_WITH
+			});
 			if (this.#changed(sentBy)) return false;
 			this.pending = pending;
 			this.open = false;
