@@ -52,7 +52,7 @@ In `app/`:
 
 ## Order of work
 
-1. [ ] Mocks with their tests.
+1. [x] Mocks with their tests.
 2. [ ] Services with their tests.
 3. [ ] The page, the form and the confirm, with component tests for each criterion.
 4. [ ] The route, the section on Events, and the existing lists of routes, titles, accessibility pages and trails.

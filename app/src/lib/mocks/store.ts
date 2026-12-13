@@ -43,6 +43,7 @@ import type { GameTarget } from '../domain/models';
 import {
 	ACCOUNTS,
 	AGREEMENT_VERSIONS,
+	APPLICATION_GRANTS,
 	CLUBS,
 	EVENTS,
 	LINKED_APPS,
@@ -58,6 +59,7 @@ import {
 	NOTIFICATIONS,
 	ORGANIZERS,
 	OTHER_SESSIONS,
+	PLATFORMS,
 	PLAYERS,
 	RANKING_PLAYERS,
 	RANKING_PRIVACY,
@@ -69,6 +71,7 @@ import {
 	rankingRatings,
 	type AgreementName,
 	type FixtureAccount,
+	type FixtureApplicationGrant,
 	type FixtureEvent,
 	type FixtureLinkRequest,
 	type FixtureLinkedApp,
@@ -126,6 +129,7 @@ type MatchEventOut = Schemas['MatchEventOut'];
 type MatchClubOut = Schemas['MatchClubOut'];
 type AgreementStatusOut = Schemas['AgreementStatusOut'];
 type LinkRequestOut = components['schemas']['LinkRequestOut'];
+type OrganizerApplicationOut = Schemas['OrganizerApplicationOut'];
 type LinkedAppOut = components['schemas']['LinkedAppOut'];
 
 /** An Event in the store: the fixture's shape, with its creation order for the tie-break. */
@@ -633,6 +637,8 @@ export type MockState = {
 	linkRequests?: Record<string, MockLinkRequest>;
 	/** The apps each account linked, oldest first. Older snapshots have none. */
 	linkedApps?: FixtureLinkedApp[];
+	/** The platforms each organizer let act for it. Built from the fixtures on first use. */
+	applicationGrants?: FixtureApplicationGrant[];
 };
 
 /** Whose a link request is, until when (epoch seconds), and whether it was answered. */
@@ -652,6 +658,11 @@ const exportScope = (app: LinkedAppOut): string =>
 		.map(({ scope }) => scope)
 		.sort()
 		.join(' ');
+
+/** A change of an organizer's platforms, or why not: a 404, a 422 or a 409. */
+export type PlatformGrantResult =
+	| { ok: true; row: OrganizerApplicationOut }
+	| { ok: false; kind: 'not_found' | 'unknown' | 'already_granted' };
 
 /** An answer to a link request: the address to open, a 404, or a 403 with its text. */
 export type LinkAnswer =
@@ -4059,6 +4070,88 @@ export function createMockStore() {
 			request.website = Boolean(body.website);
 			this.restartChecks(request);
 			return { ok: true, value: { organizer: admin.value.organizer } };
+		},
+
+		// An organizer's platforms (`apps/partners/organizer_api.py`, backend ADR 0118)
+
+		applicationGrants(): FixtureApplicationGrant[] {
+			return (state.applicationGrants ??= structuredClone([...APPLICATION_GRANTS]));
+		},
+
+		/**
+		 * `list_organizer_partner_applications`, after the two-factor check: what the organizer owns,
+		 * then what it granted, each by client ID, whatever the status. For a member in either role.
+		 * Null is a 404. The mock has no hold for new members, which is the same 404.
+		 */
+		organizerPlatforms(email: string, organizer: string): OrganizerApplicationOut[] | null {
+			const membership = accountByEmail(email)?.organizers?.find(
+				(m) => looseCode(m.organizer) === looseCode(organizer)
+			);
+			if (!membership) return null;
+			const code = membership.organizer;
+			const platforms = [...PLATFORMS].sort((a, b) => (a.clientId < b.clientId ? -1 : 1));
+			const owned = platforms
+				.filter((platform) => platform.owner === code)
+				.map((platform) => ({
+					application: platform.clientId,
+					name: platform.name,
+					relation: 'owner' as const,
+					status: platform.status,
+					granted_at: null
+				}));
+			const granted = platforms.flatMap((platform) =>
+				this.applicationGrants()
+					.filter((grant) => grant.organizer === code && grant.clientId === platform.clientId)
+					.map((grant) => ({
+						application: platform.clientId,
+						name: platform.name,
+						relation: 'grant' as const,
+						status: platform.status,
+						granted_at: grant.grantedAt
+					}))
+			);
+			return [...owned, ...granted];
+		},
+
+		/**
+		 * `grant_organizer_application`, after the two-factor checks: an admin of a verified organizer
+		 * only, then 409 for one it owns or granted, then one refusal for any that can't be granted.
+		 */
+		grantPlatform(email: string, organizer: string, clientId: string): PlatformGrantResult {
+			const admin = this.verificationAdmin(email, organizer);
+			if (!admin.ok || !admin.value.verified) return { ok: false, kind: 'not_found' };
+			const code = admin.value.organizer;
+			const platform = PLATFORMS.find((p) => p.clientId === clientId);
+			if (!platform) return { ok: false, kind: 'unknown' };
+			const rows = this.organizerPlatforms(email, code) ?? [];
+			if (rows.some((row) => row.application === clientId)) {
+				return { ok: false, kind: 'already_granted' };
+			}
+			if (platform.status !== 'active') return { ok: false, kind: 'unknown' };
+			const grantedAt = new Date().toISOString();
+			this.applicationGrants().push({ organizer: code, clientId, grantedAt });
+			return {
+				ok: true,
+				row: {
+					application: clientId,
+					name: platform.name,
+					relation: 'grant',
+					status: platform.status,
+					granted_at: grantedAt
+				}
+			};
+		},
+
+		/** `remove_organizer_application_grant`: an admin, verified or not. False is a 404. */
+		removePlatform(email: string, organizer: string, clientId: string): boolean {
+			const admin = this.verificationAdmin(email, organizer);
+			if (!admin.ok) return false;
+			const rows = this.applicationGrants();
+			const kept = rows.filter(
+				(grant) => grant.organizer !== admin.value.organizer || grant.clientId !== clientId
+			);
+			state.applicationGrants = kept;
+			return kept.length < rows.length;
 		},
 
 		// Organizer Events (`apps/events/api.py`)
