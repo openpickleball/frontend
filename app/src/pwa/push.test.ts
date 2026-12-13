@@ -36,6 +36,10 @@ const WORDS: Record<string, { title: string; text: string }> = {
 		title: 'A match was voided',
 		text: 'An organizer removed it or corrected it, so it no longer counts.'
 	},
+	match_void_disputed: {
+		title: 'The void of a match was disputed',
+		text: "The event's organizer can settle it. The match stays voided meanwhile."
+	},
 	data_export_ready: {
 		title: 'Your data export is ready',
 		text: 'Use the link in the email we sent you.'
@@ -61,14 +65,11 @@ describe('pushNotice', () => {
 		expect(notice.options.data.url).toBe('/notifications');
 	});
 
-	it.each(['match_void_disputed', 'a_kind_from_later', ''])(
-		'reads %j as a kind this version does not know',
-		(kind) => {
-			const notice = pushNotice({ kind, url: MATCH });
-			expect(notice.title).toBe('Something changed');
-			expect(notice.options.body).toBe('Open it to see what.');
-		}
-	);
+	it.each(['a_kind_from_later', ''])('reads %j as a kind this version does not know', (kind) => {
+		const notice = pushNotice({ kind, url: MATCH });
+		expect(notice.title).toBe('Something changed');
+		expect(notice.options.body).toBe('Open it to see what.');
+	});
 
 	it('shows something for a push with no fields or no JSON', () => {
 		for (const data of [null, undefined, 'text', 42, {}]) {

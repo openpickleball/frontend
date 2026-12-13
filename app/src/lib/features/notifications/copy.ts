@@ -13,8 +13,8 @@ export interface NotificationCopy {
 /**
  * The wording for each kind. The backend sends no text and no names (ADR 0075), so neither does
  * the app: the match page says which match it is. The old match's page opens for `match_voided`
- * (frontend#573): the notification carries no link to the corrected one. `match_void_disputed` has
- * no words of its own yet, so it reads as a kind this version does not know.
+ * (frontend#573): the notification carries no link to the corrected one. `match_void_disputed` goes
+ * to players and to the organizer's members, so its words are true for both.
  */
 export const NOTIFICATION_COPY = {
 	match_confirmation_requested: {
@@ -36,6 +36,10 @@ export const NOTIFICATION_COPY = {
 	match_voided: {
 		title: 'A match was voided',
 		text: 'An organizer removed it or corrected it, so it no longer counts.'
+	},
+	match_void_disputed: {
+		title: 'The void of a match was disputed',
+		text: "The event's organizer can settle it. The match stays voided meanwhile."
 	},
 	data_export_ready: {
 		title: 'Your data export is ready',

@@ -4,10 +4,8 @@ import type { AppNotification, NotificationKind } from './services.js';
 
 export { NOTIFICATION_COPY, type NotificationCopy } from './copy.js';
 
-/** Every kind but the one with no words yet has words. `wording.test.ts` checks there are no others. */
-const _everyKind: Readonly<
-	Record<Exclude<NotificationKind, 'match_void_disputed'>, NotificationCopy>
-> = NOTIFICATION_COPY;
+/** Every kind has words. `wording.test.ts` checks there are no others. */
+const _everyKind: Readonly<Record<NotificationKind, NotificationCopy>> = NOTIFICATION_COPY;
 void _everyKind;
 
 export function notificationCopy(kind: NotificationKind): NotificationCopy {

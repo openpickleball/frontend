@@ -25,6 +25,7 @@ describe('notificationCopy', () => {
 			'match_held',
 			'match_recorded',
 			'match_voided',
+			'match_void_disputed',
 			'data_export_ready'
 		];
 		expect(Object.keys(NOTIFICATION_COPY).sort()).toEqual([...kinds].sort());
@@ -53,6 +54,21 @@ describe('notificationCopy', () => {
 			/^Unread\. A match was voided\. An organizer removed it or corrected it, so it no longer counts\. /
 		);
 		expect(notificationTarget(voided).route).toBe('/matches/[code]');
+	});
+});
+
+describe('a disputed void', () => {
+	// The same notice goes to the players and to the organizer's members, so it is true for both.
+	it('says it was disputed and where it stands, not who did, and opens the match', () => {
+		const disputed = notice({ kind: 'match_void_disputed' });
+		expect(notificationCopy(disputed.kind)).toEqual({
+			title: 'The void of a match was disputed',
+			text: "The event's organizer can settle it. The match stays voided meanwhile."
+		});
+		expect(notificationTarget(disputed)).toEqual({
+			route: '/matches/[code]',
+			code: 'M-7QK2-H9WD-3NFA'
+		});
 	});
 });
 
