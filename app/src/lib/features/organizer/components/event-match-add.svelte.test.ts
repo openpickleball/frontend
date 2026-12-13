@@ -77,7 +77,7 @@ describe('EventMatchAddPage', () => {
 		await open();
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Add a match');
 		await expect
-			.element(page.getByRole('link', { name: 'Back to the Event' }))
+			.element(page.getByRole('link', { name: 'Event', exact: true }))
 			.toHaveAttribute('href', EVENT_PAGE);
 		await expect.element(slot(/^First team, first player/)).toHaveValue('');
 		await expect.element(date()).toHaveValue('2026-12-12');

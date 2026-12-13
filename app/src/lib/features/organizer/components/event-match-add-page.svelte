@@ -3,7 +3,8 @@
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { ROUTES } from '#lib/domain/index.js';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import type { OrganizerEvent } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import {
@@ -12,7 +13,6 @@
 		type OrganizerForm,
 		type SubmitResult
 	} from '#lib/features/record-match/index.js';
-	import { Button } from '#lib/ui/button/index.js';
 	import { addBlocked } from '../change-window.js';
 	import { keepMatch } from '../event-match-answers.js';
 	import {
@@ -21,8 +21,7 @@
 		ADDED_REPORT_TOAST,
 		ADDED_TOAST,
 		ADD_MATCH,
-		ADD_NOTE,
-		BACK_TO_EVENT
+		ADD_NOTE
 	} from '../event-match-copy.js';
 	import { explainRefusal, formDates, startingDate } from '../event-match-form.js';
 	import { EventLookup } from '../event-lookup.svelte.js';
@@ -102,13 +101,13 @@
 	<title>{ADD_MATCH} · OPEN Pickleball</title>
 </svelte:head>
 
-<Button
-	variant="link"
-	href={resolve('/organizer/events/[code]', { code })}
-	class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
->
-	<ArrowLeftIcon class="size-4" aria-hidden="true" />{BACK_TO_EVENT}
-</Button>
+<Trail
+	items={[
+		{ label: 'Events', href: resolve(ROUTES.organizer) },
+		{ label: 'Event', href: resolve('/organizer/events/[code]', { code }) },
+		{ label: ADD_MATCH }
+	]}
+/>
 
 <div class="pt-4">
 	<h1 class="page-title">{ADD_MATCH}</h1>

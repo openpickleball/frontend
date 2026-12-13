@@ -2,7 +2,8 @@
 	import { onDestroy } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { ROUTES } from '#lib/domain/index.js';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import {
 		MatchDetails,
 		MatchTags,
@@ -19,7 +20,6 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import { lastChangeDay, matchBlocked } from '../change-window.js';
 	import {
-		BACK_TO_EVENT,
 		CHANGE_TITLE,
 		CORRECT_MATCH,
 		KEEP_SCORE,
@@ -83,13 +83,13 @@
 	<title>{tab} · OPEN Pickleball</title>
 </svelte:head>
 
-<Button
-	variant="link"
-	href={resolve('/organizer/events/[code]', { code })}
-	class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
->
-	<ArrowLeftIcon class="size-4" aria-hidden="true" />{BACK_TO_EVENT}
-</Button>
+<Trail
+	items={[
+		{ label: 'Events', href: resolve(ROUTES.organizer) },
+		{ label: 'Event', href: resolve('/organizer/events/[code]', { code }) },
+		{ label: title }
+	]}
+/>
 
 <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-4">
 	<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">{title}</h1>

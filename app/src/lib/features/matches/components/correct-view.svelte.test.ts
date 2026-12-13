@@ -57,7 +57,7 @@ describe('CorrectView', () => {
 		await expect.element(page.getByLabelText("Game 2, your team's points")).toHaveValue('9');
 		await expect.element(page.getByText('Oren Quill', { exact: true })).toBeVisible();
 		await expect
-			.element(page.getByRole('link', { name: 'Back to the match' }))
+			.element(page.getByRole('link', { name: 'Match', exact: true }))
 			.toHaveAttribute('href', `/matches/${code()}`);
 		expect(mocked.getMatch).toHaveBeenCalledWith(code());
 	});

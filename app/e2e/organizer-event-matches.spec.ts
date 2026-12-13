@@ -95,7 +95,10 @@ test('opens a match from the Event, and voids it with the keyboard only', async 
 	await expect(page.getByText('Voided', { exact: true })).toBeVisible();
 	await expect(h1(page)).toBeFocused();
 	await expect(page.getByRole('region', { name: 'Change this match' })).toHaveCount(0);
-	await page.getByRole('link', { name: 'Back to the Event' }).click();
+	await page
+		.getByRole('navigation', { name: 'Breadcrumb' })
+		.getByRole('link', { name: 'Event', exact: true })
+		.click();
 	await expect(rows(page).filter({ hasText: 'Voided' })).toHaveCount(1);
 });
 
@@ -144,11 +147,14 @@ test('adds a match to the Event', async ({ page }) => {
 	await page.getByRole('button', { name: 'Add the match' }).click();
 	await expect(page.getByText('Match added.')).toBeVisible();
 	await expect(h1(page)).toHaveText('Singles · Sat 12 Dec');
-	await page.getByRole('link', { name: 'Back to the Event' }).click();
+	await page
+		.getByRole('navigation', { name: 'Breadcrumb' })
+		.getByRole('link', { name: 'Event', exact: true })
+		.click();
 	await expect(rows(page)).toHaveCount(before + 1);
 });
 
-test('every page of an Event match goes up to a fixed parent', async ({ page }) => {
+test('every page of an Event match walks up its breadcrumb trail', async ({ page }) => {
 	const match = `${EVENT}/matches/${DISPUTED}`;
 	const walks: [string, string[]][] = [
 		[`${match}/correct`, [match, EVENT, '/organizer']],
@@ -157,7 +163,7 @@ test('every page of an Event match goes up to a fixed parent', async ({ page }) 
 	for (const [start, parents] of walks) {
 		await page.goto(start);
 		for (const parent of parents) {
-			await page.locator('#main a:has(svg.lucide-arrow-left)').first().click();
+			await page.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link').last().click();
 			await expect(page).toHaveURL(parent);
 		}
 	}

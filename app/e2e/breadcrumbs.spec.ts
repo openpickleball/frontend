@@ -139,6 +139,17 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		expect(await walkUp(page)).toEqual([match, '/matches', '/']);
 	});
 
+	test("a match's correct page goes up to the match, Matches, then Home", async ({ page }) => {
+		// A pending match waiting on Tamsin, which she may correct.
+		const match = '/matches/M-7QK2-H9WD-3NFK';
+		await page.goto(match);
+		await page.getByRole('link', { name: 'Correct the score' }).click();
+		await expect(page).toHaveURL(`${match}/correct`);
+		await expect(page.getByRole('heading', { level: 1, name: 'Correct the score' })).toBeVisible();
+		expect(await steps(page)).toEqual(['Home', 'Matches', 'Match', 'Correct the score']);
+		expect(await walkUp(page)).toEqual([`${match}/correct`, match, '/matches', '/']);
+	});
+
 	test('Settings pages go to Settings', async ({ page }) => {
 		const titles: Record<string, string> = {
 			'/profile/details': 'Profile details',
@@ -150,6 +161,36 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 			expect(await steps(page)).toEqual(['Settings', title]);
 			expect(await walkUp(page)).toEqual([path, '/settings']);
 		}
+	});
+
+	test('a wrapped trail never starts a line with a separator', async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 700 });
+		await page.goto(`/players/${kit.code}/insights/history`);
+		await trail(page).waitFor();
+		// Narrow it further so even a short name wraps, then check every step.
+		await trail(page).evaluate((nav) => (nav.style.maxWidth = '150px'));
+		const bad = await trail(page).evaluate((nav) => {
+			const items = [...nav.querySelectorAll('li')];
+			const tops = items.map((li) => li.getBoundingClientRect().top);
+			// A chevron on its own line sits below the text it follows.
+			return items.flatMap((li, index) => {
+				const link = li.querySelector('a');
+				const chevron = li.querySelector('[data-separator]');
+				if (!link || !chevron) return [];
+				const text = link.getBoundingClientRect();
+				const sep = chevron.getBoundingClientRect();
+				return sep.top >= text.bottom - 1 ? [index + ':' + tops[index]] : [];
+			});
+		});
+		expect(bad).toEqual([]);
+		// And the steps still wrap: more than one line of items.
+		const lines = await trail(page).evaluate(
+			(nav) =>
+				new Set(
+					[...nav.querySelectorAll('li')].map((li) => Math.round(li.getBoundingClientRect().top))
+				).size
+		);
+		expect(lines).toBeGreaterThan(1);
 	});
 
 	test('a long trail stays whole and inside a 320px phone', async ({ page }) => {

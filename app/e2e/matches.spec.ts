@@ -1532,8 +1532,10 @@ test.describe('match page breadcrumb', () => {
 		await rowFor(page, WAITING_ON_ME_TOO).click();
 		await page.getByRole('link', { name: 'Correct the score' }).click();
 
-		// The correction page goes to the match, and the match goes to Matches.
-		const toMatch = page.locator('#main').getByRole('link', { name: 'Back to the match' });
+		// The correction page's trail goes to the match, and the match goes to Matches.
+		const toMatch = page
+			.getByRole('navigation', { name: 'Breadcrumb' })
+			.getByRole('link', { name: 'Match', exact: true });
 		await expect(toMatch).toHaveAttribute('href', `/matches/${WAITING_ON_ME_TOO}`);
 		await toMatch.click();
 		await expect(page).toHaveURL(new RegExp(`/matches/${WAITING_ON_ME_TOO}$`));

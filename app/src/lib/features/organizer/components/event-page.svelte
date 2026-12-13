@@ -1,11 +1,10 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
-	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
+	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { EVENT_KIND_LABELS, ROUTES, type OrganizerEvent } from '#lib/domain/index.js';
 	import { formatDate } from '#lib/features/matches/index.js';
-	import { Button } from '#lib/ui/button/index.js';
-	import { BACK_TO_EVENTS, UPLOAD_RESULTS } from '../copy.js';
+	import { UPLOAD_RESULTS } from '../copy.js';
 	import { EventLookup } from '../event-lookup.svelte.js';
 	import LookupGate from './lookup-gate.svelte';
 	import UploadForm from './upload-form.svelte';
@@ -30,13 +29,7 @@
 	<title>{title} · OPEN Pickleball</title>
 </svelte:head>
 
-<Button
-	variant="link"
-	href={resolve(ROUTES.organizer)}
-	class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
->
-	<ArrowLeftIcon class="size-4" aria-hidden="true" />{BACK_TO_EVENTS}
-</Button>
+<Trail items={[{ label: 'Events', href: resolve(ROUTES.organizer) }, { label: title }]} />
 
 <div class="pt-4">
 	<h1 class="page-title">{title}</h1>

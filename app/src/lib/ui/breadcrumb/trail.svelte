@@ -18,12 +18,9 @@
 	<Breadcrumb aria-label="Breadcrumb" class="mt-2">
 		<BreadcrumbList class="gap-x-1 gap-y-0 text-base text-muted">
 			{#each items as item, index (index)}
-				{#if index > 0}
-					<li role="presentation" aria-hidden="true" class="inline-flex [&>svg]:size-4">
-						<ChevronRightIcon />
-					</li>
-				{/if}
-				<BreadcrumbItem class="min-w-0">
+				<!-- The chevron belongs to the step before it, in the same item, so a wrapped trail never
+				     starts a line with one: "Players ›", then "Long Name ›", then "Insights ›". -->
+				<BreadcrumbItem class="min-w-0 max-w-full items-end gap-0">
 					{#if item.loading}
 						<!-- The same height as a link, so the page does not move when the name arrives. -->
 						<span class="inline-flex min-h-10 items-center" aria-hidden="true">
@@ -37,11 +34,20 @@
 						<!-- eslint-disable svelte/no-navigation-without-resolve -- every href is resolved by the page that builds the trail -->
 						<a
 							href={item.href}
-							class="inline-flex min-h-10 items-center rounded-sm underline-offset-4 hover:text-secondary hover:underline focus-visible:focus-ring"
+							class="inline-flex min-h-10 min-w-0 items-center rounded-sm wrap-anywhere underline-offset-4 hover:text-secondary hover:underline focus-visible:focus-ring"
 						>
 							{item.label}
 						</a>
 						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+					{/if}
+					{#if index < last}
+						<span
+							class="inline-flex min-h-10 shrink-0 items-center pl-1"
+							aria-hidden="true"
+							data-separator
+						>
+							<ChevronRightIcon class="size-4" />
+						</span>
 					{/if}
 				</BreadcrumbItem>
 			{/each}
