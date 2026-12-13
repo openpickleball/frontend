@@ -14,6 +14,11 @@ export function linkHandle(raw: string | null): string | null {
  */
 export function httpsAddress(raw: unknown): string | null {
 	if (typeof raw !== 'string') return null;
-	const url = URL.parse(raw);
-	return url?.protocol === 'https:' ? url.href : null;
+	try {
+		// Not `URL.parse`: Safari before 18 doesn't have it.
+		const url = new URL(raw);
+		return url.protocol === 'https:' ? url.href : null;
+	} catch {
+		return null;
+	}
 }

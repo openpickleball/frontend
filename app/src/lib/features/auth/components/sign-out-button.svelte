@@ -20,6 +20,8 @@
 		class: className,
 		button = true,
 		busy = $bindable(false),
+		held = false,
+		label = 'Sign out',
 		onsignedout,
 		onCloseAutoFocus
 	}: {
@@ -28,8 +30,15 @@
 		button?: boolean;
 		/** True while it signs out. Bind it to hold back anything else meanwhile. */
 		busy?: boolean;
-		/** Goes on from here once signed out, instead of to Sign in. */
-		onsignedout?: () => unknown;
+		/** True: the button does nothing for now, because something else must finish first. */
+		held?: boolean;
+		/** What the button says. */
+		label?: string;
+		/**
+		 * Goes on from here, instead of to Sign in. `worked` is false when the backend didn't confirm
+		 * it: this device is signed out, but the session may still be there.
+		 */
+		onsignedout?: (worked: boolean) => unknown;
 		/** Where focus goes when the warning closes without signing out, when `button` is false. */
 		onCloseAutoFocus?: (event: Event) => void;
 	} = $props();
@@ -39,7 +48,7 @@
 
 	/** Sign out, after the unsent-matches warning when there is one. */
 	export function start() {
-		if (busy) return;
+		if (busy || held) return;
 		warning = signOutWarning();
 		if (warning) {
 			asking = true;
@@ -49,18 +58,20 @@
 	}
 
 	async function signOut() {
-		if (busy) return;
+		if (busy || held) return;
 		busy = true;
+		let worked = true;
 		// Read now: signing out can take this button off the page.
 		const goOn = onsignedout ?? (() => goto(resolve(ROUTES.login)));
 		try {
 			await logout();
 		} catch {
 			// logout() has already cleared the session here, so leave either way.
+			worked = false;
 		} finally {
 			busy = false;
 		}
-		await goOn();
+		await goOn(worked);
 	}
 </script>
 
@@ -68,13 +79,13 @@
 	<Button
 		variant="outline"
 		size="sm"
-		aria-disabled={busy}
+		aria-disabled={busy || held}
 		aria-busy={busy}
 		onclick={start}
 		class={className}
 	>
 		{#if busy}<Spinner />{/if}
-		Sign out
+		{label}
 	</Button>
 {/if}
 

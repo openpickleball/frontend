@@ -1,11 +1,10 @@
 <script lang="ts">
 	import { onMount, tick, untrack } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { LINK_NOT_ALLOWED, toAppError, type AppError } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { SignOutButton, loadPage, session } from '#lib/features/auth/index.js';
+	import { session } from '#lib/features/auth/index.js';
 	import { waitText } from '#lib/features/find-players/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Alert, AlertDescription } from '#lib/ui/alert/index.js';
@@ -13,6 +12,7 @@
 	import { CardContent, CardFooter } from '#lib/ui/card/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
+	import { leave } from '../leave.js';
 	import { httpsAddress } from '../link-values.js';
 	import {
 		approveLinkRequest,
@@ -21,17 +21,28 @@
 		type LinkRequest
 	} from '../services.js';
 	import EndedNotice from './ended-notice.svelte';
+	import SignedInAs from './signed-in-as.svelte';
 
 	/**
 	 * One link request of the signed-in account: who asks, for what, and Allow or Don't allow.
 	 * `LinkConsent` mounts a new one for another account or request. An answer is sent only by a
 	 * press of its button, one at a time, and never again by itself.
 	 */
-	let { handle }: { handle: string } = $props();
+	let {
+		handle,
+		onsignedout
+	}: {
+		handle: string;
+		/** After "Not you? Sign out". This component is gone by then. */
+		onsignedout: (worked: boolean) => unknown;
+	} = $props();
 
 	type Answer = 'allow' | 'deny';
-	/** Nothing is left to press: it ended, it may have been answered, or its address is unsafe. */
-	type Over = 'ended' | 'maybe-answered' | 'unsafe';
+	/**
+	 * Nothing is left to press: it ended, it may have been answered, its address can't be opened, or
+	 * the answer was sent and the browser is still here.
+	 */
+	type Over = 'ended' | 'maybe-answered' | 'unsafe' | 'sent';
 
 	let request = $state<LinkRequest | null>(null);
 	/** Why the last call failed, when it can be tried again. */
@@ -57,6 +68,7 @@
 	// A late answer must not act for another account, or after the page is gone.
 	const email = untrack(() => session.email);
 	let mounted = true;
+	let stopWaiting = () => {};
 	const current = () => mounted && session.isSignedIn && session.email === email;
 
 	onMount(() => {
@@ -64,6 +76,7 @@
 		void read();
 		return () => {
 			mounted = false;
+			stopWaiting();
 		};
 	});
 
@@ -97,12 +110,9 @@
 		if (blocked || over) return;
 		sending = answer;
 		problem = null;
+		let raw: string;
 		try {
-			const raw = await (answer === 'allow' ? approveLinkRequest : denyLinkRequest)(handle);
-			if (!current()) return;
-			const address = httpsAddress(raw);
-			if (address) loadPage(address);
-			else await finish('unsafe');
+			raw = await (answer === 'allow' ? approveLinkRequest : denyLinkRequest)(handle);
 		} catch (cause) {
 			if (!current()) return;
 			const error = toAppError(cause);
@@ -120,6 +130,16 @@
 			// The other refusals come before the backend looks at the request.
 			if (['network', 'server', 'throttled'].includes(error.kind)) unclear = true;
 			problem = problemText(error);
+			return;
+		}
+		if (!current()) return;
+		// The answer is in and can't be given twice. From here on nothing may look like a failed call.
+		const address = httpsAddress(raw);
+		try {
+			if (!address) throw new TypeError('Not an https address');
+			stopWaiting = leave(address, () => void finish('sent'));
+		} catch {
+			await finish('unsafe');
 		}
 	}
 
@@ -133,11 +153,6 @@
 	async function focusNotice() {
 		await tick();
 		notice?.focus();
-	}
-
-	// Without the request: it belongs to this account, so the next player has to start again.
-	function signedOut() {
-		return goto(resolve(ROUTES.linkConsent), { replaceState: true });
 	}
 </script>
 
@@ -159,6 +174,14 @@
 			text="Your answer was sent, but the address isn't safe to open. Go back to the app yourself."
 		/>
 	</CardContent>
+{:else if over === 'sent'}
+	<CardContent>
+		<EndedNotice
+			bind:ref={notice}
+			title="Your answer was sent."
+			text="Go back to the app you came from."
+		/>
+	</CardContent>
 {:else if request}
 	<CardContent class="gap-8 wrap-anywhere">
 		<div class="grid gap-2">
@@ -169,7 +192,7 @@
 				{#if request.owner.kind === 'organizer'}
 					It is run by {request.owner.name} ({request.owner.organizer}).
 				{:else}
-					It is run by a platform.
+					It's a partner platform. OPEN doesn't run it.
 				{/if}
 			</p>
 		</div>
@@ -181,17 +204,7 @@
 				{/each}
 			</ul>
 		</div>
-		<div class="grid gap-2">
-			<p>
-				Signed in as
-				<strong class="font-semibold">{myCode.displayName ?? session.email}</strong>
-				{#if myCode.code}<span class="text-muted">{myCode.code}</span>{/if}
-			</p>
-			<div class="flex flex-wrap items-center gap-3">
-				<span class="text-muted">Not you?</span>
-				<SignOutButton bind:busy={signingOut} onsignedout={signedOut} class="min-h-11" />
-			</div>
-		</div>
+		<SignedInAs held={sending !== null} bind:signingOut {onsignedout} />
 		{#if refusal}
 			<Alert bind:ref={notice} variant="destructive" tabindex={-1} class="outline-none">
 				<CircleAlertIcon aria-hidden="true" />
