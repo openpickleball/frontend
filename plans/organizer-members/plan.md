@@ -77,7 +77,7 @@ In `app/`:
 2. [x] Services with their tests.
 3. [x] Rename, the Members page, the form and the confirms, with component tests.
 4. [x] The invite page and the guard, with tests.
-5. [ ] `e2e/organizer-members.spec.ts` and `e2e/organizer-invite.spec.ts`, the existing lists, and docs.
+5. [x] `e2e/organizer-members.spec.ts` and `e2e/organizer-invite.spec.ts`, the existing lists, and docs.
 
 ## Risks
 
