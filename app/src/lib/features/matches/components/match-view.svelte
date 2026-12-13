@@ -390,15 +390,18 @@
 	/**
 	 * The API said the match can't take this action, so the page is out of date. Read the match
 	 * again and show where it stands. Returns false when that did not work. `acted` is the match on
-	 * the page when this starts. The player may leave it meanwhile, and then there is no toast.
+	 * the page when this starts. The player may leave it meanwhile, and then there is no toast. When
+	 * the account changed meanwhile, the answer is not the new account's, so nothing is kept or said.
 	 */
 	async function refresh(acted: MatchCode): Promise<boolean> {
+		const sentBy = session.email;
 		try {
 			// What the page shows now. The fresh read replaces it in the cache.
 			const shown = match;
 			const heldBefore = hold !== undefined;
 			const token = ++run;
 			const { match: found, listed: settleable } = await read(acted, listed);
+			if (session.email !== sentBy) return false;
 			adopt(found);
 			if (token === run && result.code === acted) result.listed = settleable;
 			const heldNow = matchCache.holdOf(acted) !== undefined;
@@ -537,6 +540,8 @@
 			if (notTheirs()) return;
 			const conflict = isAppError(cause) && cause.kind === 'conflict';
 			const refreshed = conflict && code === acted && (await refresh(acted));
+			// Whatever the action was: the account may have changed while that read was out.
+			if (session.email !== sentBy) return;
 			if (!refreshed) {
 				reason = actionProblem(cause, action);
 				// The button the player pressed is still here, so put focus back on it.

@@ -149,3 +149,4 @@ A section "Disputed voids to settle" right after "Disputes to settle", with the 
 - The notice reads "The void of a match was disputed. The event's organizer can settle it. The match stays voided meanwhile." It goes to players and to members, so it says nothing that is true for one of them only.
 - After a settle, a toast says what was recorded, never that the match counts, since the new match can be put on hold as a near copy.
 - The line under the chosen option of the settle dialog had a contrast of about 2 to 1, also for an ordinary dispute. It is fixed here, with its own test (`e2e/settle-choice-contrast.spec.ts`), because the two new options would have had it too.
+- The read that follows a refused action checks the account too. `refresh()` in `match-view` drops what it finds when another account signed in meanwhile, for every action, not only the two about a void.
