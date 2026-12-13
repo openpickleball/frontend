@@ -71,7 +71,7 @@ Each step: failing tests first, then the code, and its own commit.
 3. [x] The component, with `connected-apps.svelte.test.ts`, and the shared owner line.
 4. [x] Route, nav entry and Settings row, with the existing lists extended: `routes.test.ts`, `settings-page.test.ts`, `app-shell.test.ts`, `e2e/a11y.test.ts`, `e2e/profile.spec.ts`, `e2e/breadcrumbs.spec.ts`, `e2e/account-menu.spec.ts`.
 5. [x] `e2e/connected-apps.spec.ts`: allow a request on the consent page, see the app, remove it by keyboard, reload and see it gone; the empty state; a failed removal then a retry; a failed load then Try again; 320px with the long names.
-6. [ ] Docs: `app/AGENTS.md` (the Settings pages list, and Log in with OPEN) and the mock accounts in `app/README.md`.
+6. [x] Docs: `app/AGENTS.md` (the Settings pages list, and Log in with OPEN) and the mock accounts in `app/README.md`.
 
 ## Risks
 
