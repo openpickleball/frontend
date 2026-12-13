@@ -1,0 +1,98 @@
+# Connected apps (issue #277)
+
+**Status:** active
+
+Risk tier: High. The page shows, and takes away, a platform's access to a player's account.
+
+Domain skills: superpowers:test-driven-development (invoke), chrome-devtools-mcp:a11y-debugging (invoke for the live drive). frontend-design and impeccable (not applicable: the page reuses the settings page, Item rows, AlertDialog, Alert and LoadingState). django-allauth and the backend skills (not applicable: no backend change).
+
+## Goal
+
+A player sees which apps they linked to their OPEN account with Log in with OPEN, what each can see, and can remove one at any time.
+
+## What is true today
+
+Read from the backend's `main` (ADR 0117). Both operations are in `v0.1.3` and in the app's committed API schema, so there is no schema sync.
+
+- `GET /api/v1/me/linked-apps` lists them, oldest first: `application` (the `client_id`), `name`, `owner` (an organizer with its OPEN Code and name, or a platform with neither), `scopes` with the backend's descriptions, `linked_at`, and `last_used_at`, which is null when the app never got a token. An empty list is a plain `[]`.
+- `DELETE /api/v1/me/linked-apps/{client_id}` answers 204. The app's tokens and codes for the player stop at once, the remembered consent goes, so the app must ask again, and the app's own ID for the player goes. An app that isn't linked is a 404, so a second removal is a 404.
+- Neither asks for reauthentication (ADR 0117, decision 14): removing only takes access away. The cookie session needs CSRF, which the API client sends.
+- Removing an app doesn't take back what it already read, and any approved partner app can still look up ratings by OPEN Code (the Privacy Policy, "Partner apps"). The copy must not promise more.
+
+## Acceptance criteria
+
+1. Settings > Privacy has a "Connected apps" row ("Apps linked to your OPEN account") after Profile visibility. It opens `/profile/connected-apps`: tab title "Connected apps · OPEN Pickleball", trail Settings › Connected apps, that `h1`, and the nav marks Settings. Signed out, it goes to sign in and back.
+2. Each app shows, in the backend's order: its name, who runs it in the same words as the consent page, each scope's description exactly as the backend sends it under "It can:", "Linked {date}", and "Last used {date}" or "Not used yet".
+3. With no app, the page says "No apps are linked to your OPEN account." and what would show there. No list and no button.
+4. Each app has a "Remove access" button, whose accessible name includes the app's name. It opens a confirm that names the app and says what removal does and doesn't do. Cancel and Escape change nothing and focus returns to the button.
+5. Confirming sends one DELETE for that app's `application`, with a busy state, and the dialog can't close or send again while it is out. After a 204 or a 404 the dialog closes, the app leaves the list, a message says "{name} is no longer linked to your OPEN account.", and focus is on the message.
+6. Any other failure (lost connection, 429, server error) keeps the dialog open with a message, keeps the app in the list, and can be tried again. A 429 says when, as the consent page does.
+7. While the list loads, the page loading state shows. When it fails, a message and "Try again" show, and after "Try again" keyboard focus stays in the page's content.
+8. A late answer does nothing for another account, or after the page is gone.
+9. Nothing asks for a password or code, and the page stores nothing on the device.
+10. Works at 320px with long unbroken names, by keyboard alone, in both themes, with no WCAG 2.1 AA violation.
+11. In the mock, allowing a link request adds that app to the account's list, removing it takes it away, and the data export lists the same apps. Made-up names only.
+
+## Files that change
+
+In `app/`:
+
+- `src/lib/domain/routes.ts`: `connectedApps: '/profile/connected-apps'`. The guard already covers `/profile`.
+- `src/lib/ui/app-shell/nav.ts`: the path in `SETTINGS_PAGES`.
+- `src/routes/settings/+page.svelte`: the row.
+- `src/routes/profile/connected-apps/+page.svelte`: `SettingsPage` around `ConnectedApps`, shown while signed in and keyed on the session's email, like the other settings pages with per-account content.
+- `src/lib/features/linking/services.ts`: `listLinkedApps` and `removeLinkedApp`, in the style of the link request functions.
+- `src/lib/features/linking/components/connected-apps.svelte`: the list, its states and the confirm. `components/link-owner.svelte`: the "It is run by ..." line, moved out of `consent-request.svelte` so both pages share it. The consent page's text must not change. `consent-request.svelte`'s `problemText` (a 429's wait) moves to a shared module in the feature too, so there is one copy.
+- `src/lib/features/linking/index.ts`: export `ConnectedApps`.
+- `src/lib/mocks/fixtures.ts`, `store.ts`, `handlers/open.ts`: the two operations, below.
+- Tests and docs: below.
+
+## Copy
+
+- Intro: "These apps are linked to your OPEN account. You can remove an app's access at any time." Only when there is an app.
+- Empty: "No apps are linked to your OPEN account." then "If you link your account to an app with Log in with OPEN, you can see it and remove it here."
+- Confirm title: "Remove access for {name}?" Text: "It can't use its link to your OPEN account any more, and has to ask you before it can link again. It keeps what it has already seen. Like any partner app, it can still look up your ratings with your OPEN Code." Buttons: Cancel, Remove access.
+- Load failure: "We can't load your connected apps right now. Check your connection and try again."
+
+## The mock
+
+- `FixtureLinkRequest` gets `clientId`, a made-up 40-character value. The same application has the same one.
+- The store keeps linked apps per account. An older snapshot has none, so the field is optional, as `otherSessions` is. `approveLink` adds one with `last_used_at` null, unless the account has it.
+- `organizer@example.com` starts with two, so the list can be seen without a link request: one run by a platform that was used, one run by an organizer that was not. `player@example.com` starts with none, which shows the empty state, and an existing export test fixes that.
+- GET and DELETE use the handlers' `guard` (401, then CSRF). Another account's or an unknown id is the plain 404.
+- `deleteAccount` drops the account's. The export's `linked_apps` has the same apps in the shape of `ExportLinkedAppOut`, with the scopes sorted and space separated. Fix the export comment that says an allowed link leaves nothing behind.
+
+## Order of work
+
+Each step: failing tests first, then the code, and its own commit.
+
+1. [ ] Mock, with tests in `src/lib/mocks/linked-apps.test.ts`.
+2. [ ] Service functions, with tests in `features/linking/`.
+3. [ ] The component, with `connected-apps.svelte.test.ts`, and the shared owner line.
+4. [ ] Route, nav entry and Settings row, with the existing lists extended: `routes.test.ts`, `settings-page.test.ts`, `app-shell.test.ts`, `e2e/a11y.test.ts`, `e2e/profile.spec.ts`, `e2e/breadcrumbs.spec.ts`, `e2e/account-menu.spec.ts`.
+5. [ ] `e2e/connected-apps.spec.ts`: allow a request on the consent page, see the app, remove it by keyboard, reload and see it gone; the empty state; a failed removal then a retry; 320px with the long names.
+6. [ ] Docs: `app/AGENTS.md` (the Settings pages list, and Log in with OPEN) and the mock accounts in `app/README.md`.
+
+## Risks
+
+- **Promising too much.** A player could think removal hides their ratings from the app. The confirm says it doesn't.
+- **Removing the wrong app.** The dialog holds the app it was opened for, and the request uses that app's `client_id`, encoded in the path.
+- **An answer lost on the way.** The app may be gone although the call failed. A retry then gets 404, which counts as removed.
+- **The consent page.** Moving its owner line must leave its tests passing unchanged.
+
+## Proof
+
+- Criteria 1, 10: route, nav and Settings tests, `e2e/a11y.test.ts`, `e2e/breadcrumbs.spec.ts`, and the live drive. Criteria 2 to 9: `connected-apps.svelte.test.ts` and `e2e/connected-apps.spec.ts`. Criterion 11: `linked-apps.test.ts` and `data-export.test.ts`, unchanged.
+- The live drive shows the page at 320px and at 1280px, in both themes, by keyboard: loading, empty, the list, the confirm, a removal, a lost connection, a 429, a 404, and a failed load.
+- Baseline on `cc555eb2`: `pnpm test` has 6033 passed and none failed.
+
+## Not in this change
+
+- The Privacy Policy, which doesn't yet say that OPEN remembers which app a player allowed, or where to remove one. A merge under `site/` goes live at once, so it has its own issue. `plans/link-consent/plan.md` records that no app may link players before that text is published.
+- A line on the consent page that says where to remove an app.
+
+## Decisions
+
+- 2026-12-13: the page is at `/profile/connected-apps`, beside the other settings pages. A removal has no reauthentication step, because the backend asks for none.
+- 2026-12-13: a 404 on removal counts as removed, because the player gets what they asked for.
+- 2026-12-13: the page says "linked", the consent page's word. "Connected apps" is the issue's name for the page.
