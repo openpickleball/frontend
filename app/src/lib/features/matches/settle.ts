@@ -14,24 +14,38 @@ import {
 	SETTLE_VOID_CONFLICT_MESSAGE,
 	waitText
 } from '#lib/features/record-match/index.js';
-import type { DisputeOutcome } from './services.js';
+import type { DisputeOutcome, VoidDisputeOutcome } from './services.js';
 
 export const SETTLE_TITLE = 'Settle this dispute';
 export const SETTLE_TEXT = "As this event's organizer, you can settle this dispute.";
 export const CONFIRM_OR_VOID = 'Confirm or void';
 export const CORRECT_SCORE = 'Correct the score';
 
+// The same section for a voided match, whose void is disputed (backend ADR 0131).
+export const SETTLE_VOID_TEXT =
+	"A player disputed the void of this match. As this event's organizer, you can settle the dispute. The match stays voided until you do.";
+export const KEEP_OR_RESTORE = 'Keep or restore';
+export const RECORD_RIGHT_RESULT = 'Record the right result';
+
+/** How a dispute is settled without a correction: of a score, or of a void. */
+export type SettleOutcome = DisputeOutcome | VoidDisputeOutcome;
+
 export const OUTCOME_LEGEND = 'How to settle it';
 export const OUTCOME_MISSING = 'Choose how to settle it.';
 export const OUTCOME_ORDER: readonly DisputeOutcome[] = ['confirmed', 'voided'];
-export const OUTCOME_LABELS: Record<DisputeOutcome, string> = {
+export const VOID_OUTCOME_ORDER: readonly VoidDisputeOutcome[] = ['upheld', 'restored'];
+export const OUTCOME_LABELS: Record<SettleOutcome, string> = {
 	confirmed: 'Confirm the score',
-	voided: 'Void the match'
+	voided: 'Void the match',
+	upheld: 'Keep the void',
+	restored: 'Restore the match'
 };
 /** What each outcome means for the match, said under its label. */
-export const OUTCOME_MEANS: Record<DisputeOutcome, string> = {
+export const OUTCOME_MEANS: Record<SettleOutcome, string> = {
 	confirmed: 'The match counts.',
-	voided: "It doesn't count."
+	voided: "It doesn't count.",
+	upheld: "The match stays voided and doesn't count.",
+	restored: "It's recorded again as a new match with a new code."
 };
 
 export const REASON_LABEL = 'Reason';
@@ -48,6 +62,11 @@ export const SETTLED_TOAST: Record<DisputeOutcome, string> = {
 	confirmed: 'Dispute settled. The match counts.',
 	voided: 'Dispute settled. The match was voided.'
 };
+/** A restored match can be put on hold as a near copy, so its words don't say that it counts. */
+export const VOID_SETTLED_TOAST: Record<VoidDisputeOutcome, string> = {
+	upheld: 'Dispute settled. The match stays voided.',
+	restored: 'Dispute settled. The match was recorded again with a new code.'
+};
 export const CORRECTED_TOAST = 'Correction saved. The corrected match counts.';
 
 /** Said under the correction's submit button. */
@@ -58,6 +77,9 @@ export const VOID_NO_LONGER_DISPUTED = SETTLE_VOID_CONFLICT_MESSAGE;
 const CANT_RESTORE = "The match can't be restored as it was recorded.";
 const RESTORE_DUPLICATE =
 	"This result was already recorded again as another match, so this one can't be restored. You can keep the void.";
+/** A restore's 404 while the dispute is still in the member's list: a Club's consent is missing. */
+export const RESTORE_NEEDS_CONSENT =
+	"This match can't be restored now. It needs the club's consent, and your organizer doesn't have it. You can keep the void.";
 export const CANT_SETTLE =
 	"You can't settle this dispute. You may no longer be a member of its organizer.";
 export const CANT_SETTLE_CORRECTION = SETTLE_NOT_FOUND_MESSAGE;
