@@ -26,6 +26,12 @@ import { RecordForm } from './form.svelte.js';
 import { correctDisputedMatch, correctMatch, queueMatch, submitMatch } from './service.js';
 
 useMockApi();
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-12T12:00:00Z') });
+});
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 function codeOf(key: string): PlayerCode {
 	const parsed = parsePlayerCode(PLAYERS.find((p) => p.key === key)!.code);
@@ -37,7 +43,7 @@ const tamsin = codeOf('tamsin');
 /** A draft as an app from before the two settings kept it. */
 const olderDraft = {
 	format: 'singles',
-	playedOn: '2026-05-01',
+	playedOn: '2026-12-01',
 	gameTarget: 11,
 	scoringType: 'side_out',
 	partner: { code: null, name: '' },

@@ -138,8 +138,9 @@ describe('RecordForm score and date checks', () => {
 		expect(form.errors['games.0']).toEqual(['Game 1: enter each score as a whole number.']);
 	});
 
+	// Only in a correction: a new match that old is refused (frontend#616).
 	it('hints, without blocking, at a date long ago', () => {
-		const form = filled();
+		const form = new RecordForm(code('tamsin'), { correcting: true });
 		form.playedOn = '0001-01-01';
 		form.submitted = true;
 		expect(form.dateHint).toBe('Check the year. This date is more than 25 years ago.');
@@ -148,8 +149,8 @@ describe('RecordForm score and date checks', () => {
 	});
 
 	it('gives no hint for a recent date', () => {
-		const form = filled();
-		expect(form.dateHint).toBeNull();
+		expect(filled().dateHint).toBeNull();
+		const form = new RecordForm(code('tamsin'), { correcting: true });
 		form.playedOn = '2000-01-01';
 		expect(form.dateHint).toBeNull();
 	});

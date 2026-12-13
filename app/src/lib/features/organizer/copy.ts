@@ -3,6 +3,7 @@
  * Plain words: "Event", "organizer" and "player".
  */
 import { AGREEMENTS_REQUIRED, isAppError, type AppError } from '#lib/api/index.js';
+import { MATCH_MAX_AGE_DAYS } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 
 /** The `/organizer` page's title. The page has the Events, then the disputes to settle. */
@@ -131,9 +132,10 @@ export const TRY_AGAIN = 'Try again';
 /** What the form says before the file field. */
 export const UPLOAD_NOTES = [
 	'Every player needs an OPEN player ID.',
+	`Upload each match within ${MATCH_MAX_AGE_DAYS} days of the day it was played.`,
 	'Only rows without problems are recorded.',
 	'A row that repeats a match already recorded, a pending one included, is a duplicate.',
-	'So you can upload a fixed file again: the rows already recorded show as duplicates.',
+	`So you can upload a fixed file again: the rows already recorded show as duplicates, or as too old after ${MATCH_MAX_AGE_DAYS} days.`,
 	"If you corrected or voided a row's match here, take that row out first, or it will be recorded again."
 ] as const;
 export const CSV_FORMAT_URL = 'https://partner.openpb.org/match-results-csv/';

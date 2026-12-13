@@ -3,7 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
-import { parseMatchCode, parsePlayerCode, type Match, type PlayerCode } from '#lib/domain/index.js';
+import {
+	parseMatchCode,
+	parsePlayerCode,
+	todayLocal,
+	type Match,
+	type PlayerCode
+} from '#lib/domain/index.js';
 import { PLAYERS } from '#lib/mocks/fixtures.js';
 import { createDraftStore, type Draft, type DraftStore } from '../draft.js';
 import type { SubmitResult } from '../service.js';
@@ -41,7 +47,7 @@ function memoryDrafts(): DraftStore {
 /** Tamsin against Kit, singles, one game, to 11. */
 const draftOf = (a: string, b: string, winBy: 1 | 2, scoreCap: string): Draft => ({
 	format: 'singles',
-	playedOn: '2024-06-01',
+	playedOn: todayLocal(),
 	gameTarget: 11,
 	scoringType: 'side_out',
 	winBy,

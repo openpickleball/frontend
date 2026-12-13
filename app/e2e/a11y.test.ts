@@ -95,6 +95,8 @@ for (const scheme of ['dark', 'light'] as const) {
 		page
 	}) => {
 		await page.emulateMedia({ colorScheme: scheme });
+		// Days after the Event, so its results are still in time.
+		await page.clock.setFixedTime(new Date('2026-10-20T12:00:00Z'));
 		await signInAsManager(page);
 		await page.goto(UPLOAD_ROUTE);
 		const upload = page.getByRole('button', { name: 'Upload results' });
@@ -109,7 +111,11 @@ for (const scheme of ['dark', 'light'] as const) {
 			buffer: Buffer.from(RESULTS_CSV)
 		});
 		await upload.click();
-		await expect(page.getByRole('table')).toBeVisible();
+		// The scan is for all three: a recorded row, a failed row and a warning.
+		const table = page.getByRole('table');
+		await expect(table.getByText('Recorded', { exact: true })).toBeVisible();
+		await expect(table.getByText('Failed', { exact: true })).toBeVisible();
+		await expect(table.getByText(/^Warning/)).toBeVisible();
 		expect((await axe()).violations).toEqual([]);
 	});
 

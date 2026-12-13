@@ -1,4 +1,5 @@
 /** Every string of an Event's matches: the list, a match's page, and changing or adding one. */
+import { MATCH_MAX_AGE_DAYS } from '#lib/domain/index.js';
 
 export const MATCHES_TITLE = 'Matches';
 export const MATCHES_LABEL = 'Matches of this Event';
@@ -70,7 +71,7 @@ export const correctNote = (status: 'pending' | 'confirmed' | 'disputed') =>
 		: status === 'disputed'
 			? `${CORRECT_NOTE} The corrected match is confirmed. It also settles the dispute.`
 			: `${CORRECT_NOTE} The corrected match is confirmed.`;
-export const ADD_NOTE = 'The match is recorded as confirmed, and its players are told.';
+export const ADD_NOTE = `Add a match within ${MATCH_MAX_AGE_DAYS} days of the day it was played. It is recorded as confirmed, and its players are told.`;
 export const CORRECTED_TOAST = 'Correction saved.';
 export const CORRECTED_PENDING_TOAST =
 	'Correction saved. The match still waits for its players to confirm it.';

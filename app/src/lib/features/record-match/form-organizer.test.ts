@@ -2,7 +2,7 @@
  * The form's `organizer` mode (plan `organizer-event-matches`): the first player is a slot like
  * any other, since the member who fills it in need not be in the match.
  */
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppError } from '#lib/api/index.js';
 import { buildCode, type Match, type PlayerCode } from '#lib/domain/index.js';
 import { blankOrganizerDraft, organizerDraft } from './draft.js';
@@ -53,6 +53,13 @@ const match = (overrides: Partial<Match> = {}): Match => ({
 	club: null,
 	viewerState: 'confirmed',
 	...overrides
+});
+
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-12T12:00:00Z') });
+});
+afterEach(() => {
+	vi.useRealTimers();
 });
 
 function form({ asksReason = false } = {}) {
@@ -150,6 +157,7 @@ describe('RecordForm for an organizer', () => {
 	});
 
 	it('refuses a date outside the Event, and takes its first day', () => {
+		vi.setSystemTime(new Date('2026-12-01T12:00:00Z'));
 		const one = filled();
 		one.touch('played_on');
 		expect(one.errors.played_on).toBeUndefined();

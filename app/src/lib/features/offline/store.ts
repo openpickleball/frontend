@@ -28,14 +28,14 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 function problemOf(value: unknown): Problem | null | undefined {
 	if (value === null) return null;
 	if (!isObject(value)) return undefined;
-	const { kind, message, fields } = value;
+	const { kind, message, fields, tooOld } = value;
 	if (kind !== 'invalid' && kind !== 'duplicate' && kind !== 'refused') return undefined;
 	if (typeof message !== 'string' || !isObject(fields)) return undefined;
 	const clean: Record<string, string[]> = {};
 	for (const [key, messages] of Object.entries(fields)) {
 		if (Array.isArray(messages)) clean[key] = messages.filter((m) => typeof m === 'string');
 	}
-	return { kind, message, fields: clean };
+	return { kind, message, fields: clean, ...(tooOld === true ? { tooOld } : {}) };
 }
 
 /**

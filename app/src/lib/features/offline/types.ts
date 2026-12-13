@@ -13,6 +13,8 @@ export type Problem = {
 	kind: 'invalid' | 'duplicate' | 'refused';
 	message: string;
 	fields: Record<string, string[]>;
+	/** Set when the backend refused the match as played too long ago (`too_old`). */
+	tooOld?: true;
 };
 
 /** One match kept on the device until the backend has it. */

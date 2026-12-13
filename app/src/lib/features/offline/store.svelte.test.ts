@@ -57,6 +57,17 @@ describe('indexedDbStore', () => {
 		expect((await store.list('v1:two')).map((i) => i.id)).toEqual(['c']);
 	});
 
+	it('keeps that a match was refused as too old, across connections', async () => {
+		const problem = {
+			kind: 'invalid' as const,
+			message: 'No.',
+			fields: { played_on: ['Too old.'] },
+			tooOld: true as const
+		};
+		await indexedDbStore().put({ ...item('a', 'v1:one', '2026-11-14T10:00:01Z'), problem });
+		expect((await indexedDbStore().list('v1:one'))[0].problem).toStrictEqual(problem);
+	});
+
 	it('deletes expired matches of every account and counts them', async () => {
 		const store = indexedDbStore();
 		await store.put(item('a', 'v1:one', '2026-01-01T10:00:00Z'));
@@ -99,4 +110,19 @@ describe('parseQueued', () => {
 		expect(parseQueued({ ...item('a', 'v1:one', 'x'), problem: { kind: 'other' } })).toBeNull();
 		expect(parseQueued(item('a', 'v1:one', 'x'))).toEqual(item('a', 'v1:one', 'x'));
 	});
+
+	const problem = { kind: 'invalid', message: 'No.', fields: { played_on: ['Too old.'] } };
+	const stored = (tooOld: object) =>
+		parseQueued({ ...item('a', 'v1:one', 'x'), problem: { ...problem, ...tooOld } });
+
+	it('keeps the mark of a match that was too old', () => {
+		expect(stored({ tooOld: true })?.problem).toStrictEqual({ ...problem, tooOld: true });
+	});
+
+	it.each([{}, { tooOld: false }, { tooOld: 'true' }, { tooOld: 1 }, { tooOld: null }])(
+		'keeps a problem with no such mark without one: %o',
+		(tooOld) => {
+			expect(stored(tooOld)?.problem).toStrictEqual(problem);
+		}
+	);
 });
