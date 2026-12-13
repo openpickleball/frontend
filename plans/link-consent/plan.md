@@ -42,6 +42,7 @@ Read from the backend at `v0.1.3` and `main` (ADR 0115, ADR 0116).
 
 - **Routes:** `/link/consent` and `/link/continue`, both bare and guarded. A new feature, `features/linking`, holds the service functions and the two pages.
 - **Sign-in:** `goAfterSignIn` loads the page from the server for the exact path `/oauth/authorize/` only. `redirectFor` sends a signed-in player with that `next` to `/link/continue`.
+- **Not you? Sign out:** `SignOutButton` takes `onsignedout`, which says where to go instead of Sign in. The consent page goes to its own address without `request`, in place of the old one in the history. The guard lets a signed-out player stay there only when the address has no `request`, and the page then says "You're signed out." So there is no third route, and an expired session, which still has `request`, goes to sign in with `next`.
 - **Service worker:** it already leaves `/oauth/` alone, and it caches only the build's own files. A test fixes both for the two new addresses.
 - **The mock** gets the three operations, with made-up platforms, and a stand-in for `/oauth/authorize/` in tests.
 
@@ -49,7 +50,7 @@ Read from the backend at `v0.1.3` and `main` (ADR 0115, ADR 0116).
 
 1. [x] Sign-in's return to `/oauth/authorize/`, and `/link/continue`.
 2. [x] Mock and service functions.
-3. [ ] The consent page.
+3. [x] The consent page.
 4. [ ] `e2e/`: allow, don't allow, ended, not allowed, and signed out first. Docs in `app/AGENTS.md`.
 
 Each step: failing tests, committed red, then the code.
@@ -78,4 +79,4 @@ Each step: failing tests, committed red, then the code.
 
 ## Proof
 
-- **The corrected test still catches the defect.** With the production code of `63b14c6c`, before the mock had link requests, 14 of its 14 tests fail: `TypeError: Cannot read properties of undefined (reading 'platform')`, and `Tests  14 failed (14)`. Against the finished mock, each of its two corrected tests also fails when the behavior it checks is taken out: a request open to any account gives `expected 200 to be 404`, and no two-factor check gives the wrong refusal. Restored, `Tests  14 passed (14)`.
+- **The corrected test still catches the defect.** With the production code of `cd3b08af`, before the mock had link requests, 14 of its 14 tests fail: `TypeError: Cannot read properties of undefined (reading 'platform')`, and `Tests  14 failed (14)`. Against the finished mock, each of its two corrected tests also fails when the behavior it checks is taken out: a request open to any account gives `expected 200 to be 404`, and no two-factor check gives the wrong refusal. Restored, `Tests  14 passed (14)`.

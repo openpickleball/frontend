@@ -19,15 +19,20 @@
 	let {
 		class: className,
 		button = true,
+		busy = $bindable(false),
+		onsignedout,
 		onCloseAutoFocus
 	}: {
 		class?: string;
 		/** False: no button, only the warning dialog. The caller opens it with `start()`, from a menu. */
 		button?: boolean;
+		/** True while it signs out. Bind it to hold back anything else meanwhile. */
+		busy?: boolean;
+		/** Goes on from here once signed out, instead of to Sign in. */
+		onsignedout?: () => unknown;
 		/** Where focus goes when the warning closes without signing out, when `button` is false. */
 		onCloseAutoFocus?: (event: Event) => void;
 	} = $props();
-	let busy = $state(false);
 	/** Set when signing out would delete something from this device: the player decides first. */
 	let warning = $state<string | null>(null);
 	let asking = $state(false);
@@ -46,6 +51,8 @@
 	async function signOut() {
 		if (busy) return;
 		busy = true;
+		// Read now: signing out can take this button off the page.
+		const goOn = onsignedout ?? (() => goto(resolve(ROUTES.login)));
 		try {
 			await logout();
 		} catch {
@@ -53,7 +60,7 @@
 		} finally {
 			busy = false;
 		}
-		await goto(resolve(ROUTES.login));
+		await goOn();
 	}
 </script>
 

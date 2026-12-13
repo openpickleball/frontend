@@ -133,8 +133,18 @@ export function loginUrl(next: string): string {
 }
 
 /**
+ * The consent page without a link request. There is nothing to protect or to come back to: a
+ * request belongs to the account that opened it, so the next player has to start again.
+ */
+function isConsentWithoutRequest(url: Pick<URL, 'pathname' | 'search'>): boolean {
+	return url.pathname === ROUTES.linkConsent && !new URLSearchParams(url.search).has('request');
+}
+
+/**
  * Where a visit should go instead, or null to show the page.
  * - Signed out on a signed-in page: the sign-in page, with `next`.
+ * - Signed out on the consent page with no request in the address: stay. "Not you? Sign out"
+ *   there ends on it, and it only says to start again.
  * - Signed in on the sign-in, sign-up or reset-request page: home. With `next` at the authorize
  *   address, the continue page: the backend sends a signed-in player to sign in when they have
  *   something to do first, and going straight back could go round forever.
@@ -150,6 +160,8 @@ export function redirectFor(
 			? keepAuthorizeNext(ROUTES.linkContinue, search)
 			: ROUTES.home;
 	}
-	if (isGuardedPath(url.pathname)) return loginUrl(url.pathname + url.search);
+	if (isGuardedPath(url.pathname) && !isConsentWithoutRequest(url)) {
+		return loginUrl(url.pathname + url.search);
+	}
 	return null;
 }
