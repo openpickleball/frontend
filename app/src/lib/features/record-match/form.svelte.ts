@@ -21,6 +21,7 @@ import {
 	type ScoringType,
 	type WinBy
 } from '#lib/domain/index.js';
+import { CodeNames, type LookupFn } from './code-names.js';
 import type { Draft, OrganizerDraft } from './draft.js';
 import { looksLikeCode } from '#lib/features/find-players/index.js';
 import { duplicateMatchCode, submitMatch, type SubmitResult } from './service.js';
@@ -29,7 +30,14 @@ import { duplicateMatchCode, submitMatch, type SubmitResult } from './service.js
 export type QueueFn = (input: MatchInput, own: PlayerCode, form: Draft) => Promise<void>;
 
 /** One place for a player's OPEN code: a chip once it checks out, a text box until then. */
-export type Slot = { code: PlayerCode | null; name: string; text: string; error: string };
+export type Slot = {
+	code: PlayerCode | null;
+	name: string;
+	text: string;
+	error: string;
+	/** No active player has the code. A note, not an error: the backend still decides. */
+	notFound: boolean;
+};
 /** One game's scores as typed. */
 export type GameRow = { a: string; b: string };
 
@@ -117,7 +125,13 @@ export const SETTLE_CONFLICT_MESSAGE =
 export const SETTLE_NOT_FOUND_MESSAGE =
 	"You can't settle this dispute. You may no longer be a member of its organizer, or it may need a club's consent.";
 
-const emptySlot = (): Slot => ({ code: null, name: '', text: '', error: '' });
+const emptySlot = (): Slot => ({
+	code: null,
+	name: '',
+	text: '',
+	error: '',
+	notFound: false
+});
 
 /**
  * A game's score text as a number. A leading minus is kept, so the rules can say a score cannot be
@@ -216,18 +230,30 @@ export class RecordForm {
 	/** Set when an Event's organizer adds or corrects one of its matches. `own` is null then. */
 	readonly organizer: OrganizerMode | null;
 
+	/** Finds the names behind typed codes. Null without a `lookup`: the codes then stay alone. */
+	readonly #names: CodeNames | null;
+
 	constructor(
 		own: PlayerCode | null,
 		{
 			correcting = false,
 			settling = false,
-			organizer = null
-		}: { correcting?: boolean; settling?: boolean; organizer?: OrganizerMode | null } = {}
+			organizer = null,
+			lookup
+		}: {
+			correcting?: boolean;
+			settling?: boolean;
+			organizer?: OrganizerMode | null;
+			lookup?: LookupFn;
+		} = {}
 	) {
 		this.own = own;
 		this.organizer = organizer;
 		this.correcting = correcting || settling;
 		this.settling = settling;
+		this.#names = lookup
+			? new CodeNames(lookup, () => [this.first, this.partner, ...this.opponents])
+			: null;
 	}
 
 	/** Team A's first player: the fixed one, or whoever is in the first slot. */
@@ -259,6 +285,7 @@ export class RecordForm {
 			if (usable) seen.push(from.code!);
 			target.code = usable ? from.code : null;
 			target.name = usable ? from.name : '';
+			target.notFound = false;
 		};
 		this.format = draft.format;
 		this.playedOn = draft.playedOn;
@@ -512,6 +539,22 @@ export class RecordForm {
 
 	/** Turn what was typed into a chip, or say what is wrong with it. Empty text is left alone. */
 	commit(slot: Slot): boolean {
+		if (!this.#fill(slot)) return false;
+		if (slot.code) this.#names?.ask(slot.code);
+		return true;
+	}
+
+	/** Look up the codes that still have no name: once the form is filled, and back online. */
+	lookUpNames(): void {
+		this.#names?.fill();
+	}
+
+	/** The form is done, or its account has gone: a name still to come changes nothing. */
+	stopLookups(): void {
+		this.#names?.stop();
+	}
+
+	#fill(slot: Slot): boolean {
 		const text = slot.text.trim();
 		if (text === '') {
 			slot.error = '';
@@ -538,13 +581,14 @@ export class RecordForm {
 		slot.name = '';
 		slot.text = '';
 		slot.error = '';
+		slot.notFound = false;
 		return true;
 	}
 
 	/** Fill a slot with a player found by name. A player already in the match is refused like a typed code. */
 	choose(slot: Slot, hit: { code: PlayerCode; name: string }): boolean {
 		slot.text = hit.code;
-		if (!this.commit(slot)) return false;
+		if (!this.#fill(slot)) return false;
 		slot.name = hit.name;
 		return true;
 	}
@@ -563,6 +607,7 @@ export class RecordForm {
 		slot.name = '';
 		slot.text = '';
 		slot.error = '';
+		slot.notFound = false;
 	}
 
 	/** Chip any code still waiting in a text box, so a submit never ignores one. */
