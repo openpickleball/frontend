@@ -60,12 +60,14 @@ export const stateConflict = () =>
 
 /**
  * `DuplicateMatchError`: names the earlier match, which the submitter played in, in the message
- * and as the item's `existing_code`.
+ * and as the item's `existing_code`. Null names none: an organizer who may not know it.
  */
-export function duplicateMatch(existingCode: string): Response {
-	const message = `This match was already submitted as ${existingCode}.`;
+export function duplicateMatch(existingCode: string | null): Response {
+	const named = existingCode === null ? '' : ` as ${existingCode}`;
+	const message = `This match was already submitted${named}.`;
+	const item = { field: 'match', code: 'duplicate_match', message };
 	return ninjaError(409, 'duplicate_match', message, [
-		{ field: 'match', code: 'duplicate_match', message, existing_code: existingCode }
+		existingCode === null ? item : { ...item, existing_code: existingCode }
 	]);
 }
 

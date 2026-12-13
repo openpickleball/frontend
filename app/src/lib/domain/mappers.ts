@@ -19,6 +19,7 @@ import { parseMatchCode, parsePlayerCode } from './codes';
 import {
 	EVENT_KINDS,
 	type EventKind,
+	type EventMatch,
 	type Game,
 	type Hold,
 	type Match,
@@ -45,6 +46,9 @@ export type PagedMyMatchDto = Schemas['PagedMyMatchOut'];
 export type ParticipantDto = Schemas['ParticipantOut'];
 export type GameDto = Schemas['GameOut'];
 export type PagedMatchDto = Schemas['PagedMatchOut'];
+/** A match of an organizer's Event: a `MatchOut` plus the results file that recorded it. */
+export type EventMatchDto = Schemas['EventMatchOut'];
+export type PagedEventMatchDto = Schemas['PagedEventMatchOut'];
 export type HoldDto = Schemas['HoldOut'];
 export type PagedHoldDto = Schemas['PagedHoldOut'];
 export type EventDto = Schemas['EventOut'];
@@ -132,6 +136,17 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 
 export function toMatchPage(dto: PagedMatchDto | PagedMyMatchDto): MatchPage {
 	return { items: dto.items.map(toMatch), count: dto.count };
+}
+
+export function toEventMatch(dto: EventMatchDto): EventMatch {
+	return { ...toMatch(dto), resultsFile: dto.results_file ?? null };
+}
+
+/** One page of an Event's matches and the total across all pages. */
+export type EventMatchPage = { items: EventMatch[]; count: number };
+
+export function toEventMatchPage(dto: PagedEventMatchDto): EventMatchPage {
+	return { items: dto.items.map(toEventMatch), count: dto.count };
 }
 
 export function toHold(dto: HoldDto): Hold {

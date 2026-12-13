@@ -389,6 +389,33 @@ function reasonIssues(reason: unknown): FieldIssue[] {
 	return [];
 }
 
+/**
+ * `ReasonText` (`apps/matches/schemas.py`), for an organizer's correction and void of an Event's
+ * match: control characters first, then a blank reason, then a long one, in the backend's words.
+ */
+export function organizerReasonIssues(body: unknown): FieldIssue[] {
+	if (!isObject(body)) return matchCreateIssues(body);
+	const field = 'body.reason';
+	const { reason } = body;
+	if (typeof reason !== 'string') return reasonIssues(reason);
+	// Cc (but line breaks and tabs) and Cs.
+	if (/[\p{Cc}\p{Cs}]/u.test(reason.replaceAll(/[\n\r\t]/g, ''))) {
+		return [{ field, code: 'invalid', message: 'The reason has a character not allowed.' }];
+	}
+	if (reason.trim() === '') return [{ field, code: 'blank', message: 'Give a reason.' }];
+	if ([...reason].length > SETTLE_REASON_MAX_LENGTH) {
+		const message = `Enter a reason of at most ${SETTLE_REASON_MAX_LENGTH} characters.`;
+		return [{ field, code: 'too_long', message }];
+	}
+	return [];
+}
+
+/** Issues in the shape of `DisputeCorrectionIn` for `correct_event_match`. */
+export function eventCorrectionIssues(body: unknown): FieldIssue[] {
+	const issues = matchCreateIssues(body);
+	return isObject(body) ? [...issues, ...organizerReasonIssues(body)] : issues;
+}
+
 /** Issues in the shape of `DisputeResolutionIn`: a listed outcome and a reason. */
 export function disputeResolutionIssues(body: unknown): FieldIssue[] {
 	if (!isObject(body)) return matchCreateIssues(body);
