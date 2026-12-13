@@ -4,6 +4,7 @@
 	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import {
+		FormatPick,
 		PartnerRecords,
 		PartnerStatsView,
 		PlayerProfile,
@@ -21,6 +22,9 @@
 	// The partners, loaded with the profile and waited for.
 	const partners = new PartnerStatsView();
 	const section = combineSections(partners);
+	// Partners are doubles only: the switcher shows Doubles with Singles off, and the pick is not
+	// read from the address, so a stray ?format=singles changes nothing (frontend#620).
+	const pick = new FormatPick({ format: 'doubles', breakdown: false });
 
 	let mine = $state<string | null>(null);
 	$effect(() => {
@@ -41,7 +45,16 @@
 	});
 </script>
 
-<PlayerProfile {code} {section} {partners} detail pageName="Partners" loadingDelay={250}>
+<PlayerProfile
+	{code}
+	{section}
+	{partners}
+	{pick}
+	fixedPick
+	detail
+	pageName="Partners"
+	loadingDelay={250}
+>
 	{#snippet trail(profile)}
 		<Trail
 			items={playerTrail({

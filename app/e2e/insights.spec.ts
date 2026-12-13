@@ -204,7 +204,9 @@ test('Insights links to the partner list, and its back link returns to Insights'
 	await link.click();
 	await expect(page).toHaveURL(`${PAGE}/partners`);
 	await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
-	await expect(page.getByTestId('format-picker')).toHaveCount(0);
+	// The switcher is there with Doubles fixed and Singles off (frontend#620).
+	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
+	await expect(picker(page).getByRole('radio', { name: 'Singles' })).toBeDisabled();
 	const partners = page.getByRole('region', { name: 'Partners' });
 	await expect(partners).toBeVisible();
 	await expect(
@@ -230,4 +232,44 @@ test('Partner stats shows only on Doubles, for you and for another player', asyn
 		await picker(page).getByRole('radio', { name: 'Singles' }).click();
 		await expect(link).toHaveCount(0);
 	}
+});
+
+// The view switcher (frontend#620): the same control under the header on each page, and the pick
+// goes with the player through ?format=.
+test('the pick carries from Insights to Rating history, Compare and back', async ({ page }) => {
+	await page.goto(PAGE);
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(page).toHaveURL(`${PAGE}?format=singles`);
+	await page.getByRole('link', { name: 'All changes' }).click();
+	await expect(page).toHaveURL(`${PAGE}/history?format=singles`);
+	await expect(picker(page).getByRole('radio', { name: 'Singles' })).toBeChecked();
+	await page.locator('#main').getByRole('link', { name: 'Insights', exact: true }).click();
+	await expect(page).toHaveURL(`${PAGE}?format=singles`);
+	await expect(picker(page).getByRole('radio', { name: 'Singles' })).toBeChecked();
+
+	// Compare reads the same address parameter, and changing it there changes the address.
+	const compare = `/players/${oren.code}/compare`;
+	await page.goto(`${compare}?format=singles`);
+	await expect(picker(page).getByRole('radio', { name: 'Singles' })).toBeChecked();
+	await picker(page).getByRole('radio', { name: 'Doubles' }).click();
+	await expect(page).toHaveURL(compare);
+	await expect(picker(page).getByRole('radio', { name: 'Doubles' })).toBeChecked();
+});
+
+test('Partners keeps Doubles fixed, even with Singles in the address', async ({ page }) => {
+	await page.goto(`${PAGE}/partners?format=singles`);
+	const switcher = picker(page);
+	await expect(switcher.getByRole('radio', { name: 'Doubles' })).toBeChecked();
+	await expect(switcher.getByRole('radio', { name: 'Singles' })).toBeDisabled();
+	await expect(switcher.getByRole('radio', { name: 'Singles' })).toHaveAccessibleDescription(
+		'Partners are for doubles'
+	);
+	await expect(page.getByRole('region', { name: 'Partners' })).toBeVisible();
+	// It sits right after the header, before the first section.
+	const order = await page
+		.locator('#main')
+		.locator('[data-testid="format-picker"], section')
+		.first()
+		.getAttribute('data-testid');
+	expect(order).toBe('format-picker');
 });

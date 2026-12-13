@@ -23,7 +23,15 @@
 		name: string;
 		label: string;
 		/** `count`, when set, follows the label, such as "Needs you 3", and is part of its name. */
-		options: readonly { value: string; label: string; count?: number }[];
+		options: readonly {
+			value: string;
+			label: string;
+			count?: number;
+			/** Turned off: the pill stays, so the control looks alike on every page, but cannot be picked. */
+			disabled?: boolean;
+			/** Why it is off, as its tooltip and its description for a screen reader. */
+			hint?: string;
+		}[];
 		value: string;
 		/** Classes for the track, for example to let the pills wrap. */
 		class?: string;
@@ -38,6 +46,9 @@
 			     two together. -->
 			<RadioGroupItem
 				value={option.value}
+				disabled={option.disabled}
+				title={option.disabled ? option.hint : undefined}
+				{...option.disabled && option.hint ? { 'aria-description': option.hint } : {}}
 				aria-label={option.count === undefined ? undefined : `${option.label}, ${option.count}`}
 			>
 				{option.label}

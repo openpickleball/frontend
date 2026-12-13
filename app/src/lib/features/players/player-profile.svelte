@@ -44,6 +44,7 @@
 		viewer = null,
 		statsAside,
 		trail,
+		fixedPick = false,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -128,6 +129,8 @@
 		 * null while the page loads or fails, so the trail holds its place and nothing jumps.
 		 */
 		trail?: Snippet<[PlayerProfile | null]>;
+		/** A page with one format (Partners): the switcher shows the other one turned off. */
+		fixedPick?: boolean;
 		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
 		 * the Insights link, or on the Insights page below Your record.
@@ -225,8 +228,8 @@
 			</p>
 		{/if}
 	{/if}
-	{#if detail && pick && (showRatings || (stats && stats.status !== 'hidden'))}
-		<FormatPicker {pick} />
+	{#if detail && pick}
+		<FormatPicker {pick} fixed={fixedPick} />
 	{/if}
 	{#if detail}
 		{@render history?.(profile)}

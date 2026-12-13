@@ -69,4 +69,10 @@ describe('FormatPicker (frontend#408)', () => {
 			expect(root.scrollWidth).toBeLessThanOrEqual(320);
 		}
 	);
+
+	it('turns Singles off on a page with one format', async () => {
+		await render(FormatPicker, { pick: new FormatPick({ breakdown: false }), fixed: true });
+		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
+		await expect.element(page.getByRole('radio', { name: 'Singles' })).toBeDisabled();
+	});
 });

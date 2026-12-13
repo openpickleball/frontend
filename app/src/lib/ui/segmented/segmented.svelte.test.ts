@@ -63,4 +63,22 @@ describe('Segmented', () => {
 		await expect.element(needs).toBeVisible();
 		await expect.element(needs.getByTestId('pill-count')).toHaveTextContent('3');
 	});
+
+	it('shows a disabled option that cannot be picked, with its reason', async () => {
+		await render(Segmented, {
+			name: 'format',
+			label: 'Format',
+			options: [
+				{ value: 'doubles', label: 'Doubles' },
+				{ value: 'singles', label: 'Singles', disabled: true, hint: 'Only doubles here' }
+			],
+			value: 'doubles'
+		});
+		const singles = page.getByRole('radio', { name: 'Singles' });
+		await expect.element(singles).toBeDisabled();
+		await expect.element(singles).toHaveAttribute('title', 'Only doubles here');
+		await expect.element(singles).toHaveAttribute('aria-description', 'Only doubles here');
+		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
+		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeEnabled();
+	});
 });
