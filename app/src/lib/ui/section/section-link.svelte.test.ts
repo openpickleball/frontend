@@ -37,7 +37,7 @@ describe('SectionLink', () => {
 		await expect.element(region.getByRole('link', { name: 'Partner stats' })).toBeVisible();
 	});
 
-	it('keeps the aside on the right and can put the tag under the title row', async () => {
+	it('keeps the aside at the end of the title row and can put the tag under the title row', async () => {
 		const screen = await render(Section, {
 			title: 'Stats',
 			tagBelow: true,
@@ -46,7 +46,7 @@ describe('SectionLink', () => {
 		});
 		const region = screen.getByRole('region', { name: 'Stats' });
 		const link = region.getByRole('link', { name: 'Partner stats' }).element();
-		expect(link.parentElement?.className).toContain('ml-auto');
+		expect(link.parentElement?.parentElement?.className).toContain('justify-between');
 		const tag = region.getByText('Demo tag').element();
 		const title = region.getByRole('heading', { name: 'Stats' }).element();
 		expect(tag.getBoundingClientRect().top).toBeGreaterThan(title.getBoundingClientRect().bottom);
