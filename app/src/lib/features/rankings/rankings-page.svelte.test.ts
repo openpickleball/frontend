@@ -112,7 +112,8 @@ describe('RankingsPage', () => {
 	});
 
 	it('says the figures are demonstration ones, and never calls them OPEN rankings', async () => {
-		await show(thirty);
+		// The badge is outside the popover, which can cover it when a wide font wraps the header.
+		await show(thirty, { filter: false });
 		const label = page.getByRole('button', { name: 'Demonstration, what this means' });
 		await expect.element(label).toBeVisible();
 		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
@@ -256,10 +257,12 @@ describe('RankingsPage', () => {
 
 	it('shows a player repeated across two pages twice, as sent', async () => {
 		const first = range(0, 25);
-		await show(async (_format, _area, offset) =>
-			offset === 0
-				? rankingPage(first, { hasMore: true })
-				: rankingPage([first[24], rankingEntry(26)])
+		await show(
+			async (_format, _area, offset) =>
+				offset === 0
+					? rankingPage(first, { hasMore: true })
+					: rankingPage([first[24], rankingEntry(26)]),
+			{ filter: false }
 		);
 		await page.getByRole('button', { name: 'Show more' }).click();
 		await expect.element(rows().nth(26)).toBeVisible();
@@ -275,10 +278,13 @@ describe('RankingsPage', () => {
 		['server', "More players didn't load.", 'Something went wrong on our side.'],
 		['unauthenticated', "You're not signed in.", 'to see more players.']
 	] as const)('keeps the rows when Show more fails (%s)', async (kind, title, text) => {
-		await show(async (_format, _area, offset) => {
-			if (offset > 0) throw failure(kind);
-			return rankingPage(range(0, 25), { hasMore: true });
-		});
+		await show(
+			async (_format, _area, offset) => {
+				if (offset > 0) throw failure(kind);
+				return rankingPage(range(0, 25), { hasMore: true });
+			},
+			{ filter: false }
+		);
 		await page.getByRole('button', { name: 'Show more' }).click();
 		await expect.element(page.getByText(title)).toBeVisible();
 		await expect.element(page.getByText(text, { exact: false })).toBeVisible();

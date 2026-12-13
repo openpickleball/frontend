@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { mainNav, signIn } from './helpers';
+import { mainNav, savePlayer, signIn } from './helpers';
 import { MOCK_PASSWORD, PICTURE_PLAYER, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 
 // Profile pictures (frontend#273), under PUBLIC_API_MOCK=all. Tamsin Vale has no picture and may
@@ -216,7 +216,7 @@ test.describe('your own picture', () => {
 		await expect(picture).toBeChecked();
 		await expect(page.locator('#privacy-picture-state')).toHaveText('Signed-in players');
 
-		await picture.click();
+		await savePlayer(page, () => picture.click());
 		await expect(picture).not.toBeChecked();
 		await expect(page.locator('#privacy-picture-state')).toHaveText('Only me');
 
