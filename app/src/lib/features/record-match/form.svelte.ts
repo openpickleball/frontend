@@ -120,6 +120,9 @@ export const REASON_MISSING_MESSAGE = 'Enter a reason.';
 /** An organizer's correction the backend answered with 409: the dispute was settled or ended. */
 export const SETTLE_CONFLICT_MESSAGE =
 	'This match is no longer disputed, so there is nothing to settle.';
+/** The same 409 for a voided match, whose void was disputed. */
+export const SETTLE_VOID_CONFLICT_MESSAGE =
+	'This void is no longer disputed, so there is nothing to settle.';
 /**
  * An organizer's correction the backend answered with 404: the account may not settle the match
  * any more, or a Club the match names hasn't consented to the organizer.

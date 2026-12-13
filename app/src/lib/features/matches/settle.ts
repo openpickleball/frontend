@@ -3,7 +3,7 @@
  * "Settle this dispute" section and dialog, and the correction page. Display only: the backend
  * decides who may settle (backend ADR 0034, ADR 0043).
  */
-import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError, type AppError } from '#lib/api/index.js';
 import {
 	REASON_MISSING_MESSAGE,
 	SETTLE_CONFLICT_MESSAGE,
@@ -11,6 +11,7 @@ import {
 	SETTLE_REASON_MAX_LENGTH,
 	SETTLE_REASON_NOTE,
 	SETTLE_SUBMIT_NOTE,
+	SETTLE_VOID_CONFLICT_MESSAGE,
 	waitText
 } from '#lib/features/record-match/index.js';
 import type { DisputeOutcome } from './services.js';
@@ -53,6 +54,10 @@ export const CORRECTED_TOAST = 'Correction saved. The corrected match counts.';
 export const CORRECT_SUBMIT_NOTE = SETTLE_SUBMIT_NOTE;
 
 export const NO_LONGER_DISPUTED = SETTLE_CONFLICT_MESSAGE;
+export const VOID_NO_LONGER_DISPUTED = SETTLE_VOID_CONFLICT_MESSAGE;
+const CANT_RESTORE = "The match can't be restored as it was recorded.";
+const RESTORE_DUPLICATE =
+	"This result was already recorded again as another match, so this one can't be restored. You can keep the void.";
 export const CANT_SETTLE =
 	"You can't settle this dispute. You may no longer be a member of its organizer.";
 export const CANT_SETTLE_CORRECTION = SETTLE_NOT_FOUND_MESSAGE;
@@ -81,14 +86,44 @@ export const MATCH_NEEDS_TWO_FACTOR =
 export const TWO_FACTOR_LINK = 'Set up two-factor';
 
 /** Why a settle call did not go through. `kind` lets the page react to a 409 or a 404. */
-export type SettleProblem = { kind: 'conflict' | 'not_found' | 'other'; text: string };
+export type SettleProblem = {
+	kind: 'conflict' | 'not_found' | 'other';
+	text: string;
+	/** What the API said about the recorded match, when it can't be restored. */
+	reasons?: string[];
+	/** Recording the right result instead would settle it, so offer that. */
+	correct?: boolean;
+};
 
 const FAILED = "We couldn't settle the dispute. Try again.";
 
-export function settleProblem(cause: unknown, action: 'resolve' | 'correct'): SettleProblem {
+/** What the API said about the match itself: a restore's 422 names its fields under `match`. */
+function matchReasons(cause: AppError): string[] {
+	const ofMatch = Object.entries(cause.fields).filter(
+		([field]) => field === 'match' || field.startsWith('match.')
+	);
+	return [...new Set(ofMatch.flatMap(([, messages]) => messages))];
+}
+
+/**
+ * `uphold` and `restore` are the two ways to settle the dispute of a void. A restore's 404 can also
+ * be a missing consent, with the dispute still open: the dialog reads the list to tell them apart.
+ */
+export function settleProblem(
+	cause: unknown,
+	action: 'resolve' | 'correct' | 'uphold' | 'restore'
+): SettleProblem {
 	const other = (text: string): SettleProblem => ({ kind: 'other', text });
 	if (!isAppError(cause)) return other(FAILED);
-	if (cause.kind === 'conflict') return { kind: 'conflict', text: NO_LONGER_DISPUTED };
+	if (cause.kind === 'conflict') {
+		const ofVoid = action === 'uphold' || action === 'restore';
+		return { kind: 'conflict', text: ofVoid ? VOID_NO_LONGER_DISPUTED : NO_LONGER_DISPUTED };
+	}
+	if (action === 'restore') {
+		if (cause.kind === 'duplicate') return other(RESTORE_DUPLICATE);
+		const reasons = cause.kind === 'validation' ? matchReasons(cause) : [];
+		if (reasons.length > 0) return { ...other(CANT_RESTORE), reasons, correct: true };
+	}
 	if (cause.kind === 'not_found') {
 		return { kind: 'not_found', text: action === 'correct' ? CANT_SETTLE_CORRECTION : CANT_SETTLE };
 	}

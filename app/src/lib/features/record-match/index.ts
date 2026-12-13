@@ -36,6 +36,8 @@
  *   backend voids the disputed match. Resolves to `{ match }` (`SubmitResult`), the correction,
  *   confirmed. `options` takes the API client, as for the other services. A 404 reads the
  *   memberships again first.
+ * - `correctDisputedVoid(code, draft, reason, options?)`: the same for a match the organizer voided
+ *   and a player disputes. The match stays voided, and the correction is a new match.
  * - `submitMatch(draft, myCode)`: create the match. The backend records the submitter's team
  *   confirmation with it (Q4). Resolves to `{ match }`, the domain `Match` as the create call
  *   returned it, ready to put in a match cache. Rejects with an `AppError`.
@@ -51,6 +53,7 @@
 export { default as RecordMatchForm } from './components/record-form.svelte';
 export {
 	correctDisputedMatch,
+	correctDisputedVoid,
 	correctMatch,
 	matchBody,
 	queueMatch,
@@ -62,6 +65,7 @@ export {
 	REASON_MISSING_MESSAGE,
 	RecordForm,
 	SETTLE_CONFLICT_MESSAGE,
+	SETTLE_VOID_CONFLICT_MESSAGE,
 	SETTLE_DUPLICATE_MESSAGE,
 	SETTLE_NOT_FOUND_MESSAGE,
 	SETTLE_REASON_MAX_LENGTH,
