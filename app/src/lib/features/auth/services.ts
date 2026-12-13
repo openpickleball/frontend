@@ -819,10 +819,11 @@ function pendingEmailOf(data: unknown): string | null {
 /**
  * Start a change of login email (`POST account/email`): the backend sends a link to `email`, and
  * the login stays as it is until the link is opened. Resolves to the pending address. A bad
- * address, or one this account already has, is an `AppError` with `fields.email`; two-factor
- * is code `add_email_blocked`. A 401 is this session ended, or a request to reauthenticate
- * (run it through `withReauth`). Another account's address is accepted: the backend does not
- * say which addresses have accounts.
+ * address, or one this account already has, is an `AppError` with `fields.email`. A 401
+ * is this session ended, or a request to reauthenticate (run it through `withReauth`). For an
+ * account with two-factor that 401 lists the password too, but the backend then takes only a code,
+ * a passkey or a recovery code (backend ADR 0105). Another account's address is accepted: the
+ * backend does not say which addresses have accounts.
  */
 export async function requestEmailChange(
 	email: string,

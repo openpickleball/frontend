@@ -90,11 +90,9 @@ describe('account/email', () => {
 		expect(await requestEmailChange(TWO_FACTOR_EMAIL, { api })).toBe(TWO_FACTOR_EMAIL);
 	});
 
-	it('refuses an account with two-factor, with add_email_blocked', () => {
+	it('finds nothing wrong with a new address for an account with two-factor', () => {
 		const account = mockStore.accountByEmail(TWO_FACTOR_EMAIL);
-		expect(account && mockStore.emailAddIssues(account, NEW)).toEqual([
-			expect.objectContaining({ code: 'add_email_blocked' })
-		]);
+		expect(account && mockStore.emailAddIssues(account, NEW)).toEqual([]);
 	});
 
 	it('replaces an earlier pending address', async () => {
