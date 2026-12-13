@@ -72,7 +72,7 @@ In `app/`:
 
 ## Order of work
 
-1. [ ] Mocks with their tests.
+1. [x] Mocks with their tests.
 2. [ ] Services with their tests.
 3. [ ] Rename, the Members page, the form and the confirms, with component tests.
 4. [ ] The invite page and the guard, with tests.

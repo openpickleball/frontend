@@ -16,6 +16,8 @@ import {
 	type MatchFormat
 } from '../domain/models';
 import { RESULTS_LOCATION_MAX } from '../domain/results-file';
+import { emailError, normalizeEmail } from '../domain/schemas';
+import { MEMBER_ROLES } from './fixtures';
 import type { FieldIssue } from './store';
 
 /** The longest team and game lists the schema takes (`MAX_TEAM_ENTRIES`, `MAX_GAME_ENTRIES`). */
@@ -534,7 +536,7 @@ export function applicationGrantIssues(body: unknown): FieldIssue[] {
 	return printable ? [] : [{ field, code: 'invalid', message: UNKNOWN_APPLICATION_MESSAGE }];
 }
 
-/** `OrganizerCreateIn`: `name`, 1 to 200 characters after trimming, no control characters. */
+/** `OrganizerCreateIn` and `OrganizerUpdateIn`: `name`, 1 to 200 trimmed characters, no controls. */
 export function organizerCreateIssues(body: unknown): FieldIssue[] {
 	if (!isObject(body)) {
 		return [
@@ -568,3 +570,60 @@ export function organizerCreateIssues(body: unknown): FieldIssue[] {
 	}
 	return issues;
 }
+
+/** `MemberRole`, as the schema lists it. `schema-drift.test.ts` pins `MEMBER_ROLES`. */
+const roleIssues = (role: unknown): FieldIssue[] => {
+	if (role === undefined) return [missing('body.role')];
+	return MEMBER_ROLES.includes(role as never) ? [] : [enumIssue('body.role', MEMBER_ROLES)];
+};
+
+/** The body's own issues, then one for each field the schema does not have. */
+function closedBody(
+	body: unknown,
+	fields: readonly string[],
+	issuesOf: (body: Record<string, unknown>) => FieldIssue[]
+): FieldIssue[] {
+	if (!isObject(body)) {
+		return [
+			{
+				field: 'body',
+				code: 'model_attributes_type',
+				message: 'Input should be a valid dictionary or object to extract fields from'
+			}
+		];
+	}
+	const extra = Object.keys(body)
+		.filter((key) => !fields.includes(key))
+		.map((key) => ({
+			field: `body.${key}`,
+			code: 'extra_forbidden',
+			message: 'Extra inputs are not permitted'
+		}));
+	return [...issuesOf(body), ...extra];
+}
+
+/** `OrganizerInviteIn`: an address by the account email rules, and a role. Never the value sent. */
+export const organizerInviteIssues = (body: unknown): FieldIssue[] =>
+	closedBody(body, ['email', 'role'], ({ email, role }) => {
+		const field = 'body.email';
+		const issues: FieldIssue[] = [];
+		if (email === undefined) issues.push(missing(field));
+		else if (typeof email !== 'string') {
+			issues.push({ field, code: 'string_type', message: 'Enter text.' });
+		} else if (emailError(normalizeEmail(email))) {
+			issues.push({ field, code: 'invalid_email', message: 'Enter a valid email address.' });
+		}
+		return [...issues, ...roleIssues(role)];
+	});
+
+/** `OrganizerMemberRoleIn`. */
+export const organizerMemberRoleIssues = (body: unknown): FieldIssue[] =>
+	closedBody(body, ['role'], ({ role }) => roleIssues(role));
+
+/** `OrganizerInviteAcceptIn`: any text, since a bad key is the same 404 as an unknown one. */
+export const organizerInviteAcceptIssues = (body: unknown): FieldIssue[] =>
+	closedBody(body, ['key'], ({ key }) => {
+		if (key === undefined) return [missing('body.key')];
+		if (typeof key === 'string') return [];
+		return [{ field: 'body.key', code: 'string_type', message: 'Input should be a valid string' }];
+	});

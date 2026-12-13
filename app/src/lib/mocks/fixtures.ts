@@ -15,6 +15,11 @@
  * - `organizer@example.com`: an admin of a made-up verified organizer, with no two-factor yet.
  * - `manager@example.com`: a match manager of the same organizer and a member of a made-up
  *   unverified one, with two-factor on. Sign in with `MOCK_TOTP_CODE`.
+ * - `captain@example.com`: Marit Holloway, with two-factor on, the admin of two more made-up
+ *   organizers: an unverified one (`MALLOWFEN`) and a verified one (`BRACKENMOOR`). For the
+ *   Members page, with members of every kind: `scorer@example.com` (Corin Ashby, in both),
+ *   `keeper@example.com` (a long name), `steward@example.com` (no player), and Saul's inactive
+ *   account. None of them shows in search or on Rankings.
  * - `twofactor@example.com`: two-factor on. Sign in with `MOCK_TOTP_CODE` or a recovery code.
  * - `moderator@example.com`: must have two-factor (as staff and moderators must) and has none,
  *   so the OPEN API answers 403 `mfa_required`.
@@ -52,7 +57,12 @@ export const MOCK_KEYS = {
 	 * Downloads the data export of the account that asked for it, once. Every request gets this
 	 * key, so the e2e test and the dev mock can open `/account/export/mock-export-key`.
 	 */
-	dataExport: 'mock-export-key'
+	dataExport: 'mock-export-key',
+	/**
+	 * Joins `player@example.com` to the verified `BRACKENMOOR` as a match manager, once, at
+	 * `/organizer/invites/{key}`. In the shape the backend makes: 43 characters, safe in a URL.
+	 */
+	organizerInvite: 'made-up_organizer-invite'.padEnd(43, '0')
 } as const;
 
 export const VERIFIED_EMAIL = 'player@example.com';
@@ -61,6 +71,10 @@ export const ORGANIZER_EMAIL = 'organizer@example.com';
 export const TWO_FACTOR_EMAIL = 'twofactor@example.com';
 export const MFA_REQUIRED_EMAIL = 'moderator@example.com';
 export const MANAGER_EMAIL = 'manager@example.com';
+export const CAPTAIN_EMAIL = 'captain@example.com';
+export const SCORER_EMAIL = 'scorer@example.com';
+export const KEEPER_EMAIL = 'keeper@example.com';
+export const STEWARD_EMAIL = 'steward@example.com';
 export const STAFF_EMAIL = 'staff@example.com';
 export const AGREEMENTS_BOTH_EMAIL = 'agreements@example.com';
 export const AGREEMENTS_PRIVACY_EMAIL = 'privacy@example.com';
@@ -154,6 +168,9 @@ export type FixtureVerificationRequest = {
 /** Made-up organizer codes. The app does not parse organizer codes. */
 export const LARKSPUR = 'G-K7MQ-2RD4';
 export const THISTLE_BAY = 'G-WN3P-8TQX';
+/** The two organizers of `captain@example.com`: the first is not verified, the second is. */
+export const MALLOWFEN = 'G-M4WF-9NQ2';
+export const BRACKENMOOR = 'G-BR7K-3MXR';
 
 export const ORGANIZERS: readonly FixtureOrganizer[] = [
 	{
@@ -181,7 +198,9 @@ export const ORGANIZERS: readonly FixtureOrganizer[] = [
 				answerBy: '2026-12-18T15:00:00Z'
 			}
 		}
-	}
+	},
+	{ code: MALLOWFEN, name: 'Mallowfen Paddle Crew', verified: false, clubGrants: [] },
+	{ code: BRACKENMOOR, name: 'Brackenmoor Ladder', verified: true, clubGrants: [] }
 ];
 
 function membership(
@@ -255,7 +274,19 @@ export const EVENTS: readonly FixtureEvent[] = [
 ];
 
 export type PlayerKey =
-	'tamsin' | 'oren' | 'bea' | 'kit' | 'rosa' | 'idris' | 'nell' | 'saul' | 'juniper' | 'wren';
+	| 'tamsin'
+	| 'oren'
+	| 'bea'
+	| 'kit'
+	| 'rosa'
+	| 'idris'
+	| 'nell'
+	| 'saul'
+	| 'juniper'
+	| 'wren'
+	| 'captain'
+	| 'scorer'
+	| 'keeper';
 
 export type FixtureAccount = {
 	email: string;
@@ -484,13 +515,64 @@ export const NO_BIRTH_DATE_PLAYER: FixturePlayerWithoutBirthDate = {
 	birthMonth: null
 };
 
+/**
+ * Made-up players for an organizer's Members page, kept out of `PLAYERS`. Nothing about them shows
+ * to other players, so search and Rankings stay as they are.
+ */
+const hidden = MINOR_PLAYER.privacy;
+export const MEMBER_PLAYERS: readonly FixturePlayer[] = [
+	player(
+		'captain',
+		'H9CPT4N',
+		'Marit Holloway',
+		{ born: [1981, 6], division: 'womens' },
+		{ ...hidden, name_format: 'full' }
+	),
+	player(
+		'scorer',
+		'M6SCR2K',
+		'Corin Ashby',
+		{ born: [1992, 10], division: 'mens' },
+		{ ...hidden, name_format: 'full' }
+	),
+	// A long name with no place to break, for a 320px screen.
+	player(
+		'keeper',
+		'Q3XNG7D',
+		'Maximilienne Quillfeatherstonehaughworthington',
+		{ born: [1970, 3], division: 'womens' },
+		{ ...hidden, name_format: 'full' }
+	)
+];
+
+/** The organizers of the accounts that have a player. */
+const PLAYER_ORGANIZERS: Partial<Record<PlayerKey, FixtureMembership[]>> = {
+	// Inactive, so an admin sees the code and no name, and can't make it an admin.
+	saul: [membership(MALLOWFEN, 'match_manager')],
+	captain: [membership(MALLOWFEN, 'admin'), membership(BRACKENMOOR, 'admin')],
+	scorer: [membership(MALLOWFEN, 'match_manager'), membership(BRACKENMOOR, 'match_manager')],
+	keeper: [membership(MALLOWFEN, 'match_manager')]
+};
+
 export const ACCOUNTS: readonly FixtureAccount[] = [
-	...[...PLAYERS, MINOR_PLAYER, NO_BIRTH_DATE_PLAYER].map((p) => ({
-		email: p.accountEmail,
+	...[...PLAYERS, MINOR_PLAYER, NO_BIRTH_DATE_PLAYER, ...MEMBER_PLAYERS].map((p) => {
+		const organizers = PLAYER_ORGANIZERS[p.key];
+		return {
+			email: p.accountEmail,
+			password: MOCK_PASSWORD,
+			verified: true,
+			active: p.key !== 'saul',
+			...(p.key === 'captain' ? { twoFactor: true } : {}),
+			...(organizers ? { organizers } : {})
+		};
+	}),
+	{
+		email: STEWARD_EMAIL,
 		password: MOCK_PASSWORD,
 		verified: true,
-		active: p.key !== 'saul'
-	})),
+		active: true,
+		organizers: [membership(MALLOWFEN, 'match_manager')]
+	},
 	{ email: UNVERIFIED_EMAIL, password: MOCK_PASSWORD, verified: false, active: true },
 	{
 		email: ORGANIZER_EMAIL,

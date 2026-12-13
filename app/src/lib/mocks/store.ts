@@ -44,11 +44,14 @@ import {
 	ACCOUNTS,
 	AGREEMENT_VERSIONS,
 	APPLICATION_GRANTS,
+	BRACKENMOOR,
+	CAPTAIN_EMAIL,
 	CLUBS,
 	EVENTS,
 	LINKED_APPS,
 	LINK_REQUESTS,
 	MATCHES,
+	MEMBER_PLAYERS,
 	MINOR_PLAYER,
 	MOCK_KEYS,
 	MOCK_PASSWORD,
@@ -129,6 +132,8 @@ type MatchEventOut = Schemas['MatchEventOut'];
 type MatchClubOut = Schemas['MatchClubOut'];
 type AgreementStatusOut = Schemas['AgreementStatusOut'];
 type LinkRequestOut = components['schemas']['LinkRequestOut'];
+type MemberRole = Schemas['MemberRole'];
+type OrganizerMemberOut = Schemas['OrganizerMemberOut'];
 type OrganizerApplicationOut = Schemas['OrganizerApplicationOut'];
 type LinkedAppOut = components['schemas']['LinkedAppOut'];
 
@@ -174,6 +179,11 @@ export type MockAccount = {
 	/** Its passkeys. Older snapshots have none. */
 	passkeys?: MockPasskey[];
 	organizers?: FixtureMembership[];
+	/**
+	 * Until when a new member of a verified organizer has no authority there, by organizer code
+	 * (the New Member Hold, backend ADR 0057). No answer says it. Older snapshots have none.
+	 */
+	organizerHolds?: Record<string, string>;
 	/** Must have two-factor: stands in for staff and moderators (ADR 0043). */
 	mfaRequired?: boolean;
 	/** A staff account: `DELETE accounts/me` answers 409. */
@@ -338,6 +348,17 @@ export type PictureUploadResult =
 /** `report_player_picture`: the report, or why there is none. */
 export type PictureReportResult =
 	{ ok: true; report: MockPictureReport } | { ok: false; kind: 'not_found' | 'conflict' };
+
+/** Invites an account may send before it is throttled (a 429), in a day. */
+export const ORGANIZER_INVITES_A_DAY = 20;
+
+/** Open invites an organizer may have (`ORGANIZER_OPEN_INVITES_LIMIT`), and how long each lasts. */
+const ORGANIZER_OPEN_INVITES_LIMIT = 50;
+const ORGANIZER_INVITE_DAYS = 7;
+/** How long a new member of a verified organizer waits (`ORGANIZER_NEW_MEMBER_HOLD_HOURS`). */
+const NEW_MEMBER_HOLD_HOURS = 24;
+const INVITE_KEY_MAX_LENGTH = 128;
+const HOUR_MS = 60 * 60 * 1000;
 
 /** Organizers an account may be an admin of and still create one (`ORGANIZER_CREATE_LIMIT_PER_ACCOUNT`). */
 export const ORGANIZER_CREATE_LIMIT = 5;
@@ -526,7 +547,13 @@ export type MockToken = { key: string; kind: 'verify_email' | 'reset_password'; 
 
 /** A message the backend would have emailed. Read it with `store.state.outbox`. */
 export type MockMail = {
-	kind: 'verify_email' | 'reset_password' | 'account_exists' | 'data_export' | 'email_changed';
+	kind:
+		| 'verify_email'
+		| 'reset_password'
+		| 'account_exists'
+		| 'data_export'
+		| 'email_changed'
+		| 'organizer_invite';
 	to: string;
 	/** The key in the link, when the mail has one. */
 	key: string | null;
@@ -569,6 +596,19 @@ const PROFILE_FIELDS = [
 
 /** The backend's `SIGNUP_DETAILS_NOT_FOUND_MESSAGE`. */
 export const SIGNUP_DETAILS_NOT_FOUND = 'No signup details are waiting for this account.';
+
+/**
+ * An open invite to act for an organizer. `invitedBy` is the sender's account key. The backend
+ * keeps only the key's hash; the mock keeps the key, as `tokens` does.
+ */
+export type MockOrganizerInvite = {
+	organizer: string;
+	email: string;
+	role: MemberRole;
+	key: string;
+	invitedBy: string;
+	expiresAt: string;
+};
 
 export type MockState = {
 	accounts: MockAccount[];
@@ -639,6 +679,10 @@ export type MockState = {
 	linkedApps?: FixtureLinkedApp[];
 	/** The platforms each organizer let act for it. Built from the fixtures on first use. */
 	applicationGrants?: FixtureApplicationGrant[];
+	/** Invites to act for an organizer, not yet used. Older snapshots have none. */
+	organizerInvites?: MockOrganizerInvite[];
+	/** Invite requests each account made, by email. Older snapshots have none. */
+	organizerInviteRequests?: Record<string, number>;
 };
 
 /** Whose a link request is, until when (epoch seconds), and whether it was answered. */
@@ -663,6 +707,17 @@ const exportScope = (app: LinkedAppOut): string =>
 export type PlatformGrantResult =
 	| { ok: true; row: OrganizerApplicationOut }
 	| { ok: false; kind: 'not_found' | 'unknown' | 'already_granted' };
+
+/** A rename, an invite or a change of a member, or why not (`apps/clubs/self_service.py`). */
+export type OrganizerRenameResult =
+	{ ok: true; membership: FixtureMembership } | { ok: false; kind: 'not_found' | 'name_locked' };
+export type OrganizerInviteResult =
+	{ ok: true } | { ok: false; kind: 'not_found' | 'open_invites_limit' };
+export type OrganizerMemberResult =
+	| { ok: true; row: OrganizerMemberOut }
+	| { ok: false; kind: 'not_found' | 'last_admin' | 'admin_account_refused' };
+export type OrganizerInviteAcceptResult =
+	{ ok: true; membership: FixtureMembership } | { ok: false; kind: 'not_found' | 'already_member' };
 
 /** An answer to a link request: the address to open, a 404, or a 403 with its text. */
 export type LinkAnswer =
@@ -838,7 +893,7 @@ function seed(): MockState {
 			})
 		),
 		players: [
-			...[...PLAYERS, MINOR_PLAYER, NO_BIRTH_DATE_PLAYER].map((p) => ({
+			...[...PLAYERS, MINOR_PLAYER, NO_BIRTH_DATE_PLAYER, ...MEMBER_PLAYERS].map((p) => ({
 				code: p.code,
 				displayName: p.displayName,
 				accountEmail: p.accountEmail,
@@ -895,6 +950,16 @@ function seed(): MockState {
 			createdAt: Math.floor(now() - ageSeconds)
 		})),
 		linkedApps: structuredClone([...LINKED_APPS]),
+		organizerInvites: [
+			{
+				organizer: BRACKENMOOR,
+				email: VERIFIED_EMAIL,
+				role: 'match_manager',
+				key: MOCK_KEYS.organizerInvite,
+				invitedBy: CAPTAIN_EMAIL,
+				expiresAt: new Date(Date.now() + ORGANIZER_INVITE_DAYS * 24 * HOUR_MS).toISOString()
+			}
+		],
 		// Fixtures list newest first; the state keeps them oldest first, as new ones are pushed.
 		notifications: NOTIFICATIONS.map(({ ageSeconds, read, match, ...rest }) => {
 			const createdAt = Math.floor(now() - ageSeconds);
@@ -1293,7 +1358,60 @@ export function createMockStore() {
 		};
 	}
 
-	function sendMail(kind: Exclude<MockMail['kind'], 'data_export'>, to: string): string | null {
+	const membershipOf = (
+		account: MockAccount | undefined,
+		organizer: string
+	): FixtureMembership | undefined =>
+		account?.organizers?.find((m) => looseCode(m.organizer) === looseCode(organizer));
+
+	/** Is the account a new member of this organizer who still has no authority there? */
+	const onHold = (account: MockAccount | undefined, organizer: string): boolean => {
+		const until = account?.organizerHolds?.[organizer];
+		return until !== undefined && Date.parse(until) > Date.now();
+	};
+
+	/** The backend's `_is_admin`: active, admin, with two-factor, and not on hold. */
+	const actsAsAdmin = (account: MockAccount | undefined, organizer: string): boolean =>
+		account?.active === true &&
+		hasMfa(account) &&
+		membershipOf(account, organizer)?.role === 'admin' &&
+		!onHold(account, organizer);
+
+	/** The account of the member whose player has this code, or undefined. */
+	const memberByPlayer = (organizer: string, playerCode: string): MockAccount | undefined =>
+		state.accounts.find(
+			(account) =>
+				membershipOf(account, organizer) !== undefined &&
+				looseCode(playerOfAccount(account.email)?.code ?? '') === looseCode(playerCode)
+		);
+
+	const keepsAnAdmin = (organizer: string, leaving: MockAccount): boolean =>
+		state.accounts.some((account) => account !== leaving && actsAsAdmin(account, organizer));
+
+	const deleteSentInvites = (organizer: string, sender: string): void => {
+		state.organizerInvites = (state.organizerInvites ?? []).filter(
+			(invite) => invite.organizer !== organizer || invite.invitedBy !== sender
+		);
+	};
+
+	const memberOut = (
+		account: MockAccount,
+		role: MemberRole,
+		viewer: string
+	): OrganizerMemberOut => {
+		const player = playerOfAccount(account.email);
+		return {
+			player: player?.code ?? null,
+			display_name: player && account.active ? player.displayName : null,
+			role,
+			you: account.email === viewer
+		};
+	};
+
+	function sendMail(
+		kind: Exclude<MockMail['kind'], 'data_export' | 'organizer_invite'>,
+		to: string
+	): string | null {
 		let key: string | null = null;
 		// The notice to the old address names no address and has no link, so it has no key.
 		if (kind !== 'account_exists' && kind !== 'email_changed') {
@@ -2193,6 +2311,9 @@ export function createMockStore() {
 			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== email);
 			state.notifications = (state.notifications ?? []).filter((n) => n.email !== email);
 			state.linkedApps = (state.linkedApps ?? []).filter((row) => row.email !== email);
+			state.organizerInvites = (state.organizerInvites ?? []).filter(
+				(invite) => invite.invitedBy !== email
+			);
 			if (state.session?.email === email) state.session = null;
 			if (state.pendingEmail === email) state.pendingEmail = null;
 			if (state.signupHold?.email === email) state.signupHold = null;
@@ -2294,6 +2415,10 @@ export function createMockStore() {
 				}
 				for (const linked of state.linkedApps ?? []) {
 					if (linked.email === old) linked.email = token.email;
+				}
+				// An invite follows its sender, but stays with the address it was sent to.
+				for (const invite of state.organizerInvites ?? []) {
+					if (invite.invitedBy === old) invite.invitedBy = token.email;
 				}
 				// The notifications belong to the account, so they follow its new login.
 				for (const notification of state.notifications ?? []) {
@@ -3327,10 +3452,7 @@ export function createMockStore() {
 			const account = accountByEmail(email);
 			if (!account || !hasMfa(account) || !match.event) return false;
 			const organizer = match.event.organizer;
-			const member = account.organizers?.some(
-				(m) => m.verified && looseCode(m.organizer) === looseCode(organizer)
-			);
-			if (!member) return false;
+			if (!membershipOf(account, organizer)?.verified || onHold(account, organizer)) return false;
 			return !playsInVersions(email, match);
 		},
 
@@ -3903,7 +4025,8 @@ export function createMockStore() {
 
 		/**
 		 * The verification operations' guard: an account without two-factor gets `mfa_required`,
-		 * then anyone but an admin member gets 404. Gives the organizer's stored code.
+		 * then anyone but an admin member, and an admin on the new member hold, gets 404. Gives the
+		 * organizer's stored code.
 		 */
 		verificationAdmin(
 			email: string,
@@ -3911,10 +4034,10 @@ export function createMockStore() {
 		): VerificationResult<{ organizer: string; verified: boolean }> {
 			const account = accountByEmail(email);
 			if (!account || !hasMfa(account)) return { ok: false, kind: 'mfa_required' };
-			const membership = account.organizers?.find(
-				(m) => looseCode(m.organizer) === looseCode(organizer)
-			);
-			if (!membership || membership.role !== 'admin') return { ok: false, kind: 'not_found' };
+			const membership = membershipOf(account, organizer);
+			if (!membership || !actsAsAdmin(account, membership.organizer)) {
+				return { ok: false, kind: 'not_found' };
+			}
 			return {
 				ok: true,
 				value: { organizer: membership.organizer, verified: membership.verified }
@@ -4083,14 +4206,13 @@ export function createMockStore() {
 
 		/**
 		 * `list_organizer_partner_applications`, after the two-factor check: what the organizer owns,
-		 * then what it granted, each by client ID, whatever the status. For a member in either role.
-		 * Null is a 404. The mock has no hold for new members, which is the same 404.
+		 * then what it granted, each by client ID, whatever the status. For a member in either role
+		 * who is not on the new member hold. Null is a 404.
 		 */
 		organizerPlatforms(email: string, organizer: string): OrganizerApplicationOut[] | null {
-			const membership = accountByEmail(email)?.organizers?.find(
-				(m) => looseCode(m.organizer) === looseCode(organizer)
-			);
-			if (!membership) return null;
+			const account = accountByEmail(email);
+			const membership = membershipOf(account, organizer);
+			if (!membership || onHold(account, membership.organizer)) return null;
 			const code = membership.organizer;
 			const platforms = [...PLATFORMS].sort((a, b) => (a.clientId < b.clientId ? -1 : 1));
 			const owned = platforms
@@ -4157,6 +4279,164 @@ export function createMockStore() {
 			return kept.length < rows.length;
 		},
 
+		// An organizer's name, members and invites (backend ADR 0054 and 0057)
+
+		/** `update_organizer`, after the schema and two-factor checks. */
+		renameOrganizer(email: string, organizer: string, name: string): OrganizerRenameResult {
+			const admin = this.verificationAdmin(email, organizer);
+			if (!admin.ok) return { ok: false, kind: 'not_found' };
+			const { organizer: code, verified } = admin.value;
+			if (verified) return { ok: false, kind: 'name_locked' };
+			for (const account of state.accounts) {
+				const membership = membershipOf(account, code);
+				if (membership) membership.name = name.trim();
+			}
+			const own = membershipOf(accountByEmail(email), code) as FixtureMembership;
+			return { ok: true, membership: structuredClone(own) };
+		},
+
+		/** `list_organizer_members`: admins first, then by player code, no player last. Null: 404. */
+		organizerMembers(email: string, organizer: string): OrganizerMemberOut[] | null {
+			const admin = this.verificationAdmin(email, organizer);
+			if (!admin.ok) return null;
+			return state.accounts
+				.flatMap((account) => {
+					const membership = membershipOf(account, admin.value.organizer);
+					return membership ? [memberOut(account, membership.role, email)] : [];
+				})
+				.sort((a, b) => {
+					if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
+					if (a.player === null || b.player === null) {
+						return Number(a.player === null) - Number(b.player === null);
+					}
+					return a.player < b.player ? -1 : 1;
+				});
+		},
+
+		/** Count an invite request and say whether it is past the account's limit of a day. */
+		organizerInviteThrottled(email: string): boolean {
+			const counts = (state.organizerInviteRequests ??= {});
+			counts[email] = (counts[email] ?? 0) + 1;
+			return counts[email] > ORGANIZER_INVITES_A_DAY;
+		},
+
+		/**
+		 * `invite_organizer_member`, after the schema and two-factor checks. A member's address gets
+		 * no email, and the answer never says so. An invite replaces the open one to its address.
+		 */
+		inviteMember(
+			email: string,
+			organizer: string,
+			to: string,
+			role: MemberRole
+		): OrganizerInviteResult {
+			const admin = this.verificationAdmin(email, organizer);
+			if (!admin.ok) return { ok: false, kind: 'not_found' };
+			const code = admin.value.organizer;
+			const address = normalizeEmail(to);
+			const open = (state.organizerInvites ?? []).filter(
+				(invite) => Date.parse(invite.expiresAt) > Date.now()
+			);
+			const ours = open.filter((invite) => invite.organizer === code);
+			const earlier = ours.find((invite) => invite.email === address);
+			if (!earlier && ours.length >= ORGANIZER_OPEN_INVITES_LIMIT) {
+				return { ok: false, kind: 'open_invites_limit' };
+			}
+			if (membershipOf(accountByEmail(address), code)) return { ok: true };
+			const key = `mock-invite-${nextCounter()}`.padEnd(43, '0');
+			state.organizerInvites = [
+				...open.filter((invite) => invite !== earlier),
+				{
+					organizer: code,
+					email: address,
+					role,
+					key,
+					invitedBy: email,
+					expiresAt: new Date(Date.now() + ORGANIZER_INVITE_DAYS * 24 * HOUR_MS).toISOString()
+				}
+			];
+			state.outbox.push({ kind: 'organizer_invite', to: address, key });
+			return { ok: true };
+		},
+
+		/** `update_organizer_member_role`, after the schema and two-factor checks. */
+		changeMemberRole(
+			email: string,
+			organizer: string,
+			playerCode: string,
+			role: MemberRole
+		): OrganizerMemberResult {
+			const admin = this.verificationAdmin(email, organizer);
+			if (!admin.ok) return { ok: false, kind: 'not_found' };
+			const code = admin.value.organizer;
+			const target = memberByPlayer(code, playerCode);
+			const membership = membershipOf(target, code);
+			if (!target || !membership) return { ok: false, kind: 'not_found' };
+			const demoted = membership.role === 'admin' && role !== 'admin';
+			if (demoted && !keepsAnAdmin(code, target)) return { ok: false, kind: 'last_admin' };
+			if (role === 'admin' && membership.role !== 'admin' && !(target.active && target.verified)) {
+				return { ok: false, kind: 'admin_account_refused' };
+			}
+			if (demoted) deleteSentInvites(code, target.email);
+			membership.role = role;
+			return { ok: true, row: memberOut(target, role, email) };
+		},
+
+		/** `remove_organizer_member`, after the two-factor checks: the row as it was, or why not. */
+		removeMember(email: string, organizer: string, playerCode: string): OrganizerMemberResult {
+			const admin = this.verificationAdmin(email, organizer);
+			if (!admin.ok) return { ok: false, kind: 'not_found' };
+			const code = admin.value.organizer;
+			const target = memberByPlayer(code, playerCode);
+			const membership = membershipOf(target, code);
+			if (!target || !membership) return { ok: false, kind: 'not_found' };
+			if (membership.role === 'admin' && !keepsAnAdmin(code, target)) {
+				return { ok: false, kind: 'last_admin' };
+			}
+			const row = memberOut(target, membership.role, email);
+			deleteSentInvites(code, target.email);
+			this.removeMembership(target.email, code);
+			return { ok: true, row };
+		},
+
+		/**
+		 * `accept_organizer_invite`: one 404 for every cause. A member's own invite is used up. A new
+		 * member of a verified organizer starts on hold, and no answer says so.
+		 */
+		acceptInvite(email: string, key: string): OrganizerInviteAcceptResult {
+			const account = accountByEmail(email);
+			const invites = state.organizerInvites ?? [];
+			const invite =
+				key.length > 0 && key.length <= INVITE_KEY_MAX_LENGTH
+					? invites.find((i) => i.key === key && Date.parse(i.expiresAt) > Date.now())
+					: undefined;
+			const sender = invite && accountByEmail(invite.invitedBy);
+			const given = invite && membershipOf(sender, invite.organizer);
+			if (
+				!invite ||
+				!given ||
+				invite.email !== email ||
+				!account?.verified ||
+				!actsAsAdmin(sender, invite.organizer) ||
+				!playerOfAccount(email)
+			) {
+				return { ok: false, kind: 'not_found' };
+			}
+			state.organizerInvites = invites.filter((i) => i !== invite);
+			if (membershipOf(account, invite.organizer)) return { ok: false, kind: 'already_member' };
+			const membership: FixtureMembership = {
+				...structuredClone(given),
+				role: invite.role
+			};
+			(account.organizers ??= []).push(membership);
+			if (membership.verified) {
+				(account.organizerHolds ??= {})[membership.organizer] = new Date(
+					Date.now() + NEW_MEMBER_HOLD_HOURS * HOUR_MS
+				).toISOString();
+			}
+			return { ok: true, membership: structuredClone(membership) };
+		},
+
 		// Organizer Events (`apps/events/api.py`)
 
 		/** Newest start date first, then the newest created, over every organizer the account is in. */
@@ -4168,15 +4448,14 @@ export function createMockStore() {
 		},
 
 		/**
-		 * `can_manage_events`: a member (either role) of the organizer while it is verified, on an
-		 * account with two-factor. Returns the organizer's stored code.
+		 * `can_manage_events`: a member (either role) of the organizer while it is verified, not on
+		 * the new member hold, on an account with two-factor. Returns the organizer's stored code.
 		 */
 		managedOrganizer(email: string, organizer: string): string | null {
 			const account = accountByEmail(email);
-			const membership = account?.organizers?.find(
-				(m) => looseCode(m.organizer) === looseCode(organizer)
-			);
-			return membership?.verified && account && hasMfa(account) ? membership.organizer : null;
+			const membership = membershipOf(account, organizer);
+			if (!account || !hasMfa(account) || !membership?.verified) return null;
+			return onHold(account, membership.organizer) ? null : membership.organizer;
 		},
 
 		eventOut(event: MockEvent): EventOut {
@@ -4467,9 +4746,9 @@ export function createMockStore() {
 		removeMembership(email: string, organizer: string): void {
 			const account = accountByEmail(email);
 			if (!account?.organizers) return;
-			account.organizers = account.organizers.filter(
-				(m) => looseCode(m.organizer) !== looseCode(organizer)
-			);
+			const left = membershipOf(account, organizer)?.organizer;
+			if (left !== undefined) delete account.organizerHolds?.[left];
+			account.organizers = account.organizers.filter((m) => m.organizer !== left);
 		}
 	};
 }

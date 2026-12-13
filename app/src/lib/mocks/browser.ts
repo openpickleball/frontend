@@ -3,7 +3,8 @@
  * is not `off` (see `hooks.client.ts`), so the worker never registers otherwise.
  *
  * `window.__openMock` helps with manual testing and e2e: `mail()` lists the messages the
- * backend would have emailed (with their keys), and `reset()` returns to the seed data.
+ * backend would have emailed (with their keys, an organizer's invites included), and `reset()`
+ * returns to the seed data.
  * `turnOnTwoFactor(email)` and `removeMembership(email, organizer)` change an account as if it
  * had enrolled earlier, or an admin had taken it out of an organizer. `ageSteps()` makes the
  * session's last sign-in and two-factor steps too old for a results upload, which then asks for
