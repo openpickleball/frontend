@@ -19,7 +19,7 @@ Read from the API snapshot and the backend at `v0.1.3` (ADR 0126 and ADR 0130). 
 - `POST organizer/matches/{code}/correction`: voids the match and returns the corrected one, with a new code. It counts at once, or stays pending when the match was pending. The players may change. A `reason` is required.
 - `POST organizer/matches/{code}/void`: voids the match, with a required `reason`.
 - The three changes need a recent two-factor step (403 `reauthentication_required`). Refusals: 404 (not allowed, and a match with a dispute, open or settled, that the member played in), 409 `organizer_trial`, 409 `change_window_closed` (more than 30 days after the event's end date, UTC), 409 `conflict` (already voided), 409 `duplicate_match`, 422.
-- Players with an active account are told of an added match, and of a corrected one that is confirmed, as of any recorded match. A correction of a pending match stays pending, and the players who stay in it get no notice. A void, and being left out of any correction, is told with `match_voided`.
+- Players with an active account are told of an added match, and of a corrected one that is confirmed, as of any recorded match. A correction of a pending match stays pending, and neither the players who stay in it nor a player it adds get a notice. A void, and being left out of any correction, is told with `match_voided`.
 - A results file can be read only by the member who uploaded it.
 - The record form always puts the signed-in player, or the first team's first player when settling a dispute, in a slot that can't change.
 
@@ -40,7 +40,7 @@ Read from the API snapshot and the backend at `v0.1.3` (ADR 0126 and ADR 0130). 
 13. Players get words for `match_voided`: "A match was voided" and "An organizer removed it or corrected it, so it no longer counts." It opens the match.
 14. Recording a match, correcting one as a player and settling a dispute work and read exactly as before.
 15. When the member played in the match, their own copy of it and the bell's count follow the change at once. A match they did not play in is never kept with their own.
-16. The Privacy Policy says who sees an event's matches and what they can do, and lists the notice of a void (version 18).
+16. The Privacy Policy says who sees an event's matches and what they can do, and lists the notice of a void (version 19).
 17. Everything works at 320px, with the keyboard alone, in both themes, with no WCAG 2.1 AA violation.
 
 ## Design
@@ -81,7 +81,7 @@ Each step: failing tests, committed red, then the code.
 
 - **The record form is the app's most used form.** The new mode must not change the others.
 - **A change made twice.** A lost answer may hide a saved change. The backend refuses a repeated add (`duplicate_match`) and a second void (`conflict`), and the messages say to look first.
-- **Release order.** This is merged, which publishes version 18 of the Privacy Policy. Then the backend's `PRIVACY_POLICY_VERSION` moves to 18 and the backend is released, with players' disputes of a void. The app is released after that. The app needs backend `v0.1.3` at least, as the win-by change already does.
+- **Release order.** This is merged, which publishes version 19 of the Privacy Policy. Then the backend's `PRIVACY_POLICY_VERSION` moves to 19 (on 2026-12-12 its `main` had 17) and the backend is released, with players' disputes of a void. The app is released after that. The app needs backend `v0.1.3` at least, as the win-by change already does.
 - **The list is the only read.** An event with more than 1,000 matches has some that no link can open directly. The list itself still reaches them.
 
 ## Not in this change
@@ -108,10 +108,10 @@ From the review of the finished change:
   - `event-match-void.svelte.test.ts`: the dialog says "The match stops counting, and its players are told." and a voided match says "This match was voided. It doesn't count." A void is not final: the backend's `main` lets players dispute one (ADR 0131), and it is released before this change.
   - `event-match-correct.svelte.test.ts`: "This match has a private player, so the app can't fill in their place. Enter their OPEN code if you have it, or go back and void the match instead." A player without a code has an inactive account. It is not a privacy setting, so the old words gave advice that can't work.
   - `change-window.test.ts`: adding opens on the event's first day where the member is. It used to open when that day began at UTC+14, and the form then refused every date.
-- 2026-12-12: the project owner decided that version 18 of the Privacy Policy is part of this pull request.
+- 2026-12-12: the project owner decided that a new version of the Privacy Policy is part of this pull request. It was to be version 18. It became version 19, because frontend#340 (web push) published its own version 18 first.
 - After a change, the service functions update `matchCache` and read `needsYou` again, so it also happens when the member has left the page. After a 409 `conflict` or a 404 they forget the match and read the list again, since the match may still wait for the member. A correction that leaves the member out reads the list again too, because voiding the old match can end the hold on another of theirs. The answer does not say if they played in the old match, so a correction between other players costs one extra read. A void or an add that the member did not play in costs none.
 - What `EventLookup` found counts only for the account and address it was found for. Both forms are keyed the same way, so neither survives a change of account or event.
-- A read of the bell's list that a newer one replaced ends with the newer one, so the Needs you filter on Matches never shows the old list. After a change of account it ends at once, and gives nothing of the next account's list.
+- A read of the bell's list that a newer one replaced ends with the newer one, so the Needs you filter on Matches never shows the old list. After a change of account it ends when its own request does, without waiting for the next account's list, and gives nothing of it. It puts its matches in the match cache only if nothing replaced it, so a match that was just voided or corrected can't come back as one that needs the player.
 - An add refused with `organizer_trial` reads the memberships again, once for each add that was sent. A correction or a void does not, because that code can also mean that only this match was recorded during the trial, and reading the memberships drops every remembered refusal.
 - The match page takes the kept answer as soon as it opens. It used to wait for the event, so leaving the page early left the answer for a later visit.
 - The backend gives a corrected match no results file, whatever recorded the original (ADR 0013), so the page shows none either.
@@ -158,6 +158,8 @@ event-match-void.svelte.test.ts > shows the match voided, keeps its results file
 **The other review fixes**: 21 more tests failed before the code, for the matches in the cache and the bell (6), the memberships after a trial refusal (1), `needsYou.refresh` (2), the mock and the upload note (3), the two forms (5), the refusal on the correction page (2), the other event's toast (1) and the kept answer (1).
 
 **The second review round**: 4 tests failed before the code. Two waited for a replaced read of the bell's list, one got the next account's list, and one missed a match that a correction had let go.
+
+**The late read** (after the rebase onto #612 and #614): 6 tests failed before the code, for a voided and a corrected match, with the old read landing before the new one, after it, and before a new one that fails. Each found the old copy back in the match cache.
 
 **The gate**, on the final code: format, lint and type checks are clean, 5429 unit and component tests in 595 files pass, and both builds and `check:build` pass. The first browser run had one failure, the known flaky "offers the form in a new tab when the device is offline" (`feedback.spec.ts`). The next full run, with nothing changed, passed all 497. `pnpm build` in `site/` passes.
 
