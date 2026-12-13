@@ -45,6 +45,13 @@ beforeEach(() => {
 afterEach(() => session.reset());
 
 describe('UploadFormView before the upload', () => {
+	it('says what a row already recorded shows as in a fixed file', async () => {
+		await render(UploadFormView, { event: EVENT });
+		const note =
+			'So you can upload a fixed file again: the rows already recorded show as duplicates, or as too old after 30 days.';
+		await expect.element(page.getByText(note, { exact: true })).toBeVisible();
+	});
+
 	it('says what is recorded and links the format and template, in new tabs', async () => {
 		await render(UploadFormView, { event: EVENT });
 		for (const note of UPLOAD_NOTES) await expect.element(page.getByText(note)).toBeVisible();
