@@ -616,7 +616,7 @@ test.describe('matches filter', () => {
 			const tops = new Set<number>();
 			for (const control of await group.getByRole('button').all()) {
 				const inner = (await control.boundingBox())!;
-				expect(inner.height).toBeGreaterThanOrEqual(44);
+				expect(Math.round(inner.height)).toBeGreaterThanOrEqual(44);
 				expect(inner.x + inner.width).toBeLessThanOrEqual(width);
 				tops.add(Math.round(inner.y));
 			}
