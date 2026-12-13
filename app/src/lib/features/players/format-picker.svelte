@@ -8,13 +8,15 @@
 	 * Doubles is picked on a page with the breakdown: Overall | Mixed | the player's own division,
 	 * when their details have one.
 	 */
-	let { pick }: { pick: FormatPick } = $props();
+	let { pick, fixed = false }: { pick: FormatPick; fixed?: boolean } = $props();
 
 	const uid = $props.id();
-	const GROUPS = [
+	// A page with one format (Partners, doubles only) shows the other turned off, so the switcher
+	// is in the same place and looks alike on every page (frontend#620).
+	const GROUPS = $derived([
 		{ value: 'doubles', label: 'Doubles' },
-		{ value: 'singles', label: 'Singles' }
-	];
+		{ value: 'singles', label: 'Singles', disabled: fixed, hint: 'Partners are for doubles' }
+	]);
 	const divisions = $derived([
 		{ value: 'doubles', label: 'Overall' },
 		{ value: 'mixed_doubles', label: 'Mixed' },
