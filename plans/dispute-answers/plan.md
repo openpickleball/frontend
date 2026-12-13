@@ -1,6 +1,6 @@
 # Use the API's answer for disputes, and name the app that sent a match
 
-Status: active
+Status: done
 
 Issues: frontend#626 and frontend#548, in one PR because both read new `MatchOut` fields on the same screens. Branch `issue-626-dispute-answers`.
 
@@ -95,7 +95,7 @@ All under `app/`.
 
 ## Proof
 
-- 1, 2, 3: `status.test.ts`, `match-view` component tests, `mocks/fixtures.test.ts` for both sequences played through the mock's own actions, and an e2e test of dispute, withdraw, confirm, reload.
+- 1, 2, 3: `dispute-answers.test.ts` (the two cases from the issue, written red first), `status.test.ts`, `match-view` component tests, `mocks/fixtures.test.ts` for both sequences played through the mock's own actions, and an e2e test of dispute, withdraw, confirm, reload.
 - 4, 11: `status.test.ts`, `correct-view.svelte.test.ts`.
 - 5, 6: `match-view-dispute-answer.svelte.test.ts` and `match-view.svelte.test.ts`.
 - 8, 9, 10: `match-row`, `player-match-row` and match details component tests, with an empty, a blank and a very long name, and an e2e check at phone width.
