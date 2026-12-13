@@ -19,6 +19,9 @@
  *   player. `BECOME_ORGANIZER` and its hint name the Settings row that links to it.
  * - `VerificationPage`: the `/organizer/verification/{code}` page body: the application form, or the
  *   open request with its checks, and a moderator's question to answer. Admins only, as display.
+ * - `PlatformsPage`: the `/organizer/platforms/{code}` page body: the platforms that may act for the
+ *   organizer, and an admin's grant and removal. `YourOrganizers`: the last section on Events, one
+ *   row per membership with the link to that page.
  * - `ResultsFilePage`: the `/organizer/results-files/{code}` page body, the upload's report. It
  *   reads the file again while the backend checks it, and stops when the account leaves.
  *
@@ -32,6 +35,8 @@ export { default as EventMatchCorrectPage } from './components/event-match-corre
 export { default as EventMatchAddPage } from './components/event-match-add-page.svelte';
 export { default as ResultsFilePage } from './components/results-file-page.svelte';
 export { default as VerificationPage } from './components/verification-page.svelte';
+export { default as PlatformsPage } from './components/platforms-page.svelte';
+export { default as YourOrganizers } from './components/your-organizers.svelte';
 export { default as CreateOrganizer } from './components/create-organizer.svelte';
 export { BECOME_ORGANIZER, BECOME_ORGANIZER_HINT, PAGE_TITLE } from './copy.js';
 export { pageFromSearch } from '#lib/features/matches/index.js';

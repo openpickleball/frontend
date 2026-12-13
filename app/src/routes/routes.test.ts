@@ -46,6 +46,7 @@ const expected: Record<string, string> = {
 	'./organizer/events/[code]/matches/new/+page.svelte': 'Add a match',
 	'./organizer/results-files/[code]/+page.svelte': 'Results file',
 	'./organizer/verification/[code]/+page.svelte': 'Apply for verification',
+	'./organizer/platforms/[code]/+page.svelte': 'Platforms',
 	'./link/consent/+page.svelte': 'Link your account',
 	'./link/continue/+page.svelte': 'Continue linking your account',
 	'./account/login/+page.svelte': 'Sign in',
@@ -91,6 +92,9 @@ const propsFor = (path: string): Record<string, unknown> => {
 	}
 	if (path === './organizer/events/[code]/matches/new/+page.svelte') {
 		return { params: { code: 'E-SEED-0002' } };
+	}
+	if (path === './organizer/platforms/[code]/+page.svelte') {
+		return { params: { code: 'G-K7MQ-2RD4' } };
 	}
 	if (path === './organizer/verification/[code]/+page.svelte') {
 		return { params: { code: 'G-WN3P-8TQX' } };
