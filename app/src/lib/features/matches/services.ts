@@ -170,6 +170,36 @@ export async function listMyDisputes(
 }
 
 /**
+ * One page of the voided matches the signed-in player played in whose void is disputed, newest
+ * first, whoever disputed it (`GET me/matches/void-disputes`, backend ADR 0131). A match leaves the
+ * list once the dispute is withdrawn, settled or ends. Every match on the page goes into the cache,
+ * unless another account signed in while it was on its way. A backend from before this list answers
+ * 404, which is an empty page: the list itself never answers 404.
+ */
+export async function listMyVoidDisputes(
+	offset = 0,
+	{
+		limit = PAGE_SIZE,
+		cache = matchCache,
+		api = appApi
+	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
+): Promise<MatchPage> {
+	// A page that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
+	try {
+		const dto = await unwrap(
+			api.open.GET('/api/v1/me/matches/void-disputes', { params: { query: { limit, offset } } })
+		);
+		const page = toMatchPage(dto);
+		if (session.email === sentBy) cache.rememberAll(page.items);
+		return page;
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return { items: [], count: 0 };
+		throw error;
+	}
+}
+
+/**
  * One page of the held matches the signed-in account may vouch for, newest first: matches with no
  * event they played in, and matches of an event run by an organizer they are a member of. A match
  * leaves the list once its hold ends. Every match and hold on the page goes into the cache, unless
@@ -235,10 +265,10 @@ export async function findHold(
 }
 
 /**
- * Whether the app may read the organizer disputes list: the account is an organizer member, and
- * two-factor is not known to be off. Without two-factor the backend leaves the organizer's
- * matches out and refuses to settle, so the app asks nothing then (backend ADR 0043). Display
- * only: the backend decides what the list holds.
+ * Whether the app may read the organizer's two lists, its disputes and its disputed voids: the
+ * account is an organizer member, and two-factor is not known to be off. Without two-factor the
+ * backend leaves the organizer's matches out and refuses to settle, so the app asks nothing then
+ * (backend ADR 0043). Display only: the backend decides what the lists hold.
  */
 export function mayListOrganizerDisputes(): boolean {
 	return session.isOrganizer && session.mfaEnrolled !== false;
@@ -281,17 +311,70 @@ export async function listOrganizerDisputes(
  */
 export async function findOrganizerDispute(
 	code: MatchCode,
-	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
+	options: { cache?: MatchCache } & ApiOption = {}
+): Promise<Match | null> {
+	return findInOrganizerList(listOrganizerDisputes, code, options);
+}
+
+/** The match with this code in one of the organizer's lists, or null once the list ends. */
+async function findInOrganizerList(
+	list: typeof listOrganizerDisputes,
+	code: MatchCode,
+	options: { cache?: MatchCache } & ApiOption
 ): Promise<Match | null> {
 	if (!mayListOrganizerDisputes()) return null;
 	for (let pages = 0; pages < HOLDS_MAX_PAGES; pages++) {
 		const offset = pages * HOLDS_PAGE;
-		const page = await listOrganizerDisputes(offset, { limit: HOLDS_PAGE, cache, api });
+		const page = await list(offset, { limit: HOLDS_PAGE, ...options });
 		const found = page.items.find((match) => match.code === code);
 		if (found) return found;
 		if (page.items.length === 0 || offset + page.items.length >= page.count) return null;
 	}
 	return null;
+}
+
+/**
+ * One page of the voided matches whose void is disputed and that the signed-in account may settle,
+ * newest first (`GET me/matches/organizer-void-disputes`, backend ADR 0131): those its organizer
+ * voided itself, except where the account's own player plays in the match. As for
+ * `listOrganizerDisputes`, an account that may not settle is not asked about and has none. A
+ * backend from before this list answers 404, which is an empty page.
+ */
+export async function listOrganizerVoidDisputes(
+	offset = 0,
+	{
+		limit = PAGE_SIZE,
+		cache = matchCache,
+		api = appApi
+	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
+): Promise<MatchPage> {
+	if (!mayListOrganizerDisputes()) return { items: [], count: 0 };
+	// A page that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
+	try {
+		const dto = await unwrap(
+			api.open.GET('/api/v1/me/matches/organizer-void-disputes', {
+				params: { query: { limit, offset } }
+			})
+		);
+		const page = toMatchPage(dto);
+		if (session.email === sentBy) cache.rememberAll(page.items);
+		return page;
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return { items: [], count: 0 };
+		throw error;
+	}
+}
+
+/**
+ * The voided match with a disputed void, if the account may settle it, or null. A member who did
+ * not play reads it only here, as `findOrganizerDispute` says. Throws when the read fails.
+ */
+export async function findOrganizerVoidDispute(
+	code: MatchCode,
+	options: { cache?: MatchCache } & ApiOption = {}
+): Promise<Match | null> {
+	return findInOrganizerList(listOrganizerVoidDisputes, code, options);
 }
 
 /** How an organizer settles a dispute without changing the score. */
@@ -323,6 +406,50 @@ export async function resolveDispute(
 		);
 		const match = toMatch(dto);
 		if (session.email === sentBy) cache.remember(match);
+		return match;
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) await loadAccountState({ api });
+		throw error;
+	}
+}
+
+/** How a void's dispute is settled without a new result: the void stays, or the match comes back. */
+export type VoidDisputeOutcome = 'upheld' | 'restored';
+
+/**
+ * Settle the dispute of an organizer's void as a member of that organizer
+ * (`POST matches/{code}/void-dispute/resolve`, backend ADR 0131): keep the void, or restore the
+ * match. `reason` is kept in the match's record, which can't be erased. Resolves to the match as
+ * the API answers: the voided one for `upheld`, and a new confirmed one with a new code for
+ * `restored`. The settled match leaves the cache, since a member who did not play can't read it any
+ * more, and the new one is kept under its own code. Neither happens when another account signed in
+ * meanwhile.
+ *
+ * Throws an `AppError`. The dispute stays open after a refused restore: 422 with the recorded
+ * match's fields under `match`, 409 `duplicate_match` for a copy of it, and 404 without the consent
+ * of a Club the match names. A 404 also means the account may not settle it (the memberships are
+ * read again first), and a 409 `conflict` that no dispute of the void is open.
+ */
+export async function resolveVoidDispute(
+	code: MatchCode,
+	outcome: VoidDisputeOutcome,
+	reason: string,
+	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
+): Promise<Match> {
+	// An answer that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
+	try {
+		const dto = await unwrap(
+			api.open.POST('/api/v1/matches/{code}/void-dispute/resolve', {
+				params: { path: { code } },
+				body: { outcome, reason }
+			})
+		);
+		const match = toMatch(dto);
+		if (session.email === sentBy) {
+			cache.forget(code);
+			if (match.code !== code) cache.remember(match);
+		}
 		return match;
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) await loadAccountState({ api });
@@ -402,6 +529,50 @@ export async function withdrawDispute(
 	);
 	const match = toMatch(dto);
 	cache.remember(match);
+	return match;
+}
+
+/**
+ * Dispute the void the Event's organizer made of a match the player played in
+ * (`POST matches/{code}/void-dispute`, backend ADR 0131). It takes no reason. The match stays
+ * voided. A player disputes a void once: a repeat, also after they withdrew, changes nothing, so
+ * read `voidDispute.mine` for whether a dispute of theirs is open. Resolves to the match as the API
+ * now has it, and remembers it, unless another account signed in meanwhile. Throws an `AppError`: a
+ * 409 `conflict` when this void can't be disputed (any more), and a 404 `not_found` for a match
+ * they did not play in.
+ */
+export async function disputeVoid(
+	code: MatchCode,
+	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
+): Promise<Match> {
+	// An answer that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
+	const dto = await unwrap(
+		api.open.POST('/api/v1/matches/{code}/void-dispute', { params: { path: { code } } })
+	);
+	const match = toMatch(dto);
+	if (session.email === sentBy) cache.remember(match);
+	return match;
+}
+
+/**
+ * Withdraw the player's own open dispute of a void. The match stays voided, another player's
+ * dispute stays open, and the player can't dispute this void again. Resolves to the match as the
+ * API now has it, and remembers it, unless another account signed in meanwhile. Throws an
+ * `AppError`: a 409 `conflict` when they have no open dispute of it, and a 404 `not_found` for a
+ * match they did not play in.
+ */
+export async function withdrawVoidDispute(
+	code: MatchCode,
+	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
+): Promise<Match> {
+	// An answer that lands after the account changed is not the new account's to cache.
+	const sentBy = session.email;
+	const dto = await unwrap(
+		api.open.POST('/api/v1/matches/{code}/void-dispute/withdraw', { params: { path: { code } } })
+	);
+	const match = toMatch(dto);
+	if (session.email === sentBy) cache.remember(match);
 	return match;
 }
 

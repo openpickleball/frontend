@@ -152,6 +152,7 @@ describe('correctionDraft', () => {
 		event: null,
 		club: null,
 		sentByApp: null,
+		voidDispute: null,
 		viewerState: null,
 		...overrides
 	});

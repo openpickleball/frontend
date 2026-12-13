@@ -2,7 +2,8 @@ import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import type { Hold, Match, MatchCode, PlayerCode } from '#lib/domain/index.js';
 
 /** What a player can do to a match they played in, or an organizer to a held event match. */
-export type MatchAction = 'confirm' | 'dispute' | 'withdraw' | 'vouch';
+export type MatchAction =
+	'confirm' | 'dispute' | 'withdraw' | 'vouch' | 'dispute-void' | 'withdraw-void';
 
 /** What the app knows about a match's hold: whether the viewer's side has vouched for it. */
 export type HoldState = { vouched: boolean };

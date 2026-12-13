@@ -19,7 +19,8 @@ vi.mock('../services.js', async (importOriginal) => ({
 	listMatches: vi.fn(),
 	listMyMatches: vi.fn(),
 	listAwaitingConfirmation: vi.fn(),
-	listMyHolds: vi.fn()
+	listMyHolds: vi.fn(),
+	listMyVoidDisputes: vi.fn()
 }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), snapshot: vi.fn() }));
 const mocked = vi.mocked(services);
@@ -63,6 +64,7 @@ beforeEach(() => {
 	session.apply({ status: 'signed_in', email: 'player@example.com' });
 	myCode.code = TAMSIN;
 	myCode.status = 'ready';
+	mocked.listMyVoidDisputes.mockResolvedValue({ items: [], count: 0 });
 });
 
 afterEach(() => {

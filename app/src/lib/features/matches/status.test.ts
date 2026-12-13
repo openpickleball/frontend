@@ -93,7 +93,7 @@ describe('matchStatusCopy', () => {
 		}
 	});
 
-	it('offers nothing on a confirmed or voided match, whatever the decision', () => {
+	it('offers nothing on a confirmed or voided match with no disputed void, whatever the decision', () => {
 		for (const status of ['confirmed', 'voided'] as const) {
 			for (const decision of ['none', 'confirm', 'dispute', 'withdraw'] as const) {
 				expect(matchStatusCopy(viewerMatch({ decision }, { status })).actions).toEqual([]);

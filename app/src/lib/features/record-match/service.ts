@@ -131,6 +131,34 @@ export async function correctDisputedMatch(
 }
 
 /**
+ * Settle the dispute of an organizer's void by recording the right result
+ * (`POST matches/{code}/void-dispute/correction`, backend ADR 0131). As `correctDisputedMatch`, with
+ * the same refusals, but the match was voided already: it stays voided, and the answer is a new
+ * match with a new code, confirmed. A 409 `conflict` means no dispute of the void is open.
+ */
+export async function correctDisputedVoid(
+	code: MatchCode,
+	draft: MatchInput,
+	reason: string,
+	options: SubmitOptions = {}
+): Promise<SubmitResult> {
+	const client = options.api ?? api;
+	const body = { ...checkedBody(draft, null), reason };
+	try {
+		const corrected = await unwrap(
+			client.open.POST('/api/v1/matches/{code}/void-dispute/correction', {
+				params: { path: { code } },
+				body
+			})
+		);
+		return { match: toMatch(corrected) };
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) await loadAccountState({ api: client });
+		throw error;
+	}
+}
+
+/**
  * The request body of a match the sender need not play in, once the draft passes the score rules.
  * Throws the same `validation` error as `submitMatch` for one that doesn't.
  */

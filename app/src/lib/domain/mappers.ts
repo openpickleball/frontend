@@ -25,7 +25,8 @@ import {
 	type Match,
 	type OrganizerEvent,
 	type Player,
-	type Team
+	type Team,
+	type VoidDispute
 } from './models';
 import { DEFAULT_WIN_BY } from './scores';
 import {
@@ -91,6 +92,16 @@ export function toGame(dto: GameDto): Game {
 	return { number: dto.number, teamA: dto.team_a, teamB: dto.team_b };
 }
 
+function toVoidDispute(dto: Schemas['VoidDisputeOut']): VoidDispute {
+	return {
+		open: dto.open,
+		endsOn: dto.ends_on,
+		canDisputeUntil: dto.can_dispute_until,
+		mine: dto.my_dispute,
+		outcome: dto.outcome
+	};
+}
+
 export function toMatch(dto: MatchDto | MyMatchDto): Match {
 	const code = parseMatchCode(dto.code);
 	if (!code.ok) throw new MappingError('The API sent a match with an invalid OPEN code.');
@@ -128,6 +139,8 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 		club: dto.club === null ? null : { code: dto.club.code, name: dto.club.name },
 		// An older backend doesn't send it, so it can be undefined here.
 		sentByApp: dto.sent_by_app ? { name: dto.sent_by_app.name } : null,
+		// A backend of v0.1.3 or older doesn't send it. The app then shows a voided match as before.
+		voidDispute: dto.void_dispute ? toVoidDispute(dto.void_dispute) : null,
 		viewerState: dto.viewer_state,
 		// `GET me/matches` and `GET matches/{code}` send it. Never worked out here.
 		...('rating_change' in dto

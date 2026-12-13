@@ -42,3 +42,7 @@ it('reads a match from an older backend as one the player can neither dispute no
 it('reads a match from an older backend as one no app sent', () => {
 	expect(toMatch(older).sentByApp).toBeNull();
 });
+
+it('reads a match from an older backend as one with no void dispute', () => {
+	expect(toMatch({ ...older, status: 'voided' }).voidDispute).toBeNull();
+});

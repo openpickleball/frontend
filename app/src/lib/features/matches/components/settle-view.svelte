@@ -11,6 +11,7 @@
 	import {
 		RecordMatchForm,
 		correctDisputedMatch,
+		correctDisputedVoid,
 		correctionDraft
 	} from '#lib/features/record-match/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
@@ -18,22 +19,30 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { matchCache } from '../cache.svelte.js';
 	import { formatLongDate, formatName } from '../format.js';
-	import { findOrganizerDispute, mayListOrganizerDisputes } from '../services.js';
+	import { findMatchToSettle } from '../find-to-settle.js';
+	import { mayListOrganizerDisputes } from '../services.js';
 	import {
 		BACK_TO_DISPUTES,
 		CORRECTED_TOAST,
 		CORRECT_SCORE,
+		CORRECT_TEXT,
+		CORRECT_VOID_TEXT,
 		NOT_OPEN_TO_SETTLE,
 		NO_LONGER_DISPUTED,
 		PRIVATE_PLAYER_NOTE,
+		RECORD_RIGHT_RESULT,
 		SETTLE_NEEDS_TWO_FACTOR,
-		TWO_FACTOR_LINK
+		TWO_FACTOR_LINK,
+		VOID_CORRECTED_TOAST,
+		VOID_NO_LONGER_DISPUTED,
+		VOID_PRIVATE_PLAYER_NOTE
 	} from '../settle.js';
 
 	/**
 	 * The organizer's correction page, `/matches/{code}/settle`. The match comes from the
-	 * organizer disputes list only: `GET matches/{code}` gives players only, and a member who plays
-	 * in the match can't settle it. The form is the record-match form in its `settling` mode,
+	 * organizer's two lists only (its disputes, and its disputed voids): `GET matches/{code}` gives
+	 * players only, and a member who plays in the match can't settle it. A voided match is one whose
+	 * void is disputed, and the page then records the right result. The form is the record-match form in its `settling` mode,
 	 * anchored on the first team's first player. Display only: the backend decides who may settle.
 	 */
 	let {
@@ -53,10 +62,18 @@
 		| { kind: 'loading' }
 		| { kind: 'done'; match: Match }
 		| { kind: 'missing' }
-		| { kind: 'gone' }
+		| { kind: 'gone'; voided: boolean }
 		| { kind: 'two-factor' }
 		| { kind: 'error' };
 	let view = $state<State>({ kind: 'loading' });
+	// The cached copy says it while the page loads, so the title doesn't change under the member. Once
+	// the dispute is over the match is gone from the cache, and the view says what it was about.
+	const voided = $derived.by(() => {
+		if (view.kind === 'gone') return view.voided;
+		const match = view.kind === 'done' ? view.match : code ? matchCache.get(code) : undefined;
+		return match?.status === 'voided';
+	});
+	const title = $derived(voided ? RECORD_RIGHT_RESULT : CORRECT_SCORE);
 	let run = 0;
 	let destroyed = false;
 	onDestroy(() => {
@@ -78,7 +95,7 @@
 		}
 		view = { kind: 'loading' };
 		try {
-			const match = await findOrganizerDispute(current);
+			const match = await findMatchToSettle(current);
 			if (token === run) view = match ? { kind: 'done', match } : { kind: 'missing' };
 		} catch {
 			if (token === run) view = { kind: 'error' };
@@ -117,12 +134,15 @@
 		const sentBy = session.email;
 		correctionBy = sentBy;
 		const sameAccount = () => session.email === sentBy;
+		// Read now: the member may be on another match when the answer comes.
+		const ofVoid = voided;
+		const service = settle ?? (ofVoid ? correctDisputedVoid : correctDisputedMatch);
 		try {
-			const result = await (settle ?? correctDisputedMatch)(target, input, reason, options);
+			const result = await service(target, input, reason, options);
 			if (!sameAccount()) return result;
 			matchCache.forget(target);
 			matchCache.remember(result.match);
-			toast(CORRECTED_TOAST);
+			toast(ofVoid ? VOID_CORRECTED_TOAST : CORRECTED_TOAST);
 			return result;
 		} catch (cause) {
 			if (sameAccount() && isAppError(cause) && cause.kind === 'conflict') {
@@ -142,18 +162,19 @@
 	/** A 409: read the list again. When the match is gone from it, say why. */
 	async function refused(kind: 'conflict' | 'organizer') {
 		if (kind !== 'conflict' || !code) return;
+		const ofVoid = voided;
 		// No longer disputed, so the cached copy is out of date whatever the list says now.
 		matchCache.forget(code);
 		const token = ++run;
 		let match: Match | null;
 		try {
-			match = await findOrganizerDispute(code);
+			match = await findMatchToSettle(code);
 		} catch {
 			// The form already says the match is no longer disputed.
 			return;
 		}
 		if (token !== run || match) return;
-		view = { kind: 'gone' };
+		view = { kind: 'gone', voided: ofVoid };
 		await tick();
 		document.getElementById('settle-gone')?.focus();
 	}
@@ -177,13 +198,13 @@
 			{ label: 'Home', href: resolve(ROUTES.home) },
 			{ label: 'Matches', href: resolve(ROUTES.matches) },
 			{ label: 'Match', href: resolve('/matches/[code]', { code }) },
-			{ label: CORRECT_SCORE }
+			{ label: title }
 		]}
 	/>
 {/if}
 
 <div class="pt-4">
-	<h1 class="page-title">{CORRECT_SCORE}</h1>
+	<h1 class="page-title">{title}</h1>
 </div>
 
 {#if view.kind === 'loading'}
@@ -191,7 +212,11 @@
 {:else if view.kind === 'missing' || view.kind === 'gone'}
 	<section class="mt-8 grid justify-items-start gap-4">
 		<p id="settle-gone" tabindex="-1" class="max-w-md text-muted outline-none">
-			{view.kind === 'gone' ? NO_LONGER_DISPUTED : NOT_OPEN_TO_SETTLE}
+			{#if view.kind === 'gone'}
+				{view.voided ? VOID_NO_LONGER_DISPUTED : NO_LONGER_DISPUTED}
+			{:else}
+				{NOT_OPEN_TO_SETTLE}
+			{/if}
 		</p>
 		<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_DISPUTES}</Button>
 	</section>
@@ -218,13 +243,13 @@
 	<p class="label mt-4">{formatName(match.format)} · {formatLongDate(match.playedOn)}</p>
 	{#if anchor && draft}
 		<p class="mt-4 max-w-md text-muted">
-			Fix the date, the scoring or the games. Once it's saved, the corrected match counts.
+			{voided ? CORRECT_VOID_TEXT : CORRECT_TEXT}
 		</p>
 		<div class="max-w-2xl">
 			{#key match.code}
 				<RecordMatchForm
 					own={anchor.code}
-					settling={{ code: match.code, draft, name: anchor.name }}
+					settling={{ code: match.code, draft, name: anchor.name, voided }}
 					onrecorded={corrected}
 					onrefused={refused}
 					settle={sendCorrection}
@@ -233,7 +258,9 @@
 		</div>
 	{:else}
 		<section class="mt-8 grid justify-items-start gap-4" data-testid="cannot-settle">
-			<p class="max-w-md text-muted">{PRIVATE_PLAYER_NOTE}</p>
+			<p class="max-w-md text-muted">
+				{voided ? VOID_PRIVATE_PLAYER_NOTE : PRIVATE_PLAYER_NOTE}
+			</p>
 			<Button href={resolve('/matches/[code]', { code: match.code })} variant="outline">
 				See the match
 			</Button>

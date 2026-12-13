@@ -36,6 +36,7 @@
 		SETTLE_REASON_MAX_LENGTH,
 		SETTLE_REASON_NOTE,
 		SETTLE_SUBMIT_NOTE,
+		SETTLE_VOID_SUBMIT_NOTE,
 		type QueueFn
 	} from '../form.svelte.js';
 	import type { LookupFn } from '../code-names.js';
@@ -43,6 +44,7 @@
 	import { lookupPlayer, searchPlayers, type SearchFn } from '#lib/features/find-players/index.js';
 	import {
 		correctDisputedMatch,
+		correctDisputedVoid,
 		correctMatch,
 		queueMatch,
 		submitMatch,
@@ -98,9 +100,10 @@
 		 * Settle a dispute as the Event's organizer by correcting this match. `own` is then the first
 		 * team's first player, not the signed-in account, and `name` is theirs. `draft` is where the
 		 * form starts (`correctionDraft(match, own)`). It works like `correcting`, and asks for a
-		 * reason too. `onrecorded` gets the correction, confirmed.
+		 * reason too. `onrecorded` gets the correction, confirmed. `voided` is for a match that is
+		 * voided already, whose void was disputed (`correctDisputedVoid`).
 		 */
-		settling?: { code: MatchCode; draft: Draft; name: string };
+		settling?: { code: MatchCode; draft: Draft; name: string; voided?: boolean };
 		/**
 		 * An Event's organizer adds a match, or corrects one, with every player and the format open
 		 * to change. Nothing is kept between visits.
@@ -138,7 +141,12 @@
 		organizes
 			? organizes.send(input, form.reason.trim())
 			: settles
-				? (settle ?? correctDisputedMatch)(settles.code, input, form.reason.trim(), options)
+				? (settle ?? (settles.voided ? correctDisputedVoid : correctDisputedMatch))(
+						settles.code,
+						input,
+						form.reason.trim(),
+						options
+					)
 				: submit
 					? submit(input, player, options)
 					: target
@@ -148,6 +156,7 @@
 	const form = new RecordForm(own, {
 		correcting: target !== undefined,
 		settling: settles !== undefined,
+		ofVoid: settles?.voided,
 		organizer: organizes ?? null,
 		// The players of a correction are the match's, and stay as they are.
 		lookup: target ? undefined : lookup
@@ -532,7 +541,8 @@
 		<FieldLegend>Players</FieldLegend>
 		{#if settles}
 			<p class="max-w-md text-base text-muted">
-				A correction keeps the same players. If the players are wrong, void the match instead.
+				A correction keeps the same players. If the players are wrong,
+				{settles.voided ? 'keep the void' : 'void the match'} instead.
 			</p>
 		{:else if target}
 			<p class="max-w-md text-base text-muted">
@@ -837,7 +847,9 @@
 			{#if organizes}
 				<p id="submit-note" class="max-w-md text-base text-muted">{organizes.submitNote}</p>
 			{:else if settles}
-				<p id="submit-note" class="max-w-md text-base text-muted">{SETTLE_SUBMIT_NOTE}</p>
+				<p id="submit-note" class="max-w-md text-base text-muted">
+					{settles.voided ? SETTLE_VOID_SUBMIT_NOTE : SETTLE_SUBMIT_NOTE}
+				</p>
 			{:else if target}
 				<p id="submit-note" class="max-w-md text-base text-muted">
 					This voids the match and records the corrected one with a new match code. It confirms the

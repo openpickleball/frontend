@@ -85,6 +85,36 @@ export type MatchClub = {
 	name: string;
 };
 
+/** How the signed-in player's own dispute of an organizer's void stands (`MyVoidDispute`). */
+export const MY_VOID_DISPUTES = ['none', 'open', 'withdrawn', 'closed'] as const;
+export type MyVoidDispute = (typeof MY_VOID_DISPUTES)[number];
+
+/** How the players' dispute of an organizer's void ended (`VoidDisputeResult`). */
+export const VOID_DISPUTE_RESULTS = ['upheld', 'restored', 'corrected', 'expired'] as const;
+export type VoidDisputeResult = (typeof VOID_DISPUTE_RESULTS)[number];
+
+/**
+ * The players' dispute of the void an Event's organizer made of a match (`VoidDisputeOut`, backend
+ * ADR 0131). It never says which player disputed, only whether the signed-in one did. The match
+ * stays voided the whole time. Days are UTC days, `YYYY-MM-DD`, kept as text so no time zone shifts
+ * them.
+ */
+export type VoidDispute = {
+	/** Whether a dispute waits for the organizer. */
+	open: boolean;
+	/** The day an open dispute ends by itself, and the void then stands. Null when none is open. */
+	endsOn: string | null;
+	/**
+	 * The last day the signed-in player can dispute the void, or null when they can't. It can be set
+	 * while another player's dispute is open: they then join it.
+	 */
+	canDisputeUntil: string | null;
+	/** The signed-in player's own dispute. */
+	mine: MyVoidDispute;
+	/** How the dispute ended, for every player, or null when it has not. */
+	outcome: VoidDisputeResult | null;
+};
+
 export type Match = {
 	code: MatchCode;
 	status: MatchStatus;
@@ -136,6 +166,11 @@ export type Match = {
 	 * owner chose. It can be empty or long, so show it through `sentBy` in `features/matches`.
 	 */
 	sentByApp: { name: string } | null;
+	/**
+	 * The dispute of the organizer's void, or null: the match is not voided, anything else voided it,
+	 * or the signed-in account neither played in it nor may settle the dispute.
+	 */
+	voidDispute: VoidDispute | null;
 	/** The match's one state from the signed-in player's side, or null when they did not play. */
 	viewerState: ViewerState | null;
 	/**

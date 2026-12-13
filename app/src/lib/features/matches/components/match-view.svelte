@@ -22,25 +22,29 @@
 		EmptyTitle
 	} from '#lib/ui/empty/index.js';
 	import { actionProblem } from '../action-problem.js';
+	import { findMatchToSettle } from '../find-to-settle.js';
 	import { matchCache, type HoldState, type MatchAction } from '../cache.svelte.js';
 	import { formatDayMonth, formatName, formatShortDate, matchTag } from '../format.js';
 	import {
 		confirmMatch,
 		disputeMatch,
+		disputeVoid,
 		findHold,
 		findOrganizerDispute,
 		getMatch,
 		mayListOrganizerDisputes,
 		vouchForMatch,
-		withdrawDispute
+		withdrawDispute,
+		withdrawVoidDispute
 	} from '../services.js';
 	import {
 		BACK_TO_DISPUTES,
 		MATCH_NEEDS_TWO_FACTOR,
 		NO_LONGER_DISPUTED,
+		VOID_NO_LONGER_DISPUTED,
 		TWO_FACTOR_LINK
 	} from '../settle.js';
-	import { DISPUTE_USED, canDisputeConfirmed, panelIsQuiet } from '../status.js';
+	import { DISPUTE_USED, VOID_DISPUTE_USED, canDisputeConfirmed, panelIsQuiet } from '../status.js';
 	import CodeGate from './code-gate.svelte';
 	import DisputeDialog from './dispute-dialog.svelte';
 	import DisputeSection from './dispute-section.svelte';
@@ -66,15 +70,25 @@
 	// `missing` is a 404: the API says the same for a match the player was not in and an unknown
 	// code. `signed-out` is a 401. The result belongs to one code, so a result for the code the
 	// page just left is ignored. `fetched` is the response itself, for when the cache won't keep it.
-	// `listed` says whether the organizer disputes list has the match, so the viewer may settle it.
+	// `listed` says whether one of the organizer's two lists has the match (its disputes, or its
+	// disputed voids), so the viewer may settle it.
 	// Null while that is not known. A read of the same code keeps the last answer until it has one.
+	// `ofVoid` says which dispute that is: of the match, or of its void. It is what the match said when
+	// it was read, because settling changes the cached match before the page leaves.
 	type Result = {
 		code: MatchCode | null;
 		state: 'loading' | 'done' | 'missing' | 'signed-out' | 'error';
 		fetched: Match | null;
 		listed: boolean | null;
+		ofVoid: boolean;
 	};
-	let result = $state<Result>({ code: null, state: 'loading', fetched: null, listed: null });
+	let result = $state<Result>({
+		code: null,
+		state: 'loading',
+		fetched: null,
+		listed: null,
+		ofVoid: false
+	});
 	// When the read failed: was it the connection, or a problem on our side?
 	let offline = $state(false);
 	let throttled = $state(false);
@@ -91,6 +105,8 @@
 	});
 	// A settle of this match got 409 and the match is gone, so the not-found text says why.
 	let settledElsewhere = $state<MatchCode | null>(null);
+	// Whether that dispute was of a void. The match is gone by then, so it is kept here.
+	let goneVoid = $state(false);
 	// It belongs to one visit to one match.
 	$effect.pre(() => {
 		void code;
@@ -144,11 +160,15 @@
 		}
 	}
 
-	/** Did the API's answer change on whether the player can dispute, or withdraw a dispute? */
+	/**
+	 * Did the API's answer change on whether the player can dispute, or withdraw a dispute, or on
+	 * where the dispute of the organizer's void stands?
+	 */
 	function answersChanged(before: Match, after: Match): boolean {
 		return (
 			before.canDispute !== after.canDispute ||
-			before.canWithdrawDispute !== after.canWithdrawDispute
+			before.canWithdrawDispute !== after.canWithdrawDispute ||
+			JSON.stringify(before.voidDispute) !== JSON.stringify(after.voidDispute)
 		);
 	}
 
@@ -186,10 +206,10 @@
 	 * matches a member of the event's organizer may vouch for, which `GET matches/{code}` gives
 	 * players only, so a 404 shows the match from the holds list when it is there. Whether it is
 	 * held stays unknown when only the holds list fails. After those, a member of an organizer
-	 * reads the organizer disputes list: on a 404, for a match to settle, and for a disputed Event
-	 * match of its organizer, for whether it may settle it (`listed`). `before` is what the page
-	 * knew of that, kept when the disputes read fails. Throws what the match read threw, or, when
-	 * only the disputes list could have the match, what that read threw.
+	 * reads the organizer's lists: both on a 404, for a match to settle, and the disputes list for a
+	 * disputed Event match of its organizer, for whether it may settle it (`listed`). `before` is
+	 * what the page knew of that, kept when the disputes read fails. Throws what the match read
+	 * threw, or, when only the organizer's lists could have the match, what that read threw.
 	 */
 	async function read(
 		code: MatchCode,
@@ -210,11 +230,15 @@
 					? holdRead.value.match
 					: null;
 		if (found) return { match: found, listed: await listedToSettle(found, before) };
-		// A member who did not play reads a match to settle from the organizer disputes list only.
+		// A member who did not play reads a match to settle from the organizer's lists only: its
+		// disputes, then its disputed voids.
 		// A failed list read is the page's error, with Try again, not "not found".
 		if (notFound && mayListOrganizerDisputes()) {
-			const fromList = await findOrganizerDispute(code);
-			if (fromList) return { match: fromList, listed: true };
+			const fromList = await findMatchToSettle(code);
+			// A void is there to settle only while its dispute is open.
+			if (fromList && (fromList.status !== 'voided' || fromList.voidDispute?.open)) {
+				return { match: fromList, listed: true };
+			}
 		}
 		throw matchRead.status === 'rejected' ? matchRead.reason : new Error('unreachable');
 	}
@@ -243,12 +267,19 @@
 		const shown = match;
 		const holdShown = hold;
 		const before = result.code === code ? result.listed : null;
-		result = { code, state: 'loading', fetched: null, listed: before };
+		const ofVoid = result.code === code && result.ofVoid;
+		result = { code, state: 'loading', fetched: null, listed: before, ofVoid };
 		try {
 			const { match: found, listed: settleable } = await read(code, before);
 			if (token !== run) return;
 			adopt(found);
-			result = { code, state: 'done', fetched: found, listed: settleable };
+			result = {
+				code,
+				state: 'done',
+				fetched: found,
+				listed: settleable,
+				ofVoid: found.status === 'voided'
+			};
 			// The match is readable again, so it was not settled away.
 			if (settledElsewhere === code) settledElsewhere = null;
 			// The saved-copy line goes with the retry, so focus has to move on after this.
@@ -266,14 +297,14 @@
 			if (token !== run) return;
 			if (isAppError(cause) && cause.kind === 'not_found') {
 				matchCache.forget(code);
-				result = { code, state: 'missing', fetched: null, listed: false };
+				result = { code, state: 'missing', fetched: null, listed: false, ofVoid: false };
 			} else if (isAppError(cause) && cause.kind === 'unauthenticated') {
-				result = { code, state: 'signed-out', fetched: null, listed: null };
+				result = { code, state: 'signed-out', fetched: null, listed: null, ofVoid: false };
 			} else {
 				offline = isAppError(cause) && cause.kind === 'network';
 				throttled = isAppError(cause) && cause.kind === 'throttled';
 				held = isAgreementsRequired(cause);
-				result = { code, state: 'error', fetched: result.fetched, listed: result.listed };
+				result = { ...result, code, state: 'error' };
 			}
 		}
 	}
@@ -324,6 +355,8 @@
 	let disputeOpen = $state(false);
 	let withdrawOpen = $state(false);
 	let vouchOpen = $state(false);
+	// The dispute and withdraw dialogs say what the match's status calls for, and their buttons do it.
+	const voided = $derived(match?.status === 'voided');
 	// The match the open dialog asks about. Its button acts on this one or on nothing.
 	let asked: MatchCode | null = null;
 
@@ -377,17 +410,23 @@
 	/**
 	 * The API said the match can't take this action, so the page is out of date. Read the match
 	 * again and show where it stands. Returns false when that did not work. `acted` is the match on
-	 * the page when this starts. The player may leave it meanwhile, and then there is no toast.
+	 * the page when this starts. The player may leave it meanwhile, and then there is no toast. When
+	 * the account changed meanwhile, the answer is not the new account's, so nothing is kept or said.
 	 */
 	async function refresh(acted: MatchCode): Promise<boolean> {
+		const sentBy = session.email;
 		try {
 			// What the page shows now. The fresh read replaces it in the cache.
 			const shown = match;
 			const heldBefore = hold !== undefined;
 			const token = ++run;
 			const { match: found, listed: settleable } = await read(acted, listed);
+			if (session.email !== sentBy) return false;
 			adopt(found);
-			if (token === run && result.code === acted) result.listed = settleable;
+			if (token === run && result.code === acted) {
+				result.listed = settleable;
+				result.ofVoid = found.status === 'voided';
+			}
 			const heldNow = matchCache.holdOf(acted) !== undefined;
 			const differs =
 				found.status !== shown?.status ||
@@ -403,20 +442,23 @@
 	}
 
 	/**
-	 * A settle got 409: the match is no longer disputed. Read it again. A member who did not play
-	 * can't read it once it leaves the disputes list, so the not-found text then says why.
+	 * A settle got 409: the match, or its void, is no longer disputed. Read it again. A member who
+	 * did not play can't read it once it leaves the organizer's lists, so the not-found text then
+	 * says why.
 	 */
 	async function settleConflict() {
 		if (!code) return;
 		const current = code;
+		const ofVoid = result.ofVoid;
 		settledElsewhere = current;
+		goneVoid = ofVoid;
 		await load();
 		await tick();
 		if (code !== current) return;
 		if (result.state === 'missing') {
 			document.getElementById('match-gone-title')?.focus();
 		} else {
-			toast(NO_LONGER_DISPUTED);
+			toast(ofVoid ? VOID_NO_LONGER_DISPUTED : NO_LONGER_DISPUTED);
 			statusTarget()?.focus();
 		}
 	}
@@ -428,6 +470,10 @@
 	 */
 	async function act(action: MatchAction, acted: MatchCode | null) {
 		if (!acted || acted !== code || busy) return;
+		const onVoid = action === 'dispute-void' || action === 'withdraw-void';
+		// An answer about a void that lands after the account changed is not the new account's to see.
+		const sentBy = session.email;
+		const notTheirs = () => onVoid && session.email !== sentBy;
 		busy = action;
 		error = null;
 		// Why the action did nothing, if it did.
@@ -458,6 +504,26 @@
 					reason = DISPUTE_USED;
 					focusId = 'dispute-button';
 				}
+			} else if (action === 'dispute-void') {
+				const updated = await disputeVoid(acted);
+				if (notTheirs()) return;
+				adopt(updated);
+				if (updated.voidDispute?.mine === 'open') {
+					toast('Void disputed. The match stays voided.');
+				} else {
+					// Not an error, as above.
+					reason = VOID_DISPUTE_USED;
+					focusId = 'dispute-void-button';
+				}
+			} else if (action === 'withdraw-void') {
+				const updated = await withdrawVoidDispute(acted);
+				if (notTheirs()) return;
+				adopt(updated);
+				toast(
+					updated.voidDispute?.open
+						? 'Dispute withdrawn. Another player still disputes this void.'
+						: 'Dispute withdrawn. The match stays voided.'
+				);
 			} else if (action === 'vouch') {
 				const updated = await vouchForMatch(acted);
 				adopt(updated);
@@ -495,13 +561,18 @@
 				);
 			}
 		} catch (cause) {
+			// Whatever the action was: a refusal that lands after the account changed is not the new
+			// account's. Reading the match again would also drop that account's own read.
+			if (session.email !== sentBy) return;
 			const conflict = isAppError(cause) && cause.kind === 'conflict';
 			const refreshed = conflict && code === acted && (await refresh(acted));
+			// The account may also have changed while that read was out.
+			if (session.email !== sentBy) return;
 			if (!refreshed) {
 				reason = actionProblem(cause, action);
 				// The button the player pressed is still here, so put focus back on it.
 				focusId = `${action}-button`;
-			} else if (action === 'withdraw' || action === 'vouch') {
+			} else if (action === 'withdraw' || action === 'vouch' || onVoid) {
 				// The page now shows where the match stands. Say why the action did nothing.
 				reason = actionProblem(cause, action);
 			}
@@ -551,6 +622,7 @@
 			recorded={justRecorded}
 			corrected={justCorrected}
 			correctHref={resolve('/matches/[code]/correct', { code: match.code })}
+			{matchesHref}
 			replacedByHref={replacedBy ? resolve('/matches/[code]', { code: replacedBy }) : undefined}
 			onconfirm={() => act('confirm', code)}
 			ondispute={() => openDialog('dispute')}
@@ -574,7 +646,7 @@
 		     organizer for a moment. -->
 		{#if listed === true}
 			{#key match.code}
-				<SettleSection code={match.code} onconflict={settleConflict} />
+				<SettleSection code={match.code} voided={result.ofVoid} onconflict={settleConflict} />
 			{/key}
 		{:else if listed === false || (session.organizers !== null && !session.isMemberOf(match.event.organizer))}
 			<ReportOrganizer event={match.event} matchCode={match.code} />
@@ -584,12 +656,13 @@
 	<DisputeDialog
 		bind:open={disputeOpen}
 		{match}
-		onconfirm={() => act('dispute', asked)}
+		onconfirm={() => act(voided ? 'dispute-void' : 'dispute', asked)}
 		onclosed={dialogClosed}
 	/>
 	<WithdrawDialog
 		bind:open={withdrawOpen}
-		onconfirm={() => act('withdraw', asked)}
+		{match}
+		onconfirm={() => act(voided ? 'withdraw-void' : 'withdraw', asked)}
 		onclosed={dialogClosed}
 	/>
 	<VouchDialog
@@ -646,7 +719,7 @@
 	<Empty class="mt-4">
 		<EmptyHeader>
 			<EmptyTitle level="h1" id="match-gone-title" tabindex={-1} class="outline-none">
-				{NO_LONGER_DISPUTED}
+				{goneVoid ? VOID_NO_LONGER_DISPUTED : NO_LONGER_DISPUTED}
 			</EmptyTitle>
 		</EmptyHeader>
 		<EmptyContent>

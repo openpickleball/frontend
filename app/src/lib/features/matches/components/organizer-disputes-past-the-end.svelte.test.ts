@@ -16,7 +16,8 @@ import OrganizerDisputes from './organizer-disputes.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
-	listOrganizerDisputes: vi.fn()
+	listOrganizerDisputes: vi.fn(),
+	listOrganizerVoidDisputes: vi.fn(async () => ({ items: [], count: 0 }))
 }));
 const list = vi.mocked(services.listOrganizerDisputes);
 

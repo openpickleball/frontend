@@ -2,9 +2,10 @@
 	import { onDestroy, tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { isAppError } from '#lib/api/index.js';
+	import { resolve } from '$app/paths';
 	import { session } from '#lib/features/auth/index.js';
 	import type { Match, MatchCode } from '#lib/domain/index.js';
-	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
 		Dialog,
@@ -17,8 +18,9 @@
 	import { Label } from '#lib/ui/label/index.js';
 	import { RadioGroup, RadioGroupItem } from '#lib/ui/radio-group/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { resolveDispute, type DisputeOutcome } from '../services.js';
+	import { findOrganizerVoidDispute, resolveDispute, resolveVoidDispute } from '../services.js';
 	import {
+		CANT_SETTLE_CORRECTION,
 		OUTCOME_LABELS,
 		OUTCOME_LEGEND,
 		OUTCOME_MEANS,
@@ -28,22 +30,28 @@
 		REASON_MAX_LENGTH,
 		REASON_MISSING,
 		REASON_NOTE,
+		RECORD_RIGHT_RESULT,
+		RESTORE_NEEDS_CONSENT,
 		SENDING,
 		SEND_SETTLE,
 		SETTLE_TITLE,
+		VOID_OUTCOME_ORDER,
 		settleProblem,
+		type SettleOutcome,
 		type SettleProblem
 	} from '../settle.js';
 
 	/**
-	 * The "Confirm or void" dialog of the match page's "Settle this dispute" section: a required
-	 * choice and a required reason. A 409 or a 404 closes it and goes to `onrefused`, since the
-	 * page has to change. Any other failure stays in the dialog, with what was entered.
+	 * The "Confirm or void" dialog of the match page's "Settle this dispute" section, or "Keep or
+	 * restore" for a disputed void: a required choice and a required reason. A 409 or a 404 closes it
+	 * and goes to `onrefused`, since the page has to change. Any other failure stays in the dialog,
+	 * with what was entered, and so does a refused restore whose dispute is still open.
 	 * Display only: the backend decides who may settle.
 	 */
 	let {
 		open = $bindable(false),
 		code,
+		voided = false,
 		onsettled,
 		onrefused,
 		onclosed
@@ -51,8 +59,10 @@
 		open?: boolean;
 		/** The match to settle. */
 		code: MatchCode;
-		/** The backend settled it. The match is in the cache. */
-		onsettled: (match: Match, outcome: DisputeOutcome) => void;
+		/** The match is voided, and the dispute is of its void. */
+		voided?: boolean;
+		/** The backend settled it. */
+		onsettled: (match: Match, outcome: SettleOutcome) => void;
 		/** A 409 (no longer disputed) or a 404 (can't settle). The dialog is closing. */
 		onrefused: (problem: SettleProblem) => void;
 		/** The dialog closed after `onrefused`, so the page can move focus. */
@@ -62,12 +72,12 @@
 	const GROUP_ID = 'settle-outcome';
 	const REASON_ID = 'settle-reason';
 
-	let outcome = $state<DisputeOutcome | ''>('');
+	let outcome = $state<SettleOutcome | ''>('');
 	let reason = $state('');
 	let outcomeError = $state('');
 	let reasonError = $state('');
 	let busy = $state(false);
-	let problem = $state<string | null>(null);
+	let problem = $state<SettleProblem | null>(null);
 	let problemBox = $state<HTMLDivElement | null>(null);
 	// Set when an answer closes the dialog: its trigger may be gone, so the page takes focus.
 	let answered = false;
@@ -96,6 +106,24 @@
 		(checked ?? radios[0])?.focus();
 	}
 
+	const send = (chosen: SettleOutcome, text: string): Promise<Match> =>
+		chosen === 'upheld' || chosen === 'restored'
+			? resolveVoidDispute(code, chosen, text)
+			: resolveDispute(code, chosen, text);
+
+	/**
+	 * A restore's 404 means that the member may not settle it, or that a Club's consent is missing.
+	 * With the consent missing the dispute is still in the member's list.
+	 */
+	async function refusedRestore(found: SettleProblem): Promise<SettleProblem> {
+		try {
+			const listed = await findOrganizerVoidDispute(code);
+			return listed ? { kind: 'other', text: RESTORE_NEEDS_CONSENT } : found;
+		} catch {
+			return { kind: 'other', text: CANT_SETTLE_CORRECTION };
+		}
+	}
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (busy) return;
@@ -115,21 +143,28 @@
 		const gone = () => destroyed || session.email !== sentBy;
 		busy = true;
 		try {
-			const match = await resolveDispute(code, chosen, text);
+			const match = await send(chosen, text);
 			if (gone()) return;
 			answered = true;
 			open = false;
 			onsettled(match, chosen);
 		} catch (cause) {
 			if (gone()) return;
-			const found = settleProblem(cause, 'resolve');
+			let found = settleProblem(
+				cause,
+				chosen === 'restored' ? 'restore' : chosen === 'upheld' ? 'uphold' : 'resolve'
+			);
+			if (chosen === 'restored' && found.kind === 'not_found') {
+				found = await refusedRestore(found);
+				if (gone()) return;
+			}
 			if (found.kind !== 'other') {
 				answered = true;
 				open = false;
 				onrefused(found);
 				return;
 			}
-			if (isAppError(cause) && cause.kind === 'validation') {
+			if (!found.reasons && isAppError(cause) && cause.kind === 'validation') {
 				// A 422 goes on its field, or says what it says.
 				reasonError = cause.fields.reason?.[0] ?? '';
 				outcomeError = cause.fields.outcome?.[0] ?? '';
@@ -139,9 +174,9 @@
 					else document.getElementById(REASON_ID)?.focus();
 					return;
 				}
-				problem = cause.message;
+				problem = { kind: 'other', text: cause.message };
 			} else {
-				problem = found.text;
+				problem = found;
 			}
 			await tick();
 			problemBox?.focus();
@@ -197,13 +232,14 @@
 					bind:value={outcome}
 					class="grid w-full gap-1 rounded-3xl"
 				>
-					{#each OUTCOME_ORDER as value (value)}
+					{#each voided ? VOID_OUTCOME_ORDER : OUTCOME_ORDER as value (value)}
 						<RadioGroupItem
 							{value}
 							class="grid justify-start justify-items-start gap-1 rounded-2xl py-2 text-left whitespace-normal"
 						>
 							<span>{OUTCOME_LABELS[value]}</span>
-							<span class="text-sm font-normal text-muted">{OUTCOME_MEANS[value]}</span>
+							<!-- No color of its own: it follows the option, which changes when it is chosen. -->
+							<span class="text-sm font-normal">{OUTCOME_MEANS[value]}</span>
 						</RadioGroupItem>
 					{/each}
 				</RadioGroup>
@@ -233,7 +269,27 @@
 			{#if problem}
 				<Alert variant="destructive" bind:ref={problemBox} tabindex={-1}>
 					<CircleAlertIcon aria-hidden="true" />
-					<AlertTitle>{problem}</AlertTitle>
+					<AlertTitle>{problem.text}</AlertTitle>
+					{#if problem.reasons}
+						<AlertDescription>
+							<ul class="grid gap-1">
+								{#each problem.reasons as text (text)}
+									<li>{text}</li>
+								{/each}
+							</ul>
+						</AlertDescription>
+					{/if}
+					{#if problem.correct}
+						<AlertAction>
+							<Button
+								variant="outline"
+								size="sm"
+								href={resolve('/matches/[code]/settle', { code })}
+							>
+								{RECORD_RIGHT_RESULT}
+							</Button>
+						</AlertAction>
+					{/if}
 				</Alert>
 			{/if}
 

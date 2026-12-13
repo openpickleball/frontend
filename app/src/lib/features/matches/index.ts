@@ -25,7 +25,17 @@
  *   offers no Dispute. A confirmed match offers it in its own section under Details
  *   (`canDisputeConfirmed`), not in the status panel. The match can change after the page loads, and
  *   the API answers a second dispute with the match unchanged, so the page says `DISPUTE_USED`
- *   unless the answer has an open dispute of theirs. Disputing an organizer's void is separate.
+ *   unless the answer has an open dispute of theirs. Disputing an organizer's void is separate (next).
+ * - A player can dispute an organizer's void of their match, once, within 30 days (backend ADR
+ *   0131). `Match.voidDispute` says where that stands, and is null when there is nothing to say: no
+ *   such void, a viewer it doesn't concern, or a backend from before it. The match stays voided and
+ *   keeps the Voided tag the whole time. The status panel says the state and offers "Dispute this
+ *   void" (`disputeVoid`) only with a last day to do it (`canDisputeUntil`), and "Withdraw my
+ *   dispute" (`withdrawVoidDispute`) only with an open dispute of theirs. No text says who disputed.
+ *   A restored or corrected match is a new match with a new code, and the API doesn't say which, so
+ *   the panel links to Matches (`leadsToMatches`). Matches lists the disputed voids in their own
+ *   section (`disputed-voids.svelte`, `listMyVoidDisputes`) while the Disputed pill is on and not
+ *   every pill, since they are not in the Disputed list. It hides when there are none.
  * - A possible duplicate hold keeps a match from counting when another match has the same teams
  *   and date with other scores. `MatchOut` has no hold field, only the viewer's one state
  *   (`viewer_state`), and the other match is never named.
@@ -75,6 +85,13 @@
  *   match's record for good. A settled match leaves the list, so the page goes to `/organizer`.
  *   A 409 reads the match again, and a 404 reads the memberships again and hides the controls.
  *   `settle.ts` has the copy and `settleProblem`.
+ * - The same section settles the dispute of a void, for a match in the organizer's other list,
+ *   `GET me/matches/organizer-void-disputes` (`findMatchToSettle` reads both, and `match.status` says
+ *   which it is): "Keep or restore" (`resolveVoidDispute`) and "Record the right result"
+ *   (`correctDisputedVoid`). The dispute stays open after a refused restore, so the dialog stays, with
+ *   the reason and why: the API's reasons under `match`, a copy recorded since, or a Club's consent
+ *   that is missing (a 404 while the list still has the match). `OrganizerDisputes` shows that list
+ *   as "Disputed voids to settle", on its own load, only when it has a match or failed.
  * - `status.ts` (`matchStatusCopy`) says how each status and decision reads and which buttons
  *   the status panel offers. Add a new status or action there.
  *
@@ -93,15 +110,19 @@
  *   once while it reads the current state. Pass the match as `POST matches/` returned it. The
  *   backend records the submitter's team confirmation with the match (Decision Q4).
  * - `matchCache`: matches by code, filled by every list page and every confirm or dispute
- *   response. Every list of the player's own matches, the organizer disputes list and
- *   `resolveDispute` skip it when another account signed in while their answer was on its way.
+ *   response. Every list of the player's own matches, the organizer's two lists,
+ *   `resolveDispute` and every call about a void's dispute skip it when another account signed in while their answer was on its way.
  *   `matchCache.get(code)` is reactive. It empties by itself when the signed-in player changes.
  * - `listMatches(player, offset)`, `countMatches(player)`, `listAwaitingConfirmation(offset)`,
  *   `listMyMatches(states, offset)`, `listMyDisputes(offset)`, `listMyHolds(offset)`,
  *   `findHold(code)`, `getMatch(code)`, `confirmMatch(code)`, `disputeMatch(code)`,
  *   `withdrawDispute(code)`, `vouchForMatch(code)`, `listOrganizerDisputes(offset)`,
- *   `findOrganizerDispute(code)` and `resolveDispute(code, outcome, reason)` are the services, with
- *   `mayListOrganizerDisputes()` to say whether to ask for the disputes list at all. They throw an
+ *   `findOrganizerDispute(code)` and `resolveDispute(code, outcome, reason)` are the services. For a
+ *   void's dispute they are `disputeVoid(code)`, `withdrawVoidDispute(code)`,
+ *   `listMyVoidDisputes(offset)`, `listOrganizerVoidDisputes(offset)`,
+ *   `findOrganizerVoidDispute(code)` and `resolveVoidDispute(code, outcome, reason)`. Both of its
+ *   lists read a 404 as empty, for a backend from before them.
+ *   `mayListOrganizerDisputes()` says whether to ask for the organizer's lists at all. The services throw an
  *   `AppError` when a call fails.
  * - `needsYou`: the matches that need the player, oldest first: the backend's
  *   `show=needs-you`, read in full by `needsYou.load()`, so a match is in it exactly when its
@@ -158,6 +179,7 @@ export {
 	confirmMatch,
 	countMatches,
 	disputeMatch,
+	disputeVoid,
 	findHold,
 	getMatch,
 	listAwaitingConfirmation,
@@ -165,6 +187,7 @@ export {
 	listMyDisputes,
 	listMyHolds,
 	listMyMatches,
+	listMyVoidDisputes,
 	listOrganizerDisputes,
 	listPlayerMatches,
 	findOrganizerDispute,
@@ -174,6 +197,7 @@ export {
 	resolveDispute,
 	vouchForMatch,
 	withdrawDispute,
+	withdrawVoidDispute,
 	type DisputeOutcome
 } from './services.js';
 export {

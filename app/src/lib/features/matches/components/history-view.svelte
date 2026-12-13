@@ -28,8 +28,10 @@
 	import { rangeLabel } from '../format.js';
 	import { MatchListView } from '../list-view.svelte.js';
 	import { needsYou } from '../needs-you.svelte.js';
-	import { PAGE_SIZE } from '../services.js';
+	import { PAGE_SIZE, listMyVoidDisputes } from '../services.js';
+	import { MY_DISPUTED_VOIDS_TEXT, MY_DISPUTED_VOIDS_TITLE } from '../status.js';
 	import CodeGate from './code-gate.svelte';
+	import DisputedVoids from './disputed-voids.svelte';
 	import EmptyMatches from './empty-matches.svelte';
 	import LoadError from './load-error.svelte';
 	import MatchList from './match-list.svelte';
@@ -254,5 +256,14 @@
 				</div>
 			{/if}
 		</Section>
+		{#if picked && states.includes('disputed')}
+			<!-- A match whose void is disputed stays voided, so the list above hasn't got it. -->
+			<DisputedVoids
+				{you}
+				title={MY_DISPUTED_VOIDS_TITLE}
+				text={MY_DISPUTED_VOIDS_TEXT}
+				fetch={listMyVoidDisputes}
+			/>
+		{/if}
 	{/snippet}
 </CodeGate>

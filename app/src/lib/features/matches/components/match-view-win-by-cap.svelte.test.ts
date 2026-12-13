@@ -13,6 +13,7 @@ vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	findHold: vi.fn(),
 	findOrganizerDispute: vi.fn(),
+	findOrganizerVoidDispute: vi.fn(),
 	getMatch: vi.fn()
 }));
 const mocked = vi.mocked(services);

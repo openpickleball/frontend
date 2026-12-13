@@ -8,7 +8,8 @@ import {
 	type MatchCode,
 	type Player,
 	type PlayerCode,
-	type Team
+	type Team,
+	type VoidDispute
 } from '#lib/domain/index.js';
 
 export const TAMSIN = buildCode('player', '4RWN8TQ') as PlayerCode;
@@ -56,6 +57,7 @@ export function sampleMatch(overrides: Partial<Match> = {}): Match {
 		event: null,
 		club: null,
 		sentByApp: null,
+		voidDispute: null,
 		viewerState: null,
 		...overrides
 	};
@@ -89,4 +91,30 @@ export function viewerMatch(
 		viewerState: status !== 'pending' ? status : a ? 'waiting' : 'needs-you',
 		...overrides
 	});
+}
+
+/**
+ * An Event match its organizer voided, as Tamsin sees it. `dispute` is the dispute of the void: one
+ * nobody made, which she can make until 10 January 2027, unless changed.
+ */
+export function voidedMatch(
+	dispute: Partial<VoidDispute> = {},
+	overrides: Partial<Match> = {}
+): Match {
+	return viewerMatch(
+		{},
+		{
+			status: 'voided',
+			event: { code: 'E-SEED-0001', name: 'Larkspur Winter League', organizer: 'G-K7MQ-2RD4' },
+			voidDispute: {
+				open: false,
+				endsOn: null,
+				canDisputeUntil: '2027-01-10',
+				mine: 'none',
+				outcome: null,
+				...dispute
+			},
+			...overrides
+		}
+	);
 }
