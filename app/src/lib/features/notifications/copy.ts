@@ -12,9 +12,9 @@ export interface NotificationCopy {
 
 /**
  * The wording for each kind. The backend sends no text and no names (ADR 0075), so neither does
- * the app: the match page says which match it is. `match_voided` (frontend#573) and
- * `match_void_disputed` have no words of their own yet, so each reads as a kind this version does
- * not know.
+ * the app: the match page says which match it is. The old match's page opens for `match_voided`
+ * (frontend#573): the notification carries no link to the corrected one. `match_void_disputed` has
+ * no words of its own yet, so it reads as a kind this version does not know.
  */
 export const NOTIFICATION_COPY = {
 	match_confirmation_requested: {
@@ -32,6 +32,10 @@ export const NOTIFICATION_COPY = {
 	match_recorded: {
 		title: 'A match was recorded',
 		text: 'It counts without the players confirming it.'
+	},
+	match_voided: {
+		title: 'A match was voided',
+		text: 'An organizer removed it or corrected it, so it no longer counts.'
 	},
 	data_export_ready: {
 		title: 'Your data export is ready',

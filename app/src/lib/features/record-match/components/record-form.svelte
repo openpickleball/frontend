@@ -702,7 +702,8 @@
 					role="group"
 					aria-label="Game {index + 1}"
 				>
-					<div class="flex items-center gap-x-2">
+					<!-- Wraps on the narrowest phones, where Remove does not fit on the line. -->
+					<div class="flex flex-wrap items-center gap-x-2">
 						<span class="w-20 text-base font-semibold text-secondary">Game {index + 1}</span>
 						<Input
 							id="game-{index}-a"

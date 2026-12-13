@@ -98,6 +98,7 @@ Each step: failing tests, committed red, then the code.
 - The Matches section is passed into `EventPage` by its route, instead of being part of it. The Event page's existing component tests count the organizer requests that page makes, and they stay as they are.
 - The backend also answers "Add a match" with 200 when the same member added that match before, for example after a lost connection. The toast for a 200 on a match of the event is "This match was already recorded. It is now confirmed.", which is true for both.
 - A refusal that would repeat is remembered in memory, so the match page shows its sentence after the form or the dialog is closed. It is dropped when the memberships are read again, on a reload, and when the account leaves. It also covers a correction that was refused only because it added the member to a disputed match. The member can then reload the page and correct it without that.
+- A game row of the record form wraps its Remove button where it does not fit. With two games or more the row was 38px wider than a 320px screen, on the player's correction page too. Wider screens look the same.
 
 ## Proof
 

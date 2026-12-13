@@ -32,6 +32,10 @@ const WORDS: Record<string, { title: string; text: string }> = {
 		title: 'A match was recorded',
 		text: 'It counts without the players confirming it.'
 	},
+	match_voided: {
+		title: 'A match was voided',
+		text: 'An organizer removed it or corrected it, so it no longer counts.'
+	},
 	data_export_ready: {
 		title: 'Your data export is ready',
 		text: 'Use the link in the email we sent you.'
@@ -57,7 +61,7 @@ describe('pushNotice', () => {
 		expect(notice.options.data.url).toBe('/notifications');
 	});
 
-	it.each(['match_voided', 'match_void_disputed', 'a_kind_from_later', ''])(
+	it.each(['match_void_disputed', 'a_kind_from_later', ''])(
 		'reads %j as a kind this version does not know',
 		(kind) => {
 			const notice = pushNotice({ kind, url: MATCH });
