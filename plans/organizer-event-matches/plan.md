@@ -1,0 +1,96 @@
+# Organizers see, correct, void and add an event's matches (issue #573)
+
+**Status:** active
+
+Risk tier: High. It lets one person change other players' matches and ratings (the backend enforces who), it sends players notices, and it adds three routes and a new mode of the record form.
+
+Domain skills: superpowers:test-driven-development (invoke), chrome-devtools-mcp:a11y-debugging (invoke for the live drive). frontend-design and impeccable (not applicable: the pages reuse Section, MatchRow's look, Scoreboard, Dialog and the record form).
+
+## Goal
+
+An organizer who uploads or records results can find each match of their event, fix a wrong one, remove one that should not count, and add one that is missing.
+
+## What is true today
+
+Read from the API snapshot and the backend at `v0.1.3` (ADR 0126 and ADR 0130).
+
+- `GET organizer/events/{code}/matches`: every match of the event in any status, newest first, with `results_file`. Works during the organizer's trial. Needs two-factor. Anyone else gets 404. There is no read of a single match, and `GET matches/{code}` answers players only.
+- `POST organizer/events/{code}/matches`: adds a match, which counts at once. 201 for a new match, 200 when it repeats a pending one, which it then confirms.
+- `POST organizer/matches/{code}/correction`: voids the match and returns the corrected one, with a new code. It counts at once, or stays pending when the match was pending. The players may change. A `reason` is required.
+- `POST organizer/matches/{code}/void`: voids the match, with a required `reason`.
+- The three changes need a recent two-factor step (403 `reauthentication_required`). Refusals: 404 (not allowed, and a match with a dispute, open or settled, that the member played in), 409 `organizer_trial`, 409 `change_window_closed` (more than 30 days after the event's end date, UTC), 409 `conflict` (already voided), 409 `duplicate_match`, 422.
+- Every player with an active account is told: of an added or corrected match as of any recorded one, and of a void, or of being left out of a correction, with `match_voided`.
+- A results file can be read only by the member who uploaded it.
+- The record form always puts the signed-in player, or the first team's first player when settling a dispute, in a slot that can't change.
+
+## Acceptance criteria
+
+1. The event page has a Matches section after the upload form: 20 at a time, newest first, in any status, with Newer and Older, and loading, empty, past the end and error states. Each row shows both teams, the score, the date and the status, and the whole row opens the match's organizer page. No member sees "Won", "Lost" or "you" wording, whether they played or not.
+2. `/organizer/events/{code}/matches/{match}` shows the score board, the status, the details, and the results file's code when there is one, as text. Back goes to the event.
+3. On that page, "Correct this match" and "Void this match" show for a match that is not voided. They are replaced by one sentence that says why when the organizer is in its trial, or when the 30 days are over. Before that, the page says until which date matches can be changed.
+4. Voiding asks for a reason in a dialog that says the match stops counting and its players are told. Afterwards the page shows the match as voided, with a toast.
+5. Correcting opens the record form with the match filled in. The format, players, date, scoring and games can all change, and a reason is required. Saving goes to the corrected match's page, with a toast that says it was saved, and that it still waits for confirmation when it is pending. The form says that a player left out is told the match no longer counts for them.
+6. A match with a private player opens the form with that slot empty, and says why.
+7. "Add a match" on the event page opens the record form with every slot empty, no "you", and the date within the event's dates. Saving goes to the new match's page, with the toast "Match added." When it confirmed a pending match instead, the toast says so. No toast says a match counts, since the backend can hold it as a possible repeat.
+8. Every change asks for a two-factor step when the backend wants one, never the password for an account with two-factor, keeps what was entered on Cancel, and sends once more after it.
+9. Every refusal above has its own plain message, stays next to what was entered, and takes focus. A 409 `conflict` or a 404 reads the match again. None of them offers a button that would fail the same way.
+10. Nothing is queued offline, and nothing is kept in browser storage. A lost connection says to check the event's matches before trying again, since the change may have been saved.
+11. An answer for an account that has left changes nothing for the next one.
+12. Non-members, signed-out visitors and members without two-factor get what they get on the event page today. No organizer request goes out for them.
+13. Players get words for `match_voided`: "A match was voided" and "An organizer removed it or corrected it, so it no longer counts." It opens the match.
+14. Recording a match, correcting one as a player and settling a dispute work and read exactly as before.
+15. Everything works at 320px, with the keyboard alone, in both themes, with no WCAG 2.1 AA violation.
+
+## Design
+
+**Routes**, each guarded as `/organizer/events/[code]` is:
+
+| Route | Page | Back |
+| --- | --- | --- |
+| `/organizer/events/[code]/matches/new` | Add a match | The event |
+| `/organizer/events/[code]/matches/[match]` | The match, for its organizer | The event |
+| `/organizer/events/[code]/matches/[match]/correct` | Correct this match | The match |
+
+Events stays current in the nav on all three.
+
+**Finding a match.** The pages page through the list, 100 at a time, as `findOrganizerDispute` does, at most 10 pages. After a change they show what the answer returned.
+
+**The record form.** A new mode, `organizer`, beside `correcting` and `settling`. The first slot is a normal slot, so `own` is null and every place that reads `own` takes the first slot's code instead. Teams are called "First team" and "Second team", as when settling. The other three modes don't change, which their existing tests prove.
+
+**The disputed match.** Correct and void also settle a dispute, and the page says so. To keep the score as it is, the page links to the match page, where "Settle this dispute" is.
+
+**Dates.** The last day to change a match is the event's end date plus 30 days. The app works it out only to show it and to hide the controls. The backend decides.
+
+**Service functions** live in `features/organizer/services.ts` and run through `forThisAccount` and `withReauth`, as the results upload does. The two-factor step offers a code or a passkey.
+
+**The mock** gets the four operations, with the backend's checks in the backend's order.
+
+## Order of work
+
+1. Mock and service functions, with their tests.
+2. The list on the event page, and the match page.
+3. Void.
+4. The form's `organizer` mode, then correct, then add.
+5. The notification words, the docs in `app/AGENTS.md` (the new pages and their back links), and `e2e/`.
+
+Each step: failing tests, committed red, then the code.
+
+## Risks
+
+- **The record form is the app's most used form.** The new mode must not change the others.
+- **A change made twice.** A lost answer may hide a saved change. The backend refuses a repeated add (`duplicate_match`) and a second void (`conflict`), and the messages say to look first.
+- **Release order.** It needs backend `v0.1.3` live, as the win-by change already does.
+- **The list is the only read.** An event with more than 1,000 matches has some that no link can open directly. The list itself still reaches them.
+
+## Not in this change
+
+- Players disputing an organizer's void, which is on the backend's `main` and not released yet (backend#586).
+- Win-by and cap for a results file.
+- Filtering or searching an event's matches.
+
+## Decisions
+
+- 2026-12-12: the project owner chose a page for each match over controls in the list, and that a correction may change the players.
+- 2026-12-12: the project owner approved this plan, as one pull request, with the words for `match_voided`.
+
+## Proof
