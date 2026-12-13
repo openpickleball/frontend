@@ -45,11 +45,11 @@ Read from the backend's `main` (ADR 0131, `apps/matches/api.py`, `schemas.py`, `
 
 All under `app/src/lib/` unless said.
 
-- `domain/models.ts`, `mappers.ts`, `index.ts`: `Match.voidDispute: VoidDispute | null` with `open`, `endsOn`, `canDisputeUntil`, `mine`, `outcome`. A missing field reads as null.
+- `domain/models.ts`, `mappers.ts`: `Match.voidDispute: VoidDispute | null` with `open`, `endsOn`, `canDisputeUntil`, `mine`, `outcome`. A missing field reads as null.
 - `features/matches/services.ts`: `disputeVoid`, `withdrawVoidDispute`, `listMyVoidDisputes`, `listOrganizerVoidDisputes`, `findOrganizerVoidDispute`, `resolveVoidDispute`. Same account and cache rules as their neighbors. The two lists read a 404 as an empty page (criterion 12): the API never answers them with 404.
 - `features/matches/cache.svelte.ts`: `MatchAction` gets `dispute-void` and `withdraw-void`. `action-problem.ts`: their words.
 - `features/matches/status.ts`: the voided cases and panel actions.
-- `features/matches/components/`: `status-panel.svelte`, `match-view.svelte`, `settle-section.svelte`, `settle-dialog.svelte`, `settle-view.svelte`, `organizer-disputes.svelte`, `history-view.svelte`, `dispute-dialog.svelte` and `withdraw-dialog.svelte` (words by match), one new paged list (`paged-match-list.svelte`, on the existing `MatchListView`) shared by the organizer's disputes, the organizer's disputed voids and the player's disputed voids, and the section around the last two (`disputed-voids.svelte`), which hides when empty.
+- `features/matches/components/`: `status-panel.svelte`, `match-view.svelte`, `settle-section.svelte`, `settle-dialog.svelte`, `settle-view.svelte`, `organizer-disputes.svelte`, `history-view.svelte`, `withdraw-dialog.svelte` (words by match; the dispute dialog takes its words from `status.ts`), one new paged list (`paged-match-list.svelte`, on the existing `MatchListView`) shared by the organizer's disputes, the organizer's disputed voids and the player's disputed voids, and the section around the last two (`disputed-voids.svelte`), which hides when empty.
 - `features/matches/settle.ts`: words and refusals for a void. `find-to-settle.ts`: the match from either of the organizer's lists, for the match page and the correction page.
 - `features/record-match/service.ts`: `correctDisputedVoid`. `form.svelte.ts`, `components/record-form.svelte`: the settling mode says "keep the void" and not "void the match" for a voided match, under Players and under the save button.
 - `features/notifications/copy.ts`, `wording.ts`: the new kind, in the list that checks every kind.
