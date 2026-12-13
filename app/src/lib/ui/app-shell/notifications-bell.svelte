@@ -10,7 +10,9 @@
 	/**
 	 * The bell: the way to Notifications, in the top bar below 1024px and alone at the right end of
 	 * the side nav's logo row from 1024px. It shows the Needs you count, or a dot when only
-	 * notifications are unread. Its name says the same, so the digits are for the eye only.
+	 * notifications are unread. Its name says the same, so the digits are for the eye only. On
+	 * Notifications it is the one current item: a circle in the side nav's current-item colors and a
+	 * heavier icon, with `aria-current="page"`.
 	 */
 	let {
 		pathname,
@@ -38,7 +40,7 @@
 	aria-label={bellName(needsYou, unread)}
 	aria-current={current ? 'page' : undefined}
 	class={cn(
-		'relative size-11 text-muted hover:text-secondary aria-[current=page]:text-secondary',
+		'relative size-11 rounded-full text-muted hover:text-secondary aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground aria-[current=page]:ring-1 aria-[current=page]:ring-sidebar-border aria-[current=page]:ring-inset',
 		className
 	)}
 	data-testid="notifications-bell"
