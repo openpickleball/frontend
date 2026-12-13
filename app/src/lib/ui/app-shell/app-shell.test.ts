@@ -35,10 +35,11 @@ describe('isCurrent', () => {
 	const settings = SETTINGS_ITEM;
 	const bell = { href: NOTIFICATIONS_HREF };
 
-	it('matches Home on /, on Notifications and on the old profile addresses', () => {
-		for (const path of ['/', '/notifications', '/profile', '/profile/ratings']) {
+	it('matches Home on / and on the old profile addresses, not on Notifications', () => {
+		for (const path of ['/', '/profile', '/profile/ratings']) {
 			expect(isCurrent(home, path), path).toBe(true);
 		}
+		expect(isCurrent(home, '/notifications')).toBe(false);
 		expect(isCurrent(home, '/record')).toBe(false);
 		expect(isCurrent(home, '/profiles')).toBe(false);
 		expect(isCurrent(home, '/matches')).toBe(false);
@@ -203,9 +204,10 @@ describe('AppShell', () => {
 		}
 	});
 
-	it('marks Home on Notifications', () => {
-		const [home] = navs(shell('/notifications'));
-		expect(home).toMatch(/href="\/"[^>]*aria-current="page"/);
+	it('marks no nav item on Notifications', () => {
+		for (const nav of navs(shell('/notifications'))) {
+			expect(nav).not.toContain('aria-current="page"');
+		}
 	});
 
 	it('drops the letter spacing on the current tab, so a semibold label still fits', () => {
@@ -410,6 +412,9 @@ describe('the bell and the Needs you count', () => {
 	it('marks the bell current on the Notifications page', () => {
 		expect(topBar(shell('/notifications'))).toContain('aria-current="page"');
 		expect(topBar(shell('/'))).not.toContain('aria-current="page"');
+		expect(topBar(shell('/matches'))).not.toContain('aria-current="page"');
+		expect(logoRow(shell('/notifications'))).toContain('aria-current="page"');
+		expect(logoRow(shell('/'))).not.toContain('aria-current="page"');
 	});
 
 	it('has no bell on the account pages', () => {

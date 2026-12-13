@@ -90,12 +90,12 @@ function ownInsightsPage(pathname: string, ownCode: string | null): boolean {
 	}
 }
 
-/** Pages that belong to Home: the bell's Notifications page and the old profile address. */
-const HOME_PAGES: readonly string[] = ['/notifications', '/profile/ratings'];
+/** Pages that belong to Home: the old profile address. */
+const HOME_PAGES: readonly string[] = ['/profile/ratings'];
 
 /**
- * True when `pathname` is the item's page or a page under it. Home is `/`, Notifications (the
- * bell's page) and the old profile addresses, which redirect to it.
+ * True when `pathname` is the item's page or a page under it. Home is `/` and the old profile
+ * addresses, which redirect to it. Notifications (the bell's page) marks no nav item, only the bell.
  * Home also marks the player's own Insights page (pass `ownCode`), and Players the
  * Insights page of any other player.
  * Settings also matches its pages that live elsewhere. Matches, Ratings and Rating history have no

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { mainNav, signIn } from './helpers';
 
 // In-app notifications (frontend#340). The bell shows the Needs you count, or a dot when only
 // notifications are unread: in the top bar below 1024px, and on the side nav's logo row from
@@ -20,6 +20,8 @@ test.describe('a player with unread notifications', () => {
 		page
 	}) => {
 		await expect(bell(page)).toHaveAccessibleName(/^Notifications, \d+ needs? you, unread$/);
+		// Home is the current page here, not the bell.
+		await expect(bell(page)).not.toHaveAttribute('aria-current', 'page');
 		await expect(bell(page).getByTestId('needs-you-badge')).toBeVisible();
 		// The count replaces the dot, and it is the only number on screen.
 		await expect(bell(page).getByTestId('unread-dot')).toHaveCount(0);
@@ -28,6 +30,9 @@ test.describe('a player with unread notifications', () => {
 		await bell(page).click();
 		await expect(page).toHaveURL('/notifications');
 		await expect(page.getByRole('heading', { level: 1, name: 'Notifications' })).toBeVisible();
+		// The bell is the current item, and no nav item is (frontend#634).
+		await expect(bell(page)).toHaveAttribute('aria-current', 'page');
+		await expect(mainNav(page).locator('[aria-current="page"]')).toHaveCount(0);
 		await expect(page.getByTestId('unread-count')).toHaveText('3 unread');
 		// The Needs you row comes first and links to the list.
 		const needsYouRow = page.getByTestId('needs-you-row');
@@ -84,8 +89,8 @@ test.describe('a player with unread notifications', () => {
 		await bell(page).click();
 		await expect(page).toHaveURL('/notifications');
 		await expect(bell(page)).toHaveAttribute('aria-current', 'page');
-		// Home is the current item on the Notifications page.
-		await expect(side.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute(
+		// No nav item is current on the Notifications page.
+		await expect(side.getByRole('link', { name: 'Home', exact: true })).not.toHaveAttribute(
 			'aria-current',
 			'page'
 		);
