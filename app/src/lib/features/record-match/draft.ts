@@ -8,6 +8,7 @@ import {
 	type GameTarget,
 	type Match,
 	type MatchFormat,
+	type Player,
 	type PlayerCode,
 	type ScoringType,
 	type WinBy
@@ -38,6 +39,9 @@ export type Draft = {
 	opponents: [DraftSlot, DraftSlot];
 	games: { a: string; b: string }[];
 };
+
+/** The form as an organizer fills it in: the first player is a slot too. Never kept. */
+export type OrganizerDraft = Draft & { first: DraftSlot };
 
 /** The part of `Storage` this file uses. */
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -159,6 +163,18 @@ export function isBlank(draft: Draft, today: string): boolean {
 /** A draft store that keeps nothing. A correction starts from its match each time. */
 export const noDrafts: DraftStore = { read: () => null, write: () => {}, clear: () => {} };
 
+const slot = (player: Player | undefined): DraftSlot =>
+	player?.code ? { code: player.code, name: player.displayName } : { code: null, name: '' };
+
+const settingsOf = (match: Match) => ({
+	format: match.format,
+	playedOn: match.playedOn,
+	gameTarget: match.gameTarget,
+	scoringType: match.scoringType,
+	winBy: match.winBy,
+	scoreCap: match.scoreCap === null ? '' : String(match.scoreCap)
+});
+
 /**
  * The form's starting values for correcting `match`, from `own`'s side: their partner on their
  * team, the other team as opponents, and each game's points with their team's first. Null when
@@ -173,22 +189,49 @@ export function correctionDraft(match: Match, own: PlayerCode): Draft | null {
 	const theirs = mine === match.teamA ? match.teamB : match.teamA;
 	const players = [...match.teamA.players, ...match.teamB.players];
 	if (players.some((player) => player.code === null)) return null;
-	const slot = (player: { code: PlayerCode | null; displayName: string } | undefined) =>
-		player ? { code: player.code, name: player.displayName } : { code: null, name: '' };
 	const partner = mine.players.find((player) => player.code !== own);
 	const flip = mine.side === 'b';
 	return {
-		format: match.format,
-		playedOn: match.playedOn,
-		gameTarget: match.gameTarget,
-		scoringType: match.scoringType,
-		winBy: match.winBy,
-		scoreCap: match.scoreCap === null ? '' : String(match.scoreCap),
+		...settingsOf(match),
 		partner: slot(partner),
 		opponents: [slot(theirs.players[0]), slot(theirs.players[1])],
 		games: match.games.map((game) => ({
 			a: String(flip ? game.teamB : game.teamA),
 			b: String(flip ? game.teamA : game.teamB)
 		}))
+	};
+}
+
+/**
+ * The form's starting values for an organizer's correction of an Event's `match`, from team A
+ * whoever reads it. A private player has no code, so their slot is empty: the organizer may change
+ * the players, and can fill it in.
+ */
+export function organizerDraft(match: Match): OrganizerDraft {
+	const [first, partner] = match.teamA.players;
+	const [third, fourth] = match.teamB.players;
+	return {
+		...settingsOf(match),
+		first: slot(first),
+		partner: slot(partner),
+		opponents: [slot(third), slot(fourth)],
+		games: match.games.map((game) => ({ a: String(game.teamA), b: String(game.teamB) }))
+	};
+}
+
+/** An organizer's empty form, for a match played on `playedOn`. */
+export function blankOrganizerDraft(playedOn: string): OrganizerDraft {
+	const empty = (): DraftSlot => ({ code: null, name: '' });
+	return {
+		format: 'doubles',
+		playedOn,
+		gameTarget: 11,
+		scoringType: 'side_out',
+		winBy: 2,
+		scoreCap: '',
+		first: empty(),
+		partner: empty(),
+		opponents: [empty(), empty()],
+		games: [{ a: '', b: '' }]
 	};
 }

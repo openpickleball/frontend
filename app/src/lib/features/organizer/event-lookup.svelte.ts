@@ -2,6 +2,7 @@ import { onDestroy, untrack } from 'svelte';
 import { isAppError, type AppErrorKind } from '#lib/api/index.js';
 import type { EventMatch, Match, OrganizerEvent } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
+import { takeMatch } from './event-match-answers.js';
 import { AccountChanged, findEventMatch, findOrganizerEvent } from './services.js';
 
 export type LookupView =
@@ -71,7 +72,7 @@ export class EventLookup {
 				next = { kind: 'found', event, match: null };
 			} else {
 				what = 'match';
-				const match = await findEventMatch(event.code, matchCode);
+				const match = takeMatch(matchCode) ?? (await findEventMatch(event.code, matchCode));
 				next = match ? { kind: 'found', event, match } : { kind: 'missing', what };
 			}
 		} catch (error) {

@@ -1,6 +1,6 @@
 import { MFA_REQUIRED, isAppError } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
-import { waitText } from '#lib/features/record-match/index.js';
+import { SETTLE_DUPLICATE_MESSAGE, waitText } from '#lib/features/record-match/index.js';
 import { tooManyRequests } from './copy.js';
 import {
 	ADD_NOT_FOUND,
@@ -25,7 +25,7 @@ export type ChangeProblem = {
 
 /**
  * Why a change of an Event's match did not go through. `add` adds a match, and `change` corrects
- * or voids one. A 422 on a field and a duplicate are the form's to show.
+ * or voids one. A 422 on a field is the form's to show.
  */
 export function changeProblem(cause: unknown, action: 'add' | 'change'): ChangeProblem {
 	const problem = (kind: ChangeProblem['kind'], text: string, twoFactorLink = false) => ({
@@ -48,6 +48,8 @@ export function changeProblem(cause: unknown, action: 'add' | 'change'): ChangeP
 			}
 			if (cause.code === 'change_window_closed') return problem('final', CHANGES_CLOSED);
 			return problem('stale', ALREADY_CHANGED);
+		case 'duplicate':
+			return problem('retry', SETTLE_DUPLICATE_MESSAGE);
 		case 'throttled':
 			return problem('retry', tooManyRequests(waitText(cause.retryAfter ?? null)));
 	}

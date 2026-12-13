@@ -21,6 +21,7 @@
 	import {
 		BACK_TO_EVENT,
 		CHANGE_TITLE,
+		CORRECT_MATCH,
 		KEEP_SCORE,
 		MATCH_TITLE,
 		SETTLES_DISPUTE,
@@ -30,6 +31,7 @@
 		VOID_MATCH,
 		changeUntil
 	} from '../event-match-copy.js';
+	import { keepRefusal, refusalOf } from '../event-match-answers.js';
 	import { EventLookup } from '../event-lookup.svelte.js';
 	import type { ChangeProblem } from '../event-match-problem.js';
 	import LookupGate from './lookup-gate.svelte';
@@ -68,6 +70,7 @@
 
 	function onrefused(code: MatchCode, problem: ChangeProblem) {
 		refused = { code, text: problem.text };
+		if (!problem.twoFactorLink) keepRefusal(code, problem.text);
 		if (problem.kind === 'stale') void lookup.reread();
 	}
 
@@ -99,6 +102,7 @@
 	{#snippet children(event, match)}
 		{#if match}
 			{@const blocked = matchBlocked(event, match)}
+			{@const refusal = refused?.code === match.code ? refused.text : refusalOf(match.code)}
 			{#if match.status === 'voided'}
 				<p class="mt-4 max-w-md text-muted">{VOIDED_NOTE}</p>
 			{/if}
@@ -107,8 +111,8 @@
 			{#if match.status !== 'voided'}
 				<Section title={CHANGE_TITLE}>
 					<div class="grid max-w-md justify-items-start gap-4">
-						{#if refused?.code === match.code}
-							<p id={REFUSED_ID} tabindex="-1" class="text-muted outline-none">{refused.text}</p>
+						{#if refusal}
+							<p id={REFUSED_ID} tabindex="-1" class="text-muted outline-none">{refusal}</p>
 						{:else if blocked}
 							<p class="text-muted">{blocked}</p>
 						{:else}
@@ -126,7 +130,18 @@
 								</p>
 							{/if}
 							<p class="text-muted">{changeUntil(formatDate(lastChangeDay(event)))}</p>
-							<Button variant="outline" onclick={() => (voidOpen = true)}>{VOID_MATCH}</Button>
+							<div class="flex flex-wrap gap-3">
+								<Button
+									variant="outline"
+									href={resolve('/organizer/events/[code]/matches/[match]/correct', {
+										code: event.code,
+										match: match.code
+									})}
+								>
+									{CORRECT_MATCH}
+								</Button>
+								<Button variant="outline" onclick={() => (voidOpen = true)}>{VOID_MATCH}</Button>
+							</div>
 						{/if}
 					</div>
 				</Section>

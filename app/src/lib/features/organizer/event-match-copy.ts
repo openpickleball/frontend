@@ -49,3 +49,33 @@ export const MATCH_IN_TRIAL =
 	"You can't change this match. Your organizer is in its trial, or the match was recorded during it.";
 export const MAYBE_SAVED =
 	"We can't tell if this was saved. Check the Event's matches before you try again.";
+
+// Correcting and adding a match.
+
+export const CORRECT_MATCH = 'Correct this match';
+export const ADD_MATCH = 'Add a match';
+export const BACK_TO_MATCH = 'Back to the match';
+export const LEFT_OUT_NOTE = 'A player left out is told the match no longer counts for them.';
+export const PRIVATE_PLAYER_NOTE =
+	'A player in this match has a private account, so their place is empty. Ask them for their OPEN code and fill it in.';
+export const dateOutside = (start: string, end: string) =>
+	start === end
+		? `Choose the Event's date, ${start}.`
+		: `Choose a date within the Event's dates, ${start} to ${end}.`;
+const CORRECT_NOTE = 'This voids the match and records the corrected one with a new match code.';
+/** Said under the save button, by where the match stands. */
+export const correctNote = (status: 'pending' | 'confirmed' | 'disputed') =>
+	status === 'pending'
+		? `${CORRECT_NOTE} The corrected match still waits for its players to confirm it.`
+		: status === 'disputed'
+			? `${CORRECT_NOTE} The corrected match is confirmed. It also settles the dispute.`
+			: `${CORRECT_NOTE} The corrected match is confirmed.`;
+export const ADD_NOTE = 'The match is recorded as confirmed, and its players are told.';
+export const CORRECTED_TOAST = 'Correction saved.';
+export const CORRECTED_PENDING_TOAST =
+	'Correction saved. The match still waits for its players to confirm it.';
+export const ADDED_TOAST = 'Match added.';
+/** The add repeated a match of the Event: one that was pending, or the member's own earlier add. */
+export const ADDED_REPEAT_TOAST = 'This match was already recorded. It is now confirmed.';
+export const ADDED_REPORT_TOAST =
+	"The players had already reported this match. It is now confirmed. It isn't in this event's list, so you can't correct or void it here.";

@@ -14,8 +14,10 @@
 	} from '#lib/ui/empty/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section } from '#lib/ui/section/index.js';
+	import { addBlocked } from '../change-window.js';
 	import { BACK_TO_NEWEST } from '../copy.js';
 	import {
+		ADD_MATCH,
 		LOADING_MATCHES,
 		MATCHES_LABEL,
 		MATCHES_PAST_THE_END,
@@ -32,6 +34,8 @@
 	 * page for its organizer. The page is in-page state, as on "Disputes to settle".
 	 */
 	let { event }: { event: OrganizerEvent } = $props();
+
+	const blocked = $derived(addBlocked(event));
 
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
 	let items = $state.raw<EventMatch[]>([]);
@@ -73,6 +77,18 @@
 </script>
 
 <Section title={MATCHES_TITLE}>
+	<div class="mb-4">
+		{#if blocked}
+			<p class="max-w-md text-base text-muted">{blocked}</p>
+		{:else}
+			<Button
+				variant="outline"
+				href={resolve('/organizer/events/[code]/matches/new', { code: event.code })}
+			>
+				{ADD_MATCH}
+			</Button>
+		{/if}
+	</div>
 	{#if status === 'error'}
 		<LoadError kind={errorKind} onretry={() => load(offset)} own={false} />
 	{:else if status === 'loading'}

@@ -96,6 +96,8 @@ Each step: failing tests, committed red, then the code.
 - A match recorded during the trial is still refused with `organizer_trial` after the trial ends, and the API doesn't show which matches those are. The message for that code covers both cases.
 - 2026-12-12: the project owner approved changing one line of a committed test, in `event-match-page.svelte.test.ts`. It checked the first team's row with `toHaveTextContent('Tamsin Vale')`, which in Vitest 5 compares the whole text. The row also holds the partner, the result and the points, so no right page could pass. It is now `toMatchTextContent(/^Tamsin Vale/)`.
 - The Matches section is passed into `EventPage` by its route, instead of being part of it. The Event page's existing component tests count the organizer requests that page makes, and they stay as they are.
+- The backend also answers "Add a match" with 200 when the same member added that match before, for example after a lost connection. The toast for a 200 on a match of the event is "This match was already recorded. It is now confirmed.", which is true for both.
+- A refusal that would repeat is remembered in memory, so the match page shows its sentence after the form or the dialog is closed. It is dropped when the memberships are read again, on a reload, and when the account leaves. It also covers a correction that was refused only because it added the member to a disputed match. The member can then reload the page and correct it without that.
 
 ## Proof
 

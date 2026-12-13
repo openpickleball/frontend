@@ -24,6 +24,12 @@
  *   asks for a reason, and there is no player check. Its 404 and 409 read as a settle's
  *   (`SETTLE_NOT_FOUND_MESSAGE`, `SETTLE_CONFLICT_MESSAGE`), with "Back to disputes", and go to
  *   `onrefused`. `onrecorded` gets the correction, confirmed.
+ * - Pass `organizer` (`OrganizerForm`) for an Event's organizer adding or correcting one of its
+ *   matches, with no `own`: the first player is a slot like the others, so every player and the
+ *   format can change, and nothing says "you". It starts from `organizerDraft(match)`, where a
+ *   private player's slot is empty, or `blankOrganizerDraft(date)`. The page sends the match and
+ *   words what went wrong. Nothing is kept or queued, and once sending again would fail the same
+ *   way the button goes.
  * - `correctDisputedMatch(code, draft, reason, options?)`: the organizer's correction. The
  *   backend voids the disputed match. Resolves to `{ match }` (`SubmitResult`), the correction,
  *   confirmed. `options` takes the API client, as for the other services. A 404 reads the
@@ -54,10 +60,19 @@ export {
 	REASON_MISSING_MESSAGE,
 	RecordForm,
 	SETTLE_CONFLICT_MESSAGE,
+	SETTLE_DUPLICATE_MESSAGE,
 	SETTLE_NOT_FOUND_MESSAGE,
 	SETTLE_REASON_MAX_LENGTH,
 	SETTLE_REASON_NOTE,
-	SETTLE_SUBMIT_NOTE
+	SETTLE_SUBMIT_NOTE,
+	type ChangeRefusal
 } from './form.svelte.js';
-export { correctionDraft, type Draft } from './draft.js';
+export type { OrganizerForm } from './organizer-form.js';
+export {
+	blankOrganizerDraft,
+	correctionDraft,
+	organizerDraft,
+	type Draft,
+	type OrganizerDraft
+} from './draft.js';
 export { waitText } from '#lib/features/find-players/index.js';
