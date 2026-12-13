@@ -17,7 +17,7 @@
 		type Player,
 		type PlayerCode
 	} from '#lib/domain/index.js';
-	import { STATUS_LABELS, matchSubtitle, scoreLine } from '../format.js';
+	import { STATUS_LABELS, matchSubtitle, rowPlayers, scoreLine } from '../format.js';
 	import MatchExtras from './match-extras.svelte';
 	import MatchTags from './match-tags.svelte';
 
@@ -32,7 +32,8 @@
 		match,
 		player,
 		href,
-		ratingChange = false
+		ratingChange = false,
+		organizer = false
 	}: {
 		match: Match;
 		/**
@@ -45,6 +46,11 @@
 		 * matches: it is never shown on someone else's profile.
 		 */
 		ratingChange?: boolean;
+		/**
+		 * The row is on the list of the match's Event, for its organizer: it always shows the match's
+		 * own status, and leaves the Event's name out. Pass `player` null, so it names no winner.
+		 */
+		organizer?: boolean;
 		/** The profile's player. Null leaves the result and points out and lists both teams. */
 		player: PlayerCode | null;
 	} = $props();
@@ -72,7 +78,7 @@
 	<div class="flex items-baseline justify-between gap-4">
 		<p class="min-w-0 font-semibold text-secondary" data-testid="feed-players">
 			{#if side === null}
-				{@render names(match.teamA.players)} vs {@render names(match.teamB.players)}
+				<span class="wrap-anywhere">{rowPlayers({ ...match, viewerSide: null }, null)}</span>
 			{:else if partners.length > 0}
 				With {@render names(partners)} vs {@render names(opponents)}
 			{:else}
@@ -101,12 +107,12 @@
 		{/if}
 	</div>
 	<MatchExtras
-		event={match.event?.name ?? null}
+		event={organizer ? null : (match.event?.name ?? null)}
 		delta={ratingChange ? match.ratingChange?.delta : null}
 		testid="feed"
 	/>
-	{#if match.status !== 'confirmed'}
-		<!-- Only the player themselves is sent matches that are not confirmed. -->
+	{#if organizer || match.status !== 'confirmed'}
+		<!-- On a profile, only the player themselves is sent matches that are not confirmed. -->
 		<MatchTags tags={[{ label: STATUS_LABELS[match.status], tone: match.status }]} class="mt-1" />
 	{/if}
 {/snippet}

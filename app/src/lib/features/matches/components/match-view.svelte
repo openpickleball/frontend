@@ -5,7 +5,6 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
-	import CopyIcon from '@lucide/svelte/icons/copy';
 	import { resolve } from '$app/paths';
 	import { AGREEMENTS_REQUIRED_MESSAGE, isAgreementsRequired, isAppError } from '#lib/api/index.js';
 	import { ROUTES, parseMatchCode, type Match, type MatchCode } from '#lib/domain/index.js';
@@ -13,7 +12,6 @@
 	import { ReportOrganizer } from '#lib/features/organizer-reports/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Button } from '#lib/ui/button/index.js';
-	import { Section } from '#lib/ui/section/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import {
 		Empty,
@@ -25,7 +23,7 @@
 	} from '#lib/ui/empty/index.js';
 	import { actionProblem } from '../action-problem.js';
 	import { matchCache, type HoldState, type MatchAction } from '../cache.svelte.js';
-	import { formatDayMonth, formatName, formatShortDate, matchTag, scoringName } from '../format.js';
+	import { formatDayMonth, formatName, formatShortDate, matchTag } from '../format.js';
 	import {
 		confirmMatch,
 		disputeMatch,
@@ -47,6 +45,7 @@
 	import DisputeDialog from './dispute-dialog.svelte';
 	import DisputeSection from './dispute-section.svelte';
 	import MatchTags from './match-tags.svelte';
+	import MatchDetails from './match-details.svelte';
 	import Scoreboard from './scoreboard.svelte';
 	import SettleSection from './settle-section.svelte';
 	import StatusPanel from './status-panel.svelte';
@@ -300,15 +299,6 @@
 	// The correction the player saved in place of this match, in this visit.
 	const replacedBy = $derived(code ? matchCache.replacementOf(code) : undefined);
 
-	async function copyCode(text: string) {
-		try {
-			await navigator.clipboard.writeText(text);
-			toast('Match code copied');
-		} catch {
-			toast("Couldn't copy. Select the code and copy it by hand.");
-		}
-	}
-
 	let busy = $state<MatchAction | null>(null);
 	let error = $state<string | null>(null);
 	// The action `error` is about, so the reason shows next to that action's button.
@@ -558,56 +548,7 @@
 	{/if}
 	<Scoreboard {match} {you} />
 
-	<Section title="Details">
-		<dl class="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-3">
-			<div>
-				<dt class="text-sm text-muted">Games to</dt>
-				<dd class="mt-0.5">{match.gameTarget}</dd>
-			</div>
-			<div>
-				<dt class="text-sm text-muted">Scoring</dt>
-				<dd class="mt-0.5">{scoringName(match.scoringType)}</dd>
-			</div>
-			<!-- Only when they are unusual: most matches are win by 2 with no cap. -->
-			{#if match.winBy !== 2}
-				<div>
-					<dt class="text-sm text-muted">Win by</dt>
-					<dd class="mt-0.5">{match.winBy}</dd>
-				</div>
-			{/if}
-			{#if match.scoreCap !== null}
-				<div>
-					<dt class="text-sm text-muted">Score cap</dt>
-					<dd class="mt-0.5">{match.scoreCap}</dd>
-				</div>
-			{/if}
-			<!-- Names only: players have no Event or Club page, and the organizer is never named.
-			     Each fills its line on a phone, so one without the other leaves no empty cell. -->
-			{#if match.event}
-				<div class="col-span-2 lg:col-span-1">
-					<dt class="text-sm text-muted">Event</dt>
-					<dd class="mt-0.5 break-words">{match.event.name}</dd>
-				</div>
-			{/if}
-			{#if match.club}
-				<div class="col-span-2 lg:col-span-1">
-					<dt class="text-sm text-muted">Club</dt>
-					<dd class="mt-0.5 break-words">{match.club.name}</dd>
-				</div>
-			{/if}
-			<!-- The address uses the code, a correction gets a new one, and organizers ask for it. -->
-			<div class="col-span-2 lg:col-span-1">
-				<dt class="text-sm text-muted">Match code</dt>
-				<dd class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-					<span class="open-code">{match.code}</span>
-					<Button variant="outline" size="sm" onclick={() => copyCode(match.code)}>
-						<CopyIcon aria-hidden="true" />
-						Copy <span class="sr-only">match code</span>
-					</Button>
-				</dd>
-			</div>
-		</dl>
-	</Section>
+	<MatchDetails {match} />
 
 	{#if disputable}
 		<DisputeSection {match} {busy} error={disputeError} ondispute={() => openDialog('dispute')} />

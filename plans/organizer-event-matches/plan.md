@@ -95,6 +95,7 @@ Each step: failing tests, committed red, then the code.
 - 2026-12-12: the project owner approved three additions, found while reading the backend before the code: where a confirmed player report goes (criterion 7), the sentence for a disputed match the member played in and for a 404 on a match whose dispute was settled (criterion 3), and what takes the place of "Add a match" in the trial, after the 30 days and before the event starts (criterion 7).
 - A match recorded during the trial is still refused with `organizer_trial` after the trial ends, and the API doesn't show which matches those are. The message for that code covers both cases.
 - 2026-12-12: the project owner approved changing one line of a committed test, in `event-match-page.svelte.test.ts`. It checked the first team's row with `toHaveTextContent('Tamsin Vale')`, which in Vitest 5 compares the whole text. The row also holds the partner, the result and the points, so no right page could pass. It is now `toMatchTextContent(/^Tamsin Vale/)`.
+- The Matches section is passed into `EventPage` by its route, instead of being part of it. The Event page's existing component tests count the organizer requests that page makes, and they stay as they are.
 
 ## Proof
 
@@ -108,9 +109,9 @@ Received:
 Tests  1 failed | 11 passed (12)
 ```
 
-Against the code as committed, in a separate worktree at `486a6fb5`, the file fails to load because the page does not exist yet:
+Against the code as committed, without step 2, in a separate worktree with its own install, the file does not load because the page is not there yet. An existing test of the Event page passes in the same worktree (7 of 7), once Vite's dependency cache is warm: its first run there failed on a reload.
 
 ```
-Error: Failed to import test file .../components/event-match-page.svelte.test.ts
+Failed to resolve import "../event-match-copy.js" from ".../components/event-match-page.svelte.test.ts". Does the file exist?
 Test Files  1 failed (1)
 ```
