@@ -70,3 +70,38 @@ export async function markAllNotificationsRead({ api = appApi }: ApiOption = {})
 	const { marked } = await unwrap(api.open.POST('/api/v1/me/notifications/read-all'));
 	return marked;
 }
+
+/** Whether the backend sends web push, and the key to subscribe with (null while off). */
+export interface PushConfig {
+	enabled: boolean;
+	publicKey: string | null;
+}
+
+/** `get_push_config`. */
+export async function getPushConfig({ api = appApi }: ApiOption = {}): Promise<PushConfig> {
+	const dto = await unwrap(api.open.GET('/api/v1/push/config'));
+	return { enabled: dto.enabled, publicKey: dto.public_key };
+}
+
+/** What `PushSubscription.toJSON()` gives, in the shape `register_push_subscription` takes. */
+export type PushSubscriptionBody = OpenComponents['schemas']['PushSubscriptionIn'];
+
+/**
+ * Register this device's subscription for the signed-in account. Sent again each time the app
+ * opens signed in, so the backend keeps it (it drops one after 60 days without). 409 `push_off`
+ * while the backend's push is off.
+ */
+export async function registerPushSubscription(
+	subscription: PushSubscriptionBody,
+	{ api = appApi }: ApiOption = {}
+): Promise<void> {
+	await unwrap(api.open.POST('/api/v1/me/push-subscriptions', { body: subscription }));
+}
+
+/** Remove this device's subscription. 204 whether or not the account had it. */
+export async function removePushSubscription(
+	endpoint: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<void> {
+	await unwrap(api.open.DELETE('/api/v1/me/push-subscriptions', { body: { endpoint } }));
+}

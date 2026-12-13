@@ -12,6 +12,7 @@
 		SignOutButton,
 		session
 	} from '#lib/features/auth/index.js';
+	import { DevicePushSetting } from '#lib/features/notifications/index.js';
 	import { BECOME_ORGANIZER, BECOME_ORGANIZER_HINT } from '#lib/features/organizer/index.js';
 	import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
 	import { FeedbackButton } from '#lib/ui/feedback/index.js';
@@ -88,7 +89,7 @@
 	</li>
 {/snippet}
 
-<!-- Settings: Account, Privacy, Your data, Help and about, Sign out. The code and your public profile are on Home. -->
+<!-- Settings: Account, Notifications (where the device has web push), Privacy, Your data, Help and about, Sign out. The code and your public profile are on Home. -->
 <div class="pt-4">
 	<h1 class="page-title">Settings</h1>
 </div>
@@ -107,6 +108,8 @@
 				)}
 			</ItemGroup>
 		</Section>
+
+		<DevicePushSetting />
 
 		<Section title="Privacy">
 			<ItemGroup>

@@ -79,7 +79,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 17 · Effective December 12, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 18 · Effective December 12, 2026</p>
 
       <div class="legal">
         <h2>The short version</h2>
@@ -473,6 +473,26 @@
           The logo is the same for everyone, and OPEN keeps no record of who loaded it.
         </p>
 
+        <h3 id="notifications">Notifications in the app and on your device</h3>
+        <p>
+          The app shows you notices about your matches, and when a copy of your data is ready, under the bell. Each notice holds
+          only what kind of notice it is and, for a match, the match's OPEN Code. It names no other player. OPEN records
+          when you open it.
+        </p>
+        <p>
+          You can also allow notifications on a device, in the app under Settings. If you do, OPEN sends the same notices
+          to that device through its push service, which is run by your browser's maker, not OPEN. To do that, OPEN keeps
+          the device's push address and the keys to encrypt messages for it, stored encrypted. Each message is encrypted
+          and holds only the kind of notice and a link in the app, so it names no one. Your device shows fixed words for
+          each kind, so a locked screen never shows a name or a score. The push service can't read the message. It sees
+          only that a message of a certain size was sent to your device, and when, and keeps it for at most a day until
+          it is delivered.
+        </p>
+        <p>
+          To stop them, turn the setting off or sign out of that device. Your browser's settings can also block
+          notifications from OPEN.
+        </p>
+
         <h2>Who can see what</h2>
         <p>
           Profiles are only for signed-in players. Visitors who are not signed in can't
@@ -733,6 +753,12 @@
           komoot runs under its own privacy policy, not a company that handles data for us. See "Location search" above.
         </p>
         <p>
+          Push services are not on the list either. If you allow notifications on a device, OPEN sends them through the
+          push service your browser uses, which your browser's maker runs and chooses, not OPEN. Each message is
+          encrypted for your device, so the push service can't read it (see "Notifications in the app and on your device"
+          above).
+        </p>
+        <p>
           Pwned Passwords is not on the list either. When you choose a password, OPEN's server checks that it hasn't shown up
           in a known data breach. It sends the first five characters of the password's SHA-1 hash to the Pwned Passwords
           range API. It never sends your password, your email address or your IP address, so the service handles no personal
@@ -826,6 +852,12 @@
             <strong>The app's own files</strong>, in your browser's cache, so the app opens with no connection. They are the
             app's start page, code, styles, fonts and icons, the same for everyone. Nothing about you or your matches goes
             in this cache. A new version of the app replaces them.
+          </li>
+          <li>
+            <strong>Notifications on this device</strong>, if you allow them. Your browser keeps the device's push address
+            for OPEN, with its keys. Your browser manages it, not the app, and OPEN keeps its own copy to send you
+            notices (see "Notifications in the app and on your device" above). It is deleted when you turn notifications
+            off or sign out.
           </li>
           <li>
             <strong>Profile pictures you have seen.</strong> Your browser may keep copies in its own cache until it clears
@@ -927,6 +959,15 @@
             An organizer's entry in the listing on openpb.org, once the listing is built, will come off within 7 days after
             the listing is turned off, the organizer is deleted, or its only member deletes their account.
           </li>
+          <li>
+            A notice in the app is deleted 90 days after it was made, or sooner if you have more than 500 newer ones.
+          </li>
+          <li>
+            A device's push address is deleted when you turn notifications off or sign out of that device, when you end
+            that session from your session list, when the push service says the address no longer works, or 60 days
+            after the app last opened signed in on that device. If you allow notifications on more than 10 devices, the
+            one used least recently is deleted.
+          </li>
         </ul>
 
         <h3>Deleting your account</h3>
@@ -943,7 +984,8 @@
             record of which agreements you accepted, organizer reports you filed, invites sent to you or by you, emails
             waiting to be sent to you, the admin history entries tied to you, your organizer memberships and club roles,
             any IDs partner apps have for you, any copy of your data waiting to be downloaded, signup details still
-            waiting for your player profile, and your profile picture and the picture reports you filed.
+            waiting for your player profile, your profile picture and the picture reports you filed, your notices in
+            the app, and the push addresses of devices where you allowed notifications.
           </li>
           <li>
             <strong>Your player profile:</strong> if nothing depends on it (no match, confirmation or rating), it is deleted
@@ -1010,8 +1052,9 @@
             privacy settings, any signup details still waiting for your player profile, your matches, confirmations and
             disputes, your demonstration ratings and their history, your organizer memberships and club roles, the
             organizer reports, verification requests, vouches, matches and results files you sent in, partner apps you
-            own, any IDs partner apps have for you, which agreements you accepted, the audit records about you, and
-            your profile picture and the picture reports you filed.
+            own, any IDs partner apps have for you, which agreements you accepted, the audit records about you,
+            your profile picture and the picture reports you filed, your notices in the app, and for each device where
+            you allowed notifications, its push service and when it was added and last used.
           </li>
           <li>
             <strong>What it leaves out:</strong> your password hash, your two-factor secrets and recovery codes, session keys,
