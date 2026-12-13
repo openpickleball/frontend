@@ -8,7 +8,9 @@
  */
 import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError, type AppError } from '#lib/api/index.js';
 import {
+	MATCH_MAX_AGE_DAYS,
 	MAX_GAMES,
+	earliestPlayedOn,
 	groupIssues,
 	parsePlayerCode,
 	todayLocal,
@@ -154,7 +156,13 @@ function capOf(text: string): number | null {
 	return /^-?\d+$/.test(trimmed) ? Number(trimmed) : NaN;
 }
 
-/** Dates before this get a hint to check the year. The backend sets no earliest date, so it is only a hint. */
+/** A new match played too long ago. The backend words it for every sender, and this for a player. */
+export const TOO_OLD_MESSAGE = `A match must be recorded within ${MATCH_MAX_AGE_DAYS} days of the day it was played.`;
+
+/**
+ * Dates before this get a hint to check the year. Only a correction or a settle shows it: it may
+ * keep any date its match has, and a new match this old is refused.
+ */
 export const HINT_BEFORE_DATE = '2000-01-01';
 
 /** The `games.<i>` bucket a game error belongs to, so `games.1.team_a` shows with `games.1`. */
@@ -233,6 +241,12 @@ export class RecordForm {
 	/** Finds the names behind typed codes. Null without a `lookup`: the codes then stay alone. */
 	readonly #names: CodeNames | null;
 
+	/**
+	 * The oldest day a new match may be played on. Undefined for a correction, which may keep its
+	 * match's date: the backend decides about a new one. `refreshEarliest` works it out again.
+	 */
+	earliest = $state<string>();
+
 	constructor(
 		own: PlayerCode | null,
 		{
@@ -254,6 +268,13 @@ export class RecordForm {
 		this.#names = lookup
 			? new CodeNames(lookup, () => [this.first, this.partner, ...this.opponents])
 			: null;
+		this.refreshEarliest();
+	}
+
+	/** Work `earliest` out from the time now, so a form left open past midnight is right. */
+	refreshEarliest(): void {
+		const corrects = this.correcting || this.organizer?.asksReason;
+		this.earliest = corrects ? undefined : earliestPlayedOn();
 	}
 
 	/** Team A's first player: the fixed one, or whoever is in the first slot. */
@@ -383,10 +404,11 @@ export class RecordForm {
 
 	/** The domain rules' issues, minus team sizes, which `#missing` words better for chips. */
 	get #rules(): FieldErrors {
-		const result = validateMatch(this.input);
+		const result = validateMatch(this.input, undefined, this.earliest);
 		const issues = result.ok ? [] : result.error.filter((issue) => issue.code !== 'team_size');
 		const rules = groupIssues(
 			issues.map((issue) => {
+				if (issue.code === 'too_old') return { ...issue, message: TOO_OLD_MESSAGE };
 				const game = /^games\.(\d+)$/.exec(issue.field);
 				if (!game || issue.code !== 'invalid_score') return issue;
 				const row = this.games[Number(game[1])];
@@ -408,8 +430,8 @@ export class RecordForm {
 	}
 
 	/**
-	 * A hint, never an error, for a date that is a valid date but long ago. The backend accepts any
-	 * past date, so this does not block recording the match.
+	 * A hint, never an error, for a valid date long ago in a correction, which may keep the match's
+	 * date. It does not block saving. On a new match such a date is an error, so there is no hint.
 	 */
 	get dateHint(): string | null {
 		const valid = /^\d{4}-\d{2}-\d{2}$/.test(this.playedOn) && !this.#rules.played_on;
@@ -479,8 +501,12 @@ export class RecordForm {
 			for (const message of messages) if (!into.includes(message)) into.push(message);
 		};
 		for (const [key, messages] of Object.entries(this.#typed)) add(key, messages);
-		for (const [key, messages] of Object.entries(this.serverErrors)) add(key, messages);
-		for (const [key, messages] of Object.entries(this.#rules)) {
+		const rules = this.#rules;
+		for (const [key, messages] of Object.entries(this.serverErrors)) {
+			// One message about the date: the form's own, when it refuses the date too.
+			if (key !== 'played_on' || !rules.played_on) add(key, messages);
+		}
+		for (const [key, messages] of Object.entries(rules)) {
 			if (this.submitted || this.#touched[bucket(key)]) add(key, messages);
 		}
 		if (this.submitted) {
@@ -532,6 +558,7 @@ export class RecordForm {
 
 	/** A field has been left: show its rule errors from now on. */
 	touch(key: string): void {
+		if (key === 'played_on') this.refreshEarliest();
 		this.#touched[bucket(key)] = true;
 	}
 
@@ -659,6 +686,7 @@ export class RecordForm {
 		if (this.sending) return null;
 		this.submitted = true;
 		this.failure = null;
+		this.refreshEarliest();
 		this.commitAll();
 		if (this.summary.length > 0) return null;
 

@@ -187,6 +187,13 @@
 	const over = $derived(form.failure?.kind === 'organizer-change' && form.failure.final);
 	// Read again on focus and on submit, so a form left open past midnight does not allow tomorrow.
 	let maxDate = $state(lastDate());
+	/** Day 30 for a new match, or the first day of an organizer's Event when that is later. */
+	const minDate = $derived.by(() => {
+		const start = organizes?.dates.min;
+		return start && form.earliest && start < form.earliest
+			? form.earliest
+			: (start ?? form.earliest);
+	});
 	/** Today, or the last day of an organizer's Event once that has passed. */
 	function lastDate(): string {
 		const today = todayLocal();
@@ -502,10 +509,13 @@
 					id="played-on"
 					type="date"
 					bind:value={form.playedOn}
-					min={organizes?.dates.min}
+					min={minDate}
 					max={maxDate}
 					class="w-52"
-					onfocus={() => (maxDate = lastDate())}
+					onfocus={() => {
+						maxDate = lastDate();
+						form.refreshEarliest();
+					}}
 					{...dateA11y.attrs}
 					onblur={() => form.touch('played_on')}
 				/>
