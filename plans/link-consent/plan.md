@@ -71,8 +71,8 @@ Each step: failing tests, committed red, then the code.
 
 ## Not in this change
 
-- Seeing and removing connected apps (#277). Until it ships, the page doesn't say that a player can remove an app.
-- The Privacy Policy. It describes linking "once there are partner apps", but it doesn't yet say that OPEN remembers which app a player allowed, for what and when, and that the page is then skipped. That text comes with #277, and no app may link players before it is published (see Decisions).
+- Seeing and removing connected apps (#277, `plans/connected-apps/`). The consent page doesn't say that a player can remove an app.
+- The Privacy Policy. It describes linking "once there are partner apps", but it doesn't yet say that OPEN remembers which app a player allowed, for what and when, and that the page is then skipped. That text has its own issue, #643, and no app may link players before it is published (see Decisions).
 - A session that ends on `/link/continue` with an address over 2048 characters. Signing in again then leads Home, and the player starts again from the platform.
 - Password reset and the links in emails, which lose `next`, as for every page.
 
@@ -92,6 +92,7 @@ Each step: failing tests, committed red, then the code.
 - 2026-12-13: the age note for a player aged 13 to 17 says "Other players can't see your age until you turn 18.", because a partner app they allow can read it (`plans/player-age/plan.md`).
 - 2026-12-13: sign-in replaces the history entry only when `next` leads to linking, not for every `next`. Existing sign-in tests fix the plain `goto` for other pages, and those addresses hold nothing to hide.
 - 2026-12-13: links that leave a page with a link request replace its entry too, "Create your profile", "Set up two-factor" and the sign-in page's links included. Back then no longer returns to the request, and the player starts again from the platform.
+- 2026-12-13: the Privacy Policy's text on remembered consent moved from #277 to its own issue, #643, because a merge under `site/` goes live at once. No app may link players until that text is live.
 
 ## Proof
 

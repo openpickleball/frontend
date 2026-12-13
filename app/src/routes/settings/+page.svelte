@@ -30,7 +30,12 @@
 
 	/** The settings pages under Profile. */
 	type SettingsPath = (typeof ROUTES)[
-		'profileDetails' | 'security' | 'profilePrivacy' | 'profileData' | 'organizerNew'];
+		| 'profileDetails'
+		| 'security'
+		| 'profilePrivacy'
+		| 'connectedApps'
+		| 'profileData'
+		| 'organizerNew'];
 </script>
 
 <svelte:head>
@@ -114,6 +119,11 @@
 		<Section title="Privacy">
 			<ItemGroup>
 				{@render pageRow(ROUTES.profilePrivacy, 'Profile visibility', 'What other players can see')}
+				{@render pageRow(
+					ROUTES.connectedApps,
+					'Connected apps',
+					'Apps linked to your OPEN account'
+				)}
 			</ItemGroup>
 		</Section>
 

@@ -27,7 +27,8 @@
  *   `mock-pictures.ts`, the upload and age rules, `picture_visibility` and picture reports.
  * - `apps/matches/api.py` (`create_results_file`, `get_results_file`) for CSV results files,
  *   processed by `results-csv.ts`.
- * - `apps/partners/linking_api.py` for the Log in with OPEN consent calls (ADR 0115).
+ * - `apps/partners/linking_api.py` for the Log in with OPEN consent calls (ADR 0115) and the
+ *   connected apps (ADR 0117).
  *
  * State is plain data (no Maps, no classes), so `snapshot` and `restore` can keep it in
  * `sessionStorage` across a page reload in the browser.
@@ -44,6 +45,7 @@ import {
 	AGREEMENT_VERSIONS,
 	CLUBS,
 	EVENTS,
+	LINKED_APPS,
 	LINK_REQUESTS,
 	MATCHES,
 	MINOR_PLAYER,
@@ -69,6 +71,7 @@ import {
 	type FixtureAccount,
 	type FixtureEvent,
 	type FixtureLinkRequest,
+	type FixtureLinkedApp,
 	type FixtureMembership,
 	type FixtureRankingPlayer,
 	type FixtureVerificationRequest,
@@ -123,6 +126,7 @@ type MatchEventOut = Schemas['MatchEventOut'];
 type MatchClubOut = Schemas['MatchClubOut'];
 type AgreementStatusOut = Schemas['AgreementStatusOut'];
 type LinkRequestOut = components['schemas']['LinkRequestOut'];
+type LinkedAppOut = components['schemas']['LinkedAppOut'];
 
 /** An Event in the store: the fixture's shape, with its creation order for the tie-break. */
 export type MockEvent = FixtureEvent & { seq: number };
@@ -627,6 +631,8 @@ export type MockState = {
 	agreementVersions?: Record<AgreementName, number>;
 	/** Link requests an account has opened, by handle. Older snapshots have none. */
 	linkRequests?: Record<string, MockLinkRequest>;
+	/** The apps each account linked, oldest first. Older snapshots have none. */
+	linkedApps?: FixtureLinkedApp[];
 };
 
 /** Whose a link request is, until when (epoch seconds), and whether it was answered. */
@@ -639,6 +645,13 @@ const LINK_REQUEST_SECONDS = 600;
 const LINK_NO_PLAYER =
 	'Create your OPEN player profile before you link an account to a partner app.';
 const LINK_NOT_SHAREABLE = 'This OPEN player profile cannot be linked to a partner app.';
+
+/** An app's scopes as the data export has them: sorted, in one string. */
+const exportScope = (app: LinkedAppOut): string =>
+	app.scopes
+		.map(({ scope }) => scope)
+		.sort()
+		.join(' ');
 
 /** An answer to a link request: the address to open, a 404, or a 403 with its text. */
 export type LinkAnswer =
@@ -870,6 +883,7 @@ function seed(): MockState {
 			...rest,
 			createdAt: Math.floor(now() - ageSeconds)
 		})),
+		linkedApps: structuredClone([...LINKED_APPS]),
 		// Fixtures list newest first; the state keeps them oldest first, as new ones are pushed.
 		notifications: NOTIFICATIONS.map(({ ageSeconds, read, match, ...rest }) => {
 			const createdAt = Math.floor(now() - ageSeconds);
@@ -1956,6 +1970,20 @@ export function createMockStore() {
 				return { ok: false, kind: 'not_allowed', message: LINK_NOT_SHAREABLE };
 			}
 			found.row.used = true;
+			const { clientId, application, owner, scopes } = found.request;
+			if (!this.linkedApps(email).some((app) => app.application === clientId)) {
+				(state.linkedApps ??= []).push({
+					email,
+					app: {
+						application: clientId,
+						name: application,
+						owner: { ...owner },
+						scopes: structuredClone(scopes),
+						linked_at: new Date().toISOString(),
+						last_used_at: null
+					}
+				});
+			}
 			return { ok: true, redirectTo: linkRedirect(found.request, { code: 'made-up-code' }) };
 		},
 
@@ -1965,6 +1993,19 @@ export function createMockStore() {
 			if (!found) return { ok: false, kind: 'not_found' };
 			found.row.used = true;
 			return { ok: true, redirectTo: linkRedirect(found.request, { error: 'access_denied' }) };
+		},
+
+		/** `list_linked_apps`: the account's apps, oldest first. */
+		linkedApps(email: string): LinkedAppOut[] {
+			return (state.linkedApps ?? []).filter((row) => row.email === email).map((row) => row.app);
+		},
+
+		/** `revoke_linked_app`. False is a 404: not linked to this account, or unknown. */
+		removeLinkedApp(clientId: string, email: string): boolean {
+			const rows = state.linkedApps ?? [];
+			const kept = rows.filter((row) => row.email !== email || row.app.application !== clientId);
+			state.linkedApps = kept;
+			return kept.length < rows.length;
 		},
 
 		/**
@@ -2140,6 +2181,7 @@ export function createMockStore() {
 			state.dataExports = (state.dataExports ?? []).filter((e) => e.email !== email);
 			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== email);
 			state.notifications = (state.notifications ?? []).filter((n) => n.email !== email);
+			state.linkedApps = (state.linkedApps ?? []).filter((row) => row.email !== email);
 			if (state.session?.email === email) state.session = null;
 			if (state.pendingEmail === email) state.pendingEmail = null;
 			if (state.signupHold?.email === email) state.signupHold = null;
@@ -2238,6 +2280,9 @@ export function createMockStore() {
 				}
 				for (const other of state.otherSessions ?? []) {
 					if (other.email === old) other.email = token.email;
+				}
+				for (const linked of state.linkedApps ?? []) {
+					if (linked.email === old) linked.email = token.email;
 				}
 				// The notifications belong to the account, so they follow its new login.
 				for (const notification of state.notifications ?? []) {
@@ -2480,8 +2525,7 @@ export function createMockStore() {
 					permissions: []
 				},
 				profile: player ? this.myPlayerOut(player) : null,
-				// The mock's pictures are SVG, not the WebP the export holds, so it sends none. An
-				// allowed link request leaves no link behind in the mock, so it exports none either.
+				// The mock's pictures are SVG, not the WebP the export holds, so it sends none.
 				profile_picture: null,
 				picture_reports: (state.pictureReports ?? [])
 					.filter((r) => r.email === email)
@@ -2491,8 +2535,21 @@ export function createMockStore() {
 						created_at: r.createdAt,
 						closed_at: null
 					})),
-				link_consents: [],
-				linked_apps: [],
+				// What the player allowed goes with the app. Allowing it again moves `granted_at` in the
+				// backend. The mock leaves it as it was.
+				link_consents: this.linkedApps(email).map((app) => ({
+					application: app.application,
+					scope: exportScope(app),
+					first_granted_at: app.linked_at,
+					granted_at: app.linked_at
+				})),
+				linked_apps: this.linkedApps(email).map((app) => ({
+					application: app.application,
+					name: app.name,
+					scope: exportScope(app),
+					linked_at: app.linked_at,
+					last_used_at: app.last_used_at
+				})),
 				email_addresses: [],
 				agreements: [],
 				audit_events: [],

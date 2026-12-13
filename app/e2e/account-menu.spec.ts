@@ -156,6 +156,7 @@ test('the account button looks current on every Settings page, and the row says 
 		'/profile/security',
 		'/profile/two-factor',
 		'/profile/privacy',
+		'/profile/connected-apps',
 		'/profile/data',
 		'/account/sessions'
 	]) {

@@ -2,10 +2,9 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { LINK_NOT_ALLOWED, toAppError, type AppError } from '#lib/api/index.js';
+	import { LINK_NOT_ALLOWED, toAppError } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
-	import { waitText } from '#lib/features/find-players/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Alert, AlertDescription } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -14,6 +13,7 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { leave } from '../leave.js';
 	import { httpsAddress } from '../link-values.js';
+	import { problemText } from '../problem-text.js';
 	import {
 		approveLinkRequest,
 		denyLinkRequest,
@@ -21,6 +21,7 @@
 		type LinkRequest
 	} from '../services.js';
 	import EndedNotice from './ended-notice.svelte';
+	import LinkOwner from './link-owner.svelte';
 	import SignedInAs from './signed-in-as.svelte';
 
 	/**
@@ -79,12 +80,6 @@
 			stopWaiting();
 		};
 	});
-
-	function problemText(error: AppError): string {
-		return error.kind === 'throttled'
-			? `Too many tries. Try again ${waitText(error.retryAfter ?? null)}.`
-			: error.message;
-	}
 
 	async function read() {
 		problem = null;
@@ -188,13 +183,7 @@
 			<p>
 				<strong class="font-semibold">{request.application}</strong> wants to link to your OPEN account.
 			</p>
-			<p class="text-muted">
-				{#if request.owner.kind === 'organizer'}
-					It is run by {request.owner.name} ({request.owner.organizer}).
-				{:else}
-					It's a partner platform. OPEN doesn't run it.
-				{/if}
-			</p>
+			<p class="text-muted"><LinkOwner owner={request.owner} /></p>
 		</div>
 		<div class="grid gap-2">
 			<h2 class="text-base font-semibold text-secondary">If you allow it, it can:</h2>

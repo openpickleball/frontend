@@ -130,7 +130,11 @@ class Session {
 		return () => void this.#leaveListeners.delete(listener);
 	}
 
-	/** Take the backend's answer. `typedEmail` is kept while verification is pending. */
+	/**
+	 * Take the backend's answer. `typedEmail` is kept while verification is pending. Without one, the
+	 * address of an account that was signed in here is forgotten: the pending one may be another
+	 * account's, from another tab (frontend#277).
+	 */
 	apply(state: SessionState, typedEmail?: string): void {
 		const left =
 			this.status === 'signed_in' && !(state.status === 'signed_in' && this.email === state.email);
@@ -151,7 +155,8 @@ class Session {
 			this.passkeyOffer = false;
 		}
 		if (state.status === 'signed_in') this.email = state.email;
-		else if (state.status === 'pending_verification') this.email = typedEmail ?? this.email;
+		else if (state.status === 'pending_verification')
+			this.email = typedEmail ?? (left ? null : this.email);
 		else this.email = null;
 		if (left) for (const listener of this.#leaveListeners) listener();
 	}

@@ -73,6 +73,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 			['Profile details', '/profile/details'],
 			['Password and security', '/profile/security'],
 			['Profile visibility', '/profile/privacy'],
+			['Connected apps', '/profile/connected-apps'],
 			['Copy of your data', '/profile/data']
 		]) {
 			await expect(main.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveAttribute(
@@ -611,7 +612,13 @@ test('signed out, the profile sends the player to sign in and back', async ({ pa
 	await expect(page.getByTestId('my-code')).toHaveCount(0);
 });
 
-for (const path of ['/settings', '/profile/details', '/profile/privacy', '/profile/data']) {
+for (const path of [
+	'/settings',
+	'/profile/details',
+	'/profile/privacy',
+	'/profile/connected-apps',
+	'/profile/data'
+]) {
 	test(`signed out, ${path} sends the player to sign in and back`, async ({ page }) => {
 		await page.goto(path);
 		await expect(page).toHaveURL(`/account/login?next=${encodeURIComponent(path)}`);
