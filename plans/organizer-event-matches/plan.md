@@ -157,9 +157,11 @@ event-match-void.svelte.test.ts > shows the match voided, keeps its results file
 
 **The other review fixes**: 21 more tests failed before the code, for the matches in the cache and the bell (6), the memberships after a trial refusal (1), `needsYou.refresh` (2), the mock and the upload note (3), the two forms (5), the refusal on the correction page (2), the other event's toast (1) and the kept answer (1).
 
-**The gate**, on the final code: format, lint and type checks are clean, 5421 unit and component tests in 593 files pass, both builds and `check:build` pass, and 497 browser tests pass, all on the first run. `pnpm build` in `site/` passes.
+**The second review round**: 4 tests failed before the code. Two waited for a replaced read of the bell's list, one got the next account's list, and one missed a match that a correction had let go.
 
-**By hand**, against the mocks, in Chromium at Pixel 7, 320px and 1280x720. All but the last three points were before the rebase:
+**The gate**, on the final code: format, lint and type checks are clean, 5429 unit and component tests in 595 files pass, and both builds and `check:build` pass. The first browser run had one failure, the known flaky "offers the form in a new tab when the device is offline" (`feedback.spec.ts`). The next full run, with nothing changed, passed all 497. `pnpm build` in `site/` passes.
+
+**By hand**, against the mocks, in Chromium at Pixel 7, 320px and 1280x720. All but the last four points were before the rebase:
 
 - The four pages and the void dialog fit, with no WCAG 2.1 AA violation from axe, at all three sizes in both themes.
 - Adding and correcting work with the keyboard alone at 1280x720. A browser test voids with the keyboard alone.
@@ -172,6 +174,7 @@ event-match-void.svelte.test.ts > shows the match voided, keeps its results file
 - After the rebase: adding, correcting and voiding, each with the two-factor step cancelled and then confirmed, once with a code and once with a passkey (a virtual one). The password is never offered. A two-factor request that arrives after another member signed in opens no prompt and sends nothing.
 
 - After the review, with the two-factor prompt in most of them: a void, a correction with and without the member, and a match someone else voided first, each with the bell's count before and after. A private player at 320px. Adding on the first day in Los Angeles and in Auckland. The add page moved to a closed event. A remembered refusal on the correction page. A refused add in the trial, which reads the memberships once. A match of another event. Another account taking over in place, on the dev server.
+- After the second review round: the Needs you filter with the old read and the new one held back, which keeps loading until the new one lands. A correction that leaves the member out while another of their matches changed on the server, after which the bell drops both.
 - The Privacy Policy in both themes, at 1280px and at 320px with reduced motion.
 
 Nothing was run against a real backend.
