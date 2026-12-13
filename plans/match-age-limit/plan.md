@@ -1,6 +1,6 @@
 # Say that a match must be recorded within 30 days (issue #616)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. It stops the app's main form from sending some matches, and the limit depends on the day in UTC.
 
@@ -65,3 +65,18 @@ Read from the backend's `main` (ADR 0133, not released yet; the latest release i
 - 2026-12-13: "Check the year" (`dateHint`) now shows only in a correction or a settle, since criterion 1 makes a date that old an error on a new match. The test "hints, without blocking, at a date long ago" used a new match, so it now uses a correction, with the same checks. A new test checks that the same date on a new match shows the error and no hint.
 
 ## Proof
+
+Checked on 2026-12-13, against the mock. The backend has not released the rule, so nothing was checked against a real one.
+
+- **Tests first.** 42 of the new tests failed before the code for them was written, each because the limit or its words were missing: 16 for the rule and the mock, 20 for the record form, 5 for the notice and the organizer's help, and the e2e test. The others guard what must not change, such as a correction with an old date.
+- **Gate, in `app/`.** `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm build` and, after a build with `PUBLIC_API_MOCK=off`, `pnpm check:build` pass. `pnpm test`: 5567 passed and 1 failed, the rankings test "says the figures are demonstration ones, and never calls them OPEN rankings", which failed the same way before this change. `pnpm e2e`: 506 passed.
+- **Live drive.** The mock build in Chromium at Pixel 7, 320px and 1280x720, each in both themes, by touch or mouse and by keyboard. Every case passed in all six.
+  - Days 29 and 30 are recorded. Day 31 is refused at the field and in the summary, and no request is sent. A typed date gets the same answer, and the browser's calendar stops at day 30.
+  - With the browser at UTC+14 and at UTC-11, the first day moves at midnight UTC, not at the player's midnight.
+  - A form left open past midnight UTC is refused when it is sent, without the date being touched.
+  - An old draft opens with its date as it was, and is refused only when it is sent.
+  - A match queued on day 30 and sent on day 31 shows the new notice. It opens to fix with one message at its date, and is recorded once the date is right.
+  - A player's correction, an organizer's correction and a settle keep an old date and save. A refusal from the backend shows its text at the date. For the last two the refusal was a faked answer.
+  - An organizer's picker starts at the event's first day, or at day 30 when that is later, also for an event that has ended. A date that is too old and outside the event shows one message.
+  - The CSV help shows the limit, and a report row that is too old reads "date: A match must be sent to OPEN within 30 days of the date it was played."
+  - axe found no WCAG 2.1 AA violation on the refused record form, the refused add form, the notice, the form opened to fix, the upload page and the report, and none of them scrolled sideways.
