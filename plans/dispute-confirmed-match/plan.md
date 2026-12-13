@@ -17,7 +17,7 @@ Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The 
 - `dispute_match` takes a pending, confirmed or disputed match from any player in it. A voided match answers 409. It takes no reason.
 - A player disputes a match once. A repeat changes nothing, also after a withdraw, or after the organizer settled the dispute as confirmed. So a confirmed match whose `viewerDecision` was `dispute` or `withdraw` offered no Dispute. The app now reads the API's answer instead (`plans/dispute-answers/`).
 - `viewerDecision` is only the player's latest decision. A player who disputed a pending match, withdrew and then confirmed it reads `confirm`, although their one dispute is used. Nothing in `MatchOut` showed that then. Disputing then answers 200 with the match unchanged. The API now says whether the player can dispute or withdraw, and the app follows it (`plans/dispute-answers/`).
-- A player can correct a pending or disputed match with no event and no club, unless a partner app sent it (a direct match, backend ADR 0128). `MatchOut` couldn't tell a direct match apart then. It now names the sending app, and the app offers no correction for one (`plans/dispute-answers/`). A confirmed one answers 409 until someone disputes it.
+- A player can correct a pending or disputed match with no event and no club, unless a partner app sent it (a direct match, backend ADR 0128). `MatchOut` couldn't tell a direct match apart then. It now names the sending app, and the app offers no correction for one (`plans/dispute-answers/`). A confirmed match its players could otherwise correct answers 409 until someone disputes it.
 - When every dispute is withdrawn, a match that was confirmed is confirmed again.
 
 ## Design

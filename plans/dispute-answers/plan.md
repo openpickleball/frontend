@@ -98,7 +98,7 @@ All under `app/`.
 - 1, 2, 3: `dispute-answers.test.ts` (the two cases from the issue, written red first), `status.test.ts`, `match-view` component tests, `mocks/fixtures.test.ts` for both sequences played through the mock's own actions, and an e2e test of dispute, withdraw, confirm, reload.
 - 4, 11: `status.test.ts`, `correct-view.svelte.test.ts`.
 - 5, 6: `match-view-dispute-answer.svelte.test.ts` and `match-view.svelte.test.ts`.
-- 8, 9, 10: `match-row`, `player-match-row` and match details component tests, with an empty, a blank and a very long name, and an e2e check at phone width.
+- 8, 9, 10: `match-row`, `player-match-row` and match details component tests, with an empty and a blank name. A very long name is in the last two, and in an e2e test at 320px for the row on Matches.
 - 12: `mocks/fixtures.test.ts`, `mappers.test.ts`, `mappers-older-backend.test.ts`.
 - By hand, with mocks on: both dispute cases, an open dispute and its withdrawal, a refused withdrawal, a match an app sent and an Event match, at 320px and from `lg`, in both themes and with a keyboard.
 - Measured on `main` at 60e8288d: 5830 unit tests pass. In both cases from the issue the old code offers the action, because it reads only `viewerDecision` (`canDisputeConfirmed`, `statusCopy`). The red tests record it.
