@@ -9,6 +9,7 @@ import {
 	MATCHES,
 	MOCK_PASSWORD,
 	PLAYERS,
+	SENDING_APP,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { clientNav, signIn } from './helpers';
@@ -1152,6 +1153,96 @@ test.describe('holds', () => {
 			await page.keyboard.press('Escape');
 			await expect(vouch).toBeFocused();
 		}
+	});
+});
+
+test.describe('a match an app sent', () => {
+	const SENT = matchCode(MATCHES.find((m) => m.sentByApp !== undefined)!.random);
+	const rosa = PLAYERS.find((p) => p.key === 'rosa')!;
+
+	/** Give the app another name in the mock store, which a reload keeps. */
+	async function renameApp(page: Page, name: string) {
+		await page.evaluate(
+			([code, name]) => {
+				for (const key of Object.keys(sessionStorage)) {
+					const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null') as {
+						matches?: { code: string; sentByApp?: { name: string } }[];
+					} | null;
+					const match = saved?.matches?.find((m) => m.code === code);
+					if (!match) continue;
+					match.sentByApp = { name };
+					sessionStorage.setItem(key, JSON.stringify(saved));
+				}
+			},
+			[SENT, name] as const
+		);
+		await page.reload();
+	}
+
+	test('names the app in its row and in Details, and offers no correction', async ({ page }) => {
+		await page.goto('/matches');
+		const row = rowFor(page, SENT);
+		await expect(row.getByTestId('row-app')).toHaveText(`Sent by ${SENDING_APP}`);
+		await expect(page.getByTestId('row-app')).toHaveCount(1);
+		await row.click();
+
+		const details = page.getByRole('region', { name: 'Details' });
+		await expect(details.getByText('Sent by', { exact: true })).toBeVisible();
+		await expect(details.getByText(SENDING_APP, { exact: true })).toBeVisible();
+		await expect(page.getByRole('main')).not.toContainText(/organize/i);
+		const wrong = page.getByRole('region', { name: 'Something wrong?' });
+		await expect(wrong).not.toContainText('correct');
+
+		// Disputed, it still offers no correction, and the correction page says why.
+		await wrong.getByRole('button', { name: 'Dispute', exact: true }).click();
+		await page.getByRole('button', { name: 'Dispute match' }).click();
+		await expect(page.getByRole('button', { name: 'Withdraw my dispute' })).toBeVisible();
+		await expect(page.getByRole('link', { name: 'Correct the score' })).toHaveCount(0);
+		await page.goto(`/matches/${SENT}/correct`);
+		await expect(page.getByTestId('cannot-correct')).toContainText(
+			"A match an app sent can't be corrected by its players."
+		);
+	});
+
+	test('cuts a long name short at 320px, on every page that shows it', async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 740 });
+		await page.goto('/matches');
+		await expect(rowFor(page, SENT)).toBeVisible();
+		for (const name of [
+			'Northfenwickshireandoxleymeadows'.repeat(8),
+			'Oxley Meadows Match Desk '.repeat(10).trim()
+		]) {
+			await page.goto('/matches');
+			await expect(rowFor(page, SENT)).toBeVisible();
+			await renameApp(page, name);
+			for (const [path, shown] of [
+				['/matches', page.getByTestId('row-app')],
+				[`/players/${rosa.code}`, page.getByTestId('feed-app')],
+				[
+					`/matches/${SENT}`,
+					page.getByRole('region', { name: 'Details' }).getByText(name, { exact: true })
+				]
+			] as const) {
+				await page.goto(path);
+				await expect(shown).toBeVisible();
+				expect(
+					await page.evaluate(() => document.documentElement.scrollWidth),
+					`${path} scrolls sideways`
+				).toBeLessThanOrEqual(320);
+			}
+			await expectNoAxeViolations(page);
+		}
+	});
+
+	test('says Sent by an app when the app has no name', async ({ page }) => {
+		await page.goto('/matches');
+		await expect(rowFor(page, SENT)).toBeVisible();
+		await renameApp(page, '');
+		await expect(page.getByTestId('row-app')).toHaveText('Sent by an app');
+		await rowFor(page, SENT).click();
+		await expect(
+			page.getByRole('region', { name: 'Details' }).getByText('An app', { exact: true })
+		).toBeVisible();
 	});
 });
 

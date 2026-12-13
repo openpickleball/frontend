@@ -79,6 +79,12 @@ export const CORRECT_EVENT_NOTE =
  */
 export const CORRECT_CLUB_NOTE = "A match recorded for a club can't be corrected by its players.";
 
+/**
+ * Why the correction page shows no form for a match an app sent with no Event. Its players can't
+ * correct it (the backend answers 404).
+ */
+export const CORRECT_APP_NOTE = "A match an app sent can't be corrected by its players.";
+
 /** Added to the correction page's reason when the status panel offers the player Dispute. */
 export const CORRECT_CLUB_DISPUTE = 'If the score is wrong, dispute the match instead.';
 
@@ -167,8 +173,8 @@ export function matchStatusCopy(match: Match, hold?: HoldState): MatchStatusCopy
 
 /**
  * True when the signed-in player may try to correct the match (backend#267): it is pending or
- * disputed, it has no Event and no Club (the backend answers 404 for either), they played in it,
- * and every player in it has a code, since a correction names the same players and the API gives
+ * disputed, it has no Event and no Club and no app sent it (the backend answers 404 for each),
+ * they played in it, and every player in it has a code, since a correction names the same players and the API gives
  * no code for a private player. The backend decides (rule 6).
  */
 export function canCorrect(match: Match): boolean {
@@ -177,7 +183,7 @@ export function canCorrect(match: Match): boolean {
 
 /** `canCorrect` without the status: what a confirmed match needs for a correction after a dispute. */
 function playersMayCorrect(match: Match): boolean {
-	if (match.event !== null || match.club !== null) return false;
+	if (match.event !== null || match.club !== null || match.sentByApp !== null) return false;
 	if (!match.viewerSide) return false;
 	return [...match.teamA.players, ...match.teamB.players].every((player) => player.code !== null);
 }

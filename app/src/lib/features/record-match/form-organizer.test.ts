@@ -53,6 +53,7 @@ const match = (overrides: Partial<Match> = {}): Match => ({
 	createdAt: '2026-11-14T18:00:00Z',
 	event: null,
 	club: null,
+	sentByApp: null,
 	viewerState: 'confirmed',
 	...overrides
 });

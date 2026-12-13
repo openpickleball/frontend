@@ -131,6 +131,11 @@ export type Match = {
 	event: MatchEvent | null;
 	/** The Club the match names, or null when it has none. */
 	club: MatchClub | null;
+	/**
+	 * The app that sent a match with no Event, or null for any other match. `name` is text the app's
+	 * owner chose. It can be empty or long, so show it through `sentBy` in `features/matches`.
+	 */
+	sentByApp: { name: string } | null;
 	/** The match's one state from the signed-in player's side, or null when they did not play. */
 	viewerState: ViewerState | null;
 	/**

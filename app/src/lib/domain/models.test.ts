@@ -52,6 +52,7 @@ function makeMatch(overrides: Partial<Match> = {}): Match {
 		createdAt: '2026-06-01T18:00:00Z',
 		event: null,
 		club: null,
+		sentByApp: null,
 		viewerState: null,
 		...overrides
 	};

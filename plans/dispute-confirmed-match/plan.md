@@ -17,7 +17,7 @@ Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The 
 - `dispute_match` takes a pending, confirmed or disputed match from any player in it. A voided match answers 409. It takes no reason.
 - A player disputes a match once. A repeat changes nothing, also after a withdraw, or after the organizer settled the dispute as confirmed. So a confirmed match whose `viewerDecision` is `dispute` or `withdraw` offers no Dispute.
 - `viewerDecision` is only the player's latest decision. A player who disputed a pending match, withdrew and then confirmed it reads `confirm`, although their one dispute is used. Nothing in `MatchOut` showed that then. Disputing then answers 200 with the match unchanged. The API now says whether the player can dispute or withdraw, and the app follows it (`plans/dispute-answers/`).
-- A player can correct a pending or disputed match with no event and no club, unless a partner app sent it (a direct match, backend ADR 0128). `MatchOut` can't tell a direct match apart. A confirmed one answers 409 until someone disputes it.
+- A player can correct a pending or disputed match with no event and no club, unless a partner app sent it (a direct match, backend ADR 0128). `MatchOut` couldn't tell a direct match apart then. It now names the sending app, and the app offers no correction for one (`plans/dispute-answers/`). A confirmed one answers 409 until someone disputes it.
 - When every dispute is withdrawn, a match that was confirmed is confirmed again.
 
 ## Design
@@ -103,7 +103,7 @@ A player can now dispute a match for more than its score, so no text after a dis
 
 - The home page wording that #499 softened ("Disputing a wrong score before your team confirms it", "you're told about each match"). `site/` deploys on merge and the app deploys on a release tag, so restoring it here would make it false until the release. It follows in its own PR once the app is released.
 - A player whose teammate already confirmed a pending match still has no Dispute until it is confirmed. Neither issue asks for it.
-- `canCorrect` already offers a correction on a pending direct match, which the backend would refuse. The released backend (`v0.1.2`) has no direct matches, and an app needs two moderators' approval to send one, so no match in production is one today. The app can tell them apart once openpickleball/backend#561 adds the sending app to match reads (frontend#548).
+- `canCorrect` already offers a correction on a pending direct match, which the backend would refuse. The released backend (`v0.1.2`) has no direct matches, and an app needs two moderators' approval to send one, so no match in production is one today. The app can tell them apart once openpickleball/backend#561 adds the sending app to match reads (frontend#548). Done in `plans/dispute-answers/`.
 
 ## Proof
 

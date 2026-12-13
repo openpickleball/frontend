@@ -467,6 +467,11 @@ export type MockMatch = {
 	event?: MatchEventOut;
 	/** The Club the match names, as `MatchOut` sends it. Null in `matchOut` when unset. */
 	club?: MatchClubOut;
+	/**
+	 * The app that sent the match, with no Event. As for an Event or a Club, its players can't
+	 * correct it. `matchOut` sends null when unset.
+	 */
+	sentByApp?: { name: string };
 	/** The code of the match this one corrects, as `corrects` links them in the backend. */
 	corrects?: string;
 	/** The code of the results file that recorded the match. */
@@ -825,6 +830,7 @@ function seed(): MockState {
 				? { hold: { vouched: [...m.hold.vouched], otherVouched: m.hold.otherVouched } }
 				: {}),
 			...matchPlace(m.event, m.club),
+			...(m.sentByApp === undefined ? {} : { sentByApp: { name: m.sentByApp } }),
 			...(m.ratingDelta === undefined ? {} : { ratingDelta: m.ratingDelta })
 		})),
 		ratings,
@@ -2821,7 +2827,7 @@ export function createMockStore() {
 				games: match.games.map((g, i) => ({ number: i + 1, team_a: g.a, team_b: g.b })),
 				event: match.event ? { ...match.event } : null,
 				club: match.club ? { ...match.club } : null,
-				sent_by_app: null,
+				sent_by_app: match.sentByApp ? { ...match.sentByApp } : null,
 				void_dispute: null,
 				viewer_state: own && (onA || onB) ? viewerStateOf(match, own.code) : null,
 				can_dispute: viewer !== undefined && canDispute(match, viewer),
@@ -2897,8 +2903,8 @@ export function createMockStore() {
 
 		/**
 		 * `correct_match` after the request body has passed schema validation (backend#267). Follows
-		 * `apps/matches/api.py`: anyone who did not play, and a match with an Event or Club, get the
-		 * unknown-code 404 first. A match that is not pending or disputed is a 409. Then every code
+		 * `apps/matches/api.py`: anyone who did not play, and a match with an Event or Club or one an
+		 * app sent, get the unknown-code 404 first. A match that is not pending or disputed is a 409. Then every code
 		 * must belong to a player (422), the teams must be the match's own two, in either order (404),
 		 * the score rules (422) and the duplicate check (409). The old match is voided, and the
 		 * correction is pending with the corrector's confirmation, submitted by the corrector. A
@@ -2913,6 +2919,7 @@ export function createMockStore() {
 				!own ||
 				old.event ||
 				old.club ||
+				old.sentByApp ||
 				![...old.teamA, ...old.teamB].includes(own.code)
 			) {
 				return { ok: false, kind: 'not_found' };

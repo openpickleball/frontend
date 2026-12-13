@@ -84,6 +84,7 @@ export function eventMatch(overrides: Partial<EventMatch> = {}): EventMatch {
 		createdAt: '2026-11-14T18:00:00Z',
 		event: { code: LEAGUE.code, name: LEAGUE.name, organizer: LEAGUE.organizer },
 		club: null,
+		sentByApp: null,
 		viewerState: null,
 		resultsFile: null,
 		...overrides

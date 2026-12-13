@@ -762,7 +762,8 @@ export type FixtureMatch = {
 	teamA: readonly PlayerKey[];
 	teamB: readonly PlayerKey[];
 	games: readonly (readonly [number, number])[];
-	submittedBy: PlayerKey;
+	/** Null for a match an app sent. */
+	submittedBy: PlayerKey | null;
 	decisions: readonly FixtureDecision[];
 	/** For a disputed match: its status before the dispute, which a withdraw goes back to. */
 	disputedFrom?: 'pending' | 'confirmed';
@@ -772,6 +773,8 @@ export type FixtureMatch = {
 	event?: string;
 	/** The code of the Club (in `CLUBS`) of a match with no Event, a legacy Club-only match. */
 	club?: string;
+	/** The name of the app that sent a match with no Event. */
+	sentByApp?: string;
 	/**
 	 * The change the match made to Tamsin's rating, as `MyMatchOut.rating_change` sends it. Only
 	 * for a counted match she played in. Made-up numbers, as the backend's engine would send them.
@@ -814,7 +817,12 @@ type Short = {
 	/** Singles opponent, or the doubles pair when `partner` is set. */
 	opp: readonly PlayerKey[];
 	partner?: PlayerKey;
+	/** The name of the app that sent it. */
+	app?: string;
 };
+
+/** A made-up app that sent one of the older matches, with no Event. */
+export const SENDING_APP = 'Marigold Match Desk';
 
 /** Older matches that fill the history, so it takes more than one page. Newest first. */
 const OLDER: readonly Short[] = [
@@ -834,7 +842,8 @@ const OLDER: readonly Short[] = [
 		games: [
 			[11, 9],
 			[11, 7]
-		]
+		],
+		app: SENDING_APP
 	},
 	{
 		on: '2026-10-18',
@@ -970,8 +979,9 @@ function fromShort(short: Short, index: number): FixtureMatch {
 		teamA,
 		teamB,
 		games: short.games,
-		submittedBy: 'tamsin',
-		decisions
+		submittedBy: short.app === undefined ? 'tamsin' : null,
+		decisions,
+		...(short.app === undefined ? {} : { sentByApp: short.app })
 	};
 }
 

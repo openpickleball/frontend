@@ -36,19 +36,21 @@
  *   can't be undone, and its answer doesn't say whether the hold ended, so the page reads the
  *   holds list again. The cache keeps each known hold (`holdOf`) for the match page's status
  *   panel. The tags never read it: they come from `viewer_state`.
- * - A player corrects a pending or disputed match with no Event and no Club on its own page,
- *   `/matches/{code}/correct`, which the route builds from the record-match form (backend#267).
+ * - A player corrects a pending or disputed match with no Event and no Club, that no app sent, on
+ *   its own page, `/matches/{code}/correct`, which the route builds from the record-match form (backend#267).
  *   The backend voids the old match and returns the correction, a new match with a new code.
  *   `MatchOut` doesn't link the two. The panel offers "Correct the score" only when
- *   `canCorrect` says so: no Event or Club, and every player has a code. Opened directly for a
- *   match with an Event or a Club, the correction page says why (`CORRECT_EVENT_NOTE`,
- *   `CORRECT_CLUB_NOTE`, plus `CORRECT_CLUB_DISPUTE` when the panel offers Dispute). The form still
+ *   `canCorrect` says so: no Event or Club, no app sent it, and every player has a code. Opened directly for a
+ *   match with an Event or a Club, or one an app sent, the correction page says why
+ *   (`CORRECT_EVENT_NOTE`, `CORRECT_CLUB_NOTE`, `CORRECT_APP_NOTE`, plus `CORRECT_CLUB_DISPUTE` when the panel offers Dispute). The form still
  *   explains the 404 the backend gives one.
  *   `rememberCorrection(correction, old)` tells the cache, so the old match's page links to the
  *   correction in this visit.
  * - `MatchOut` sends the match's Event (code, name and its organizer's code) and Club (code and
  *   name), each null when there is none (backend#302). The match page names them in Details.
- *   Match rows don't. The organizer is never named. On a match with an Event the page adds an
+ *   Match rows name the Event only. The organizer is never named. An app can send a match with no
+ *   Event (`sentByApp`, backend#561). Details and the rows then say "Sent by" and its name, or "Sent
+ *   by an app" when the name is blank (`sentBy`), and never "organized by". On a match with an Event the page adds an
  *   "Event organizer" section from `features/organizer-reports`, which reports the organizer to
  *   OPEN Moderators with the Event's organizer code, except for a member whose disputes list has
  *   the match: it gets "Settle this dispute" instead (see the settle bullet). While the
@@ -139,7 +141,7 @@
  *   first new row. `PlayerMatchRow` reads each match from the profile player's side (`sideOf`),
  *   never `viewerSide`: the players first (partner and opponents linked to their profiles), the
  *   score, then the format and date (`matchSubtitle`) with Won or Lost, then the Event with a map
- *   pin (`MatchExtras`), and on the player's own matches ("linkRows") "Rating +0.04" from
+ *   pin or "Sent by" and the app that sent it (`MatchExtras`), and on the player's own matches ("linkRows") "Rating +0.04" from
  *   `ratingChange`, which `GET me/matches` and `GET matches/{code}` send. Home's feed reads that
  *   list (`listMyMatches`). The row opens the match page only with `href`: only a match's players
  *   can.
@@ -175,6 +177,7 @@ export {
 	type DisputeOutcome
 } from './services.js';
 export {
+	CORRECT_APP_NOTE,
 	CORRECT_CLUB_DISPUTE,
 	CORRECT_CLUB_NOTE,
 	CORRECT_EVENT_NOTE,
@@ -228,6 +231,7 @@ export {
 	rowPlayers,
 	scoreLine,
 	scoringName,
+	sentBy,
 	sideScores,
 	teamNames,
 	viewpoint,

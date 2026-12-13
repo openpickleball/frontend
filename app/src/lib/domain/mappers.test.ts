@@ -148,6 +148,13 @@ describe('toMatch', () => {
 		});
 	});
 
+	it('keeps the app that sent a match, with an empty name too, and null for none', () => {
+		const sent = toMatch(dto({ sent_by_app: { name: 'Marigold Match Desk' } }));
+		expect(sent.sentByApp).toEqual({ name: 'Marigold Match Desk' });
+		expect(toMatch(dto({ sent_by_app: { name: '' } })).sentByApp).toEqual({ name: '' });
+		expect(toMatch(dto()).sentByApp).toBeNull();
+	});
+
 	it('renames every field and parses the codes', () => {
 		const match = toMatch(dto());
 		expect(match.code).toBe(matchCode);

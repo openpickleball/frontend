@@ -157,6 +157,42 @@ describe('CorrectView', () => {
 		}
 	});
 
+	describe('a match an app sent', () => {
+		const NOTE = "A match an app sent can't be corrected by its players.";
+		const ADVICE = 'If the score is wrong, dispute the match instead.';
+		const sentByApp = { name: 'Marigold Match Desk' };
+		const reason = () => page.getByTestId('cannot-correct').getByRole('paragraph');
+
+		for (const [label, match, text] of [
+			['to dispute it while it waits on them', viewerMatch({}, { sentByApp }), `${NOTE} ${ADVICE}`],
+			[
+				'no more when their dispute is used',
+				viewerMatch({}, { sentByApp, canDispute: false }),
+				NOTE
+			],
+			['no more when it is disputed', viewerMatch({}, { sentByApp, status: 'disputed' }), NOTE],
+			[
+				'the same before the private player',
+				viewerMatch({}, { sentByApp, teamB: team('b', privatePlayer, kit) }),
+				`${NOTE} ${ADVICE}`
+			],
+			[
+				'only that it is confirmed, with no promise of a correction',
+				viewerMatch({}, { sentByApp, status: 'confirmed' }),
+				"This match is confirmed, so it can't be corrected."
+			]
+		] as const) {
+			it(`says why it can't be corrected, and ${label}`, async () => {
+				mocked.getMatch.mockResolvedValue(match);
+				await render(CorrectView, { code: code() });
+				await expect.element(reason()).toHaveTextContent(text);
+				await expect
+					.element(page.getByRole('button', { name: 'Save the correction' }))
+					.not.toBeInTheDocument();
+			});
+		}
+	});
+
 	it('gives no dispute advice on a confirmed match when their one dispute is used', async () => {
 		mocked.getMatch.mockResolvedValue(
 			viewerMatch(

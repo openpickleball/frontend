@@ -38,3 +38,7 @@ it('reads a match from an older backend as one the player can neither dispute no
 	expect(match.canDispute).toBe(false);
 	expect(match.canWithdrawDispute).toBe(false);
 });
+
+it('reads a match from an older backend as one no app sent', () => {
+	expect(toMatch(older).sentByApp).toBeNull();
+});

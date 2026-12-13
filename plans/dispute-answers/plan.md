@@ -45,7 +45,7 @@ All under `app/`.
 - `src/lib/features/matches/status.ts`: the rules below. Test: `status.test.ts`.
 - `src/lib/features/matches/components/match-view.svelte`: a dispute went through when the answer's `canWithdrawDispute` is true. `changed()` compares both answers, and so does the read after a refused action (`refresh()`), because a refused withdrawal can leave the match disputed with only the answer changed.
 - `src/lib/features/matches/components/correct-view.svelte`: the reason for a match an app sent, and dispute advice only when Dispute is offered.
-- `src/lib/features/matches/components/match-extras.svelte`, `match-row.svelte`, `player-match-row.svelte`, `match-details.svelte`, and one helper in `format.ts` for the name to show.
+- `src/lib/features/matches/components/match-extras.svelte`, `match-row.svelte`, `player-match-row.svelte`, `match-details.svelte`, and one helper in `format.ts` for the name to show. `match-list.svelte`: its rows may be narrower than their text, or a long name on one line widens the page.
 - `src/lib/features/matches/testing.ts`, `src/lib/features/organizer/event-match-testing.ts` and other tests that build a `Match`.
 - `src/lib/mocks/store.ts`, `fixtures.ts` and their tests.
 - `e2e/matches.spec.ts`.
@@ -65,7 +65,7 @@ All under `app/`.
 - Details: one row, label "Sent by", value the name or "An app", in the cell style of Event, and cut short after a few lines (`line-clamp`).
 - Rows: "Sent by {name}" where the Event's name goes, on one line with `truncate`, without the map pin, which marks a place.
 - The organizer's own list shows Event matches only, so it shows no app.
-- `playersMayCorrect` is false with `sentByApp`. The correction page gets its own note next to `CORRECT_CLUB_NOTE`, with the same dispute advice.
+- `playersMayCorrect` is false with `sentByApp`. The correction page gets its own note next to `CORRECT_CLUB_NOTE`, with the same dispute advice. A confirmed match an app sent keeps the reason that it is confirmed, as an Event match does, with no promise of a correction after a dispute.
 
 ### Mocks
 

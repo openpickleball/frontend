@@ -14,6 +14,7 @@ import {
 	PLAYERS,
 	RATING_HISTORY,
 	RATINGS,
+	SENDING_APP,
 	STATS,
 	UNGRANTED_CLUB,
 	VERIFIED_EMAIL
@@ -259,6 +260,33 @@ describe('fixtures', () => {
 		expect(store.changeMatch(VERIFIED_EMAIL, disputed.code, 'dispute').ok).toBe(true);
 		expect(disputed.decisions).toHaveLength(before);
 		expect(store.matchOut(disputed, VERIFIED_EMAIL).my_decision).toBe('withdraw');
+	});
+
+	it('sends the app that sent a match with no Event, whose players cannot correct it', () => {
+		const store = createMockStore();
+		const sent = store.state.matches.filter((m) => m.sentByApp);
+		expect(sent).toHaveLength(1);
+		const [match] = sent;
+		expect(match.event).toBeUndefined();
+		expect(match.submittedBy).toBeNull();
+		expect(store.matchOut(match, VERIFIED_EMAIL).sent_by_app).toEqual({ name: SENDING_APP });
+		const others = store.state.matches.filter((m) => m !== match);
+		for (const other of others) {
+			expect(store.matchOut(other, VERIFIED_EMAIL).sent_by_app).toBeNull();
+		}
+
+		match.status = 'pending';
+		const body = {
+			format: match.format,
+			played_on: match.playedOn,
+			team_a: match.teamA,
+			team_b: match.teamB,
+			games: match.games.map((g) => ({ team_a: g.a, team_b: g.b }))
+		} as Parameters<typeof store.correctMatch>[2];
+		const refused = { ok: false, kind: 'not_found' };
+		expect(store.correctMatch(VERIFIED_EMAIL, match.code, body)).toEqual(refused);
+		delete match.sentByApp;
+		expect(store.correctMatch(VERIFIED_EMAIL, match.code, body)).not.toEqual(refused);
 	});
 
 	it('says whether the player can dispute, or withdraw an open dispute', () => {

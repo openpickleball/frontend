@@ -4,9 +4,12 @@
 	import type { Match } from '#lib/domain/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { scoringName } from '../format.js';
+	import { scoringName, sentBy } from '../format.js';
 
-	/** A match page's Details: how it was played, its Event and Club, and its code to copy. */
+	/**
+	 * A match page's Details: how it was played, its Event and Club or the app that sent it,
+	 * and its code to copy.
+	 */
 	let {
 		match,
 		resultsFile = null
@@ -18,6 +21,8 @@
 		 */
 		resultsFile?: string | null;
 	} = $props();
+
+	const app = $derived(sentBy(match));
 
 	async function copyCode(text: string) {
 		try {
@@ -58,6 +63,13 @@
 			<div class="col-span-2 lg:col-span-1">
 				<dt class="text-sm text-muted">Event</dt>
 				<dd class="mt-0.5 break-words">{match.event.name}</dd>
+			</div>
+		{/if}
+		{#if app}
+			<div class="col-span-2 lg:col-span-1">
+				<dt class="text-sm text-muted">Sent by</dt>
+				<!-- The app's owner chose the name, and it can be long, so it is cut short. -->
+				<dd class="mt-0.5 line-clamp-3 break-words">{app.name}</dd>
 			</div>
 		{/if}
 		{#if match.club}
