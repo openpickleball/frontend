@@ -18,12 +18,12 @@ import { HeadToHeadView, type HeadToHeadFetcher } from './partner-stats.svelte.j
 import { statsFailure } from './stats-testing.js';
 import type { HeadToHead as HeadToHeadRecord } from './types.js';
 
-// The Head-to-head section on another player's profile, read from the signed-in player's side.
+// The Your record section on the compare page, read from the signed-in player's side.
 // Made-up players and records.
 
 const NAME = 'Oren Quill';
 const text = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim();
-const section = () => page.getByRole('region', { name: 'Head-to-head' });
+const section = () => page.getByRole('region', { name: 'Your record' });
 const against = () => section().getByRole('group', { name: `You against ${NAME}` });
 const together = () => section().getByRole('group', { name: `You with ${NAME} as partner` });
 
@@ -179,21 +179,17 @@ describe('HeadToHead', () => {
 			partners: await loadedPartners(PARTNERS),
 			name: NAME
 		});
-		await expect
-			.element(section().getByRole('status'))
-			.toHaveTextContent('Loading the head-to-head…');
+		await expect.element(section().getByRole('status')).toHaveTextContent('Loading your record…');
 	});
 
 	it('shows a failure with Try again, which by keyboard loads it again', async () => {
 		const { view, fetch } = await failingOnce(() => new Promise(() => {}));
 		await render(HeadToHead, { view, partners: await loadedPartners(PARTNERS), name: NAME });
-		await expect.element(section().getByText("The head-to-head didn't load.")).toBeVisible();
+		await expect.element(section().getByText("Your record didn't load.")).toBeVisible();
 		const retry = section().getByRole('button', { name: 'Try again' });
 		(retry.element() as HTMLElement).focus();
 		await userEvent.keyboard('{Enter}');
-		await expect
-			.element(section().getByRole('status'))
-			.toHaveTextContent('Loading the head-to-head…');
+		await expect.element(section().getByRole('status')).toHaveTextContent('Loading your record…');
 		expect(fetch).toHaveBeenCalledTimes(2);
 	});
 
@@ -229,7 +225,7 @@ describe('HeadToHead', () => {
 			name: NAME
 		});
 		await expect.element(page.getByText("You're offline.")).toBeVisible();
-		await expect.element(page.getByText(/The head-to-head needs a connection/)).toBeVisible();
+		await expect.element(page.getByText(/Your record needs a connection/)).toBeVisible();
 	});
 
 	it('fits a long name in a 320px column without scrolling sideways', async () => {

@@ -76,6 +76,10 @@ describe('isCurrent', () => {
 		// Without your code (not known yet), every player's page is under Players.
 		expect(isCurrent(home, `/players/${own}/insights`)).toBe(false);
 		expect(isCurrent(players, `/players/${own}/insights`)).toBe(true);
+		// The compare page is another player's page, so it is under Players and never Home.
+		const compare = '/players/P-4RWN-8TQX/compare';
+		expect(isCurrent(players, compare, own)).toBe(true);
+		expect(isCurrent(home, compare, own)).toBe(false);
 		// Your profile page itself stays under Players.
 		expect(isCurrent(players, `/players/${own}`, own)).toBe(true);
 		expect(isCurrent(home, `/players/${own}`, own)).toBe(false);

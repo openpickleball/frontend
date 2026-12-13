@@ -15,7 +15,7 @@
 		combineSections
 	} from '#lib/features/players/index.js';
 
-	// Home is the player's own profile: the same page as /players/[code], without Head-to-head, with
+	// Home is the player's own profile: the same page as /players/[code], with
 	// the code and its Copy button, links to the public view and the details form, and the recent
 	// matches. The features that fill the profile are built here, as on the player page.
 	const RECENT = 5;
