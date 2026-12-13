@@ -90,7 +90,7 @@ All under `app/`.
 ## Not in this change
 
 - Disputing an organizer's void (frontend#603).
-- The openpb.org copy part of frontend#548, which gets its own issue, since a merge under `site/` goes live at once.
+- The openpb.org copy part of frontend#548, which has its own issue, frontend#639, since a merge under `site/` goes live at once.
 - The `format` filter and partner webhooks from the sync.
 
 ## Proof

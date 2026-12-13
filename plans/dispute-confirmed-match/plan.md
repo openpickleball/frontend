@@ -15,7 +15,7 @@ A player can dispute a confirmed match they played in. On a pending match, a pla
 Read in the backend's `apps/matches/workflow.py` and `apps/matches/api.py`. The app only hides controls (hard rule 6).
 
 - `dispute_match` takes a pending, confirmed or disputed match from any player in it. A voided match answers 409. It takes no reason.
-- A player disputes a match once. A repeat changes nothing, also after a withdraw, or after the organizer settled the dispute as confirmed. So a confirmed match whose `viewerDecision` is `dispute` or `withdraw` offers no Dispute.
+- A player disputes a match once. A repeat changes nothing, also after a withdraw, or after the organizer settled the dispute as confirmed. So a confirmed match whose `viewerDecision` was `dispute` or `withdraw` offered no Dispute. The app now reads the API's answer instead (`plans/dispute-answers/`).
 - `viewerDecision` is only the player's latest decision. A player who disputed a pending match, withdrew and then confirmed it reads `confirm`, although their one dispute is used. Nothing in `MatchOut` showed that then. Disputing then answers 200 with the match unchanged. The API now says whether the player can dispute or withdraw, and the app follows it (`plans/dispute-answers/`).
 - A player can correct a pending or disputed match with no event and no club, unless a partner app sent it (a direct match, backend ADR 0128). `MatchOut` couldn't tell a direct match apart then. It now names the sending app, and the app offers no correction for one (`plans/dispute-answers/`). A confirmed one answers 409 until someone disputes it.
 - When every dispute is withdrawn, a match that was confirmed is confirmed again.
@@ -114,7 +114,7 @@ Which test covers which criterion (unit tests are under `app/src/lib/features/ma
 3. `status.test.ts` "the dispute wording", `dispute-dialog.svelte.test.ts` and `correct-view.svelte.test.ts` "a confirmed match".
 4. `status.test.ts` "still asks nothing of the player: quiet, plain, and with no actions".
 5. `status.test.ts` "offers Confirm, then Correct, then Dispute..." and `status-panel.svelte.test.ts` "correcting the score". `status-panel-order.svelte.test.ts` keeps the other orders as they were.
-6. `match-view.svelte.test.ts` "shows why a dispute failed next to the button...", "drops the section after a 409..." and the three "says the dispute was used..." tests, and `e2e/matches.spec.ts` "says so when her one dispute was used before she confirmed".
+6. `match-view.svelte.test.ts` "shows why a dispute failed next to the button...", "drops the section after a 409..." and the three "says the dispute was used..." tests. After `plans/dispute-answers/` the page no longer offers that dispute, which `e2e/matches.spec.ts` "offers no second dispute after she disputed, withdrew and confirmed" shows.
 7. `e2e/matches.spec.ts` "fits a 320px phone..." and "tabs through the match in reading order...", and `e2e/match-panel-narrow.spec.ts`.
 
 The wording after a dispute: `dispute-wording.test.ts`. The answers to a used dispute and to a withdraw on a held match: `match-view-dispute-answer.svelte.test.ts`.
