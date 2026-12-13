@@ -93,8 +93,8 @@ A section "Disputed voids to settle" right after "Disputes to settle", with the 
 
 ### Settling
 
-- `read()` in `match-view` falls back to `findOrganizerVoidDispute` after `findOrganizerDispute` on a 404. `listed` is then true, and `match.status` picks the words. The existing reread when the memberships arrive covers it.
-- The settle section and dialog take the match's status. For a void: "Keep the void" (It stays voided and doesn't count.) and "Restore the match" (It's recorded again as a new match with a new code.), button "Keep or restore", and "Record the right result" to `/matches/{code}/settle`.
+- `read()` in `match-view` falls back to `findOrganizerVoidDispute` after `findOrganizerDispute` on a 404. `listed` is then true, and the status the match had in that read picks the words (`ofVoid`). Not the cached status: settling changes it before the page leaves. The existing reread when the memberships arrive covers it.
+- The settle section and dialog take that kind. For a void: "Keep the void" (It stays voided and doesn't count.) and "Restore the match" (It's recorded again as a new match with a new code.), button "Keep or restore", and "Record the right result" to `/matches/{code}/settle`.
 - `SettleView` finds the match in either list, and sends to `correctDisputedVoid` for a voided one. Its private player note offers keeping the void or restoring.
 - A 404 on `restored` reads the list again to tell a missing consent from a lost right (criterion 9). If that read fails, say both reasons, as the correction's 404 does.
 - The restored match may be put on hold as a near copy, so a toast says it was recorded again, not that it counts.

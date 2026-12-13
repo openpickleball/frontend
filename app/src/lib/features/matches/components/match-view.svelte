@@ -72,13 +72,22 @@
 	// page just left is ignored. `fetched` is the response itself, for when the cache won't keep it.
 	// `listed` says whether the organizer disputes list has the match, so the viewer may settle it.
 	// Null while that is not known. A read of the same code keeps the last answer until it has one.
+	// `ofVoid` says which dispute that is: of the match, or of its void. It is what the match said when
+	// it was read, because settling changes the cached match before the page leaves.
 	type Result = {
 		code: MatchCode | null;
 		state: 'loading' | 'done' | 'missing' | 'signed-out' | 'error';
 		fetched: Match | null;
 		listed: boolean | null;
+		ofVoid: boolean;
 	};
-	let result = $state<Result>({ code: null, state: 'loading', fetched: null, listed: null });
+	let result = $state<Result>({
+		code: null,
+		state: 'loading',
+		fetched: null,
+		listed: null,
+		ofVoid: false
+	});
 	// When the read failed: was it the connection, or a problem on our side?
 	let offline = $state(false);
 	let throttled = $state(false);
@@ -225,7 +234,10 @@
 		// A failed list read is the page's error, with Try again, not "not found".
 		if (notFound && mayListOrganizerDisputes()) {
 			const fromList = await findMatchToSettle(code);
-			if (fromList) return { match: fromList, listed: true };
+			// A void is there to settle only while its dispute is open.
+			if (fromList && (fromList.status !== 'voided' || fromList.voidDispute?.open)) {
+				return { match: fromList, listed: true };
+			}
 		}
 		throw matchRead.status === 'rejected' ? matchRead.reason : new Error('unreachable');
 	}
@@ -254,12 +266,19 @@
 		const shown = match;
 		const holdShown = hold;
 		const before = result.code === code ? result.listed : null;
-		result = { code, state: 'loading', fetched: null, listed: before };
+		const ofVoid = result.code === code && result.ofVoid;
+		result = { code, state: 'loading', fetched: null, listed: before, ofVoid };
 		try {
 			const { match: found, listed: settleable } = await read(code, before);
 			if (token !== run) return;
 			adopt(found);
-			result = { code, state: 'done', fetched: found, listed: settleable };
+			result = {
+				code,
+				state: 'done',
+				fetched: found,
+				listed: settleable,
+				ofVoid: found.status === 'voided'
+			};
 			// The match is readable again, so it was not settled away.
 			if (settledElsewhere === code) settledElsewhere = null;
 			// The saved-copy line goes with the retry, so focus has to move on after this.
@@ -277,14 +296,14 @@
 			if (token !== run) return;
 			if (isAppError(cause) && cause.kind === 'not_found') {
 				matchCache.forget(code);
-				result = { code, state: 'missing', fetched: null, listed: false };
+				result = { code, state: 'missing', fetched: null, listed: false, ofVoid: false };
 			} else if (isAppError(cause) && cause.kind === 'unauthenticated') {
-				result = { code, state: 'signed-out', fetched: null, listed: null };
+				result = { code, state: 'signed-out', fetched: null, listed: null, ofVoid: false };
 			} else {
 				offline = isAppError(cause) && cause.kind === 'network';
 				throttled = isAppError(cause) && cause.kind === 'throttled';
 				held = isAgreementsRequired(cause);
-				result = { code, state: 'error', fetched: result.fetched, listed: result.listed };
+				result = { ...result, code, state: 'error' };
 			}
 		}
 	}
@@ -403,7 +422,10 @@
 			const { match: found, listed: settleable } = await read(acted, listed);
 			if (session.email !== sentBy) return false;
 			adopt(found);
-			if (token === run && result.code === acted) result.listed = settleable;
+			if (token === run && result.code === acted) {
+				result.listed = settleable;
+				result.ofVoid = found.status === 'voided';
+			}
 			const heldNow = matchCache.holdOf(acted) !== undefined;
 			const differs =
 				found.status !== shown?.status ||
@@ -425,7 +447,7 @@
 	async function settleConflict() {
 		if (!code) return;
 		const current = code;
-		const ofVoid = voided;
+		const ofVoid = result.ofVoid;
 		settledElsewhere = current;
 		goneVoid = ofVoid;
 		await load();
@@ -620,7 +642,7 @@
 		     organizer for a moment. -->
 		{#if listed === true}
 			{#key match.code}
-				<SettleSection code={match.code} {voided} onconflict={settleConflict} />
+				<SettleSection code={match.code} voided={result.ofVoid} onconflict={settleConflict} />
 			{/key}
 		{:else if listed === false || (session.organizers !== null && !session.isMemberOf(match.event.organizer))}
 			<ReportOrganizer event={match.event} matchCode={match.code} />
