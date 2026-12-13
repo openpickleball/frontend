@@ -26,7 +26,7 @@ afterEach(() => {
 
 const HEADER =
 	'matchType,scoreType,event,date,playerA1,playerA1Id,playerA2,playerA2Id,playerB1,playerB1Id,playerB2,playerB2Id,teamAGame1,teamBGame1,teamAGame2,teamBGame2,teamAGame3,teamBGame3,teamAGame4,teamBGame4,teamAGame5,teamBGame5';
-const ROW = `S,SIDEOUT,,2026-11-10,Oren Quill,${codeOf('oren')},,,Kit Ashdown,${codeOf('kit')},,,11,7,,,,,,,,`;
+const ROW = `S,SIDEOUT,,2026-11-15,Oren Quill,${codeOf('oren')},,,Kit Ashdown,${codeOf('kit')},,,11,7,,,,,,,,`;
 
 async function upload(api: Api) {
 	const form = new FormData();

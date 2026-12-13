@@ -3,13 +3,20 @@
  * Event's name and dates (the backend answers 409 once a match names the Event), and the 202
  * already held processed rows, where the backend answers 202 pending with none.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { allauthParams } from '../api';
 import { MANAGER_EMAIL, MOCK_PASSWORD, MOCK_TOTP_CODE, PLAYERS } from './fixtures';
 import { cookieJarApi, useMockApi } from './node';
 import { mockStore } from './store';
 
 useMockApi();
+// Days after the Event, so its results are still in time.
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-20T12:00:00Z') });
+});
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 const EVENT = 'E-SEED-0002';
 const HEADER =

@@ -115,13 +115,13 @@ describe('list_event_matches', () => {
 			const items = (await list(api)).data!.items;
 			return items.find((m) => m.results_file === sent.data!.code);
 		};
-		expect(await upload(adminWithTwoFactor(), '2026-11-10')).toMatchObject({
+		expect(await upload(adminWithTwoFactor(), '2026-11-15')).toMatchObject({
 			status: 'confirmed',
 			format: 'singles',
-			played_on: '2026-11-10',
+			played_on: '2026-11-15',
 			games: [{ number: 1, team_a: 11, team_b: 7 }]
 		});
-		expect(await upload(MANAGER_EMAIL, '2026-11-11')).toMatchObject({ status: 'pending' });
+		expect(await upload(MANAGER_EMAIL, '2026-11-16')).toMatchObject({ status: 'pending' });
 	});
 });
 
@@ -257,7 +257,9 @@ describe('create_event_match', () => {
 	it('takes a match on day 30 after the event ends, and refuses one on day 31', async () => {
 		const email = adminWithTwoFactor();
 		vi.setSystemTime(LAST_DAY);
-		expect((await add(await signedIn(email))).response.status).toBe(201);
+		expect(
+			(await add(await signedIn(email), newMatch({ played_on: '2026-12-14' }))).response.status
+		).toBe(201);
 		vi.setSystemTime(DAY_AFTER);
 		// Before the players are read.
 		const late = await add(await signedIn(email), newMatch({ team_a: ['nobody'] }));
@@ -265,6 +267,7 @@ describe('create_event_match', () => {
 	});
 
 	it('refuses unknown and inactive players, then a date outside the event', async () => {
+		vi.setSystemTime(new Date('2026-11-20T12:00:00Z'));
 		const api = await signedIn(adminWithTwoFactor());
 		const unknown = await add(api, newMatch({ team_a: ['nobody', codeOf('saul')] }));
 		expect(unknown.response.status).toBe(422);

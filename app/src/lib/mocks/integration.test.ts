@@ -65,9 +65,11 @@ async function login(api: Api, email = VERIFIED_EMAIL, password = MOCK_PASSWORD)
 	});
 }
 
+/** Today by the UTC date. */
+const TODAY = new Date().toISOString().slice(0, 10);
 const newMatch = {
 	format: 'singles' as const,
-	played_on: '2026-11-16',
+	played_on: TODAY,
 	team_a: [tamsin],
 	team_b: [code('kit')],
 	games: [{ team_a: 11, team_b: 6 }]
@@ -108,7 +110,7 @@ describe('login, record a match, see it in the list', () => {
 		);
 		expect(after.count).toBe(before.count + 1);
 		expect(after.items[0].code).toBe(created.code);
-		expect(after.items[0].playedOn).toBe('2026-11-16');
+		expect(after.items[0].playedOn).toBe(TODAY);
 		expect(after.items[0].teamB.players[0].displayName).toBe('Kit Ashdown');
 	});
 

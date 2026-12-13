@@ -74,15 +74,16 @@ async function fillAndAdd() {
 
 describe('EventMatchAddPage', () => {
 	it('opens an empty form with no "you", dated within the Event', async () => {
+		vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
 		await open();
 		await expect.element(page.getByRole('heading', { level: 1 })).toHaveTextContent('Add a match');
 		await expect
 			.element(page.getByRole('link', { name: 'Event', exact: true }))
 			.toHaveAttribute('href', EVENT_PAGE);
 		await expect.element(slot(/^First team, first player/)).toHaveValue('');
-		await expect.element(date()).toHaveValue('2026-12-12');
+		await expect.element(date()).toHaveValue('2026-12-02');
 		await expect.element(date()).toHaveAttribute('min', LEAGUE.startDate);
-		await expect.element(date()).toHaveAttribute('max', '2026-12-12');
+		await expect.element(date()).toHaveAttribute('max', '2026-12-02');
 		await expect.element(page.getByRole('textbox', { name: 'Reason' })).not.toBeInTheDocument();
 		expect(document.body.textContent).not.toMatch(/\b(you|your)\b/i);
 	});
@@ -95,6 +96,7 @@ describe('EventMatchAddPage', () => {
 	});
 
 	it('refuses a date outside the Event, with its dates', async () => {
+		vi.setSystemTime(new Date('2026-11-20T12:00:00Z'));
 		await open();
 		await date().fill('2026-11-01');
 		await add().click();

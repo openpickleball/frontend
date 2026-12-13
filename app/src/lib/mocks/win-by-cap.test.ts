@@ -2,7 +2,7 @@
  * The mock backend's win-by margin and score cap (frontend#571), as backend `v0.1.3` answers. From
  * `apps/matches/tests/test_win_by_and_score_cap.py`: test names in the backend are in the comments.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { allauthParams, unwrap, type Api } from '../api/index';
 import type { components } from '../api/generated/open';
 import openJson from '../api/schema/open.json?raw';
@@ -17,7 +17,11 @@ useMockApi();
 const code = (key: string) => PLAYERS.find((p) => p.key === key)!.code;
 let api: Api;
 
+afterEach(() => {
+	vi.useRealTimers();
+});
 beforeEach(async () => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-12T12:00:00Z') });
 	api = cookieJarApi();
 	await api.initCsrf();
 	const login = await api.allauth.POST('/_allauth/{client}/v1/auth/login', {

@@ -5,7 +5,7 @@
  * then who may manage the Event (404), then the size (413). The report is pending on the first
  * read and done from the next. Only made-up data: the CSV names and IDs are the mock's players.
  */
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { allauthParams, createApi } from '../api';
 import { buildCode } from '../domain/codes';
 import {
@@ -20,6 +20,13 @@ import { useMockApi } from './node';
 import { mockStore } from './store';
 
 useMockApi();
+// Days after the Event, so its results are still in time.
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-20T12:00:00Z') });
+});
+afterEach(() => {
+	vi.useRealTimers();
+});
 
 const BASE = 'http://localhost';
 const EVENT = 'E-SEED-0002';

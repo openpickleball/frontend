@@ -99,6 +99,8 @@ test('an organizer held on load sees the notice, not a missing page', async ({ p
 test('a results file report stopped by the hold checks again after the accept', async ({
 	page
 }) => {
+	// Days after the Event, so its results are still in time.
+	await page.clock.setFixedTime(new Date('2026-10-20T12:00:00Z'));
 	const kit = PLAYERS.find((p) => p.key === 'kit')!;
 	const bea = PLAYERS.find((p) => p.key === 'bea')!;
 	const csv = [

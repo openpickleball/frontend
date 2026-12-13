@@ -5,7 +5,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { userEvent } from 'vitest/browser';
-import { parseMatchCode, parsePlayerCode, type Match, type PlayerCode } from '#lib/domain/index.js';
+import {
+	parseMatchCode,
+	parsePlayerCode,
+	todayLocal,
+	type Match,
+	type PlayerCode
+} from '#lib/domain/index.js';
 import { PLAYERS } from '#lib/mocks/fixtures.js';
 import { noDrafts, type Draft } from '../draft.js';
 import type { SubmitResult } from '../service.js';
@@ -31,7 +37,7 @@ beforeEach(() => sessionStorage.clear());
 /** Tamsin against Kit, singles, to 11, win by 2 with no cap. */
 const draftOf = (...games: [string, string][]): Draft => ({
 	format: 'singles',
-	playedOn: '2024-06-01',
+	playedOn: todayLocal(),
 	gameTarget: 11,
 	scoringType: 'side_out',
 	winBy: 2,

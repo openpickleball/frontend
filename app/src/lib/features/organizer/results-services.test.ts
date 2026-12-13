@@ -103,6 +103,8 @@ const input = (overrides: Partial<Parameters<typeof createResultsFile>[1]> = {})
 });
 
 beforeEach(() => {
+	// Days after the Event, so its results are still in time.
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-20T12:00:00Z') });
 	({ api, calls, hooks } = browserApi());
 	session.reset();
 });
@@ -110,6 +112,7 @@ beforeEach(() => {
 afterEach(() => {
 	reauthPrompt.settle(false);
 	session.reset();
+	vi.useRealTimers();
 });
 
 describe('findOrganizerEvent', () => {

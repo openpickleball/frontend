@@ -1,5 +1,5 @@
 import { HttpResponse, http } from 'msw';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	AppError,
 	type AppErrorFields,
@@ -59,9 +59,13 @@ function browserApi(): Api {
 
 let api: Api;
 
-afterEach(() => server.events.removeAllListeners());
+afterEach(() => {
+	server.events.removeAllListeners();
+	vi.useRealTimers();
+});
 
 beforeEach(async () => {
+	vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-12T12:00:00Z') });
 	api = browserApi();
 	await api.initCsrf();
 	const login = await api.allauth.POST('/_allauth/{client}/v1/auth/login', {

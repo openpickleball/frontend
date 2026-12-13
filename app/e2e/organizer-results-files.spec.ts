@@ -93,6 +93,8 @@ test('a player who is not a member gets not found at both addresses, with no req
 });
 
 test('a match manager uploads a file, reads the report, and uploads it again', async ({ page }) => {
+	// Days after the Event, so its results are still in time.
+	await page.clock.setFixedTime(new Date('2026-10-20T12:00:00Z'));
 	await page.setViewportSize({ width: 360, height: 800 });
 	await signInWithCode(page, MANAGER_EMAIL);
 	await page.goto('/organizer');
