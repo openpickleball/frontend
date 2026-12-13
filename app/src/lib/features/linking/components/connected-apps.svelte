@@ -3,8 +3,8 @@
 	import { onMount, tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import { toAppError } from '#lib/api/index.js';
-	import { refreshSession, session } from '#lib/features/auth/index.js';
+	import { AGREEMENTS_REQUIRED_MESSAGE, toAppError, type AppError } from '#lib/api/index.js';
+	import { failedOnHold, refreshSession, session } from '#lib/features/auth/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
 		AlertDialog,
@@ -32,7 +32,8 @@
 
 	/** Null until the list is read. */
 	let apps = $state<LinkedApp[] | null>(null);
-	let loadFailed = $state(false);
+	/** Why the list could not be read. The template decides what to say, as a hold can come later. */
+	let loadFailure = $state<Pick<AppError, 'kind' | 'code'> | null>(null);
 
 	/** The app the confirm is for. It stays set while the dialog closes, so its text stays too. */
 	let asked = $state<LinkedApp | null>(null);
@@ -64,12 +65,14 @@
 	});
 
 	async function load() {
-		loadFailed = false;
+		loadFailure = null;
 		try {
 			const found = await listLinkedApps();
 			if (current()) apps = found;
-		} catch {
-			if (current()) loadFailed = true;
+		} catch (cause) {
+			if (!current()) return;
+			const { kind, code } = toAppError(cause);
+			loadFailure = { kind, code };
 		}
 	}
 
@@ -167,11 +170,13 @@
 		{/if}
 	{/key}
 
-	{#if loadFailed}
+	{#if loadFailure}
 		<Alert variant="destructive" class="mt-8 max-w-md">
 			<CircleAlertIcon aria-hidden="true" />
 			<AlertTitle>
-				We can't load your connected apps right now. Check your connection and try again.
+				{failedOnHold(loadFailure.kind, loadFailure.code)
+					? AGREEMENTS_REQUIRED_MESSAGE
+					: "We can't load your connected apps right now. Check your connection and try again."}
 			</AlertTitle>
 		</Alert>
 		<Button variant="outline" size="sm" class="mt-4" onclick={() => void loadAgain()}>

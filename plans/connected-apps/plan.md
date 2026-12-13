@@ -46,6 +46,7 @@ In `app/`:
 - `src/lib/features/linking/index.ts`: export `ConnectedApps`.
 - `src/lib/features/auth/index.ts`: export `refreshSession`, for the check before a removal.
 - `src/lib/mocks/fixtures.ts`, `store.ts`, `handlers/open.ts`: the two operations, below.
+- `src/lib/features/linking/components/connected-apps-on-hold.svelte.test.ts`: the text of a load refused for the agreements.
 - `src/routes/profile/connected-apps-page.svelte.test.ts`: another account gets its own list, and a signed-out player gets none.
 - `src/routes/profile/connected-apps-two-tabs.svelte.test.ts`: the two-tab cases of criterion 8.
 - Tests and docs: below.
@@ -55,7 +56,7 @@ In `app/`:
 - Intro: "These apps are linked to your OPEN account. You can remove an app's access at any time." Only when there is an app.
 - Empty: "No apps are linked to your OPEN account." then "If you link your account to an app with Log in with OPEN, you can see it and remove it here."
 - Confirm title: "Remove access for {name}?" Text: "It can't use its link to your OPEN account any more, and has to ask you before it can link again. It keeps what it has already seen. Like any partner app, it can still look up your ratings with your OPEN Code." Buttons: Cancel, Remove access.
-- Load failure: "We can't load your connected apps right now. Check your connection and try again."
+- Load failure: "We can't load your connected apps right now. Check your connection and try again." While the account must accept new agreements, it says "Accept the updated terms at the top of the page, then try again.", as the other pages do.
 
 ## The mock
 
