@@ -255,7 +255,7 @@ export const EVENTS: readonly FixtureEvent[] = [
 ];
 
 export type PlayerKey =
-	'tamsin' | 'oren' | 'bea' | 'kit' | 'rosa' | 'idris' | 'nell' | 'saul' | 'juniper';
+	'tamsin' | 'oren' | 'bea' | 'kit' | 'rosa' | 'idris' | 'nell' | 'saul' | 'juniper' | 'wren';
 
 export type FixtureAccount = {
 	email: string;
@@ -462,8 +462,30 @@ export const MINOR_PLAYER: FixturePlayer = {
 	}
 };
 
+/** A fixture player whose birth year and month were removed. */
+type FixturePlayerWithoutBirthDate = Omit<FixturePlayer, 'birthYear' | 'birthMonth'> & {
+	birthYear: null;
+	birthMonth: null;
+};
+
+/**
+ * A made-up player whose birth year and month a moderator removed, kept out of `PLAYERS`. The
+ * backend shares no such player with a partner app (`shares_with_partners`).
+ */
+export const NO_BIRTH_DATE_PLAYER: FixturePlayerWithoutBirthDate = {
+	...MINOR_PLAYER,
+	key: 'wren',
+	code: buildCode('player', 'K7XM2PD'),
+	displayName: 'Wren S.',
+	accountEmail: 'wren@example.com',
+	firstName: 'Wren',
+	lastName: 'Solberry',
+	birthYear: null,
+	birthMonth: null
+};
+
 export const ACCOUNTS: readonly FixtureAccount[] = [
-	...[...PLAYERS, MINOR_PLAYER].map((p) => ({
+	...[...PLAYERS, MINOR_PLAYER, NO_BIRTH_DATE_PLAYER].map((p) => ({
 		email: p.accountEmail,
 		password: MOCK_PASSWORD,
 		verified: true,

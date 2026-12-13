@@ -50,6 +50,7 @@ import {
 	MOCK_KEYS,
 	MOCK_PASSWORD,
 	MOCK_RECOVERY_CODES,
+	NO_BIRTH_DATE_PLAYER,
 	MOCK_TOTP_CODE,
 	MOCK_TOTP_SECRET,
 	NOTIFICATIONS,
@@ -408,8 +409,9 @@ export type MockPlayer = {
 	/** The names given at signup. `""` when unknown, as `MyPlayerOut` sends them. */
 	firstName: string;
 	lastName: string;
-	birthYear: number;
-	birthMonth: number;
+	/** Null with `birthMonth` when a moderator removed the birth date. */
+	birthYear: number | null;
+	birthMonth: number | null;
 	genderDivision: string;
 	city: string;
 	region: string;
@@ -780,7 +782,7 @@ function seed(): MockState {
 			})
 		),
 		players: [
-			...[...PLAYERS, MINOR_PLAYER].map((p) => ({
+			...[...PLAYERS, MINOR_PLAYER, NO_BIRTH_DATE_PLAYER].map((p) => ({
 				code: p.code,
 				displayName: p.displayName,
 				accountEmail: p.accountEmail,
@@ -1022,8 +1024,8 @@ function isMockPlayer(value: unknown): boolean {
 		typeof player.displayName === 'string' &&
 		typeof player.firstName === 'string' &&
 		typeof player.lastName === 'string' &&
-		typeof player.birthYear === 'number' &&
-		typeof player.birthMonth === 'number' &&
+		(player.birthYear === null || typeof player.birthYear === 'number') &&
+		(player.birthMonth === null || typeof player.birthMonth === 'number') &&
 		typeof player.genderDivision === 'string' &&
 		typeof player.city === 'string' &&
 		typeof player.region === 'string' &&
@@ -1111,6 +1113,8 @@ export function createMockStore() {
 	function pictureUploadAllowed(player: MockPlayer): boolean {
 		const { birthYear: year, birthMonth: month } = player;
 		const known =
+			year !== null &&
+			month !== null &&
 			Number.isInteger(year) &&
 			Number.isInteger(month) &&
 			month >= 1 &&
@@ -1835,7 +1839,8 @@ export function createMockStore() {
 			if (!found) return { ok: false, kind: 'not_found' };
 			const player = playerOfAccount(email);
 			if (!player) return { ok: false, kind: 'not_allowed', message: LINK_NO_PLAYER };
-			if (isMinor(player.birthYear, player.birthMonth)) {
+			const { birthYear, birthMonth } = player;
+			if (birthYear !== null && birthMonth !== null && isMinor(birthYear, birthMonth)) {
 				return { ok: false, kind: 'not_allowed', message: LINK_NOT_SHAREABLE };
 			}
 			found.row.used = true;
@@ -2421,8 +2426,9 @@ export function createMockStore() {
 				display_name: player.displayName,
 				first_name: player.firstName,
 				last_name: player.lastName,
-				birth_year: player.birthYear,
-				birth_month: player.birthMonth,
+				// The API sends whole numbers, so a removed birth date is 0 here.
+				birth_year: player.birthYear ?? 0,
+				birth_month: player.birthMonth ?? 0,
 				gender_division: player.genderDivision,
 				city: player.city,
 				region: player.region,
@@ -2600,12 +2606,14 @@ export function createMockStore() {
 			const player = playerByCode(code);
 			if (!player || !this.isListed(player)) return undefined;
 			const viewer = accountByEmail(viewerEmail);
+			const { birthYear, birthMonth } = player;
 			const visible = (
 				setting: 'city_region_visibility' | 'gender_division_visibility' | 'age_group_visibility'
 			) =>
 				viewer?.active === true &&
 				(viewer.email === player.accountEmail || player.privacy[setting] === 'signed_in');
 			const shown = visible('city_region_visibility');
+			const ageShown = birthYear !== null && birthMonth !== null && visible('age_group_visibility');
 			return {
 				code: player.code,
 				display_name: player.displayName,
@@ -2614,10 +2622,8 @@ export function createMockStore() {
 				home_club: null,
 				// The age and the age group share one setting (ADR 0132). The app never shows the group.
 				gender_division: visible('gender_division_visibility') ? player.genderDivision : null,
-				age: visible('age_group_visibility') ? shownAge(player.birthYear, player.birthMonth) : null,
-				age_group: visible('age_group_visibility')
-					? ageGroup(player.birthYear, player.birthMonth)
-					: null,
+				age: ageShown ? shownAge(birthYear, birthMonth) : null,
+				age_group: ageShown ? ageGroup(birthYear, birthMonth) : null,
 				picture: pictureShownTo(player, viewer) ? pictureOut(player) : null
 			};
 		},
