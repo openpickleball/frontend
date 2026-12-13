@@ -23,7 +23,7 @@ export const CORRECT_SCORE = 'Correct the score';
 
 // The same section for a voided match, whose void is disputed (backend ADR 0131).
 export const SETTLE_VOID_TEXT =
-	"A player disputed the void of this match. As this event's organizer, you can settle the dispute. The match stays voided until you do.";
+	"A player disputed the void of this match. As this event's organizer, you can settle the dispute. The match stays voided meanwhile.";
 export const KEEP_OR_RESTORE = 'Keep or restore';
 export const RECORD_RIGHT_RESULT = 'Record the right result';
 
@@ -107,7 +107,7 @@ export const DISPUTES_LABEL = 'Disputes to settle';
 /** Its list of matches whose void is disputed. */
 export const VOID_DISPUTES_TITLE = 'Disputed voids to settle';
 export const VOID_DISPUTES_TEXT =
-	'A player disputed the void of these matches. They stay voided until you settle the dispute.';
+	'A player disputed the void of these matches. They stay voided while you settle the dispute.';
 export const DISPUTES_EMPTY_TITLE = 'No disputes to settle';
 export const DISPUTES_EMPTY_TEXT = "Disputes on your Events' matches show here.";
 export const DISPUTES_NEED_TWO_FACTOR = 'You need two-factor sign-in to see and settle disputes.';
