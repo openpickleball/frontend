@@ -168,6 +168,8 @@ export const ACCEPT_INVITE = 'Accept invite';
 export const ACCEPT_MEANS =
 	'If you accept, you can act for the organizer on OPEN, in the role the email names.';
 export const ACCEPT_ADDRESS = 'The invite must have been sent to this address.';
+/** Ends "Check your connection, then try again before", after a sign out with no clear answer. */
+export const ACCEPT_AFTER_SIGN_OUT = 'you sign in with another account';
 export const youWait = (organizer: string) =>
 	`You wait for a while before you can record matches that count, and you can't do anything for ${organizer} until then. OPEN sets the time.`;
 export const youNeedTwoFactor = (organizer: string) =>

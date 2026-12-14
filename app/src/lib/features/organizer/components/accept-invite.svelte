@@ -13,13 +13,16 @@
 		session,
 		type OrganizerMembership
 	} from '#lib/features/auth/index.js';
+	import { SignOutUnsure } from '#lib/features/linking/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '#lib/ui/card/index.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
 		ACCEPT_ADDRESS,
+		ACCEPT_AFTER_SIGN_OUT,
 		ACCEPT_INVITE,
 		ACCEPT_MEANS,
 		ACCEPT_TITLE,
@@ -47,6 +50,8 @@
 
 	let accepting = $state(false);
 	let signingOut = $state(false);
+	/** "Sign out" was pressed here, and the backend never confirmed it. */
+	let unsure = $state(false);
 	/** What ended it: the new membership, or 'already' for a member. */
 	let over = $state<OrganizerMembership | 'already' | null>(null);
 	let refused = $state(false);
@@ -121,8 +126,13 @@
 		notice?.focus();
 	}
 
+	function signedOut(worked: boolean) {
+		unsure = !worked;
+		if (worked) return toSignIn();
+	}
+
 	/** The invite may be for another account of the same person, so it goes along. */
-	function signedOut() {
+	function toSignIn() {
 		const invite = resolve(ROUTES.organizerInvite, { key: inviteKey });
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginUrl() gives a path of the app
 		return goto(loginUrl(invite), { replaceState: true });
@@ -133,7 +143,12 @@
 	<CardHeader>
 		<CardTitle level="h1" id="invite-title">{ACCEPT_TITLE}</CardTitle>
 	</CardHeader>
-	{#if over}
+	{#if unsure && !session.isSignedIn}
+		<SignOutUnsure onsignedout={toSignIn} before={ACCEPT_AFTER_SIGN_OUT} />
+	{:else if !session.isSignedIn}
+		<!-- On the way to Sign in. -->
+		<CardContent><LoadingState label="Loading…" /></CardContent>
+	{:else if over}
 		<CardContent class="wrap-anywhere">
 			<Alert bind:ref={notice} variant="success" tabindex={-1} class="outline-none">
 				<CircleCheckIcon aria-hidden="true" />

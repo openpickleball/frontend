@@ -1,7 +1,7 @@
 /**
  * The mock of an organizer's name, members and invites (frontend#517, backend ADR 0054 and 0057),
  * through the real client: `update_organizer`, `list_organizer_members`, `invite_organizer_member`,
- * `update_organizer_member_role`, `remove_organizer_member` and `accept_organizer_invite`. They
+ * `change_organizer_member_role`, `remove_organizer_member` and `accept_organizer_invite`. They
  * follow the backend's order: the body's schema (422), two-factor, a recent two-factor step where
  * one is needed, who may act (404), then the rest. Made-up organizers, players and addresses only.
  */

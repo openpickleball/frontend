@@ -283,6 +283,7 @@
 	/** Admins first, then by OPEN Code, with no player last: the backend's order. */
 	const byRoleAndCode = (a: OrganizerMember, b: OrganizerMember): number => {
 		if (a.role !== b.role) return a.role === 'admin' ? -1 : 1;
+		if (a.player === b.player) return 0;
 		if (a.player === null || b.player === null) return a.player === null ? 1 : -1;
 		return a.player < b.player ? -1 : 1;
 	};
@@ -378,6 +379,20 @@
 	</Button>
 {/snippet}
 
+{#snippet inviteAlert()}
+	{#if inviteProblem}
+		<Alert
+			variant="destructive"
+			bind:ref={problemBox}
+			tabindex={-1}
+			class="mt-4 max-w-md wrap-anywhere outline-none"
+		>
+			<CircleAlertIcon aria-hidden="true" />
+			<AlertTitle>{inviteProblem}</AlertTitle>
+		</Alert>
+	{/if}
+{/snippet}
+
 <div bind:this={content} tabindex="-1" class="flow-root outline-none">
 	{#if membership === null}
 		<LoadingState label={MEMBERS_LOADING} variant="page" />
@@ -412,6 +427,8 @@
 
 		{#if view === 'manager'}
 			<p class="mt-8 max-w-md wrap-anywhere">{managedByAdmin(name)}</p>
+			<!-- The refusal can have brought the new role, and the form is gone with it. -->
+			{@render inviteAlert()}
 		{/if}
 
 		{#if loadFailure}
@@ -450,17 +467,7 @@
 
 			<Section title={INVITE_TITLE} class="wrap-anywhere">
 				<p class="max-w-md text-muted">{INVITE_MEANS}</p>
-				{#if inviteProblem}
-					<Alert
-						variant="destructive"
-						bind:ref={problemBox}
-						tabindex={-1}
-						class="mt-4 max-w-md outline-none"
-					>
-						<CircleAlertIcon aria-hidden="true" />
-						<AlertTitle>{inviteProblem}</AlertTitle>
-					</Alert>
-				{/if}
+				{@render inviteAlert()}
 				<form method="post" onsubmit={invite} novalidate class="mt-4 grid max-w-md gap-4">
 					<TextField
 						id={FIELD_ID}

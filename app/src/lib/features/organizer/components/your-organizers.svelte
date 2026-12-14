@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
@@ -21,6 +22,14 @@
 	/** What opened the dialog. Not every browser focuses a pressed button, so it is kept here. */
 	let opener: HTMLElement | null = null;
 	let section = $state<HTMLDivElement | null>(null);
+
+	// Another account gets no dialog of this one. The key below drops what it held.
+	onDestroy(
+		session.onLeaveSignedIn(() => {
+			renameOpen = false;
+			asked = null;
+		})
+	);
 
 	function ask(membership: OrganizerMembership, button: HTMLElement) {
 		asked = membership;
@@ -80,4 +89,6 @@
 	{/if}
 </div>
 
-<RenameOrganizerDialog bind:open={renameOpen} membership={asked} onclosed={closed} />
+{#key session.email}
+	<RenameOrganizerDialog bind:open={renameOpen} membership={asked} onclosed={closed} />
+{/key}

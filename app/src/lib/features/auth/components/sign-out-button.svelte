@@ -14,7 +14,7 @@
 	} from '#lib/ui/alert-dialog/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { holdsLinkAddress } from '../guard.js';
+	import { holdsLinkAddress, inviteNext, loginUrl } from '../guard.js';
 	import { logout, signOutWarning } from '../services.js';
 
 	let {
@@ -58,8 +58,13 @@
 		void signOut();
 	}
 
-	// The terms notice shows this button on the link pages too: leave no link request behind.
+	// The terms notice shows this button on the link pages and on an organizer's invite too. A link
+	// request belongs to the account that opened it, so it is dropped. An invite may be for another
+	// account of the same person, so it goes along. Neither stays behind in the history.
 	function toSignIn() {
+		const invite = inviteNext(window.location.pathname);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginUrl() gives a path of the app
+		if (invite) return goto(loginUrl(invite), { replaceState: true });
 		const login = resolve(ROUTES.login);
 		return holdsLinkAddress(window.location) ? goto(login, { replaceState: true }) : goto(login);
 	}

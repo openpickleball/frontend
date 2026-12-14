@@ -4359,7 +4359,7 @@ export function createMockStore() {
 			return { ok: true };
 		},
 
-		/** `update_organizer_member_role`, after the schema and two-factor checks. */
+		/** `change_organizer_member_role`, after the schema and two-factor checks. */
 		changeMemberRole(
 			email: string,
 			organizer: string,

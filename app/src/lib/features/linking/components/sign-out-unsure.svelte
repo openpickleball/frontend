@@ -7,13 +7,16 @@
 
 	/**
 	 * A sign out with no clear answer. This device already forgot the session, but the backend may
-	 * still hold it, and then the platform's next request would be for the same player.
+	 * still hold it, and then what comes next would be for the same player.
 	 */
 	let {
-		onsignedout
+		onsignedout,
+		before = 'you go back to the app'
 	}: {
 		/** Runs once a later try worked. */
 		onsignedout: () => unknown;
+		/** What has to wait for a sign out that worked. It ends the sentence after "before". */
+		before?: string;
 	} = $props();
 
 	let notice = $state<HTMLDivElement | null>(null);
@@ -31,9 +34,7 @@
 	<Alert bind:ref={notice} variant="destructive" tabindex={-1} class="outline-none">
 		<CircleAlertIcon aria-hidden="true" />
 		<AlertTitle>We couldn't confirm that you're signed out.</AlertTitle>
-		<AlertDescription>
-			Check your connection, then try again before you go back to the app.
-		</AlertDescription>
+		<AlertDescription>Check your connection, then try again before {before}.</AlertDescription>
 	</Alert>
 </CardContent>
 <CardFooter>

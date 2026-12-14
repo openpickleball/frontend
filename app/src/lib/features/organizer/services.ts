@@ -37,6 +37,7 @@ import {
 	type ResultsFile
 } from '#lib/domain/index.js';
 import {
+	dropMembershipsRead,
 	loadAccountState,
 	session,
 	takeMembership,
@@ -478,7 +479,7 @@ export async function inviteMember(
 }
 
 /**
- * `update_organizer_member_role`: gives the changed row. A change of your own role changes your
+ * `change_organizer_member_role`: gives the changed row. A change of your own role changes your
  * membership at once. A 404 can mean that the member is gone or that the account may not change it:
  * read the list to tell.
  */
@@ -506,8 +507,8 @@ export async function changeMemberRole(
 }
 
 /**
- * `remove_organizer_member`. It never reads the memberships, not even after you removed yourself:
- * the page would show as not found before the caller could leave it. A 404 means what it does for
+ * `remove_organizer_member`. It never reads the memberships, not even after you removed yourself,
+ * and drops a read that is out: the page would show as not found before the caller could leave it. A 404 means what it does for
  * `changeMemberRole`.
  */
 export async function removeMember(
@@ -517,12 +518,15 @@ export async function removeMember(
 ): Promise<void> {
 	await forThisAccount(() =>
 		withReauth(
-			() =>
-				unwrap(
+			() => {
+				// A code that was just confirmed started such a read. It can see the removal first.
+				dropMembershipsRead();
+				return unwrap(
 					api.open.DELETE('/api/v1/organizer/organizers/{code}/members/{player}', {
 						params: { path: { code: organizer, player } }
 					})
-				),
+				);
+			},
 			{ only: stepUp() }
 		)
 	);

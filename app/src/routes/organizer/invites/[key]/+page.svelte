@@ -6,6 +6,13 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
+
+	// A sign out keeps the page, which says so when the backend didn't confirm it.
+	let last: string | null = null;
+	const account = $derived.by(() => {
+		if (session.email !== null) last = session.email;
+		return last;
+	});
 </script>
 
 <svelte:head>
@@ -14,12 +21,12 @@
 	<meta name="referrer" content="no-referrer" />
 </svelte:head>
 
-{#if session.isSignedIn || !browser}
+{#if account !== null || !browser}
 	<!-- One invite of one account at a time. -->
-	{#key `${session.email} ${params.key}`}
+	{#key `${account} ${params.key}`}
 		<AcceptInvite inviteKey={params.key} />
 	{/key}
 {:else}
-	<!-- The session just ended. The guard is on its way to another page. -->
+	<!-- Nobody is signed in. The guard is on its way to another page. -->
 	<LoadingState label="Loading…" variant="page" />
 {/if}

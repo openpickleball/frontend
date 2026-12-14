@@ -76,6 +76,8 @@
  * - `loadAccountState()`: read the memberships and two-factor state again, such as after the
  *   backend refused an organizer action.
  * - `takeMembership(membership)`: put a membership that a change answered with into the list.
+ * - `dropMembershipsRead()`: a memberships read that is out no longer changes the list, for a
+ *   removal that may be your own.
  * - `refreshSession()`: ask the backend who is signed in now, and update `session`. Another tab
  *   can sign out or change the account, so ask before a change that must not reach another one.
  * - `OrganizerMfaPrompt`: tells an organizer member without two-factor that organizer actions
@@ -104,6 +106,7 @@ export {
 } from './session.svelte.js';
 export {
 	checkMfaEnrolled,
+	dropMembershipsRead,
 	loadAccountState,
 	refreshSession,
 	takeMembership,

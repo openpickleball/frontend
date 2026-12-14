@@ -193,6 +193,14 @@ export function takeMembership(membership: OrganizerMembership): void {
 	session.organizers = [...others, membership].sort((a, b) => (a.organizer < b.organizer ? -1 : 1));
 }
 
+/**
+ * Keeps the memberships as they are here, whatever a read that is out answers. For a removal that
+ * may be your own: the page leaves first, and then reads them again (`loadAccountState`).
+ */
+export function dropMembershipsRead(): void {
+	accountReads++;
+}
+
 /** The account state read in flight, so a notice can wait until two-factor is known. */
 let accountStateLoading: Promise<void> | null = null;
 
