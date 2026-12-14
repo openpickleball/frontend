@@ -9,11 +9,19 @@ import * as services from '../services.js';
 import { AccountChanged } from '../services.js';
 import AcceptInvite from './accept-invite.svelte';
 
-vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate: vi.fn() }));
-const { logout } = vi.hoisted(() => ({ logout: vi.fn<() => Promise<void>>() }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(async () => {}),
+	invalidateAll: vi.fn(),
+	afterNavigate: vi.fn()
+}));
+const { logout, refreshSession } = vi.hoisted(() => ({
+	logout: vi.fn<() => Promise<void>>(),
+	refreshSession: vi.fn()
+}));
 vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
-	logout
+	logout,
+	refreshSession
 }));
 // The services have their own tests against the mock API. Here they are stand-ins.
 vi.mock('../services.js', async (importOriginal) => ({
@@ -65,6 +73,8 @@ beforeEach(() => {
 	vi.resetAllMocks();
 	vi.mocked(goto).mockResolvedValue(undefined);
 	logout.mockImplementation(async () => session.apply({ status: 'signed_out' }));
+	refreshSession.mockResolvedValue({ status: 'signed_in', email: EMAIL });
+	memberships.mockResolvedValue([OTHER]);
 	vi.spyOn(myCode, 'load').mockResolvedValue();
 	session.apply({ status: 'signed_in', email: EMAIL });
 	session.organizers = [OTHER];
@@ -106,7 +116,9 @@ describe('accepting', () => {
 		await expect.element(button(screen)).toHaveAttribute('aria-busy', 'true');
 		// Signing out must not cut across it.
 		await expect.element(signOut(screen)).toHaveAttribute('aria-disabled', 'true');
-		expect(accept.mock.calls).toEqual([[KEY, [OTHER.organizer]]]);
+		await vi.waitFor(() =>
+			expect(accept.mock.calls).toEqual([[KEY, [OTHER.organizer], { retry: false }]])
+		);
 		answer(JOINED);
 		const title = `You are now a match manager of ${ORG}.`;
 		await expect.element(screen.getByText(title, { exact: true })).toBeVisible();
@@ -153,39 +165,72 @@ describe('accepting', () => {
 	});
 });
 
-describe('the organizers known before the first press', () => {
+describe('before the invite is sent', () => {
+	it('asks who is signed in, then reads the memberships, whatever the app knew', async () => {
+		session.organizers = [];
+		const order: string[] = [];
+		refreshSession.mockImplementation(async () => {
+			order.push('session');
+			return { status: 'signed_in', email: EMAIL };
+		});
+		memberships.mockImplementation(async () => {
+			order.push('memberships');
+			return [OTHER];
+		});
+		accept.mockImplementation(async () => {
+			order.push('accept');
+			return JOINED;
+		});
+		const screen = await open();
+		press(button(screen));
+		await vi.waitFor(() => expect(order).toEqual(['session', 'memberships', 'accept']));
+		expect(accept.mock.calls).toEqual([[KEY, [OTHER.organizer], { retry: false }]]);
+	});
+
 	it.each([
-		['were not read yet', () => (session.organizers = null)],
-		['could not be read', () => (session.organizersFailed = true)]
-	])('are read first when they %s', async (_, set) => {
-		set();
-		memberships.mockResolvedValue([OTHER]);
+		['who is signed in', refreshSession],
+		['the memberships', memberships]
+	])('sends nothing when it can not read %s, and says why', async (_, read) => {
+		read.mockRejectedValueOnce(error({ kind: 'network', status: null, message: 'No answer.' }));
 		accept.mockResolvedValue(JOINED);
-		const screen = await open();
-		press(button(screen));
-		await vi.waitFor(() => expect(accept.mock.calls).toEqual([[KEY, [OTHER.organizer]]]));
-		expect(memberships).toHaveBeenCalledOnce();
-	});
-
-	it('stay unknown when that fails too, and the invite is still sent', async () => {
-		session.organizers = null;
-		memberships.mockRejectedValue(error({}));
-		accept.mockResolvedValue(JOINED);
-		const screen = await open();
-		press(button(screen));
-		await vi.waitFor(() => expect(accept.mock.calls).toEqual([[KEY, null]]));
-	});
-
-	it('are kept for the next try, which may come after a lost answer', async () => {
-		accept.mockRejectedValueOnce(error({ kind: 'network', status: null, message: 'No answer.' }));
-		accept.mockResolvedValueOnce(JOINED);
 		const screen = await open();
 		press(button(screen));
 		await expect.element(screen.getByText('No answer.')).toBeVisible();
-		session.organizers = [JOINED, OTHER];
+		expect(accept).not.toHaveBeenCalled();
+		press(button(screen));
+		// Nothing went out the first time, so this is a first try.
+		await vi.waitFor(() =>
+			expect(accept.mock.calls).toEqual([[KEY, [OTHER.organizer], { retry: false }]])
+		);
+	});
+
+	it('reads the memberships again after a clear refusal', async () => {
+		accept.mockRejectedValueOnce(notFound()).mockResolvedValueOnce(JOINED);
+		const screen = await open();
+		press(button(screen));
+		await expect.element(screen.getByText(REFUSED, { exact: true })).toBeVisible();
+		memberships.mockResolvedValue([]);
 		press(button(screen));
 		await vi.waitFor(() => expect(accept).toHaveBeenCalledTimes(2));
-		expect(accept.mock.calls[1]).toEqual([KEY, [OTHER.organizer]]);
+		expect(accept.mock.calls[1]).toEqual([KEY, [], { retry: false }]);
+	});
+
+	it('keeps what it knew after a try with no clear answer, and a refusal after that', async () => {
+		accept
+			.mockRejectedValueOnce(error({ kind: 'network', status: null, message: 'No answer.' }))
+			.mockRejectedValueOnce(notFound())
+			.mockResolvedValueOnce(JOINED);
+		const screen = await open();
+		press(button(screen));
+		await expect.element(screen.getByText('No answer.')).toBeVisible();
+		memberships.mockResolvedValue([JOINED, OTHER]);
+		press(button(screen));
+		await expect.element(screen.getByText(REFUSED, { exact: true })).toBeVisible();
+		press(button(screen));
+		await vi.waitFor(() => expect(accept).toHaveBeenCalledTimes(3));
+		const again = [KEY, [OTHER.organizer], { retry: true }];
+		expect(accept.mock.calls.slice(1)).toEqual([again, again]);
+		expect(memberships).toHaveBeenCalledOnce();
 	});
 });
 

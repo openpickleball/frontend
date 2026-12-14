@@ -49,10 +49,10 @@ Read from the backend's `main` (`apps/clubs/api.py`, `self_service.py`, `emails.
 14. A late answer does nothing for another account, another organizer's page or a page that is gone. An older read of the list never overwrites a newer change.
 
 ### Accepting an invite
-15. `/organizer/invites/{key}` is a bare page with one card: tab title "Organizer invite · OPEN Pickleball", what accepting does, the email the player is signed in with, that the invite must have been sent to that address, "Accept invite", and "Not you?" with Sign out. Opening it sends no accept. Only a press does, once at a time.
+15. `/organizer/invites/{key}` is a bare page with one card: tab title "Organizer invite · OPEN Pickleball", what accepting does, the email the player is signed in with, that the invite must have been sent to that address, "Accept invite", and "Not you?" with Sign out. Opening it sends no accept. Only a press does, once at a time, and only for the account on the page: a press asks the backend who is signed in first, and for another account, or nobody, it sends nothing and the page follows the account that is signed in, with the invite kept.
 16. Signed out, the player goes to sign in and comes back to the same invite. The way from Sign in to Create account, "Check your email" and back to Sign in keeps it. On "Check your email" and on Sign in's pending notice a line says that the invite can also be opened again from its email. Sign out on the invite page goes to Sign in with the same invite, for an account with the right address. A signed-in player who opens Sign in with an invite in `next` goes to the invite.
 17. After accepting, a message with focus names the organizer and the role. For a verified organizer it says that they wait for a while before they can record matches that count, and can do nothing for it until then. It says to set up two-factor when the account has none. A button goes to Events, which the nav now has. 409 `already_member` says that they are a member already.
-18. The 404 gives one text with every cause and what to do: sign in with the address the invite went to, verify it, or ask the organizer for a new invite. When the account has no player it also points to Home to finish the player details. A lost connection, the agreements hold, 429 and any other failure say so and can be tried again. When an answer got lost but the membership is there, it counts as joined.
+18. The 404 gives one text with every cause and what to do: sign in with the address the invite went to, verify it, or ask the organizer for a new invite. When the account has no player it also points to Home to finish the player details. A lost connection, the agreements hold, 429 and any other failure say so and can be tried again. When an answer got lost but the membership is there, it counts as joined. Only a membership that was not there right before the first try counts, and a 404 counts only after an earlier try with no clear answer.
 19. The key is never logged, stored on the device, sent anywhere but the accept, or passed on in a Referer. The page has `no-referrer`. Leaving it, or an account page that has it in `next`, replaces the history entry.
 
 ### All
@@ -87,6 +87,7 @@ In `app/`:
 - **Promising authority too early.** The hold has no time in any answer, so the copy gives none. An admin on hold gets a 404 on the list.
 - **A change of your own role.** The memberships change under the page. Leaving must navigate before the memberships are read again.
 - **A 404 with several meanings.** The list decides for a change, and one text covers every cause for an accept.
+- **The open invites limit tells two addresses apart.** With the limit reached, an address that already has an open invite gets the 202, because a new invite replaces it, and another address gets the 409. That is the backend's answer, and it tells an admin only about their own organizer's invites.
 
 ## Proof
 
@@ -115,3 +116,5 @@ In `app/`:
 - 2026-12-13: the invite page is bare, as the link consent page is: the player passes through it. It shows the email, not only the name, because the address decides.
 - 2026-12-13: the key stays in the address until the player leaves the page, as a link request does. A reload or an ended session can then still come back to it.
 - 2026-12-13: the `no-referrer` of the invite page comes only when it renders, after the first session calls. And Sign in and Create account can hold the key in `next`. So the client's `init` sets the same policy before any request, at every address that `holdsLinkAddress` knows. A policy in `app.html` for every page was tried first, and gave the data export page two.
+- 2026-12-13: an accept reads the memberships from the backend right before its first try, and compares with those after a lost answer. The ones the app read earlier can be old, and then a membership from another tab looked like this invite. If the read fails, nothing is sent, because a lost answer could not be told later.
+- 2026-12-13: an accept asks the backend who is signed in first, because it spends a key that works once, and another tab can have changed the account. Rename, invites and member changes use the organizer area's own check (`forThisAccount`), as Platforms does: a wrong account gets a refusal there, or changes only what it may change anyway.

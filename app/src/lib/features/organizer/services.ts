@@ -14,6 +14,7 @@ import {
 	isAppError,
 	unwrap,
 	type ApiOption,
+	type AppError,
 	type OpenComponents,
 	type OpenPaths,
 	type ReauthMethod
@@ -536,14 +537,15 @@ export async function readMemberships({ api = appApi }: ApiOption = {}): Promise
 
 /**
  * `accept_organizer_invite`: gives the new membership. `known` has the codes of the organizers the
- * account was in before its first try, or null when that isn't known. When no answer came, or a 404
- * (the key works once, so a second try after a lost answer gets one), the memberships decide: one
- * that is new means the account joined. The key goes nowhere but into this request's body.
+ * account was in right before its first try, read from the backend then. When no clear answer came,
+ * the memberships decide: one that is new means the account joined. A 404 is the backend's refusal,
+ * except after an earlier try with no clear answer (`retry`): the key works once, so that try can
+ * have used it. The key goes nowhere but into this request's body.
  */
 export async function acceptInvite(
 	key: string,
-	known: readonly string[] | null,
-	options: ApiOption = {}
+	known: readonly string[],
+	{ retry = false, ...options }: ApiOption & { retry?: boolean } = {}
 ): Promise<OrganizerMembership> {
 	const { api = appApi } = options;
 	return forThisAccount(async (changed) => {
@@ -551,13 +553,15 @@ export async function acceptInvite(
 		try {
 			joined = await unwrap(api.open.POST('/api/v1/organizer/invites/accept', { body: { key } }));
 		} catch (error) {
-			if (changed()) throw error;
-			if (isAppError(error) && error.code === 'already_member') {
-				return refreshOn(409, error, options);
-			}
-			const unclear = isAppError(error) && ['network', 'server', 'not_found'].includes(error.kind);
-			const now = unclear && known ? await readMemberships(options).catch(() => null) : null;
-			const found = now?.find((m) => !known?.includes(m.organizer));
+			if (changed() || !isAppError(error)) throw error;
+			if (error.code === 'already_member') return refreshOn(409, error, options);
+			const usedUp = retry && error.kind === 'not_found';
+			if (!usedUp && !isUnclear(error)) throw error;
+			const now = await readMemberships(options).catch((cause: unknown) => {
+				// A 404 says nothing yet here, so the failed read is the one to try again after.
+				throw usedUp ? cause : error;
+			});
+			const found = now.find((m) => !known.includes(m.organizer));
 			if (!found) throw error;
 			joined = found;
 		}
@@ -567,6 +571,10 @@ export async function acceptInvite(
 		return joined;
 	});
 }
+
+/** Did a call fail with no clear answer? Then the backend may have done what it was asked. */
+export const isUnclear = (error: AppError): boolean =>
+	error.kind === 'network' || error.kind === 'server';
 
 /** A club's public profile by its code, or null for an unknown code (404). */
 export async function lookupClub(

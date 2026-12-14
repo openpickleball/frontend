@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { onDestroy, tick } from 'svelte';
-	import { goto } from '$app/navigation';
+	import { onDestroy, tick, untrack } from 'svelte';
+	import { goto, invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
@@ -9,6 +9,7 @@
 	import {
 		SignOutButton,
 		loginUrl,
+		refreshSession,
 		session,
 		type OrganizerMembership
 	} from '#lib/features/auth/index.js';
@@ -35,7 +36,7 @@
 		yourRoleChanged
 	} from '../members-copy.js';
 	import { PLATFORMS_TWO_FACTOR_LINK } from '../platforms-copy.js';
-	import { AccountChanged, acceptInvite, readMemberships } from '../services.js';
+	import { AccountChanged, acceptInvite, isUnclear, readMemberships } from '../services.js';
 
 	/**
 	 * An invite to act for an organizer, for the signed-in account. The route mounts a new one for
@@ -60,17 +61,26 @@
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
 
-	/** The organizers the account was in before the first try. Undefined until then. */
-	let known: string[] | null | undefined;
+	/** The page belongs to this account. Another tab shares the cookie and can change it. */
+	const email = untrack(() => session.email);
 
-	async function membershipsBefore(): Promise<string[] | null> {
-		const read = session.organizersFailed ? null : session.organizers;
-		try {
-			return (read ?? (await readMemberships())).map((m) => m.organizer);
-		} catch (cause) {
-			if (cause instanceof AccountChanged) throw cause;
-			return null;
-		}
+	/** The organizers the account was in right before the first try that may have worked. */
+	let known: string[] = [];
+	/** A try got no clear answer, so the invite may be accepted already. `known` stays from then on. */
+	let maybeAccepted = false;
+
+	/**
+	 * Is the account on this page still the one signed in? The invite works once, so it must not go
+	 * to another account. When it isn't, the page or the guard follows the account that is. Throws
+	 * when the backend can't say.
+	 */
+	async function stillSameAccount(): Promise<boolean> {
+		const state = await refreshSession();
+		if (state.status === 'signed_in') return state.email === email;
+		// The guard goes to Sign in with this invite. Only an ended session says that it ended.
+		if (state.status === 'signed_out') session.expire();
+		void invalidateAll();
+		return false;
 	}
 
 	async function accept() {
@@ -78,15 +88,20 @@
 		accepting = true;
 		refused = false;
 		problem = '';
+		/** The invite went out, so a failure is about it and not about the reads before it. */
+		let sent = false;
 		try {
-			if (known === undefined) known = await membershipsBefore();
+			if (!(await stillSameAccount()) || destroyed) return;
+			if (!maybeAccepted) known = (await readMemberships()).map((m) => m.organizer);
 			if (destroyed) return;
-			await finish(await acceptInvite(inviteKey, known));
+			sent = true;
+			await finish(await acceptInvite(inviteKey, known, { retry: maybeAccepted }));
 		} catch (cause) {
 			if (destroyed || cause instanceof AccountChanged) return;
 			const error = toAppError(cause);
 			if (error.code === 'already_member') return finish('already');
-			if (error.kind === 'not_found') {
+			if (sent && isUnclear(error)) maybeAccepted = true;
+			if (sent && error.kind === 'not_found') {
 				refused = true;
 				// Having no player is one of the causes.
 				if (myCode.status !== 'ready' && !noPlayer) void myCode.load();

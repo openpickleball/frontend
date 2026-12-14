@@ -14,7 +14,13 @@ const { accept } = vi.hoisted(() => ({
 }));
 vi.mock('#lib/features/organizer/services.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
-	acceptInvite: accept
+	acceptInvite: accept,
+	readMemberships: async () => []
+}));
+// The backend says what the app knows. `invite-accept.svelte.test.ts` has the other answers.
+vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	refreshSession: async () => ({ status: session.status, email: session.email })
 }));
 
 const JOINED: OrganizerMembership = {
@@ -64,6 +70,7 @@ describe('the invite route', () => {
 		accept.mockReturnValue(new Promise((resolve) => (answer = resolve)));
 		const screen = await open();
 		await screen.getByRole('button', { name: 'Accept invite' }).click();
+		await vi.waitFor(() => expect(accept).toHaveBeenCalledOnce());
 		session.apply({ status: 'signed_in', email: 'second@example.com' });
 		await expect.element(screen.getByText('second@example.com')).toBeVisible();
 		answer(JOINED);

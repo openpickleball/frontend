@@ -212,11 +212,13 @@ test('a failure says so and can be tried again, but never tries by itself', asyn
 	await accept(page).click();
 	await expect(page.getByRole('alert')).toBeVisible();
 	await scan(page);
+	// With no connection it can't even ask who is signed in, so the invite stays here.
+	expect(accepts).toEqual([]);
 	await context.setOffline(false);
 	await page.evaluate((path) => window.__openMock!.failNext('POST', path, 503), ACCEPT);
 	await accept(page).click();
 	await expect(page.getByRole('alert')).toContainText(/went wrong|try again/i);
-	expect(accepts).toHaveLength(2);
+	expect(accepts).toHaveLength(1);
 	await accept(page).click();
 	await expect(focused(page)).toContainText(JOINED);
 });

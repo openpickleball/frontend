@@ -286,11 +286,11 @@ describe('acceptInvite', () => {
 		expect(own(BRACKENMOOR)).toBeDefined();
 	});
 
-	it('reads the memberships when they were not known', async () => {
+	it('reads the memberships into the app when it did not know them', async () => {
 		await signIn(VERIFIED_EMAIL);
 		session.organizers = [];
 		session.organizersFailed = true;
-		await acceptInvite(KEY, null, { api });
+		await acceptInvite(KEY, [], { api });
 		expect(calls).toEqual([ACCEPT, MEMBERSHIPS, expect.stringContaining('authenticators')]);
 		expect(own(BRACKENMOOR)).toBeDefined();
 		expect(session.organizersFailed).toBe(false);
@@ -308,17 +308,32 @@ describe('acceptInvite', () => {
 	it('counts a 404 as joined when an earlier answer was lost', async () => {
 		await signIn(VERIFIED_EMAIL);
 		expect(mockStore.acceptInvite(VERIFIED_EMAIL, KEY).ok).toBe(true);
-		const joined = await acceptInvite(KEY, [], { api });
+		const joined = await acceptInvite(KEY, [], { api, retry: true });
 		expect(joined.organizer).toBe(BRACKENMOOR);
 	});
 
-	it('passes a 404 on when no membership is new, or when it is not known which are', async () => {
+	it('passes a 404 on when no membership is new', async () => {
 		await signIn(TWO_FACTOR_EMAIL);
-		await expect(acceptInvite(KEY, [], { api })).rejects.toMatchObject({ status: 404 });
+		await expect(acceptInvite(KEY, [], { api, retry: true })).rejects.toMatchObject({
+			status: 404
+		});
+	});
+
+	it('takes a 404 as the refusal it is when no earlier answer was lost', async () => {
 		await signIn(CAPTAIN_EMAIL);
-		const known = [MALLOWFEN, BRACKENMOOR];
-		await expect(acceptInvite(KEY, known, { api })).rejects.toMatchObject({ status: 404 });
-		await expect(acceptInvite(KEY, null, { api })).rejects.toMatchObject({ status: 404 });
+		await expect(acceptInvite(KEY, [], { api })).rejects.toMatchObject({ status: 404 });
+		expect(calls).toEqual([ACCEPT]);
+	});
+
+	it('gives the failed read when a 404 after a lost answer can not be settled', async () => {
+		await signIn(VERIFIED_EMAIL);
+		expect(mockStore.acceptInvite(VERIFIED_EMAIL, KEY).ok).toBe(true);
+		server.use(
+			http.get('*/api/v1/organizer/organizers', () => HttpResponse.json({}, { status: 500 }))
+		);
+		await expect(acceptInvite(KEY, [], { api, retry: true })).rejects.toMatchObject({
+			kind: 'server'
+		});
 	});
 
 	it('gives the first failure when the memberships can not be read either', async () => {
