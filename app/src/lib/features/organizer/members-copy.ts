@@ -1,11 +1,16 @@
 /**
- * Every string about an organizer's name, members and invites (frontend#517): Rename on "Your
- * organizers", `/organizer/members/[code]` and `/organizer/invites/[key]`. `organizer` is the
- * organizer's name and `member` what a member is called: their name, or their OPEN Code.
+ * The titles, explanations, confirms and refusals about an organizer's name, members and invites
+ * (frontend#517): Rename on "Your organizers", `/organizer/members/[code]` and
+ * `/organizer/invites/[key]`. Text shared with Platforms is in `platforms-copy.ts`, and a few short
+ * labels, such as Cancel and Save, are in the components. `organizer` is the organizer's name and
+ * `member` what a member is called: their name, or their OPEN Code.
  *
- * Two things the copy must not do. It never says or hints whether an invited address has an
- * account, is a member or was invited before. And it never says who is waiting as a new member, or
- * for how long, because no answer of the backend does.
+ * Three things the copy must not do. It never says or hints whether an invited address has an
+ * account, is a member or was invited before. The one exception is the backend's own answer at the
+ * open invites limit: an address with an open invite still gets the 202 there. It never says who is
+ * waiting as a new member, or for how long, because no answer of the backend does. And it never says
+ * that members can settle disputes, or add, correct or void a match one by one, before the trial
+ * that starts when OPEN verifies the organizer has ended.
  */
 import type { AppError } from '#lib/api/index.js';
 import { ORGANIZER_NAME_MAX } from './copy.js';
