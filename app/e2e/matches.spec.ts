@@ -609,7 +609,6 @@ test.describe('matches filter', () => {
 
 	test('keeps the pills when the browser goes back from a match', async ({ page }) => {
 		await page.goto('/matches?show=confirmed&show=disputed');
-		await openFilter(page);
 		await rowFor(page, STILL_DISPUTED).click();
 		await expect(page).toHaveURL(new RegExp(`/matches/${STILL_DISPUTED}$`));
 		await page.goBack();
