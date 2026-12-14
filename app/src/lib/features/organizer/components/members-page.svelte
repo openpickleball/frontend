@@ -456,7 +456,7 @@
 				{#each rolesMean(name, organizerStage(membership)) as paragraph (paragraph)}
 					<p>{paragraph}</p>
 				{/each}
-				{#if membership.verified}<p>{newMembersWait(name)}</p>{/if}
+				{#if membership.verified}<p>{newMembersWait(name, membership.in_trial)}</p>{/if}
 			</div>
 			<ItemGroup class="mt-8" aria-label={MEMBERS_TITLE}>
 				<!-- Members with no player have nothing of their own to tell them apart. -->

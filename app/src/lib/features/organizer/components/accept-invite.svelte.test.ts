@@ -95,7 +95,7 @@ describe('before the press', () => {
 			.toBeVisible();
 		await expect.element(button(screen)).toBeVisible();
 		expect(text(screen)).toContain(
-			'If you accept, you can act for the organizer on OPEN, in the role the email names.'
+			'If you accept, you join the organizer on OPEN, in the role the email names. You may have to wait before you can do anything for it.'
 		);
 		expect(text(screen)).toContain(`Signed in as ${EMAIL}`);
 		expect(text(screen)).toContain('The invite must have been sent to this address.');
@@ -143,7 +143,7 @@ describe('accepting', () => {
 			`OPEN hasn't verified ${ORG} yet. Adding Events and uploading results files start once it does.`
 		);
 		expect(text(screen)).toContain(
-			'Every new organizer starts with a trial. Settling disputes, and adding, correcting or voiding a match one by one, start after it.'
+			'Every new organizer starts with a trial. Settling disputes, and adding, correcting or voiding a match one by one, start after it, for matches recorded after it.'
 		);
 		expect(text(screen)).not.toContain(WAIT);
 	});
@@ -157,9 +157,11 @@ describe('accepting', () => {
 		const screen = await open();
 		press(button(screen));
 		await expect.element(screen.getByRole('link', { name: 'Go to Events' })).toBeVisible();
-		expect(text(screen)).toContain(WAIT);
 		expect(text(screen)).toContain(
-			`${ORG} is in its trial. Until it ends, members can add Events and upload results files, but can't settle disputes for it, or add, correct or void a match one by one.`
+			`You wait for a while before you can do anything for ${ORG}. OPEN sets the time.`
+		);
+		expect(text(screen)).toContain(
+			`${ORG} is in its trial. Until it ends, members can add Events and upload results files, but can't settle disputes for it, or add, correct or void a match one by one. Once it ends, they can, for matches recorded after it.During the trial, a match counts once a player on each team confirms it, or an OPEN moderator releases it.`
 		);
 	});
 

@@ -66,12 +66,17 @@ export const organizerStage = (membership: {
 };
 
 // Verification starts a trial. Until it ends the backend refuses the organizer a dispute's outcome
-// and each change of a single match, but not an Event or a results file.
+// and each change of a single match, but not an Event or a results file. It keeps refusing both for
+// a match recorded during the trial.
 const HELD_IN_TRIAL = "can't settle disputes for it, or add, correct or void a match one by one";
+const ONCE_IT_ENDS = 'Once it ends, they can, for matches recorded after it.';
 const waitsForTrialEnd = (organizer: string) =>
-	`${organizer} is in its trial. Until it ends, members ${HELD_IN_TRIAL}.`;
+	`${organizer} is in its trial. Until it ends, members ${HELD_IN_TRIAL}. ${ONCE_IT_ENDS}`;
 const AFTER_TRIAL =
-	'Every new organizer starts with a trial. Settling disputes, and adding, correcting or voiding a match one by one, start after it.';
+	'Every new organizer starts with a trial. Settling disputes, and adding, correcting or voiding a match one by one, start after it, for matches recorded after it.';
+/** A new member's wait doesn't decide this, so no text in the trial may read as if it did. */
+const COUNTS_IN_TRIAL =
+	'During the trial, a match counts once a player on each team confirms it, or an OPEN moderator releases it.';
 
 /** What each role may do. Before OPEN verifies an organizer, only an admin can do anything for it. */
 export const rolesMean = (organizer: string, stage: OrganizerStage): string[] => {
@@ -95,8 +100,11 @@ export const rolesMean = (organizer: string, stage: OrganizerStage): string[] =>
 };
 const adminDoesAll = (organizer: string) =>
 	`An admin does all of that, and also manages the members, the platforms and the application to OPEN for ${organizer}.`;
-export const newMembersWait = (organizer: string) =>
-	`A new member of ${organizer} waits for a while before they can record matches that count or manage anything. OPEN sets the time.`;
+/** For a verified organizer: before that, nobody waits. */
+export const newMembersWait = (organizer: string, inTrial: boolean) =>
+	inTrial
+		? `A new member of ${organizer} waits for a while before they can do anything for it. OPEN sets the time. ${COUNTS_IN_TRIAL}`
+		: `A new member of ${organizer} waits for a while before they can record matches that count or manage anything. OPEN sets the time.`;
 export const YOU = 'You';
 export const NO_NAME = 'No name to show';
 export const NO_PLAYER = 'No player profile';
@@ -240,8 +248,9 @@ export const yourChangeNotAllowed = (organizer: string) =>
 
 export const ACCEPT_TITLE = 'Organizer invite';
 export const ACCEPT_INVITE = 'Accept invite';
+/** True for every organizer: which one it is, the page learns only from the accept. */
 export const ACCEPT_MEANS =
-	'If you accept, you can act for the organizer on OPEN, in the role the email names.';
+	'If you accept, you join the organizer on OPEN, in the role the email names. You may have to wait before you can do anything for it.';
 export const ACCEPT_ADDRESS = 'The invite must have been sent to this address.';
 /** Ends "Check your connection, then try again before", after a sign out with no clear answer. */
 export const ACCEPT_AFTER_SIGN_OUT = 'you sign in with another account';
@@ -253,11 +262,15 @@ export const notYet = (organizer: string, stage: OrganizerStage): string[] => {
 			AFTER_TRIAL
 		];
 	}
-	const hold = `You wait for a while before you can record matches that count, and you can't do anything for ${organizer} until then. OPEN sets the time.`;
-	if (stage === 'open') return [hold];
+	if (stage === 'open') {
+		return [
+			`You wait for a while before you can record matches that count, and you can't do anything for ${organizer} until then. OPEN sets the time.`
+		];
+	}
 	return [
-		hold,
-		`${organizer} is in its trial. Until it ends, members can ${EVENT_WORK.trial}, but ${HELD_IN_TRIAL}.`
+		`You wait for a while before you can do anything for ${organizer}. OPEN sets the time.`,
+		`${organizer} is in its trial. Until it ends, members can ${EVENT_WORK.trial}, but ${HELD_IN_TRIAL}. ${ONCE_IT_ENDS}`,
+		COUNTS_IN_TRIAL
 	];
 };
 export const youNeedTwoFactor = (organizer: string) =>

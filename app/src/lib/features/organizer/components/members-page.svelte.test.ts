@@ -64,9 +64,9 @@ const NOBODY = member(null, null);
 const INVITED =
 	'If this address can be invited, an email with a link is on its way. The link works once and for 7 days. The person accepts while signed in to OPEN with that address.';
 const TRIAL = { confirmed_matches: 3, matches_required: 25, earliest_end: '2027-01-10' };
-const IN_TRIAL = `${ORG} is in its trial. Until it ends, members can't settle disputes for it, or add, correct or void a match one by one.`;
+const IN_TRIAL = `${ORG} is in its trial. Until it ends, members can't settle disputes for it, or add, correct or void a match one by one. Once it ends, they can, for matches recorded after it.`;
 const AFTER_TRIAL =
-	'Every new organizer starts with a trial. Settling disputes, and adding, correcting or voiding a match one by one, start after it.';
+	'Every new organizer starts with a trial. Settling disputes, and adding, correcting or voiding a match one by one, start after it, for matches recorded after it.';
 const LAST_ADMIN = `${ORG} must keep an admin with two-factor sign-in. A new member who is still waiting doesn't count. Make another member with two-factor sign-in an admin first.`;
 
 const error = (fields: Partial<AppErrorFields>) =>
@@ -222,7 +222,7 @@ describe('the page', () => {
 			`A match manager adds Events and uploads results files for ${ORG}.`,
 			`An admin does all of that, and also manages the members, the platforms and the application to OPEN for ${ORG}.`,
 			IN_TRIAL,
-			`A new member of ${ORG} waits for a while before they can record matches that count or manage anything. OPEN sets the time.`
+			`A new member of ${ORG} waits for a while before they can do anything for it. OPEN sets the time. During the trial, a match counts once a player on each team confirms it, or an OPEN moderator releases it.`
 		]) {
 			await expect.element(screen.getByText(text)).toBeVisible();
 		}
