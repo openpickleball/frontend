@@ -37,14 +37,16 @@
 	import { PASSKEY_CANCELLED, passkeyErrorMessage } from '../webauthn.js';
 
 	/**
-	 * The Passkeys section of the two-factor page: what a passkey is, the account's passkeys, and
-	 * adding, renaming and removing one. `onchange` reads the page again after a rename or a
-	 * removal, `onadded` after an add, with any new recovery codes to show once. Each keeps the
-	 * section in place, so this says what changed in a polite live region and puts focus back
-	 * where the player was (review C10). Where the browser can't add one (`canAdd` false), the
-	 * list still renames and removes, which need no passkey (review C21).
+	 * The Passkeys section of the two-factor page and of the Passkeys page: what a passkey is, the
+	 * account's passkeys, and adding, renaming and removing one. `onchange` reads the page again
+	 * after a rename or a removal, `onadded` after an add, with any new recovery codes to show once.
+	 * Each keeps the section in place, so this says what changed in a polite live region and puts
+	 * focus back where the player was (review C10). Where the browser can't add one (`canAdd`
+	 * false), the list still renames and removes, which need no passkey (review C21).
 	 */
 	let {
+		title = 'Passkeys',
+		firstNote,
 		passkeys,
 		lastMethod,
 		canAdd = true,
@@ -55,6 +57,10 @@
 		fallbackFocus = () => null,
 		busy = $bindable(false)
 	}: {
+		/** The section's title. */
+		title?: string;
+		/** Said under the intro, for an account about to add its first two-factor method. */
+		firstNote?: string;
 		passkeys: Passkey[];
 		/** Removing a passkey now would leave the account with no two-factor method. */
 		lastMethod: boolean;
@@ -220,12 +226,15 @@
 	}
 </script>
 
-<Section title="Passkeys" id="passkeys">
+<Section {title} id="passkeys">
 	<div class="grid gap-8">
-		<p class="max-w-md text-base text-muted">
-			A passkey signs you in with your fingerprint, face or screen lock, with no password to type.
-			It can't be guessed or stolen by a fake site, so we recommend one.
-		</p>
+		<div class="grid gap-4">
+			<p class="max-w-md text-base text-muted">
+				A passkey signs you in with your fingerprint, face or screen lock, with no password to type.
+				It can't be guessed or stolen by a fake site, so we recommend one.
+			</p>
+			{#if firstNote}<p class="max-w-md text-base text-muted">{firstNote}</p>{/if}
+		</div>
 		{#if passkeys.length > 0}
 			<ItemGroup aria-label="Your passkeys">
 				{#each passkeys as passkey (passkey.id)}

@@ -65,6 +65,7 @@ const SETTINGS_PAGES: readonly string[] = [
 	'/profile/details',
 	'/profile/security',
 	'/profile/two-factor',
+	'/profile/passkeys',
 	'/profile/privacy',
 	'/profile/connected-apps',
 	'/profile/data',

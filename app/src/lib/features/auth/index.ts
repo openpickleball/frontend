@@ -59,6 +59,7 @@
  *   `session.mfaEnrolled` current. The code gate calls it when the value is unknown. Two-factor is
  *   on with an authenticator app or a passkey (backend ADR 0056); `session.totp` and
  *   `session.passkeys` say which, and `twoFactorStatus(session)` names them for the settings row.
+ *   `passkeyCount(session.passkeys)` says how many passkeys there are, for the Passkeys row.
  * - `watchMfaRequired(notify)`: the root layout calls it once, and explains every 403
  *   `mfa_required` in one toast.
  * - `watchAgreementsRequired(onAccepted)`: the root layout calls it once. Every 403
@@ -145,6 +146,7 @@ export {
 } from './guard.js';
 export { loadPage } from './page-load.js';
 export { twoFactorStatus } from './two-factor-status.js';
+export { passkeyCount } from './passkey-count.js';
 export { goAfterSignIn } from './navigation.js';
 export { passkeysSupported } from './webauthn.js';
 export { passkeyStepDue } from './passkey-step.js';

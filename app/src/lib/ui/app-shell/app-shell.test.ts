@@ -102,6 +102,7 @@ describe('isCurrent', () => {
 			'/settings',
 			'/profile/security',
 			'/profile/two-factor',
+			'/profile/passkeys',
 			'/profile/privacy',
 			'/profile/connected-apps',
 			'/profile/data',
