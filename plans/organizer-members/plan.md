@@ -106,6 +106,11 @@ In `app/`:
 - Not driven live, only in component or mock tests: `open_invites_limit` (the 429 comes first in the mocks), an admin on the new member hold, `already_member`, and the agreements hold on a change.
 - The real backend was not driven. The mocks follow its code at `origin/main`.
 
+### Results after the first review, 2026-12-13
+
+- Gate again: `format:check`, `lint` and `check` clean. `test:coverage`: 6414 passed in 686 files. The build with the mocks off and `check:build` pass. `e2e`: 597 passed. `e2e:pwa`: 6 passed.
+- Live drive of the changed paths with the mocks, 16 states at 320px and 1280px in both themes: no WCAG 2.1 AA violation by axe, no sideways scroll and no page error. Every action that changes something was by keyboard. It covered the role texts of an unverified organizer, an invite refused after a demotion, a refused Event, leaving while a memberships read waits for the removal, a failed read before an accept, a lost answer settled by the next press, another account and nobody signed in, an unconfirmed sign out, and Sign out in the updated terms notice.
+
 ## Not in this change
 
 - Listing or cancelling open invites: the backend has no operation for it.
