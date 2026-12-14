@@ -135,8 +135,8 @@
  *   "All matches" option: no pill on, or every pill on (`listsEveryMatch`), is every match, read
  *   from the history. Needs you alone is the `needsYou` list, with its count, and any other
  *   choice is the backend's list of those states (`listMyMatches(states)`). The address keeps
- *   them as repeated `?show=`: `statesFromSearch` reads it, `matchesQuery(states, page)` builds
- *   it, so Home's "See all" opens the Needs you pill and old `?show=needs-you`,
+ *   them as repeated `?show=`: `statesFromSearch` reads it, `matchesQuery(states, page, format)`
+ *   builds it, with `?format=` for the Format pick (`formatFromSearch`, frontend#649), so Home's "See all" opens the Needs you pill and old `?show=needs-you`,
  *   `?show=disputed` and `?show=on-hold` links turn on one pill.
  * - Each match shows one tag (`matchTag`), in its row and at the top of its page, from the
  *   backend's `viewer_state`: "Needs your confirmation" (pending, her team has not confirmed) or
@@ -223,8 +223,11 @@ export {
 	type StatusInfo
 } from './status.js';
 export {
+	FORMAT_FILTERS,
 	STATE_FILTERS,
 	fetcherFor,
+	formatFromSearch,
+	formatLabel,
 	listsEveryMatch,
 	matchesQuery,
 	statesFromSearch,

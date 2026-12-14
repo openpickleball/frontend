@@ -13,6 +13,7 @@ import {
 	type HoldPage,
 	type Match,
 	type MatchCode,
+	type MatchFormat,
 	type MatchPage,
 	type PlayerCode
 } from '#lib/domain/index.js';
@@ -130,14 +131,16 @@ export async function listMyMatches(
 	{
 		limit = PAGE_SIZE,
 		cache = matchCache,
-		api = appApi
-	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
+		api = appApi,
+		format = null
+	}: { limit?: number; cache?: MatchCache; format?: MatchFormat | null } & ApiOption = {}
 ): Promise<MatchPage> {
 	// A page that lands after the account changed is not the new account's to cache.
 	const sentBy = session.email;
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches', {
-			params: { query: { show: [...states], limit, offset } }
+			// No format is All: nothing is sent.
+			params: { query: { show: [...states], ...(format ? { format } : {}), limit, offset } }
 		})
 	);
 	const page = toMatchPage(dto);

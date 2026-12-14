@@ -6,5 +6,5 @@
 </script>
 
 <div class="pt-4">
-	<HistoryView page={data.page} states={data.states} />
+	<HistoryView page={data.page} states={data.states} format={data.format} />
 </div>

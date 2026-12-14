@@ -192,6 +192,53 @@ describe('list_my_matches', () => {
 		expect(error!.errors[0]).not.toHaveProperty('input');
 	});
 
+	it('lists only the matches of one format, before paging, and counts only those', async () => {
+		const api = await signedIn();
+		for (const format of ['doubles', 'singles'] as const) {
+			const expected = mine().filter((m) => m.format === format);
+			const { data, response } = await api.open.GET('/api/v1/me/matches', {
+				params: { query: { format, limit: 100 } }
+			});
+			expect(response.status).toBe(200);
+			expect(data!.count).toBe(expected.length);
+			expect(data!.items.every((m) => m.format === format)).toBe(true);
+			const paged = await api.open.GET('/api/v1/me/matches', {
+				params: { query: { format, limit: 1, offset: 1 } }
+			});
+			expect(paged.data!.count).toBe(expected.length);
+			expect(paged.data!.items).toHaveLength(Math.min(1, Math.max(0, expected.length - 1)));
+		}
+		expect(mine().some((m) => m.format === 'singles')).toBe(true);
+		expect(mine().some((m) => m.format === 'doubles')).toBe(true);
+	});
+
+	it('combines format with show', async () => {
+		const api = await signedIn();
+		const { data } = await api.open.GET('/api/v1/me/matches', {
+			params: { query: { show: ['confirmed'], format: 'doubles', limit: 100 } }
+		});
+		const both = await list(api, ['confirmed'], { limit: 100 });
+		expect(data!.items.every((m) => m.format === 'doubles')).toBe(true);
+		expect(data!.items.map((m) => m.code)).toEqual(
+			both.data!.items.filter((m) => m.format === 'doubles').map((m) => m.code)
+		);
+	});
+
+	it('is a 422 for an unknown or empty format, without echoing it', async () => {
+		const api = await signedIn();
+		const sent = 'made-up-format-zq';
+		const unknown = await api.open.GET('/api/v1/me/matches', {
+			params: { query: { format: sent as 'doubles' } }
+		});
+		expect(unknown.response.status).toBe(422);
+		expect(JSON.stringify(unknown.error)).not.toContain(sent);
+		expect(unknown.error!.errors.map((e) => e.field)).toEqual(['query.filters.format']);
+		const empty = await api.open.GET('/api/v1/me/matches', {
+			params: { query: { format: '' as 'doubles' } }
+		});
+		expect(empty.response.status).toBe(422);
+	});
+
 	it('gives an account with no player an empty page', async () => {
 		const { data, response } = await list(await signedIn(ORGANIZER_EMAIL), ['confirmed']);
 		expect(response.status).toBe(200);
