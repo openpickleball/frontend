@@ -324,7 +324,13 @@
 				</AlertAction>
 			</Alert>
 		{:else}
-			<LoadingState label="Loading this player…" variant="page" delay={loadingDelay} />
+			<!-- Below the note a full-height region would put the spinner behind the tab bar on a phone. -->
+			<LoadingState
+				label="Loading this player…"
+				variant="page"
+				delay={loadingDelay}
+				class={preview ? 'min-h-0' : undefined}
+			/>
 		{/if}
 	</div>
 {/if}
