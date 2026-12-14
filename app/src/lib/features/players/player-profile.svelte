@@ -190,6 +190,7 @@
 	const TITLE_ID = 'player-title';
 	async function retry() {
 		// A retry that a later load replaced (the page moved to another player) moves no focus.
+		const page = code;
 		if (held === 'failed') {
 			await owner?.retry();
 			// The effect above loads the page once it is known whose it is.
@@ -197,6 +198,7 @@
 			if (status === 'loading' && !(await loading)) return;
 		} else if (!(await view.retry())) return;
 		await tick();
+		if (code !== page) return;
 		document.getElementById(TITLE_ID)?.focus();
 	}
 
