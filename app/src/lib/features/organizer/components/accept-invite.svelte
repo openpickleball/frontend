@@ -33,9 +33,9 @@
 		INVITE_REFUSED_TITLE,
 		NO_PLAYER_YET,
 		membersProblem,
-		startsOnceVerified,
+		notYet,
+		organizerStage,
 		youNeedTwoFactor,
-		youWait,
 		yourRoleChanged
 	} from '../members-copy.js';
 	import { PLATFORMS_TWO_FACTOR_LINK } from '../platforms-copy.js';
@@ -169,7 +169,9 @@
 				</AlertTitle>
 				{#if over !== 'already'}
 					<AlertDescription class="grid gap-2">
-						<p>{over.verified ? youWait(over.name) : startsOnceVerified(over.name)}</p>
+						{#each notYet(over.name, organizerStage(over)) as line (line)}
+							<p>{line}</p>
+						{/each}
 						{#if session.mfaEnrolled === false}
 							<p>
 								{youNeedTwoFactor(over.name)}

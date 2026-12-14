@@ -41,7 +41,8 @@
 		makeManagerText,
 		membersProblem,
 		removeText,
-		yourChangeNotAllowed
+		yourChangeNotAllowed,
+		type OrganizerStage
 	} from '../members-copy.js';
 	import {
 		AccountChanged,
@@ -61,7 +62,7 @@
 		open = $bindable(false),
 		organizer,
 		name,
-		verified,
+		stage,
 		change,
 		onchanged,
 		ongone,
@@ -74,8 +75,8 @@
 		/** The organizer's code and name. */
 		organizer: string;
 		name: string;
-		/** OPEN verified the organizer, so its members can do more than manage it. */
-		verified: boolean;
+		/** How far the organizer is with OPEN, which decides what a role can do. */
+		stage: OrganizerStage;
 		/** It stays set while the dialog closes, so its text stays too. */
 		change: MemberChange | null;
 		/** The member has the new role. The dialog is closing, as after each of these but `onrows`. */
@@ -109,8 +110,8 @@
 		if (to === 'removed') {
 			return member.you ? leaveText(name) : removeText(who, name, member.role === 'admin');
 		}
-		if (to === 'admin') return makeAdminText(who, name, verified);
-		return member.you ? giveUpAdminText(name, verified) : makeManagerText(who, name, verified);
+		if (to === 'admin') return makeAdminText(who, name, stage);
+		return member.you ? giveUpAdminText(name, stage) : makeManagerText(who, name, stage);
 	});
 	const action = $derived.by(() => {
 		if (!change) return '';

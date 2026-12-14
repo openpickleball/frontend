@@ -60,6 +60,7 @@
 		membersProblem,
 		newMembersWait,
 		roleChanged,
+		organizerStage,
 		rolesMean,
 		tooManyInvites,
 		youLeft,
@@ -452,7 +453,7 @@
 			<LoadingState label={MEMBERS_LOADING} variant="page" />
 		{:else if view === 'list' && rows !== null}
 			<div class="mt-4 grid max-w-md gap-2 wrap-anywhere text-muted">
-				{#each rolesMean(name, membership.verified) as paragraph (paragraph)}
+				{#each rolesMean(name, organizerStage(membership)) as paragraph (paragraph)}
 					<p>{paragraph}</p>
 				{/each}
 				{#if membership.verified}<p>{newMembersWait(name)}</p>{/if}
@@ -498,7 +499,7 @@
 	bind:open={dialogOpen}
 	organizer={membership?.organizer ?? code}
 	{name}
-	verified={membership?.verified ?? false}
+	stage={membership ? organizerStage(membership) : 'unverified'}
 	change={asked}
 	onchanged={changed}
 	ongone={gone}

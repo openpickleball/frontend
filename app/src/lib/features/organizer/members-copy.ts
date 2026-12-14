@@ -50,25 +50,48 @@ export const managedByAdmin = (organizer: string) =>
 	`An admin of ${organizer} manages its members.`;
 export const MEMBERS_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to see members.';
 
+/** How far an organizer is with OPEN, which decides what its members can do for it. */
+export type OrganizerStage = 'unverified' | 'trial' | 'open';
+export const organizerStage = (membership: {
+	verified: boolean;
+	in_trial: boolean;
+}): OrganizerStage => {
+	if (!membership.verified) return 'unverified';
+	return membership.in_trial ? 'trial' : 'open';
+};
+
+// Verification starts a trial. Until it ends the backend refuses the organizer a dispute's outcome
+// and each change of a single match, but not an Event or a results file.
+const HELD_IN_TRIAL = "can't settle disputes for it, or add, correct or void a match one by one";
+const waitsForTrialEnd = (organizer: string) =>
+	`${organizer} is in its trial. Until it ends, members ${HELD_IN_TRIAL}.`;
+const AFTER_TRIAL =
+	'Every new organizer starts with a trial. Settling disputes, and adding, correcting or voiding a match one by one, start after it.';
+
 /** What each role may do. Before OPEN verifies an organizer, only an admin can do anything for it. */
-export const rolesMean = (organizer: string, verified: boolean): string[] => [
-	...(verified
-		? [
-				`A match manager adds Events, records matches and settles disputes for ${organizer}.`,
-				`An admin does all of that, and also manages the members, the platforms and the application to OPEN for ${organizer}.`
-			]
-		: [
-				`An admin manages the members and the application to OPEN for ${organizer}.`,
-				`Once OPEN verifies ${organizer}, admins and match managers can add Events, record matches and settle disputes, and admins can give platforms access.`
-			]),
-	'Both roles need two-factor sign-in.'
-];
+export const rolesMean = (organizer: string, stage: OrganizerStage): string[] => {
+	const roles = {
+		unverified: [
+			`An admin manages the members and the application to OPEN for ${organizer}.`,
+			`Once OPEN verifies ${organizer}, admins and match managers can add Events and upload results files, and admins can give platforms access.`,
+			AFTER_TRIAL
+		],
+		trial: [
+			`A match manager adds Events and uploads results files for ${organizer}.`,
+			adminDoesAll(organizer),
+			waitsForTrialEnd(organizer)
+		],
+		open: [
+			`A match manager adds Events, records matches and settles disputes for ${organizer}.`,
+			adminDoesAll(organizer)
+		]
+	}[stage];
+	return [...roles, 'Both roles need two-factor sign-in.'];
+};
+const adminDoesAll = (organizer: string) =>
+	`An admin does all of that, and also manages the members, the platforms and the application to OPEN for ${organizer}.`;
 export const newMembersWait = (organizer: string) =>
 	`A new member of ${organizer} waits for a while before they can record matches that count or manage anything. OPEN sets the time.`;
-/** For someone who just joined an organizer that OPEN has not verified. */
-export const startsOnceVerified = (organizer: string) =>
-	`OPEN hasn't verified ${organizer} yet. Adding Events, recording matches and settling disputes start once it does.`;
-
 export const YOU = 'You';
 export const NO_NAME = 'No name to show';
 export const NO_PLAYER = 'No player profile';
@@ -112,53 +135,61 @@ const MATCHES_STAY = 'Matches already recorded stay.';
 /** What a confirm asks, and what will change. */
 export type ChangeText = { title: string; means: string[] };
 
-/** What both roles do for an organizer, which the backend allows only once OPEN verified it. */
-const EVENT_WORK = 'add Events, record matches and settle disputes';
+/** What both roles do for an organizer. The backend allows it once OPEN verified the organizer. */
+const EVENT_WORK = {
+	unverified: 'add Events and upload results files',
+	trial: 'add Events and upload results files',
+	open: 'add Events, record matches and settle disputes'
+} satisfies Record<OrganizerStage, string>;
 
 export const makeAdminText = (
 	member: string,
 	organizer: string,
-	verified: boolean
+	stage: OrganizerStage
 ): ChangeText => ({
 	title: `Make ${member} an admin?`,
-	means: verified
+	means:
+		stage === 'unverified'
+			? [
+					`${member} can then manage the members and the application to OPEN for ${organizer}.`,
+					`Once OPEN verifies ${organizer}, they can also give platforms access, ${EVENT_WORK[stage]}.`,
+					AFTER_TRIAL
+				]
+			: [
+					`${member} can then manage the members, the platforms and the application to OPEN for ${organizer}, as well as ${EVENT_WORK[stage]}.`,
+					...(stage === 'trial' ? [waitsForTrialEnd(organizer)] : [])
+				]
+});
+
+/** What someone who stops being an admin can still do, and can't any more. */
+const noLongerAdmin = (
+	who: string,
+	they: 'they' | 'you',
+	organizer: string,
+	stage: OrganizerStage
+): string[] =>
+	stage === 'unverified'
 		? [
-				`${member} can then manage the members, the platforms and the application to OPEN for ${organizer}, as well as ${EVENT_WORK}.`
+				`${who} can't manage the members of ${organizer} or its application to OPEN any more.`,
+				`Once OPEN verifies ${organizer}, ${they} can ${EVENT_WORK[stage]}.`,
+				AFTER_TRIAL
 			]
 		: [
-				`${member} can then manage the members and the application to OPEN for ${organizer}.`,
-				`Once OPEN verifies ${organizer}, they can also give platforms access, ${EVENT_WORK}.`
-			]
-});
+				`${who} can still ${EVENT_WORK[stage]} for ${organizer}, but can't manage its members or platforms any more.`,
+				...(stage === 'trial' ? [waitsForTrialEnd(organizer)] : [])
+			];
 export const makeManagerText = (
 	member: string,
 	organizer: string,
-	verified: boolean
+	stage: OrganizerStage
 ): ChangeText => ({
 	title: `Make ${member} a match manager?`,
-	means: [
-		...(verified
-			? [
-					`${member} can still ${EVENT_WORK} for ${organizer}, but can't manage its members or platforms any more.`
-				]
-			: [
-					`${member} can't manage the members of ${organizer} or its application to OPEN any more.`,
-					`Once OPEN verifies ${organizer}, they can ${EVENT_WORK}.`
-				]),
-		THEIR_INVITES
-	]
+	means: [...noLongerAdmin(member, 'they', organizer, stage), THEIR_INVITES]
 });
-export const giveUpAdminText = (organizer: string, verified: boolean): ChangeText => ({
+export const giveUpAdminText = (organizer: string, stage: OrganizerStage): ChangeText => ({
 	title: 'Give up your admin role?',
 	means: [
-		...(verified
-			? [
-					`You can still ${EVENT_WORK} for ${organizer}, but can't manage its members or platforms any more.`
-				]
-			: [
-					`You can't manage the members of ${organizer} or its application to OPEN any more.`,
-					`Once OPEN verifies ${organizer}, you can ${EVENT_WORK}.`
-				]),
+		...noLongerAdmin('You', 'you', organizer, stage),
 		YOUR_INVITES,
 		'Only another admin can undo this.'
 	]
@@ -209,8 +240,21 @@ export const ACCEPT_MEANS =
 export const ACCEPT_ADDRESS = 'The invite must have been sent to this address.';
 /** Ends "Check your connection, then try again before", after a sign out with no clear answer. */
 export const ACCEPT_AFTER_SIGN_OUT = 'you sign in with another account';
-export const youWait = (organizer: string) =>
-	`You wait for a while before you can record matches that count, and you can't do anything for ${organizer} until then. OPEN sets the time.`;
+/** For someone who just joined: what they can't do for the organizer yet. */
+export const notYet = (organizer: string, stage: OrganizerStage): string[] => {
+	if (stage === 'unverified') {
+		return [
+			`OPEN hasn't verified ${organizer} yet. Adding Events and uploading results files start once it does.`,
+			AFTER_TRIAL
+		];
+	}
+	const hold = `You wait for a while before you can record matches that count, and you can't do anything for ${organizer} until then. OPEN sets the time.`;
+	if (stage === 'open') return [hold];
+	return [
+		hold,
+		`${organizer} is in its trial. Until it ends, members can ${EVENT_WORK.trial}, but ${HELD_IN_TRIAL}.`
+	];
+};
 export const youNeedTwoFactor = (organizer: string) =>
 	`You need two-factor sign-in to do anything for ${organizer}.`;
 export const ALREADY_MEMBER = 'You are a member of this organizer already.';

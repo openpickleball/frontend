@@ -63,6 +63,10 @@ const NOBODY = member(null, null);
 
 const INVITED =
 	'If this address can be invited, an email with a link is on its way. The link works once and for 7 days. The person accepts while signed in to OPEN with that address.';
+const TRIAL = { confirmed_matches: 3, matches_required: 25, earliest_end: '2027-01-10' };
+const IN_TRIAL = `${ORG} is in its trial. Until it ends, members can't settle disputes for it, or add, correct or void a match one by one.`;
+const AFTER_TRIAL =
+	'Every new organizer starts with a trial. Settling disputes, and adding, correcting or voiding a match one by one, start after it.';
 const LAST_ADMIN = `${ORG} must keep an admin with two-factor sign-in. A new member who is still waiting doesn't count. Make another member with two-factor sign-in an admin first.`;
 
 const error = (fields: Partial<AppErrorFields>) =>
@@ -202,12 +206,31 @@ describe('the page', () => {
 		const screen = await ready();
 		for (const text of [
 			`An admin manages the members and the application to OPEN for ${ORG}.`,
-			`Once OPEN verifies ${ORG}, admins and match managers can add Events, record matches and settle disputes, and admins can give platforms access.`
+			`Once OPEN verifies ${ORG}, admins and match managers can add Events and upload results files, and admins can give platforms access.`,
+			AFTER_TRIAL
 		]) {
 			await expect.element(screen.getByText(text)).toBeVisible();
 		}
 		expect(screen.container.textContent).not.toContain('waits for a while');
 		expect(screen.container.textContent).not.toContain('A match manager adds Events');
+	});
+
+	it('says what waits for the end of the trial, and only in the trial', async () => {
+		session.organizers = [{ ...ADMIN, in_trial: true, trial: TRIAL }];
+		const screen = await ready();
+		for (const text of [
+			`A match manager adds Events and uploads results files for ${ORG}.`,
+			`An admin does all of that, and also manages the members, the platforms and the application to OPEN for ${ORG}.`,
+			IN_TRIAL,
+			`A new member of ${ORG} waits for a while before they can record matches that count or manage anything. OPEN sets the time.`
+		]) {
+			await expect.element(screen.getByText(text)).toBeVisible();
+		}
+		session.organizers = [ADMIN];
+		await none(screen.getByText(IN_TRIAL));
+		await expect
+			.element(screen.getByText('records matches and settles disputes', { exact: false }))
+			.toBeVisible();
 	});
 
 	it('shows that it is loading, and nothing else', async () => {
@@ -423,18 +446,37 @@ describe('a role change', () => {
 	it.each([
 		[
 			'Make admin, Corin Ashby',
-			`Corin Ashby can then manage the members and the application to OPEN for ${ORG}. Once OPEN verifies ${ORG}, they can also give platforms access, add Events, record matches and settle disputes.`
+			`Corin Ashby can then manage the members and the application to OPEN for ${ORG}. Once OPEN verifies ${ORG}, they can also give platforms access, add Events and upload results files. ${AFTER_TRIAL}`
 		],
 		[
 			'Make match manager, Ottoline Reed',
-			`Ottoline Reed can't manage the members of ${ORG} or its application to OPEN any more. Once OPEN verifies ${ORG}, they can add Events, record matches and settle disputes. Invites they sent stop working.`
+			`Ottoline Reed can't manage the members of ${ORG} or its application to OPEN any more. Once OPEN verifies ${ORG}, they can add Events and upload results files. ${AFTER_TRIAL} Invites they sent stop working.`
 		],
 		[
 			'Make match manager, Marit Holloway',
-			`You can't manage the members of ${ORG} or its application to OPEN any more. Once OPEN verifies ${ORG}, you can add Events, record matches and settle disputes. Invites you sent stop working. Only another admin can undo this.`
+			`You can't manage the members of ${ORG} or its application to OPEN any more. Once OPEN verifies ${ORG}, you can add Events and upload results files. ${AFTER_TRIAL} Invites you sent stop working. Only another admin can undo this.`
 		]
 	])('promises nothing that waits for verification (%s)', async (name, text) => {
 		session.organizers = [{ ...ADMIN, verified: false }];
+		const screen = await asked(name);
+		expect(dialog(screen).element().textContent?.replace(/\s+/g, ' ')).toContain(text);
+	});
+
+	it.each([
+		[
+			'Make admin, Corin Ashby',
+			`Corin Ashby can then manage the members, the platforms and the application to OPEN for ${ORG}, as well as add Events and upload results files. ${IN_TRIAL}`
+		],
+		[
+			'Make match manager, Ottoline Reed',
+			`Ottoline Reed can still add Events and upload results files for ${ORG}, but can't manage its members or platforms any more. ${IN_TRIAL} Invites they sent stop working.`
+		],
+		[
+			'Make match manager, Marit Holloway',
+			`You can still add Events and upload results files for ${ORG}, but can't manage its members or platforms any more. ${IN_TRIAL} Invites you sent stop working. Only another admin can undo this.`
+		]
+	])('says what waits for the end of the trial (%s)', async (name, text) => {
+		session.organizers = [{ ...ADMIN, in_trial: true, trial: TRIAL }];
 		const screen = await asked(name);
 		expect(dialog(screen).element().textContent?.replace(/\s+/g, ' ')).toContain(text);
 	});

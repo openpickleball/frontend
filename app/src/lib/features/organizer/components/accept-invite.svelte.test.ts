@@ -124,6 +124,7 @@ describe('accepting', () => {
 		await expect.element(screen.getByText(title, { exact: true })).toBeVisible();
 		await vi.waitFor(() => expect(document.activeElement?.textContent).toContain(title));
 		expect(text(screen)).toContain(WAIT);
+		expect(text(screen)).not.toContain('trial');
 		expect(text(screen)).not.toContain(TWO_FACTOR);
 		expect(screen.getByRole('button').elements()).toHaveLength(0);
 		await expect
@@ -139,9 +140,27 @@ describe('accepting', () => {
 			.element(screen.getByText(`You are now an admin of ${ORG}.`, { exact: true }))
 			.toBeVisible();
 		expect(text(screen)).toContain(
-			`OPEN hasn't verified ${ORG} yet. Adding Events, recording matches and settling disputes start once it does.`
+			`OPEN hasn't verified ${ORG} yet. Adding Events and uploading results files start once it does.`
+		);
+		expect(text(screen)).toContain(
+			'Every new organizer starts with a trial. Settling disputes, and adding, correcting or voiding a match one by one, start after it.'
 		);
 		expect(text(screen)).not.toContain(WAIT);
+	});
+
+	it('says what waits for the end of the trial, after the wait', async () => {
+		accept.mockResolvedValue({
+			...JOINED,
+			in_trial: true,
+			trial: { confirmed_matches: 3, matches_required: 25, earliest_end: '2027-01-10' }
+		});
+		const screen = await open();
+		press(button(screen));
+		await expect.element(screen.getByRole('link', { name: 'Go to Events' })).toBeVisible();
+		expect(text(screen)).toContain(WAIT);
+		expect(text(screen)).toContain(
+			`${ORG} is in its trial. Until it ends, members can add Events and upload results files, but can't settle disputes for it, or add, correct or void a match one by one.`
+		);
 	});
 
 	it('says to set up two-factor when the account has none', async () => {
