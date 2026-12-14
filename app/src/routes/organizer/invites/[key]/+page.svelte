@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { browser } from '$app/env';
 	import { session } from '#lib/features/auth/index.js';
 	import { AcceptInvite } from '#lib/features/organizer/index.js';
-	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
@@ -21,12 +19,7 @@
 	<meta name="referrer" content="no-referrer" />
 </svelte:head>
 
-{#if account !== null || !browser}
-	<!-- One invite of one account at a time. -->
-	{#key `${account} ${params.key}`}
-		<AcceptInvite inviteKey={params.key} />
-	{/key}
-{:else}
-	<!-- Nobody is signed in. The guard is on its way to another page. -->
-	<LoadingState label="Loading…" variant="page" />
-{/if}
+<!-- One invite of one account at a time. With nobody signed in, it goes to Sign in. -->
+{#key `${account} ${params.key}`}
+	<AcceptInvite inviteKey={params.key} />
+{/key}

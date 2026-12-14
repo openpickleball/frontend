@@ -126,6 +126,17 @@
 		notice?.focus();
 	}
 
+	/** On the way to Sign in, so nothing else here goes there too. */
+	let leaving = false;
+
+	// The guard sends a signed-out player away before they get here. But a session can end while this
+	// page still loads: the guard then runs for the page before, and nothing would come for this one.
+	// The card's own sign out goes on by itself, once it is confirmed.
+	$effect(() => {
+		if (session.isSignedIn) leaving = false;
+		else if (session.status !== 'unknown' && !signingOut && !unsure && !leaving) void toSignIn();
+	});
+
 	function signedOut(worked: boolean) {
 		unsure = !worked;
 		if (worked) return toSignIn();
@@ -133,6 +144,7 @@
 
 	/** The invite may be for another account of the same person, so it goes along. */
 	function toSignIn() {
+		leaving = true;
 		const invite = resolve(ROUTES.organizerInvite, { key: inviteKey });
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginUrl() gives a path of the app
 		return goto(loginUrl(invite), { replaceState: true });
@@ -146,7 +158,7 @@
 	{#if unsure && !session.isSignedIn}
 		<SignOutUnsure onsignedout={toSignIn} before={ACCEPT_AFTER_SIGN_OUT} />
 	{:else if !session.isSignedIn}
-		<!-- On the way to Sign in. -->
+		<!-- On the way to Sign in, by the effect above or the guard. -->
 		<CardContent><LoadingState label="Loading…" /></CardContent>
 	{:else if over}
 		<CardContent class="wrap-anywhere">
