@@ -1,6 +1,6 @@
 import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
-import { page } from '$app/state';
+import { navigating, page } from '$app/state';
 import { FormatPick, parseFormat } from '#lib/features/players/index.js';
 
 /**
@@ -34,6 +34,8 @@ export function addressPick(
 		const wanted = query(pick.query);
 		const target = path();
 		untrack(() => {
+			// The player is on their way to another page, and a replace here would cancel that.
+			if (navigating.to && navigating.to.url.pathname !== page.url.pathname) return;
 			if (wanted === (pending ?? page.url.search)) return;
 			pending = wanted;
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved by the page, then the pick's query is added
