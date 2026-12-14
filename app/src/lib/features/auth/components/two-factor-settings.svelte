@@ -47,7 +47,20 @@
 				/** The account the setup key was read for (review E2). */
 				email: string | null;
 		  }
-		| { status: 'on'; authenticators: Authenticators };
+		| { status: 'on'; authenticators: Authenticators }
+		/** With `only`: the passkeys, whatever the app is. No setup key was read. */
+		| { status: 'passkeys'; authenticators: Authenticators };
+
+	/**
+	 * The two-factor page's settings. `only="passkeys"` is the Passkeys page (frontend#574): the
+	 * passkeys alone, with the recovery codes only when they were just made or could not be shown.
+	 * It never reads a setup key, because each read makes a new one in the session, and a QR code
+	 * being scanned on another tab would stop working.
+	 */
+	let { only }: { only?: 'passkeys' } = $props();
+
+	const FIRST_NOTE =
+		"You don't need two-factor authentication on first. Your first passkey turns it on and gives you recovery codes.";
 
 	/**
 	 * Only a browser that can use passkeys adds one (`passkeysSupported`). Any browser lists the
@@ -56,6 +69,12 @@
 	const passkeys = passkeysSupported();
 
 	let view = $state<View>({ status: 'loading' });
+	/** What the account has, once the page is read. Null while loading or after a failed read. */
+	const shown = $derived(
+		view.status === 'loading' || view.status === 'error' ? null : view.authenticators
+	);
+	/** What the loading, error and refresh messages call the page's content. */
+	const subject = $derived(only ? 'passkeys' : 'two-factor settings');
 	/** Counts the reads of the page, so only the newest one writes it. */
 	let loadSeq = 0;
 	/** The Passkeys section is adding, renaming or removing one. */
@@ -75,8 +94,12 @@
 		announcement = message;
 	}
 
-	/** After the last passkey goes in a browser that can't add one: the next control on the page. */
+	/**
+	 * After the last passkey goes in a browser that can't add one: the next control on the page, or
+	 * the title (which `SettingsPage` makes focusable) on the Passkeys page, which has none.
+	 */
 	function nextControl(): HTMLElement | null {
+		if (only) return document.querySelector('h1');
 		return document.getElementById('totp-code') ?? document.getElementById('totp-turn-off');
 	}
 	/** Turning the app off leaves two-factor on, with the account's passkeys. */
@@ -84,6 +107,14 @@
 	/** Two-factor is on with an app or a passkey, so the recovery codes can be made anew. */
 	const hasCodes = $derived(
 		view.status === 'on' || (view.status === 'off' && view.authenticators.recoveryCodes !== null)
+	);
+	/** The account has no two-factor method, and this browser can add its first passkey. */
+	const addsFirst = $derived(
+		passkeys &&
+			session.mfaEnrolled === false &&
+			shown !== null &&
+			!shown.totp &&
+			shown.passkeys.length === 0
 	);
 	/** Codes just made, shown once until the page is left. */
 	let shownCodes = $state<string[] | null>(null);
@@ -120,6 +151,10 @@
 		try {
 			const authenticators = await listAuthenticators();
 			if (!newest()) return;
+			if (only) {
+				view = { status: 'passkeys', authenticators };
+				return;
+			}
 			if (authenticators.totp) {
 				view = { status: 'on', authenticators };
 				return;
@@ -142,8 +177,8 @@
 			if (newest()) view = next;
 		} catch {
 			if (!newest()) return;
-			if (quiet && view.status !== 'loading' && view.status !== 'error') {
-				problem = "We couldn't refresh your two-factor settings. Reload the page to see them.";
+			if (quiet && shown) {
+				problem = `We couldn't refresh your ${subject}. Reload the page to see them.`;
 			} else {
 				view = { status: 'error' };
 			}
@@ -186,8 +221,7 @@
 		untrack(() => {
 			// A change this page made reads the page itself, once (review D3).
 			if (busy || passkeyBusy) return;
-			if (view.status !== 'on' && view.status !== 'off') return;
-			if (view.authenticators.passkeys.length !== count) void load({ quiet: true });
+			if (shown && shown.passkeys.length !== count) void load({ quiet: true });
 		});
 	});
 
@@ -277,8 +311,8 @@
 	/** A rename or a remove. Once two-factor is off, the backend dropped the codes: so does the page. */
 	async function passkeysChanged() {
 		await load({ quiet: true });
-		if (view.status !== 'on' && view.status !== 'off') return;
-		const { totp, passkeys: left, recoveryCodes } = view.authenticators;
+		if (!shown) return;
+		const { totp, passkeys: left, recoveryCodes } = shown;
 		if (!totp && left.length === 0 && recoveryCodes === null) {
 			shownCodes = null;
 			codesProblem = null;
@@ -304,11 +338,11 @@
 	<p role="status" class="sr-only">{announcement}</p>
 	<!-- The fallbacks sit 8 below the page title or notice (app/AGENTS.md). -->
 	{#if view.status === 'loading'}
-		<LoadingState label="Loading your two-factor settings…" variant="page" />
+		<LoadingState label={`Loading your ${subject}…`} variant="page" />
 	{:else if view.status === 'error'}
 		<div class="mt-8">
 			<p class="max-w-md text-base text-muted">
-				We can't load your two-factor settings right now. Check your connection and try again.
+				We can't load your {subject} right now. Check your connection and try again.
 			</p>
 			<Button variant="outline" size="sm" class="mt-4" onclick={() => load()}>Try again</Button>
 		</div>
@@ -344,7 +378,7 @@
 				</form>
 			</div>
 		</Section>
-	{:else}
+	{:else if view.status === 'on'}
 		<Section title="Authenticator app">
 			<div class="grid gap-4">
 				<p class="max-w-md text-base text-muted">
@@ -366,10 +400,12 @@
 			</div>
 		</Section>
 	{/if}
-	{#if (view.status === 'on' || view.status === 'off') && (passkeys || view.authenticators.passkeys.length > 0)}
+	{#if shown && (only || passkeys || shown.passkeys.length > 0)}
 		<PasskeySettings
-			passkeys={view.authenticators.passkeys}
-			lastMethod={!view.authenticators.totp && view.authenticators.passkeys.length === 1}
+			title={only ? 'Your passkeys' : undefined}
+			firstNote={only && addsFirst ? FIRST_NOTE : undefined}
+			passkeys={shown.passkeys}
+			lastMethod={!shown.totp && shown.passkeys.length === 1}
 			canAdd={passkeys}
 			onchange={passkeysChanged}
 			onadded={passkeyAdded}
@@ -384,12 +420,12 @@
 	{#if hasCodes || codesProblem || (shownCodes && shownCodes.length > 0)}
 		<Section title="Recovery codes">
 			<div class="grid gap-8">
-				{#if hasCodes && (view.status === 'on' || view.status === 'off')}
+				<!-- On the Passkeys page the button stays while the section does, so focus has a place. -->
+				{#if shown && (hasCodes || only)}
 					<div class="grid gap-4">
-						{#if view.authenticators.recoveryCodes}
+						{#if shown.recoveryCodes}
 							<p class="max-w-md text-base text-muted">
-								{view.authenticators.recoveryCodes.unused} of {view.authenticators.recoveryCodes
-									.total} recovery codes unused.
+								{shown.recoveryCodes.unused} of {shown.recoveryCodes.total} recovery codes unused.
 							</p>
 						{/if}
 						<div>
