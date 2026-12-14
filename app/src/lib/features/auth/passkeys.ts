@@ -104,8 +104,10 @@ export async function addPasskey(
 		return { codes: null, codesUnread: true };
 	}
 	try {
-		const codes = await withReauth(() => getRecoveryCodes({ api }));
-		return { codes: codes?.codes ?? null, codesUnread: false };
+		const read = await withReauth(() => getRecoveryCodes({ api }));
+		// The backend lists the codes once: a read sent again after a lost answer gets none.
+		if (!read || read.codes.length === 0) return { codes: null, codesUnread: true };
+		return { codes: read.codes, codesUnread: false };
 	} catch {
 		return { codes: null, codesUnread: true };
 	}

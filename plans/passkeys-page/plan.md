@@ -45,6 +45,7 @@ Under `app/`:
 - `src/lib/features/auth/passkey-count.ts` (new): `passkeyCount(passkeys: number | null): string | null`, next to `two-factor-status.ts` and exported from `index.ts`.
 - `src/lib/features/auth/components/two-factor-settings.svelte`: a prop `only?: 'passkeys'`. It already holds the state a passkey change needs (the newest read, the codes shown once, the account that left), so the page reuses it. With `only`, `load` stops after `listAuthenticators` with a new view state `{ status: 'passkeys'; authenticators }`, the Authenticator app section is not rendered, the Passkeys section always is, the Recovery codes section shows only for codes just made or unread, the words in the loading, error and refresh messages say passkeys, and the fallback focus is the page's `h1` (which `SettingsPage` makes focusable for this).
 - `src/lib/features/auth/components/passkey-settings.svelte`: optional `title` (default "Passkeys", and "Your passkeys" on the page, whose `h1` is already "Passkeys") and optional `firstNote`, shown under the intro.
+- `src/lib/features/auth/passkeys.ts`: when the first passkey made recovery codes but the read gives none (an empty list or a 404), `addPasskey` says they are unread, so criterion 5's notice shows.
 - `src/routes/profile/passkeys/+page.svelte` (new), `src/routes/profile/security/+page.svelte`.
 - `AGENTS.md`: the new address in the Settings pages list, and the page in one sentence.
 
@@ -73,5 +74,5 @@ Under `app/`:
 - **A trail, not a back link.** The issue asks for a back link to Settings. Nested pages have used breadcrumb trails since frontend#618.
 - **The list stays on the two-factor page too.** A passkey is a two-factor method, so it stays where it is today.
 - **#609 is not part of this.** Besides the three places it names, the profile's email change and the API client's one watcher for a 401 (`watchSessionExpiry`) also end the session from an answer. Covering them changes shared session code, so it gets its own pull request.
-- **The notice about unread codes stays until codes are shown.** Adding another passkey makes no codes, so it leaves the notice and "Make new recovery codes" in place, on the two-factor page too, because the codes are still unseen there.
+- **Adding another passkey keeps the notice about unread codes.** That add makes no codes, so it leaves the notice and "Make new recovery codes" in place, on the two-factor page too, because the codes are still unseen there.
 - **The `mfa_required` set-up toast still shows on `/profile/passkeys`.** Criterion 3 of `plans/two-factor-page-toast/plan.md` keeps it on every page but the two-factor one.
