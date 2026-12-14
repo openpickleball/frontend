@@ -30,7 +30,7 @@
 	const pick = addressPick(
 		() => resolve(ROUTES.playerInsightsHistory, { code }),
 		() => data.format,
-		() => data.preview
+		(query) => owner.query(query)
 	);
 </script>
 

@@ -45,7 +45,7 @@
 	const pick = addressPick(
 		() => resolve(ROUTES.playerInsights, { code }),
 		() => data.format,
-		() => data.preview
+		(query) => owner.query(query)
 	);
 </script>
 

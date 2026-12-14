@@ -38,7 +38,7 @@ A player can check what their privacy settings show. "See how others see your pr
 - **`preview`** is `own` on the profile, and `own && ?preview=1` on the Insights pages. Each view the page builds reads it when it fetches.
 - **`PlayerProfile`** takes `preview` and the page's identity state. It loads again when the code or `preview` changes, and loads nothing while the identity is needed and not known. Until then it draws its loading state even if it has an older answer, so one view's data never shows under the other. The Insights pages without `?preview=1` don't wait: they load at once, as today.
 - **`PreviewNote`** (`features/players/`): the callout moved out of the route, with the same text, links and `data-testid="own-profile-note"`. On the profile only, it adds: "Other players also see Compare with you, which shows them their own record against you."
-- **`addressPick`** keeps `preview=1` in the address when the format changes.
+- **`addressPick`** keeps `preview=1` in the address by the rule links follow (`PageOwner.query`): while it is not known whose page it is, and on your own page, through a load, a reload and a format change. Once the page is known to be another player's, it replaces the address without it, with no new history entry.
 - **Nav.** The root layout passes no own code to the shell on an address with `?preview=1`, so `isCurrent` treats the page as any player's. `nav.ts` does not change.
 
 ### Head-to-head
