@@ -18,10 +18,11 @@ const MINE = `/players/${tamsin.code}`;
 const INSIGHTS = [`${MINE}/insights`, `${MINE}/insights/history`, `${MINE}/insights/partners`];
 
 /**
- * What happens to a call whose path and query match `on`: it waits, or it fails with `status`. The
+ * What happens to a call whose path and query match `on`: it waits for `delay`, or until `release`
+ * with `hold`, or it fails with `status`. The
  * rules are in sessionStorage, so they hold across a reload and a test can change them.
  */
-type Rule = { on: string; delay?: number; status?: number; code?: string };
+type Rule = { on: string; hold?: boolean; delay?: number; status?: number; code?: string };
 const KEY = 'e2e-rules';
 
 test.beforeEach(async ({ page }) => {
@@ -31,6 +32,9 @@ test.beforeEach(async ({ page }) => {
 			const url = new URL(input instanceof Request ? input.url : String(input), location.href);
 			const rules: Rule[] = JSON.parse(sessionStorage.getItem(key) ?? '[]');
 			const rule = rules.find((one) => new RegExp(one.on).test(url.pathname + url.search));
+			if (rule?.hold) {
+				await new Promise((resolve) => addEventListener('e2e-release', resolve, { once: true }));
+			}
 			if (rule?.delay) await new Promise((resolve) => setTimeout(resolve, rule.delay));
 			if (rule?.status) {
 				// Send it all the same, so the page's requests still show what it asked for.
@@ -46,6 +50,9 @@ test.beforeEach(async ({ page }) => {
 
 const setRules = (page: Page, rules: Rule[]) =>
 	page.evaluate(([key, value]) => sessionStorage.setItem(key, value), [KEY, JSON.stringify(rules)]);
+
+/** Let the calls held back by a `hold` rule go on. */
+const release = (page: Page) => page.evaluate(() => dispatchEvent(new Event('e2e-release')));
 
 /** The player reads of `code` the page sends from now on, as the path after the code and the query. */
 function playerReads(page: Page, code: string): string[] {
@@ -233,6 +240,35 @@ test.describe('?preview=1 in the address', () => {
 			await expect(page).toHaveURL(`${theirs}?format=singles`);
 			await page.waitForLoadState('networkidle');
 			expect(await seen(page)).toEqual({ push: 0, replace: 1 });
+		});
+
+		test(`never takes the player back when they are leaving (${path})`, async ({ page }) => {
+			await setRules(page, [{ on: '/me/player$', hold: true }]);
+			await page.goto(`${theirs}?format=singles&preview=1`);
+			await expect(main(page).getByRole('status')).toContainText('Loading this player');
+
+			// The next page's code is still on its way when the answer comes.
+			let codeArrives = () => {};
+			const held = new Promise<void>((resolve) => (codeArrives = resolve));
+			let asked = () => {};
+			const leaving = new Promise<void>((resolve) => (asked = resolve));
+			await page.context().route('**/_app/immutable/**', async (route) => {
+				asked();
+				await held;
+				await route.continue();
+			});
+			await mainNav(page).getByRole('link', { name: 'Players' }).click();
+			await leaving;
+			await release(page);
+			await expect(title(page, oren.displayName)).toBeVisible();
+			codeArrives();
+			await expect(page).toHaveURL('/players');
+			await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
+
+			// Back on the page, the address still loses the parameter.
+			await page.goBack();
+			await expect(title(page, oren.displayName)).toBeVisible();
+			await expect(page).toHaveURL(`${theirs}?format=singles`);
 		});
 
 		test(`stays on your own page, on a load, a reload and a pick (${path})`, async ({ page }) => {
