@@ -583,6 +583,25 @@ test.describe('when a read fails', () => {
 	});
 });
 
+for (const height of [640, 700]) {
+	test(`shows the preview loading on a 320 by ${height} phone`, async ({ page }) => {
+		await page.setViewportSize({ width: 320, height });
+		await setRules(page, [{ on: `${tamsin.code}\\?view_as`, delay: 2500 }]);
+		const spinner = main(page).locator('[data-slot="loading-state"] svg');
+		for (const path of [MINE, ...INSIGHTS.map((one) => `${one}?preview=1`)]) {
+			await page.goto(path);
+			await expect(note(page)).toBeVisible();
+			await expect(spinner).toBeVisible();
+			const box = (await spinner.boundingBox())!;
+			const bar = (await mainNav(page).boundingBox())!;
+			// All of it is on the screen, under the note and above the tab bar.
+			const callout = (await note(page).boundingBox())!;
+			expect(box.y, path).toBeGreaterThan(callout.y + callout.height);
+			expect(box.y + box.height, path).toBeLessThanOrEqual(bar.y);
+		}
+	});
+}
+
 test('the preview fits a 320px phone', async ({ page }) => {
 	await page.setViewportSize({ width: 320, height: 700 });
 	for (const path of [MINE, ...INSIGHTS.map((one) => `${one}?preview=1`)]) {
