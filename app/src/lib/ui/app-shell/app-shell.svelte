@@ -54,7 +54,8 @@
 
 <!--
 	The skip link replaces this page's history entry. A second entry would stay behind when a link page
-	(features/linking) replaces its own, with the link request still in its address.
+	(features/linking) or an organizer's invite replaces its own, with the link request or the invite's
+	key still in its address.
 -->
 <a
 	href="#main"

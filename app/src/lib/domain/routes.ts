@@ -28,6 +28,8 @@ export const ROUTES = {
 	organizer: '/organizer',
 	organizerNew: '/organizer/new',
 	organizerPlatforms: '/organizer/platforms/[code]',
+	organizerMembers: '/organizer/members/[code]',
+	organizerInvite: '/organizer/invites/[key]',
 	account: '/account',
 	login: '/account/login',
 	signup: '/account/signup',

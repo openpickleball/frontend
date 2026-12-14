@@ -4,6 +4,8 @@ import { asset } from '$app/paths';
 import type { AssetPath } from '$app/types';
 import { dev } from '$app/env';
 import { toast } from 'svelte-sonner';
+// Not through the feature's index, which would load every sign-in form before the app starts.
+import { hideAddress } from './lib/features/auth/referrer.js';
 import { registerServiceWorker, shouldRegister } from './pwa/register';
 import { rememberDismissed, watchInstall, type InstallOffer } from './pwa/install';
 
@@ -18,6 +20,8 @@ import { rememberDismissed, watchInstall, type InstallOffer } from './pwa/instal
  * A failed worker start must not stop the app from starting: it is logged instead.
  */
 export const init: ClientInit = async () => {
+	// No document means no page, and so no address to hide, as in this file's tests.
+	if (typeof document !== 'undefined') hideAddress(window.location, document);
 	if (!__API_MOCKS__ || PUBLIC_API_MOCK === 'off') {
 		// The app shell worker. Never in the mock modes (MSW owns the worker there) or in dev.
 		// Not awaited: the app must not wait for it.

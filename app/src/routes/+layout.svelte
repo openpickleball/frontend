@@ -135,7 +135,8 @@
 	// Say when queued matches reach the backend, and hand new ones to the match cache.
 	onDestroy(offlineQueue.onSent(announceSent));
 
-	// Leaving a page whose address holds a link request takes its place in the history (frontend#520).
+	// Leaving a page whose address holds a link request (frontend#520) or an organizer's invite
+	// (frontend#517) takes its place in the history.
 	const inPlace = $derived(holdsLinkAddress(page.url));
 
 	/** Open a page of the app from a toast, which is outside the links that `inPlace` covers. */
@@ -292,8 +293,8 @@
 />
 
 <!-- The account pages have no nav: most are for a player who isn't signed in yet, and the data
-	export link and the two link pages keep the same bare page. -->
-<!-- Every link inside takes this: no link request stays behind in the history (`inPlace`). -->
+	export link, the two link pages and an organizer's invite keep the same bare page. -->
+<!-- Every link inside takes this: no link request or invite stays behind in the history (`inPlace`). -->
 <div class="contents" data-sveltekit-replacestate={inPlace ? 'true' : undefined}>
 	<AppShell
 		pathname={page.url.pathname}

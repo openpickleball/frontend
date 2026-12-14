@@ -7,6 +7,7 @@
 		LoginForm,
 		PasskeyOffer,
 		goAfterSignIn,
+		inviteNext,
 		keepAuthorizeNext,
 		loadAccountState,
 		passkeyStepDue
@@ -45,5 +46,6 @@
 		signupHref={browser
 			? keepAuthorizeNext(resolve(ROUTES.signup), page.url.searchParams)
 			: undefined}
+		invited={browser && inviteNext(page.url.searchParams.get('next')) !== null}
 	/>
 {/if}

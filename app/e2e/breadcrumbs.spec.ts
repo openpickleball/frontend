@@ -1,7 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+	KEEPER_EMAIL,
 	LARKSPUR,
+	MALLOWFEN,
 	MOCK_PASSWORD,
 	ORGANIZER_EMAIL,
 	PLAYERS,
@@ -177,6 +179,15 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		await page.goto(platforms);
 		expect(await steps(page)).toEqual(['Events', 'Platforms']);
 		expect(await walkUp(page)).toEqual([platforms, '/organizer']);
+	});
+
+	test("an organizer's members go to Events", async ({ page }) => {
+		await signOut(page);
+		await signIn(page, KEEPER_EMAIL, MOCK_PASSWORD);
+		const members = `/organizer/members/${MALLOWFEN}`;
+		await page.goto(members);
+		expect(await steps(page)).toEqual(['Events', 'Members']);
+		expect(await walkUp(page)).toEqual([members, '/organizer']);
 	});
 
 	test('a wrapped trail never starts a line with a separator', async ({ page }) => {

@@ -21,7 +21,11 @@
  *   open request with its checks, and a moderator's question to answer. Admins only, as display.
  * - `PlatformsPage`: the `/organizer/platforms/{code}` page body: the platforms that may act for the
  *   organizer, and an admin's grant and removal. `YourOrganizers`: the last section on Events, one
- *   row per membership with the link to that page.
+ *   row per membership with the links to its pages, and an admin's Rename.
+ * - `AcceptInvite`: the card of `/organizer/invites/{key}`, the link in an invite's email. Only a
+ *   press accepts.
+ * - `MembersPage`: the `/organizer/members/{code}` page body: an admin sees the members, invites by
+ *   email, changes roles and removes members. `members-copy.ts` has its strings.
  * - `ResultsFilePage`: the `/organizer/results-files/{code}` page body, the upload's report. It
  *   reads the file again while the backend checks it, and stops when the account leaves.
  *
@@ -36,6 +40,8 @@ export { default as EventMatchAddPage } from './components/event-match-add-page.
 export { default as ResultsFilePage } from './components/results-file-page.svelte';
 export { default as VerificationPage } from './components/verification-page.svelte';
 export { default as PlatformsPage } from './components/platforms-page.svelte';
+export { default as AcceptInvite } from './components/accept-invite.svelte';
+export { default as MembersPage } from './components/members-page.svelte';
 export { default as YourOrganizers } from './components/your-organizers.svelte';
 export { default as CreateOrganizer } from './components/create-organizer.svelte';
 export { BECOME_ORGANIZER, BECOME_ORGANIZER_HINT, PAGE_TITLE } from './copy.js';

@@ -2,7 +2,7 @@
  * The organizer's Event operations (`/api/v1/organizer/events`), the club grants an admin
  * reads for the club picker, and the CSV results files (`create_results_file`,
  * `get_results_file`), the Event's matches (the list, add, correct and void), and the platforms that
- * may act for an organizer. Each throws an `AppError` when it fails.
+ * may act for an organizer, and an organizer's name, members and invites. Each throws an `AppError` when it fails.
  *
  * Display only: the backend decides who may manage an Event. A 403 on create, or a 404 on a
  * change or delete, may mean the account lost its membership or authority, so those read the
@@ -14,6 +14,7 @@ import {
 	isAppError,
 	unwrap,
 	type ApiOption,
+	type AppError,
 	type OpenComponents,
 	type OpenPaths,
 	type ReauthMethod
@@ -35,7 +36,14 @@ import {
 	type OrganizerEventPage,
 	type ResultsFile
 } from '#lib/domain/index.js';
-import { loadAccountState, session, withReauth } from '#lib/features/auth/index.js';
+import {
+	dropMembershipsRead,
+	loadAccountState,
+	session,
+	takeMembership,
+	withReauth,
+	type OrganizerMembership
+} from '#lib/features/auth/index.js';
 import { matchCache, needsYou } from '#lib/features/matches/index.js';
 import { matchBody } from '#lib/features/record-match/index.js';
 
@@ -337,12 +345,12 @@ export async function listOrganizerPlatforms(
 }
 
 /**
- * Sends a change of the organizer's grants. It needs a recent two-factor step, so it runs through
+ * Sends an admin's change for the organizer: a grant, or an invite. It needs a recent two-factor step, so it runs through
  * `withReauth`. Throws `ReauthCancelled` on Cancel, `AccountChanged` when another account signed in
  * meanwhile, and an `AppError` otherwise. A 404 reads the memberships again first, as the account
  * may not be an admin any more, or the organizer not verified.
  */
-async function changeGrants<T>(send: () => Promise<T>, options: ApiOption): Promise<T> {
+async function changeAsAdmin<T>(send: () => Promise<T>, options: ApiOption): Promise<T> {
 	return forThisAccount(async (changed) => {
 		try {
 			return await withReauth(send, { only: stepUp() });
@@ -360,7 +368,7 @@ export async function grantPlatform(
 	options: ApiOption = {}
 ): Promise<OrganizerPlatform> {
 	const { api = appApi } = options;
-	return changeGrants(
+	return changeAsAdmin(
 		() =>
 			unwrap(
 				api.open.POST('/api/v1/organizer/organizers/{code}/application-grants', {
@@ -382,7 +390,7 @@ export async function removePlatformGrant(
 	options: ApiOption = {}
 ): Promise<void> {
 	const { api = appApi } = options;
-	await changeGrants(
+	await changeAsAdmin(
 		() =>
 			unwrap(
 				api.open.DELETE('/api/v1/organizer/organizers/{code}/application-grants/{application}', {
@@ -392,6 +400,185 @@ export async function removePlatformGrant(
 		options
 	);
 }
+
+// An organizer's name, members and invites (`/organizer/members/[code]` and
+// `/organizer/invites/[key]`, #517, backend ADR 0054 and 0057)
+
+export type OrganizerMember = OpenComponents['schemas']['OrganizerMemberOut'];
+export type MemberRole = OpenComponents['schemas']['MemberRole'];
+
+/**
+ * `update_organizer`: the new name, which the memberships then have everywhere. It needs two-factor,
+ * but no recent step. A 404, or a 409 for an organizer OPEN verified meanwhile, reads the memberships
+ * again first.
+ */
+export async function renameOrganizer(
+	organizer: string,
+	name: string,
+	options: ApiOption = {}
+): Promise<void> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		try {
+			const membership = await unwrap(
+				api.open.PATCH('/api/v1/organizer/organizers/{code}', {
+					params: { path: { code: organizer } },
+					body: { name }
+				})
+			);
+			if (!changed()) takeMembership(membership);
+		} catch (error) {
+			if (changed()) throw error;
+			const locked = isAppError(error) && error.code === 'name_locked';
+			return refreshOn(locked ? 409 : 404, error, options);
+		}
+	});
+}
+
+/** The members, in the backend's order. A 404 reads the memberships again first. */
+export async function listMembers(
+	organizer: string,
+	options: ApiOption = {}
+): Promise<OrganizerMember[]> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		try {
+			return await unwrap(
+				api.open.GET('/api/v1/organizer/organizers/{code}/members', {
+					params: { path: { code: organizer } }
+				})
+			);
+		} catch (error) {
+			if (changed()) throw error;
+			return refreshOn(404, error, options);
+		}
+	});
+}
+
+/**
+ * `invite_organizer_member`. The backend answers the same for every address, so this gives nothing
+ * back: nothing may say whether the address has an account, is a member or was invited before.
+ */
+export async function inviteMember(
+	organizer: string,
+	email: string,
+	role: MemberRole,
+	options: ApiOption = {}
+): Promise<void> {
+	const { api = appApi } = options;
+	await changeAsAdmin(
+		() =>
+			unwrap(
+				api.open.POST('/api/v1/organizer/organizers/{code}/invites', {
+					params: { path: { code: organizer } },
+					body: { email, role }
+				})
+			),
+		options
+	);
+}
+
+/**
+ * `change_organizer_member_role`: gives the changed row. A change of your own role changes your
+ * membership at once. A 404 can mean that the member is gone or that the account may not change it:
+ * read the list to tell.
+ */
+export async function changeMemberRole(
+	organizer: string,
+	player: string,
+	role: MemberRole,
+	{ api = appApi }: ApiOption = {}
+): Promise<OrganizerMember> {
+	return forThisAccount(async (changed) => {
+		const row = await withReauth(
+			() =>
+				unwrap(
+					api.open.PATCH('/api/v1/organizer/organizers/{code}/members/{player}', {
+						params: { path: { code: organizer, player } },
+						body: { role }
+					})
+				),
+			{ only: stepUp() }
+		);
+		const own = session.organizers?.find((m) => looseCode(m.organizer) === looseCode(organizer));
+		if (row.you && own && !changed()) takeMembership({ ...own, role: row.role });
+		return row;
+	});
+}
+
+/**
+ * `remove_organizer_member`. It never reads the memberships, not even after you removed yourself,
+ * and drops a read that is out: the page would show as not found before the caller could leave it. A 404 means what it does for
+ * `changeMemberRole`.
+ */
+export async function removeMember(
+	organizer: string,
+	player: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<void> {
+	await forThisAccount(() =>
+		withReauth(
+			() => {
+				// A code that was just confirmed started such a read. It can see the removal first.
+				dropMembershipsRead();
+				return unwrap(
+					api.open.DELETE('/api/v1/organizer/organizers/{code}/members/{player}', {
+						params: { path: { code: organizer, player } }
+					})
+				);
+			},
+			{ only: stepUp() }
+		)
+	);
+}
+
+/** The account's memberships as they are now, without changing the ones the app shows. */
+export async function readMemberships({ api = appApi }: ApiOption = {}): Promise<
+	OrganizerMembership[]
+> {
+	return forThisAccount(() => unwrap(api.open.GET('/api/v1/organizer/organizers')));
+}
+
+/**
+ * `accept_organizer_invite`: gives the new membership. `known` has the codes of the organizers the
+ * account was in right before its first try, read from the backend then. When no clear answer came,
+ * the memberships decide: one that is new means the account joined. A 404 is the backend's refusal,
+ * except after an earlier try with no clear answer (`retry`): the key works once, so that try can
+ * have used it. The key goes nowhere but into this request's body.
+ */
+export async function acceptInvite(
+	key: string,
+	known: readonly string[],
+	{ retry = false, ...options }: ApiOption & { retry?: boolean } = {}
+): Promise<OrganizerMembership> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		let joined: OrganizerMembership;
+		try {
+			joined = await unwrap(api.open.POST('/api/v1/organizer/invites/accept', { body: { key } }));
+		} catch (error) {
+			if (changed() || !isAppError(error)) throw error;
+			if (error.code === 'already_member') return refreshOn(409, error, options);
+			const usedUp = retry && error.kind === 'not_found';
+			if (!usedUp && !isUnclear(error)) throw error;
+			const now = await readMemberships(options).catch((cause: unknown) => {
+				// A 404 says nothing yet here, so the failed read is the one to try again after.
+				throw usedUp ? cause : error;
+			});
+			const found = now.find((m) => !known.includes(m.organizer));
+			if (!found) throw error;
+			joined = found;
+		}
+		if (changed()) return joined;
+		if (session.organizers === null || session.organizersFailed) await loadAccountState(options);
+		else takeMembership(joined);
+		return joined;
+	});
+}
+
+/** Did a call fail with no clear answer? Then the backend may have done what it was asked. */
+export const isUnclear = (error: AppError): boolean =>
+	error.kind === 'network' || error.kind === 'server';
 
 /** A club's public profile by its code, or null for an unknown code (404). */
 export async function lookupClub(

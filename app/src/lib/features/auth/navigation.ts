@@ -8,7 +8,8 @@ import { loadPage } from './page-load.js';
  * only a path on this site, otherwise home. The backend's authorize address is loaded from the
  * server, because it is not a page of the app. Sign in and sign up both use it.
  *
- * A link page takes the place of the sign-in page in the history, whose address holds the request.
+ * A link page or an organizer's invite takes the place of the sign-in page in the history, whose
+ * address holds the request or the invite's key.
  * Every other page adds an entry, as before.
  */
 export function goAfterSignIn(search: Pick<URLSearchParams, 'get'>): Promise<void> {

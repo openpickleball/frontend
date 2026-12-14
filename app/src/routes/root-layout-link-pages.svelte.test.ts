@@ -24,13 +24,16 @@ afterEach(() => {
 });
 
 describe('root layout on the link pages', () => {
-	it.each(['/link/consent', '/link/continue'])('shows no nav on %s', async (pathname) => {
-		vi.spyOn(myCode, 'peek').mockResolvedValue();
-		session.apply({ status: 'signed_in', email: 'a@example.com' });
-		(page.url as URL).pathname = pathname;
-		const screen = await render(RootLayout, props);
-		await expect.element(screen.getByText('page', { exact: true })).toBeVisible();
-		expect(screen.getByRole('navigation').elements()).toHaveLength(0);
-		expect(document.querySelectorAll('[data-account-trigger]')).toHaveLength(0);
-	});
+	it.each(['/link/consent', '/link/continue', '/organizer/invites/made-up-key'])(
+		'shows no nav on %s',
+		async (pathname) => {
+			vi.spyOn(myCode, 'peek').mockResolvedValue();
+			session.apply({ status: 'signed_in', email: 'a@example.com' });
+			(page.url as URL).pathname = pathname;
+			const screen = await render(RootLayout, props);
+			await expect.element(screen.getByText('page', { exact: true })).toBeVisible();
+			expect(screen.getByRole('navigation').elements()).toHaveLength(0);
+			expect(document.querySelectorAll('[data-account-trigger]')).toHaveLength(0);
+		}
+	);
 });

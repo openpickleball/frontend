@@ -2,8 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+	BRACKENMOOR,
+	CAPTAIN_EMAIL,
 	LARKSPUR,
+	MALLOWFEN,
 	MANAGER_EMAIL,
+	MOCK_KEYS,
 	MOCK_PASSWORD,
 	MOCK_TOTP_CODE,
 	PLAYERS,
@@ -86,9 +90,9 @@ const RESULTS_CSV = [
 	`S,RALLY,,10/10/2026,${first.displayName},${first.code},,,${second.displayName},${second.code},,,11,7,,,,,,,,`
 ].join('\n');
 
-async function signInAsManager(page: Page) {
+async function signInAsManager(page: Page, email = MANAGER_EMAIL) {
 	await page.goto('/account/login');
-	await submitSignIn(page, MANAGER_EMAIL, MOCK_PASSWORD);
+	await submitSignIn(page, email, MOCK_PASSWORD);
 	await page.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL(/\/$/);
@@ -151,6 +155,24 @@ for (const scheme of ['dark', 'light'] as const) {
 				.analyze();
 			expect(results.violations).toEqual([]);
 		}
+	});
+
+	test(`an organizer's members and an invite have no WCAG 2.1 AA violations (${scheme})`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await signInAsManager(page, CAPTAIN_EMAIL);
+		const axe = () =>
+			new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+		// Mallowfen has members with no name and no player. Brackenmoor is verified.
+		for (const code of [MALLOWFEN, BRACKENMOOR]) {
+			await page.goto(`/organizer/members/${code}`);
+			await expect(page.getByTestId('member').first()).toBeVisible();
+			expect((await axe()).violations).toEqual([]);
+		}
+		await page.goto(`/organizer/invites/${MOCK_KEYS.organizerInvite}`);
+		await expect(page.getByRole('button', { name: 'Accept invite' })).toBeVisible();
+		expect((await axe()).violations).toEqual([]);
 	});
 
 	for (const route of ROUTES) {
