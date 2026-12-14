@@ -1,6 +1,6 @@
 # Plan: Give passkeys their own row in Password and security (issue #574)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Auth is a forced High: the page adds, renames and removes a sign-in and two-factor method. The calls, the prompts and the backend do not change.
 
@@ -74,3 +74,4 @@ Under `app/`:
 - **The list stays on the two-factor page too.** A passkey is a two-factor method, so it stays where it is today.
 - **#609 is not part of this.** Besides the three places it names, the profile's email change and the API client's one watcher for a 401 (`watchSessionExpiry`) also end the session from an answer. Covering them changes shared session code, so it gets its own pull request.
 - **The notice about unread codes stays until codes are shown.** Adding another passkey makes no codes, so it leaves the notice and "Make new recovery codes" in place, on the two-factor page too, because the codes are still unseen there.
+- **The `mfa_required` set-up toast still shows on `/profile/passkeys`.** Criterion 3 of `plans/two-factor-page-toast/plan.md` keeps it on every page but the two-factor one.

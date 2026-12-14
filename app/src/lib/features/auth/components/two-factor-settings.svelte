@@ -60,7 +60,7 @@
 	let { only }: { only?: 'passkeys' } = $props();
 
 	const FIRST_NOTE =
-		"You don't need two-factor authentication on first. Your first passkey turns it on and gives you recovery codes.";
+		"You don't need to turn on two-factor authentication first. Your first passkey turns it on and gives you recovery codes.";
 
 	/**
 	 * Only a browser that can use passkeys adds one (`passkeysSupported`). Any browser lists the

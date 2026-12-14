@@ -53,7 +53,7 @@ const CODES = { total: 10, unused: 10 };
 const TOTP = { createdAt: new Date('2026-10-01T12:00:00Z') };
 const NOTHING: Authenticators = { totp: null, recoveryCodes: null, passkeys: [] };
 const ONE: Authenticators = { totp: null, recoveryCodes: CODES, passkeys: [PHONE] };
-const FIRST_NOTE = /don't need two-factor authentication on first/;
+const FIRST_NOTE = /don't need to turn on two-factor authentication first/;
 
 /** The page reads `list` from now on, and the session hears of it, as the real call does. */
 function serve(list: Authenticators) {

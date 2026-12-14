@@ -215,7 +215,7 @@ test('finds Passkeys under Password and security, adds one, then removes it', as
 	await expect(page.getByRole('heading', { level: 1, name: 'Passkeys' })).toBeVisible();
 
 	const section = page.getByRole('region', { name: 'Your passkeys' });
-	const note = section.getByText(/don't need two-factor authentication on first/);
+	const note = section.getByText(/don't need to turn on two-factor authentication first/);
 	await expect(note).toBeVisible();
 	await expect(page.getByRole('region', { name: 'Recovery codes' })).toBeHidden();
 	await section.getByLabel('Name (optional)').fill('Made-up phone');
