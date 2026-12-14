@@ -302,8 +302,12 @@
 	async function passkeyAdded(added: AddedPasskey) {
 		// An add that ended in another account shows nothing of its codes (review D4).
 		if (session.isSignedIn && session.email === addStartedAs) {
-			codesProblem = added.codesUnread ? CODES_UNREAD_PASSKEY : null;
-			if (added.codes) shownCodes = added.codes;
+			// An add that made no codes leaves the notice: codes it speaks of are still unseen.
+			if (added.codesUnread) codesProblem = CODES_UNREAD_PASSKEY;
+			else if (added.codes && added.codes.length > 0) {
+				codesProblem = null;
+				shownCodes = added.codes;
+			}
 		}
 		await load({ quiet: true });
 	}

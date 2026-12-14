@@ -32,7 +32,7 @@ Read on backend `origin/main` (8e7ed20c): `apps/accounts/mfa_views.py`, `mfa.py`
 8. The page does not call `getTotpSetup`: each such read makes a new setup key in the session, which the page does not show.
 9. Loading and error states speak of passkeys. In a browser that can't add a passkey the page still lists, renames and removes them and says it can't add one, also with no passkey left. Focus then goes to the page title.
 10. A session that leaves the account clears what the page showed and reads it again for the next one, as on the two-factor page.
-11. `/profile/two-factor` is unchanged: its Passkeys section, wording and order stay, and every existing test passes unchanged.
+11. `/profile/two-factor` is unchanged: its Passkeys section, wording and order stay, and every existing test passes unchanged. One exception: the notice about unread recovery codes now stays after a second add (see Decisions).
 12. Nothing new is stored in the browser.
 13. Fits 320px with no sideways scroll, works by keyboard, and axe finds no WCAG 2.1 AA violation.
 
@@ -73,3 +73,4 @@ Under `app/`:
 - **A trail, not a back link.** The issue asks for a back link to Settings. Nested pages have used breadcrumb trails since frontend#618.
 - **The list stays on the two-factor page too.** A passkey is a two-factor method, so it stays where it is today.
 - **#609 is not part of this.** Besides the three places it names, the profile's email change and the API client's one watcher for a 401 (`watchSessionExpiry`) also end the session from an answer. Covering them changes shared session code, so it gets its own pull request.
+- **The notice about unread codes stays until codes are shown.** Adding another passkey makes no codes, so it leaves the notice and "Make new recovery codes" in place, on the two-factor page too, because the codes are still unseen there.
