@@ -111,6 +111,11 @@ In `app/`:
 - Gate again: `format:check`, `lint` and `check` clean. `test:coverage`: 6414 passed in 686 files. The build with the mocks off and `check:build` pass. `e2e`: 597 passed. `e2e:pwa`: 6 passed.
 - Live drive of the changed paths with the mocks, 16 states at 320px and 1280px in both themes: no WCAG 2.1 AA violation by axe, no sideways scroll and no page error. Every action that changes something was by keyboard. It covered the role texts of an unverified organizer, an invite refused after a demotion, a refused Event, leaving while a memberships read waits for the removal, a failed read before an accept, a lost answer settled by the next press, another account and nobody signed in, an unconfirmed sign out, and Sign out in the updated terms notice.
 
+### Results after the second review, 2026-12-13
+
+- Gate again: `format:check`, `lint` and `check` clean. `test:coverage`: 6419 passed in 687 files. The build with the mocks off and `check:build` pass. `e2e`: 597 passed. `e2e:pwa`: 6 passed. The first `e2e` run failed the feedback form's offline test, which this change doesn't touch. It passed in the next full run and 15 times in a row alone.
+- Live drive with the mocks at 320px and 1280px in both themes: a session that ends while the invite loads, signed out to signed in and back, the card's sign out, confirmed and not, nobody signed in, and the updated terms notice's sign out. Each went to Sign in with the invite, and signing in came back to it. No WCAG 2.1 AA violation by axe, no sideways scroll and no page error.
+
 ## Not in this change
 
 - Listing or cancelling open invites: the backend has no operation for it.
