@@ -135,9 +135,10 @@ export function combineSections(...sections: ProfileSection[]): ProfileSection {
 }
 
 /**
- * The signed-in player's own code, to tell whether a profile is theirs. The code `myCode` already
- * knows, or else a read of `GET me/player`. Only reads: it never creates a player, so viewing a
- * profile changes nothing. Null for an account with no player, and when the read fails.
+ * The signed-in player's own code, for an address that leads to your own Insights: the old
+ * `/ratings/history`, and Compare with yourself. The code `myCode` already knows, or else a read of
+ * `GET me/player`. Only reads: it never creates a player. Null for an account with no player, and
+ * when the read fails. The profile and the Insights pages use `pageOwner` instead.
  */
 export async function viewerCode(
 	known: string | null,

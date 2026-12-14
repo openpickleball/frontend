@@ -77,8 +77,9 @@ const under = (pathname: string, base: string) =>
 
 /**
  * True on the player's own Insights page, `/players/{code}/insights` (and its Rating history and
- * Partners pages), which belongs to Home. Another player's page is under Players. The code is compared without case, so a typed
- * lower-case address matches too.
+ * Partners pages), which belongs to Home. Another player's page is under Players, and so is the
+ * preview of your own (`?preview=1`): the caller leaves `ownCode` out there. The code is compared
+ * without case, so a typed lower-case address matches too.
  */
 function ownInsightsPage(pathname: string, ownCode: string | null): boolean {
 	if (ownCode === null) return false;
@@ -97,8 +98,8 @@ const HOME_PAGES: readonly string[] = ['/profile/ratings'];
 /**
  * True when `pathname` is the item's page or a page under it. Home is `/` and the old profile
  * addresses, which redirect to it. Notifications (the bell's page) marks no nav item, only the bell.
- * Home also marks the player's own Insights page (pass `ownCode`), and Players the
- * Insights page of any other player.
+ * Home also marks the player's own Insights page (pass `ownCode`), and Players the Insights page of
+ * any other player, and the preview of your own, where the caller passes no `ownCode`.
  * Settings also matches its pages that live elsewhere. Matches, Ratings and Rating history have no
  * item, so they mark none.
  */

@@ -65,7 +65,8 @@
  *   `RatingsCard` with `name`. With a `viewer` code that is not the profile's, and a picture, it
  *   shows "Report picture" (`ReportPictureDialog`).
  *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a
- *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
+ *   404 on the ratings leaves the ratings section out. Your own code shows the preview of
+ *   what other players see, with `PreviewNote` above the header (see `pageOwner` below).
  *   `PlayerProfile` takes an optional `section` (`ProfileSection`: `load(code)`, which never
  *   rejects, and `cancel()`) and two snippets, each given the profile: `history`, shown right
  *   after Stats, and `children`, shown last, below whichever of Stats, `history`, Your record
@@ -87,7 +88,7 @@
  *   2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
  *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
- *   own code shows the same page; the breakdown stays on your Ratings tab.
+ *   own code has the same sections, as the preview; the breakdown stays on your Ratings tab.
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code or an inactive account). Every signed-in player sees it
@@ -199,7 +200,7 @@
  *   stats' states. `HeadToHeadView` asks its `viewer` for your code first and stays `idle`, with
  *   no request, without one and on your own profile; it keeps the code it read for in `viewer`.
  *   A viewer that rejects is a failure, with Try again: the route passes `ownPlayerCode`, which
- *   throws when `GET me/player` fails, where the chart's `viewerCode` gives null.
+ *   throws when `GET me/player` fails, where `viewerCode` gives null.
  *   `PlayerProfile` takes them as `partners` and `headToHead`, loads them with the other sections,
  *   and shows "Your record" (`HeadToHead`) on the compare page (`/players/[code]/compare`, reached by
  *   `CompareAction`, "Compare with you", on another player's profile) and "Partners"
