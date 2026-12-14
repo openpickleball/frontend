@@ -98,7 +98,7 @@ The callout test stays as it is and must pass.
 
 The live drive covers the preview at 320px and from `lg`, in both themes and by keyboard, with loading, empty and error states, and every in-app link to your own code (search, rankings, partner rows, the scoreboard's names).
 
-Run on 2026-12-13: the breadcrumbs spec passes with the 600 ms delay (13 tests) and with `--repeat-each=5` (65), and every check that CI runs passes. The live drive ran at 320px and 1280px in both themes and found nothing to fix. The mock rankings do not list Tamsin, so for that link the script put her code on the first row's answer.
+Run on 2026-12-13: the breadcrumbs spec passes with the 600 ms delay (13 tests) and with `--repeat-each=5` (65), and every check that CI runs passes. The live drive ran at 320px and 1280px in both themes. At 320px the loading spinner sat behind the tab bar under the callout, which is fixed. The mock rankings do not list Tamsin, so for that link the script put her code on the first row's answer.
 
 Measured on the default branch (ea9f4145), with a throwaway test on `createMockStore()`, for Tamsin's code as the owner and as `organizer@example.com`:
 
