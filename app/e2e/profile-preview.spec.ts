@@ -169,6 +169,94 @@ test.describe('what the page asks for', () => {
 	});
 });
 
+test.describe('?preview=1 in the address', () => {
+	const picker = (page: Page) => page.getByTestId('format-picker');
+
+	/** Count the address changes from now on that stay on the page, and the history entries. */
+	async function watchHistory(page: Page) {
+		await page.evaluate(() => {
+			const seen = { push: 0, replace: 0 };
+			(window as unknown as { seen: typeof seen }).seen = seen;
+			const { pushState, replaceState } = history;
+			history.pushState = function (...args) {
+				seen.push++;
+				pushState.apply(history, args);
+			};
+			history.replaceState = function (...args) {
+				// The router also saves its state on the same address.
+				if (new URL(String(args[2] ?? ''), location.href).href !== location.href) seen.replace++;
+				replaceState.apply(history, args);
+			};
+		});
+	}
+	const seen = (page: Page) =>
+		page.evaluate(() => (window as unknown as { seen: { push: number; replace: number } }).seen);
+
+	for (const path of ['/insights', '/insights/history']) {
+		const theirs = `/players/${oren.code}${path}`;
+		const yours = `${MINE}${path}`;
+
+		for (const [search, left] of [
+			['?preview=1', ''],
+			['?format=singles&preview=1', '?format=singles']
+		]) {
+			test(`goes from another player's page, and the format stays (${path}${search})`, async ({
+				page
+			}) => {
+				await page.goto('/players');
+				const entries = await page.evaluate(() => history.length);
+				await page.goto(theirs + search);
+				await expect(title(page, oren.displayName)).toBeVisible();
+				await expect(page).toHaveURL(theirs + left);
+				// The one entry is the visit itself.
+				expect(await page.evaluate(() => history.length)).toBe(entries + 1);
+
+				// Then a pick replaces the address once, without it.
+				await watchHistory(page);
+				const [pick, query] = left ? ['Doubles', ''] : ['Singles', '?format=singles'];
+				await picker(page).getByRole('radio', { name: pick }).click();
+				await expect(page).toHaveURL(theirs + query);
+				await expect(title(page, oren.displayName)).toBeVisible();
+				expect(await seen(page)).toEqual({ push: 0, replace: 1 });
+				await page.goBack();
+				await expect(page).toHaveURL('/players');
+			});
+		}
+
+		test(`goes once the page is known to be another player's (${path})`, async ({ page }) => {
+			await setRules(page, [{ on: '/me/player$', delay: 1500 }]);
+			await page.goto(`${theirs}?format=singles&preview=1`);
+			await expect(main(page).getByRole('status')).toContainText('Loading this player');
+			await expect(page).toHaveURL(`${theirs}?format=singles&preview=1`);
+			await watchHistory(page);
+			await expect(title(page, oren.displayName)).toBeVisible();
+			await expect(page).toHaveURL(`${theirs}?format=singles`);
+			await page.waitForLoadState('networkidle');
+			expect(await seen(page)).toEqual({ push: 0, replace: 1 });
+		});
+
+		test(`stays on your own page, on a load, a reload and a pick (${path})`, async ({ page }) => {
+			await setRules(page, [{ on: '/me/player$', delay: 800 }]);
+			const open = async (how: () => Promise<unknown>, search: string) => {
+				await how();
+				await expect(main(page).getByRole('status')).toContainText('Loading this player');
+				await watchHistory(page);
+				await expect(note(page)).toBeVisible();
+				await expect(title(page)).toBeVisible();
+				await page.waitForLoadState('networkidle');
+				await expect(page).toHaveURL(yours + search);
+				expect(await seen(page)).toEqual({ push: 0, replace: 0 });
+			};
+			await open(() => page.goto(`${yours}?format=singles&preview=1`), '?format=singles&preview=1');
+			await open(() => page.reload(), '?format=singles&preview=1');
+			await picker(page).getByRole('radio', { name: 'Doubles' }).click();
+			await expect(page).toHaveURL(`${yours}?preview=1`);
+			await expect(note(page)).toBeVisible();
+			expect(await seen(page)).toEqual({ push: 0, replace: 1 });
+		});
+	}
+});
+
 test.describe('links in the preview', () => {
 	test('stay in it, down and up, with the format picked', async ({ page }) => {
 		const on = async (path: string) => {
