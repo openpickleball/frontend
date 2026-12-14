@@ -408,22 +408,19 @@ export async function isOwnPlayer(
 	code: string,
 	{ api = appApi }: ApiOption = {}
 ): Promise<boolean> {
-	const read = () =>
-		api.open.GET('/api/v1/players/{code}', {
-			params: { path: { code }, query: { view_as: 'signed_in' } }
-		});
-	let result: Awaited<ReturnType<typeof read>>;
 	try {
-		result = await read();
-	} catch (cause) {
-		throw toAppError(cause);
+		await unwrap(
+			api.open.GET('/api/v1/players/{code}', {
+				params: { path: { code }, query: { view_as: 'signed_in' } }
+			})
+		);
+		return true;
+	} catch (error) {
+		if (!isAppError(error)) throw error;
+		const codes = error.fieldCodes?.['query.view_as'];
+		if (error.status === 404 || codes?.includes('not_own_player')) return false;
+		throw error;
 	}
-	const { data, error, response } = result;
-	if (response.ok && data) return true;
-	// `AppError.fields` drops each item's code, so read the items here.
-	const items = (error as { errors?: FieldError[] } | undefined)?.errors ?? [];
-	if (response.status === 404 || items.some((item) => item.code === 'not_own_player')) return false;
-	throw toAppError(error, response);
 }
 
 /**

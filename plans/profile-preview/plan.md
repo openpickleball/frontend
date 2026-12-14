@@ -109,3 +109,8 @@ Measured on the default branch (ea9f4145), with a throwaway test on `createMockS
 ## Decisions
 
 - 2026-12-13: the design above, with the profile always the preview and `?preview=1` on the Insights pages.
+- 2026-12-13: `PlayerProfile` takes one `owner` prop (a `PageOwner`) instead of `preview` and the identity state as two props, because the second decides the first and both come from the same object. The page passes it nothing it could contradict.
+- 2026-12-13: `PageOwner` sends the one `view_as` question only on a page that may be the preview. Your Insights without `?preview=1` must never send `view_as` (criterion 3), so there a failed `me/player` read leaves the page unmarked as yours, as before.
+- 2026-12-13: while it is not known whose page it is, links keep `preview=1`. They drop it once the page is known to be another player's.
+- 2026-12-13: with private stats, the profile shows others no Insights link (the rule of frontend#550 needs the stats), so the preview shows none either. The e2e opens the address instead.
+- 2026-12-13: the owner's every-status list was already asserted on Matches, in `e2e/matches.spec.ts` ("lists each match under the one pill its tag belongs to, and every match once"), so that file does not change.

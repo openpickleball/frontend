@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { ROUTES, parsePlayerCode } from '#lib/domain/index.js';
+	import { ROUTES } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { SectionLink } from '#lib/ui/section/index.js';
 	import {
@@ -11,9 +10,11 @@
 		PlayerStatsView,
 		RatingHistorySeries,
 		combineSections,
-		myCode,
-		playerTrail,
-		viewerCode
+		fetchPartnerStats,
+		fetchPlayerStats,
+		fetchRatingHistory,
+		pageOwner,
+		playerTrail
 	} from '#lib/features/players/index.js';
 	import { addressPick } from './address-pick.svelte.js';
 	import type { PageProps } from './$types';
@@ -25,38 +26,27 @@
 	// with the code itself.
 	const code = $derived(params.code);
 
+	// Whose page it is, and whether it is the preview of what other players see (`?preview=1`,
+	// frontend#467). It never creates a player.
+	const owner = pageOwner({ code: () => code, asked: () => data.preview });
+
 	// The rating history, the stats and the partners, each loaded with the profile and waited for,
 	// so the page never shows one and then a 404 takes it away. The partners feed the "Partner
 	// stats" link.
-	const series = new RatingHistorySeries();
-	const stats = new PlayerStatsView();
-	const partners = new PartnerStatsView();
+	const series = new RatingHistorySeries((code, offset, limit) =>
+		fetchRatingHistory(code, offset, { limit, viewAs: owner.viewAs })
+	);
+	const stats = new PlayerStatsView((code) => fetchPlayerStats(code, { viewAs: owner.viewAs }));
+	const partners = new PartnerStatsView((code) =>
+		fetchPartnerStats(code, { viewAs: owner.viewAs })
+	);
 	const section = combineSections(series, stats, partners);
 	// One picker for everything below it: Singles or Doubles, kept in the address (frontend#408).
 	const pick = addressPick(
 		() => resolve(ROUTES.playerInsights, { code }),
-		() => data.format
+		() => data.format,
+		() => data.preview
 	);
-
-	// Your own page links each chart point to its match, so the page needs your code: the one already known, or else a read of your player. It never creates one.
-	let mine = $state<string | null>(null);
-	$effect(() => {
-		const known = myCode.code;
-		let live = true;
-		untrack(() => {
-			void viewerCode(known).then((code) => {
-				if (live) mine = code;
-			});
-		});
-		return () => {
-			live = false;
-		};
-	});
-
-	const own = $derived.by(() => {
-		const parsed = parsePlayerCode(code);
-		return mine !== null && parsed.ok && parsed.value === mine;
-	});
 </script>
 
 <PlayerProfile
@@ -68,11 +58,12 @@
 	detail
 	pageName="Insights"
 	loadingDelay={250}
+	{owner}
 >
 	{#snippet trail(profile)}
 		<Trail
 			items={playerTrail({
-				own,
+				own: owner.yours,
 				code,
 				name: profile?.displayName ?? null,
 				steps: [{ label: 'Insights' }]
@@ -80,11 +71,19 @@
 		/>
 	{/snippet}
 	{#snippet history(profile)}
-		<PlayerRatingHistory {series} player={profile.code} {mine} format={pick.format}>
+		<!-- Only your own view links a point to its match. -->
+		<PlayerRatingHistory
+			{series}
+			player={profile.code}
+			mine={owner.yours ? owner.viewer : null}
+			format={pick.format}
+		>
 			{#snippet aside()}
 				<!-- Only when the picked format has a change to list. -->
 				{#if series.items.some((change) => change.format === pick.format)}
-					<SectionLink href={`${resolve(ROUTES.playerInsightsHistory, { code })}${pick.query}`}>
+					<SectionLink
+						href={`${resolve(ROUTES.playerInsightsHistory, { code })}${owner.query(pick.query)}`}
+					>
 						All changes
 					</SectionLink>
 				{/if}
@@ -94,7 +93,7 @@
 	{#snippet statsAside()}
 		<!-- Partner records are doubles only, and only with a partner to show. -->
 		{#if pick.format === 'doubles' && (partners.stats?.partners.length ?? 0) > 0}
-			<SectionLink href={resolve(ROUTES.playerInsightsPartners, { code })}>
+			<SectionLink href={`${resolve(ROUTES.playerInsightsPartners, { code })}${owner.query('')}`}>
 				Partner stats
 			</SectionLink>
 		{/if}

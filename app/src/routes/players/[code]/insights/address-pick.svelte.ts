@@ -1,7 +1,7 @@
 import { untrack } from 'svelte';
 import { goto } from '$app/navigation';
 import { page } from '$app/state';
-import { FormatPick, parseFormat } from '#lib/features/players/index.js';
+import { FormatPick, parseFormat, previewQuery } from '#lib/features/players/index.js';
 
 /**
  * The pick for an Insights page, Singles or Doubles, on the format in the address
@@ -10,9 +10,14 @@ import { FormatPick, parseFormat } from '#lib/features/players/index.js';
  * the pick follows it after any navigation (a link, Back, Forward), so a reload, the profile's
  * link and the back link from a match keep it. Call it while a route
  * component initialises, with a getter for the page's resolved path and one for the address's
- * format. It lives with the route because it needs the router.
+ * format. `preview` says whether the address asks for the preview (`?preview=1`), which a pick
+ * keeps. It lives with the route because it needs the router.
  */
-export function addressPick(path: () => string, format: () => string | null): FormatPick {
+export function addressPick(
+	path: () => string,
+	format: () => string | null,
+	preview: () => boolean = () => false
+): FormatPick {
 	const pick = new FormatPick({ format: untrack(format), breakdown: false });
 
 	// The pick follows the address. A pick on the page changes the address to match, so this
@@ -25,7 +30,7 @@ export function addressPick(path: () => string, format: () => string | null): Fo
 	// A pick still on its way counts, so a quick second pick is never skipped.
 	let pending: string | null = null;
 	$effect(() => {
-		const query = pick.query;
+		const query = previewQuery(pick.query, preview());
 		const target = path();
 		untrack(() => {
 			if (query === (pending ?? page.url.search)) return;

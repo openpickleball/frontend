@@ -8,6 +8,9 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
 	import type { FormatPick } from './format-pick.svelte.js';
+	import type { PageOwner } from './page-owner.svelte.js';
+	import PreviewNote from './preview-note.svelte';
+	import { fetchPlayerProfile, fetchRatings } from './services.js';
 	import FormatPicker from './format-picker.svelte';
 	import FormatStats from './format-stats.svelte';
 	import HeadToHead from './head-to-head.svelte';
@@ -42,6 +45,7 @@
 		codeRow,
 		loadingDelay = 0,
 		viewer = null,
+		owner,
 		statsAside,
 		trail,
 		fixedPick = false,
@@ -122,6 +126,13 @@
 		 * a page that doesn't know yet, so the button never shows on your own picture.
 		 */
 		viewer?: string | null;
+		/**
+		 * Whose page it is, on a route that can be the preview of your own profile. While it is not
+		 * known, the page shows its loading state and reads nothing, and the page reads again when
+		 * it changes. In the preview every read goes with `viewAs` and the note shows. Left out on
+		 * Home and Compare, which are never a preview.
+		 */
+		owner?: Pick<PageOwner, 'held' | 'preview' | 'viewAs' | 'errorCode' | 'retry'>;
 		/** On the Insights page, a link next to the Stats title. */
 		statsAside?: Snippet;
 		/**
@@ -144,12 +155,27 @@
 		const sections = [section, stats, headToHead, partners].filter(
 			(part): part is ProfileSection => !!part
 		);
-		return new PlayerProfileView(deps, sections.length > 0 ? combineSections(...sections) : null);
+		const reads = deps ?? {
+			fetchProfile: (code) => fetchPlayerProfile(code, { viewAs: owner?.viewAs }),
+			fetchRatings: (code) => fetchRatings(code, { viewAs: owner?.viewAs })
+		};
+		return new PlayerProfileView(reads, sections.length > 0 ? combineSections(...sections) : null);
 	});
 
+	const held = $derived(owner?.held ?? 'ready');
+	const preview = $derived(owner?.preview ?? false);
+
+	const status = $derived(held === 'failed' ? 'error' : held === 'ready' ? view.status : 'loading');
+	const errorCode = $derived(held === 'failed' ? (owner?.errorCode ?? null) : view.errorCode);
+
+	// The view holds one code's answer, as one viewer. `load` clears it at once, before the page is
+	// drawn, so your own view never shows as the preview, or the preview as yours.
+	let loading: Promise<boolean> | null = null;
 	$effect(() => {
 		const current = code;
-		untrack(() => void view.load(current));
+		void preview;
+		if (held !== 'ready') return;
+		untrack(() => (loading = view.load(current)));
 		return () => view.cancel();
 	});
 
@@ -164,13 +190,18 @@
 	const TITLE_ID = 'player-title';
 	async function retry() {
 		// A retry that a later load replaced (the page moved to another player) moves no focus.
-		if (!(await view.retry())) return;
+		if (held === 'failed') {
+			await owner?.retry();
+			// The effect above loads the page once it is known whose it is.
+			await tick();
+			if (status === 'loading' && !(await loading)) return;
+		} else if (!(await view.retry())) return;
 		await tick();
 		document.getElementById(TITLE_ID)?.focus();
 	}
 
 	const title = $derived(
-		view.status === 'ready' && view.profile
+		status === 'ready' && view.profile
 			? detail
 				? `${pageName ?? 'Insights'} · ${view.profile.displayName}`
 				: view.profile.displayName
@@ -187,7 +218,7 @@
 </script>
 
 <svelte:head>
-	{#if view.status !== 'not-found'}
+	{#if status !== 'not-found'}
 		<title>{title} · OPEN Pickleball</title>
 	{/if}
 </svelte:head>
@@ -196,11 +227,19 @@
 	<SectionLink href={ratingsHref ?? ''} icon={LightbulbIcon}>Insights</SectionLink>
 {/snippet}
 
-{#if view.status === 'not-found'}
+{#snippet previewNote()}
+	{#if preview}
+		<div class="mt-4"><PreviewNote compare={!detail} /></div>
+	{/if}
+{/snippet}
+
+{#if status === 'not-found'}
+	{@render previewNote()}
 	<NotFound headingId={TITLE_ID} />
-{:else if view.status === 'ready' && view.profile}
+{:else if status === 'ready' && view.profile}
 	{@const profile = view.profile}
 	{@render trail?.(profile)}
+	{@render previewNote()}
 	<ProfileHeader
 		name={profile.displayName}
 		titleId={TITLE_ID}
@@ -264,16 +303,17 @@
 	{@render children?.(profile)}
 {:else}
 	{@render trail?.(null)}
+	{@render previewNote()}
 	<div class="pt-4">
 		<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">Player</h1>
 	</div>
 	<div class="mt-8">
-		{#if view.status === 'error'}
+		{#if status === 'error'}
 			<Alert variant="destructive">
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>This player didn't load.</AlertTitle>
 				<AlertDescription>
-					{failedOnHold(null, view.errorCode)
+					{failedOnHold(null, errorCode)
 						? AGREEMENTS_REQUIRED_MESSAGE
 						: 'Wait a moment, then try again.'}
 				</AlertDescription>

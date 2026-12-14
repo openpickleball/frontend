@@ -5,7 +5,7 @@
  * How to use it
  *
  * - `myCode` is the app-wide store. Call `myCode.load()` when a signed-in screen opens, except a
- *   player's profile, which only reads (`viewerCode`), so viewing one never asks for the viewer's
+ *   player's pages, which only read (`pageOwner`), so viewing one never asks for the viewer's
  *   own details. It asks
  *   `GET me/player`. The backend usually creates the player when the email is verified (backend
  *   ADR 0094). When the account has none yet, it asks `GET me/signup-details` and never creates
@@ -146,9 +146,16 @@
  *   the tooltip and no table column. `PlayerRatingHistory` is the profile's "Rating history" section,
  *   left out on a 404, linking points when `player` is your own code (`mine`), with
  *   `breakdown={false}` and `reliability={false}`. The profile route joins the series and the
- *   match feed with `combineSections`, so the page waits for both, and finds `mine` with
- *   `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It never loads
- *   `myCode`, which could create a player just by viewing a profile.
+ *   match feed with `combineSections`, so the page waits for both, and links points only on
+ *   your own view (`pageOwner`).
+ * - Whose page it is, and the preview (frontend#467, backend ADR 0098). `pageOwner({ code, asked })`
+ *   says it for the profile and the three Insights pages: the code `myCode` knows, or one read of
+ *   `GET me/player`, or on a preview one `view_as` read (`isOwnPlayer`). It never loads `myCode`,
+ *   which could create a player just by viewing a profile. `preview` is your page as other players
+ *   see it: pass `viewAs` with every player read, `owner` to `PlayerProfile`, which then waits and
+ *   shows `PreviewNote`, and `query()` to every link to another page of the player. `yours` is your
+ *   page as you see it, the only one that links to matches. `isPreview(url)` and `previewQuery`
+ *   read and write `?preview=1`.
  *
  * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Doubles and
  *   Singles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
@@ -287,8 +294,10 @@ export {
 	type PartnerStatsFetcher
 } from './partner-stats.svelte.js';
 export {
+	fetchPartnerStats,
 	fetchPlayerProfile,
 	fetchPlayerStats,
+	fetchRatingHistory,
 	removeMyPicture,
 	reportPicture,
 	uploadMyPicture,
@@ -327,3 +336,5 @@ export type {
 
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
 export { playerTrail } from './profile-trail.js';
+export { pageOwner } from './page-owner.svelte.js';
+export { isPreview, previewQuery } from './preview.js';
