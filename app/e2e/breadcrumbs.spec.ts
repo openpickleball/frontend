@@ -177,6 +177,7 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		const titles: Record<string, string> = {
 			'/profile/details': 'Profile details',
 			'/profile/security': 'Password and security',
+			'/profile/passkeys': 'Passkeys',
 			'/profile/privacy': 'Profile visibility',
 			'/profile/connected-apps': 'Connected apps'
 		};

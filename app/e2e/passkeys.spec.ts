@@ -192,3 +192,97 @@ test('fits 320px and works by keyboard, with no axe violations', async ({ page }
 	await expect(section.getByText('Made-up phone', { exact: true }).first()).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });
+
+// The Passkeys page (frontend#574).
+
+const passkeysRow = (page: Page) => page.getByRole('main').getByRole('link', { name: /^Passkeys/ });
+
+test('finds Passkeys under Password and security, adds one, then removes it', async ({ page }) => {
+	// Every read of the setup key makes a new one, so this page never asks for it.
+	const setupReads: string[] = [];
+	await addVirtualAuthenticator(page);
+	await signIn(page, PASSKEY_EMAIL, MOCK_PASSWORD);
+	await page.goto('/profile/security');
+	await expect(passkeysRow(page)).toHaveAccessibleName('Passkeys None');
+	page.on('request', (request) => {
+		if (new URL(request.url()).pathname.endsWith('/authenticators/totp')) {
+			setupReads.push(request.url());
+		}
+	});
+	await passkeysRow(page).click();
+	await expect(page).toHaveURL(/\/profile\/passkeys$/);
+	await expect(page).toHaveTitle('Passkeys · OPEN Pickleball');
+	await expect(page.getByRole('heading', { level: 1, name: 'Passkeys' })).toBeVisible();
+
+	const section = page.getByRole('region', { name: 'Your passkeys' });
+	const note = section.getByText(/don't need two-factor authentication on first/);
+	await expect(note).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Recovery codes' })).toBeHidden();
+	await section.getByLabel('Name (optional)').fill('Made-up phone');
+	await section.getByRole('button', { name: 'Add a passkey' }).click();
+	await confirmWithPassword(page);
+	await expect(section.getByText('Made-up phone', { exact: true }).first()).toBeVisible();
+	await expect(page.getByRole('list', { name: 'Recovery codes' })).toBeVisible();
+	await expect(note).toBeHidden();
+	await expect(section.getByRole('button', { name: 'Add a passkey' })).toBeFocused();
+
+	// The codes show once: they are gone when the player comes back.
+	const trail = page.getByRole('navigation', { name: 'Breadcrumb' });
+	await trail.getByRole('link', { name: 'Settings' }).click();
+	await page.getByRole('link', { name: /^Password and security/ }).click();
+	await expect(passkeysRow(page)).toHaveAccessibleName('Passkeys 1 passkey');
+	await passkeysRow(page).click();
+	await expect(section.getByText('Made-up phone', { exact: true }).first()).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Recovery codes' })).toBeHidden();
+
+	await section.getByRole('button', { name: 'Remove Made-up phone' }).click();
+	const remove = page.getByRole('alertdialog', { name: 'Remove this passkey?' });
+	await expect(remove).toContainText('turns two-factor authentication off');
+	await remove.getByRole('button', { name: 'Remove passkey' }).click();
+	await expect(section.getByText('Made-up phone', { exact: true }).first()).toBeHidden();
+	await expect(note).toBeVisible();
+	expect(setupReads).toEqual([]);
+	await page.goto('/profile/security');
+	await expect(passkeysRow(page)).toHaveAccessibleName('Passkeys None');
+});
+
+for (const scheme of ['dark', 'light'] as const) {
+	test(`the Passkeys page fits 320px and works by keyboard, with no axe violations (${scheme})`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await page.setViewportSize({ width: 320, height: 720 });
+		const fits = async () =>
+			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+				320
+			);
+		await addVirtualAuthenticator(page);
+		await signIn(page, PASSKEY_EMAIL, MOCK_PASSWORD);
+		await page.goto('/profile/security');
+		await expect(passkeysRow(page)).toHaveAccessibleName('Passkeys None');
+		await passkeysRow(page).focus();
+		await page.keyboard.press('Enter');
+		const section = page.getByRole('region', { name: 'Your passkeys' });
+		await expect(section).toBeVisible();
+		expect((await axe(page)).violations).toEqual([]);
+		await fits();
+
+		await section.getByLabel('Name (optional)').focus();
+		await page.keyboard.type('Made-up phone');
+		await page.keyboard.press('Tab');
+		await expect(section.getByRole('button', { name: 'Add a passkey' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await confirmWithPassword(page);
+		await expect(page.getByRole('list', { name: 'Recovery codes' })).toBeVisible();
+		await expect(section.getByRole('button', { name: 'Add a passkey' })).toBeFocused();
+		expect((await axe(page)).violations).toEqual([]);
+		await fits();
+
+		const remove = section.getByRole('button', { name: 'Remove Made-up phone' });
+		await remove.focus();
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('alertdialog', { name: 'Remove this passkey?' })).toBeVisible();
+		await page.keyboard.press('Escape');
+		await expect(remove).toBeFocused();
+	});
+}
