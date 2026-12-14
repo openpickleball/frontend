@@ -291,7 +291,8 @@ export {
 	fetchPlayerStats,
 	removeMyPicture,
 	reportPicture,
-	uploadMyPicture
+	uploadMyPicture,
+	type ReadOptions
 } from './services.js';
 export { default as PlayerProfile } from './player-profile.svelte';
 export { default as PlayerRatingHistory } from './player-rating-history.svelte';

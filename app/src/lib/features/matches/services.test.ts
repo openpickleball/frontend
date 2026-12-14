@@ -166,6 +166,16 @@ describe('listPlayerMatches', () => {
 		expect(cache.get(page!.items[0].code)).toBeUndefined();
 	});
 
+	it('asks for the preview with view_as, on each page, and gets what others see', async () => {
+		const first = await listPlayerMatches(TAMSIN, 0, { api, limit: 10, viewAs: 'signed_in' });
+		const second = await listPlayerMatches(TAMSIN, 10, { api, limit: 10, viewAs: 'signed_in' });
+		expect([first!.count, second!.count]).toEqual([19, 19]);
+		expect(calls).toEqual([
+			`GET /api/v1/players/${TAMSIN}/matches?limit=10&offset=0&view_as=signed_in`,
+			`GET /api/v1/players/${TAMSIN}/matches?limit=10&offset=10&view_as=signed_in`
+		]);
+	});
+
 	it('is null on a 404: an inactive account, an unknown code', async () => {
 		for (const code of [byKey('saul').code, 'P-AAAA-AAAA', 'nope']) {
 			expect(await listPlayerMatches(code, 0, { api })).toBeNull();
