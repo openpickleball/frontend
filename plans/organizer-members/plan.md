@@ -117,6 +117,11 @@ In `app/`:
 - Gate again: `format:check`, `lint` and `check` clean. `test:coverage`: 6419 passed in 687 files. The build with the mocks off and `check:build` pass. `e2e`: 597 passed. `e2e:pwa`: 6 passed. The first `e2e` run failed the feedback form's offline test, which this change doesn't touch. It passed in the next full run and 15 times in a row alone.
 - Live drive with the mocks at 320px and 1280px in both themes: a session that ends while the invite loads, signed out to signed in and back, the card's sign out, confirmed and not, nobody signed in, and the updated terms notice's sign out. Each went to Sign in with the invite, and signing in came back to it. No WCAG 2.1 AA violation by axe, no sideways scroll and no page error.
 
+### Results after the third review, 2026-12-13
+
+- Gate again, rebased on `main` with #650: `format:check`, `lint` and `check` clean. `test:coverage`: 6452 passed in 688 files. The build with the mocks off and `check:build` pass. `e2e`: 598 passed. `e2e:pwa`: 6 passed. The two `e2e` runs before that each failed only "Compare goes to the player's profile, then Players", with the error in #638.
+- Live drive with the mocks at 320px and 1280px in both themes: the Members page, the three role confirms and the text after accepting, for an organizer that is not verified, one in its trial and one out of it. Each said what waits and nothing more. No WCAG 2.1 AA violation by axe, no sideways scroll and no page error. The trial came from changed answers in the browser, because no admin in the mocks has an organizer in its trial.
+
 ## Not in this change
 
 - Listing or cancelling open invites: the backend has no operation for it.
