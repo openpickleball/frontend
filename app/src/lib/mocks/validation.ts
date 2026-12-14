@@ -212,6 +212,15 @@ export function pageQuery(
 	return issues.length > 0 ? { ok: false, issues } : { ok: true, value: { limit, offset } };
 }
 
+/** `ViewAs`: whom a player read may answer as, in place of the caller. */
+export const VIEW_AS = ['signed_in'] as const;
+
+/** `view_as`: absent, or one of `VIEW_AS`. Anything else (an empty value included) is an issue. */
+export const viewAsIssues = (raw: string | null): FieldIssue[] =>
+	raw === null || (VIEW_AS as readonly string[]).includes(raw)
+		? []
+		: [enumIssue('query.view_as', VIEW_AS)];
+
 /** `MyMatchState`, the values of `list_my_matches`'s `show` filter, in the schema's order. */
 export const MY_MATCH_STATES = [
 	'needs-you',

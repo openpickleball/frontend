@@ -50,6 +50,7 @@ import {
 	EVENTS,
 	LINKED_APPS,
 	LINK_REQUESTS,
+	MANY_MATCHES_PLAYERS,
 	MATCHES,
 	MEMBER_PLAYERS,
 	MINOR_PLAYER,
@@ -106,6 +107,7 @@ import {
 	type ProfileValues
 } from './player-rules';
 import { processResultsCsv, type CsvMatch } from './results-csv';
+import { viewAsIssues } from './validation';
 import { PICTURE_SIZES, pictureSvg, type PictureSize } from './mock-pictures';
 
 type Schemas = components['schemas'];
@@ -850,7 +852,7 @@ const RANKING_ACCOUNTS: FixtureAccount[] = RANKING_PLAYERS.map((p) => ({
 }));
 
 function seed(): MockState {
-	const byKey = new Map(PLAYERS.map((p) => [p.key, p.code]));
+	const byKey = new Map([...PLAYERS, ...MANY_MATCHES_PLAYERS].map((p) => [p.key, p.code]));
 	const code = (key: PlayerKey): string => byKey.get(key) as string;
 	const ratings: Record<string, RatingsByFormat> = {};
 	for (const [key, value] of Object.entries(RATINGS)) {
@@ -893,7 +895,13 @@ function seed(): MockState {
 			})
 		),
 		players: [
-			...[...PLAYERS, MINOR_PLAYER, NO_BIRTH_DATE_PLAYER, ...MEMBER_PLAYERS].map((p) => ({
+			...[
+				...PLAYERS,
+				MINOR_PLAYER,
+				NO_BIRTH_DATE_PLAYER,
+				...MEMBER_PLAYERS,
+				...MANY_MATCHES_PLAYERS
+			].map((p) => ({
 				code: p.code,
 				displayName: p.displayName,
 				accountEmail: p.accountEmail,
@@ -920,7 +928,9 @@ function seed(): MockState {
 			teamA: m.teamA.map(code),
 			teamB: m.teamB.map(code),
 			games: m.games.map(([a, b]) => ({ a, b })),
-			submittedBy: PLAYERS.find((p) => p.key === m.submittedBy)?.accountEmail ?? null,
+			submittedBy:
+				[...PLAYERS, ...MANY_MATCHES_PLAYERS].find((p) => p.key === m.submittedBy)?.accountEmail ??
+				null,
 			seq: total - index,
 			createdAt: `${m.playedOn}T18:00:00Z`,
 			decisions: m.decisions.map((d) => ({ player: code(d.player), decision: d.decision })),
@@ -1193,6 +1203,18 @@ function isLoginFailures(value: unknown): value is Record<string, number[]> {
 	);
 }
 
+/**
+ * The backend's `another_signed_in_account`: an active account with no player, no match and no
+ * organizer, whom a preview answers as. It is never in the state, and its name is no address, so no
+ * account and no player can have it.
+ */
+const STAND_IN: MockAccount = {
+	email: 'view_as=signed_in',
+	password: '',
+	verified: true,
+	active: true
+};
+
 export type MockStore = ReturnType<typeof createMockStore>;
 
 export function createMockStore() {
@@ -1201,7 +1223,7 @@ export function createMockStore() {
 	// Accounts and the session
 
 	const accountByEmail = (email: string): MockAccount | undefined =>
-		state.accounts.find((a) => a.email === email);
+		email === STAND_IN.email ? STAND_IN : state.accounts.find((a) => a.email === email);
 
 	const playerByCode = (code: string): MockPlayer | undefined =>
 		state.players.find((p) => p.code === code);
@@ -1779,6 +1801,35 @@ export function createMockStore() {
 			const email = state.session?.stage === 'mfa' ? undefined : state.session?.email;
 			const account = email ? accountByEmail(email) : undefined;
 			return account?.active ? account : undefined;
+		},
+
+		/**
+		 * `read_viewer` (`apps/players/preview.py`): the account a player read answers as, for a
+		 * well-formed code. `email` itself without `view_as`. With `signed_in` and the account's own
+		 * player's code, the stand-in, so the read's own rules build the preview. Any other code gets
+		 * one fixed issue, decided before the code is looked up.
+		 */
+		readViewer(
+			email: string,
+			code: string,
+			viewAs: string | null
+		): { ok: true; email: string } | { ok: false; issues: FieldIssue[] } {
+			const issues = viewAsIssues(viewAs);
+			if (issues.length > 0) return { ok: false, issues };
+			if (viewAs === null) return { ok: true, email };
+			if (playerOfAccount(email)?.code !== code) {
+				return {
+					ok: false,
+					issues: [
+						{
+							field: 'query.view_as',
+							code: 'not_own_player',
+							message: 'You can only preview your own player.'
+						}
+					]
+				};
+			}
+			return { ok: true, email: STAND_IN.email };
 		},
 
 		/** The account of a login waiting for its two-factor code, or undefined. */

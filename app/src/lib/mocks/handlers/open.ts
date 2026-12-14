@@ -252,6 +252,13 @@ export function createOpenHandlers(store: MockStore) {
 		return account.email;
 	}
 
+	/** Whom a player read answers as (`view_as`), or the 422. */
+	function readViewer(request: Request, email: string, code: string): Response | string {
+		const viewAs = new URL(request.url).searchParams.get('view_as');
+		const viewer = store.readViewer(email, code, viewAs);
+		return viewer.ok ? viewer.email : validationError(viewer.issues);
+	}
+
 	function change(action: 'confirm' | 'dispute') {
 		const path = `/api/v1/matches/{code}/${action}` as const;
 		const handler = ({
@@ -1265,18 +1272,20 @@ export function createOpenHandlers(store: MockStore) {
 			if (typeof email !== 'string') return response.untyped(email);
 			const code = normalizeCode(params.code, 'player');
 			if (!code.ok) return response.untyped(notFound());
+			const viewer = readViewer(request, email, code.value);
+			if (typeof viewer !== 'string') return response.untyped(viewer);
 			const url = new URL(request.url);
 			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
 			if (!page.ok) return response.untyped(validationError(page.issues));
 			const result = store.listPlayerMatches(
-				email,
+				viewer,
 				code.value,
 				page.value.limit,
 				page.value.offset
 			);
 			if (!result.ok) return response.untyped(notFound());
 			return response(200).json({
-				items: result.items.map((match) => store.matchOut(match, email)),
+				items: result.items.map((match) => store.matchOut(match, viewer)),
 				count: result.count
 			});
 		}),
@@ -1436,7 +1445,9 @@ export function createOpenHandlers(store: MockStore) {
 			if (typeof email !== 'string') return response.untyped(email);
 			const code = normalizeCode(params.code, 'player');
 			if (!code.ok) return response.untyped(notFound());
-			const profile = store.publicProfile(code.value, email);
+			const viewer = readViewer(request, email, code.value);
+			if (typeof viewer !== 'string') return response.untyped(viewer);
+			const profile = store.publicProfile(code.value, viewer);
 			if (!profile) return response.untyped(notFound());
 			return response(200).json(profile);
 		}),
@@ -1448,7 +1459,9 @@ export function createOpenHandlers(store: MockStore) {
 			if (typeof email !== 'string') return response.untyped(email);
 			const code = normalizeCode(params.code, 'player');
 			if (!code.ok) return response.untyped(notFound());
-			const ratings = store.ratingLookupFor(code.value, email);
+			const viewer = readViewer(request, email, code.value);
+			if (typeof viewer !== 'string') return response.untyped(viewer);
+			const ratings = store.ratingLookupFor(code.value, viewer);
 			if (!ratings) return response.untyped(notFound());
 			return response(200).json(ratings);
 		}),
@@ -1460,7 +1473,9 @@ export function createOpenHandlers(store: MockStore) {
 			if (typeof email !== 'string') return response.untyped(email);
 			const code = normalizeCode(params.code, 'player');
 			if (!code.ok) return response.untyped(notFound());
-			const stats = store.statsFor(code.value, email);
+			const viewer = readViewer(request, email, code.value);
+			if (typeof viewer !== 'string') return response.untyped(viewer);
+			const stats = store.statsFor(code.value, viewer);
 			if (!stats) return response.untyped(notFound());
 			return response(200).json(stats);
 		}),
@@ -1472,12 +1487,14 @@ export function createOpenHandlers(store: MockStore) {
 			if (typeof email !== 'string') return response.untyped(email);
 			const code = normalizeCode(params.code, 'player');
 			if (!code.ok) return response.untyped(notFound());
+			const viewer = readViewer(request, email, code.value);
+			if (typeof viewer !== 'string') return response.untyped(viewer);
 			const url = new URL(request.url);
 			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
 			if (!page.ok) return response.untyped(validationError(page.issues));
 			const history = store.ratingHistoryFor(
 				code.value,
-				email,
+				viewer,
 				page.value.limit,
 				page.value.offset
 			);

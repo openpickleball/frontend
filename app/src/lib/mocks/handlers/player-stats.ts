@@ -1,7 +1,7 @@
 import { normalizeCode } from '../../domain/codes';
 import type { components } from '../../api/generated/open';
 import { openHttp as http } from '../http';
-import { notFound, unauthorized } from '../responses';
+import { notFound, unauthorized, validationError } from '../responses';
 import type { MockMatch, MockPlayer, MockStore } from '../store';
 
 type PartnerRecordOut = components['schemas']['PartnerRecordOut'];
@@ -34,6 +34,17 @@ export function createPlayerStatsHandlers(store: MockStore) {
 		const code = normalizeCode(raw, 'player');
 		const player = code.ok ? store.playerByCode(code.value) : undefined;
 		return player && store.isListed(player) ? player : undefined;
+	}
+
+	/** Whom the read answers as (`view_as`), or the refusal, in the order of the OPEN handlers. */
+	function readViewer(request: Request, raw: string): Response | string {
+		const account = store.currentAccount();
+		if (!account) return unauthorized();
+		const code = normalizeCode(raw, 'player');
+		if (!code.ok) return notFound();
+		const viewAs = new URL(request.url).searchParams.get('view_as');
+		const viewer = store.readViewer(account.email, code.value, viewAs);
+		return viewer.ok ? viewer.email : validationError(viewer.issues);
 	}
 
 	const counted = () => store.state.matches.filter((m) => m.status === 'confirmed' && !m.hold);
@@ -122,12 +133,12 @@ export function createPlayerStatsHandlers(store: MockStore) {
 	return [
 		// The player always sees their own. Anyone else only while the player's stats are shown to
 		// signed-in players (the match history has no setting, ADR 0097).
-		http.get('/api/v1/players/{code}/stats/partners', ({ params, response }) => {
-			const account = store.currentAccount();
-			if (!account) return response.untyped(unauthorized());
+		http.get('/api/v1/players/{code}/stats/partners', ({ request, params, response }) => {
+			const viewer = readViewer(request, params.code);
+			if (typeof viewer !== 'string') return response.untyped(viewer);
 			const player = listed(params.code);
 			if (!player) return response.untyped(notFound());
-			if (player.accountEmail !== account.email && !shown(player)) {
+			if (player.accountEmail !== viewer && !shown(player)) {
 				return response.untyped(notFound());
 			}
 			return response(200).json({ code: player.code, partners: partnersOf(player) });
@@ -138,13 +149,13 @@ export function createPlayerStatsHandlers(store: MockStore) {
 		// twice is zero records, as the backend sends it.
 		http.get(
 			'/api/v1/players/{code}/stats/head-to-head/{opponent_code}',
-			({ params, response }) => {
-				const account = store.currentAccount();
-				if (!account) return response.untyped(unauthorized());
+			({ request, params, response }) => {
+				const viewer = readViewer(request, params.code);
+				if (typeof viewer !== 'string') return response.untyped(viewer);
 				const player = listed(params.code);
 				const opponent = listed(params.opponent_code);
 				if (!player || !opponent) return response.untyped(notFound());
-				const party = [player.accountEmail, opponent.accountEmail].includes(account.email);
+				const party = [player.accountEmail, opponent.accountEmail].includes(viewer);
 				if (!party && !(shown(player) && shown(opponent))) return response.untyped(notFound());
 				return response(200).json({
 					code: player.code,
