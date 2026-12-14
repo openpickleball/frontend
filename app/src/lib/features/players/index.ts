@@ -155,8 +155,8 @@
  *   which could create a player just by viewing a profile. `preview` is your page as other players
  *   see it: pass `viewAs` with every player read, `owner` to `PlayerProfile`, which then waits and
  *   shows `PreviewNote`, and `query()` to every link to another page of the player. `yours` is your
- *   page as you see it, the only one that links to matches. `isPreview(url)` and `previewQuery`
- *   read and write `?preview=1`.
+ *   page as you see it, the only one that links to matches. `isPreview(url)` says whether
+ *   the address has `?preview=1`.
  *
  * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Doubles and
  *   Singles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
@@ -338,4 +338,4 @@ export type {
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
 export { playerTrail } from './profile-trail.js';
 export { pageOwner } from './page-owner.svelte.js';
-export { isPreview, previewQuery } from './preview.js';
+export { isPreview } from './preview.js';
