@@ -5,6 +5,7 @@ import { session } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import DataPage from './data/+page.svelte';
 import DetailsPage from './details/+page.svelte';
+import PasskeysPage from './passkeys/+page.svelte';
 import PrivacyPage from './privacy/+page.svelte';
 import SecurityPage from './security/+page.svelte';
 
@@ -26,7 +27,8 @@ describe('the pages under Profile', () => {
 		['Profile details', DetailsPage, '/settings', 'Settings'],
 		['Profile visibility', PrivacyPage, '/settings', 'Settings'],
 		['Copy of your data', DataPage, '/settings', 'Settings'],
-		['Password and security', SecurityPage, '/settings', 'Settings']
+		['Password and security', SecurityPage, '/settings', 'Settings'],
+		['Passkeys', PasskeysPage, '/settings', 'Settings']
 	])('%s has a back link to %s above its title', (title, page, href, label) => {
 		session.apply({ status: 'signed_in', email: 'player@example.com' });
 		const body = render(page).body;
@@ -92,9 +94,44 @@ describe('the Password and security page', () => {
 		);
 	});
 
+	it('has a Passkeys row between two-factor and signed-in devices (frontend#574)', () => {
+		const body = renderSecurity();
+		const at = (href: string) => body.indexOf(`href="${href}"`);
+		expect(at('/profile/two-factor')).toBeLessThan(at('/profile/passkeys'));
+		expect(at('/profile/passkeys')).toBeLessThan(at('/account/sessions'));
+	});
+
+	it('says how many passkeys there are, and nothing while unknown (frontend#574)', () => {
+		expect(rowOf(renderSecurity(), '/profile/passkeys')).toBe('Passkeys');
+		for (const [passkeys, text] of [
+			[0, 'Passkeys None'],
+			[1, 'Passkeys 1 passkey'],
+			[2, 'Passkeys 2 passkeys']
+		] as const) {
+			session.passkeys = passkeys;
+			expect(rowOf(render(SecurityPage).body, '/profile/passkeys')).toBe(text);
+		}
+	});
+
 	it('shows nothing but the title to a signed-out visitor', () => {
 		const body = render(SecurityPage).body;
 		expect(body).not.toContain('<form');
 		expect(body).not.toContain('<h2');
+	});
+});
+
+describe('the Passkeys page (frontend#574)', () => {
+	it('has its own tab title and shows nothing but the title to a signed-out visitor', () => {
+		const { body, head } = render(PasskeysPage);
+		expect(head).toContain('<title>Passkeys · OPEN Pickleball</title>');
+		expect(body).toContain('<h1');
+		expect(body).not.toContain('role="status"');
+	});
+
+	it('loads the passkeys, not the two-factor settings, for a signed-in player', () => {
+		session.apply({ status: 'signed_in', email: 'player@example.com' });
+		const text = textOf(render(PasskeysPage).body);
+		expect(text).toContain('Loading your passkeys…');
+		expect(text).not.toContain('two-factor');
 	});
 });

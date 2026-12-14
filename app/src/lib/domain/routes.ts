@@ -13,6 +13,7 @@ export const ROUTES = {
 	settings: '/settings',
 	security: '/profile/security',
 	twoFactor: '/profile/two-factor',
+	passkeys: '/profile/passkeys',
 	profileDetails: '/profile/details',
 	profilePrivacy: '/profile/privacy',
 	connectedApps: '/profile/connected-apps',

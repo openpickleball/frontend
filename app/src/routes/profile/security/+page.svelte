@@ -5,6 +5,7 @@
 	import {
 		ChangePasswordForm,
 		OrganizerMfaPrompt,
+		passkeyCount,
 		session,
 		twoFactorStatus
 	} from '#lib/features/auth/index.js';
@@ -20,11 +21,13 @@
 	import { Section } from '#lib/ui/section/index.js';
 
 	/** The pages this one links to. */
-	type RowPath = (typeof ROUTES)['twoFactor' | 'sessions'];
+	type RowPath = (typeof ROUTES)['twoFactor' | 'passkeys' | 'sessions'];
 
 	// What the two-factor row says, from the account state the layout reads: off, or on with the
 	// methods it has. Nothing while unknown.
 	const twoFactor = $derived(twoFactorStatus(session));
+	// How many passkeys the account has. Nothing while unknown.
+	const passkeys = $derived(passkeyCount(session.passkeys));
 </script>
 
 <svelte:head>
@@ -57,6 +60,7 @@
 			<OrganizerMfaPrompt class="mb-8" />
 			<ItemGroup>
 				{@render pageRow(ROUTES.twoFactor, 'Two-factor authentication', twoFactor)}
+				{@render pageRow(ROUTES.passkeys, 'Passkeys', passkeys)}
 				{@render pageRow(ROUTES.sessions, 'Signed-in devices', null)}
 			</ItemGroup>
 		</Section>

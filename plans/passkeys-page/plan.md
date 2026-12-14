@@ -52,7 +52,7 @@ Under `app/`:
 
 1. [x] Nav and the count helper, with tests (`app-shell.test.ts`, `guard.test.ts`, a unit test for the count).
 2. [x] The `only` mode and the list's two props, with component tests.
-3. [ ] The route, the page and the row, with tests (`routes.test.ts`, `profile-page.test.ts`). The path joins `ROUTES` here and not in step 1, because `routes.test.ts` wants a page for every path in `ROUTES`.
+3. [x] The route, the page and the row, with tests (`routes.test.ts`, `profile-page.test.ts`). The path joins `ROUTES` here and not in step 1, because `routes.test.ts` wants a page for every path in `ROUTES`.
 4. [ ] e2e: `passkeys.spec.ts` (find the row, add, see the codes and the count, remove, 320px, keyboard, axe), `breadcrumbs.spec.ts`, `a11y.test.ts`, `account-menu.spec.ts`.
 5. [ ] `app/AGENTS.md`.
 
