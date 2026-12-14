@@ -18,6 +18,7 @@ import {
 	type PlayerCode
 } from '#lib/domain/index.js';
 import { loadAccountState, session } from '#lib/features/auth/index.js';
+import type { ReadOptions } from '#lib/features/players/index.js';
 import { matchCache, type MatchCache } from './cache.svelte.js';
 
 /** A state of a match the player played in, as `list_my_matches`'s `show` filter names it. */
@@ -55,19 +56,20 @@ export async function listMatches(
 /**
  * One page of any player's matches, newest first, for their profile, with the code as typed:
  * the backend decides what it accepts. The player sees every status, anyone else confirmed
- * matches only (backend ADR 0097: no setting hides them). `null` on a 404, which the backend
- * sends alike for an unknown code and an inactive account, so a 404 never says which. Throws an `AppError` for
- * anything else. The matches stay out of the cache: it holds the signed-in player's own matches.
+ * matches only (backend ADR 0097: no setting hides them). With `viewAs`, the player's own matches
+ * as anyone else sees them. `null` on a 404, which the backend sends alike for an unknown code and
+ * an inactive account, so a 404 never says which. Throws an `AppError` for anything else. The
+ * matches stay out of the cache: it holds the signed-in player's own matches.
  */
 export async function listPlayerMatches(
 	code: string,
 	offset = 0,
-	{ limit = PAGE_SIZE, api = appApi }: { limit?: number } & ApiOption = {}
+	{ limit = PAGE_SIZE, api = appApi, viewAs }: { limit?: number } & ReadOptions = {}
 ): Promise<MatchPage | null> {
 	try {
 		const dto = await unwrap(
 			api.open.GET('/api/v1/players/{code}/matches', {
-				params: { path: { code }, query: { limit, offset } }
+				params: { path: { code }, query: { limit, offset, view_as: viewAs } }
 			})
 		);
 		return toMatchPage(dto);

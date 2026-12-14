@@ -5,7 +5,7 @@
  * How to use it
  *
  * - `myCode` is the app-wide store. Call `myCode.load()` when a signed-in screen opens, except a
- *   player's profile, which only reads (`viewerCode`), so viewing one never asks for the viewer's
+ *   player's pages, which only read (`pageOwner`), so viewing one never asks for the viewer's
  *   own details. It asks
  *   `GET me/player`. The backend usually creates the player when the email is verified (backend
  *   ADR 0094). When the account has none yet, it asks `GET me/signup-details` and never creates
@@ -65,7 +65,8 @@
  *   `RatingsCard` with `name`. With a `viewer` code that is not the profile's, and a picture, it
  *   shows "Report picture" (`ReportPictureDialog`).
  *   A 404 on the profile shows `NotFound`, any other failure an alert with Try again, and a
- *   404 on the ratings leaves the ratings section out. Your own code shows the same page.
+ *   404 on the ratings leaves the ratings section out. Your own code shows the preview of
+ *   what other players see, with `PreviewNote` above the header (see `pageOwner` below).
  *   `PlayerProfile` takes an optional `section` (`ProfileSection`: `load(code)`, which never
  *   rejects, and `cancel()`) and two snippets, each given the profile: `history`, shown right
  *   after Stats, and `children`, shown last, below whichever of Stats, `history`, Your record
@@ -87,7 +88,7 @@
  *   2026-11-29): the tiles
  *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
  *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
- *   own code shows the same page; the breakdown stays on your Ratings tab.
+ *   own code has the same sections, as the preview; the breakdown stays on your Ratings tab.
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code or an inactive account). Every signed-in player sees it
@@ -146,9 +147,16 @@
  *   the tooltip and no table column. `PlayerRatingHistory` is the profile's "Rating history" section,
  *   left out on a 404, linking points when `player` is your own code (`mine`), with
  *   `breakdown={false}` and `reliability={false}`. The profile route joins the series and the
- *   match feed with `combineSections`, so the page waits for both, and finds `mine` with
- *   `viewerCode`: the code `myCode` knows, or one read of `GET me/player`. It never loads
- *   `myCode`, which could create a player just by viewing a profile.
+ *   match feed with `combineSections`, so the page waits for both, and links points only on
+ *   your own view (`pageOwner`).
+ * - Whose page it is, and the preview (frontend#467, backend ADR 0098). `pageOwner({ code, asked })`
+ *   says it for the profile and the three Insights pages: the code `myCode` knows, or one read of
+ *   `GET me/player`, or on a preview one `view_as` read (`isOwnPlayer`). It never loads `myCode`,
+ *   which could create a player just by viewing a profile. `preview` is your page as other players
+ *   see it: pass `viewAs` with every player read, `owner` to `PlayerProfile`, which then waits and
+ *   shows `PreviewNote`, and `query()` to every link to another page of the player. `yours` is your
+ *   page as you see it, the only one that links to matches. `isPreview(url)` says whether
+ *   the address has `?preview=1`.
  *
  * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Doubles and
  *   Singles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
@@ -192,7 +200,7 @@
  *   stats' states. `HeadToHeadView` asks its `viewer` for your code first and stays `idle`, with
  *   no request, without one and on your own profile; it keeps the code it read for in `viewer`.
  *   A viewer that rejects is a failure, with Try again: the route passes `ownPlayerCode`, which
- *   throws when `GET me/player` fails, where the chart's `viewerCode` gives null.
+ *   throws when `GET me/player` fails, where `viewerCode` gives null.
  *   `PlayerProfile` takes them as `partners` and `headToHead`, loads them with the other sections,
  *   and shows "Your record" (`HeadToHead`) on the compare page (`/players/[code]/compare`, reached by
  *   `CompareAction`, "Compare with you", on another player's profile) and "Partners"
@@ -287,11 +295,14 @@ export {
 	type PartnerStatsFetcher
 } from './partner-stats.svelte.js';
 export {
+	fetchPartnerStats,
 	fetchPlayerProfile,
 	fetchPlayerStats,
+	fetchRatingHistory,
 	removeMyPicture,
 	reportPicture,
-	uploadMyPicture
+	uploadMyPicture,
+	type ReadOptions
 } from './services.js';
 export { default as PlayerProfile } from './player-profile.svelte';
 export { default as PlayerRatingHistory } from './player-rating-history.svelte';
@@ -326,3 +337,5 @@ export type {
 
 export { default as PlayerRow, type PlayerRowRating } from './player-row.svelte';
 export { playerTrail } from './profile-trail.js';
+export { pageOwner } from './page-owner.svelte.js';
+export { isPreview } from './preview.js';

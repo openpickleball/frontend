@@ -48,12 +48,26 @@ test('from a shared link, the breadcrumb starts at Players', async ({ page }) =>
 // frontend#526 and #618. Every trail is built from the fixed parent tree, so following the step
 // before the current page up and up can't loop. The walk ends at a page with no trail: a tab.
 
-/** The trail's steps as text, the last one being the page. */
-async function steps(page: Page): Promise<string[]> {
+/**
+ * Wait until every step has its name. The trail shows before the player's name has loaded, with a
+ * placeholder in its place (frontend#638).
+ */
+async function named(page: Page) {
 	await trail(page).waitFor();
+	await expect(trail(page).locator('[data-slot="skeleton"]')).toHaveCount(0);
+}
+
+/** The trail's steps as text, the last one being the page. Read once every step has its name. */
+async function steps(page: Page): Promise<string[]> {
+	await named(page);
 	return (await trail(page).getByRole('listitem').allInnerTexts())
 		.map((text) => text.trim())
 		.filter(Boolean);
+}
+
+/** The trail comes to these steps, no more and no fewer. Reads again until it does. */
+async function expectSteps(page: Page, expected: string[]) {
+	await expect.poll(() => steps(page)).toEqual(expected);
 }
 
 /** Follow the trail's parent (the link before the current page) until the page has no trail. */
@@ -68,6 +82,7 @@ async function walkUp(page: Page): Promise<string[]> {
 			.waitFor({ timeout: 2000 })
 			.catch(() => {});
 		if ((await trail(page).count()) === 0) return seen;
+		await named(page);
 		const links = trail(page).getByRole('link');
 		const parent = links.nth((await links.count()) - 1);
 		await parent.click();
@@ -80,13 +95,13 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 	test('your Insights, Rating history and Partners start at Home', async ({ page }) => {
 		const mine = `/players/${tamsin.code}/insights`;
 		await page.goto(mine);
-		expect(await steps(page)).toEqual(['Home', 'Insights']);
+		await expectSteps(page, ['Home', 'Insights']);
 		for (const [sub, name] of [
 			['/history', 'Rating history'],
 			['/partners', 'Partners']
 		]) {
 			await page.goto(`${mine}${sub}`);
-			expect(await steps(page)).toEqual(['Home', 'Insights', name]);
+			await expectSteps(page, ['Home', 'Insights', name]);
 			expect(await walkUp(page)).toEqual([`${mine}${sub}`, mine, '/']);
 		}
 	});
@@ -94,9 +109,9 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 	test("another player's pages show the whole trail and walk up to Players", async ({ page }) => {
 		const profile = `/players/${kit.code}`;
 		await page.goto(profile);
-		expect(await steps(page)).toEqual(['Players', kit.displayName]);
+		await expectSteps(page, ['Players', kit.displayName]);
 		await page.goto(`${profile}/insights/history`);
-		expect(await steps(page)).toEqual(['Players', kit.displayName, 'Insights', 'Rating history']);
+		await expectSteps(page, ['Players', kit.displayName, 'Insights', 'Rating history']);
 		expect(await walkUp(page)).toEqual([
 			`${profile}/insights/history`,
 			`${profile}/insights`,
@@ -104,13 +119,13 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 			'/players'
 		]);
 		await page.goto(`${profile}/insights/partners`);
-		expect(await steps(page)).toEqual(['Players', kit.displayName, 'Insights', 'Partners']);
+		await expectSteps(page, ['Players', kit.displayName, 'Insights', 'Partners']);
 	});
 
 	test("Compare goes to the player's profile, then Players", async ({ page }) => {
 		const profile = `/players/${kit.code}`;
 		await page.goto(`${profile}/compare`);
-		expect(await steps(page)).toEqual(['Players', kit.displayName, 'Compare']);
+		await expectSteps(page, ['Players', kit.displayName, 'Compare']);
 		expect(await walkUp(page)).toEqual([`${profile}/compare`, profile, '/players']);
 	});
 
@@ -154,7 +169,7 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		await page.getByRole('link', { name: 'Correct the score' }).click();
 		await expect(page).toHaveURL(`${match}/correct`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Correct the score' })).toBeVisible();
-		expect(await steps(page)).toEqual(['Home', 'Matches', 'Match', 'Correct the score']);
+		await expectSteps(page, ['Home', 'Matches', 'Match', 'Correct the score']);
 		expect(await walkUp(page)).toEqual([`${match}/correct`, match, '/matches', '/']);
 	});
 
@@ -167,7 +182,7 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		};
 		for (const [path, title] of Object.entries(titles)) {
 			await page.goto(path);
-			expect(await steps(page)).toEqual(['Settings', title]);
+			await expectSteps(page, ['Settings', title]);
 			expect(await walkUp(page)).toEqual([path, '/settings']);
 		}
 	});
@@ -177,7 +192,7 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 		const platforms = `/organizer/platforms/${LARKSPUR}`;
 		await page.goto(platforms);
-		expect(await steps(page)).toEqual(['Events', 'Platforms']);
+		await expectSteps(page, ['Events', 'Platforms']);
 		expect(await walkUp(page)).toEqual([platforms, '/organizer']);
 	});
 
@@ -186,14 +201,14 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		await signIn(page, KEEPER_EMAIL, MOCK_PASSWORD);
 		const members = `/organizer/members/${MALLOWFEN}`;
 		await page.goto(members);
-		expect(await steps(page)).toEqual(['Events', 'Members']);
+		await expectSteps(page, ['Events', 'Members']);
 		expect(await walkUp(page)).toEqual([members, '/organizer']);
 	});
 
 	test('a wrapped trail never starts a line with a separator', async ({ page }) => {
 		await page.setViewportSize({ width: 320, height: 700 });
 		await page.goto(`/players/${kit.code}/insights/history`);
-		await trail(page).waitFor();
+		await named(page);
 		// Narrow it further so even a short name wraps, then check every step.
 		await trail(page).evaluate((nav) => (nav.style.maxWidth = '150px'));
 		const bad = await trail(page).evaluate((nav) =>

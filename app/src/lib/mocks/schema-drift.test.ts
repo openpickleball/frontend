@@ -23,6 +23,7 @@ import {
 	DISPUTE_OUTCOMES,
 	MY_MATCH_STATES,
 	SETTLE_REASON_MAX_LENGTH,
+	VIEW_AS,
 	VOID_RESOLUTIONS
 } from './validation';
 import { MEMBER_ROLES } from './fixtures';
@@ -64,7 +65,8 @@ describe('schema/open.json against the domain and the mock', () => {
 		['MyMatchState', MY_MATCH_STATES],
 		['MyVoidDispute', MY_VOID_DISPUTES],
 		['VoidDisputeResult', VOID_DISPUTE_RESULTS],
-		['VoidResolution', VOID_RESOLUTIONS]
+		['VoidResolution', VOID_RESOLUTIONS],
+		['ViewAs', VIEW_AS]
 	] as const)('%s lists the same values', (name, values) => {
 		expect([...(schemas[name].enum ?? [])].sort()).toEqual([...values].sort());
 	});

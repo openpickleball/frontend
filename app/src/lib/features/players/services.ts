@@ -369,6 +369,13 @@ function toPlayerProfile(dto: PlayerProfileOut): PlayerProfile {
 }
 
 /**
+ * How to read a player. With `viewAs`, the backend answers as it answers another signed-in player
+ * (backend ADR 0098), only for the signed-in player's own code. Left out, as it answers the
+ * signed-in player.
+ */
+export type ReadOptions = ApiOption & { viewAs?: OpenComponents['schemas']['ViewAs'] };
+
+/**
  * Another player's profile, from `GET players/{code}` (`get_player`). The code goes as typed:
  * the backend accepts any case and form and decides. `null` on a 404, which the backend sends
  * alike for an unknown or malformed code and an inactive account. Throws an `AppError` for
@@ -376,14 +383,42 @@ function toPlayerProfile(dto: PlayerProfileOut): PlayerProfile {
  */
 export async function fetchPlayerProfile(
 	code: string,
-	{ api = appApi }: ApiOption = {}
+	{ api = appApi, viewAs }: ReadOptions = {}
 ): Promise<PlayerProfile | null> {
 	try {
 		return toPlayerProfile(
-			await unwrap(api.open.GET('/api/v1/players/{code}', { params: { path: { code } } }))
+			await unwrap(
+				api.open.GET('/api/v1/players/{code}', {
+					params: { path: { code }, query: { view_as: viewAs } }
+				})
+			)
 		);
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
+}
+
+/**
+ * Whether `code` is the signed-in player's own, asked with one preview read of the profile, for
+ * when their own player can't be read. The backend previews only your own player: a 404 or a 422
+ * `not_own_player` means it is not yours. Throws an `AppError` for anything else.
+ */
+export async function isOwnPlayer(
+	code: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<boolean> {
+	try {
+		await unwrap(
+			api.open.GET('/api/v1/players/{code}', {
+				params: { path: { code }, query: { view_as: 'signed_in' } }
+			})
+		);
+		return true;
+	} catch (error) {
+		if (!isAppError(error)) throw error;
+		const codes = error.fieldCodes?.['query.view_as'];
+		if (error.status === 404 || codes?.includes('not_own_player')) return false;
 		throw error;
 	}
 }
@@ -396,11 +431,13 @@ export async function fetchPlayerProfile(
  */
 export async function fetchRatings(
 	code: string,
-	{ api = appApi }: ApiOption = {}
+	{ api = appApi, viewAs }: ReadOptions = {}
 ): Promise<PlayerRatings | null> {
 	try {
 		const dto = await unwrap(
-			api.open.GET('/api/v1/players/{code}/ratings', { params: { path: { code } } })
+			api.open.GET('/api/v1/players/{code}/ratings', {
+				params: { path: { code }, query: { view_as: viewAs } }
+			})
 		);
 		return toPlayerRatings(dto);
 	} catch (error) {
@@ -419,12 +456,12 @@ export async function fetchRatings(
 export async function fetchRatingHistory(
 	code: string,
 	offset = 0,
-	{ api = appApi, limit = HISTORY_PAGE_SIZE }: ApiOption & { limit?: number } = {}
+	{ api = appApi, limit = HISTORY_PAGE_SIZE, viewAs }: ReadOptions & { limit?: number } = {}
 ): Promise<RatingHistoryPage | null> {
 	try {
 		const dto = await unwrap(
 			api.open.GET('/api/v1/players/{code}/rating-history', {
-				params: { path: { code }, query: { limit, offset } }
+				params: { path: { code }, query: { limit, offset, view_as: viewAs } }
 			})
 		);
 		return toRatingHistoryPage(dto);
@@ -442,11 +479,13 @@ export async function fetchRatingHistory(
  */
 export async function fetchPlayerStats(
 	code: string,
-	{ api = appApi }: ApiOption = {}
+	{ api = appApi, viewAs }: ReadOptions = {}
 ): Promise<PlayerStats | null> {
 	try {
 		const dto = await unwrap(
-			api.open.GET('/api/v1/players/{code}/stats', { params: { path: { code } } })
+			api.open.GET('/api/v1/players/{code}/stats', {
+				params: { path: { code }, query: { view_as: viewAs } }
+			})
 		);
 		return toPlayerStats(dto);
 	} catch (error) {
@@ -464,11 +503,13 @@ export async function fetchPlayerStats(
  */
 export async function fetchPartnerStats(
 	code: string,
-	{ api = appApi }: ApiOption = {}
+	{ api = appApi, viewAs }: ReadOptions = {}
 ): Promise<PartnerStats | null> {
 	try {
 		const dto = await unwrap(
-			api.open.GET('/api/v1/players/{code}/stats/partners', { params: { path: { code } } })
+			api.open.GET('/api/v1/players/{code}/stats/partners', {
+				params: { path: { code }, query: { view_as: viewAs } }
+			})
 		);
 		return toPartnerStats(dto);
 	} catch (error) {

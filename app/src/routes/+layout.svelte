@@ -35,7 +35,7 @@
 	} from '#lib/features/offline/index.js';
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { initials, myCode } from '#lib/features/players/index.js';
+	import { initials, isPreview, myCode } from '#lib/features/players/index.js';
 	import { AppShell, focusAccountTrigger } from '#lib/ui/app-shell/index.js';
 	import { Toaster } from '#lib/ui/sonner/index.js';
 	import type { LayoutProps } from './$types';
@@ -296,6 +296,7 @@
 	export link, the two link pages and an organizer's invite keep the same bare page. -->
 <!-- Every link inside takes this: no link request or invite stays behind in the history (`inPlace`). -->
 <div class="contents" data-sveltekit-replacestate={inPlace ? 'true' : undefined}>
+	<!-- The preview of your own Insights pages is marked as any player's page (frontend#467). -->
 	<AppShell
 		pathname={page.url.pathname}
 		bare={isBarePath(page.url.pathname)}
@@ -303,7 +304,7 @@
 		needsYou={session.isSignedIn ? needsYou.count : 0}
 		unread={session.isSignedIn && notifications.unread}
 		organizer={session.isSignedIn && session.isOrganizer}
-		ownCode={session.isSignedIn ? myCode.code : null}
+		ownCode={session.isSignedIn && !isPreview(page.url) ? myCode.code : null}
 	>
 		{#if session.isSignedIn}
 			<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->

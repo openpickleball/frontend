@@ -2,7 +2,12 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Locator } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
-import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import {
+	MANY_MATCHES_PLAYER,
+	MOCK_PASSWORD,
+	PLAYERS,
+	VERIFIED_EMAIL
+} from '../src/lib/mocks/fixtures';
 import { shownAge } from '../src/lib/mocks/player-rules';
 import { signIn, submitSignIn } from './helpers';
 
@@ -286,7 +291,7 @@ test.describe('signed in', () => {
 		await expect(page.getByRole('region', { name: 'Stats' })).toHaveCount(0);
 		await expect(page.getByRole('link', { name: 'Insights' })).toHaveAttribute(
 			'href',
-			`/players/${tamsin.code}/insights`
+			`/players/${tamsin.code}/insights?preview=1`
 		);
 	});
 
@@ -329,16 +334,28 @@ test.describe('signed in', () => {
 		await expect(page.locator('main')).not.toContainText(/private(?! player)/i);
 	});
 
-	test('shows more of your own matches by keyboard, every status included', async ({ page }) => {
+	// Your own list, with every status, is on Matches (`matches.spec.ts`).
+	test('lists only your confirmed matches on your own profile, as others see it', async ({
+		page
+	}) => {
 		await page.goto(`/players/${tamsin.code}`);
 		const feed = page.getByTestId('player-matches');
-		await expect(feed.getByTestId('feed-count')).toHaveText('28 matches');
+		await expect(feed.getByTestId('feed-count')).toHaveText('19 matches');
+		await expect(feed.getByTestId('feed-row')).toHaveCount(19);
+		await expect(feed.locator('[data-status="confirmed"]')).toHaveCount(19);
+		await expect(feed.locator('[data-status]:not([data-status="confirmed"])')).toHaveCount(0);
+		await expect(feed.getByRole('button', { name: 'Show more' })).toHaveCount(0);
+	});
+
+	test("shows more of a player's matches by keyboard", async ({ page }) => {
+		await page.goto(`/players/${MANY_MATCHES_PLAYER.code}`);
+		const feed = page.getByTestId('player-matches');
+		await expect(feed.getByTestId('feed-count')).toHaveText('25 matches');
 		await expect(feed.getByTestId('feed-row')).toHaveCount(20);
-		await expect(feed.getByTestId('feed-shown')).toHaveText('Showing 20 of 28');
-		await expect(feed.locator('[data-status="pending"]').first()).toBeVisible();
+		await expect(feed.getByTestId('feed-shown')).toHaveText('Showing 20 of 25');
 		await feed.getByRole('button', { name: 'Show more' }).focus();
 		await page.keyboard.press('Enter');
-		await expect(feed.getByTestId('feed-row')).toHaveCount(28);
+		await expect(feed.getByTestId('feed-row')).toHaveCount(25);
 		await expect(feed.getByTestId('feed-row').nth(20)).toBeFocused();
 		await expect(feed.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 	});

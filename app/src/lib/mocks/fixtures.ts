@@ -286,7 +286,9 @@ export type PlayerKey =
 	| 'wren'
 	| 'captain'
 	| 'scorer'
-	| 'keeper';
+	| 'keeper'
+	| 'perrin'
+	| 'odalys';
 
 export type FixtureAccount = {
 	email: string;
@@ -545,6 +547,28 @@ export const MEMBER_PLAYERS: readonly FixturePlayer[] = [
 	)
 ];
 
+/**
+ * Two made-up players who play only each other, with more confirmed matches than a page holds, so
+ * a profile other than your own has a Show more. Kept out of `PLAYERS`, search and Rankings.
+ */
+const unlisted: PrivacyOut = {
+	...signedIn,
+	search_visibility: 'private',
+	ranking_visibility: 'private',
+	area_ranking_visibility: 'private'
+};
+export const MANY_MATCHES_PLAYER = player(
+	'perrin',
+	'R4MNY8K',
+	'Perrin Lockhollow',
+	{ born: [1986, 8], division: 'mens' },
+	unlisted
+);
+export const MANY_MATCHES_PLAYERS: readonly FixturePlayer[] = [
+	MANY_MATCHES_PLAYER,
+	player('odalys', 'V7MNY3T', 'Odalys Thornbury', { born: [1977, 2], division: 'womens' }, unlisted)
+];
+
 /** The organizers of the accounts that have a player. */
 const PLAYER_ORGANIZERS: Partial<Record<PlayerKey, FixtureMembership[]>> = {
 	// Inactive, so an admin sees the code and no name, and can't make it an admin.
@@ -555,7 +579,13 @@ const PLAYER_ORGANIZERS: Partial<Record<PlayerKey, FixtureMembership[]>> = {
 };
 
 export const ACCOUNTS: readonly FixtureAccount[] = [
-	...[...PLAYERS, MINOR_PLAYER, NO_BIRTH_DATE_PLAYER, ...MEMBER_PLAYERS].map((p) => {
+	...[
+		...PLAYERS,
+		MINOR_PLAYER,
+		NO_BIRTH_DATE_PLAYER,
+		...MEMBER_PLAYERS,
+		...MANY_MATCHES_PLAYERS
+	].map((p) => {
 		const organizers = PLAYER_ORGANIZERS[p.key];
 		return {
 			email: p.accountEmail,
@@ -1189,6 +1219,21 @@ function fromShort(short: Short, index: number): FixtureMatch {
 	};
 }
 
+/** The 25 confirmed singles matches of `MANY_MATCHES_PLAYERS`, newest first. */
+const MANY_MATCHES: readonly FixtureMatch[] = Array.from({ length: 25 }, (_, index) => ({
+	random: fillerRandom(101 + index),
+	status: 'confirmed',
+	format: 'singles',
+	playedOn: `2026-08-${String(25 - index).padStart(2, '0')}`,
+	gameTarget: 11,
+	scoringType: 'side_out',
+	teamA: ['perrin'],
+	teamB: ['odalys'],
+	games: [index % 3 === 0 ? [7, 11] : [11, 6]],
+	submittedBy: 'perrin',
+	decisions: [dec('perrin'), dec('odalys')]
+}));
+
 /** The made-up Event match: Larkspur Winter League, at Juniper Court Club. Disputed. */
 export const EVENT_MATCH = 'W6RT3MXC8KH';
 /** A made-up confirmed match under an Event (Larkspur Winter League), which counts toward Tamsin's rating. */
@@ -1198,7 +1243,7 @@ export const CLUB_MATCH = 'J8VB2NQF5TD';
 
 /**
  * Tamsin's matches, newest first: three waiting on someone, then a mix of the other
- * statuses, then the older ones. Plus three matches between other players.
+ * statuses, then the older ones. Plus matches between other players.
  */
 export const MATCHES: readonly FixtureMatch[] = [
 	{
@@ -1464,7 +1509,8 @@ export const MATCHES: readonly FixtureMatch[] = [
 		],
 		submittedBy: 'kit',
 		decisions: [dec('kit')]
-	}
+	},
+	...MANY_MATCHES
 ];
 
 /**
