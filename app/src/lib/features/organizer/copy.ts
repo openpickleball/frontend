@@ -39,12 +39,12 @@ export const CHOOSE_KIND = 'Choose a kind';
 export const CHOOSE_ORGANIZER = 'Choose an organizer';
 
 export const CREATE_FORBIDDEN =
-	"You can't create Events for this organizer right now. The organizer must be verified, and you need two-factor sign-in turned on.";
+	"You can't create Events for this organizer right now. The organizer must be verified, and you need two-factor sign-in turned on. If you joined lately, you may have to wait.";
 export const NOT_SAVED = 'The Event could not be saved. Try again.';
 export const EDIT_LOCKED =
 	"This Event has matches, so its name and dates can't change. You can still change the kind.";
 export const EVENT_GONE =
-	"This Event can't be changed. It may have been deleted, or you may no longer manage it.";
+	"This Event can't be changed. It may have been deleted, or you may no longer manage it. If you joined lately, you may have to wait.";
 export const DELETE_PROTECTED = "This Event has matches or results files, so it can't be deleted.";
 export const TWO_FACTOR_LINK = 'Set up two-factor';
 
@@ -124,7 +124,7 @@ export const UPLOAD_RESULTS = 'Upload results';
 export const uploadResultsFor = (name: string) => `Upload results for ${name}`;
 export const BACK_TO_EVENTS = 'Back to Events';
 export const EVENT_NOT_FOUND =
-	"We couldn't find this Event. It may have been deleted, or you may no longer manage it.";
+	"We couldn't find this Event. It may have been deleted, or you may no longer manage it. If you joined lately, you may have to wait.";
 export const EVENT_LOAD_ERROR = "We couldn't load this Event.";
 export const LOADING_EVENT = 'Loading the Event…';
 export const TRY_AGAIN = 'Try again';
@@ -159,7 +159,7 @@ export const FILE_TOO_LARGE = 'This file is larger than 1 MiB. Split it into sma
 export const TOO_MANY_ROWS =
 	'This file has more than 1000 match rows. Split it into smaller files.';
 export const UPLOAD_GONE =
-	"You can't upload results for this Event. It may have been deleted, or you may no longer manage it.";
+	"You can't upload results for this Event. It may have been deleted, or you may no longer manage it. If you joined lately, you may have to wait.";
 export const UPLOAD_NEEDS_TWO_FACTOR = 'Uploading results needs two-factor sign-in.';
 export const REPORT_NEEDS_TWO_FACTOR = 'Reading this report needs two-factor sign-in.';
 export const NETWORK_PROBLEM = 'Check your connection, then try again.';

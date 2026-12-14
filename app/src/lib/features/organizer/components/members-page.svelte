@@ -53,7 +53,6 @@
 		ROLE_LABEL,
 		SEND_INVITE,
 		YOU,
-		countsOnceVerified,
 		inviteNotAllowed,
 		managedByAdmin,
 		memberGone,
@@ -453,10 +452,10 @@
 			<LoadingState label={MEMBERS_LOADING} variant="page" />
 		{:else if view === 'list' && rows !== null}
 			<div class="mt-4 grid max-w-md gap-2 wrap-anywhere text-muted">
-				{#each rolesMean(name) as paragraph (paragraph)}
+				{#each rolesMean(name, membership.verified) as paragraph (paragraph)}
 					<p>{paragraph}</p>
 				{/each}
-				<p>{membership.verified ? newMembersWait(name) : countsOnceVerified(name)}</p>
+				{#if membership.verified}<p>{newMembersWait(name)}</p>{/if}
 			</div>
 			<ItemGroup class="mt-8" aria-label={MEMBERS_TITLE}>
 				<!-- Members with no player have nothing of their own to tell them apart. -->
@@ -499,6 +498,7 @@
 	bind:open={dialogOpen}
 	organizer={membership?.organizer ?? code}
 	{name}
+	verified={membership?.verified ?? false}
 	change={asked}
 	onchanged={changed}
 	ongone={gone}

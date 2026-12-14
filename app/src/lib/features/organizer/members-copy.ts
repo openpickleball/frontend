@@ -28,7 +28,7 @@ export const ROLE_LABEL: Record<MemberRole, string> = {
 
 export const RENAME = 'Rename';
 export const RENAME_TITLE = 'Rename this organizer';
-export const RENAME_MEANS = 'Players see the new name wherever the organizer shows.';
+export const RENAME_MEANS = 'The people who act for this organizer see the new name.';
 export const RENAMED = 'Name changed';
 export const NAME_TOO_LONG = `Keep the name to ${ORGANIZER_NAME_MAX} characters or fewer.`;
 export const NAME_REFUSED = "This name can't be used. Check it and try again.";
@@ -50,15 +50,24 @@ export const managedByAdmin = (organizer: string) =>
 	`An admin of ${organizer} manages its members.`;
 export const MEMBERS_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to see members.';
 
-export const rolesMean = (organizer: string): string[] => [
-	`A match manager adds Events, records matches and settles disputes for ${organizer}.`,
-	`An admin does all of that, and also manages the members, the platforms and the application to OPEN for ${organizer}.`,
-	'Both need two-factor sign-in to do it.'
+/** What each role may do. Before OPEN verifies an organizer, only an admin can do anything for it. */
+export const rolesMean = (organizer: string, verified: boolean): string[] => [
+	...(verified
+		? [
+				`A match manager adds Events, records matches and settles disputes for ${organizer}.`,
+				`An admin does all of that, and also manages the members, the platforms and the application to OPEN for ${organizer}.`
+			]
+		: [
+				`An admin manages the members and the application to OPEN for ${organizer}.`,
+				`Once OPEN verifies ${organizer}, admins and match managers can add Events, record matches and settle disputes, and admins can give platforms access.`
+			]),
+	'Both roles need two-factor sign-in.'
 ];
 export const newMembersWait = (organizer: string) =>
 	`A new member of ${organizer} waits for a while before they can record matches that count or manage anything. OPEN sets the time.`;
-export const countsOnceVerified = (organizer: string) =>
-	`No match counts for ${organizer} until OPEN verifies it.`;
+/** For someone who just joined an organizer that OPEN has not verified. */
+export const startsOnceVerified = (organizer: string) =>
+	`OPEN hasn't verified ${organizer} yet. Adding Events, recording matches and settling disputes start once it does.`;
 
 export const YOU = 'You';
 export const NO_NAME = 'No name to show';
@@ -103,23 +112,53 @@ const MATCHES_STAY = 'Matches already recorded stay.';
 /** What a confirm asks, and what will change. */
 export type ChangeText = { title: string; means: string[] };
 
-export const makeAdminText = (member: string, organizer: string): ChangeText => ({
+/** What both roles do for an organizer, which the backend allows only once OPEN verified it. */
+const EVENT_WORK = 'add Events, record matches and settle disputes';
+
+export const makeAdminText = (
+	member: string,
+	organizer: string,
+	verified: boolean
+): ChangeText => ({
 	title: `Make ${member} an admin?`,
-	means: [
-		`${member} can then manage the members, the platforms and the application to OPEN for ${organizer}, as well as add Events, record matches and settle disputes.`
-	]
+	means: verified
+		? [
+				`${member} can then manage the members, the platforms and the application to OPEN for ${organizer}, as well as ${EVENT_WORK}.`
+			]
+		: [
+				`${member} can then manage the members and the application to OPEN for ${organizer}.`,
+				`Once OPEN verifies ${organizer}, they can also give platforms access, ${EVENT_WORK}.`
+			]
 });
-export const makeManagerText = (member: string, organizer: string): ChangeText => ({
+export const makeManagerText = (
+	member: string,
+	organizer: string,
+	verified: boolean
+): ChangeText => ({
 	title: `Make ${member} a match manager?`,
 	means: [
-		`${member} can still add Events, record matches and settle disputes for ${organizer}, but can't manage its members or platforms any more.`,
+		...(verified
+			? [
+					`${member} can still ${EVENT_WORK} for ${organizer}, but can't manage its members or platforms any more.`
+				]
+			: [
+					`${member} can't manage the members of ${organizer} or its application to OPEN any more.`,
+					`Once OPEN verifies ${organizer}, they can ${EVENT_WORK}.`
+				]),
 		THEIR_INVITES
 	]
 });
-export const giveUpAdminText = (organizer: string): ChangeText => ({
+export const giveUpAdminText = (organizer: string, verified: boolean): ChangeText => ({
 	title: 'Give up your admin role?',
 	means: [
-		`You can still add Events, record matches and settle disputes for ${organizer}, but can't manage its members or platforms any more.`,
+		...(verified
+			? [
+					`You can still ${EVENT_WORK} for ${organizer}, but can't manage its members or platforms any more.`
+				]
+			: [
+					`You can't manage the members of ${organizer} or its application to OPEN any more.`,
+					`Once OPEN verifies ${organizer}, you can ${EVENT_WORK}.`
+				]),
 		YOUR_INVITES,
 		'Only another admin can undo this.'
 	]

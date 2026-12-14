@@ -138,7 +138,9 @@ describe('accepting', () => {
 		await expect
 			.element(screen.getByText(`You are now an admin of ${ORG}.`, { exact: true }))
 			.toBeVisible();
-		expect(text(screen)).toContain(`No match counts for ${ORG} until OPEN verifies it.`);
+		expect(text(screen)).toContain(
+			`OPEN hasn't verified ${ORG} yet. Adding Events, recording matches and settling disputes start once it does.`
+		);
 		expect(text(screen)).not.toContain(WAIT);
 	});
 

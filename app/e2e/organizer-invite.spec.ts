@@ -188,9 +188,7 @@ test('a new player signs up on the way, verifies, and opens the invite', async (
 	await expect(focused(page)).toContainText(
 		'You are now a match manager of Mallowfen Paddle Crew.'
 	);
-	await expect(
-		page.getByText('No match counts for Mallowfen Paddle Crew until OPEN verifies it.')
-	).toBeVisible();
+	await expect(page.getByText("OPEN hasn't verified Mallowfen Paddle Crew yet.")).toBeVisible();
 });
 
 test('a signed-in player who opens Sign in with an invite goes to the invite', async ({ page }) => {

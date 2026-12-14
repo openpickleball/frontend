@@ -190,20 +190,24 @@ describe('the page', () => {
 		for (const text of [
 			`A match manager adds Events, records matches and settles disputes for ${ORG}.`,
 			`An admin does all of that, and also manages the members, the platforms and the application to OPEN for ${ORG}.`,
-			'Both need two-factor sign-in to do it.',
+			'Both roles need two-factor sign-in.',
 			`A new member of ${ORG} waits for a while before they can record matches that count or manage anything. OPEN sets the time.`
 		]) {
 			await expect.element(screen.getByText(text)).toBeVisible();
 		}
 	});
 
-	it('says nothing about a wait for an unverified organizer, which has none', async () => {
+	it('says what starts once OPEN verifies the organizer, and nothing about a wait', async () => {
 		session.organizers = [{ ...ADMIN, verified: false }];
 		const screen = await ready();
+		for (const text of [
+			`An admin manages the members and the application to OPEN for ${ORG}.`,
+			`Once OPEN verifies ${ORG}, admins and match managers can add Events, record matches and settle disputes, and admins can give platforms access.`
+		]) {
+			await expect.element(screen.getByText(text)).toBeVisible();
+		}
 		expect(screen.container.textContent).not.toContain('waits for a while');
-		await expect
-			.element(screen.getByText(`No match counts for ${ORG} until OPEN verifies it.`))
-			.toBeVisible();
+		expect(screen.container.textContent).not.toContain('A match manager adds Events');
 	});
 
 	it('shows that it is loading, and nothing else', async () => {
@@ -414,6 +418,25 @@ describe('a role change', () => {
 		expect(dialog(screen).element().textContent?.replace(/\s+/g, ' ')).toContain(
 			`Make Ottoline Reed a match manager? Ottoline Reed can still add Events, record matches and settle disputes for ${ORG}, but can't manage its members or platforms any more. Invites they sent stop working.`
 		);
+	});
+
+	it.each([
+		[
+			'Make admin, Corin Ashby',
+			`Corin Ashby can then manage the members and the application to OPEN for ${ORG}. Once OPEN verifies ${ORG}, they can also give platforms access, add Events, record matches and settle disputes.`
+		],
+		[
+			'Make match manager, Ottoline Reed',
+			`Ottoline Reed can't manage the members of ${ORG} or its application to OPEN any more. Once OPEN verifies ${ORG}, they can add Events, record matches and settle disputes. Invites they sent stop working.`
+		],
+		[
+			'Make match manager, Marit Holloway',
+			`You can't manage the members of ${ORG} or its application to OPEN any more. Once OPEN verifies ${ORG}, you can add Events, record matches and settle disputes. Invites you sent stop working. Only another admin can undo this.`
+		]
+	])('promises nothing that waits for verification (%s)', async (name, text) => {
+		session.organizers = [{ ...ADMIN, verified: false }];
+		const screen = await asked(name);
+		expect(dialog(screen).element().textContent?.replace(/\s+/g, ' ')).toContain(text);
 	});
 
 	it('of your own says that only another admin can undo it, and leaves the manager view', async () => {

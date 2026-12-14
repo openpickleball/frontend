@@ -32,8 +32,8 @@
 		INVITE_REFUSED,
 		INVITE_REFUSED_TITLE,
 		NO_PLAYER_YET,
-		countsOnceVerified,
 		membersProblem,
+		startsOnceVerified,
 		youNeedTwoFactor,
 		youWait,
 		yourRoleChanged
@@ -157,7 +157,7 @@
 				</AlertTitle>
 				{#if over !== 'already'}
 					<AlertDescription class="grid gap-2">
-						<p>{over.verified ? youWait(over.name) : countsOnceVerified(over.name)}</p>
+						<p>{over.verified ? youWait(over.name) : startsOnceVerified(over.name)}</p>
 						{#if session.mfaEnrolled === false}
 							<p>
 								{youNeedTwoFactor(over.name)}
