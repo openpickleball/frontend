@@ -33,13 +33,13 @@ A player can check what their privacy settings show. "See how others see your pr
 
 - **One address for the profile, one parameter for the rest.** The profile at your own code has no other use (Home is your view), so it needs no parameter, and every link to it is right. Insights at your own code is the page Home opens, so the preview needs `?preview=1` there.
 - **`PREVIEW_PARAM = 'preview'`**, on only for the value `1`. A helper in `features/players/preview.ts` reads it from a URL and adds it to a query string (with `?format=`), so no page builds the string by hand.
-- **Services.** The seven-read fetchers the app has (`fetchPlayerProfile`, `fetchRatings`, `fetchRatingHistory`, `fetchPlayerStats`, `fetchPartnerStats`, `listPlayerMatches`) take an optional `viewAs?: 'signed_in'` (the generated type) next to `api`, sent as `query.view_as`. Left out, the request is the same as today. `fetchHeadToHead` is not changed: see below.
+- **Services.** The app's fetchers for six of the seven reads (`fetchPlayerProfile`, `fetchRatings`, `fetchRatingHistory`, `fetchPlayerStats`, `fetchPartnerStats`, `listPlayerMatches`) take an optional `viewAs?: 'signed_in'` (the generated type) next to `api`, sent as `query.view_as`. Left out, the request is the same as today. `fetchHeadToHead` is not changed: see below.
 - **Whose page it is.** One small rune class, used by the profile and the three Insights pages in place of the four copies of the `mine` effect: given the page's code, it says `loading`, `ready` with `own: boolean` and your code, or `failed` with `retry()`. It uses `myCode.code` when known, else `fetchMyPlayer` (never creates a player), else the one `view_as` read of criterion 7. A code compares through `parsePlayerCode`, so any case or form matches. When `myCode` resets (another account), it starts again.
 - **`preview`** is `own` on the profile, and `own && ?preview=1` on the Insights pages. Each view the page builds reads it when it fetches.
-- **`PlayerProfile`** takes `preview` and the page's identity state. It loads again when the code or `preview` changes, and loads nothing while the identity is needed and not known. Until then it draws its loading state even if it has an older answer, so one view's data never shows under the other. The Insights pages without `?preview=1` don't wait: they load at once, as today.
+- **`PlayerProfile`** takes `preview` and the page's identity state, as one `owner` prop (see Decisions). It loads again when the code or `preview` changes, and loads nothing while the identity is needed and not known. Until then it draws its loading state even if it has an older answer, so one view's data never shows under the other. The Insights pages without `?preview=1` don't wait: they load at once, as today.
 - **`PreviewNote`** (`features/players/`): the callout moved out of the route, with the same text, links and `data-testid="own-profile-note"`. On the profile only, it adds: "Other players also see Compare with you, which shows them their own record against you."
 - **`addressPick`** keeps `preview=1` in the address by the rule links follow (`PageOwner.query`): while it is not known whose page it is, and on your own page, through a load, a reload and a format change. Once the page is known to be another player's, it replaces the address without it, with no new history entry.
-- **Nav.** The root layout passes no own code to the shell on an address with `?preview=1`, so `isCurrent` treats the page as any player's. `nav.ts` does not change.
+- **Nav.** The root layout passes no own code to the shell on an address with `?preview=1`, so `isCurrent` treats the page as any player's. `nav.ts` changes only in its comments.
 
 ### Head-to-head
 
@@ -98,7 +98,7 @@ The callout test stays as it is and must pass.
 
 The live drive covers the preview at 320px and from `lg`, in both themes and by keyboard, with loading, empty and error states, and every in-app link to your own code (search, rankings, partner rows, the scoreboard's names).
 
-Run on 2026-12-13: the breadcrumbs spec passes with the 600 ms delay (13 tests) and with `--repeat-each=5` (65), and every check that CI runs passes. The live drive ran at 320px and 1280px in both themes. At 320px the loading spinner sat behind the tab bar under the callout, which is fixed. The mock rankings do not list Tamsin, so for that link the script put her code on the first row's answer.
+Run on 2026-12-13: the breadcrumbs spec passes with the 600 ms delay (13 tests) and with `--repeat-each=5` (65), and every check that CI runs passes. The live drive ran at 320px and 1280px in both themes. At 320px the loading spinner sat behind the tab bar under the callout. That is now corrected. The mock rankings do not list Tamsin, so for that link the script put her code on the first row's answer.
 
 Measured on the default branch (ea9f4145), with a throwaway test on `createMockStore()`, for Tamsin's code as the owner and as `organizer@example.com`:
 
