@@ -122,6 +122,11 @@ In `app/`:
 - Gate again, rebased on `main` with #650: `format:check`, `lint` and `check` clean. `test:coverage`: 6452 passed in 688 files. The build with the mocks off and `check:build` pass. `e2e`: 598 passed. `e2e:pwa`: 6 passed. The two `e2e` runs before that each failed only "Compare goes to the player's profile, then Players", with the error in #638.
 - Live drive with the mocks at 320px and 1280px in both themes: the Members page, the three role confirms and the text after accepting, for an organizer that is not verified, one in its trial and one out of it. Each said what waits and nothing more. No WCAG 2.1 AA violation by axe, no sideways scroll and no page error. The trial came from changed answers in the browser, because no admin in the mocks has an organizer in its trial.
 
+### Results after the fourth review, 2026-12-13
+
+- Gate again: `format:check`, `lint` and `check` clean. `test:coverage`: 6461 passed in 689 files. The build with the mocks off and `check:build` pass. `e2e`: 598 passed. `e2e:pwa`: 6 passed.
+- Live drive with the mocks at 320px and 1280px in both themes: the invite before the accept, and the Members page, the three role confirms and the text after accepting, for an organizer that is not verified, one in its trial and one out of it. No WCAG 2.1 AA violation by axe, no sideways scroll and no page error. The trial came from changed answers in the browser, as before.
+
 ## Not in this change
 
 - Listing or cancelling open invites: the backend has no operation for it.
