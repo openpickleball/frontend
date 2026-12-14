@@ -22,7 +22,7 @@ A player can check what their privacy settings show. "See how others see your pr
 4. `?preview=1` on another player's code does nothing: no read sends `view_as`, no callout shows, and links on the page drop it.
 5. Links inside the preview stay in it: Insights, All changes, Partner stats, each breadcrumb step, and each format pick. The ways out are the callout's links (Home, Profile visibility), the Players step, the nav, and a partner's own profile.
 6. The preview never shows owner data, and Home and your own Insights never show preview data, going either way with in-app navigation, Back and Forward, with slow reads too.
-7. While the app does not know whose page it is, the page shows its loading state and reads nothing for it. If your own player can't be read, the app asks the backend with one `view_as` profile read: an answer means the page is yours, and a 404 or a 422 `not_own_player` means it is not. Any other failure shows "This player didn't load." with Try again, which asks again. It never falls back to the owner's view.
+7. On a page that may be the preview (the profile, and the Insights pages with `?preview=1`), while the app does not know whose page it is, the page shows its loading state and reads nothing for it. If your own player can't be read, the app asks the backend with one `view_as` profile read: an answer means the page is yours, and a 404 or a 422 `not_own_player` means it is not. Any other failure shows "This player didn't load." with Try again, which asks again. It never falls back to the owner's view.
 8. A preview read that loads, fails or is refused keeps the callout. Try again reads the preview again.
 9. In the preview no match, chart point or rating change links to a match page, and the text speaks about the player by name, as for another player.
 10. The nav marks Players, not Home, on the preview's Insights pages.
@@ -38,7 +38,7 @@ A player can check what their privacy settings show. "See how others see your pr
 - **`preview`** is `own` on the profile, and `own && ?preview=1` on the Insights pages. Each view the page builds reads it when it fetches.
 - **`PlayerProfile`** takes `preview` and the page's identity state, as one `owner` prop (see Decisions). It loads again when the code or `preview` changes, and loads nothing while the identity is needed and not known. Until then it draws its loading state even if it has an older answer, so one view's data never shows under the other. The Insights pages without `?preview=1` don't wait: they load at once, as today.
 - **`PreviewNote`** (`features/players/`): the callout moved out of the route, with the same text, links and `data-testid="own-profile-note"`. On the profile only, it adds: "Other players also see Compare with you, which shows them their own record against you."
-- **`addressPick`** keeps `preview=1` in the address by the rule links follow (`PageOwner.query`): while it is not known whose page it is, and on your own page, through a load, a reload and a format change. Once the page is known to be another player's, it replaces the address without it, with no new history entry.
+- **`addressPick`** keeps `preview=1` in the address by the rule links follow (`PageOwner.query`): while it is not known whose page it is, and on your own page, through a load, a reload and a format change. Once the page is known to be another player's, it replaces the address without it, with no new history entry. It never does so while the player is on the way to another page, since that would cancel their navigation.
 - **Nav.** The root layout passes no own code to the shell on an address with `?preview=1`, so `isCurrent` treats the page as any player's. `nav.ts` changes only in its comments.
 
 ### Head-to-head
@@ -52,12 +52,12 @@ In order: 401 signed out; 404 for a malformed code; 422 on `query.view_as` for a
 ## Files that change
 
 - `app/e2e/breadcrumbs.spec.ts` (#638)
-- `app/src/lib/mocks/`: `validation.ts`, `store.ts`, `handlers/open.ts`, `handlers/player-stats.ts`, `fixtures.ts` (two made-up players with more than 20 matches), a new `preview.test.ts`
-- `app/src/lib/features/players/`: `services.ts`, `preview.ts`, the identity class, `preview-note.svelte`, `player-profile.svelte`, `index.ts`, and tests
+- `app/src/lib/mocks/`: `validation.ts`, `store.ts`, `handlers/open.ts`, `handlers/player-stats.ts`, `fixtures.ts` (two made-up players with more than 20 matches), a new `preview.test.ts`, `schema-drift.test.ts`
+- `app/src/lib/features/players/`: `services.ts`, `preview.ts`, the identity class, `preview-note.svelte`, `player-profile.svelte`, `player-profile.svelte.ts` (a comment), `index.ts`, and tests
 - `app/src/lib/features/matches/services.ts` and its test
 - `app/src/routes/players/[code]/`: `+page.svelte`, `insights/+page.svelte`, `insights/+page.ts`, `insights/history/`, `insights/partners/`, `insights/address-pick.svelte.ts`
-- `app/src/routes/+layout.svelte`
-- `app/e2e/profile-preview.spec.ts` (new), `app/e2e/players.spec.ts` (two tests, below), `app/e2e/matches.spec.ts` if the owner's every-status list is not asserted there
+- `app/src/routes/+layout.svelte`, and comments in `app/src/lib/ui/app-shell/nav.ts`
+- `app/e2e/profile-preview.spec.ts` (new), `app/e2e/players.spec.ts` (two tests, below)
 - `app/AGENTS.md`, this plan
 
 ## Order of work
