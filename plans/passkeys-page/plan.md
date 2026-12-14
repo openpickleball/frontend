@@ -32,7 +32,7 @@ Read on backend `origin/main` (8e7ed20c): `apps/accounts/mfa_views.py`, `mfa.py`
 8. The page does not call `getTotpSetup`: each such read makes a new setup key in the session, which the page does not show.
 9. Loading and error states speak of passkeys. In a browser that can't add a passkey the page still lists, renames and removes them and says it can't add one, also with no passkey left. Focus then goes to the page title.
 10. A session that leaves the account clears what the page showed and reads it again for the next one, as on the two-factor page.
-11. `/profile/two-factor` is unchanged: its Passkeys section, wording and order stay, and every existing test passes unchanged. One exception: the notice about unread recovery codes now stays after a second add (see Decisions).
+11. `/profile/two-factor` is unchanged: its Passkeys section, wording and order stay, and every existing test passes unchanged. Two exceptions. The notice about unread recovery codes now stays after a second add (see Decisions). And when a first passkey made recovery codes but the read gives none, the page says they couldn't be shown, where it said nothing before. The passkey step after sign-in says so too, since both use `addPasskey`.
 12. Nothing new is stored in the browser.
 13. Fits 320px with no sideways scroll, works by keyboard, and axe finds no WCAG 2.1 AA violation.
 
