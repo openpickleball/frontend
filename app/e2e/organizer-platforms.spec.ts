@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
 	LARKSPUR,
@@ -11,7 +10,13 @@ import {
 	THISTLE_BAY
 } from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
-import { expectNavCurrent, openFromNav, signIn, signInWithCode } from './helpers';
+import {
+	expectNavCurrent,
+	expectNoAxeViolations,
+	openFromNav,
+	signIn,
+	signInWithCode
+} from './helpers';
 
 // An organizer's platforms (frontend#519), on a phone, against PUBLIC_API_MOCK=all. Made-up
 // organizers and platforms only. organizer@example.com is an admin of Larkspur, which is verified.
@@ -44,21 +49,6 @@ async function signInAsAdmin(page: Page) {
 
 /** The last two-factor step is too old for a grant or a removal. */
 const ageSteps = (page: Page) => page.evaluate(() => window.__openMock!.ageSteps());
-
-async function scan(page: Page) {
-	await page.evaluate(() =>
-		Promise.all(
-			document
-				.getAnimations()
-				.filter((a) => a.effect?.getTiming().iterations !== Infinity)
-				.map((a) => a.finished.catch(() => undefined))
-		)
-	);
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(results.violations).toEqual([]);
-}
 
 const sidewaysScroll = (page: Page) =>
 	page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -96,14 +86,14 @@ test('an admin grants a platform and removes it, by keyboard, with the two-facto
 	await expect(rowOf(page, 'Paddle Planner')).toContainText(PLATFORM_IDS.planner);
 	await expect(rowOf(page, 'Paddle Planner')).toContainText('Approved');
 	await expect(field(page)).toHaveValue('');
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 
 	// The removal: Cancel in the code step leaves the confirm open, with focus in it.
 	await ageSteps(page);
 	await removeButton(page, 'Paddle Planner').focus();
 	await page.keyboard.press('Enter');
 	await expect(confirm(page)).toHaveAccessibleName('Remove access for Paddle Planner?');
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 	await page.keyboard.press('Tab');
 	await expect(confirmRemove(page)).toBeFocused();
 	await page.keyboard.press('Enter');
@@ -138,7 +128,7 @@ test('a client ID that can not be granted, or is listed, says so by the field', 
 	await expect(field(page)).toBeFocused();
 	await expect(field(page)).toHaveAccessibleDescription(/^This client ID can't be granted\./);
 	await expect(field(page)).toHaveValue(PLATFORM_IDS.dovetail);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 	await field(page).fill(PLATFORM_IDS.bracketwren);
 	await submit(page).click();
 	await expect(field(page)).toHaveAccessibleDescription(
@@ -216,7 +206,7 @@ test('an admin without two-factor is sent to set it up, and nothing is listed', 
 	await expect(link).toHaveAttribute('href', '/profile/two-factor');
 	await expect(rows(page)).toHaveCount(0);
 	await expect(field(page)).toHaveCount(0);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 });
 
 test('long names and client IDs fit a 320px phone', async ({ page }) => {
@@ -248,5 +238,5 @@ test('long names and client IDs fit a 320px phone', async ({ page }) => {
 	await expect(confirm(page)).toBeVisible();
 	const inside = await confirm(page).evaluate((box) => box.scrollWidth - box.clientWidth);
 	expect(inside).toBe(0);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 });
