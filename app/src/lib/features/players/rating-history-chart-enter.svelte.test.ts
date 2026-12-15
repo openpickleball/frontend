@@ -25,7 +25,7 @@ const items: RatingChange[] = [3, 2, 1].map((i) => ({
 it('opens the focused point natively on Enter, and moves no hover', async () => {
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
-	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+	await render(RatingHistoryChart, { series, linkMatches: true });
 
 	// Note each click that reaches a link instead of following it.
 	const opened: { href: string | null; trusted: boolean }[] = [];
@@ -47,6 +47,6 @@ it('opens the focused point natively on Enter, and moves no hover', async () => 
 	]);
 
 	// The pointer never came near the chart, so once focus leaves there is no tooltip.
-	(page.getByRole('radio', { name: 'Chart' }).element() as HTMLElement).focus();
+	document.body.appendChild(document.createElement('button')).focus();
 	await expect.element(page.getByTestId('chart-tooltip')).not.toBeInTheDocument();
 });

@@ -29,7 +29,7 @@ export const FORMAT_LABELS: Readonly<Record<RatingFormat, string>> = {
  */
 export const MAIN_FORMATS: readonly RatingFormat[] = ['doubles', 'singles'];
 
-/** The doubles breakdown: mixed, women's and men's doubles. For the player, after the main ones. */
+/** The doubles breakdown: mixed, women's and men's doubles. The app reads and orders them but shows none, after the main ones. */
 export const BREAKDOWN_FORMATS: readonly RatingFormat[] = [
 	'mixed_doubles',
 	'doubles_women',

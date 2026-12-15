@@ -30,7 +30,7 @@ it('opens the match of the point the tooltip shows', async () => {
 	const items = [change(0.02, SECOND), change(0.01, FIRST)];
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
-	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+	await render(RatingHistoryChart, { series, linkMatches: true });
 
 	// Note where each click would go instead of going there.
 	const opened: string[] = [];

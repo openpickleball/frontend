@@ -37,7 +37,7 @@ it('keeps the tooltip on a 320px screen for a point at the left, middle and righ
 	const items = DAYS.toReversed().map(change);
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load('P-4RWN-8TQX');
-	await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
+	await render(RatingHistoryChart, { series, linkMatches: false });
 	await expect.element(page.getByTestId('rating-chart')).toBeVisible();
 	const boxes: { left: number; right: number; cut: boolean }[] = [];
 	for (const index of DAYS.keys()) {

@@ -25,7 +25,7 @@ it('names no empty group of points when no point links to a match', async () => 
 	const items = [recount(16), recount(12)];
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
-	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+	await render(RatingHistoryChart, { series, linkMatches: true });
 	await expect.element(page.getByTestId('rating-chart')).toBeVisible();
 	const svg = page.getByTestId('rating-chart').element().querySelector('svg')!;
 	expect(svg.getAttribute('role')).toBeNull();
