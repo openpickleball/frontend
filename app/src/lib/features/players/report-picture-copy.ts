@@ -2,9 +2,9 @@ import {
 	AGREEMENTS_REQUIRED,
 	MFA_REQUIRED,
 	REAUTHENTICATION_REQUIRED,
-	isAppError
+	isAppError,
+	waitText
 } from '#lib/api/index.js';
-import { waitText } from '#lib/features/record-match/index.js';
 import type { PictureReportReason } from './types.js';
 
 /** Each reason in plain words. Typed so every reason the schema has gets a label. */

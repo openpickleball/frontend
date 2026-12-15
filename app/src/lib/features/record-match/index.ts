@@ -47,9 +47,6 @@
  * - `matchBody(draft)`: the body a match is sent with, checked against the score rules, with no
  *   player check. For the organizer's changes of an Event's matches.
  * - `duplicateMatchCode(error)`: the earlier match a 409 points at, if the backend named it.
- * - `waitText(seconds)`: a 429's `retryAfter` in a few plain words ("in a minute", "in 3 hours"),
- *   for other features that say how long to wait. It comes from `features/find-players`, which
- *   also holds the name search and its engine that the player slots use.
  */
 export { default as RecordMatchForm } from './components/record-form.svelte';
 export {
@@ -82,4 +79,3 @@ export {
 	type Draft,
 	type OrganizerDraft
 } from './draft.js';
-export { waitText } from '#lib/features/find-players/index.js';
