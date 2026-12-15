@@ -184,7 +184,8 @@ const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
  *
  * `fetch` resolves when the headers arrive, but the body is read later. So the timer and the
  * caller's abort listeners stay alive until the body ends, fails or is cancelled, and a body that
- * stalls or is cut off fails the read the same way. An answer with no body (a 204, say) has
+ * stalls or is cut off fails the read the same way. The timer restarts with each chunk, so it
+ * counts time without progress, not total time, and a slow but steady download is not cut off. An answer with no body (a 204, say) has
  * nothing to read, so it is cleaned up at once. A body nobody reads is cleaned up by the timer.
  */
 function timedFetch(options: CreateApiOptions, timeoutMs: number): typeof fetch {
@@ -194,17 +195,22 @@ function timedFetch(options: CreateApiOptions, timeoutMs: number): typeof fetch 
 		let cleaned = false;
 		const callerSignals = [input instanceof Request ? input.signal : null, init?.signal ?? null];
 		const stop = () => controller.abort(callerSignals.find((s) => s?.aborted)?.reason);
+		let timer: ReturnType<typeof setTimeout>;
+		const arm = () => {
+			clearTimeout(timer);
+			timer = setTimeout(() => {
+				timedOut = true;
+				controller.abort(new DOMException('The request timed out.', 'TimeoutError'));
+				cleanup();
+			}, timeoutMs);
+		};
 		const cleanup = () => {
 			if (cleaned) return;
 			cleaned = true;
 			clearTimeout(timer);
 			for (const signal of callerSignals) signal?.removeEventListener('abort', stop);
 		};
-		const timer = setTimeout(() => {
-			timedOut = true;
-			controller.abort(new DOMException('The request timed out.', 'TimeoutError'));
-			cleanup();
-		}, timeoutMs);
+		arm();
 		for (const signal of callerSignals) {
 			if (signal?.aborted) stop();
 			signal?.addEventListener('abort', stop, { once: true });
@@ -226,7 +232,7 @@ function timedFetch(options: CreateApiOptions, timeoutMs: number): typeof fetch 
 			cleanup();
 			return response;
 		}
-		return withLiveBody(response, controller, () => timedOut, cleanup);
+		return withLiveBody(response, controller, () => timedOut, cleanup, arm);
 	};
 }
 
@@ -238,7 +244,8 @@ function withLiveBody(
 	response: Response,
 	controller: AbortController,
 	timedOut: () => boolean,
-	cleanup: () => void
+	cleanup: () => void,
+	rearm: () => void
 ): Response {
 	const reader = response.body!.getReader();
 	const body = new ReadableStream<Uint8Array>({
@@ -249,6 +256,7 @@ function withLiveBody(
 					cleanup();
 					stream.close();
 				} else {
+					rearm();
 					stream.enqueue(value);
 				}
 			} catch (cause) {

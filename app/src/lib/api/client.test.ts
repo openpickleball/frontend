@@ -539,6 +539,39 @@ describe('request timeout', () => {
 		}
 	});
 
+	it('does not cut off a body that keeps sending chunks, however long it runs', async () => {
+		vi.useFakeTimers();
+		try {
+			const fetchStub = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+				const signal = init?.signal as AbortSignal;
+				const encoder = new TextEncoder();
+				const parts = ['{"email":', '"a@exam', 'ple.test"', '}'];
+				const body = new ReadableStream<Uint8Array>({
+					async pull(stream) {
+						await new Promise((r) => setTimeout(r, 30));
+						if (signal.aborted) return stream.error(signal.reason);
+						const part = parts.shift();
+						if (part === undefined) stream.close();
+						else stream.enqueue(encoder.encode(part));
+					}
+				});
+				return new Response(body, { headers: { 'Content-Type': 'application/json' } });
+			});
+			const api = createApi({
+				baseUrl: BASE,
+				fetch: fetchStub as unknown as typeof fetch,
+				getCookies: () => '',
+				timeoutMs: 50
+			});
+			const result = unwrap(api.open.GET('/api/v1/accounts/me'));
+			// 150 ms in total, three times the timeout, with a chunk every 30 ms.
+			await vi.advanceTimersByTimeAsync(200);
+			await expect(result).resolves.toEqual({ email: 'a@example.test' });
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('still aborts when the caller aborts during the body read', async () => {
 		const api = createApi({ baseUrl: BASE, fetch: stallingBody(), getCookies: () => '' });
 		const controller = new AbortController();
