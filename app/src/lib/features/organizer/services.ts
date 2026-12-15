@@ -599,7 +599,22 @@ const LOOKUP_PAGE = 100;
 const LOOKUP_MAX_PAGES = 10;
 
 /** An OPEN code compared as the backend compares it: any case, with or without hyphens. */
-const looseCode = (code: string): string => code.toUpperCase().replaceAll('-', '');
+export const looseCode = (code: string): string => code.toUpperCase().replaceAll('-', '');
+
+const lastKnownMembership = new Map<string, OrganizerMembership>();
+
+/**
+ * The signed-in account's membership of one organizer, found by a loose code, or null when it has
+ * none. A failed read of the memberships leaves none, which is not the member leaving, so then this
+ * keeps the membership it last saw for this account. Display only: the backend decides.
+ */
+export function membershipFor(code: string): OrganizerMembership | null {
+	const wanted = looseCode(code);
+	const key = `${session.email ?? ''}|${wanted}`;
+	const found = session.organizers?.find((m) => looseCode(m.organizer) === wanted);
+	if (found) lastKnownMembership.set(key, found);
+	return found ?? (session.organizersFailed ? (lastKnownMembership.get(key) ?? null) : null);
+}
 
 /**
  * One of the account's Events, by its code, or null when the list doesn't have it. There is no
