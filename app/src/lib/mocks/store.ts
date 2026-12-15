@@ -108,7 +108,12 @@ import {
 } from './player-rules';
 import { processResultsCsv, type CsvMatch } from './results-csv';
 import { viewAsIssues } from './validation';
-import { PICTURE_SIZES, pictureSvg, type PictureSize } from './mock-pictures';
+import {
+	pictureOut,
+	pictureShownTo,
+	pictureUploadAllowed,
+	type MockPictureReport
+} from './pictures';
 
 type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
@@ -317,39 +322,6 @@ export type MockOrganizerReport = {
 /** `report_organizer`: the report, or why there is none. */
 export type OrganizerReportResult =
 	{ ok: true; report: MockOrganizerReport } | { ok: false; kind: 'not_found' | 'conflict' };
-
-/** Picture uploads an account may send before it is throttled (a 429), a few a day. */
-export const PICTURE_UPLOADS_A_DAY = 10;
-
-/** Picture reports an account may send before it is throttled (a 429), a few a day. */
-export const PICTURE_REPORTS_A_DAY = 10;
-
-/** The largest picture file the backend takes (5 MiB). A larger body is a 413. */
-export const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
-
-/** The picture file types the backend takes. Anything else is a 422. */
-const PICTURE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
-
-/**
- * A report of a player's picture: the reported player, the reason and when. `email` is the
- * account key the store keys everything by. Nothing else about the reporter is kept, and the
- * player never learns who reported them. Mock reports never close.
- */
-export type MockPictureReport = {
-	email: string;
-	player: string;
-	reason: Schemas['PictureReportReason'];
-	createdAt: string;
-};
-
-/** `upload_my_player_picture`: the player with the new picture, or why there is none. */
-export type PictureUploadResult =
-	| { ok: true; player: MockPlayer }
-	| { ok: false; kind: 'not_found' | 'forbidden' | 'too_large' | 'invalid' };
-
-/** `report_player_picture`: the report, or why there is none. */
-export type PictureReportResult =
-	{ ok: true; report: MockPictureReport } | { ok: false; kind: 'not_found' | 'conflict' };
 
 /** Invites an account may send before it is throttled (a 429), in a day. */
 export const ORGANIZER_INVITES_A_DAY = 20;
@@ -1231,43 +1203,6 @@ export function createMockStore() {
 	const playerOfAccount = (email: string): MockPlayer | undefined =>
 		state.players.find((p) => p.accountEmail === email);
 
-	/** The picture's URLs, as `PlayerPictureOut` gives them, or null when there is none. */
-	function pictureOut(player: MockPlayer): Schemas['PlayerPictureOut'] | null {
-		if (!player.picture) return null;
-		const base = `/api/v1/players/${player.code}/picture/${player.picture.version}`;
-		return { small: `${base}/128`, large: `${base}/512` };
-	}
-
-	/**
-	 * Whether the viewer sees the player's picture: the player always sees their own, and another
-	 * active viewer sees it while `picture_visibility` is `signed_in`. An inactive player's
-	 * picture shows to no one else. There must be a picture.
-	 */
-	function pictureShownTo(player: MockPlayer, viewer: MockAccount | undefined): boolean {
-		if (!player.picture || viewer?.active !== true) return false;
-		if (viewer.email === player.accountEmail) return true;
-		const owner = player.accountEmail ? accountByEmail(player.accountEmail) : undefined;
-		return owner?.active === true && player.privacy.picture_visibility === 'signed_in';
-	}
-
-	/**
-	 * `picture_upload_allowed`: false while the player is 13 to 17, and while their birth year and
-	 * month are not known (not whole numbers, a month outside 1 to 12, or a year before 1900).
-	 * The mock has no moderator block and pictures are always on.
-	 */
-	function pictureUploadAllowed(player: MockPlayer): boolean {
-		const { birthYear: year, birthMonth: month } = player;
-		const known =
-			year !== null &&
-			month !== null &&
-			Number.isInteger(year) &&
-			Number.isInteger(month) &&
-			month >= 1 &&
-			month <= 12 &&
-			year >= 1900;
-		return known && !isMinor(year, month);
-	}
-
 	/**
 	 * A link request that is this account's, open and unanswered. The first account that asks for
 	 * one gets it, since the mock has no authorize step to make it for someone.
@@ -1302,12 +1237,6 @@ export function createMockStore() {
 			iss: 'https://app.example'
 		});
 		return `${request.redirectUri}?${query}`;
-	}
-
-	/** Count a request of the account and say whether it is over `limit` for the day. */
-	function overDailyLimit(counts: Record<string, number>, email: string, limit: number): boolean {
-		counts[email] = (counts[email] ?? 0) + 1;
-		return counts[email] > limit;
 	}
 
 	function nextCounter(): number {
@@ -1792,6 +1721,7 @@ export function createMockStore() {
 		accountByEmail,
 		playerByCode,
 		playerOfAccount,
+		nextCounter,
 
 		/**
 		 * The signed-in account, or undefined. An inactive account is never signed in, and neither
@@ -2980,7 +2910,7 @@ export function createMockStore() {
 				gender_division: visible('gender_division_visibility') ? player.genderDivision : null,
 				age: ageShown ? shownAge(birthYear, birthMonth) : null,
 				age_group: ageShown ? ageGroup(birthYear, birthMonth) : null,
-				picture: pictureShownTo(player, viewer) ? pictureOut(player) : null
+				picture: pictureShownTo(player, viewer, accountByEmail) ? pictureOut(player) : null
 			};
 		},
 
@@ -3949,89 +3879,6 @@ export function createMockStore() {
 				reason,
 				createdAt: new Date().toISOString()
 			};
-			reports.push(report);
-			return { ok: true, report };
-		},
-
-		// Profile pictures (backend ADR 0107)
-
-		/**
-		 * Count a picture upload of the account and say whether it is over the day's limit. Every
-		 * request counts, refused or not, as ninja's throttle counts them.
-		 */
-		pictureUploadThrottled(email: string): boolean {
-			return overDailyLimit((state.pictureUploadRequests ??= {}), email, PICTURE_UPLOADS_A_DAY);
-		},
-
-		/** Count a picture report of the account and say whether it is over the day's limit. */
-		pictureReportThrottled(email: string): boolean {
-			return overDailyLimit((state.pictureReportRequests ??= {}), email, PICTURE_REPORTS_A_DAY);
-		},
-
-		/**
-		 * `upload_my_player_picture`: a new made-up picture with a new version, replacing any, so
-		 * the old URLs answer 404. 404 with no player, 403 while the player may not upload, 413
-		 * for a file over 5 MiB and 422 for a file that is not a JPEG, PNG or WebP. The mock keeps
-		 * nothing of the file: it draws its own picture.
-		 */
-		uploadPicture(email: string, file: { size: number; type: string }): PictureUploadResult {
-			const player = playerOfAccount(email);
-			if (!player) return { ok: false, kind: 'not_found' };
-			if (!pictureUploadAllowed(player)) return { ok: false, kind: 'forbidden' };
-			if (file.size > PICTURE_MAX_BYTES) return { ok: false, kind: 'too_large' };
-			if (!PICTURE_TYPES.includes(file.type)) return { ok: false, kind: 'invalid' };
-			player.picture = { version: `m${nextCounter()}` };
-			return { ok: true, player };
-		},
-
-		/** `delete_my_player_picture`: false with no player (a 404), else true, picture or not. */
-		removePicture(email: string): boolean {
-			const player = playerOfAccount(email);
-			if (!player) return false;
-			player.picture = null;
-			return true;
-		},
-
-		/**
-		 * `get_player_picture`: the made-up SVG of the current version in one size, or undefined
-		 * (a 404) for an unknown player, another version, a size the backend does not keep, and a
-		 * picture hidden from the viewer.
-		 */
-		pictureImage(
-			code: string,
-			version: string,
-			size: string,
-			viewerEmail: string
-		): string | undefined {
-			const player = playerByCode(code);
-			if (!player?.picture || player.picture.version !== version) return undefined;
-			if (!PICTURE_SIZES.includes(size as PictureSize)) return undefined;
-			if (!pictureShownTo(player, accountByEmail(viewerEmail))) return undefined;
-			return pictureSvg(player.code, version, size as PictureSize);
-		},
-
-		/**
-		 * `report_player_picture`: a report of a picture the account sees now, by an account with a
-		 * player. An unknown player, no picture, a hidden picture, the account's own picture and an
-		 * account with no player are the same 404. A second report while the account's first on
-		 * that player is open is a 409.
-		 */
-		reportPicture(
-			email: string,
-			code: string,
-			reason: Schemas['PictureReportReason']
-		): PictureReportResult {
-			const player = playerByCode(code);
-			const reporter = playerOfAccount(email);
-			if (!player || !reporter || reporter.code === player.code) {
-				return { ok: false, kind: 'not_found' };
-			}
-			if (!pictureShownTo(player, accountByEmail(email))) return { ok: false, kind: 'not_found' };
-			const reports = (state.pictureReports ??= []);
-			if (reports.some((r) => r.email === email && r.player === player.code)) {
-				return { ok: false, kind: 'conflict' };
-			}
-			const report = { email, player: player.code, reason, createdAt: new Date().toISOString() };
 			reports.push(report);
 			return { ok: true, report };
 		},
