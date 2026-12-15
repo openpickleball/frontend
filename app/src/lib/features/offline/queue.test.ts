@@ -263,6 +263,56 @@ describe('OfflineQueue: sending', () => {
 	});
 });
 
+describe('OfflineQueue: an account switch during a send', () => {
+	async function midSend() {
+		const ctx = setup();
+		const answers: ((o: SendOutcome) => void)[] = [];
+		ctx.send.mockImplementation(() => new Promise((resolve) => answers.push(resolve)));
+		await ctx.queue.setAccount(AVERY);
+		await ctx.queue.add({ own: OWN, body: body('2026-11-14'), form });
+		await vi.waitFor(() => expect(ctx.send).toHaveBeenCalledOnce());
+		return { ...ctx, answers };
+	}
+
+	it('sends the new account queue after the old send ends', async () => {
+		const { queue, store, send, answers } = await midSend();
+		// Rowan has a match waiting.
+		const keyR = await accountKey(ROWAN);
+		await store.put({
+			id: 'rowan-1',
+			account: keyR,
+			own: OWN,
+			body: body('2026-11-15'),
+			form,
+			queuedAt: '2026-11-14T10:00:00.000Z',
+			problem: null
+		});
+		const switched = queue.setAccount(ROWAN);
+		await vi.waitFor(() => expect(queue.items.map((i) => i.id)).toEqual(['rowan-1']));
+		answers[0]({ kind: 'sent', match: { code: CODE } as Match });
+		await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+		answers[1]({ kind: 'sent', match: { code: CODE } as Match });
+		await switched;
+		await queue.flush();
+		expect(send).toHaveBeenCalledTimes(2);
+		expect(send.mock.calls[1][0]).toEqual(body('2026-11-15'));
+		expect(queue.items).toEqual([]);
+		expect(store.all()).toEqual([]);
+	});
+
+	it('does not announce the old account match to the new account', async () => {
+		const { queue, store, sent, answers } = await midSend();
+		const switched = queue.setAccount(ROWAN);
+		await vi.waitFor(() => expect(queue.items).toEqual([]));
+		answers[0]({ kind: 'sent', match: { code: CODE } as Match });
+		await switched;
+		await queue.flush();
+		expect(sent).toEqual([]);
+		// The backend has it, so it still leaves the device.
+		expect(store.all()).toEqual([]);
+	});
+});
+
 describe('OfflineQueue: nothing is dropped silently', () => {
 	it('rejects add when the device cannot store it, and keeps nothing in view', async () => {
 		const broken: QueueStore = {
