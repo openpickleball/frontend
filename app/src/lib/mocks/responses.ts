@@ -50,6 +50,13 @@ export const reauthenticationRequiredOpen = () =>
 
 export const throttled = () => ninjaError(429, 'throttled', 'Too many requests.');
 
+/** A refusal after a day's limit, with the seconds to wait. */
+export function throttledForADay(): Response {
+	const refusal = throttled();
+	refusal.headers.set('Retry-After', '86400');
+	return refusal;
+}
+
 /** `MatchPermissionDenied`: fixed text, never which rule failed. */
 export const cannotSubmit = () =>
 	ninjaError(403, 'forbidden', 'You are not allowed to submit this match.');
