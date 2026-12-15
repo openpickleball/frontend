@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
@@ -10,7 +9,7 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
-import { submitSignIn } from './helpers';
+import { expectNoAxeViolations, submitSignIn } from './helpers';
 
 // Disputing an organizer's void, and settling that dispute (plan `void-disputes`). Runs against
 // PUBLIC_API_MOCK=all, on a phone. Larkspur's made-up admin is not in its trial and plays in no
@@ -69,20 +68,6 @@ async function expectNoSidewaysScroll(page: Page) {
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
-}
-
-/** No WCAG 2.1 AA violation, once every animation that can end has ended. A spinner never ends. */
-async function expectAccessible(page: Page) {
-	await page.waitForFunction(() =>
-		document
-			.getAnimations()
-			.filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
-			.every((one) => one.playState === 'finished' || one.playState === 'idle')
-	);
-	const { violations } = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(violations).toEqual([]);
 }
 
 const panel = (page: Page) => page.getByTestId('status-panel');
@@ -215,7 +200,7 @@ for (const scheme of ['dark', 'light'] as const) {
 	test(`fits 320px with no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
 		const check = async () => {
 			await expectNoSidewaysScroll(page);
-			await expectAccessible(page);
+			await expectNoAxeViolations(page, { settle: 'finite' });
 		};
 		await page.emulateMedia({ colorScheme: scheme });
 		await page.setViewportSize({ width: 320, height: 640 });

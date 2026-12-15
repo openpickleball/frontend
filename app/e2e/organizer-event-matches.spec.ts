@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
@@ -9,7 +8,7 @@ import {
 	PLAYERS
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
-import { expectNavCurrent, submitSignIn } from './helpers';
+import { expectNavCurrent, expectNoAxeViolations, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone. Larkspur's made-up admin is not in its trial and
 // plays in no match. The clock stands on a day of the made-up league, whose matches can change
@@ -47,20 +46,6 @@ async function expectNoSidewaysScroll(page: Page) {
 		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
 	);
 	expect(overflow).toBeLessThanOrEqual(0);
-}
-
-/** No WCAG 2.1 AA violation, once every animation that can end has ended. A spinner never ends. */
-async function expectAccessible(page: Page) {
-	await page.waitForFunction(() =>
-		document
-			.getAnimations()
-			.filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
-			.every((one) => one.playState === 'finished' || one.playState === 'idle')
-	);
-	const { violations } = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(violations).toEqual([]);
 }
 
 async function fillSlot(page: Page, name: RegExp, key: string) {
@@ -179,23 +164,23 @@ for (const scheme of ['dark', 'light'] as const) {
 		await page.goto(EVENT);
 		await expect(rows(page).first()).toBeVisible();
 		await expectNoSidewaysScroll(page);
-		await expectAccessible(page);
+		await expectNoAxeViolations(page, { settle: 'finite' });
 
 		await page.goto(`${EVENT}/matches/${DISPUTED}`);
 		const open = page.getByRole('button', { name: 'Void this match' });
 		await expect(open).toBeVisible();
 		await expectNoSidewaysScroll(page);
-		await expectAccessible(page);
+		await expectNoAxeViolations(page, { settle: 'finite' });
 		await open.click();
 		await page.getByRole('button', { name: 'Void the match' }).click();
 		await expect(page.getByText('Enter a reason.')).toBeVisible();
-		await expectAccessible(page);
+		await expectNoAxeViolations(page, { settle: 'finite' });
 
 		for (const path of [`/matches/${DISPUTED}/correct`, '/matches/new']) {
 			await page.goto(`${EVENT}${path}`);
 			await expect(page.getByRole('heading', { name: 'First team' })).toBeVisible();
 			await expectNoSidewaysScroll(page);
-			await expectAccessible(page);
+			await expectNoAxeViolations(page, { settle: 'finite' });
 		}
 	});
 }
