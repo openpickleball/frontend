@@ -33,6 +33,7 @@
 		type QueuedMatch,
 		type SentMatch
 	} from '#lib/features/offline/index.js';
+	import { clearAllDrafts } from '#lib/features/record-match/index.js';
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { initials, isPreview, myCode } from '#lib/features/players/index.js';
@@ -116,7 +117,7 @@
 	void offlineQueue.purgeExpired();
 
 	// Signing out on purpose, or deleting the account, clears the code and name at once, before
-	// the backend answers. It also deletes that account's unsent matches from the device, after the
+	// the backend answers. It also deletes that account's unsent matches and kept record form from the device, after the
 	// Sign out button or the delete dialog warned. A deletion passes the deleted account's email,
 	// which a 401 that raced it may already have signed out of the queue.
 	onDestroy(
@@ -127,6 +128,8 @@
 			// The backend removes this device's subscription on a sign out. The browser drops it too.
 			void devicePush.forget();
 			void (email ? offlineQueue.forgetEmail(email) : offlineQueue.forget());
+			// The kept record form holds other players' codes and names, so it goes too.
+			clearAllDrafts();
 		})
 	);
 	onDestroy(setSignOutWarning(() => signOutWarning(offlineQueue.unsent)));
