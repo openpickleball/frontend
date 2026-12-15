@@ -10,7 +10,7 @@
  */
 import { HttpResponse } from 'msw';
 import { CSRF_COOKIE_NAME } from '../api/csrf';
-import { mfaTypesOf, type FieldIssue, type MockStore } from './store';
+import { mfaTypesOf, type FieldIssue, type MfaGuard, type MockStore } from './store';
 
 // OPEN API (ninja)
 
@@ -188,6 +188,15 @@ export function reauthenticationRequired(
 		},
 		meta: { is_authenticated: true }
 	});
+}
+
+/** The answer to a two-factor management call the session may not make yet. */
+export function mfaGuardRefusal(
+	store: MockStore,
+	guard: Exclude<MfaGuard, { ok: true }>
+): Response {
+	if (guard.kind === 'unauthenticated') return unauthenticated(store);
+	return reauthenticationRequired(store, store.state.session?.email ?? '', guard.flows);
 }
 
 /** A credential the backend refuses (allauth's `incorrect_code`), on the `credential` field. */
