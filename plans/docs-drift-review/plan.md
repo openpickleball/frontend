@@ -1,6 +1,6 @@
 # Docs drift review of 2026-12-12 (issue #589)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. No code changes, but the Privacy Policy makes legal promises to players, the canonical and sitemap URLs change live search metadata, and the PR touches many files. The owner approved Medium on 2026-12-15.
 
@@ -24,10 +24,10 @@ Checked on 2026-12-15 against `origin/main` bff36453 and backend `origin/main` 5
 5. `funding.json` and `.well-known/funding-manifest-urls` keep `www.openpb.org` (out of scope: the engine, backend and rating-spec repositories name the same manifest URL, and www redirects with a 301). `site/AGENTS.md` says so in one sentence, and the PR names it as a follow-up.
 6. Docs say the DigitalOcean App Platform app `open-sites` (backend `.do/sites.yaml`) serves openpb.org, with `www` redirecting to the apex, and that a site change goes live only when someone deploys that app, not on merge. GitHub Pages still builds and publishes from `main` but does not serve openpb.org. Files: `site/AGENTS.md` (canonical host bullet and "Deployment"), `AGENTS.md` (table row), `README.md` (table and the deploy sentence), `CLAUDE.md` ("Before you finish"), `CONTRIBUTING.md` (the merge sentence), `site/PRODUCT.md` (the GitHub Pages line). No doc tells contributors to deploy the sites app or to change any setting.
 7. `site/AGENTS.md` says the `#help` section's heading is "Be part of it from the start", and that the nav link and the button say "Get involved".
-8. CI command lists match `.github/workflows/ci-app.yml`: `CONTRIBUTING.md` lists `pnpm check:build` under `app-checks` and `pnpm e2e:pwa` under `app-e2e`. `app/AGENTS.md` lists `pnpm e2e:pwa` under `app-e2e`. `CLAUDE.md` "Before you finish" no longer claims the list is CI's full set, or lists the same commands CI runs.
+8. CI command lists match `.github/workflows/ci-app.yml`: `CONTRIBUTING.md` lists `pnpm check:build` under `app-checks` and `pnpm e2e:pwa` under `app-e2e`. `app/AGENTS.md` lists `pnpm e2e:pwa` under `app-e2e`. Both list the generated API types check under `app-checks`. `CLAUDE.md` "Before you finish" no longer claims the list is CI's full set, or lists the same commands CI runs.
 9. These plans read `**Status:** done`: frontend-v1-2, history-always-shown, home-ratings-profile, login-lockout-breached-password, name-from-signup, offline-match-queue, passkeys, players-search, signup-age-fields, active-sessions, legal-pages, app-release-deploy. Each has no unticked step (checked before the edit).
 10. `plans/consolidate-repos/plan.md` is done: its Goal no longer says the app is not deployed, its two open steps are closed as superseded by the move to the DigitalOcean sites app (backend #304, 2026-12-08), where openpb.org is primary and www redirects, and the domain Decision says so. `plans/site-seo/plan.md` Decision 1 gets a dated note that the canonical host is now `openpb.org` (this issue).
-11. `pnpm build` in `site/` passes. Nothing under `app/` changes.
+11. `pnpm build` in `site/` passes. Nothing under `app/src` changes (criterion 8 edits `app/AGENTS.md`).
 
 ## Files that change
 
@@ -74,4 +74,5 @@ Checked on 2026-12-15 against `origin/main` bff36453 and backend `origin/main` 5
 - Twelve plans set to done, and consolidate-repos updated (owner, 2026-12-15).
 - The hosting lines in the Privacy Policy are in scope: they are false for the same reason the docs are, and a policy that names the wrong host is worse than a doc.
 - Step 2 also changed `site/public/privacy/index.html`, which held `www` URLs in its canonical and Open Graph tags. Criterion 4 covers every file under `site/public/`, so it was the sixth file, not a new scope.
+- Review fixes (2026-12-15): "Your name" says the first and last name are fixed once the player profile exists, because signup details can be corrected before then, and that the display name is not encrypted and is the one other use of the names. The moderators sentence, the who-sees item and the encryption item speak of the name as given at signup, beyond what the display name shows. The funding bullet in `site/AGENTS.md` states each address exactly. The CI lists add the generated API types check.
 - The Hosting item dropped "and keeps them in its server logs". The old sentence was about GitHub, and the policy makes no claim about DigitalOcean's logs.

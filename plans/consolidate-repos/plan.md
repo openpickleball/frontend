@@ -21,7 +21,7 @@
 
 ## Decisions
 
-- The canonical domain will be the bare openpb.org, because it is shorter and reads better in link previews. Once it is the custom domain under Settings → Pages, GitHub redirects www.openpb.org to it. Since 2026-12-08 the DigitalOcean sites app `open-sites` (backend #304) serves openpb.org as the primary domain, and www.openpb.org redirects to it with a 301. GitHub Pages has no custom domain and no longer serves openpb.org, so the custom domain step was superseded.
+- The canonical domain was to be the bare openpb.org, because it is shorter and reads better in link previews, by making it the custom domain under Settings → Pages. That switch never happened. Since 2026-12-08 the DigitalOcean sites app `open-sites` (backend #304) serves openpb.org as the primary domain, and www.openpb.org redirects to it with a 301. GitHub Pages has no custom domain and no longer serves openpb.org, so the custom domain step was superseded and the apex is canonical.
 - The old page lived at `/about/`. Its content now sits under the teaser on `/`, and `/about/` redirects to `/#about` (see `plans/about-redesign/`). `plans/expanded-home-page/` (frontend#498) later moved the target to `/#promises`.
 - `.vscode/` stays ignored, so open-ui's `app/.vscode/` settings were not brought over.
 - The teaser's GitHub link points to `openpickleball/frontend`. It doubles as the visible source link the AGPL requires on the home page.

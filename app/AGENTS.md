@@ -18,7 +18,7 @@ The full frontend, built with SvelteKit and Tailwind. It is live at app.openpb.o
 - `pnpm build` produces a production build.
 - `pnpm check:build` checks that the build in `build/` ships no API mocks (no msw code, no mock fixtures and no `mockServiceWorker.js`) and that `index.html` carries one content security policy that the browser applies before any script, hashes every inline script, and allows no broad or unsafe script source (see `scripts/check-csp.mjs`). Run it after a `PUBLIC_API_MOCK=off` build. A mock build fails it on purpose.
 
-CI runs `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build` and `pnpm check:build` (job `app-checks`) and `pnpm e2e` and `pnpm e2e:pwa` (job `app-e2e`) on every PR, and on pushes to `main` that change `app/`. Both jobs install Chromium, from a cached Playwright browser directory.
+CI runs a check that the generated API types match the schema snapshots (`pnpm api:gen`, then no diff in `src/lib/api/generated`), `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build` and `pnpm check:build` (job `app-checks`) and `pnpm e2e` and `pnpm e2e:pwa` (job `app-e2e`) on every PR, and on pushes to `main` that change `app/`. Both jobs install Chromium, from a cached Playwright browser directory.
 
 ## Content security policy
 
