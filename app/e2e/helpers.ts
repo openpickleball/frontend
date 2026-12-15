@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { MOCK_PASSWORD, MOCK_TOTP_CODE } from '../src/lib/mocks/fixtures';
 
 /** Fill in and submit the sign-in form, which must already be open. */
@@ -269,4 +269,26 @@ export async function signInWithCode(
 	await page.getByLabel('Code from your app').fill(code);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(page).toHaveURL(/\/$/);
+}
+
+export type TabToOptions = {
+	/** The most Tab presses to try. Defaults to 30. */
+	max?: number;
+	/** Look at the focus before the first press, so a target that is already focused takes no Tab. */
+	checkFirst?: boolean;
+};
+
+/** Press Tab until `target` has focus, then check that it does. Fails after `max` presses. */
+export async function tabTo(
+	page: Page,
+	target: Locator,
+	{ max = 30, checkFirst = false }: TabToOptions = {}
+) {
+	const focused = () => target.evaluate((el) => el === document.activeElement);
+	for (let i = 0; i < max; i++) {
+		if (checkFirst && (await focused())) break;
+		await page.keyboard.press('Tab');
+		if (!checkFirst && (await focused())) break;
+	}
+	await expect(target).toBeFocused();
 }
