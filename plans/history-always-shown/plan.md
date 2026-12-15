@@ -1,6 +1,6 @@
 # Match and rating history always shown to signed-in players (backend ADR 0097)
 
-**Status:** active
+**Status:** done
 
 Folded into the #448 PR by the owner's decision (2026-12-05), with the one Privacy Policy Version 10. Backend#459 and backend PR #487 (merged) made the change; ADR 0097 records it. The profile preview of ADR 0098 is not part of this work (frontend#467).
 

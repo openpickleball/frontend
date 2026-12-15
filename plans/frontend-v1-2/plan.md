@@ -1,6 +1,6 @@
 # Frontend v1.2: catch up with the backend after v1.1
 
-**Status:** planned
+**Status:** done
 
 ## Goal
 

@@ -1,6 +1,6 @@
 # Players search (issue #347, first part)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. New stateful page with debounced async search, stale answers and a 429 wait; it moves shared search code out of Record a match and changes the app shell for every page (a new tab, Profile moved to the top bar). Approved by the maintainer's placement decision on #347 (see Decisions); nothing else in this plan needs a new approval.
 
