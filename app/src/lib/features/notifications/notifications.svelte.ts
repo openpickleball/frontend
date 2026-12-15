@@ -52,7 +52,10 @@ export class NotificationsView {
 
 	#calls: NotificationsApi;
 	#pending: Promise<void> | null = null;
+	/** Bumped by every read, to drop the older of two list reads. */
 	#run = 0;
+	/** Bumped only by `reset()`, to drop answers meant for another account. */
+	#account = 0;
 
 	constructor(calls: NotificationsApi = appCalls) {
 		this.#calls = calls;
@@ -109,12 +112,14 @@ export class NotificationsView {
 	/** Add the next older page under the list. It never throws: read `moreErrorKind`. */
 	async loadMore(): Promise<void> {
 		if (this.loadingMore || this.status !== 'ready' || !this.hasMore) return;
+		const account = this.#account;
 		const run = this.#run;
 		this.loadingMore = true;
 		this.moreErrorKind = null;
 		try {
 			const page = await this.#calls.list(this.items.length);
-			if (run !== this.#run) return;
+			// A newer read of the list replaced the page this one was meant to follow.
+			if (account !== this.#account || run !== this.#run) return;
 			// A notification that came in meanwhile moves the rest down: skip the ones already shown.
 			const known = this.items.map((item) => item.handle);
 			this.#take(page, [
@@ -122,10 +127,10 @@ export class NotificationsView {
 				...page.items.filter((item) => !known.includes(item.handle))
 			]);
 		} catch (error) {
-			if (run !== this.#run) return;
+			if (account !== this.#account || run !== this.#run) return;
 			this.moreErrorKind = errorKind(error);
 		} finally {
-			if (run === this.#run) this.loadingMore = false;
+			if (account === this.#account) this.loadingMore = false;
 		}
 	}
 
@@ -133,25 +138,25 @@ export class NotificationsView {
 	async markRead(handle: string): Promise<void> {
 		const item = this.items.find((one) => one.handle === handle);
 		if (!item || item.readAt !== null) return;
-		const run = this.#run;
+		const account = this.#account;
 		const now = readStamp();
 		this.items = this.items.map((one) => (one.handle === handle ? { ...one, readAt: now } : one));
 		this.unreadCount = Math.max(0, this.unreadCount - 1);
 		try {
 			await this.#calls.markRead(handle);
 		} catch {
-			if (run === this.#run) await this.load();
+			if (account === this.#account) await this.load();
 		}
 	}
 
 	/** Mark every notification read. Resolves false when the backend refused, and changes nothing. */
 	async markAllRead(): Promise<boolean> {
 		if (this.markingAll) return false;
-		const run = this.#run;
+		const account = this.#account;
 		this.markingAll = true;
 		try {
 			await this.#calls.markAll();
-			if (run !== this.#run) return false;
+			if (account !== this.#account) return false;
 			const now = readStamp();
 			this.items = this.items.map((one) => (one.readAt === null ? { ...one, readAt: now } : one));
 			this.unreadCount = 0;
@@ -159,12 +164,13 @@ export class NotificationsView {
 		} catch {
 			return false;
 		} finally {
-			if (run === this.#run) this.markingAll = false;
+			if (account === this.#account) this.markingAll = false;
 		}
 	}
 
 	/** Forget the list, for a sign out or an account switch. Answers still on their way are dropped. */
 	reset(): void {
+		this.#account++;
 		this.#run++;
 		this.#pending = null;
 		this.status = 'loading';
