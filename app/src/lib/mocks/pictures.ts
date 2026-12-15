@@ -1,7 +1,8 @@
 import type { components } from '../api/generated/open';
 import { PICTURE_SIZES, pictureSvg, type PictureSize } from './mock-pictures';
 import { isMinor } from './player-rules';
-import { overDailyLimit, type MockAccount, type MockPlayer, type MockStore } from './store';
+import { overDailyLimit } from './limits';
+import type { MockAccount, MockPlayer, MockStore } from './store';
 
 type Schemas = components['schemas'];
 
