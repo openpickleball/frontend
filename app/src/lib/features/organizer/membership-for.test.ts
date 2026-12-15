@@ -47,4 +47,13 @@ describe('membershipFor', () => {
 		session.organizersFailed = true;
 		expect(membershipFor(CODE)).toBeNull();
 	});
+
+	it('forgets the last known membership when the account signs out', () => {
+		expect(membershipFor(CODE)).toBe(ADMIN);
+		session.apply({ status: 'signed_out' });
+		session.apply({ status: 'signed_in', email: 'admin@example.com' });
+		session.organizers = [];
+		session.organizersFailed = true;
+		expect(membershipFor(CODE)).toBeNull();
+	});
 });

@@ -602,6 +602,8 @@ const LOOKUP_MAX_PAGES = 10;
 export const looseCode = (code: string): string => code.toUpperCase().replaceAll('-', '');
 
 const lastKnownMembership = new Map<string, OrganizerMembership>();
+// Only a page that stayed signed in may fall back, so a sign out or another account clears it.
+session.onLeaveSignedIn(() => lastKnownMembership.clear());
 
 /**
  * The signed-in account's membership of one organizer, found by a loose code, or null when it has
