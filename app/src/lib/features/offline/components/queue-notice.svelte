@@ -1,10 +1,18 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CloudUploadIcon from '@lucide/svelte/icons/cloud-upload';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { expiredText, matchSummary, problemLines, waitingText, waitingTitle } from '../copy.js';
+	import {
+		deleteFailedText,
+		expiredText,
+		matchSummary,
+		problemLines,
+		waitingText,
+		waitingTitle
+	} from '../copy.js';
 	import { MAX_QUEUE_AGE_DAYS, offlineQueue, type OfflineQueue } from '../queue.svelte.js';
 	import type { QueuedMatch } from '../types.js';
 
@@ -20,17 +28,54 @@
 
 	const expired = $derived(expiredText(queue.expired, MAX_QUEUE_AGE_DAYS));
 	const waiting = $derived(queue.waiting.length);
-	// "Send now" when sending again could help: online, not already sending, not waiting on sign-in.
-	// After two-factor is set up or confirmed, or the updated terms accepted, sending again works,
-	// so it is offered then too.
+	// "Send now" when sending again could help: online, not waiting on sign-in. While a send is under
+	// way the button stays in place with aria-disabled, so focus stays on it. After two-factor is set
+	// up or confirmed, or the updated terms accepted, sending again works, so it is offered then too.
 	const canSend = $derived(
 		queue.online &&
-			!queue.sending &&
-			(queue.reason === 'retry' ||
+			(queue.sending ||
+				queue.reason === 'retry' ||
 				queue.reason === 'idle' ||
 				queue.reason === 'mfa' ||
 				queue.reason === 'agreements')
 	);
+
+	let heading = $state<HTMLElement | null>(null);
+	/** Ids of refused matches whose delete failed. */
+	let deleteFailed = $state<Record<string, boolean>>({});
+
+	function sendNow() {
+		if (!queue.sending) void queue.flush();
+	}
+
+	/** Delete a refused match. Focus never falls to the page: it goes to the notice that says why. */
+	async function remove(id: string) {
+		try {
+			await queue.remove(id);
+		} catch {
+			deleteFailed[id] = true;
+			await tick();
+			document.getElementById(`queued-failed-${id}`)?.focus();
+			return;
+		}
+		delete deleteFailed[id];
+		await tick();
+		if (heading) {
+			heading.focus();
+			return;
+		}
+		// Nothing is left to show, so the notice is gone. Land on the page's main area, the way the
+		// shell's skip link does: a tabindex only for this focus, gone again on blur.
+		const main = document.getElementById('main');
+		if (main) {
+			const had = main.hasAttribute('tabindex');
+			if (!had) {
+				main.tabIndex = -1;
+				main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true });
+			}
+			main.focus({ preventScroll: true });
+		}
+	}
 </script>
 
 {#if expired}
@@ -56,24 +101,26 @@
 {/if}
 
 {#if queue.unsent > 0}
-	<section aria-label="Matches not sent yet" class="grid gap-4 pt-4 pb-4">
+	<section aria-labelledby="queue-heading" class="grid gap-4 pt-4 pb-4">
+		<h2 id="queue-heading" class="sr-only outline-none" tabindex="-1" bind:this={heading}>
+			Matches not sent yet
+		</h2>
 		{#if waiting > 0}
 			<Alert data-testid="queue-waiting">
 				<CloudUploadIcon aria-hidden="true" />
 				<AlertTitle>{waitingTitle(waiting)}</AlertTitle>
 				<AlertDescription class="grid gap-2">
-					<p>{waitingText(waiting, queue.reason, queue.online)}</p>
-					{#if queue.sending}
-						<p class="flex items-center gap-2 text-muted"><Spinner /> Sending…</p>
-					{:else if canSend}
+					<p>{waitingText(waiting, queue.reason, queue.online, queue.sending)}</p>
+					{#if canSend}
 						<div>
 							<Button
 								variant="outline"
 								size="sm"
 								class="min-h-11"
-								onclick={() => void queue.flush()}
+								aria-disabled={queue.sending ? 'true' : undefined}
+								onclick={sendNow}
 							>
-								Send now
+								{#if queue.sending}<Spinner /> Sending…{:else}Send now{/if}
 							</Button>
 						</div>
 					{/if}
@@ -92,6 +139,16 @@
 							<li>{line}</li>
 						{/each}
 					</ul>
+					{#if deleteFailed[item.id]}
+						<!-- Focused by script after a failed delete. It is not a control, so no focus ring. -->
+						<p
+							id={`queued-failed-${item.id}`}
+							tabindex="-1"
+							class="border-l-4 border-danger pl-3 font-semibold text-danger outline-none"
+						>
+							{deleteFailedText}
+						</p>
+					{/if}
 					<div class="flex flex-wrap gap-3">
 						{#if item.problem?.kind === 'invalid'}
 							<Button
@@ -108,7 +165,7 @@
 							size="sm"
 							class="min-h-11"
 							aria-describedby={summaryId}
-							onclick={() => void queue.remove(item.id)}
+							onclick={() => void remove(item.id)}
 						>
 							Delete
 						</Button>
