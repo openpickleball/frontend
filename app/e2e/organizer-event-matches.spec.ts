@@ -8,7 +8,12 @@ import {
 	PLAYERS
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
-import { expectNavCurrent, expectNoAxeViolations, submitSignIn } from './helpers';
+import {
+	expectNavCurrent,
+	expectNoAxeViolations,
+	expectNoSidewaysScroll,
+	submitSignIn
+} from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone. Larkspur's made-up admin is not in its trial and
 // plays in no match. The clock stands on a day of the made-up league, whose matches can change
@@ -40,13 +45,6 @@ const matches = (page: Page) => page.getByRole('region', { name: 'Matches' });
 const rows = (page: Page) =>
 	matches(page).getByRole('list', { name: 'Matches of this Event' }).getByRole('link');
 const h1 = (page: Page) => page.getByRole('heading', { level: 1 });
-
-async function expectNoSidewaysScroll(page: Page) {
-	const overflow = await page.evaluate(
-		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-	);
-	expect(overflow).toBeLessThanOrEqual(0);
-}
 
 async function fillSlot(page: Page, name: RegExp, key: string) {
 	await page.getByRole('combobox', { name }).fill(player(key).code);

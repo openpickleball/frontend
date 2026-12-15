@@ -7,7 +7,7 @@ import {
 	PLAYERS,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { openFromNav, signIn, signInWithCode } from './helpers';
+import { expectNoSidewaysScroll, openFromNav, signIn, signInWithCode } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone. The CSV holds made-up names and the mock's
 // made-up player IDs only. `window.__openMock.ageSteps()` makes the last two-factor step too old.
@@ -50,13 +50,6 @@ async function ageSteps(page: Page) {
 
 async function fillUpload(page: Page) {
 	await page.getByLabel('CSV file').setInputFiles(CSV);
-}
-
-/** The page never scrolls sideways. */
-async function expectNoSidewaysScroll(page: Page) {
-	const width = await page.evaluate(() => document.documentElement.scrollWidth);
-	const viewport = page.viewportSize()?.width ?? 0;
-	expect(width).toBeLessThanOrEqual(viewport);
 }
 
 const summary = (page: Page) => page.getByRole('region', { name: 'Summary' });
@@ -104,7 +97,7 @@ test('a match manager uploads a file, reads the report, and uploads it again', a
 		'target',
 		'_blank'
 	);
-	await expectNoSidewaysScroll(page);
+	await expectNoSidewaysScroll(page, { against: 'viewport' });
 
 	// A fresh sign-in is a recent two-factor step: the upload goes straight through.
 	await fillUpload(page);
@@ -120,7 +113,7 @@ test('a match manager uploads a file, reads the report, and uploads it again', a
 	// The report never repeats a name or a player ID from the file.
 	await expect(page.getByText('Pat Example')).toHaveCount(0);
 	await expect(page.getByText(tamsin.code)).toHaveCount(0);
-	await expectNoSidewaysScroll(page);
+	await expectNoSidewaysScroll(page, { against: 'viewport' });
 
 	await page.getByRole('switch', { name: 'Failed rows only' }).click();
 	await expect(rows(page)).toHaveCount(2);

@@ -329,3 +329,23 @@ export async function expectNoAxeViolations(
 	const { violations } = await axe.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
 	expect(violations).toEqual([]);
 }
+
+/**
+ * Check that the page does not scroll sideways. By default the page may not be wider than its
+ * client area (so a scrollbar counts). With `against: 'viewport'` it may not be wider than the
+ * viewport.
+ */
+export async function expectNoSidewaysScroll(
+	page: Page,
+	{ against = 'client' }: { against?: 'client' | 'viewport' } = {}
+) {
+	if (against === 'viewport') {
+		const width = await page.evaluate(() => document.documentElement.scrollWidth);
+		expect(width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+		return;
+	}
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(overflow).toBeLessThanOrEqual(0);
+}

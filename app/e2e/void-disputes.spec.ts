@@ -9,7 +9,7 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { buildCode } from '../src/lib/domain/codes';
-import { expectNoAxeViolations, submitSignIn } from './helpers';
+import { expectNoAxeViolations, expectNoSidewaysScroll, submitSignIn } from './helpers';
 
 // Disputing an organizer's void, and settling that dispute (plan `void-disputes`). Runs against
 // PUBLIC_API_MOCK=all, on a phone. Larkspur's made-up admin is not in its trial and plays in no
@@ -61,13 +61,6 @@ async function seedVoid(page: Page, { disputed = false, playedOn = '2026-11-18' 
 		},
 		[STATE_KEY, CODE, disputed ? TAMSIN : null, playedOn] as const
 	);
-}
-
-async function expectNoSidewaysScroll(page: Page) {
-	const overflow = await page.evaluate(
-		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-	);
-	expect(overflow).toBeLessThanOrEqual(0);
 }
 
 const panel = (page: Page) => page.getByTestId('status-panel');
