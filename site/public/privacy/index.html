@@ -146,12 +146,13 @@
             check which events you can enter.
           </li>
           <li>
-            <strong>Your name.</strong> Signup asks for your first and last name. We store them encrypted, and you can't
-            change them later. Your display name is made from them: your first and last name, or your first name and last initial.
-            It starts as your first and last name if you are 18 or older, or your first name and last initial if you are 13
-            to 17. Other signed-in players see your display name, so it shows your name, or part of it. You can't type a
-            different display name. From 18, you can switch between the two. We use your first and last name only for
-            identity checks and to verify organizers.
+            <strong>Your name.</strong> Signup asks for your first and last name. We store them encrypted, as you gave
+            them, and they can't be changed once your player profile is created. Your display name is made from them: your
+            first and last name, or your first name and last initial. It starts as your first and last name if you are 18
+            or older, or your first name and last initial if you are 13 to 17. Other signed-in players see your display
+            name, so it shows your name, or part of it, and it is not encrypted. You can't type a different display name.
+            From 18, you can switch between the two. Apart from making your display name, we use your first and last name
+            only for identity checks and to verify organizers.
           </li>
           <li>
             <strong>City and region</strong>, if you add them. They help players tell apart people with the same name, and
@@ -507,7 +508,8 @@
           Profiles are only for signed-in players. Visitors who are not signed in can't
           see them. "Staff" below means OPEN volunteers whose role needs the information. Moderators are volunteers who
           review organizers and help run OPEN. In that role, they find a player by OPEN Code and see their display name
-          and city and region, never their email address, first and last name, birth month and year or gender division. The only email
+          and city and region, never their email address, birth month and year or gender division, or their first and last name beyond what
+          the display name shows. The only email
           addresses moderators see are those of staff members and moderators who made a change or verified an organizer.
         </p>
         <ul>
@@ -572,8 +574,8 @@
             it.
           </li>
           <li>
-            <strong>First and last name:</strong> you, and staff with access to personal data. Each time staff look, OPEN
-            records it.
+            <strong>First and last name, as you gave them at signup:</strong> you, and staff with access to personal data.
+            Other players see only what your display name shows. Each time staff look, OPEN records it.
           </li>
           <li><strong>Email address:</strong> you, and staff. Never other players.</li>
           <li><strong>Your password:</strong> nobody. We store only a hash that can't be turned back into it.</li>
@@ -1090,7 +1092,8 @@
           <li>openpb.org and the OPEN app use HTTPS.</li>
           <li>Passwords are stored only as salted hashes.</li>
           <li>
-            The first and last name, birth month and year and gender division saved in your player profile, the same details while
+            The first and last name you gave at signup (not the display name made from them), birth month and year and
+            gender division saved in your player profile, the same details while
             they wait for your player profile to be created, and your saved two-factor secrets, are encrypted in our
             database. Each time staff reveal one of those player details, OPEN
             records it. The temporary copies a session holds during signup or two-factor setup are not encrypted.
