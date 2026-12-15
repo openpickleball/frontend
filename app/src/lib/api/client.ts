@@ -172,38 +172,103 @@ export function createApi(options: CreateApiOptions = {}): Api {
 	};
 }
 
+/** Statuses that have no body, so a Response can't be built with one. */
+const NULL_BODY_STATUSES = new Set([101, 204, 205, 304]);
+
 /**
  * fetch with an answer timeout. fetch rejects only when no answer came, or when the request was
  * aborted. Mark the first as a network error here, so a later failure (such as a 200 that is not
  * JSON) can't pass for one. A request with no answer after `timeoutMs` is aborted and is a
  * network error too, so the screen can offer to try again. An abort the caller asked for stays an
  * abort.
+ *
+ * `fetch` resolves when the headers arrive, but the body is read later. So the timer and the
+ * caller's abort listeners stay alive until the body ends, fails or is cancelled, and a body that
+ * stalls or is cut off fails the read the same way. An answer with no body (a 204, say) has
+ * nothing to read, so it is cleaned up at once. A body nobody reads is cleaned up by the timer.
  */
 function timedFetch(options: CreateApiOptions, timeoutMs: number): typeof fetch {
 	return async (input, init) => {
 		const controller = new AbortController();
 		let timedOut = false;
+		let cleaned = false;
+		const callerSignals = [input instanceof Request ? input.signal : null, init?.signal ?? null];
+		const stop = () => controller.abort(callerSignals.find((s) => s?.aborted)?.reason);
+		const cleanup = () => {
+			if (cleaned) return;
+			cleaned = true;
+			clearTimeout(timer);
+			for (const signal of callerSignals) signal?.removeEventListener('abort', stop);
+		};
 		const timer = setTimeout(() => {
 			timedOut = true;
 			controller.abort(new DOMException('The request timed out.', 'TimeoutError'));
+			cleanup();
 		}, timeoutMs);
-		const callerSignals = [input instanceof Request ? input.signal : null, init?.signal ?? null];
-		const stop = () => controller.abort(callerSignals.find((s) => s?.aborted)?.reason);
 		for (const signal of callerSignals) {
 			if (signal?.aborted) stop();
 			signal?.addEventListener('abort', stop, { once: true });
 		}
+		let response: Response;
 		try {
-			return await (options.fetch ?? globalThis.fetch)(input, {
+			response = await (options.fetch ?? globalThis.fetch)(input, {
 				...init,
 				signal: controller.signal
 			});
 		} catch (cause) {
+			cleanup();
 			if (timedOut) throw timeoutError(cause);
 			throw isAbortError(cause) ? cause : networkError(cause);
-		} finally {
-			clearTimeout(timer);
-			for (const signal of callerSignals) signal?.removeEventListener('abort', stop);
 		}
+		// A 204 or 304 has no body to read, and a Response can't be built with one for those
+		// statuses, so they pass through as they are.
+		if (!response.body || NULL_BODY_STATUSES.has(response.status)) {
+			cleanup();
+			return response;
+		}
+		return withLiveBody(response, controller, () => timedOut, cleanup);
 	};
+}
+
+/**
+ * The same answer with a body that reports a timeout or a lost connection as the errors the
+ * headers would have, and calls `cleanup` when the body is done.
+ */
+function withLiveBody(
+	response: Response,
+	controller: AbortController,
+	timedOut: () => boolean,
+	cleanup: () => void
+): Response {
+	const reader = response.body!.getReader();
+	const body = new ReadableStream<Uint8Array>({
+		async pull(stream) {
+			try {
+				const { done, value } = await reader.read();
+				if (done) {
+					cleanup();
+					stream.close();
+				} else {
+					stream.enqueue(value);
+				}
+			} catch (cause) {
+				cleanup();
+				stream.error(
+					timedOut() ? timeoutError(cause) : isAbortError(cause) ? cause : networkError(cause)
+				);
+			}
+		},
+		async cancel(reason) {
+			cleanup();
+			controller.abort(reason);
+			await reader.cancel(reason).catch(() => undefined);
+		}
+	});
+	const wrapped = new Response(body, {
+		status: response.status,
+		statusText: response.statusText,
+		headers: response.headers
+	});
+	if (response.url) Object.defineProperty(wrapped, 'url', { value: response.url });
+	return wrapped;
 }

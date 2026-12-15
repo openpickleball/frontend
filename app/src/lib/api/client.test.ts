@@ -508,6 +508,94 @@ describe('request timeout', () => {
 		expect(await failure).toMatchObject({ kind: 'server', code: 'aborted' });
 	});
 
+	/** Headers arrive, then the body never ends. Its stream errors when the signal aborts. */
+	function stallingBody() {
+		const fetchStub = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
+			const signal = init?.signal as AbortSignal;
+			const body = new ReadableStream<Uint8Array>({
+				start(stream) {
+					signal.addEventListener('abort', () => stream.error(signal.reason), { once: true });
+				}
+			});
+			return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
+		});
+		return fetchStub as unknown as typeof fetch;
+	}
+
+	it('times out a body that stalls after the headers with the timeout network error', async () => {
+		vi.useFakeTimers();
+		try {
+			const api = createApi({
+				baseUrl: BASE,
+				fetch: stallingBody(),
+				getCookies: () => '',
+				timeoutMs: 50
+			});
+			const failure = unwrap(api.open.GET('/api/v1/accounts/me')).catch((e) => e);
+			await vi.advanceTimersByTimeAsync(50);
+			expect(await failure).toMatchObject({ kind: 'network', code: 'timeout' });
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('still aborts when the caller aborts during the body read', async () => {
+		const api = createApi({ baseUrl: BASE, fetch: stallingBody(), getCookies: () => '' });
+		const controller = new AbortController();
+		const failure = unwrap(
+			api.open.GET('/api/v1/accounts/me', { signal: controller.signal })
+		).catch((e) => e);
+		await new Promise((r) => setTimeout(r, 10));
+		controller.abort();
+		expect(await failure).toMatchObject({ kind: 'server', code: 'aborted' });
+	});
+
+	it('clears the timer once the body is read, and for an answer with no body', async () => {
+		vi.useFakeTimers();
+		try {
+			let calls = 0;
+			const fetchStub = vi.fn(async () => {
+				calls += 1;
+				return calls === 1
+					? json(200, { email: 'a@example.test' })
+					: new Response(null, { status: 204 });
+			});
+			const api = createApi({
+				baseUrl: BASE,
+				fetch: fetchStub as unknown as typeof fetch,
+				getCookies: () => '',
+				timeoutMs: 50
+			});
+			await unwrap(api.open.GET('/api/v1/accounts/me'));
+			await api.open.GET('/api/v1/accounts/me');
+			expect(vi.getTimerCount()).toBe(0);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('passes a 204 whose body is an empty stream through, with no timer left', async () => {
+		vi.useFakeTimers();
+		try {
+			const fetchStub = vi.fn(async () => {
+				const response = new Response(null, { status: 204 });
+				Object.defineProperty(response, 'body', { value: new ReadableStream() });
+				return response;
+			});
+			const api = createApi({
+				baseUrl: BASE,
+				fetch: fetchStub as unknown as typeof fetch,
+				getCookies: () => '',
+				timeoutMs: 50
+			});
+			const { response } = await api.open.GET('/api/v1/accounts/me');
+			expect(response.status).toBe(204);
+			expect(vi.getTimerCount()).toBe(0);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it('does not abort a request that answered in time', async () => {
 		vi.useFakeTimers();
 		try {
