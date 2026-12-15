@@ -1,7 +1,7 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL, type AgreementName } from '../src/lib/mocks/fixtures';
-import { clientNav, signIn } from './helpers';
+import { clientNav, signIn, tabTo } from './helpers';
 
 // Review round 1, F8: when the notice goes away after an accept, focus fell to the page body and
 // nothing said the accept worked. Runs against PUBLIC_API_MOCK=all, with made-up accounts only.
@@ -21,15 +21,6 @@ async function moveAgreementVersion(page: Page, agreement: AgreementName) {
 	);
 }
 
-/** Press Tab until `target` has focus. */
-async function tabTo(page: Page, target: Locator) {
-	for (let i = 0; i < 30; i++) {
-		if (await target.evaluate((el) => el === document.activeElement)) break;
-		await page.keyboard.press('Tab');
-	}
-	await expect(target).toBeFocused();
-}
-
 test('after an accept by keyboard, focus moves to the page and the player hears it worked', async ({
 	page
 }) => {
@@ -39,9 +30,11 @@ test('after an accept by keyboard, focus moves to the page and the player hears 
 	const heading = notice(page).getByRole('heading', { name: 'We updated our Privacy Policy' });
 	await expect(heading).toBeFocused();
 
-	await tabTo(page, notice(page).getByRole('checkbox', { name: /Privacy Policy/ }));
+	await tabTo(page, notice(page).getByRole('checkbox', { name: /Privacy Policy/ }), {
+		checkFirst: true
+	});
 	await page.keyboard.press('Space');
-	await tabTo(page, notice(page).getByRole('button', { name: 'Accept' }));
+	await tabTo(page, notice(page).getByRole('button', { name: 'Accept' }), { checkFirst: true });
 	await page.keyboard.press('Enter');
 	await expect(notice(page)).toBeHidden();
 

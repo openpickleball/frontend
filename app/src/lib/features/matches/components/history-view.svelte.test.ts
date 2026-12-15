@@ -1,4 +1,4 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { goto } from '$app/navigation';
@@ -161,6 +161,68 @@ describe('HistoryView tags', () => {
 
 		await vi.waitFor(async () => expect(await tagsOf()).toEqual(['On hold']));
 		expect(mocked.listMyHolds).not.toHaveBeenCalled();
+	});
+});
+
+describe('HistoryView Demonstration label', () => {
+	const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+
+	async function showWith(ratingChange: Match['ratingChange']) {
+		matchCache.setOwnerSource(() => myCode.code);
+		const first = viewerMatch(
+			{ a: true, b: true, decision: 'confirm' },
+			{ status: 'confirmed', viewerState: 'confirmed', ratingChange }
+		);
+		mocked.listMyMatches.mockImplementation(async (_states, _offset, options) => {
+			options?.cache?.remember(first);
+			return { items: [first], count: 1 };
+		});
+		await renderView({ page: 1 });
+		await expect.element(page.getByTestId('matches-section')).toBeVisible();
+	}
+
+	it('shows one badge when a row shows a change the backend calls a demonstration', async () => {
+		await showWith({ delta: 0.04, provisional: false, demonstration: true });
+		await expect.element(page.getByTestId('row-rating')).toBeVisible();
+		await expect.element(badge()).toBeVisible();
+		expect(badge().elements()).toHaveLength(1);
+	});
+
+	for (const width of [320, 375]) {
+		it(`keeps the title, badge and Filter button apart at ${width}px`, async () => {
+			await page.viewport(width, 700);
+			onTestFinished(() => page.viewport(1280, 800));
+			await showWith({ delta: 0.04, provisional: false, demonstration: true });
+			await expect.element(badge()).toBeVisible();
+			const rect = (el: Element) => el.getBoundingClientRect();
+			const title = rect(page.getByRole('heading', { level: 2 }).element());
+			const mark = rect(badge().element());
+			const filter = rect(page.getByRole('button', { name: 'Filter' }).element());
+			for (const box of [title, mark, filter]) {
+				expect(box.left).toBeGreaterThanOrEqual(0);
+				expect(box.right).toBeLessThanOrEqual(width);
+			}
+			const apart = (a: DOMRect, b: DOMRect) =>
+				a.right <= b.left + 1 ||
+				b.right <= a.left + 1 ||
+				a.bottom <= b.top + 1 ||
+				b.bottom <= a.top + 1;
+			expect(apart(title, mark)).toBe(true);
+			expect(apart(title, filter)).toBe(true);
+			expect(apart(mark, filter)).toBe(true);
+		});
+	}
+
+	it('shows no badge when no row shows a change', async () => {
+		await showWith(null);
+		await expect.element(page.getByTestId('row-rating')).not.toBeInTheDocument();
+		expect(badge().elements()).toHaveLength(0);
+	});
+
+	it('shows no badge when the backend says the change is not a demonstration', async () => {
+		await showWith({ delta: 0.04, provisional: false, demonstration: false });
+		await expect.element(page.getByTestId('row-rating')).toBeVisible();
+		expect(badge().elements()).toHaveLength(0);
 	});
 });
 

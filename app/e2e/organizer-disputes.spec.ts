@@ -1,19 +1,10 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MANAGER_EMAIL, MOCK_PASSWORD, MOCK_TOTP_CODE } from '../src/lib/mocks/fixtures';
-import { submitSignIn } from './helpers';
+import { MANAGER_EMAIL } from '../src/lib/mocks/fixtures';
+import { signInWithCode } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone. The mock manager (two-factor on, a Larkspur
 // member) plays in none of the made-up Event match's teams, so it may settle its dispute.
-
-/** Sign in as an account with two-factor on, through the code step. */
-async function signInWithCode(page: Page, email: string) {
-	await page.goto('/account/login');
-	await submitSignIn(page, email, MOCK_PASSWORD);
-	await page.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/$/);
-}
 
 /** The manager has no player yet, so the app asks for the details once (made-up ones). */
 async function finishProfile(page: Page) {

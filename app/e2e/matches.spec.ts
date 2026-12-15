@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
@@ -12,7 +11,7 @@ import {
 	SENDING_APP,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { clientNav, signIn } from './helpers';
+import { clientNav, expectNoAxeViolations, signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all (see playwright.config.ts), signed in as player@example.com
 // (Tamsin Vale), who has 28 matches: 20 on the first page, 8 on the second. Every test gets a new
@@ -56,13 +55,6 @@ const oldest = MATCHES.filter((m) => [...m.teamA, ...m.teamB].includes('tamsin')
 test.beforeEach(async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 });
-
-async function expectNoAxeViolations(page: Page) {
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(results.violations).toEqual([]);
-}
 
 /** The status panel's action buttons. The info button by its title is not one. */
 function actionButtons(panel: Locator) {

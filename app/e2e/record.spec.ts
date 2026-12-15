@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { clientNav, signIn } from './helpers';
+import { clientNav, expectNoAxeViolations, signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all (see playwright.config.ts). Every test gets a new browser
 // context, so the mock backend starts from its seed data each time.
@@ -187,19 +187,13 @@ test('recording the same match twice says it was already recorded', async ({ pag
 
 test('has no WCAG 2.1 AA violations, blank or with errors', async ({ page }) => {
 	await openRecord(page);
-	const scan = async () => {
-		const results = await new AxeBuilder({ page })
-			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-			.analyze();
-		expect(results.violations).toEqual([]);
-	};
-	await scan();
+	await expectNoAxeViolations(page);
 
 	await page.getByRole('button', { name: 'Record and confirm score' }).click();
 	await expect(
 		page.getByRole('alert').filter({ hasText: 'things to record this match' })
 	).toBeVisible();
-	await scan();
+	await expectNoAxeViolations(page);
 });
 
 test('records a doubles match by finding the players by name', async ({ page }) => {

@@ -1,19 +1,9 @@
-import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { expectNavCurrent, submitSignIn } from './helpers';
+import { expectNavCurrent, submitSignIn, tabTo } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all. The mock gives player@example.com two made-up sessions on
 // other devices (OTHER_SESSIONS in src/lib/mocks/fixtures.ts). Each test has its own mock state.
-
-/** Press Tab until `target` has focus. */
-async function tabTo(page: Page, target: Locator) {
-	for (let i = 0; i < 30; i++) {
-		await page.keyboard.press('Tab');
-		if (await target.evaluate((el) => el === document.activeElement)) break;
-	}
-	await expect(target).toBeFocused();
-}
 
 test('the link from the new sign-in email signs in, then ends one session and the rest', async ({
 	page

@@ -62,6 +62,79 @@ describe('PlayerMatches', () => {
 		await expect.element(page.getByTestId('feed-shown')).not.toBeInTheDocument();
 	});
 
+	describe('Demonstration label', () => {
+		const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+		const withChange = (index: number, demonstration: boolean): Match =>
+			sampleMatch({
+				code: buildCode('match', `FEED${String(index).padStart(7, '0')}`) as MatchCode,
+				status: 'confirmed',
+				ratingChange: { delta: 0.04, provisional: false, demonstration }
+			});
+
+		async function own(items: Match[], props: { linkRows?: boolean } = { linkRows: true }) {
+			const feed = new PlayerMatchFeed(async () => ({ items, count: items.length }));
+			await feed.load(OREN);
+			await render(PlayerMatches, {
+				feed,
+				player: OREN,
+				name: 'Oren Quill',
+				cap: 5,
+				allHref: '/matches',
+				...props
+			});
+			await expect.element(page.getByTestId('feed-row').first()).toBeVisible();
+		}
+
+		it('shows one badge on the own list when a row shows a demonstration change', async () => {
+			await own([withChange(1, true), withChange(2, true)]);
+			await expect.element(page.getByTestId('feed-rating').first()).toBeVisible();
+			expect(badge().elements()).toHaveLength(1);
+		});
+
+		for (const width of [320, 375]) {
+			it(`keeps the title, badge and All matches apart at ${width}px`, async () => {
+				await page.viewport(width, 700);
+				onTestFinished(() => page.viewport(1280, 800));
+				await own([withChange(1, true)]);
+				await expect.element(badge()).toBeVisible();
+				const rect = (el: Element) => el.getBoundingClientRect();
+				const title = rect(page.getByRole('heading', { level: 2 }).element());
+				const mark = rect(badge().element());
+				const all = rect(page.getByRole('link', { name: 'All matches' }).element());
+				for (const box of [title, mark, all]) {
+					expect(box.left).toBeGreaterThanOrEqual(0);
+					expect(box.right).toBeLessThanOrEqual(width);
+				}
+				const apart = (a: DOMRect, b: DOMRect) =>
+					a.right <= b.left + 1 ||
+					b.right <= a.left + 1 ||
+					a.bottom <= b.top + 1 ||
+					b.bottom <= a.top + 1;
+				expect(apart(title, mark)).toBe(true);
+				expect(apart(title, all)).toBe(true);
+				expect(apart(mark, all)).toBe(true);
+			});
+		}
+
+		it('shows none when no row shows a change', async () => {
+			await own([match(1), match(2)]);
+			expect(page.getByTestId('feed-rating').elements()).toHaveLength(0);
+			expect(badge().elements()).toHaveLength(0);
+		});
+
+		it('shows none when the backend says the change is not a demonstration', async () => {
+			await own([withChange(1, false)]);
+			await expect.element(page.getByTestId('feed-rating')).toBeVisible();
+			expect(badge().elements()).toHaveLength(0);
+		});
+
+		it('shows none on a list that is not the own list, which shows no change', async () => {
+			await own([withChange(1, true)], { linkRows: false });
+			expect(page.getByTestId('feed-rating').elements()).toHaveLength(0);
+			expect(badge().elements()).toHaveLength(0);
+		});
+	});
+
 	it('with a cap leaves All matches out when there is no match', async () => {
 		const feed = new PlayerMatchFeed(async () => ({ items: [], count: 0 }));
 		await feed.load(OREN);

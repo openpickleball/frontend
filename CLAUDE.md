@@ -17,9 +17,9 @@
 
 ## Before you finish
 
-- `app/` changes: run `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test` and `pnpm build` in `app/`. CI runs the same checks.
+- `app/` changes: run `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test` and `pnpm build` in `app/`. CI runs these and more (see `app/AGENTS.md`).
 - `site/` changes: run `pnpm build` in `site/`, then check the page in both themes (black and ivory) and with reduced motion.
-- Changes under `site/` that merge to `main` deploy to openpb.org. Edits to `site/AGENTS.md` don't.
+- Changes under `site/` that merge to `main` don't go live on openpb.org until someone deploys the DigitalOcean sites app `open-sites` (see Deployment in `site/AGENTS.md`).
 - Fill in every section of `.github/PULL_REQUEST_TEMPLATE.md`: the change and its issue (`Closes #N`), the plan (or "none"), how you verified the change, and the checklist.
 
 ## Copy on openpb.org

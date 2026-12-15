@@ -7,8 +7,8 @@ import { AppError, api, isAppError, unwrap, type ApiOption } from '#lib/api/inde
 import { loadAccountState } from '#lib/features/auth/index.js';
 import { offlineQueue } from '#lib/features/offline/index.js';
 import {
+	duplicateMatchCode,
 	groupIssues,
-	parseMatchCode,
 	toMatch,
 	validateMatch,
 	type Match,
@@ -16,6 +16,9 @@ import {
 	type MatchInput,
 	type PlayerCode
 } from '#lib/domain/index.js';
+
+/** Re-exported: the reader lives in the domain, where the offline queue reads it too. */
+export { duplicateMatchCode };
 
 export type SubmitResult = {
 	/**
@@ -114,20 +117,13 @@ export async function correctDisputedMatch(
 	reason: string,
 	options: SubmitOptions = {}
 ): Promise<SubmitResult> {
-	const client = options.api ?? api;
-	const body = { ...checkedBody(draft, null), reason };
-	try {
-		const corrected = await unwrap(
-			client.open.POST('/api/v1/matches/{code}/dispute-correction', {
-				params: { path: { code } },
-				body
-			})
-		);
-		return { match: toMatch(corrected) };
-	} catch (error) {
-		if (isAppError(error) && error.status === 404) await loadAccountState({ api: client });
-		throw error;
-	}
+	return correctAsOrganizer(
+		'/api/v1/matches/{code}/dispute-correction',
+		code,
+		draft,
+		reason,
+		options
+	);
 }
 
 /**
@@ -142,15 +138,28 @@ export async function correctDisputedVoid(
 	reason: string,
 	options: SubmitOptions = {}
 ): Promise<SubmitResult> {
+	return correctAsOrganizer(
+		'/api/v1/matches/{code}/void-dispute/correction',
+		code,
+		draft,
+		reason,
+		options
+	);
+}
+
+/** The one call behind both organizer corrections. A 404 reads the memberships again first. */
+async function correctAsOrganizer(
+	path:
+		'/api/v1/matches/{code}/dispute-correction' | '/api/v1/matches/{code}/void-dispute/correction',
+	code: MatchCode,
+	draft: MatchInput,
+	reason: string,
+	options: SubmitOptions
+): Promise<SubmitResult> {
 	const client = options.api ?? api;
 	const body = { ...checkedBody(draft, null), reason };
 	try {
-		const corrected = await unwrap(
-			client.open.POST('/api/v1/matches/{code}/void-dispute/correction', {
-				params: { path: { code } },
-				body
-			})
-		);
+		const corrected = await unwrap(client.open.POST(path, { params: { path: { code } }, body }));
 		return { match: toMatch(corrected) };
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) await loadAccountState({ api: client });
@@ -199,25 +208,4 @@ function checkedBody(draft: MatchInput, myCode: PlayerCode | null) {
 		win_by: valid.winBy,
 		score_cap: valid.scoreCap
 	};
-}
-
-/**
- * The earlier match a 409 `duplicate_match` points at. When the submitter may know it, the
- * backend names it in the error item's `existing_code` (`error.existingCode`) and in the message
- * ("This match was already submitted as M-..."). It names no code otherwise. Null when the error
- * is not a duplicate or names no valid code.
- *
- * Reads `existingCode` first. A backend older than openpickleball/backend#199 sends only the
- * message, so the code is read from the message text when `existingCode` is unset or not valid.
- */
-export function duplicateMatchCode(error: AppError): MatchCode | null {
-	if (error.kind !== 'duplicate' || error.code !== 'duplicate_match') return null;
-	if (error.existingCode) {
-		const structured = parseMatchCode(error.existingCode);
-		if (structured.ok) return structured.value;
-	}
-	const found = /\bM(?:-?[0-9A-Z]{4}){3}\b/i.exec(error.message);
-	if (!found) return null;
-	const parsed = parseMatchCode(found[0]);
-	return parsed.ok ? parsed.value : null;
 }

@@ -128,16 +128,6 @@ export const searchPlayers: SearchFn = async (query, options = {}) => {
 	return { ok: true, items };
 };
 
-/** How long to wait, in a few plain words: "in a minute", "in 20 seconds", "in 2 hours". */
-export function waitText(seconds: number | null): string {
-	if (seconds === null || seconds <= 0) return 'in a minute';
-	if (seconds < 45) return `in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
-	if (seconds <= 90) return 'in a minute';
-	if (seconds < 3600) return `in ${Math.ceil(seconds / 60)} minutes`;
-	const hours = Math.ceil(seconds / 3600);
-	return `in ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
-}
-
 /** The longest player code without its hyphens and spaces: the P and eight characters. */
 const CODE_LENGTH = 9;
 
