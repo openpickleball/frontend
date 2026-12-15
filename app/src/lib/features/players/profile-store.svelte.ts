@@ -2,11 +2,11 @@ import {
 	AGREEMENTS_REQUIRED,
 	MFA_REQUIRED,
 	REAUTHENTICATION_REQUIRED,
-	isAppError
+	isAppError,
+	waitText
 } from '#lib/api/index.js';
 import type { PlayerCode } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
-import { waitText } from '#lib/features/record-match/index.js';
 import { myCode } from './my-code.svelte.js';
 import {
 	PICTURE_FORBIDDEN,
