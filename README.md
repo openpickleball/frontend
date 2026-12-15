@@ -8,7 +8,7 @@ The public app for [OPEN](https://github.com/openpickleball), the Open Picklebal
 
 | Folder  | What it is                                                      | Status                                         |
 | ------- | --------------------------------------------------------------- | ---------------------------------------------- |
-| `site/` | Static site: the teaser at `/` with the sections below it       | Live on GitHub Pages for now                   |
+| `site/` | Static site: the teaser at `/` with the sections below it       | Live at openpb.org, on DigitalOcean            |
 | `app/`  | Full frontend: SvelteKit + Tailwind, a static build (no server) | Live at app.openpb.org, released by a `v*` tag |
 
 The two are independent projects, each with its own dependencies and lockfile. Work in `app/` never affects the live site. Both use Node 26 (`.nvmrc`) and pnpm.
@@ -23,7 +23,7 @@ pnpm dev
 
 `pnpm dev` rebuilds the teaser's CSS as you edit. Serve `site/public/` with any static file server to view the pages, for example `python3 -m http.server --directory site/public`. Only `site/public/` is published.
 
-Pushing changes under `site/` to `main` deploys to openpb.org through `.github/workflows/deploy-pages.yml`. PRs run the build only.
+openpb.org is served by the DigitalOcean App Platform app `open-sites` (backend `.do/sites.yaml`), with `www` redirecting to `openpb.org`. A merge to `main` does not deploy it: a change under `site/` goes live when someone deploys that app. `.github/workflows/deploy-pages.yml` still publishes `main` to GitHub Pages at openpickleball.github.io/frontend/, which no longer serves openpb.org. PRs run the build only.
 
 ## App (`app/`)
 
