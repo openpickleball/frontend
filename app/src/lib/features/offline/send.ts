@@ -4,10 +4,9 @@ import {
 	api,
 	isAppError,
 	unwrap,
-	type ApiOption,
-	type AppError
+	type ApiOption
 } from '#lib/api/index.js';
-import { parseMatchCode, toMatch, type Match, type MatchCode } from '#lib/domain/index.js';
+import { duplicateMatchCode, toMatch, type Match, type MatchCode } from '#lib/domain/index.js';
 import type { MatchBody, Problem } from './types.js';
 
 /**
@@ -37,16 +36,6 @@ export const REFUSED_MESSAGE =
 export const DUPLICATE_MESSAGE = 'This match was already recorded. Look for it in your matches.';
 export const INVALID_MESSAGE = "Some details weren't accepted.";
 
-/** The earlier match a 409 names: `existing_code`, or the code in the message on older backends. */
-function namedMatch(error: AppError): MatchCode | null {
-	if (error.code !== 'duplicate_match') return null;
-	const structured = error.existingCode ? parseMatchCode(error.existingCode) : null;
-	if (structured?.ok) return structured.value;
-	const found = /\bM(?:-?[0-9A-Z]{4}){3}\b/i.exec(error.message);
-	const parsed = found ? parseMatchCode(found[0]) : null;
-	return parsed?.ok ? parsed.value : null;
-}
-
 /** Map a failed send onto what the queue does with it. */
 export function outcomeOf(error: unknown): SendOutcome {
 	if (!isAppError(error)) return { kind: 'retry', offline: false };
@@ -60,7 +49,7 @@ export function outcomeOf(error: unknown): SendOutcome {
 		case 'unauthenticated':
 			return { kind: 'signin' };
 		case 'duplicate': {
-			const code = namedMatch(error);
+			const code = duplicateMatchCode(error);
 			if (code) return { kind: 'duplicate', code };
 			return {
 				kind: 'refused',
