@@ -4,7 +4,12 @@
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { keepAuthorizeNext, session } from '#lib/features/auth/index.js';
+	import {
+		SignOutUnsure,
+		SignedInAs,
+		keepAuthorizeNext,
+		session
+	} from '#lib/features/auth/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -13,8 +18,6 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { leave } from '../leave.js';
 	import EndedNotice from './ended-notice.svelte';
-	import SignOutUnsure from './sign-out-unsure.svelte';
-	import SignedInAs from './signed-in-as.svelte';
 
 	/**
 	 * The stop on the way back to the platform's request for a player who is already signed in. The

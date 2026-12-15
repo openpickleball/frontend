@@ -1,10 +1,9 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
-	import { onMount, tick, untrack } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import { AGREEMENTS_REQUIRED_MESSAGE, toAppError, type AppError } from '#lib/api/index.js';
-	import { failedOnHold, refreshSession, session } from '#lib/features/auth/index.js';
+	import { failedOnHold, watchSameAccount } from '#lib/features/auth/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
 		AlertDialog,
@@ -53,15 +52,10 @@
 	let notice = $state<HTMLDivElement | null>(null);
 
 	// A late answer must not act for another account, or after the page is gone.
-	const email = untrack(() => session.email);
-	let mounted = true;
-	const current = () => mounted && session.isSignedIn && session.email === email;
+	const { current, stillSameAccount } = watchSameAccount();
 
 	onMount(() => {
 		void load();
-		return () => {
-			mounted = false;
-		};
 	});
 
 	async function load() {
@@ -89,20 +83,6 @@
 		problem = null;
 		closesRemoved = false;
 		open = true;
-	}
-
-	/**
-	 * Is the account this list belongs to still the one signed in? Another tab shares the cookie, so
-	 * a removal sent without asking could take an app away from another account. Throws when the
-	 * backend can't say.
-	 */
-	async function stillSameAccount(): Promise<boolean> {
-		const state = await refreshSession();
-		if (state.status === 'signed_in') return state.email === email;
-		// The guard sends the player to sign in and back. Only an ended session says that it ended.
-		if (state.status === 'signed_out') session.expire();
-		void invalidateAll();
-		return false;
 	}
 
 	async function remove() {

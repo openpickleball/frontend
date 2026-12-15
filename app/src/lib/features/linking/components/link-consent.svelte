@@ -3,12 +3,11 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { session } from '#lib/features/auth/index.js';
+	import { SignOutUnsure, session } from '#lib/features/auth/index.js';
 	import { Card, CardContent, CardHeader, CardTitle } from '#lib/ui/card/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import ConsentRequest from './consent-request.svelte';
 	import EndedNotice from './ended-notice.svelte';
-	import SignOutUnsure from './sign-out-unsure.svelte';
 
 	/**
 	 * The consent page. One request of one account at a time: another request or another account
