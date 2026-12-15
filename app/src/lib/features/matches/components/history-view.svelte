@@ -182,7 +182,6 @@
 		<Section
 			title={sectionTitle}
 			tag={demonstration ? demoTag : undefined}
-			tagBelow
 			data-testid="matches-section"
 		>
 			{#snippet aside()}

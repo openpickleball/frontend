@@ -91,6 +91,31 @@ describe('PlayerMatches', () => {
 			expect(badge().elements()).toHaveLength(1);
 		});
 
+		for (const width of [320, 375]) {
+			it(`keeps the title, badge and All matches apart at ${width}px`, async () => {
+				await page.viewport(width, 700);
+				onTestFinished(() => page.viewport(1280, 800));
+				await own([withChange(1, true)]);
+				await expect.element(badge()).toBeVisible();
+				const rect = (el: Element) => el.getBoundingClientRect();
+				const title = rect(page.getByRole('heading', { level: 2 }).element());
+				const mark = rect(badge().element());
+				const all = rect(page.getByRole('link', { name: 'All matches' }).element());
+				for (const box of [title, mark, all]) {
+					expect(box.left).toBeGreaterThanOrEqual(0);
+					expect(box.right).toBeLessThanOrEqual(width);
+				}
+				const apart = (a: DOMRect, b: DOMRect) =>
+					a.right <= b.left + 1 ||
+					b.right <= a.left + 1 ||
+					a.bottom <= b.top + 1 ||
+					b.bottom <= a.top + 1;
+				expect(apart(title, mark)).toBe(true);
+				expect(apart(title, all)).toBe(true);
+				expect(apart(mark, all)).toBe(true);
+			});
+		}
+
 		it('shows none when no row shows a change', async () => {
 			await own([match(1), match(2)]);
 			expect(page.getByTestId('feed-rating').elements()).toHaveLength(0);

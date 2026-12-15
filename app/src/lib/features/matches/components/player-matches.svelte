@@ -115,7 +115,6 @@
 				: undefined
 			: count}
 		tag={demonstration ? demoTag : undefined}
-		tagBelow
 		bind:ref={section}
 		tabindex={-1}
 		class="outline-none"
