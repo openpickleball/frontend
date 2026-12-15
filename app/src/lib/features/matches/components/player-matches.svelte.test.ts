@@ -62,6 +62,54 @@ describe('PlayerMatches', () => {
 		await expect.element(page.getByTestId('feed-shown')).not.toBeInTheDocument();
 	});
 
+	describe('Demonstration label', () => {
+		const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+		const withChange = (index: number, demonstration: boolean): Match =>
+			sampleMatch({
+				code: buildCode('match', `FEED${String(index).padStart(7, '0')}`) as MatchCode,
+				status: 'confirmed',
+				ratingChange: { delta: 0.04, provisional: false, demonstration }
+			});
+
+		async function own(items: Match[], props: { linkRows?: boolean } = { linkRows: true }) {
+			const feed = new PlayerMatchFeed(async () => ({ items, count: items.length }));
+			await feed.load(OREN);
+			await render(PlayerMatches, {
+				feed,
+				player: OREN,
+				name: 'Oren Quill',
+				cap: 5,
+				allHref: '/matches',
+				...props
+			});
+			await expect.element(page.getByTestId('feed-row').first()).toBeVisible();
+		}
+
+		it('shows one badge on the own list when a row shows a demonstration change', async () => {
+			await own([withChange(1, true), withChange(2, true)]);
+			await expect.element(page.getByTestId('feed-rating').first()).toBeVisible();
+			expect(badge().elements()).toHaveLength(1);
+		});
+
+		it('shows none when no row shows a change', async () => {
+			await own([match(1), match(2)]);
+			expect(page.getByTestId('feed-rating').elements()).toHaveLength(0);
+			expect(badge().elements()).toHaveLength(0);
+		});
+
+		it('shows none when the backend says the change is not a demonstration', async () => {
+			await own([withChange(1, false)]);
+			await expect.element(page.getByTestId('feed-rating')).toBeVisible();
+			expect(badge().elements()).toHaveLength(0);
+		});
+
+		it('shows none on a list that is not the own list, which shows no change', async () => {
+			await own([withChange(1, true)], { linkRows: false });
+			expect(page.getByTestId('feed-rating').elements()).toHaveLength(0);
+			expect(badge().elements()).toHaveLength(0);
+		});
+	});
+
 	it('with a cap leaves All matches out when there is no match', async () => {
 		const feed = new PlayerMatchFeed(async () => ({ items: [], count: 0 }));
 		await feed.load(OREN);

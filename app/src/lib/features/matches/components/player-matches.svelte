@@ -8,7 +8,8 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Section, SectionLink } from '#lib/ui/section/index.js';
-	import { matchCountLabel } from '../format.js';
+	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
+	import { matchCountLabel, showsDemonstration } from '../format.js';
 	import type { PlayerMatchFeed } from '../player-feed.svelte.js';
 	import LoadError from './load-error.svelte';
 	import MatchList from './match-list.svelte';
@@ -75,6 +76,10 @@
 		document.getElementById(feedRowId(feed.items[first].code))?.focus();
 	}
 
+	// The rows show a change only on the player's own list (`linkRows`), so only it needs the label.
+	const shown = $derived(cap ? feed.items.slice(0, cap) : feed.items);
+	const demonstration = $derived(linkRows && feed.status === 'ready' && showsDemonstration(shown));
+
 	const busy = $derived(feed.moreStatus === 'loading');
 </script>
 
@@ -93,6 +98,10 @@
 	{/if}
 {/snippet}
 
+{#snippet demoTag()}
+	<DemonstrationBadge />
+{/snippet}
+
 {#snippet allMatches()}
 	<SectionLink href={allHref ?? ''}>All matches</SectionLink>
 {/snippet}
@@ -105,6 +114,8 @@
 				? allMatches
 				: undefined
 			: count}
+		tag={demonstration ? demoTag : undefined}
+		tagBelow
 		bind:ref={section}
 		tabindex={-1}
 		class="outline-none"
@@ -117,12 +128,7 @@
 		{:else if feed.count === 0 || feed.items.length === 0}
 			<p class="max-w-md text-muted">No matches yet.</p>
 		{:else}
-			<MatchList
-				matches={cap ? feed.items.slice(0, cap) : feed.items}
-				{row}
-				label="Matches of {name}"
-				underTitle
-			/>
+			<MatchList matches={shown} {row} label="Matches of {name}" underTitle />
 			{#if !cap && (feed.hasMore || feed.moreStatus === 'error')}
 				<div class="mt-4 grid gap-8">
 					{#if feed.moreStatus === 'error'}

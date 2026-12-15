@@ -164,6 +164,43 @@ describe('HistoryView tags', () => {
 	});
 });
 
+describe('HistoryView Demonstration label', () => {
+	const badge = () => page.getByRole('button', { name: 'Demonstration, what this means' });
+
+	async function showWith(ratingChange: Match['ratingChange']) {
+		matchCache.setOwnerSource(() => myCode.code);
+		const first = viewerMatch(
+			{ a: true, b: true, decision: 'confirm' },
+			{ status: 'confirmed', viewerState: 'confirmed', ratingChange }
+		);
+		mocked.listMyMatches.mockImplementation(async (_states, _offset, options) => {
+			options?.cache?.remember(first);
+			return { items: [first], count: 1 };
+		});
+		await renderView({ page: 1 });
+		await expect.element(page.getByTestId('matches-section')).toBeVisible();
+	}
+
+	it('shows one badge when a row shows a change the backend calls a demonstration', async () => {
+		await showWith({ delta: 0.04, provisional: false, demonstration: true });
+		await expect.element(page.getByTestId('row-rating')).toBeVisible();
+		await expect.element(badge()).toBeVisible();
+		expect(badge().elements()).toHaveLength(1);
+	});
+
+	it('shows no badge when no row shows a change', async () => {
+		await showWith(null);
+		await expect.element(page.getByTestId('row-rating')).not.toBeInTheDocument();
+		expect(badge().elements()).toHaveLength(0);
+	});
+
+	it('shows no badge when the backend says the change is not a demonstration', async () => {
+		await showWith({ delta: 0.04, provisional: false, demonstration: false });
+		await expect.element(page.getByTestId('row-rating')).toBeVisible();
+		expect(badge().elements()).toHaveLength(0);
+	});
+});
+
 describe('HistoryView count', () => {
 	it('gives the count in the paging range only, with no line of its own', async () => {
 		mocked.listMyMatches.mockResolvedValue({ items: [viewerMatch({ b: true })], count: 1 });

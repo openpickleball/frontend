@@ -178,7 +178,7 @@ export type Match = {
 	 * `GET me/matches` and `GET matches/{code}` send it. Undefined on every other list, and null
 	 * when the match does not count (yet). Never computed here.
 	 */
-	ratingChange?: { delta: number; provisional: boolean } | null;
+	ratingChange?: { delta: number; provisional: boolean; demonstration: boolean } | null;
 };
 
 /**
