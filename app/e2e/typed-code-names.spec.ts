@@ -1,9 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { expectNoAxeViolations, signIn } from './helpers';
 
 // Frontend#570, against PUBLIC_API_MOCK=all: a typed code shows the player's name.
 
@@ -11,20 +9,6 @@ const codeOf = (key: string) => PLAYERS.find((p) => p.key === key)!.code;
 /** A well-formed code that no player has. */
 const NOBODY = buildCode('player', 'QQQQQQQ');
 const NOTE = "We couldn't find a player with this code. Check it with them.";
-
-/** No WCAG 2.1 AA violation, once every animation that can end has ended. A spinner never ends. */
-async function expectAccessible(page: Page) {
-	await page.waitForFunction(() =>
-		document
-			.getAnimations()
-			.filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
-			.every((one) => one.playState === 'finished' || one.playState === 'idle')
-	);
-	const { violations } = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(violations).toEqual([]);
-}
 
 test('names a typed code, notes one nobody has, and keeps both through a reload', async ({
 	page
@@ -62,7 +46,7 @@ test('names a typed code, notes one nobody has, and keeps both through a reload'
 	await expectBoth();
 	for (const colorScheme of ['dark', 'light'] as const) {
 		await page.emulateMedia({ colorScheme });
-		await expectAccessible(page);
+		await expectNoAxeViolations(page, { settle: 'finite' });
 	}
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, MOCK_TOTP_CODE, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { addVirtualAuthenticator, signIn, signOut, submitSignIn } from './helpers';
+import { addVirtualAuthenticator, signIn, signInWithCode, signOut, submitSignIn } from './helpers';
 
 // Changing the login email with two-factor on (issue 522). Runs against PUBLIC_API_MOCK=all. The
 // mock lists the password in its 401, as the backend does, and then refuses it. Made-up addresses.
@@ -21,7 +21,7 @@ const linksSent = (page: Page) =>
 	);
 
 /** Turn two-factor on for the player, as if they had set it up earlier, and sign in with a code. */
-async function signInWithCode(page: Page) {
+async function signInWithTwoFactorOn(page: Page) {
 	await page.goto('/account/login');
 	// The mocks start after the page loads.
 	await page.waitForFunction(() => '__openMock' in window);
@@ -32,10 +32,7 @@ async function signInWithCode(page: Page) {
 			).__openMock.turnOnTwoFactor(email),
 		VERIFIED_EMAIL
 	);
-	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await page.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/$/);
+	await signInWithCode(page, VERIFIED_EMAIL, { open: false });
 }
 
 /** One of the recovery codes the mock made for the player, from the state it keeps in the tab. */
@@ -72,7 +69,7 @@ async function expectNoPassword(page: Page) {
 
 test.describe('Change email with an authenticator app', () => {
 	test('changes it with the keyboard only, after a wrong code', async ({ page }) => {
-		await signInWithCode(page);
+		await signInWithTwoFactorOn(page);
 		await page.goto('/profile/details');
 		await page.getByRole('button', { name: 'Change email' }).focus();
 		await page.keyboard.press('Enter');
@@ -103,7 +100,7 @@ test.describe('Change email with an authenticator app', () => {
 	});
 
 	test('takes a recovery code, and the link changes the login', async ({ page }) => {
-		await signInWithCode(page);
+		await signInWithTwoFactorOn(page);
 		await openForm(page);
 		const prompt = await sendNew(page);
 		await prompt.getByRole('button', { name: 'Use a recovery code' }).click();
@@ -123,7 +120,7 @@ test.describe('Change email with an authenticator app', () => {
 	});
 
 	test('sends nothing on Cancel, and keeps the form and the address', async ({ page }) => {
-		await signInWithCode(page);
+		await signInWithTwoFactorOn(page);
 		await openForm(page);
 		const prompt = await sendNew(page);
 		await prompt.getByRole('button', { name: 'Cancel' }).click();
@@ -134,7 +131,7 @@ test.describe('Change email with an authenticator app', () => {
 	});
 
 	test('still asks for a code when the password was confirmed just before', async ({ page }) => {
-		await signInWithCode(page);
+		await signInWithTwoFactorOn(page);
 		await openForm(page);
 		const status = await page.evaluate(async (password) => {
 			const token = document.cookie.match(/(?:^|; )csrftoken=([^;]*)/)?.[1] ?? '';
@@ -179,7 +176,7 @@ test.describe('Change email with an authenticator app', () => {
 					);
 					expect(overflow).toBe(0);
 				};
-				await signInWithCode(page);
+				await signInWithTwoFactorOn(page);
 				await openForm(page);
 				await axe();
 				const prompt = await sendNew(page);

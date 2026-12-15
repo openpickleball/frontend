@@ -1,6 +1,6 @@
-import { MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import { MFA_REQUIRED, isAppError, waitText } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
-import { SETTLE_DUPLICATE_MESSAGE, waitText } from '#lib/features/record-match/index.js';
+import { SETTLE_DUPLICATE_MESSAGE } from '#lib/features/record-match/index.js';
 import { tooManyRequests } from './copy.js';
 import {
 	ADD_NOT_FOUND,

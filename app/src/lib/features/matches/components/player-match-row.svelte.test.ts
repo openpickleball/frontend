@@ -92,12 +92,15 @@ describe('PlayerMatchRow', () => {
 	});
 
 	it("shows the rating change as sent on the player's own matches only", async () => {
-		const gain = { ...CONFIRMED, ratingChange: { delta: 0.04, provisional: false } };
+		const gain = {
+			...CONFIRMED,
+			ratingChange: { delta: 0.04, provisional: false, demonstration: true }
+		};
 		const first = await renderRow(gain, TAMSIN, { ratingChange: true });
 		expect(text('feed-rating')).toBe('Rating +0.04');
 		await first.unmount();
 		const second = await renderRow(
-			{ ...CONFIRMED, ratingChange: { delta: -0.03, provisional: false } },
+			{ ...CONFIRMED, ratingChange: { delta: -0.03, provisional: false, demonstration: true } },
 			TAMSIN,
 			{ ratingChange: true }
 		);
@@ -120,7 +123,11 @@ describe('PlayerMatchRow', () => {
 	it('shows the event and the rating change together', async () => {
 		const event = { code: 'E-TEST-0001', name: 'Autumn Ladder', organizer: 'O-TEST-0001' };
 		await renderRow(
-			{ ...CONFIRMED, event, ratingChange: { delta: 0.04, provisional: false } },
+			{
+				...CONFIRMED,
+				event,
+				ratingChange: { delta: 0.04, provisional: false, demonstration: true }
+			},
 			TAMSIN,
 			{ ratingChange: true }
 		);
@@ -184,7 +191,7 @@ describe('PlayerMatchRow', () => {
 			teamB: team('b', long(bea), long(kit)),
 			games: games([11, 9], [9, 11], [12, 10], [10, 12], [13, 11]),
 			event: { code: 'E-TEST-0001', name: 'X'.repeat(120), organizer: 'O-TEST-0001' },
-			ratingChange: { delta: -0.03, provisional: false }
+			ratingChange: { delta: -0.03, provisional: false, demonstration: true }
 		});
 		const screen = await renderRow(wide, TAMSIN, { ratingChange: true });
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
@@ -225,7 +232,7 @@ describe('PlayerMatchRow on a match an app sent', () => {
 		for (const props of [{}, { href: '/matches/x', ratingChange: true }]) {
 			it(`cuts a name of ${label} short on one line, ${props.href ? 'in a link' : 'on a profile'}`, async () => {
 				await page.viewport(320, 740);
-				const ratingChange = { delta: 0.04, provisional: false };
+				const ratingChange = { delta: 0.04, provisional: false, demonstration: true };
 				// The page's own width with a short name. The row's hover area reaches past its edge.
 				const short = await renderRow({ ...sent('Marigold'), ratingChange }, OREN, props);
 				const width = document.documentElement.scrollWidth;

@@ -44,38 +44,97 @@
 	// while a dialog (such as the reauthentication prompt) is open: it keeps focus, and the notice
 	// waits for it to close.
 	let wasHeld = false;
-	let stopWaiting: (() => void) | null = null;
+	let alive = true;
+	let stopFocus = () => {};
 	$effect(() => {
 		const held = store.status === 'held';
 		const started = held && !wasHeld;
 		wasHeld = held;
 		if (!held) {
-			stopWaiting?.();
+			stopFocus();
 			return;
 		}
 		if (!started || !untrack(() => focusOnHold)) return;
 		void tick().then(() => {
-			if (document.querySelector(DIALOG)) {
-				stopWaiting?.();
-				stopWaiting = afterDialogs();
-				return;
-			}
-			heading?.focus();
-			keepThroughNavigation();
+			if (!alive) return;
+			stopFocus();
+			stopFocus = holdFocus(() => heading);
 		});
 	});
-	$effect(() => () => stopWaiting?.());
+	$effect(() => () => {
+		alive = false;
+		stopFocus();
+	});
 
-	// The hold started while a dialog was open. When it closes for a navigation (the phone Menu
+	// Gives the heading focus once, then keeps it for two seconds. One call owns every listener,
+	// observer and timer, and the returned function removes them all, so a second call after a
+	// cleanup stacks nothing.
+	//
+	// While a dialog is open it waits. When the dialog closes for a navigation (the phone Menu
 	// sheet), focus falls to the page body and the player would never hear about the hold. Once no
-	// dialog is open and focus is on the body, take it once, without scrolling. Focus the closing
+	// dialog is open and focus is on the body, it takes focus without scrolling. Focus the closing
 	// dialog gave back to its opener stays there, and so does focus after a pointer or a key
 	// outside the dialog, because the player moved on.
-	function afterDialogs(): () => void {
+	//
+	// A hold can also start while a navigation is still running. The router then blurs the heading
+	// and resets focus to the page body. If focus ends up on the body within a moment, it takes
+	// focus back. A pointer or a key since the heading took focus means the player moved on (a tap
+	// on plain text also leaves focus on the body): focus stays put.
+	function holdFocus(getHeading: () => HTMLElement | null): () => void {
+		const waiting = new AbortController();
+		const keeping = new AbortController();
+		let timers: ReturnType<typeof setTimeout>[] = [];
+		let observer: MutationObserver | null = null;
+		const later = (run: () => void, delay?: number) => {
+			timers.push(setTimeout(run, delay));
+		};
+		const lost = () => !document.activeElement || document.activeElement === document.body;
+		const stopWaiting = () => {
+			observer?.disconnect();
+			waiting.abort();
+		};
+		const stop = () => {
+			stopWaiting();
+			keeping.abort();
+			for (const id of timers) clearTimeout(id);
+			timers = [];
+		};
+
+		function keep(target: HTMLElement) {
+			const until = Date.now() + 2000;
+			let moved = false;
+			const playerMoved = () => {
+				moved = true;
+			};
+			const options = { capture: true, signal: keeping.signal };
+			document.addEventListener('pointerdown', playerMoved, options);
+			document.addEventListener('keydown', playerMoved, options);
+			later(() => keeping.abort(), 2000);
+			target.addEventListener(
+				'focusout',
+				() =>
+					later(() => {
+						if (lost() && !moved && Date.now() < until && target.isConnected) {
+							target.focus({ preventScroll: true });
+						}
+					}),
+				{ once: true, signal: keeping.signal }
+			);
+		}
+
+		if (!document.querySelector(DIALOG)) {
+			const target = getHeading();
+			if (target) {
+				target.focus();
+				keep(target);
+			}
+			return stop;
+		}
+
 		let closedAt: number | null = null;
 		const playerMoved = (event: Event) => {
 			if (event.target instanceof Element && event.target.closest(DIALOG)) return;
-			stop();
+			stopWaiting();
 		};
 		const check = () => {
 			if (document.querySelector(DIALOG)) {
@@ -83,61 +142,21 @@
 				return;
 			}
 			closedAt ??= Date.now();
-			if (Date.now() - closedAt > 2000) return stop();
-			const target = heading;
-			const lost = !document.activeElement || document.activeElement === document.body;
-			if (!lost || !target?.isConnected) return;
-			stop();
+			if (Date.now() - closedAt > 2000) return stopWaiting();
+			const target = getHeading();
+			if (!lost() || !target?.isConnected) return;
+			stopWaiting();
 			target.focus({ preventScroll: true });
-			keepThroughNavigation();
+			keep(target);
 		};
-		const later = () => setTimeout(check);
-		const observer = new MutationObserver(later);
+		const recheck = () => later(check);
+		const options = { capture: true, signal: waiting.signal };
+		observer = new MutationObserver(recheck);
 		observer.observe(document.body, { childList: true, subtree: true });
-		document.addEventListener('pointerdown', playerMoved, true);
-		document.addEventListener('keydown', playerMoved, true);
-		document.addEventListener('focusout', later, true);
-		function stop() {
-			observer.disconnect();
-			document.removeEventListener('pointerdown', playerMoved, true);
-			document.removeEventListener('keydown', playerMoved, true);
-			document.removeEventListener('focusout', later, true);
-			if (stopWaiting === stop) stopWaiting = null;
-		}
+		document.addEventListener('pointerdown', playerMoved, options);
+		document.addEventListener('keydown', playerMoved, options);
+		document.addEventListener('focusout', recheck, options);
 		return stop;
-	}
-
-	// A hold can start while a navigation is still running. The router then blurs the heading and
-	// resets focus to the page body. If focus ends up on the body within a moment, take it back,
-	// without scrolling. A pointer or a key since the heading took focus means the player moved
-	// on (a tap on plain text also leaves focus on the body): focus stays put.
-	function keepThroughNavigation() {
-		const target = heading;
-		if (!target) return;
-		const until = Date.now() + 2000;
-		let moved = false;
-		const playerMoved = () => {
-			moved = true;
-		};
-		const stop = () => {
-			document.removeEventListener('pointerdown', playerMoved, true);
-			document.removeEventListener('keydown', playerMoved, true);
-		};
-		document.addEventListener('pointerdown', playerMoved, true);
-		document.addEventListener('keydown', playerMoved, true);
-		setTimeout(stop, 2000);
-		target.addEventListener(
-			'focusout',
-			() => {
-				setTimeout(() => {
-					const lost = !document.activeElement || document.activeElement === document.body;
-					if (lost && !moved && Date.now() < until && target.isConnected) {
-						target.focus({ preventScroll: true });
-					}
-				});
-			},
-			{ once: true }
-		);
 	}
 
 	// After an accept the notice goes away and focus would fall to the page body. Move it to the

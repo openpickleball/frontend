@@ -3,8 +3,7 @@
  * check is a convenience: the backend checks the name again, and decides who may create an
  * organizer (a verified email, and a limit per account).
  */
-import { AGREEMENTS_REQUIRED, isAppError, type ApiOption } from '#lib/api/index.js';
-import { waitText } from '#lib/features/record-match/index.js';
+import { AGREEMENTS_REQUIRED, isAppError, waitText, type ApiOption } from '#lib/api/index.js';
 import {
 	CREATE_EMAIL_UNVERIFIED,
 	CREATE_FAILED,

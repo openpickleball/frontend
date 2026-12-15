@@ -59,7 +59,10 @@ describe('EventMatches', () => {
 	it('reads the same for a member who played: no result, no "you", no ask, team A first', async () => {
 		list.mockResolvedValue({
 			items: [
-				playedByMember({ status: 'pending', ratingChange: { delta: 0.04, provisional: false } })
+				playedByMember({
+					status: 'pending',
+					ratingChange: { delta: 0.04, provisional: false, demonstration: true }
+				})
 			],
 			count: 1
 		});

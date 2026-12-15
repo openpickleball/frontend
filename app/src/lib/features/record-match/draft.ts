@@ -46,6 +46,9 @@ export type OrganizerDraft = Draft & { first: DraftSlot };
 /** The part of `Storage` this file uses. */
 export type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
+/** What `clearAllDrafts` needs: the keys as well. */
+export type DraftStorageWithKeys = Pick<Storage, 'removeItem' | 'key' | 'length'>;
+
 export type DraftStore = {
 	read(own: string): Draft | null;
 	write(own: string, draft: Draft): void;
@@ -54,7 +57,7 @@ export type DraftStore = {
 
 export const draftKey = (own: string): string => PREFIX + own;
 
-function browserStorage(): DraftStorage | null {
+function browserStorage(): Storage | null {
 	try {
 		return typeof sessionStorage === 'undefined' ? null : sessionStorage;
 	} catch {
@@ -140,6 +143,25 @@ export function createDraftStore(storage?: () => DraftStorage | null): DraftStor
 			}
 		}
 	};
+}
+
+/**
+ * Removes every kept draft, whoever's code is in the key. For a sign out: the draft holds other
+ * players' codes and names, so it must not outlive the session on a shared device. Never throws.
+ */
+export function clearAllDrafts(storage?: () => DraftStorageWithKeys | null): void {
+	try {
+		const store = (storage ?? browserStorage)();
+		if (!store) return;
+		const keys: string[] = [];
+		for (let i = 0; i < store.length; i++) {
+			const key = store.key(i);
+			if (key?.startsWith(PREFIX)) keys.push(key);
+		}
+		for (const key of keys) store.removeItem(key);
+	} catch {
+		// Nothing to clean up.
+	}
 }
 
 /** True when nothing worth keeping has been entered, so the draft can be dropped. */

@@ -52,7 +52,7 @@ Search engines and link previews get one clear URL per page, a sitemap, a descri
 
 ## Decisions
 
-1. **Canonical host is `www.openpb.org`.** GitHub Pages answers `openpb.org` with a 301 to `www.openpb.org`, and `funding.json` already uses `www`.
+1. **Canonical host is `www.openpb.org`.** GitHub Pages answers `openpb.org` with a 301 to `www.openpb.org`, and `funding.json` already uses `www`. (2026-12-15, frontend#589: the canonical host is now `openpb.org`. The DigitalOcean sites app serves it, and `www.openpb.org` redirects to it with a 301. `funding.json` keeps `www`.)
 2. **Title and description reuse the What we promise lead** ("a free, open-source pickleball rating system built by volunteers"), which `plans/site-content-v2/` (Decision on "a free pickleball rating system") and `plans/expanded-home-page/` already approved. `og:title` was "OPEN: Open Pickleball Evaluation Network". It now matches the `<title>`, as the issue asks. The full name stays in the JSON-LD Organization.
 3. **No `lastmod` in the sitemap,** so the file has no date to keep current.
 4. **Where we are checked against `ROADMAP.md`** (the `site/AGENTS.md` rule for any PR that touches the page): nothing in Next has finished, so it does not change.

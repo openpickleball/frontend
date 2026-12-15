@@ -7,7 +7,7 @@
  * matches that name no Event, so a removal is always about this organizer.
  */
 import type { AppError, OpenComponents } from '#lib/api/index.js';
-import { waitText } from '#lib/features/record-match/index.js';
+import { waitText } from '#lib/api/index.js';
 import type { BadgeVariant } from '#lib/ui/badge/index.js';
 import { tooManyRequests } from './copy.js';
 

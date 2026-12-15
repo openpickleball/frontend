@@ -271,4 +271,12 @@ describe('root layout account deletion', () => {
 		expect(unsentMatches()).toBe(0);
 		await vi.waitFor(async () => expect((await readAgain()).unsent).toBe(0));
 	});
+
+	it('removes the kept record form on a sign out', async () => {
+		session.apply({ status: 'signed_in', email: EMAIL });
+		await render(RootLayout, props);
+		sessionStorage.setItem('open:v1:record-draft:P-AAAA-BBBB', '{}');
+		endDeletedAccount();
+		expect(sessionStorage.getItem('open:v1:record-draft:P-AAAA-BBBB')).toBeNull();
+	});
 });

@@ -3,21 +3,12 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { BREACHED_PASSWORD_MESSAGE } from '../src/lib/features/auth/password-rules';
 import { BREACHED_PASSWORDS } from '../src/lib/mocks/store';
-import { expectNavCurrent, signIn, signOut, submitSignIn } from './helpers';
+import { expectNavCurrent, signIn, signOut, submitSignIn, tabTo } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all. The mock gives player@example.com two made-up sessions on
 // other devices (OTHER_SESSIONS in src/lib/mocks/fixtures.ts). Each test has its own mock state.
 
 const NEW_PASSWORD = 'a-fresh-mock-pass-42';
-
-/** Press Tab until `target` has focus. */
-async function tabTo(page: Page, target: Locator) {
-	for (let i = 0; i < 30; i++) {
-		await page.keyboard.press('Tab');
-		if (await target.evaluate((el) => el === document.activeElement)) break;
-	}
-	await expect(target).toBeFocused();
-}
 
 /** Tab to a field, clear it and type into it, with the keyboard only. */
 async function typeInto(page: Page, field: Locator, text: string) {
