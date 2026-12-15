@@ -73,3 +73,5 @@ Checked on 2026-12-15 against `origin/main` bff36453 and backend `origin/main` 5
 - "Where we are" copy unchanged (owner, 2026-12-15).
 - Twelve plans set to done, and consolidate-repos updated (owner, 2026-12-15).
 - The hosting lines in the Privacy Policy are in scope: they are false for the same reason the docs are, and a policy that names the wrong host is worse than a doc.
+- Step 2 also changed `site/public/privacy/index.html`, which held `www` URLs in its canonical and Open Graph tags. Criterion 4 covers every file under `site/public/`, so it was the sixth file, not a new scope.
+- The Hosting item dropped "and keeps them in its server logs". The old sentence was about GitHub, and the policy makes no claim about DigitalOcean's logs.

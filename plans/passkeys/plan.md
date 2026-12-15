@@ -1,6 +1,6 @@
 # Plan: Add passkeys to the PWA (issue #440)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Auth is a forced High: this adds a sign-in method, a second-factor method and a reauthentication method, changes what "two-factor is on" means in the session store, and adds a post-sign-in offer.
 

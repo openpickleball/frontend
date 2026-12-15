@@ -1,6 +1,6 @@
 # Home, Ratings and Profile
 
-**Status:** active
+**Status:** done
 
 ## Goal
 

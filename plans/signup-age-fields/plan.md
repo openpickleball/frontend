@@ -2,7 +2,7 @@
 
 > Revised 2026-11-23 (revision 2, project owner): signup becomes two screens and also asks for first and last name, a location with suggestions, and agreement checkboxes. Criteria 1 and 9 are replaced and 11 to 18 added below. Sections marked "Revision 2" supersede the original text where they differ.
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Forced: the change touches authentication (the signup request and its error handling). It also changes an API contract and stateful form behavior.
 
