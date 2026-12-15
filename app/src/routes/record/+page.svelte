@@ -6,7 +6,7 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import { RecordMatchForm, type SubmitResult } from '#lib/features/record-match/index.js';
 	import { rememberMatch } from '#lib/features/matches/index.js';
-	import { offlineQueue } from '#lib/features/offline/index.js';
+	import { offlineQueue, oldCopyNotDeletedText } from '#lib/features/offline/index.js';
 	import { OwnCodeGate } from '#lib/features/players/index.js';
 
 	// A refused queued match the player chose to fix, from "Fix and record again".
@@ -17,7 +17,8 @@
 
 	/** The fixed match is recorded or queued again, so its old copy goes. */
 	function doneFixing() {
-		if (fixing) void offlineQueue.remove(fixing.id);
+		if (!fixing) return;
+		offlineQueue.remove(fixing.id).catch(() => toast(oldCopyNotDeletedText));
 	}
 
 	async function recorded(result: SubmitResult) {

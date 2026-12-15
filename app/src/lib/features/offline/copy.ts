@@ -25,6 +25,14 @@ export function waitingText(count: number, reason: WaitReason, online: boolean):
 	return `We're sending ${it} now.`;
 }
 
+/** Shown on a refused match when deleting it from the device failed. */
+export const deleteFailedText =
+	"Couldn't delete this match from this device. Reload the page, then try again.";
+
+/** Shown when the old copy of a fixed match could not be deleted from the device. */
+export const oldCopyNotDeletedText =
+	"Couldn't delete the old copy of this match. It is still saved on this device.";
+
 /** The warning before a sign out deletes unsent matches, or null when there are none. */
 export function signOutWarning(unsent: number): string | null {
 	if (unsent === 0) return null;
