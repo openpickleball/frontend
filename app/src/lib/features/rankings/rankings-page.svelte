@@ -279,7 +279,9 @@
 		</p>
 	{:else}
 		<div class="grid gap-8">
-			<div><DemonstrationBadge text={PLAYERS_DEMO} /></div>
+			{#if feed.demonstration}
+				<div><DemonstrationBadge text={PLAYERS_DEMO} /></div>
+			{/if}
 			<div>
 				<ItemGroup aria-label={title}>
 					<!-- Keyed by place in the list: a player repeated across two pages shows twice. -->
