@@ -24,6 +24,18 @@ import { matchCache, type MatchCache } from './cache.svelte.js';
 /** A state of a match the player played in, as `list_my_matches`'s `show` filter names it. */
 export type MyMatchState = OpenComponents['schemas']['MyMatchState'];
 
+/**
+ * Starts watching the account now and gives a function that runs `apply` only while it is still
+ * the same account. Call it before the request, and use the result when the answer lands, so a
+ * late answer after an account switch never reaches the next account's cache.
+ */
+function whileSameAccount(): (apply: () => void) => void {
+	const sentBy = session.email;
+	return (apply) => {
+		if (session.email === sentBy) apply();
+	};
+}
+
 /** Matches per page. The API's own maximum is larger, and 20 matches the mockups. */
 export const PAGE_SIZE = 20;
 
@@ -42,14 +54,14 @@ export async function listMatches(
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<MatchPage> {
 	// A page that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.GET('/api/v1/players/{code}/matches', {
 			params: { path: { code: player }, query: { limit, offset } }
 		})
 	);
 	const page = toMatchPage(dto);
-	if (session.email === sentBy) cache.rememberAll(page.items);
+	remember(() => cache.rememberAll(page.items));
 	return page;
 }
 
@@ -110,14 +122,14 @@ export async function listAwaitingConfirmation(
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<MatchPage> {
 	// A page that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches/awaiting-confirmation', {
 			params: { query: { limit, offset } }
 		})
 	);
 	const page = toMatchPage(dto);
-	if (session.email === sentBy) cache.rememberAll(page.items);
+	remember(() => cache.rememberAll(page.items));
 	return page;
 }
 
@@ -138,7 +150,7 @@ export async function listMyMatches(
 	}: { limit?: number; cache?: MatchCache; format?: MatchFormat | null } & ApiOption = {}
 ): Promise<MatchPage> {
 	// A page that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches', {
 			// No format is All: nothing is sent.
@@ -146,7 +158,7 @@ export async function listMyMatches(
 		})
 	);
 	const page = toMatchPage(dto);
-	if (session.email === sentBy) cache.rememberAll(page.items);
+	remember(() => cache.rememberAll(page.items));
 	return page;
 }
 
@@ -165,12 +177,12 @@ export async function listMyDisputes(
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<MatchPage> {
 	// A page that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches/disputes', { params: { query: { limit, offset } } })
 	);
 	const page = toMatchPage(dto);
-	if (session.email === sentBy) cache.rememberAll(page.items);
+	remember(() => cache.rememberAll(page.items));
 	return page;
 }
 
@@ -190,13 +202,13 @@ export async function listMyVoidDisputes(
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<MatchPage> {
 	// A page that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	try {
 		const dto = await unwrap(
 			api.open.GET('/api/v1/me/matches/void-disputes', { params: { query: { limit, offset } } })
 		);
 		const page = toMatchPage(dto);
-		if (session.email === sentBy) cache.rememberAll(page.items);
+		remember(() => cache.rememberAll(page.items));
 		return page;
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) return { items: [], count: 0 };
@@ -220,16 +232,16 @@ export async function listMyHolds(
 	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
 ): Promise<HoldPage> {
 	// A page that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches/holds', { params: { query: { limit, offset } } })
 	);
 	const page = toHoldPage(dto);
-	if (session.email === sentBy) {
+	remember(() =>
 		cache.rememberHolds(page.items, {
 			complete: offset === 0 && page.items.length >= page.count
-		});
-	}
+		})
+	);
 	return page;
 }
 
@@ -254,14 +266,14 @@ export async function findHold(
 	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Hold | null> {
 	// A page that lands after the account changed says nothing about the new account's holds.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	for (let pages = 0; pages < HOLDS_MAX_PAGES; pages++) {
 		const offset = pages * HOLDS_PAGE;
 		const page = await listMyHolds(offset, { limit: HOLDS_PAGE, cache, api });
 		const found = page.items.find((hold) => hold.match.code === code);
 		if (found) return found;
 		if (page.items.length === 0 || offset + page.items.length >= page.count) {
-			if (session.email === sentBy) cache.endHold(code);
+			remember(() => cache.endHold(code));
 			return null;
 		}
 	}
@@ -297,14 +309,14 @@ export async function listOrganizerDisputes(
 ): Promise<MatchPage> {
 	if (!mayListOrganizerDisputes()) return { items: [], count: 0 };
 	// A page that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.GET('/api/v1/me/matches/organizer-disputes', {
 			params: { query: { limit, offset } }
 		})
 	);
 	const page = toMatchPage(dto);
-	if (session.email === sentBy) cache.rememberAll(page.items);
+	remember(() => cache.rememberAll(page.items));
 	return page;
 }
 
@@ -355,7 +367,7 @@ export async function listOrganizerVoidDisputes(
 ): Promise<MatchPage> {
 	if (!mayListOrganizerDisputes()) return { items: [], count: 0 };
 	// A page that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	try {
 		const dto = await unwrap(
 			api.open.GET('/api/v1/me/matches/organizer-void-disputes', {
@@ -363,7 +375,7 @@ export async function listOrganizerVoidDisputes(
 			})
 		);
 		const page = toMatchPage(dto);
-		if (session.email === sentBy) cache.rememberAll(page.items);
+		remember(() => cache.rememberAll(page.items));
 		return page;
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) return { items: [], count: 0 };
@@ -401,7 +413,7 @@ export async function resolveDispute(
 ): Promise<Match> {
 	const { cache = matchCache, api = appApi } = options;
 	// An answer that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	try {
 		const dto = await unwrap(
 			api.open.POST('/api/v1/matches/{code}/resolve-dispute', {
@@ -410,7 +422,7 @@ export async function resolveDispute(
 			})
 		);
 		const match = toMatch(dto);
-		if (session.email === sentBy) cache.remember(match);
+		remember(() => cache.remember(match));
 		return match;
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) await loadAccountState({ api });
@@ -442,7 +454,7 @@ export async function resolveVoidDispute(
 	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Match> {
 	// An answer that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	try {
 		const dto = await unwrap(
 			api.open.POST('/api/v1/matches/{code}/void-dispute/resolve', {
@@ -451,10 +463,10 @@ export async function resolveVoidDispute(
 			})
 		);
 		const match = toMatch(dto);
-		if (session.email === sentBy) {
+		remember(() => {
 			cache.forget(code);
 			if (match.code !== code) cache.remember(match);
-		}
+		});
 		return match;
 	} catch (error) {
 		if (isAppError(error) && error.status === 404) await loadAccountState({ api });
@@ -477,9 +489,10 @@ export async function getMatch(
 		api = appApi
 	}: { cache?: MatchCache; remember?: boolean } & ApiOption = {}
 ): Promise<Match> {
+	const guard = whileSameAccount();
 	const dto = await unwrap(api.open.GET('/api/v1/matches/{code}', { params: { path: { code } } }));
 	const match = toMatch(dto);
-	if (remember) cache.remember(match);
+	if (remember) guard(() => cache.remember(match));
 	return match;
 }
 
@@ -492,11 +505,12 @@ export async function confirmMatch(
 	code: MatchCode,
 	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Match> {
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.POST('/api/v1/matches/{code}/confirm', { params: { path: { code } } })
 	);
 	const match = toMatch(dto);
-	cache.remember(match);
+	remember(() => cache.remember(match));
 	return match;
 }
 
@@ -509,11 +523,12 @@ export async function disputeMatch(
 	code: MatchCode,
 	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Match> {
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.POST('/api/v1/matches/{code}/dispute', { params: { path: { code } } })
 	);
 	const match = toMatch(dto);
-	cache.remember(match);
+	remember(() => cache.remember(match));
 	return match;
 }
 
@@ -529,11 +544,12 @@ export async function withdrawDispute(
 	code: MatchCode,
 	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Match> {
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.POST('/api/v1/matches/{code}/withdraw-dispute', { params: { path: { code } } })
 	);
 	const match = toMatch(dto);
-	cache.remember(match);
+	remember(() => cache.remember(match));
 	return match;
 }
 
@@ -551,12 +567,12 @@ export async function disputeVoid(
 	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Match> {
 	// An answer that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.POST('/api/v1/matches/{code}/void-dispute', { params: { path: { code } } })
 	);
 	const match = toMatch(dto);
-	if (session.email === sentBy) cache.remember(match);
+	remember(() => cache.remember(match));
 	return match;
 }
 
@@ -572,12 +588,12 @@ export async function withdrawVoidDispute(
 	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Match> {
 	// An answer that lands after the account changed is not the new account's to cache.
-	const sentBy = session.email;
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.POST('/api/v1/matches/{code}/void-dispute/withdraw', { params: { path: { code } } })
 	);
 	const match = toMatch(dto);
-	if (session.email === sentBy) cache.remember(match);
+	remember(() => cache.remember(match));
 	return match;
 }
 
@@ -605,12 +621,15 @@ export async function vouchForMatch(
 	code: MatchCode,
 	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Match> {
+	const remember = whileSameAccount();
 	const dto = await unwrap(
 		api.open.POST('/api/v1/matches/{code}/vouch', { params: { path: { code } } })
 	);
 	const match = toMatch(dto);
-	cache.remember(match);
-	cache.markVouched(code);
+	remember(() => {
+		cache.remember(match);
+		cache.markVouched(code);
+	});
 	return match;
 }
 
