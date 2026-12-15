@@ -8,8 +8,15 @@ export function waitingTitle(count: number): string {
 }
 
 /** What happens next to the waiting matches. */
-export function waitingText(count: number, reason: WaitReason, online: boolean): string {
+export function waitingText(
+	count: number,
+	reason: WaitReason,
+	online: boolean,
+	sending = false
+): string {
 	const it = count === 1 ? 'it' : 'them';
+	// Whatever stopped the last try, a send is under way now.
+	if (sending) return `We're sending ${it} now.`;
 	if (reason === 'signin') return `Your session ended. Sign in again to send ${it}.`;
 	if (reason === 'mfa') {
 		return `Sending ${it} needs two-factor authentication. Set it up or confirm with a code, then send ${it}.`;

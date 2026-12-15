@@ -244,6 +244,10 @@ describe('QueueNotice: focus and a failed delete', () => {
 		await element.click({ force: true });
 		expect(send).toHaveBeenCalledTimes(2);
 
+		// The text matches the button, not the failed try before it.
+		await expect.element(screen.getByText("We're sending it now.")).toBeVisible();
+		expect(screen.container.textContent).not.toContain("couldn't send");
+
 		answer({ kind: 'retry', offline: false });
 		await expect.element(screen.getByRole('button', { name: 'Send now' })).toBeVisible();
 	});
@@ -256,6 +260,23 @@ describe('QueueNotice: focus and a failed delete', () => {
 		await vi.waitFor(() => expect(queue.refused).toHaveLength(1));
 		const heading = screen.getByRole('heading', { name: 'Matches not sent yet' });
 		await expect.element(heading).toHaveFocus();
+	});
+
+	it('moves focus to the main area when the last match is deleted, and leaves no tabindex', async () => {
+		const main = document.createElement('main');
+		main.id = 'main';
+		document.body.append(main);
+		try {
+			const { screen, queue } = await setupRefused(1);
+			await screen.getByRole('button', { name: 'Delete' }).click();
+			await vi.waitFor(() => expect(queue.unsent).toBe(0));
+			await vi.waitFor(() => expect(document.activeElement).toBe(main));
+			expect(main.getAttribute('tabindex')).toBe('-1');
+			main.blur();
+			expect(main.hasAttribute('tabindex')).toBe(false);
+		} finally {
+			main.remove();
+		}
 	});
 
 	it('says when a delete failed, keeps the match and the button, and focuses the notice', async () => {

@@ -64,12 +64,16 @@
 			heading.focus();
 			return;
 		}
-		// Nothing is left to show, so the notice is gone. Land on the page's main area.
-		const main = document.querySelector('main');
+		// Nothing is left to show, so the notice is gone. Land on the page's main area, the way the
+		// shell's skip link does: a tabindex only for this focus, gone again on blur.
+		const main = document.getElementById('main');
 		if (main) {
-			main.tabIndex = -1;
-			main.style.outline = 'none';
-			main.focus();
+			const had = main.hasAttribute('tabindex');
+			if (!had) {
+				main.tabIndex = -1;
+				main.addEventListener('blur', () => main.removeAttribute('tabindex'), { once: true });
+			}
+			main.focus({ preventScroll: true });
 		}
 	}
 </script>
@@ -106,7 +110,7 @@
 				<CloudUploadIcon aria-hidden="true" />
 				<AlertTitle>{waitingTitle(waiting)}</AlertTitle>
 				<AlertDescription class="grid gap-2">
-					<p>{waitingText(waiting, queue.reason, queue.online)}</p>
+					<p>{waitingText(waiting, queue.reason, queue.online, queue.sending)}</p>
 					{#if canSend}
 						<div>
 							<Button
