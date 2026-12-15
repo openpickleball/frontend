@@ -11,7 +11,7 @@ import {
 	THISTLE_BAY
 } from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
-import { expectNavCurrent, openFromNav, signIn, submitSignIn } from './helpers';
+import { expectNavCurrent, openFromNav, signIn, signInWithCode } from './helpers';
 
 // An organizer's platforms (frontend#519), on a phone, against PUBLIC_API_MOCK=all. Made-up
 // organizers and platforms only. organizer@example.com is an admin of Larkspur, which is verified.
@@ -32,14 +32,6 @@ const confirm = (page: Page) => page.getByRole('alertdialog');
 const confirmRemove = (page: Page) =>
 	confirm(page).getByRole('button', { name: 'Remove access', exact: true });
 const prompt = (page: Page) => page.getByRole('dialog', { name: "Confirm it's you" });
-
-async function signInWithCode(page: Page, email: string) {
-	await page.goto('/account/login');
-	await submitSignIn(page, email, MOCK_PASSWORD);
-	await page.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/$/);
-}
 
 /** Signs in as the admin of the verified organizer, with two-factor turned on first. */
 async function signInAsAdmin(page: Page) {

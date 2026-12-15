@@ -7,20 +7,12 @@ import {
 	TWO_FACTOR_EMAIL,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { submitSignIn } from './helpers';
+import { signInWithCode, submitSignIn } from './helpers';
 
 // Applying for verification (#424), on a phone, against PUBLIC_API_MOCK=all. Made-up organizers,
 // clubs and links only. Thistle Bay Social has an open request with a moderator's question.
 
 const THISTLE = '/organizer/verification/G-WN3P-8TQX';
-
-async function signInWithCode(page: Page, email: string) {
-	await page.goto('/account/login');
-	await submitSignIn(page, email, MOCK_PASSWORD);
-	await page.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/$/);
-}
 
 async function expectNoSidewaysScroll(page: Page) {
 	const width = await page.evaluate(() => document.documentElement.scrollWidth);

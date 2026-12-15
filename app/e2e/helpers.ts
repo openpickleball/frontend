@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test';
+import { MOCK_PASSWORD, MOCK_TOTP_CODE } from '../src/lib/mocks/fixtures';
 
 /** Fill in and submit the sign-in form, which must already be open. */
 export async function submitSignIn(page: Page, email: string, password: string) {
@@ -245,4 +246,27 @@ export async function savePlayer(page: Page, action: () => Promise<void>) {
 		action()
 	]);
 	expect(response.status()).toBe(200);
+}
+
+export type SignInWithCodeOptions = {
+	/** The code typed at the two-factor step. Defaults to the mock's current code. */
+	code?: string;
+	/** Go to the sign-in page first. Pass false when the page is already open, for example after a mock was turned on there. */
+	open?: boolean;
+};
+
+/**
+ * Sign in with the password and the two-factor code from the app, then wait for home. The account
+ * must already have two-factor turned on.
+ */
+export async function signInWithCode(
+	page: Page,
+	email: string,
+	{ code = MOCK_TOTP_CODE, open = true }: SignInWithCodeOptions = {}
+) {
+	if (open) await page.goto('/account/login');
+	await submitSignIn(page, email, MOCK_PASSWORD);
+	await page.getByLabel('Code from your app').fill(code);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page).toHaveURL(/\/$/);
 }

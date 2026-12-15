@@ -7,7 +7,7 @@ import {
 	PLAYERS,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { openFromNav, signIn, submitSignIn } from './helpers';
+import { openFromNav, signIn, signInWithCode } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone. The CSV holds made-up names and the mock's
 // made-up player IDs only. `window.__openMock.ageSteps()` makes the last two-factor step too old.
@@ -40,14 +40,6 @@ const CSV = {
 	mimeType: 'text/csv',
 	buffer: Buffer.from([HEADER, ...ROWS].join('\n'))
 };
-
-async function signInWithCode(page: Page, email: string) {
-	await page.goto('/account/login');
-	await submitSignIn(page, email, MOCK_PASSWORD);
-	await page.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/$/);
-}
 
 async function ageSteps(page: Page) {
 	await page.waitForFunction(() => '__openMock' in window);

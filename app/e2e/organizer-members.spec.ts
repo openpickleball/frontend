@@ -11,7 +11,7 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
-import { expectNavCurrent, openFromNav, signIn, submitSignIn } from './helpers';
+import { expectNavCurrent, openFromNav, signIn, signInWithCode } from './helpers';
 
 // An organizer's name and members (frontend#517), on a phone, against PUBLIC_API_MOCK=all. Made-up
 // organizers, players and addresses only. captain@example.com (Marit Holloway) has two-factor on and
@@ -32,14 +32,6 @@ const answer = (page: Page, name: string) =>
 const codeField = (page: Page) => page.getByLabel('Code from your app');
 const prompt = (page: Page) => page.getByRole('dialog', { name: "Confirm it's you" });
 const focused = (page: Page) => page.locator(':focus');
-
-async function signInWithCode(page: Page, email: string) {
-	await page.goto('/account/login');
-	await submitSignIn(page, email, MOCK_PASSWORD);
-	await codeField(page).fill(MOCK_TOTP_CODE);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/$/);
-}
 
 async function openMembers(page: Page, code = MALLOWFEN) {
 	await signInWithCode(page, CAPTAIN_EMAIL);
