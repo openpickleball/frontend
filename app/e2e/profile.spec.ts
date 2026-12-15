@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { openFromNav, savePlayer, submitSignIn } from './helpers';
+import { expectNoAxeViolations, openFromNav, savePlayer, submitSignIn } from './helpers';
 import {
 	MOCK_KEYS,
 	MOCK_PASSWORD,
@@ -41,13 +40,6 @@ async function signIn(page: Page, email: string, verifyKey?: string) {
 		{ email, password: MOCK_PASSWORD, verifyKey }
 	);
 	expect(status).toBe(200);
-}
-
-async function expectNoAxeViolations(page: Page) {
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(results.violations).toEqual([]);
 }
 
 test.describe('an account that has a player (me/player exists)', () => {

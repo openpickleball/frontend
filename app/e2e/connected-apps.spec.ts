@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
 	LINK_HANDLES,
@@ -8,7 +7,7 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
-import { signIn } from './helpers';
+import { expectNoAxeViolations, signIn } from './helpers';
 
 // Connected apps (frontend#277), against PUBLIC_API_MOCK=all. The mock has no platform, so
 // Playwright stands in for it. Made-up players and apps only.
@@ -34,21 +33,6 @@ async function allowLink(page: Page, handle: string) {
 	await page.goto(`/link/consent?request=${handle}`);
 	await page.getByRole('button', { name: 'Allow', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Platform' })).toBeVisible();
-}
-
-async function scan(page: Page) {
-	await page.evaluate(() =>
-		Promise.all(
-			document
-				.getAnimations()
-				.filter((a) => a.effect?.getTiming().iterations !== Infinity)
-				.map((a) => a.finished.catch(() => undefined))
-		)
-	);
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(results.violations).toEqual([]);
 }
 
 const sidewaysScroll = (page: Page) =>
@@ -145,7 +129,7 @@ for (const scheme of ['dark', 'light'] as const) {
 		const name = LINK_REQUESTS.find((r) => r.handle === LINK_HANDLES.longNames)!.application;
 		await expect(removeButton(page, name)).toBeVisible();
 		expect(await sidewaysScroll(page)).toBe(0);
-		await scan(page);
+		await expectNoAxeViolations(page, { settle: 'finite' });
 
 		await removeButton(page, name).click();
 		await expect(dialog(page)).toBeVisible();
@@ -153,7 +137,7 @@ for (const scheme of ['dark', 'light'] as const) {
 		expect(await dialog(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
 		// Nothing of it is above the screen, where no scroll reaches.
 		expect((await dialog(page).boundingBox())!.y).toBeGreaterThanOrEqual(0);
-		await scan(page);
+		await expectNoAxeViolations(page, { settle: 'finite' });
 		await confirm(page).click();
 		await expect(page.getByText(removedText(name))).toBeVisible();
 		expect(await sidewaysScroll(page)).toBe(0);

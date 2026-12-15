@@ -1,4 +1,6 @@
-import { expect, type Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { MOCK_PASSWORD, MOCK_TOTP_CODE } from '../src/lib/mocks/fixtures';
 
 /** Fill in and submit the sign-in form, which must already be open. */
 export async function submitSignIn(page: Page, email: string, password: string) {
@@ -245,4 +247,105 @@ export async function savePlayer(page: Page, action: () => Promise<void>) {
 		action()
 	]);
 	expect(response.status()).toBe(200);
+}
+
+export type SignInWithCodeOptions = {
+	/** The code typed at the two-factor step. Defaults to the mock's current code. */
+	code?: string;
+	/** Go to the sign-in page first. Pass false when the page is already open, for example after a mock was turned on there. */
+	open?: boolean;
+};
+
+/**
+ * Sign in with the password and the two-factor code from the app, then wait for home. The account
+ * must already have two-factor turned on.
+ */
+export async function signInWithCode(
+	page: Page,
+	email: string,
+	{ code = MOCK_TOTP_CODE, open = true }: SignInWithCodeOptions = {}
+) {
+	if (open) await page.goto('/account/login');
+	await submitSignIn(page, email, MOCK_PASSWORD);
+	await page.getByLabel('Code from your app').fill(code);
+	await page.getByRole('button', { name: 'Continue' }).click();
+	await expect(page).toHaveURL(/\/$/);
+}
+
+export type TabToOptions = {
+	/** The most Tab presses to try. Defaults to 30. */
+	max?: number;
+	/** Look at the focus before the first press, so a target that is already focused takes no Tab. */
+	checkFirst?: boolean;
+};
+
+/** Press Tab until `target` has focus, then check that it does. Fails after `max` presses. */
+export async function tabTo(
+	page: Page,
+	target: Locator,
+	{ max = 30, checkFirst = false }: TabToOptions = {}
+) {
+	const focused = () => target.evaluate((el) => el === document.activeElement);
+	for (let i = 0; i < max; i++) {
+		if (checkFirst && (await focused())) break;
+		await page.keyboard.press('Tab');
+		if (!checkFirst && (await focused())) break;
+	}
+	await expect(target).toBeFocused();
+}
+
+export type AxeOptions = {
+	/** Scan only inside this selector. Leave out to scan the whole page. */
+	include?: string;
+	/**
+	 * What to wait for before scanning, because axe reads colors mid fade-in.
+	 * - `none` (the default): scan at once.
+	 * - `running`: wait until no animation is running (a paused or finished one is fine).
+	 * - `finite`: wait until every animation that can end has finished. A spinner never ends, so
+	 *   it is left out.
+	 */
+	settle?: 'none' | 'running' | 'finite';
+};
+
+/** Check that the page has no WCAG 2.1 AA violation. */
+export async function expectNoAxeViolations(
+	page: Page,
+	{ include, settle = 'none' }: AxeOptions = {}
+) {
+	if (settle === 'running') {
+		await page.waitForFunction(() =>
+			document.getAnimations().every((animation) => animation.playState !== 'running')
+		);
+	} else if (settle === 'finite') {
+		await page.waitForFunction(() =>
+			document
+				.getAnimations()
+				.filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
+				.every((one) => one.playState === 'finished' || one.playState === 'idle')
+		);
+	}
+	let axe = new AxeBuilder({ page });
+	if (include !== undefined) axe = axe.include(include);
+	const { violations } = await axe.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+	expect(violations).toEqual([]);
+}
+
+/**
+ * Check that the page does not scroll sideways. By default the page may not be wider than its
+ * client area (so a scrollbar counts). With `against: 'viewport'` it may not be wider than the
+ * viewport.
+ */
+export async function expectNoSidewaysScroll(
+	page: Page,
+	{ against = 'client' }: { against?: 'client' | 'viewport' } = {}
+) {
+	if (against === 'viewport') {
+		const width = await page.evaluate(() => document.documentElement.scrollWidth);
+		expect(width).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0);
+		return;
+	}
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(overflow).toBeLessThanOrEqual(0);
 }
