@@ -108,6 +108,15 @@ import {
 } from './player-rules';
 import { processResultsCsv, type CsvMatch } from './results-csv';
 import { viewAsIssues } from './validation';
+import { now } from './clock';
+import { looseCode } from './codes';
+import { hasMfa } from './mfa';
+import {
+	addPasskey,
+	reauthenticateWithPasskey,
+	type MockPasskey,
+	type WebauthnPurpose
+} from './passkeys';
 import {
 	pictureOut,
 	pictureShownTo,
@@ -158,22 +167,6 @@ export type MockRecoveryCodes = {
 	/** Shown once (`MFA_RECOVERY_CODES_SHOW_ONCE`): after that, the list comes back empty. */
 	viewed: boolean;
 };
-
-/**
- * A passkey (backend ADR 0056). `id` is the opaque id the API names it by, never the credential
- * id. `credentialId` is the credential's own id, which a passkey login finds it by. Times are in
- * seconds since the epoch.
- */
-export type MockPasskey = {
-	id: string;
-	credentialId: string;
-	name: string;
-	createdAt: number;
-	lastUsedAt: number | null;
-};
-
-/** What a WebAuthn challenge is for: adding a passkey, or one of the three ways to use one. */
-export type WebauthnPurpose = 'add' | 'login' | 'authenticate' | 'reauthenticate';
 
 export type MockAccount = {
 	email: string;
@@ -369,10 +362,7 @@ export type VerificationResult<T> =
 /** The authenticator types this backend supports (`MFA_SUPPORTED_TYPES`). */
 export const MFA_TYPES = ['totp', 'recovery_codes', 'webauthn'] as const;
 
-/** A two-factor method: TOTP or a passkey (backend `has_mfa`, ADR 0056). */
-export function hasMfa(account: MockAccount): boolean {
-	return Boolean(account.totp) || (account.passkeys?.length ?? 0) > 0;
-}
+export { hasMfa };
 
 /** The authenticator types an account has, as allauth lists them in a two-factor flow. */
 export function mfaTypesOf(account: MockAccount): (typeof MFA_TYPES)[number][] {
@@ -384,25 +374,6 @@ export function mfaTypesOf(account: MockAccount): (typeof MFA_TYPES)[number][] {
 				: (account.passkeys?.length ?? 0) > 0
 	);
 }
-
-/** Text as base64url, without padding. */
-function base64url(bytes: Uint8Array): string {
-	let text = '';
-	for (const byte of bytes) text += String.fromCharCode(byte);
-	return btoa(text).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-}
-
-/** The JSON a base64url text holds, or undefined. */
-function base64urlJson(value: unknown): unknown {
-	if (typeof value !== 'string' || !/^[\w-]*$/.test(value)) return undefined;
-	try {
-		return JSON.parse(atob(value.replaceAll('-', '+').replaceAll('_', '/')));
-	} catch {
-		return undefined;
-	}
-}
-
-const now = () => Date.now() / 1000;
 
 export type MockPlayer = {
 	code: string;
@@ -1054,9 +1025,6 @@ export type EventResult =
 	| { ok: true; event: MockEvent }
 	| { ok: false; kind: 'forbidden' | 'not_found' | 'conflict' }
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] };
-
-/** An OPEN code compared as the backend compares it: any case, with or without hyphens. */
-const looseCode = (code: string): string => code.toUpperCase().replaceAll('-', '');
 
 /** Django's `full_clean` of an Event, after the name is stripped: name, dates and club grant. */
 function eventCleanIssues(event: MockEvent): FieldIssue[] {
@@ -1722,6 +1690,7 @@ export function createMockStore() {
 		playerByCode,
 		playerOfAccount,
 		nextCounter,
+		sendMail,
 
 		/**
 		 * The signed-in account, or undefined. An inactive account is never signed in, and neither
@@ -1875,165 +1844,17 @@ export function createMockStore() {
 			if (!hasMfa(account)) delete account.recoveryCodes;
 		},
 
-		// Passkeys (backend `apps/accounts/passkeys.py`, ADR 0056). The mock checks no signature:
-		// a credential passes when its id is one it stored, and its client data carries the
-		// challenge it issued, the page's origin and the right type.
+		// The passkey rules are in `passkeys.ts`. Tests add a passkey and reauthenticate with one
+		// through the store, so these two stay on it.
 
-		/** A new one-time challenge for `purpose`, replacing any earlier one. */
-		issueChallenge(purpose: WebauthnPurpose): string {
-			const challenge = base64url(crypto.getRandomValues(new Uint8Array(32)));
-			state.webauthnChallenge = { purpose, challenge };
-			return challenge;
+		/** `addPasskey` of `passkeys.ts`. */
+		addPasskey(account: MockAccount, name: string, credentialId: string) {
+			return addPasskey(this, account, name, credentialId);
 		},
 
-		/**
-		 * Check a credential's client data against the challenge issued for `purpose` and the
-		 * page's `origin`. The challenge is used up either way, so it works once.
-		 */
-		checkCredential(purpose: WebauthnPurpose, credential: unknown, origin: string): string | null {
-			const issued = state.webauthnChallenge;
-			state.webauthnChallenge = null;
-			const body =
-				typeof credential === 'object' && credential !== null
-					? (credential as Record<string, unknown>)
-					: {};
-			const response =
-				typeof body.response === 'object' && body.response !== null
-					? (body.response as Record<string, unknown>)
-					: {};
-			const client = base64urlJson(response.clientDataJSON) as Record<string, unknown> | undefined;
-			const type = purpose === 'add' ? 'webauthn.create' : 'webauthn.get';
-			const ok =
-				issued?.purpose === purpose &&
-				client?.challenge === issued.challenge &&
-				client?.origin === origin &&
-				client?.type === type &&
-				typeof body.id === 'string' &&
-				body.id !== '';
-			return ok ? (body.id as string) : null;
-		},
-
-		/** The account and passkey holding this credential id, if any. */
-		passkeyByCredential(
-			credentialId: string
-		): { account: MockAccount; passkey: MockPasskey } | null {
-			for (const account of state.accounts) {
-				const passkey = account.passkeys?.find((p) => p.credentialId === credentialId);
-				if (passkey) return { account, passkey };
-			}
-			return null;
-		},
-
-		/**
-		 * Add a passkey with a checked credential id. The first two-factor method makes recovery
-		 * codes. The enrolling session has passed the second factor it just set up. Null when any
-		 * account already holds the credential id.
-		 */
-		addPasskey(
-			account: MockAccount,
-			name: string,
-			credentialId: string
-		): { passkey: MockPasskey; recoveryCodesGenerated: boolean } | null {
-			if (this.passkeyByCredential(credentialId)) return null;
-			const passkey: MockPasskey = {
-				id: `pk${nextCounter().toString(16).padStart(30, '0')}`,
-				credentialId,
-				name,
-				createdAt: now(),
-				lastUsedAt: null
-			};
-			account.passkeys = [...(account.passkeys ?? []), passkey];
-			const recoveryCodesGenerated = !account.recoveryCodes;
-			if (recoveryCodesGenerated) account.recoveryCodes = this.newRecoveryCodes();
-			if (state.session) state.session.mfaAt = now();
-			return { passkey, recoveryCodesGenerated };
-		},
-
-		/**
-		 * Remove passkeys by their ids. `unknown` for an id not on the account's list (nothing
-		 * changes), `last_mfa_admin` when it would leave the last admin with two-factor of an
-		 * organizer without any method (backend `_check_method_removal`). The recovery codes go
-		 * with the last method.
-		 */
-		removePasskeys(account: MockAccount, ids: string[]): 'ok' | 'unknown' | 'last_mfa_admin' {
-			const own = account.passkeys ?? [];
-			if (ids.some((id) => !own.some((p) => p.id === id))) return 'unknown';
-			const left = own.filter((p) => !ids.includes(p.id));
-			if (!account.totp && left.length === 0 && this.lastMfaAdmin(account)) {
-				return 'last_mfa_admin';
-			}
-			account.passkeys = left;
-			if (!hasMfa(account)) delete account.recoveryCodes;
-			return 'ok';
-		},
-
-		/** Is the account an admin of an organizer with no other active admin with two-factor? */
-		lastMfaAdmin(account: MockAccount): boolean {
-			const admins = (account.organizers ?? []).filter((m) => m.role === 'admin');
-			return admins.some(
-				(mine) =>
-					!state.accounts.some(
-						(other) =>
-							other !== account &&
-							other.active &&
-							hasMfa(other) &&
-							(other.organizers ?? []).some(
-								(m) => m.role === 'admin' && looseCode(m.organizer) === looseCode(mine.organizer)
-							)
-					)
-			);
-		},
-
-		/** A passkey login. `unverified` waits on the email link, as a password login does. */
-		loginWithPasskey(credentialId: string): 'ok' | 'unknown' | 'unverified' {
-			const found = this.passkeyByCredential(credentialId);
-			if (!found || !found.account.active) return 'unknown';
-			const { account, passkey } = found;
-			if (!account.verified) {
-				state.pendingEmail = account.email;
-				sendMail('verify_email', account.email);
-				return 'unverified';
-			}
-			passkey.lastUsedAt = now();
-			state.pendingEmail = null;
-			state.session = {
-				email: account.email,
-				at: now(),
-				stage: null,
-				mfaAt: now(),
-				reauthAt: null,
-				id: `mock-session-${nextCounter().toString(16).padStart(16, '0')}`
-			};
-			return 'ok';
-		},
-
-		/** Is this credential id one of the account's passkeys? Marks it used. */
-		usePasskey(account: MockAccount, credentialId: string): boolean {
-			const passkey = account.passkeys?.find((p) => p.credentialId === credentialId);
-			if (!passkey) return false;
-			passkey.lastUsedAt = now();
-			return true;
-		},
-
-		/** Finish a login at the two-factor step with a passkey. */
-		completeMfaWithPasskey(credentialId: string): boolean {
-			const account = this.pendingMfaAccount();
-			const session = state.session;
-			if (!account || !session || !this.usePasskey(account, credentialId)) return false;
-			session.stage = null;
-			session.mfaAt = now();
-			return true;
-		},
-
-		/** `auth/webauthn/reauthenticate`: it also passes two-factor for this session. */
+		/** `reauthenticateWithPasskey` of `passkeys.ts`. */
 		reauthenticateWithPasskey(credentialId: string): boolean {
-			const account = this.currentAccount();
-			const session = state.session;
-			if (!account || !session || !this.usePasskey(account, credentialId)) return false;
-			session.reauthAt = now();
-			session.reauthMethod = 'mfa';
-			session.mfaAt = now();
-			return true;
+			return reauthenticateWithPasskey(this, credentialId);
 		},
 
 		/** Ten new made-up recovery codes, not yet shown. */
