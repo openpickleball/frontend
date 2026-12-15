@@ -1,8 +1,13 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { accountButton, accountRow, openAccountMenu, signIn } from './helpers';
+import {
+	accountButton,
+	accountRow,
+	expectNoAxeViolations,
+	openAccountMenu,
+	signIn
+} from './helpers';
 
 // The feedback form lives on tally.so. These tests never reach it: a small stand-in page answers
 // every tally.so request and posts the message Tally's embed posts once the form is there. The
@@ -30,13 +35,6 @@ async function standInForTally(page: Page) {
 		return route.fulfill({ contentType: 'text/html', body: STAND_IN });
 	});
 	return asked;
-}
-
-async function expectNoAxeViolations(page: Page) {
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(results.violations).toEqual([]);
 }
 
 async function openAndClose(page: Page, asked: string[], fromAccountMenu = false) {

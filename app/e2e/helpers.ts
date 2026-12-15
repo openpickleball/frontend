@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { MOCK_PASSWORD, MOCK_TOTP_CODE } from '../src/lib/mocks/fixtures';
 
@@ -291,4 +292,40 @@ export async function tabTo(
 		if (!checkFirst && (await focused())) break;
 	}
 	await expect(target).toBeFocused();
+}
+
+export type AxeOptions = {
+	/** Scan only inside this selector. Leave out to scan the whole page. */
+	include?: string;
+	/**
+	 * What to wait for before scanning, because axe reads colors mid fade-in.
+	 * - `none` (the default): scan at once.
+	 * - `running`: wait until no animation is running (a paused or finished one is fine).
+	 * - `finite`: wait until every animation that can end has finished. A spinner never ends, so
+	 *   it is left out.
+	 */
+	settle?: 'none' | 'running' | 'finite';
+};
+
+/** Check that the page has no WCAG 2.1 AA violation. */
+export async function expectNoAxeViolations(
+	page: Page,
+	{ include, settle = 'none' }: AxeOptions = {}
+) {
+	if (settle === 'running') {
+		await page.waitForFunction(() =>
+			document.getAnimations().every((animation) => animation.playState !== 'running')
+		);
+	} else if (settle === 'finite') {
+		await page.waitForFunction(() =>
+			document
+				.getAnimations()
+				.filter((one) => one.effect?.getComputedTiming().iterations !== Infinity)
+				.every((one) => one.playState === 'finished' || one.playState === 'idle')
+		);
+	}
+	let axe = new AxeBuilder({ page });
+	if (include !== undefined) axe = axe.include(include);
+	const { violations } = await axe.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+	expect(violations).toEqual([]);
 }
