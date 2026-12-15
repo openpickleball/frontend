@@ -17,8 +17,7 @@
 		ReauthCancelled,
 		failedOnHold,
 		loadAccountState,
-		session,
-		type OrganizerMembership
+		session
 	} from '#lib/features/auth/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
@@ -75,6 +74,8 @@
 		AccountChanged,
 		inviteMember,
 		listMembers,
+		looseCode,
+		membershipFor,
 		type MemberRole,
 		type OrganizerMember
 	} from '../services.js';
@@ -97,16 +98,7 @@
 		label: ROLE_LABEL[value]
 	}));
 
-	const looseCode = (value: string) => value.toUpperCase().replaceAll('-', '');
-	const isThis = (m: OrganizerMembership) => looseCode(m.organizer) === looseCode(code);
-	// A failed read of the memberships leaves none. That is not the member leaving, so the page
-	// keeps the one it had.
-	let lastKnown: OrganizerMembership | null = null;
-	const membership = $derived.by(() => {
-		const found = session.organizers?.find(isThis);
-		if (found) lastKnown = found;
-		return found ?? (session.organizersFailed ? lastKnown : null);
-	});
+	const membership = $derived(membershipFor(code));
 	const name = $derived(membership?.name ?? code);
 
 	/** Null until the list is read. */
@@ -307,7 +299,8 @@
 	 */
 	async function left() {
 		const text = youLeft(name);
-		const others = session.organizers?.some((m) => !isThis(m)) ?? false;
+		const others =
+			session.organizers?.some((m) => looseCode(m.organizer) !== looseCode(code)) ?? false;
 		afterChange = () => content;
 		await goto(resolve(others ? ROUTES.organizer : ROUTES.home), { replaceState: true });
 		toast(text);
