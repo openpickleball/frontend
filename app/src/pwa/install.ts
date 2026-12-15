@@ -6,6 +6,8 @@
  * storage (listed in the Privacy Policy's "Cookies and browser storage" section).
  */
 
+import { isIos } from './ios';
+
 export const INSTALL_DISMISSED_KEY = 'install-dismissed';
 
 /** How long a dismissed offer stays away. */
@@ -30,11 +32,6 @@ export interface DeviceInfo {
 	userAgent: string;
 	/** `navigator.maxTouchPoints`. iPadOS says it is a Mac, and only this tells them apart. */
 	maxTouchPoints: number;
-}
-
-export function isIos({ userAgent, maxTouchPoints }: DeviceInfo): boolean {
-	if (/iPhone|iPad|iPod/.test(userAgent)) return true;
-	return /Macintosh/.test(userAgent) && maxTouchPoints > 1;
 }
 
 /** Whether a dismissal saved at `dismissedAt` (local storage text) still holds at `now`. */
@@ -94,7 +91,7 @@ export function watchInstall(
 	};
 	if (!shouldOffer(device, readDismissed(context.storage), context.now())) return;
 
-	if (isIos(device)) {
+	if (isIos(device.userAgent, device.maxTouchPoints)) {
 		offer({ kind: 'ios' });
 		return;
 	}
