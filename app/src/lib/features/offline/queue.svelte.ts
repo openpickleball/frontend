@@ -36,9 +36,10 @@ export type QueueDeps = {
 	now: () => Date;
 	/**
 	 * Run `work` unless another tab is already sending. The default uses the Web Locks API where
-	 * the browser has it, and runs `work` without a lock otherwise.
+	 * the browser has it, and runs `work` without a lock otherwise. Resolves to `false` when
+	 * another tab held the lock and `work` did not run, so the queue tries again soon.
 	 */
-	exclusive: (work: () => Promise<void>) => Promise<void>;
+	exclusive: (work: () => Promise<void>) => Promise<boolean | void>;
 };
 
 /** A queued match older than this is deleted. See `plans/offline-match-queue/plan.md`. */
@@ -46,13 +47,21 @@ export const MAX_QUEUE_AGE_DAYS = 30;
 
 export type NewQueuedMatch = { own: string; body: MatchBody; form: unknown };
 
+/** How long to wait before trying again when another tab held the send lock. */
+export const LOCK_RETRY_MS = 2000;
+
 const LOCK_NAME = 'open-offline-queue';
 
-function webLock(work: () => Promise<void>): Promise<void> {
+async function webLock(work: () => Promise<void>): Promise<boolean> {
 	const locks = typeof navigator === 'undefined' ? undefined : navigator.locks;
-	if (!locks) return work();
+	if (!locks) {
+		await work();
+		return true;
+	}
 	return locks.request(LOCK_NAME, { ifAvailable: true }, async (lock) => {
-		if (lock) await work();
+		if (!lock) return false;
+		await work();
+		return true;
 	});
 }
 
@@ -91,6 +100,9 @@ export class OfflineQueue {
 	#purging: Promise<void> | null = null;
 	/** Set when a match was added during a send, so one more send picks it up. */
 	#again = false;
+	/** Set when the last try found another tab holding the send lock. */
+	#lockBusy = false;
+	#retryTimer: ReturnType<typeof setTimeout> | null = null;
 	#listeners: ((sent: SentMatch[]) => void)[] = [];
 
 	constructor(deps: QueueDeps) {
@@ -172,8 +184,19 @@ export class OfflineQueue {
 			} finally {
 				this.#flushing = null;
 			}
+			// Another tab held the lock, and it may have read its list before this tab added a
+			// match. Try again once the lock is likely free.
+			if (this.#lockBusy && this.#account && this.waiting.length > 0) this.#retryLater();
 		})();
 		return this.#flushing;
+	}
+
+	#retryLater(): void {
+		if (this.#retryTimer) return;
+		this.#retryTimer = setTimeout(() => {
+			this.#retryTimer = null;
+			void this.flush();
+		}, LOCK_RETRY_MS);
 	}
 
 	async #flush(): Promise<void> {
@@ -182,8 +205,9 @@ export class OfflineQueue {
 		if (!account) return;
 		this.sending = true;
 		const sent: SentMatch[] = [];
+		this.#lockBusy = false;
 		try {
-			await this.#deps.exclusive(async () => {
+			const ran = await this.#deps.exclusive(async () => {
 				// Another tab may have sent some since this one read them.
 				await this.#reload(run);
 				for (const item of this.waiting) {
@@ -207,6 +231,7 @@ export class OfflineQueue {
 				}
 				if (run === this.#run) this.reason = 'idle';
 			});
+			if (ran === false) this.#lockBusy = true;
 		} catch {
 			// The store failed. What is stored is still there for the next try.
 			if (run === this.#run) this.reason = 'retry';
@@ -318,6 +343,8 @@ export class OfflineQueue {
 	async forget(): Promise<void> {
 		const account = this.#account;
 		this.#run++;
+		if (this.#retryTimer) clearTimeout(this.#retryTimer);
+		this.#retryTimer = null;
 		this.#account = null;
 		this.#email = null;
 		this.items = [];
