@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { onDestroy, tick, untrack } from 'svelte';
+	import { tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import {
 		AGREEMENTS_REQUIRED_MESSAGE,
 		MFA_REQUIRED,
@@ -9,9 +8,10 @@
 		type AppError
 	} from '#lib/api/index.js';
 	import { ReauthCancelled, failedOnHold, session } from '#lib/features/auth/index.js';
-	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
+	import { ListPage } from '../list-page.svelte.js';
 	import { organizerTrail } from '../trail.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { TextField } from '#lib/ui/field/index.js';
@@ -61,6 +61,7 @@
 		type OrganizerPlatform
 	} from '../services.js';
 	import { formatDay } from '../verification-format.js';
+	import DoneNotice from './done-notice.svelte';
 	import RemovePlatformDialog from './remove-platform-dialog.svelte';
 	import TwoFactorNeeded from './two-factor-needed.svelte';
 
@@ -77,105 +78,27 @@
 	const name = $derived(membership?.name ?? code);
 	const admin = $derived(membership?.role === 'admin');
 
-	/** Null until the list is read. */
-	let rows = $state<OrganizerPlatform[] | null>(null);
-	let loadFailure = $state<Pick<AppError, 'kind' | 'code'> | null>(null);
-	/** The account has no two-factor, so the page asks for it in place of everything else. */
-	let needsTwoFactor = $state(false);
+	// An account known to have no two-factor gets the prompt and no read, since the backend would
+	// answer 403 `mfa_required`.
+	const view = $derived(
+		membership === null ? null : session.mfaEnrolled === false ? 'two-factor' : 'list'
+	);
+	const page = new ListPage<OrganizerPlatform>({
+		read: () => listOrganizerPlatforms(code),
+		view: () => view
+	});
 
 	let clientId = $state('');
 	let fieldError = $state('');
 	let grantProblem = $state('');
 	let granting = $state(false);
 
-	/** What the last grant or removal did. `count` makes each one a new message. */
-	let done = $state<{ count: number; title: string; text: string | null } | null>(null);
-
 	/** The row the confirm is for. It stays set while the dialog closes. */
 	let asked = $state<OrganizerPlatform | null>(null);
 	let askedOwned = $state(false);
 	let removeOpen = $state(false);
-	/** What opened the confirm. Not every browser focuses a pressed button, so it is kept here. */
-	let opener: HTMLElement | null = null;
-	/** Where focus goes when the confirm closes, if not back to its button. */
-	let afterRemoval: (() => HTMLElement | null) | null = null;
 
-	let content = $state<HTMLDivElement | null>(null);
-	let notice = $state<HTMLDivElement | null>(null);
 	let problemBox = $state<HTMLDivElement | null>(null);
-
-	let destroyed = false;
-	onDestroy(() => (destroyed = true));
-
-	/** Counts the reads, so an older one never overwrites a newer read, grant or removal. */
-	let reads = 0;
-	let reading = false;
-
-	async function load() {
-		const mine = ++reads;
-		const current = () => !destroyed && mine === reads;
-		reading = true;
-		loadFailure = null;
-		try {
-			const found = await listOrganizerPlatforms(code);
-			if (current()) rows = found;
-		} catch (cause) {
-			if (!current() || cause instanceof AccountChanged) return;
-			const error = toAppError(cause);
-			if (error.code === MFA_REQUIRED) askForTwoFactor();
-			else loadFailure = { kind: error.kind, code: error.code };
-		} finally {
-			if (mine === reads) reading = false;
-		}
-	}
-
-	function setRows(next: OrganizerPlatform[]) {
-		rows = next;
-		// A read that is out started before this change, so its answer may be older.
-		if (reading) void load();
-	}
-
-	/** A whole list, just read, so an earlier failure to read it is over. */
-	function showFresh(next: OrganizerPlatform[]) {
-		loadFailure = null;
-		setRows(next);
-	}
-
-	function askForTwoFactor() {
-		reads++;
-		reading = false;
-		rows = null;
-		loadFailure = null;
-		needsTwoFactor = true;
-	}
-
-	// An account known to have no two-factor gets the prompt and no read, since the backend would
-	// answer 403 `mfa_required`.
-	const view = $derived(
-		membership === null ? null : session.mfaEnrolled === false ? 'two-factor' : 'list'
-	);
-	$effect(() => {
-		const next = view;
-		untrack(() => {
-			if (next === null) return;
-			if (next === 'two-factor') return askForTwoFactor();
-			needsTwoFactor = false;
-			void load();
-		});
-	});
-
-	async function loadAgain() {
-		void load();
-		// The button is gone. The content stays, whatever it shows next, so focus stays with it.
-		await tick();
-		content?.focus();
-	}
-
-	async function say(title: string, text: string | null) {
-		done = { count: (done?.count ?? 0) + 1, title, text };
-		await tick();
-		notice?.focus();
-	}
 
 	async function refuseField(message: string) {
 		fieldError = message;
@@ -189,18 +112,19 @@
 		const application = clientId.trim();
 		fieldError = '';
 		grantProblem = '';
-		done = null;
+		page.done = null;
 		if (application === '') return refuseField(ENTER_CLIENT_ID);
 		if ([...application].length > CLIENT_ID_MAX) return refuseField(CLIENT_ID_TOO_LONG);
 		granting = true;
 		try {
 			const row = await grantPlatform(code, application);
-			if (destroyed) return;
+			if (page.destroyed) return;
 			clientId = '';
-			setRows(withGrant(row));
-			await say(grantedNotice(row.name, name), GRANTED_CHECK);
+			page.setRows(withGrant(row));
+			await page.say(grantedNotice(row.name, name), GRANTED_CHECK);
 		} catch (cause) {
-			if (destroyed || cause instanceof AccountChanged || cause instanceof ReauthCancelled) return;
+			if (page.destroyed || cause instanceof AccountChanged || cause instanceof ReauthCancelled)
+				return;
 			await grantRefused(toAppError(cause));
 		} finally {
 			granting = false;
@@ -212,7 +136,7 @@
 	 * read that answered first can have brought the same grant already.
 	 */
 	function withGrant(row: OrganizerPlatform): OrganizerPlatform[] {
-		const others = (rows ?? []).filter(
+		const others = (page.rows ?? []).filter(
 			(other) => other.relation !== 'grant' || other.application !== row.application
 		);
 		const at = others.findIndex(
@@ -223,14 +147,12 @@
 
 	async function grantRefused(error: AppError) {
 		if (error.code === MFA_REQUIRED) {
-			askForTwoFactor();
-			await tick();
-			content?.focus();
+			await page.refuseForTwoFactor();
 			return;
 		}
 		if (error.status === 422) return refuseField(CLIENT_ID_REFUSED);
 		if (error.code === 'already_granted') {
-			void load();
+			void page.load();
 			return refuseField(alreadyListed(name));
 		}
 		grantProblem = platformsProblem(error, grantNotAllowed(name));
@@ -239,20 +161,19 @@
 	}
 
 	const isOwned = (application: string) =>
-		rows?.some((row) => row.relation === 'owner' && row.application === application) ?? false;
+		page.rows?.some((row) => row.relation === 'owner' && row.application === application) ?? false;
 
 	function ask(row: OrganizerPlatform, button: HTMLElement) {
 		if (granting) return;
 		asked = row;
 		askedOwned = isOwned(row.application);
-		opener = button;
-		afterRemoval = null;
+		page.opened(button);
 		removeOpen = true;
 	}
 
 	function removed(row: OrganizerPlatform) {
-		setRows(
-			(rows ?? []).filter(
+		page.setRows(
+			(page.rows ?? []).filter(
 				(other) => other.relation !== 'grant' || other.application !== row.application
 			)
 		);
@@ -260,18 +181,8 @@
 		fieldError = '';
 		grantProblem = '';
 		const text = askedOwned ? removedNoticeOwned : removedNotice;
-		done = { count: (done?.count ?? 0) + 1, title: text(row.name, name), text: null };
-		afterRemoval = () => notice;
-	}
-
-	function mfaRequired() {
-		askForTwoFactor();
-		afterRemoval = () => content;
-	}
-
-	function closed() {
-		const back = afterRemoval ? afterRemoval() : opener?.isConnected ? opener : content;
-		back?.focus();
+		page.announce(text(row.name, name));
+		page.focusNoticeAfter();
 	}
 </script>
 
@@ -286,57 +197,42 @@
 	<p class="mt-1 text-base wrap-anywhere text-muted">{name}</p>
 </div>
 
-<div bind:this={content} tabindex="-1" class="flow-root outline-none">
+<div bind:this={page.content} tabindex="-1" class="flow-root outline-none">
 	{#if membership === null}
 		<LoadingState label={PLATFORMS_LOADING} variant="page" />
-	{:else if needsTwoFactor}
+	{:else if page.needsTwoFactor}
 		<TwoFactorNeeded
 			title={PLATFORMS_TWO_FACTOR_TITLE}
 			text={PLATFORMS_TWO_FACTOR_TEXT}
 			class="mt-8 max-w-md"
 		/>
 	{:else}
-		{#key done?.count}
-			{#if done}
-				<!-- Focus scrolls here, so leave room for the sticky top bar. -->
-				<div
-					bind:this={notice}
-					tabindex="-1"
-					class="my-8 max-w-md scroll-mt-(--header-height) outline-none"
-				>
-					<Alert variant="success" class="wrap-anywhere">
-						<CircleCheckIcon aria-hidden="true" />
-						<AlertTitle>{done.title}</AlertTitle>
-						{#if done.text}<AlertDescription>{done.text}</AlertDescription>{/if}
-					</Alert>
-				</div>
-			{/if}
-		{/key}
+		<DoneNotice done={page.done} bind:ref={page.notice} />
 
-		{#if loadFailure}
+		{#if page.loadFailure}
 			<Alert variant="destructive" class="mt-8 max-w-md wrap-anywhere">
 				<CircleAlertIcon aria-hidden="true" />
 				<AlertTitle>
-					{#if failedOnHold(loadFailure.kind, loadFailure.code)}
+					{#if failedOnHold(page.loadFailure.kind, page.loadFailure.code)}
 						{AGREEMENTS_REQUIRED_MESSAGE}
-					{:else if loadFailure.kind === 'not_found'}
+					{:else if page.loadFailure.kind === 'not_found'}
 						{platformsNotShown(name)}
 					{:else}
 						{PLATFORMS_LOAD_FAILED}
 					{/if}
 				</AlertTitle>
 			</Alert>
-			<Button variant="outline" size="sm" class="mt-4" onclick={() => void loadAgain()}>
+			<Button variant="outline" size="sm" class="mt-4" onclick={() => void page.loadAgain()}>
 				{PLATFORMS_TRY_AGAIN}
 			</Button>
 		{/if}
 
-		{#if rows === null}
-			{#if !loadFailure}
+		{#if page.rows === null}
+			{#if !page.loadFailure}
 				<LoadingState label={PLATFORMS_LOADING} variant="page" />
 			{/if}
 		{:else}
-			{#if rows.length === 0}
+			{#if page.rows.length === 0}
 				<div class="mt-8 grid max-w-md gap-2 wrap-anywhere">
 					<p>{platformsEmpty(name)}</p>
 					<p class="text-muted">{platformsEmptyHint(name)}</p>
@@ -345,7 +241,7 @@
 				<p class="mt-4 max-w-md wrap-anywhere text-muted">{platformsIntro(name)}</p>
 				<ItemGroup class="mt-8" aria-label={PLATFORMS_TITLE}>
 					<!-- One that is owned and granted is listed twice, once for each. -->
-					{#each rows as row (`${row.relation} ${row.application}`)}
+					{#each page.rows as row (`${row.relation} ${row.application}`)}
 						{@const status = Object.hasOwn(PLATFORM_STATUS, row.status)
 							? PLATFORM_STATUS[row.status]
 							: null}
@@ -445,7 +341,7 @@
 	platform={asked}
 	owned={askedOwned}
 	onremoved={removed}
-	onrows={showFresh}
-	onmfarequired={mfaRequired}
-	onclosed={closed}
+	onrows={(next) => page.showFresh(next)}
+	onmfarequired={() => page.mfaRequired()}
+	onclosed={() => page.closed()}
 />
