@@ -18,7 +18,6 @@ vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	listMatches: vi.fn(),
 	listMyMatches: vi.fn(),
-	listAwaitingConfirmation: vi.fn(),
 	listMyHolds: vi.fn(),
 	listMyVoidDisputes: vi.fn()
 }));
@@ -272,7 +271,6 @@ describe('HistoryView Needs you pill', () => {
 			limit: 100,
 			cache: matchCache
 		});
-		expect(mocked.listAwaitingConfirmation).not.toHaveBeenCalled();
 		expect(mocked.listMyHolds).not.toHaveBeenCalled();
 		await expect.element(pill(/^Needs you/)).toHaveAttribute('aria-pressed', 'true');
 		await expect.element(page.getByRole('list', { name: 'Matches · Needs you' })).toBeVisible();
@@ -343,7 +341,6 @@ describe('HistoryView Needs you pill', () => {
 			limit: 20,
 			cache: matchCache
 		});
-		expect(mocked.listAwaitingConfirmation).not.toHaveBeenCalled();
 	});
 });
 
@@ -653,7 +650,6 @@ describe('HistoryView pills', () => {
 
 		await expect.element(page.getByTestId('range')).toHaveTextContent('1–1 of 26');
 		expect(mocked.listMyMatches).toHaveBeenCalledWith([], 0, expect.anything());
-		expect(mocked.listAwaitingConfirmation).not.toHaveBeenCalled();
 		await expect.element(page.getByRole('list', { name: 'Your matches' })).toBeVisible();
 		await vi.waitFor(() => expect(document.title).toBe('Matches, page 1 of 2 · OPEN Pickleball'));
 		// Every pill stays pressed, and Clear turns them all off.

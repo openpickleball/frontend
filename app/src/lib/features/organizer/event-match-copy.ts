@@ -10,7 +10,6 @@ export const NO_MATCHES_TEXT = 'Matches you upload or add to this Event show her
 export const MATCHES_PAST_THE_END = 'There are no matches on this page';
 
 export const MATCH_TITLE = 'Match';
-export const BACK_TO_EVENT = 'Back to the Event';
 export const LOADING_MATCH = 'Loading the match…';
 export const MATCH_NOT_FOUND = "We couldn't find this match in this Event.";
 export const MATCH_LOAD_ERROR = "We couldn't load this match.";
@@ -55,7 +54,6 @@ export const MAYBE_SAVED =
 
 export const CORRECT_MATCH = 'Correct this match';
 export const ADD_MATCH = 'Add a match';
-export const BACK_TO_MATCH = 'Back to the match';
 export const LEFT_OUT_NOTE = 'A player left out is told the match no longer counts for them.';
 export const PRIVATE_PLAYER_NOTE =
 	"This match has a private player, so the app can't fill in their place. Enter their OPEN code if you have it, or go back and void the match instead.";

@@ -89,9 +89,8 @@ describe('PlayersSearch', () => {
 		).toHaveLength(0);
 	});
 
-	it('starts with the title, a short intro and an empty search field', async () => {
+	it('starts with a short intro and an empty search field', async () => {
 		const { screen, box, search } = await setup();
-		await expect.element(screen.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
 		await expect.element(screen.getByText('Find a player by name or OPEN code.')).toBeVisible();
 		await expect.element(box).toHaveValue('');
 		expect(screen.container.querySelector('ul')).toBeNull();

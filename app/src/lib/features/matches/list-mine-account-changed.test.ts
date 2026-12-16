@@ -15,9 +15,7 @@ import {
 	confirmMatch,
 	disputeMatch,
 	getMatch,
-	listAwaitingConfirmation,
 	listMatches,
-	listMyDisputes,
 	listMyHolds,
 	listMyMatches,
 	vouchForMatch,
@@ -89,13 +87,7 @@ describe("a page that lands after the account changed stays out of B's cache", (
 			`/api/v1/players/${TAMSIN}/matches`,
 			() => listMatches(TAMSIN, 0, { cache, api })
 		],
-		['listMyMatches', '/api/v1/me/matches', () => listMyMatches(['confirmed'], 0, { cache, api })],
-		[
-			'listAwaitingConfirmation',
-			'/api/v1/me/matches/awaiting-confirmation',
-			() => listAwaitingConfirmation(0, { cache, api })
-		],
-		['listMyDisputes', '/api/v1/me/matches/disputes', () => listMyDisputes(0, { cache, api })]
+		['listMyMatches', '/api/v1/me/matches', () => listMyMatches(['confirmed'], 0, { cache, api })]
 	] as const)('%s', async (_name, path, read) => {
 		switchAccountsDuring(path);
 		const page = await read();

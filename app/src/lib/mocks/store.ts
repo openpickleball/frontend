@@ -45,7 +45,6 @@ import {
 	AGREEMENT_VERSIONS,
 	BRACKENMOOR,
 	CAPTAIN_EMAIL,
-	CLUBS,
 	EVENTS,
 	LINKED_APPS,
 	LINK_REQUESTS,
@@ -74,7 +73,6 @@ import {
 	type AgreementName,
 	type FixtureAccount,
 	type FixtureApplicationGrant,
-	type FixtureEvent,
 	type FixtureLinkRequest,
 	type FixtureLinkedApp,
 	type FixtureMembership,
@@ -103,7 +101,7 @@ import {
 	type PlayerUpdateIn,
 	type ProfileValues
 } from './player-rules';
-import { processResultsCsv, type CsvMatch } from './results-csv';
+import { processResultsCsv } from './results-csv';
 import { viewAsIssues } from './validation';
 import { now } from './clock';
 import { looseCode } from './codes';
@@ -114,6 +112,15 @@ import {
 	type MockPasskey,
 	type WebauthnPurpose
 } from './passkeys';
+import {
+	club,
+	eventPlace,
+	managedEvent,
+	managedOrganizer,
+	matchPlace,
+	type MockEvent
+} from './events';
+import type { MockResultsFile, ResultsUploadResult } from './results-files';
 import {
 	ORGANIZER_CREATE_LIMIT,
 	ORGANIZER_INVITES_A_DAY,
@@ -151,12 +158,6 @@ type PlayerRatingLookupOut = Schemas['PlayerRatingLookupOut'];
 type PlayerStatsOut = Schemas['PlayerStatsOut'];
 type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
 type RatingHistoryItemOut = Schemas['RatingHistoryItemOut'];
-type EventOut = Schemas['EventOut'];
-type ResultsFileOut = Schemas['ResultsFileOut'];
-type ResultsRowOut = Schemas['ResultsRowOut'];
-type EventCreateIn = Schemas['EventCreateIn'];
-type EventUpdateIn = Schemas['EventUpdateIn'];
-type OrganizerClubGrantOut = Schemas['OrganizerClubGrantOut'];
 type MatchEventOut = Schemas['MatchEventOut'];
 type MatchClubOut = Schemas['MatchClubOut'];
 type AgreementStatusOut = Schemas['AgreementStatusOut'];
@@ -164,9 +165,6 @@ type LinkRequestOut = components['schemas']['LinkRequestOut'];
 type OrganizerMemberOut = Schemas['OrganizerMemberOut'];
 type OrganizerApplicationOut = Schemas['OrganizerApplicationOut'];
 type LinkedAppOut = components['schemas']['LinkedAppOut'];
-
-/** An Event in the store: the fixture's shape, with its creation order for the tie-break. */
-export type MockEvent = FixtureEvent & { seq: number };
 
 /** The backend's default `OPEN_PUBLIC_PROFILE_URL`: `profile_url` is this and the code. */
 const PUBLIC_PROFILE_URL = 'https://openpb.org/players/';
@@ -237,32 +235,6 @@ export type MockSession = {
 	/** The session's opaque id in the session list. Older snapshots have none. */
 	id?: string;
 };
-
-/**
- * A CSV results file and its report, worked out at upload (`results-csv.ts`). `reads` counts the
- * uploader's reads: the first shows it pending, part way through, and later ones show it done.
- * `recorded` keys each recorded row's match, so a later upload of the same match is a duplicate.
- */
-export type MockResultsFile = {
-	code: string;
-	event: string;
-	uploader: string;
-	gameTarget: number;
-	location: string;
-	createdAt: string;
-	processedAt: string;
-	reads: number;
-	status: 'done' | 'failed';
-	error: string | null;
-	rows: ResultsRowOut[];
-	/** `body` is the row as `create_match` takes a match. Older snapshots have none. */
-	recorded: { key: string; match: string; body?: CsvMatch }[];
-};
-
-/** A results upload's refusal after the form checks: the step-up (403), 404 and 413. */
-export type ResultsUploadResult =
-	| { ok: true; file: MockResultsFile }
-	| { ok: false; kind: 'reauthenticate' | 'not_found' | 'too_large' };
 
 /** A signed-in session on another device. `createdAt` is in seconds since the epoch. */
 export type MockOtherSession = {
@@ -913,72 +885,6 @@ export type ListResult =
 	{ ok: true; items: MockMatch[]; count: number } | { ok: false; kind: 'not_found' };
 
 export type LoginResult = 'ok' | 'mismatch' | 'unverified' | 'mfa' | 'locked';
-
-function clubOut(code: string): MatchClubOut {
-	const club = CLUBS.find((c) => c.code === code);
-	if (!club) throw new Error(`fixture club ${code} is missing`);
-	return { code: club.code, name: club.name };
-}
-
-/**
- * A fixture match's Event and Club, as `MatchOut` sends them. An Event brings its own Club, and
- * only its organizer's code: never the organizer's name.
- */
-function matchPlace(
-	eventCode: string | undefined,
-	clubCode: string | undefined
-): { event?: MatchEventOut; club?: MatchClubOut } {
-	if (eventCode) {
-		const event = EVENTS.find((e) => e.code === eventCode);
-		if (!event) throw new Error(`fixture event ${eventCode} is missing`);
-		return eventPlace(event);
-	}
-	return clubCode ? { club: clubOut(clubCode) } : {};
-}
-
-/** The Event a match is recorded under, and the Club that comes with it. */
-function eventPlace(event: FixtureEvent): { event: MatchEventOut; club?: MatchClubOut } {
-	return {
-		event: { code: event.code, name: event.name, organizer: event.organizer },
-		...(event.club ? { club: clubOut(event.club) } : {})
-	};
-}
-
-/** Results of the Event operations. `forbidden` is the create's 403; change and delete use 404. */
-export type EventResult =
-	| { ok: true; event: MockEvent }
-	| { ok: false; kind: 'forbidden' | 'not_found' | 'conflict' }
-	| { ok: false; kind: 'validation'; issues: FieldIssue[] };
-
-/** Django's `full_clean` of an Event, after the name is stripped: name, dates and club grant. */
-function eventCleanIssues(event: MockEvent): FieldIssue[] {
-	const issues: FieldIssue[] = [];
-	if (event.name === '') {
-		issues.push({ field: 'body.name', code: 'blank', message: 'This field cannot be blank.' });
-	} else if (event.name.length > 200) {
-		issues.push({
-			field: 'body.name',
-			code: 'max_length',
-			message: 'Ensure this value has at most 200 characters.'
-		});
-	}
-	if (event.endDate < event.startDate) {
-		issues.push({
-			field: 'body.end_date',
-			code: 'invalid',
-			message: 'The end date cannot be before the start date.'
-		});
-	}
-	const organizer = ORGANIZERS.find((o) => o.code === event.organizer);
-	if (event.club && !organizer?.clubGrants.some((g) => g.club === event.club)) {
-		issues.push({
-			field: 'body.club',
-			code: 'invalid',
-			message: 'This club has not allowed the organizer to name it.'
-		});
-	}
-	return issues;
-}
 
 /** A management view's check before it reads any input (backend `_GuardsMFAChanges`). */
 export type MfaGuard =
@@ -3045,23 +2951,6 @@ export function createMockStore() {
 		},
 
 		/**
-		 * `list_my_disputes`: the disputed matches the signed-in account's player played in,
-		 * whoever disputed them, newest first. An account with no player gets an empty page.
-		 */
-		listMyDisputes(
-			viewerEmail: string,
-			limit: number,
-			offset: number
-		): { items: MockMatch[]; count: number } {
-			const own = playerOfAccount(viewerEmail);
-			if (!own) return { items: [], count: 0 };
-			const all = state.matches
-				.filter((m) => m.status === 'disputed' && [...m.teamA, ...m.teamB].includes(own.code))
-				.sort(newestFirst);
-			return { items: all.slice(offset, offset + limit), count: all.length };
-		},
-
-		/**
 		 * `list_my_holds` for a player: the held matches with no Event and no Club the signed-in
 		 * account's player played in, newest first, that are not voided. `vouched` is true once a
 		 * player on their team vouched. An Event match is for its organizer's members, which the
@@ -3557,147 +3446,19 @@ export function createMockStore() {
 			return organizerPlatforms(this, email, organizer);
 		},
 
-		/** Club profile for `get_club`: any signed-in account, 404 for an unknown code. */
-		club(code: string) {
-			const wanted = looseCode(code);
-			const found = CLUBS.find((c) => looseCode(c.code) === wanted);
-			return found
-				? { club: found.code, name: found.name, city: found.city, region: found.region }
-				: null;
-		},
+		// The Event and club rules are in `events.ts`. Tests and other rules call these on the store.
 
-		// Organizer Events (`apps/events/api.py`)
+		/** `club` of `events.ts`. */
+		club,
 
-		/** Newest start date first, then the newest created, over every organizer the account is in. */
-		organizerEvents(email: string): MockEvent[] {
-			const mine = new Set(accountByEmail(email)?.organizers?.map((m) => m.organizer) ?? []);
-			return state.events
-				.filter((e) => mine.has(e.organizer))
-				.sort((a, b) => b.startDate.localeCompare(a.startDate) || b.seq - a.seq);
-		},
-
-		/**
-		 * `can_manage_events`: a member (either role) of the organizer while it is verified, not on
-		 * the new member hold, on an account with two-factor. Returns the organizer's stored code.
-		 */
+		/** `managedOrganizer` of `events.ts`. */
 		managedOrganizer(email: string, organizer: string): string | null {
-			const account = accountByEmail(email);
-			const membership = membershipOf(account, organizer);
-			if (!account || !hasMfa(account) || !membership?.verified) return null;
-			return onHold(account, membership.organizer) ? null : membership.organizer;
+			return managedOrganizer(this, email, organizer);
 		},
 
-		eventOut(event: MockEvent): EventOut {
-			return {
-				code: event.code,
-				name: event.name,
-				kind: event.kind,
-				organizer: event.organizer,
-				club: event.club,
-				start_date: event.startDate,
-				end_date: event.endDate
-			};
-		},
-
-		/** `create_organizer_event`: 403 first, then an unknown club, then the model's checks. */
-		createEvent(email: string, body: EventCreateIn): EventResult {
-			const organizer = this.managedOrganizer(email, body.organizer);
-			if (!organizer) return { ok: false, kind: 'forbidden' };
-			let club: string | null = null;
-			if (body.club != null) {
-				const found = CLUBS.find((c) => looseCode(c.code) === looseCode(body.club as string));
-				if (!found) {
-					const message = 'Choose an existing club.';
-					return {
-						ok: false,
-						kind: 'validation',
-						issues: [{ field: 'body.club', code: 'invalid', message }]
-					};
-				}
-				club = found.code;
-			}
-			const event: MockEvent = {
-				code: `E-MOCK-${String(state.eventCounter + 1).padStart(4, '0')}`,
-				name: body.name.trim(),
-				kind: body.kind,
-				organizer,
-				club,
-				startDate: body.start_date,
-				endDate: body.end_date,
-				hasMatches: false,
-				hasUploads: false,
-				seq: Math.max(0, ...state.events.map((e) => e.seq)) + 1
-			};
-			const issues = eventCleanIssues(event);
-			if (issues.length > 0) return { ok: false, kind: 'validation', issues };
-			state.eventCounter += 1;
-			state.events.push(event);
-			return { ok: true, event };
-		},
-
-		/** The Event, when the account may manage it. Anyone else gets the same 404. */
+		/** `managedEvent` of `events.ts`. */
 		managedEvent(email: string, code: string): MockEvent | undefined {
-			const event = state.events.find((e) => looseCode(e.code) === looseCode(code));
-			return event && this.managedOrganizer(email, event.organizer) ? event : undefined;
-		},
-
-		/**
-		 * `update_organizer_event`: only the fields sent change. A new name or date on an Event a
-		 * match names is a 409; the stored value sent again is not a change.
-		 */
-		updateEvent(email: string, code: string, body: EventUpdateIn): EventResult {
-			const event = this.managedEvent(email, code);
-			if (!event) return { ok: false, kind: 'not_found' };
-			const next: MockEvent = {
-				...event,
-				...(body.name !== undefined ? { name: body.name.trim() } : {}),
-				...(body.kind !== undefined ? { kind: body.kind } : {}),
-				...(body.start_date !== undefined ? { startDate: body.start_date } : {}),
-				...(body.end_date !== undefined ? { endDate: body.end_date } : {})
-			};
-			const issues = eventCleanIssues(next);
-			if (issues.length > 0) return { ok: false, kind: 'validation', issues };
-			const changed =
-				next.name !== event.name ||
-				next.startDate !== event.startDate ||
-				next.endDate !== event.endDate;
-			if (changed && event.hasMatches) return { ok: false, kind: 'conflict' };
-			Object.assign(event, next);
-			return { ok: true, event };
-		},
-
-		/** `delete_organizer_event`: 409 when a match or a results file names it. */
-		deleteEvent(email: string, code: string): EventResult {
-			const event = this.managedEvent(email, code);
-			if (!event) return { ok: false, kind: 'not_found' };
-			if (event.hasMatches || event.hasUploads) return { ok: false, kind: 'conflict' };
-			state.events = state.events.filter((e) => e !== event);
-			return { ok: true, event };
-		},
-
-		/**
-		 * `list_organizer_club_grants`, after the two-factor check: an admin member only, by club
-		 * code. Null for an unknown organizer or anyone else (404).
-		 */
-		clubGrants(email: string, organizer: string): OrganizerClubGrantOut[] | null {
-			const membership = accountByEmail(email)?.organizers?.find(
-				(m) => looseCode(m.organizer) === looseCode(organizer)
-			);
-			if (membership?.role !== 'admin') return null;
-			// An organizer made in this session (`createOrganizer`) has no grants yet, as on the backend.
-			const found = ORGANIZERS.find((o) => o.code === membership.organizer);
-			return (found?.clubGrants ?? [])
-				.map((grant) => {
-					const club = CLUBS.find((c) => c.code === grant.club);
-					return {
-						club: grant.club,
-						name: club?.name ?? '',
-						city: club?.city ?? '',
-						region: club?.region ?? '',
-						created_at: grant.createdAt
-					};
-				})
-				.sort((a, b) => a.club.localeCompare(b.club));
+			return managedEvent(this, email, code);
 		},
 
 		// CSV results files (`create_results_file`, `get_results_file` in `apps/matches/api.py`)
@@ -3797,46 +3558,6 @@ export function createMockStore() {
 					...(trial ? { trial } : {})
 				});
 			}
-		},
-
-		/**
-		 * The file as the API sends it: `accepted` is the 202, pending with no row processed yet;
-		 * `pending` is the first read, part way through; `done` is every row.
-		 */
-		resultsFileOut(file: MockResultsFile, stage: 'accepted' | 'pending' | 'done'): ResultsFileOut {
-			const pending = stage !== 'done';
-			const rows =
-				stage === 'accepted'
-					? []
-					: stage === 'pending'
-						? file.rows.slice(0, Math.floor(file.rows.length / 2))
-						: file.rows;
-			const count = (result: ResultsRowOut['result']) =>
-				rows.filter((row) => row.result === result).length;
-			return {
-				code: file.code,
-				event: file.event,
-				status: pending ? 'pending' : file.status,
-				error: pending ? null : file.error,
-				recorded: count('recorded'),
-				duplicates: count('duplicate'),
-				failed: count('failed'),
-				game_target: file.gameTarget,
-				win_by: 2,
-				score_cap: null,
-				location: file.location,
-				created_at: file.createdAt,
-				processed_at: pending ? null : file.processedAt,
-				rows: structuredClone(rows)
-			};
-		},
-
-		/** The uploader's read of a file: pending the first time. Null for anyone else (404). */
-		readResultsFile(email: string, code: string): ResultsFileOut | null {
-			const file = state.resultsFiles?.find((f) => looseCode(f.code) === looseCode(code));
-			if (!file || file.uploader !== email) return null;
-			file.reads += 1;
-			return this.resultsFileOut(file, file.reads === 1 ? 'pending' : 'done');
 		},
 
 		// Helpers for manual testing and e2e (`window.__openMock`)
