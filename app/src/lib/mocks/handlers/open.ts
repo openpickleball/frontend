@@ -9,7 +9,6 @@ import {
 	cannotSubmit,
 	csrfFailed,
 	duplicateMatch,
-	enrolledIn,
 	ninjaError,
 	notFound,
 	reauthenticationRequiredOpen,
@@ -21,39 +20,28 @@ import {
 } from '../responses';
 import {
 	SIGNUP_DETAILS_NOT_FOUND,
-	type EventResult,
 	type LinkAnswer,
 	type MockStore,
 	type OrganizerChangeResult
 } from '../store';
 import {
 	eventCorrectionIssues,
-	eventCreateIssues,
-	eventUpdateIssues,
 	disputeCorrectionIssues,
 	disputeResolutionIssues,
 	matchCreateIssues,
 	organizerReasonIssues,
 	pageQuery,
-	resultsUploadIssues,
 	formatQuery,
 	showQuery,
 	voidResolutionIssues
 } from '../validation';
 
 type PlayerCreateIn = components['schemas']['PlayerCreateIn'];
-type EventCreateIn = components['schemas']['EventCreateIn'];
-type EventUpdateIn = components['schemas']['EventUpdateIn'];
 type PlayerUpdateIn = components['schemas']['PlayerUpdateIn'];
 type MatchCreateIn = components['schemas']['MatchCreateIn'];
 type DisputeResolutionIn = components['schemas']['DisputeResolutionIn'];
 type VoidDisputeResolutionIn = components['schemas']['VoidDisputeResolutionIn'];
 type DisputeCorrectionIn = components['schemas']['DisputeCorrectionIn'];
-
-/** Fixed texts, as `apps/events/api.py` has them. */
-const EVENT_FORBIDDEN = "You may not manage this organizer's events.";
-const EVENT_LOCKED = 'This event has matches, so its name and dates cannot change.';
-const EVENT_PROTECTED = 'This event has matches or uploads, so it cannot be deleted.';
 
 /**
  * A made-up VAPID public key for `get_push_config`: a P-256 point with no server behind it, so a
@@ -61,8 +49,7 @@ const EVENT_PROTECTED = 'This event has matches or uploads, so it cannot be dele
  */
 const MOCK_VAPID_PUBLIC_KEY =
 	'BIKseopMjRwI0B-FmHJNmnnYl3mep6n7uLbCmSqp1jQiyTqAtmqT1wIJN0K0G4dBIyIR2EADhEwyCnp52G0cYBU';
-/** Fixed texts, as `apps/matches/api.py`, `apps/matches/results_files.py` and `config/auth.py` have them. */
-const FILE_TOO_LARGE = 'The file is too large.';
+/** Fixed texts, as `apps/matches/api.py` and `config/auth.py` have them. */
 const ORGANIZER_TRIAL =
 	'Your organizer is in its trial, or the match was recorded during it, so it cannot be changed here.';
 const CHANGE_WINDOW_CLOSED = 'The Event ended more than 30 days ago, so its matches cannot change.';
@@ -95,29 +82,6 @@ function isUnheld(request: Request): boolean {
  * puts the search handlers first.
  */
 export function createOpenHandlers(store: MockStore) {
-	/** An Event operation's refusal as the backend sends it, or the Event with `status`. */
-	function eventAnswer(
-		result: EventResult,
-		status: 200 | 201 | 204,
-		response: { untyped(r: Response): Response }
-	): Response {
-		if (result.ok) {
-			return response.untyped(HttpResponse.json(store.eventOut(result.event), { status }));
-		}
-		switch (result.kind) {
-			case 'forbidden':
-				return response.untyped(ninjaError(403, 'forbidden', EVENT_FORBIDDEN));
-			case 'not_found':
-				return response.untyped(notFound());
-			case 'conflict':
-				return response.untyped(
-					ninjaError(409, 'conflict', status === 204 ? EVENT_PROTECTED : EVENT_LOCKED)
-				);
-			case 'validation':
-				return response.untyped(validationError(result.issues));
-		}
-	}
-
 	/** The refusal of an organizer's change of an Event's match, as the backend sends it. */
 	function changeRefusal(
 		result: Extract<OrganizerChangeResult, { ok: false }>,
@@ -261,124 +225,6 @@ export function createOpenHandlers(store: MockStore) {
 			const result = store.acceptAgreements(email, readObject(await readJson(request)));
 			if (!result.ok) return response.untyped(validationError(result.issues));
 			return response(200).json({ agreements: result.agreements });
-		}),
-
-		// `get_club`: any signed-in account reads a club's public profile.
-		http.get('/api/v1/clubs/{code}', ({ request, cookies, params, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			const club = store.club(params.code);
-			if (!club) return response.untyped(notFound());
-			return response(200).json(club);
-		}),
-
-		// `list_organizer_events`: every Event of every organizer the account is a member of,
-		// either role, verified or not.
-		http.get('/api/v1/organizer/events', ({ request, cookies, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			const url = new URL(request.url);
-			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
-			if (!page.ok) return response.untyped(validationError(page.issues));
-			const all = store.organizerEvents(email);
-			const { limit, offset } = page.value;
-			return response(200).json({
-				items: all.slice(offset, offset + limit).map((e) => store.eventOut(e)),
-				count: all.length
-			});
-		}),
-
-		// `create_organizer_event`: a verified organizer the account is a member of, and two-factor
-		// on the account. Anything else is the same plain 403, before the club is read.
-		http.post('/api/v1/organizer/events', async ({ request, cookies, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			const body = await readJson(request);
-			const shape = eventCreateIssues(body);
-			if (shape.length > 0) return response.untyped(validationError(shape));
-			const result = store.createEvent(email, body as EventCreateIn);
-			return eventAnswer(result, 201, response);
-		}),
-
-		// `update_organizer_event`: anyone who may not manage the Event gets the same 404.
-		http.patch(
-			'/api/v1/organizer/events/{code}',
-			async ({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				const body = await readJson(request);
-				const shape = eventUpdateIssues(body);
-				if (shape.length > 0) return response.untyped(validationError(shape));
-				const result = store.updateEvent(email, params.code, body as EventUpdateIn);
-				return eventAnswer(result, 200, response);
-			}
-		),
-
-		http.delete('/api/v1/organizer/events/{code}', ({ request, cookies, params, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			const result = store.deleteEvent(email, params.code);
-			if (!result.ok) return eventAnswer(result, 204, response);
-			return response(204).empty();
-		}),
-
-		// `list_organizer_club_grants`: an account without two-factor gets `mfa_required` before
-		// any lookup, then anyone but an admin member gets 404.
-		http.get(
-			'/api/v1/organizer/organizers/{code}/club-grants',
-			({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				if (!enrolledIn(store, email)) {
-					return response.untyped(
-						ninjaError(403, 'mfa_required', 'Two-factor authentication is required.')
-					);
-				}
-				const grants = store.clubGrants(email, params.code);
-				if (!grants) return response.untyped(notFound());
-				return response(200).json(grants);
-			}
-		),
-
-		// `create_results_file`: the form's schema (422), then a recent two-factor step (403, before
-		// the Event lookup), then who may manage the Event (404), then the size (413). 202 with the
-		// file pending.
-		http.post(
-			'/api/v1/organizer/events/{code}/results-files',
-			async ({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				const form = await request.formData().catch(() => new FormData());
-				const shape = resultsUploadIssues(form);
-				if (!shape.ok) return response.untyped(validationError(shape.issues));
-				const { file, gameTarget, location } = shape.value;
-				const result = store.createResultsFile(email, params.code, {
-					bytes: new Uint8Array(await file.arrayBuffer()),
-					gameTarget,
-					location
-				});
-				if (!result.ok) {
-					switch (result.kind) {
-						case 'reauthenticate': {
-							return response.untyped(stepUpRefusal(store, email));
-						}
-						case 'not_found':
-							return response.untyped(notFound());
-						case 'too_large':
-							return response.untyped(ninjaError(413, 'too_large', FILE_TOO_LARGE));
-					}
-				}
-				return response(202).json(store.resultsFileOut(result.file, 'accepted'));
-			}
-		),
-
-		// `get_results_file`: the uploader only. Anyone else gets the same 404 as an unknown code.
-		http.get('/api/v1/organizer/results-files/{code}', ({ request, cookies, params, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			const file = store.readResultsFile(email, params.code);
-			if (!file) return response.untyped(notFound());
-			return response(200).json(file);
 		}),
 
 		// An Event's matches, for its organizer (backend ADR 0126 and 0130). Each change checks the
