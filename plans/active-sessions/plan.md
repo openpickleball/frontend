@@ -1,6 +1,6 @@
 # Show and end active sessions (issue #262)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. It shows and ends the player's signed-in sessions (auth), changes which pages the sign-in guard covers and where sign-in may send a player back to (`safeNext`), and adds a stateful list with actions that a unit test alone can't fully exercise. No auth, two-factor or session check is weakened: the backend decides which sessions exist and which ids may be ended, and the frontend only asks.
 

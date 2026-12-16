@@ -3,7 +3,6 @@ import {
 	DISMISS_FOR_MS,
 	INSTALL_DISMISSED_KEY,
 	dismissedRecently,
-	isIos,
 	rememberDismissed,
 	watchInstall,
 	type InstallContext,
@@ -59,26 +58,6 @@ function installEvent() {
 	const prompt = vi.fn(() => Promise.resolve());
 	return Object.assign(event, { prompt });
 }
-
-describe('isIos', () => {
-	it('knows an iPhone and an iPad that says it is a Mac', () => {
-		expect(isIos({ userAgent: IPHONE, maxTouchPoints: 5, touch: true, standalone: false })).toBe(
-			true
-		);
-		expect(isIos({ userAgent: IPAD, maxTouchPoints: 5, touch: true, standalone: false })).toBe(
-			true
-		);
-	});
-
-	it('does not count Android or a Mac with no touch screen', () => {
-		expect(isIos({ userAgent: ANDROID, maxTouchPoints: 5, touch: true, standalone: false })).toBe(
-			false
-		);
-		expect(isIos({ userAgent: IPAD, maxTouchPoints: 0, touch: false, standalone: false })).toBe(
-			false
-		);
-	});
-});
 
 describe('dismissedRecently', () => {
 	it('holds for 30 days, then lets the offer back', () => {

@@ -8,6 +8,7 @@ import {
 } from '#lib/domain/index.js';
 import { PLAYERS } from '#lib/mocks/fixtures.js';
 import {
+	clearAllDrafts,
 	correctionDraft,
 	createDraftStore,
 	draftKey,
@@ -210,5 +211,43 @@ describe('correctionDraft', () => {
 		expect(form.input.teamA).toEqual([code('tamsin'), code('oren')]);
 		expect(form.input.teamB).toEqual([code('bea'), code('kit')]);
 		expect(form.summary).toEqual([]);
+	});
+});
+
+describe('clearAllDrafts', () => {
+	function keyed(initial: Record<string, string>) {
+		const items = new Map(Object.entries(initial));
+		const storage = {
+			get length() {
+				return items.size;
+			},
+			key: (i: number) => [...items.keys()][i] ?? null,
+			removeItem: (key: string) => void items.delete(key)
+		};
+		return { items, storage };
+	}
+
+	it('removes every record draft, whoever it belongs to, and nothing else', () => {
+		const { items, storage } = keyed({
+			[draftKey('P-AAAA-BBBB')]: '{}',
+			[draftKey('P-CCCC-DDDD')]: '{}',
+			'open:v1:scroll:/': '1',
+			theme: 'dark'
+		});
+		clearAllDrafts(() => storage);
+		expect([...items.keys()]).toEqual(['open:v1:scroll:/', 'theme']);
+	});
+
+	it('does nothing without storage, and never throws', () => {
+		expect(() => clearAllDrafts(() => null)).not.toThrow();
+		expect(() =>
+			clearAllDrafts(() => ({
+				length: 1,
+				key: () => {
+					throw new Error('blocked');
+				},
+				removeItem: () => {}
+			}))
+		).not.toThrow();
 	});
 });

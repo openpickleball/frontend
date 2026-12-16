@@ -7,15 +7,21 @@ import { delay, http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { allauthParams, createApi, type Api } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
-import { MOCK_PASSWORD, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
+import { MATCHES, MOCK_PASSWORD, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
+import { buildCode, type MatchCode } from '#lib/domain/index.js';
 import { MatchCache } from './cache.svelte.js';
 import {
+	confirmMatch,
+	disputeMatch,
+	getMatch,
 	listAwaitingConfirmation,
 	listMatches,
 	listMyDisputes,
 	listMyHolds,
-	listMyMatches
+	listMyMatches,
+	vouchForMatch,
+	withdrawDispute
 } from './services.js';
 import { TAMSIN } from './testing.js';
 
@@ -52,10 +58,22 @@ beforeEach(async () => {
 	cache = new MatchCache(() => (session.email ? `${session.email}|${TAMSIN}` : null));
 });
 
+const WAITING_ON_ME = buildCode('match', '7QK2H9WD3NF') as MatchCode;
+// An older match only Tamsin disputed.
+const MY_DISPUTE = buildCode(
+	'match',
+	MATCHES.find(
+		(m) =>
+			m.status === 'disputed' &&
+			m.decisions.every((d) => d.player === 'tamsin' && d.decision === 'dispute')
+	)!.random
+) as MatchCode;
+const HELD = buildCode('match', 'H2ZA6TQN4CJ') as MatchCode;
+
 /** While the request is on its way, A signs out and B signs in. The answer is still A's. */
-function switchAccountsDuring(path: string) {
+function switchAccountsDuring(path: string, method: 'get' | 'post' = 'get') {
 	server.use(
-		http.get(`*${path}`, async () => {
+		http[method](`*${path}`, async () => {
 			session.apply({ status: 'signed_out' });
 			session.apply({ status: 'signed_in', email: 'b@example.com' });
 			await delay(10);
@@ -93,5 +111,39 @@ describe("a page that lands after the account changed stays out of B's cache", (
 			expect(cache.get(hold.match.code)).toBeUndefined();
 			expect(cache.holdOf(hold.match.code)).toBeUndefined();
 		}
+	});
+});
+
+describe("a single-match answer that lands after the account changed stays out of B's cache", () => {
+	it.each([
+		['getMatch', WAITING_ON_ME, `/api/v1/matches/${WAITING_ON_ME}`, 'get', getMatch],
+		[
+			'confirmMatch',
+			WAITING_ON_ME,
+			`/api/v1/matches/${WAITING_ON_ME}/confirm`,
+			'post',
+			confirmMatch
+		],
+		[
+			'disputeMatch',
+			WAITING_ON_ME,
+			`/api/v1/matches/${WAITING_ON_ME}/dispute`,
+			'post',
+			disputeMatch
+		],
+		[
+			'withdrawDispute',
+			MY_DISPUTE,
+			`/api/v1/matches/${MY_DISPUTE}/withdraw-dispute`,
+			'post',
+			withdrawDispute
+		],
+		['vouchForMatch', HELD, `/api/v1/matches/${HELD}/vouch`, 'post', vouchForMatch]
+	] as const)('%s', async (_name, code, path, method, act) => {
+		switchAccountsDuring(path, method);
+		const match = await act(code, { cache, api });
+		expect(match.code).toBe(code);
+		expect(cache.get(code)).toBeUndefined();
+		expect(cache.holdOf(code)).toBeUndefined();
 	});
 });

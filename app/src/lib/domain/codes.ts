@@ -148,3 +148,32 @@ export function parseMatchCode(raw: unknown): Result<MatchCode, CodeError> {
 	const result = normalizeCode(raw, 'match');
 	return result.ok ? ok(result.value as MatchCode) : result;
 }
+
+/** The parts of an API error that name an earlier match. `AppError` fits it. */
+export type DuplicateMatchError = {
+	kind: string;
+	code?: string;
+	existingCode?: string;
+	message: string;
+};
+
+/**
+ * The earlier match a 409 `duplicate_match` points at. When the submitter may know it, the
+ * backend names it in the error item's `existing_code` (`error.existingCode`) and in the message
+ * ("This match was already submitted as M-..."). It names no code otherwise. Null when the error
+ * is not a duplicate or names no valid code.
+ *
+ * Reads `existingCode` first. A backend older than openpickleball/backend#199 sends only the
+ * message, so the code is read from the message text when `existingCode` is unset or not valid.
+ */
+export function duplicateMatchCode(error: DuplicateMatchError): MatchCode | null {
+	if (error.kind !== 'duplicate' || error.code !== 'duplicate_match') return null;
+	if (error.existingCode) {
+		const structured = parseMatchCode(error.existingCode);
+		if (structured.ok) return structured.value;
+	}
+	const found = /\bM(?:-?[0-9A-Z]{4}){3}\b/i.exec(error.message);
+	if (!found) return null;
+	const parsed = parseMatchCode(found[0]);
+	return parsed.ok ? parsed.value : null;
+}

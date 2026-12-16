@@ -153,4 +153,24 @@ describe('VerificationPage', () => {
 			{}
 		);
 	});
+
+	it('keeps the page when the memberships read fails after the request is sent', async () => {
+		mocked.getVerificationRequest.mockResolvedValueOnce(null).mockResolvedValue(REQUEST);
+		mocked.lookupClub.mockResolvedValue(null);
+		// What a failed `loadAccountState` leaves: no memberships, and the failure flag.
+		mocked.requestVerification.mockImplementation(async () => {
+			session.organizers = [];
+			session.organizersFailed = true;
+		});
+		await render(VerificationPage, { code: CODE });
+		await page.getByLabelText('Event listing link 1').fill('https://saltmarsh.example/events');
+		await page.getByLabelText('Events a month').fill('4');
+		await page.getByLabelText('Matches a month').fill('120');
+		await page.getByRole('radio', { name: 'A CSV results file, uploaded here' }).click();
+		for (const box of page.getByRole('checkbox').all()) await box.click();
+		await page.getByRole('button', { name: 'Send for review' }).click();
+		await expect.element(h1()).toHaveTextContent('Verification request');
+		await expect.element(page.getByText('Saltmarsh Open Play').first()).toBeVisible();
+		expect(document.body.textContent).not.toContain(NOT_AN_ADMIN);
+	});
 });

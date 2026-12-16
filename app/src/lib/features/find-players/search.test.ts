@@ -4,7 +4,7 @@ import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { createSearchHandlers } from '#lib/mocks/handlers/search.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
-import { looksLikeCode, parseRetryAfter, searchPlayers, waitText, type PlayerHit } from './search';
+import { looksLikeCode, parseRetryAfter, searchPlayers, type PlayerHit } from './search';
 
 useMockApi();
 
@@ -201,15 +201,6 @@ describe('helpers', () => {
 		expect(parseRetryAfter('59')).toBe(59);
 		expect(parseRetryAfter(null)).toBeNull();
 		expect(parseRetryAfter('Wed, 21 Oct 2026 07:28:00 GMT')).toBeNull();
-	});
-
-	it('words a wait', () => {
-		expect(waitText(null)).toBe('in a minute');
-		expect(waitText(1)).toBe('in 1 second');
-		expect(waitText(30)).toBe('in 30 seconds');
-		expect(waitText(59)).toBe('in a minute');
-		expect(waitText(300)).toBe('in 5 minutes');
-		expect(waitText(7200)).toBe('in 2 hours');
 	});
 
 	it('treats only code-shaped text as a code', () => {

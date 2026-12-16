@@ -1,4 +1,4 @@
-import { AppError, isAppError } from '#lib/api/index.js';
+import { AppError, isAppError, waitText } from '#lib/api/index.js';
 
 /** The first message for each field, from a Zod result's `issues`. */
 export function issueMessages(
@@ -69,7 +69,7 @@ export function lockoutMessage(error: AppError): LockoutMessage {
 	}
 	return {
 		title: 'Sign-in is paused for now.',
-		detail: `${why} Try again in ${waitFor(error.retryAfter)}, or reset your password to sign in right away.`
+		detail: `${why} Try again ${waitText(error.retryAfter)}, or reset your password to sign in right away.`
 	};
 }
 
@@ -84,7 +84,7 @@ export function failedTriesMessage(error: AppError): LockoutMessage {
 		detail:
 			error.retryAfter === undefined
 				? 'Try again later. It can last up to an hour.'
-				: `Try again in ${waitFor(error.retryAfter)}.`
+				: `Try again ${waitText(error.retryAfter)}.`
 	};
 }
 
@@ -96,15 +96,6 @@ export const PASSKEY_SIGN_IN_LIMIT: LockoutMessage = {
 	title: 'Too many passkey tries from this network.',
 	detail: 'Wait a minute, then try again.'
 };
-
-/** A wait in words: a minute or less, then minutes under an hour, then whole hours, rounded up. */
-function waitFor(seconds: number): string {
-	const minutes = Math.ceil(seconds / 60);
-	if (minutes <= 1) return 'about a minute';
-	if (minutes < 60) return `about ${minutes} minutes`;
-	const hours = Math.ceil(seconds / 3600);
-	return hours === 1 ? 'about an hour' : `about ${hours} hours`;
-}
 
 /**
  * The longest code from the app the field takes: 6 digits, plus the one space apps show in the

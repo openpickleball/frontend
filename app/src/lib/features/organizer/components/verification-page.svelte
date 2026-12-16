@@ -14,7 +14,12 @@
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
-	import { AccountChanged, getVerificationRequest, type VerificationRequest } from '../services.js';
+	import {
+		AccountChanged,
+		getVerificationRequest,
+		membershipFor,
+		type VerificationRequest
+	} from '../services.js';
 	import {
 		ANSWER_SENT,
 		ANSWER_TITLE,
@@ -56,10 +61,7 @@
 	let run = 0;
 	onDestroy(() => run++);
 
-	const looseCode = (value: string) => value.toUpperCase().replaceAll('-', '');
-	const membership = $derived(
-		session.organizers?.find((m) => looseCode(m.organizer) === looseCode(code)) ?? null
-	);
+	const membership = $derived(membershipFor(code));
 	const name = $derived(membership?.name ?? code);
 	const admin = $derived(membership?.role === 'admin');
 	const account = $derived(session.status === 'signed_in' ? session.email : null);

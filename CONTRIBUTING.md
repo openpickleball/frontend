@@ -50,12 +50,12 @@ Every pull request links an issue, so if none exists for your change, open one f
 
 A pull request merges only when these checks pass:
 
-- `app-checks`: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage` (the tests with a coverage summary, in the node and browser projects), and `pnpm build` in `app/`.
-- `app-e2e`: `pnpm e2e` in `app/`, the Playwright end-to-end tests at phone size, with axe accessibility checks.
+- `app-checks`: a check that the generated API types match the schema snapshots (`pnpm api:gen`, then no diff in `src/lib/api/generated`), `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage` (the tests with a coverage summary, in the node and browser projects), `pnpm build` and `pnpm check:build` in `app/`.
+- `app-e2e`: `pnpm e2e` in `app/`, the Playwright end-to-end tests at phone size, with axe accessibility checks, then `pnpm e2e:pwa`, the installed app and offline checks.
 - `teaser-build`: `pnpm build` in `site/`.
 - `sign-off`: every commit carries a DCO sign-off.
 
-A maintainer reviews and merges every pull request. Merging a change under `site/` to `main` deploys openpb.org, so check site changes in a browser before you ask for review: both themes (black and ivory), a phone-sized window, and with reduced motion turned on.
+A maintainer reviews and merges every pull request. A change under `site/` that merges to `main` goes live on openpb.org when the site is next deployed, so check site changes in a browser before you ask for review: both themes (black and ivory), a phone-sized window, and with reduced motion turned on.
 
 ## Sign off every commit
 

@@ -11,12 +11,7 @@
 		type AppError
 	} from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
-	import {
-		ReauthCancelled,
-		failedOnHold,
-		session,
-		type OrganizerMembership
-	} from '#lib/features/auth/index.js';
+	import { ReauthCancelled, failedOnHold, session } from '#lib/features/auth/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
@@ -65,6 +60,7 @@
 		AccountChanged,
 		grantPlatform,
 		listOrganizerPlatforms,
+		membershipFor,
 		type OrganizerPlatform
 	} from '../services.js';
 	import { formatDay } from '../verification-format.js';
@@ -79,15 +75,7 @@
 
 	const FIELD_ID = 'platform-client-id';
 
-	const looseCode = (value: string) => value.toUpperCase().replaceAll('-', '');
-	// A failed read of the memberships leaves none. That is not the member leaving, so the page
-	// keeps the one it had.
-	let lastKnown: OrganizerMembership | null = null;
-	const membership = $derived.by(() => {
-		const found = session.organizers?.find((m) => looseCode(m.organizer) === looseCode(code));
-		if (found) lastKnown = found;
-		return found ?? (session.organizersFailed ? lastKnown : null);
-	});
+	const membership = $derived(membershipFor(code));
 	const name = $derived(membership?.name ?? code);
 	const admin = $derived(membership?.role === 'admin');
 
