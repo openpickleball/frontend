@@ -35,7 +35,7 @@ The "About these ratings" popover says what reliability measures, what raises an
 - `app/src/lib/features/players/ratings-card.svelte`: reads the version when the list has a rating and passes it to `ratingTerms`.
 - `app/src/lib/ui/info-popover/info-popover.svelte`: `InfoTerm` gets an optional `link?: { href: string; text: string }`, drawn after the text in the same `dd`, as an external link styled like the footer's links.
 - `app/src/lib/mocks/handlers/` (the handler file that fits, likely `open.ts`): a `GET /api/v1/status/ratings` handler with made-up values for every required field.
-- A new node test for the wording check, for example `app/src/reliability-copy.test.ts`.
+- A new node test for the wording check: `app/src/lib/features/players/reliability-copy.test.ts` (under the feature, because the import rules do not let a test at `src/` read a feature).
 - Tests: `ratings.test.ts`, `rating-terms.test.ts`, `ratings-card.svelte.test.ts`, `ratings-card-tile.svelte.test.ts`, `player-profile.svelte.test.ts`, `info-popover.svelte.test.ts`, and a service test for `engineVersion`.
 - `app/AGENTS.md`: the line on the "Current ratings" info popover says what the reliability terms hold and where the link's version comes from.
 
@@ -57,7 +57,7 @@ The "About these ratings" popover says what reliability measures, what raises an
 - [x] Engine version read and mock
 - [x] Ratings card
 - [x] Docs
-- [ ] Gate and live drive
+- [x] Gate and live drive
 
 ## Risks
 
@@ -81,3 +81,7 @@ Measured on `origin/main` (b1fdc758) for the "phrase absent" check: `grep -rniE 
 
 - The engine version comes from `status_ratings`, the one public read that reports it. `RatingOut` carries no engine version. Ratings computed before an engine upgrade keep their old version until the next recompute, so the link shows the formula of the engine installed now.
 - The text is split into four terms so each reads as a short answer in the popover, with the same sentences as the issue.
+- The card takes the version read as a prop (`engineVersion`), with the app's cached read as the default, so tests give their own. The dev proxy can reach a real backend in tests.
+- Found in the live drive: with a link in it, Bits UI moved the focus to the link when the popover opened, so a screen reader started after the text. `InfoPopover` now focuses the popover itself (without scrolling), and the link is next on Tab. Pinned by `info-popover-link-focus.svelte.test.ts`.
+- Home's version read is one more answer from the browser mocks, which save their state after every answer. Two e2e specs that edit or clear that state right after Home loads (`void-disputes.spec.ts`, `profile-preview.spec.ts`) now wait for the network to go quiet first, as `record.spec.ts` and `players-search.spec.ts` already did.
+- `app/e2e/home-ratings.spec.ts` checks the four terms and the link at `v1.0.0` against the mocks.
