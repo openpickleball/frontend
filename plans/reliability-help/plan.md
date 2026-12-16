@@ -56,7 +56,7 @@ The "About these ratings" popover says what reliability measures, what raises an
 - [x] Terms and docs address
 - [x] Engine version read and mock
 - [x] Ratings card
-- [ ] Docs
+- [x] Docs
 - [ ] Gate and live drive
 
 ## Risks
