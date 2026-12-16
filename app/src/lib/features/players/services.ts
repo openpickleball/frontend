@@ -439,12 +439,19 @@ export async function isOwnPlayer(
 export function createEngineVersion({ api = appApi }: ApiOption = {}): () => Promise<
 	string | null
 > {
+	async function readOnce(): Promise<string | null> {
+		try {
+			// `unwrap` does not check the body, so it may be anything, even null.
+			const dto: unknown = await unwrap(api.open.GET('/api/v1/status/ratings'));
+			if (typeof dto !== 'object' || dto === null || !('engine_version' in dto)) return null;
+			return typeof dto.engine_version === 'string' ? dto.engine_version : null;
+		} catch {
+			return null;
+		}
+	}
 	let read: Promise<string | null> | null = null;
 	return () => {
-		read ??= unwrap(api.open.GET('/api/v1/status/ratings')).then(
-			(dto) => (typeof dto.engine_version === 'string' ? dto.engine_version : null),
-			() => null
-		);
+		read ??= readOnce();
 		return read;
 	};
 }
