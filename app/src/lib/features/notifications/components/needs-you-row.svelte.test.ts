@@ -16,6 +16,13 @@ describe('NeedsYouRow', () => {
 		await expect.element(row).toHaveAttribute('href', '/matches?show=needs-you');
 	});
 
+	it('links to the address the page gives it', async () => {
+		render(NeedsYouRow, { count: 1, href: '/players/P-4RWN-8TQ3/matches?show=needs-you' });
+		await expect
+			.element(page.getByTestId('needs-you-row'))
+			.toHaveAttribute('href', '/players/P-4RWN-8TQ3/matches?show=needs-you');
+	});
+
 	it('says "3 matches need" for three', async () => {
 		render(NeedsYouRow, { count: 3 });
 		await expect

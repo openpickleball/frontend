@@ -33,8 +33,9 @@
 	 */
 	let {
 		view = appNotifications,
-		needsYouCount = 0
-	}: { view?: NotificationsView; needsYouCount?: number } = $props();
+		needsYouCount = 0,
+		needsYouHref
+	}: { view?: NotificationsView; needsYouCount?: number; needsYouHref?: string } = $props();
 
 	onMount(() => void view.load());
 
@@ -58,7 +59,7 @@
 
 <h1 class="page-title">Notifications</h1>
 
-<NeedsYouRow count={needsYouCount} />
+<NeedsYouRow count={needsYouCount} href={needsYouHref} />
 
 {#snippet loadError(kind: AppErrorKind | null, what: string, retry: () => void)}
 	{#if kind === 'network'}

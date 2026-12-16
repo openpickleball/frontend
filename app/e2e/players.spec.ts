@@ -219,7 +219,7 @@ test.describe('signed in', () => {
 		await page.keyboard.press('Enter');
 		await expect(page).toHaveURL(/\/matches\/M-/);
 		const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
-		await expect(back).toHaveAttribute('href', '/matches');
+		await expect(back).toHaveAttribute('href', `/players/${tamsin.code}/matches`);
 		await page.goBack();
 		await expect(page).toHaveURL(`/players/${tamsin.code}/insights?format=singles`);
 		await expect(page.getByRole('region', { name: 'Rating history' })).toBeVisible();

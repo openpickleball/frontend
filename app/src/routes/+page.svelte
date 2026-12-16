@@ -5,6 +5,7 @@
 		PlayerMatchFeed,
 		PlayerMatches,
 		keepScroll,
+		matchesAddress,
 		listMyMatches
 	} from '#lib/features/matches/index.js';
 	import {
@@ -12,7 +13,8 @@
 		OwnCodeGate,
 		PlayerProfile,
 		PlayerStatsView,
-		combineSections
+		combineSections,
+		myCode
 	} from '#lib/features/players/index.js';
 
 	// Home is the player's own profile: the same page as /players/[code], with
@@ -65,7 +67,7 @@
 						player={profile.code}
 						name={profile.displayName}
 						cap={RECENT}
-						allHref={resolve(ROUTES.matches)}
+						allHref={matchesAddress(myCode.code)}
 						linkRows
 					/>
 				</div>

@@ -221,7 +221,7 @@ describe('MatchView when the void dispute changes elsewhere', () => {
 		await open(voidedMatch({ outcome: 'restored', mine: 'closed', canDisputeUntil: null }));
 		await expect
 			.element(panel.getByRole('link', { name: 'Go to your matches' }))
-			.toHaveAttribute('href', '/matches');
+			.toHaveAttribute('href', `/players/${TAMSIN}/matches`);
 	});
 });
 

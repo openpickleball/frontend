@@ -132,14 +132,14 @@ test.describe('home', () => {
 		await expect(recent.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 		await expect(recent.getByRole('link', { name: 'All matches' })).toHaveAttribute(
 			'href',
-			'/matches'
+			`/players/${tamsin.code}/matches`
 		);
 		// Record a match is in the nav, not on Home.
 		await expect(page.getByRole('main').getByRole('link', { name: 'Record a match' })).toHaveCount(
 			0
 		);
 		await recent.getByRole('link', { name: 'All matches' }).click();
-		await expect(page).toHaveURL(/\/matches$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 	});
 
 	test('leads each recent match with the players, and shows her rating change on counted ones', async ({
@@ -272,7 +272,7 @@ test.describe('match history', () => {
 		);
 
 		await page.getByRole('link', { name: 'Older' }).click();
-		await expect(page).toHaveURL(/\/matches\?page=2$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches\?page=2$/);
 		await expect(page.getByTestId('range')).toHaveText('21–28 of 28');
 		await expect(page.getByTestId('match-row')).toHaveCount(8);
 		await expect(page.getByRole('link', { name: 'Older' })).toHaveAttribute(
@@ -281,7 +281,7 @@ test.describe('match history', () => {
 		);
 
 		await page.getByRole('link', { name: 'Newer' }).click();
-		await expect(page).toHaveURL(/\/matches$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 	});
 
@@ -346,7 +346,7 @@ test.describe('matches filter', () => {
 		await page.getByTestId('notifications-bell').filter({ visible: true }).click();
 		await expect(page).toHaveURL('/notifications');
 		await page.getByTestId('needs-you-row').click();
-		await expect(page).toHaveURL(/\/matches\?show=needs-you$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches\?show=needs-you$/);
 		await expect(
 			page.getByRole('heading', { level: 2, name: 'Matches · Needs you' })
 		).toBeVisible();
@@ -387,7 +387,7 @@ test.describe('matches filter', () => {
 		await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
 
 		await radio('Singles').click();
-		await expect(page).toHaveURL(/\/matches\?format=singles$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches\?format=singles$/);
 		await expect(page.getByRole('heading', { level: 2, name: 'Matches · Singles' })).toBeVisible();
 		await expect(page.getByTestId('range')).toHaveText(`1–${singles} of ${singles}`);
 		await expect(page).toHaveTitle('Matches, Singles, page 1 of 1 · OPEN Pickleball');
@@ -395,7 +395,7 @@ test.describe('matches filter', () => {
 		await expect(pill(page, 'Needs you')).toHaveAccessibleName('Needs you, 3');
 
 		await pill(page, 'Confirmed').click();
-		await expect(page).toHaveURL(/\/matches\?format=singles&show=confirmed$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches\?format=singles&show=confirmed$/);
 		await expect(
 			page.getByRole('heading', { level: 2, name: 'Matches · Singles · Confirmed' })
 		).toBeVisible();
@@ -407,14 +407,14 @@ test.describe('matches filter', () => {
 		await expect(pill(page, 'Confirmed')).toHaveAttribute('aria-pressed', 'true');
 
 		await page.getByRole('button', { name: 'Clear filters' }).click();
-		await expect(page).toHaveURL(/\/matches$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 		await expect(radio('All')).toBeChecked();
 		await expect(page.getByTestId('range')).toHaveText(`1–20 of ${HERS}`);
 
 		await radio('Doubles').click();
 		await expect(page.getByTestId('range')).toHaveText(`1–${Math.min(20, doubles)} of ${doubles}`);
 		await radio('All').click();
-		await expect(page).toHaveURL(/\/matches$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 	});
 
 	test('opens Needs you from an old link, and a reload keeps it', async ({ page }) => {
@@ -473,7 +473,7 @@ test.describe('matches filter', () => {
 
 		// Waiting: pending, and her team confirmed.
 		await pill(page, 'Waiting').click();
-		await expect(page).toHaveURL(/\/matches\?show=waiting$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches\?show=waiting$/);
 		await expect(pill(page, 'Waiting')).toHaveAttribute('aria-pressed', 'true');
 		await expect(pill(page, 'Waiting')).toBeFocused();
 		await expect(page.getByTestId('range')).toHaveText('1–1 of 1');
@@ -482,7 +482,7 @@ test.describe('matches filter', () => {
 		]);
 		await expect(rowFor(page, WAITING_ON_ME)).toHaveCount(0);
 		await pill(page, 'Waiting').click();
-		await expect(page).toHaveURL(/\/matches$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 
 		// A held confirmed match is On hold or Needs your vouch, not Confirmed.
 		const confirmed = hersWith('confirmed').filter(
@@ -493,7 +493,9 @@ test.describe('matches filter', () => {
 			['Voided', hersWith('voided')]
 		] as const) {
 			await pill(page, name).click();
-			await expect(page).toHaveURL(new RegExp(`/matches\\?show=${name.toLowerCase()}$`));
+			await expect(page).toHaveURL(
+				new RegExp(`/players/[^/]+/matches\\?show=${name.toLowerCase()}$`)
+			);
 			await expect(page.getByTestId('range')).toHaveText(`1–${codes.length} of ${codes.length}`);
 			for (const code of codes) {
 				expect(await tagsIn(rowFor(page, code))).toEqual([name]);
@@ -502,7 +504,7 @@ test.describe('matches filter', () => {
 			await expect(rowFor(page, HELD_VOUCHED)).toHaveCount(0);
 			await expect(rowFor(page, NOT_HERS)).toHaveCount(0);
 			await pill(page, name).click();
-			await expect(page).toHaveURL(/\/matches$/);
+			await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 		}
 	});
 
@@ -512,14 +514,14 @@ test.describe('matches filter', () => {
 		await page.goto('/matches');
 		await openFilter(page);
 		await pill(page, 'Waiting').click();
-		await expect(page).toHaveURL(/\/matches\?show=waiting$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches\?show=waiting$/);
 
 		// The keyboard: arrows move along the pills, Space presses one.
 		await page.keyboard.press('ArrowRight');
 		await page.keyboard.press('ArrowRight');
 		await expect(pill(page, 'Disputed')).toBeFocused();
 		await page.keyboard.press('Space');
-		await expect(page).toHaveURL(/\/matches\?show=waiting&show=disputed$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches\?show=waiting&show=disputed$/);
 		await expect(pill(page, 'Disputed')).toHaveAttribute('aria-pressed', 'true');
 		const both = 1 + hersWith('disputed').length;
 		await expect(page.getByTestId('range')).toHaveText(`1–${both} of ${both}`);
@@ -535,7 +537,7 @@ test.describe('matches filter', () => {
 
 		// Clear turns every pill off, shows every match and puts focus on the first pill.
 		await page.getByRole('button', { name: 'Clear filters' }).click();
-		await expect(page).toHaveURL(/\/matches$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 		await expect(page.getByTestId('range')).toHaveText(`1–20 of ${HERS}`);
 		await expect(pill(page, 'Waiting')).toHaveAttribute('aria-pressed', 'false');
 		await expect(pill(page, 'Needs you')).toBeFocused();
@@ -901,7 +903,7 @@ test.describe('match detail', () => {
 		).toBeVisible();
 		await expectNoAxeViolations(page);
 		await page.locator('#main').getByRole('link', { name: 'Back to your matches' }).click();
-		await expect(page).toHaveURL(/\/matches$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 	});
 
 	test('says so when the code is not a match code at all', async ({ page }) => {
@@ -1632,21 +1634,21 @@ test.describe('match page breadcrumb', () => {
 		const first = page.getByTestId('player-matches').getByTestId('feed-row').first();
 		await first.click();
 		await expect(page).toHaveURL(/\/matches\/M-/);
-		await expect(backLink(page)).toHaveAttribute('href', '/matches');
+		await expect(backLink(page)).toHaveAttribute('href', `/players/${tamsin.code}/matches`);
 
 		// From a filtered Matches page.
 		await page.goto('/matches?show=needs-you&page=1');
 		await rowFor(page, HELD).click();
 		const back = backLink(page);
-		await expect(back).toHaveAttribute('href', '/matches');
+		await expect(back).toHaveAttribute('href', `/players/${tamsin.code}/matches`);
 		await back.click();
-		await expect(page).toHaveURL(/\/matches$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 		await expect(page.getByRole('heading', { level: 1, name: 'Tamsin Vale' })).toBeVisible();
 	});
 
 	test('goes to Matches from a shared link', async ({ page }) => {
 		await page.goto(`/matches/${WAITING_ON_ME}`);
-		await expect(backLink(page)).toHaveAttribute('href', '/matches');
+		await expect(backLink(page)).toHaveAttribute('href', `/players/${tamsin.code}/matches`);
 	});
 
 	test('still goes to Matches after a correction', async ({ page }) => {
@@ -1661,7 +1663,7 @@ test.describe('match page breadcrumb', () => {
 		await expect(toMatch).toHaveAttribute('href', `/matches/${WAITING_ON_ME_TOO}`);
 		await toMatch.click();
 		await expect(page).toHaveURL(new RegExp(`/matches/${WAITING_ON_ME_TOO}$`));
-		await expect(backLink(page)).toHaveAttribute('href', '/matches');
+		await expect(backLink(page)).toHaveAttribute('href', `/players/${tamsin.code}/matches`);
 
 		await page.getByRole('link', { name: 'Correct the score' }).click();
 		await page.getByLabel("Game 3, your team's points").fill('11');
@@ -1671,9 +1673,9 @@ test.describe('match page breadcrumb', () => {
 		await expect(page).toHaveURL(/\/matches\/M-FXD/);
 
 		const back = backLink(page);
-		await expect(back).toHaveAttribute('href', '/matches');
+		await expect(back).toHaveAttribute('href', `/players/${tamsin.code}/matches`);
 		await back.click();
-		await expect(page).toHaveURL(/\/matches$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 	});
 });
 
@@ -1764,7 +1766,7 @@ test.describe('scroll position on the way back', () => {
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 		expect(await openLastRow(page, page.getByTestId('match-row'))).toBeGreaterThan(0);
 		await clientNav(page, '/matches');
-		await expect(page).toHaveURL(/\/matches$/);
+		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 		await expect(page.getByTestId('range')).toHaveText('1–20 of 28');
 		expect(await scrollY(page)).toBe(0);
 
