@@ -138,7 +138,7 @@ test.describe('signed in', () => {
 		await expect(page.getByText('No Doubles rating yet')).toBeVisible();
 		await expect(
 			page.getByText(
-				"Idris Coldwell doesn't have a rating yet. Ratings come from confirmed matches."
+				"Idris Coldwell doesn't have a rating yet. Ratings come from matches that count."
 			)
 		).toBeVisible();
 		// "Private player" is how the match feed names an inactive account, not a hint about Idris.
