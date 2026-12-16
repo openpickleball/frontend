@@ -2,6 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { RATING_TERMS, ratingTerms } from './ratings.js';
+import type { InfoTerm } from '#lib/ui/info-popover/index.js';
 import type { Rating } from './types.js';
 
 // Reliability copy never says how sure a rating is in words that promise more than the level
@@ -59,7 +60,7 @@ describe('reliability copy', () => {
 			matchesPlayed: 31,
 			lastPlayed: '2026-11-03'
 		};
-		const terms = [...Object.values(RATING_TERMS), ...ratingTerms([rating], '1.0.0')];
+		const terms: InfoTerm[] = [...Object.values(RATING_TERMS), ...ratingTerms([rating], '1.0.0')];
 		for (const item of terms) {
 			const words = [item.term, item.text, item.link?.text ?? ''].flatMap(bannedWords);
 			expect(words, item.term).toEqual([]);

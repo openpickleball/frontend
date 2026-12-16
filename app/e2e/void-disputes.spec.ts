@@ -47,6 +47,9 @@ async function finishProfile(page: Page) {
 
 /** The organizer voided the match two days ago. `disputed`: Tamsin disputed the void since. */
 async function seedVoid(page: Page, { disputed = false, playedOn = '2026-11-18' } = {}) {
+	// The mocks save their state on every answer, so a read still in flight from the page that is
+	// open (such as Home's engine version read) would write over the edit below.
+	await page.waitForLoadState('networkidle');
 	await page.evaluate(
 		([key, code, player, day]) => {
 			const state = JSON.parse(sessionStorage.getItem(key!)!);
