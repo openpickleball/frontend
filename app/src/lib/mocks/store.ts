@@ -61,7 +61,6 @@ import {
 	RANKING_PRIVACY,
 	RATINGS,
 	RATING_HISTORY,
-	STATS,
 	UNVERIFIED_EMAIL,
 	VERIFIED_EMAIL,
 	rankingRatings,
@@ -72,29 +71,9 @@ import {
 	type FixtureMembership,
 	type FixtureRankingPlayer,
 	type PlayerKey,
-	type RatingsByFormat,
-	type StatsByFormat
+	type RatingsByFormat
 } from './fixtures';
-import {
-	ageGroup,
-	AGE_REFUSAL,
-	displayNameFor,
-	isFutureMonth,
-	isMinor,
-	isNameFormatLocked,
-	isOldEnough,
-	missingIssues,
-	nameFormatIssues,
-	privacyNullIssues,
-	profileIssues,
-	shownAge,
-	widenBefore18Issues,
-	signupNameIssues,
-	type NameFormat,
-	type PlayerCreateIn,
-	type PlayerUpdateIn,
-	type ProfileValues
-} from './player-rules';
+import { type PlayerCreateIn, type PlayerUpdateIn } from './player-rules';
 import {
 	checkMatch,
 	earliestCorrection,
@@ -167,6 +146,22 @@ import {
 import { club, managedEvent, managedOrganizer, matchPlace, type MockEvent } from './events';
 import type { MockResultsFile } from './results-files';
 import { maySettleVoid, voidDisputeOut, type MockVoidDispute } from './void-disputes';
+import {
+	createMyPlayer,
+	createPlayerFromSignup,
+	currentPlayer,
+	isListed,
+	myPlayerOut,
+	publicProfile,
+	ratingLookupFor,
+	ratingsFor,
+	showsCategories,
+	statsFor,
+	storeSignupDetails,
+	storedSignupDetails,
+	updateMyPlayer,
+	waitingSignupDetails
+} from './players';
 import { takeDataExport } from './data-export';
 import { makeNotification } from './notifications';
 
@@ -187,12 +182,7 @@ import {
 	type MockVerificationRequest,
 	type OrganizerInviteAcceptResult
 } from './organizers';
-import {
-	pictureOut,
-	pictureShownTo,
-	pictureUploadAllowed,
-	type MockPictureReport
-} from './pictures';
+import { type MockPictureReport } from './pictures';
 
 type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
@@ -213,9 +203,6 @@ type MatchClubOut = Schemas['MatchClubOut'];
 type OrganizerMemberOut = Schemas['OrganizerMemberOut'];
 type OrganizerApplicationOut = Schemas['OrganizerApplicationOut'];
 type LinkedAppOut = components['schemas']['LinkedAppOut'];
-
-/** The backend's default `OPEN_PUBLIC_PROFILE_URL`: `profile_url` is this and the code. */
-const PUBLIC_PROFILE_URL = 'https://openpb.org/players/';
 
 /** Recovery codes: all of them, the ones used, and whether the unused ones were shown. */
 export type MockRecoveryCodes = {
@@ -474,17 +461,6 @@ export type SignupDetails = Omit<SignupHold, 'email'>;
  * sign-up. Verifying makes the player only while the account's stamp still matches.
  */
 export type StoredSignupDetails = SignupDetails & { passwordStamp: number; createdAt: string };
-
-/** The create body's fields that replace stored details (backend `_PROFILE_FIELDS`). */
-const PROFILE_FIELDS = [
-	'first_name',
-	'last_name',
-	'birth_year',
-	'birth_month',
-	'gender_division',
-	'city',
-	'region'
-] as const;
 
 /** The backend's `SIGNUP_DETAILS_NOT_FOUND_MESSAGE`. */
 export const SIGNUP_DETAILS_NOT_FOUND = 'No signup details are waiting for this account.';
@@ -796,23 +772,6 @@ function seed(): MockState {
 	};
 }
 
-/**
- * What the backend does to a rating's `matches_played` and `last_played` (ADR 0073): the player
- * sees both on every format, and another viewer only on singles and doubles. On a doubles
- * category (mixed, men's, women's) both are null for them.
- */
-function hideDoublesCategoryStats(ratings: RatingsByFormat, own: boolean): RatingsByFormat {
-	if (own) return ratings;
-	for (const format of ['mixed_doubles', 'doubles_men', 'doubles_women'] as const) {
-		const rating = ratings[format];
-		if (rating) {
-			rating.matches_played = null;
-			rating.last_played = null;
-		}
-	}
-	return ratings;
-}
-
 export type SubmitResult =
 	| { ok: true; match: MockMatch }
 	| { ok: false; kind: 'forbidden' }
@@ -845,26 +804,6 @@ export type CreatePlayerResult =
 	| { ok: true; player: MockPlayer; created: boolean }
 	| { ok: false; kind: 'unverified' }
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] };
-
-/**
- * `create_player`: every setting signed_in for an adult, private for a player aged 13 to 17.
- * The full name only when the name format is not locked (`isNameFormatLocked`), else "First L.".
- */
-function startingPrivacy(minor: boolean, nameLocked: boolean): PrivacyOut {
-	const visibility = minor ? 'private' : 'signed_in';
-	return {
-		name_format: nameLocked ? 'first_last_initial' : 'full',
-		city_region_visibility: visibility,
-		stats_visibility: visibility,
-		home_club_visibility: visibility,
-		gender_division_visibility: visibility,
-		age_group_visibility: visibility,
-		search_visibility: visibility,
-		ranking_visibility: visibility,
-		area_ranking_visibility: visibility,
-		picture_visibility: visibility
-	};
-}
 
 /** A saved player in this version's shape. */
 function isMockPlayer(value: unknown): boolean {
@@ -961,71 +900,6 @@ export function createMockStore() {
 	function nextCounter(): number {
 		state.counter += 1;
 		return state.counter;
-	}
-
-	/**
-	 * Remove the details kept for an account: its stored row and the session hold bound to it
-	 * (backend `_take_hold`). A hold bound to another account, or to none, stays.
-	 */
-	function dropSignupDetails(account: MockAccount): void {
-		delete account.signupDetails;
-		if (state.signupHold?.email === account.email) state.signupHold = null;
-	}
-
-	/**
-	 * `create_player` from checked names and values: the age first, then the name issues, then
-	 * the model's checks. The new player is added on success. `age` says the age was refused.
-	 */
-	function makePlayer(
-		email: string,
-		first: string,
-		last: string,
-		values: ProfileValues,
-		nameIssues: FieldIssue[] = []
-	): { ok: true; player: MockPlayer } | { ok: false; age: boolean; issues: FieldIssue[] } {
-		const year = values.birth_year as number;
-		const month = values.birth_month as number;
-		// Django's full_clean runs the age rule even when a field fails, and the view checks
-		// the age refusal before it reports field errors. A month out of range has no age.
-		const datable = month >= 1 && month <= 12;
-		if (datable && (isFutureMonth(year, month) || !isOldEnough(year, month))) {
-			return { ok: false, age: true, issues: [AGE_REFUSAL] };
-		}
-		if (nameIssues.length > 0) return { ok: false, age: false, issues: nameIssues };
-		const minor = datable && isMinor(year, month);
-		const privacy = startingPrivacy(minor, isNameFormatLocked(year, month));
-		// `create_player` builds the display name from the names.
-		values.display_name = displayNameFor(first, last, privacy.name_format);
-		const { issues, clean } = profileIssues(values);
-		if (issues.length > 0) return { ok: false, age: false, issues };
-		const player: MockPlayer = {
-			code: buildCode('player', counterCode(nextCounter(), 7, 'NEW')),
-			displayName: clean.display_name as string,
-			accountEmail: email,
-			firstName: first,
-			lastName: last,
-			birthYear: year,
-			birthMonth: month,
-			genderDivision: clean.gender_division as string,
-			city: clean.city ?? '',
-			region: clean.region ?? '',
-			privacy
-		};
-		state.players.push(player);
-		return { ok: true, player };
-	}
-
-	/** Without the email or stamp, as the API shows them. */
-	function detailsOf(stored: StoredSignupDetails): SignupDetails {
-		return {
-			birthYear: stored.birthYear,
-			birthMonth: stored.birthMonth,
-			genderDivision: stored.genderDivision,
-			firstName: stored.firstName,
-			lastName: stored.lastName,
-			city: stored.city,
-			region: stored.region
-		};
 	}
 
 	function sendMail(
@@ -1314,8 +1188,7 @@ export function createMockStore() {
 
 		/** The code of the player that belongs to the signed-in account. */
 		currentPlayer(): MockPlayer | undefined {
-			const account = this.currentAccount();
-			return account ? playerOfAccount(account.email) : undefined;
+			return currentPlayer(this);
 		},
 
 		/** See `accounts.ts`. */
@@ -1499,296 +1372,58 @@ export function createMockStore() {
 			return takeDataExport(this, email, key);
 		},
 
-		// Players: `me/player` and the public profile (backend#124)
+		// Players: `me/player` and the public profile (backend#124), see `players.ts`.
 
 		myPlayerOut(player: MockPlayer): MyPlayerOut {
-			return {
-				code: player.code,
-				display_name: player.displayName,
-				first_name: player.firstName,
-				last_name: player.lastName,
-				// The API sends whole numbers, so a removed birth date is 0 here.
-				birth_year: player.birthYear ?? 0,
-				birth_month: player.birthMonth ?? 0,
-				gender_division: player.genderDivision,
-				city: player.city,
-				region: player.region,
-				privacy: { ...player.privacy },
-				name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
-				home_club: null,
-				// The player always sees their own picture.
-				picture: pictureOut(player),
-				picture_upload_allowed: pictureUploadAllowed(player)
-			};
+			return myPlayerOut(this, player);
 		},
 
-		/** The details stored for the account, or null. */
 		storedSignupDetails(email: string): SignupDetails | null {
-			const stored = accountByEmail(email)?.signupDetails;
-			return stored ? detailsOf(stored) : null;
+			return storedSignupDetails(this, email);
 		},
 
-		/** Store details for an account under its current password, as sign-up does. */
 		storeSignupDetails(email: string, details: SignupDetails): void {
-			const account = accountByEmail(email);
-			if (!account) return;
-			account.passwordStamp ??= nextCounter();
-			account.signupDetails = {
-				...details,
-				passwordStamp: account.passwordStamp,
-				createdAt: new Date(now() * 1000).toISOString()
-			};
+			storeSignupDetails(this, email, details);
 		},
 
-		/**
-		 * `get_my_signup_details`: the stored details of an account whose login address is
-		 * verified, else null (one 404 for both).
-		 */
 		waitingSignupDetails(email: string): SignupDetails | null {
-			const account = accountByEmail(email);
-			if (!account?.verified || !account.signupDetails) return null;
-			return detailsOf(account.signupDetails);
+			return waitingSignupDetails(this, email);
 		},
 
-		/**
-		 * `create_player_from_hold`, when the login address is verified: the player from the
-		 * stored details, only while the sign-up password stands. An account with a player loses
-		 * its row instead. A refused create keeps the row and never fails the verification.
-		 */
 		createPlayerFromSignup(account: MockAccount): void {
-			const stored = account.signupDetails;
-			if (!account.verified || !stored) return;
-			if (playerOfAccount(account.email)) {
-				delete account.signupDetails;
-				return;
-			}
-			if (account.passwordStamp === undefined || account.passwordStamp !== stored.passwordStamp) {
-				return;
-			}
-			const made = makePlayer(account.email, stored.firstName, stored.lastName, {
-				birth_year: stored.birthYear,
-				birth_month: stored.birthMonth,
-				gender_division: stored.genderDivision,
-				city: stored.city,
-				region: stored.region
-			});
-			if (made.ok) dropSignupDetails(account);
+			createPlayerFromSignup(this, account);
 		},
 
-		/**
-		 * `create_my_player` after the body passed the schema: 403 for an unverified email, 200
-		 * with the player an account has (which drops its details), the session's age refusal.
-		 * Then the stored details when the body sends no profile field, or the body when it does;
-		 * without stored details, the session's hold for this account, then the body with its
-		 * missing details. Then the age, then the model's other checks. An under-13 or future age
-		 * refuses the session, as sign-up does, whatever else is wrong. A 201 drops the details;
-		 * any other failure keeps them, so the create can be tried again.
-		 */
 		createMyPlayer(email: string, body: PlayerCreateIn): CreatePlayerResult {
-			const account = accountByEmail(email);
-			if (!account?.verified) return { ok: false, kind: 'unverified' };
-			const existing = playerOfAccount(email);
-			if (existing) {
-				dropSignupDetails(account);
-				return { ok: true, player: existing, created: false };
-			}
-			if (state.signupRefused) return { ok: false, kind: 'validation', issues: [AGE_REFUSAL] };
-			const stored = account.signupDetails;
-			const sendsProfile = PROFILE_FIELDS.some((field) => body[field] != null);
-			const session = state.signupHold?.email === email ? state.signupHold : null;
-			const held = sendsProfile && stored ? null : (stored ?? session);
-			let first: string;
-			let last: string;
-			let nameIssues: FieldIssue[] = [];
-			let values: ProfileValues;
-			if (held) {
-				[first, last] = [held.firstName, held.lastName];
-				values = {
-					birth_year: held.birthYear,
-					birth_month: held.birthMonth,
-					gender_division: held.genderDivision,
-					city: held.city,
-					region: held.region
-				};
-			} else {
-				const missing = missingIssues(body);
-				if (missing.length > 0) return { ok: false, kind: 'validation', issues: missing };
-				// `PlayerNamesForm`: signup's checks on the body's names.
-				const names = signupNameIssues(body);
-				[first, last] = [names.first, names.last];
-				nameIssues = names.issues.map(({ param, code, message }) => ({
-					field: `body.${param}`,
-					code,
-					message
-				}));
-				values = {
-					birth_year: body.birth_year as number,
-					birth_month: body.birth_month as number,
-					gender_division: body.gender_division,
-					city: body.city,
-					region: body.region
-				};
-			}
-			const made = makePlayer(email, first, last, values, nameIssues);
-			if (!made.ok) {
-				if (made.age) {
-					this.refuseSignup();
-					return { ok: false, kind: 'validation', issues: [AGE_REFUSAL] };
-				}
-				return { ok: false, kind: 'validation', issues: made.issues };
-			}
-			dropSignupDetails(account);
-			return { ok: true, player: made.player, created: true };
+			return createMyPlayer(this, email, body);
 		},
 
-		/**
-		 * `update_my_player` after the body passed the schema: only the fields sent change, and
-		 * a refused profile or privacy change changes nothing. Returns the model's issues.
-		 */
 		updateMyPlayer(player: MockPlayer, body: PlayerUpdateIn): FieldIssue[] {
-			const { privacy, ...profile } = body;
-			const { issues, clean } = profileIssues(profile);
-			if (issues.length > 0) return issues;
-			const formatIssues = nameFormatIssues(
-				player.privacy.name_format,
-				isNameFormatLocked(player.birthYear, player.birthMonth),
-				privacy
-			);
-			if (formatIssues.length > 0) return formatIssues;
-			const widenIssues = widenBefore18Issues(
-				player.privacy,
-				isNameFormatLocked(player.birthYear, player.birthMonth),
-				privacy
-			);
-			if (widenIssues.length > 0) return widenIssues;
-			const privacyIssues = privacyNullIssues(privacy);
-			if (privacyIssues.length > 0) return privacyIssues;
-			if (clean.city != null) player.city = clean.city;
-			if (clean.region != null) player.region = clean.region;
-			if (privacy) Object.assign(player.privacy, privacy);
-			// `_rebuild_display_name`: a player with no stored names keeps the display name.
-			if (privacy?.name_format && player.firstName && player.lastName) {
-				player.displayName = displayNameFor(
-					player.firstName,
-					player.lastName,
-					player.privacy.name_format as NameFormat
-				);
-			}
-			return [];
+			return updateMyPlayer(this, player, body);
 		},
 
-		/**
-		 * `get_player`: a player as the signed-in viewer sees them, or undefined when hidden
-		 * (inactive account). Like `PlayerPrivacy.visible_to`, the city and region go to the
-		 * owner, or to another active viewer when the setting is `signed_in`. Empty ones are
-		 * null, so the answer never tells hidden from empty.
-		 */
 		publicProfile(code: string, viewerEmail: string): PlayerProfileOut | undefined {
-			const player = playerByCode(code);
-			if (!player || !this.isListed(player)) return undefined;
-			const viewer = accountByEmail(viewerEmail);
-			const { birthYear, birthMonth } = player;
-			const visible = (
-				setting: 'city_region_visibility' | 'gender_division_visibility' | 'age_group_visibility'
-			) =>
-				viewer?.active === true &&
-				(viewer.email === player.accountEmail || player.privacy[setting] === 'signed_in');
-			const shown = visible('city_region_visibility');
-			const ageShown = birthYear !== null && birthMonth !== null && visible('age_group_visibility');
-			return {
-				code: player.code,
-				display_name: player.displayName,
-				city: shown ? player.city || null : null,
-				region: shown ? player.region || null : null,
-				home_club: null,
-				// The age and the age group share one setting (ADR 0132). The app never shows the group.
-				gender_division: visible('gender_division_visibility') ? player.genderDivision : null,
-				age: ageShown ? shownAge(birthYear, birthMonth) : null,
-				age_group: ageShown ? ageGroup(birthYear, birthMonth) : null,
-				picture: pictureShownTo(player, viewer, accountByEmail) ? pictureOut(player) : null
-			};
+			return publicProfile(this, code, viewerEmail);
 		},
 
-		/** Whether the public may see this player at all: the account must be active. */
 		isListed(player: MockPlayer): boolean {
-			const account = player.accountEmail ? accountByEmail(player.accountEmail) : undefined;
-			return account?.active ?? false;
+			return isListed(this, player);
 		},
 
-		/**
-		 * `get_player_ratings`: a player's current ratings as the viewer sees them, or undefined
-		 * (a 404) for an unknown or inactive player. Every signed-in viewer sees them (backend ADR
-		 * 0097), but another viewer gets the doubles categories only while the gender division is
-		 * shown to them (`_shown_formats`).
-		 */
 		ratingsFor(code: string, viewerEmail: string): PlayerRatingsOut | undefined {
-			const player = playerByCode(code);
-			if (!player || !this.isListed(player)) return undefined;
-			const own = player.accountEmail === viewerEmail;
-			const all = structuredClone(state.ratings[code] ?? {});
-			const ratings = this.showsCategories(player, viewerEmail)
-				? all
-				: { singles: all.singles, doubles: all.doubles };
-			for (const format of Object.keys(ratings) as (keyof RatingsByFormat)[]) {
-				if (!ratings[format]) delete ratings[format];
-			}
-			return {
-				code: player.code,
-				profile_url: `${PUBLIC_PROFILE_URL}${player.code}`,
-				demonstration: true,
-				ratings: hideDoublesCategoryStats(ratings, own)
-			};
+			return ratingsFor(this, code, viewerEmail);
 		},
 
-		/**
-		 * `get_player_ratings` as the rating lookup sends it: `ratingsFor` plus each rating's
-		 * percentile. The mock never works one out, so each is null, as the backend sends it when
-		 * it has none.
-		 */
 		ratingLookupFor(code: string, viewerEmail: string): PlayerRatingLookupOut | undefined {
-			const out = this.ratingsFor(code, viewerEmail);
-			if (!out) return undefined;
-			const ratings: PlayerRatingLookupOut['ratings'] = {};
-			for (const [format, rating] of Object.entries(out.ratings)) {
-				ratings[format] = { ...rating, percentile: null };
-			}
-			return { ...out, ratings };
+			return ratingLookupFor(this, code, viewerEmail);
 		},
 
-		/**
-		 * `_shown_formats`: whether the viewer may see a player's ratings in the doubles
-		 * categories (mixed, men's and women's), which name the gender division (backend ADR
-		 * 0097). The player always does, anyone else only while the division is shown to them.
-		 */
 		showsCategories(player: MockPlayer, viewerEmail: string): boolean {
-			if (player.accountEmail === viewerEmail) return true;
-			return (
-				accountByEmail(viewerEmail)?.active === true &&
-				player.privacy.gender_division_visibility === 'signed_in'
-			);
+			return showsCategories(this, player, viewerEmail);
 		},
 
-		/**
-		 * `get_player_stats`: a player's stats as the viewer sees them, or undefined (a 404) for an
-		 * unknown or inactive player, and for another viewer when `stats_visibility` is private.
-		 * The player always sees their own, in every format. Anyone else gets singles and overall
-		 * doubles only. The partner and opponent means need no other setting (backend ADR 0097).
-		 * The stats are fixed fixture data: recording a match here changes nothing.
-		 */
 		statsFor(code: string, viewerEmail: string): PlayerStatsOut | undefined {
-			const player = playerByCode(code);
-			if (!player || !this.isListed(player)) return undefined;
-			const own = player.accountEmail === viewerEmail;
-			if (!own && player.privacy.stats_visibility !== 'signed_in') return undefined;
-			const key = PLAYERS.find((p) => p.code === code)?.key;
-			const all: StatsByFormat = structuredClone((key && STATS[key]) || {});
-			if (own) return { code: player.code, demonstration: true, stats: all };
-			const shown: StatsByFormat = {};
-			for (const format of ['singles', 'doubles'] as const) {
-				const entry = all[format];
-				if (entry) shown[format] = entry;
-			}
-			return { code: player.code, demonstration: true, stats: shown };
+			return statsFor(this, code, viewerEmail);
 		},
 
 		/**
