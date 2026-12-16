@@ -35,37 +35,151 @@ async function renderRow(
 const text = (testId: string) =>
 	page.getByTestId(testId).element().textContent?.replace(/\s+/g, ' ').trim();
 
+// One team block, in reading order: 0 is the first team, 1 the second.
+const teamBlock = (index: number) => page.getByTestId('feed-team').nth(index);
+const blockText = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim();
+const teamNames = (index: number) =>
+	blockText(teamBlock(index).getByTestId('feed-names').element());
+// The scores as a screen reader hears them: the cells are hidden, and one hidden line reads them.
+const teamScores = (index: number) =>
+	blockText(
+		teamBlock(index).getByTestId('feed-scores').element().querySelector(':scope > .sr-only')!
+	);
+// The game cells of one team, without the hidden separators between them.
+const scoreCells = (index: number) => [
+	...teamBlock(index)
+		.getByTestId('feed-scores')
+		.element()
+		.querySelectorAll(':scope > :not(.sr-only)')
+];
+
 describe('PlayerMatchRow', () => {
-	it("reads the match from the profile player's side, not the viewer's", async () => {
+	it("puts the profile player's team first, not the viewer's", async () => {
 		// Tamsin is signed in and on team A. The profile is Bea's, on team B.
 		await renderRow({ ...CONFIRMED, viewerSide: 'a' }, BEA);
 		expect(text('feed-result')).toBe('Lost');
-		expect(text('feed-score')).toBe('7-11, 11-9, 4-11');
-		expect(text('feed-players')).toBe('With Kit Ashdown vs Tamsin Vale & Oren Quill');
+		expect(teamNames(0)).toBe('Bea Marlowe and Kit Ashdown');
+		expect(teamScores(0)).toBe('7, 11, 4');
+		expect(teamNames(1)).toBe('Tamsin Vale and Oren Quill');
+		expect(teamScores(1)).toBe('11, 9, 11');
 	});
 
 	it('shows a win for a profile player the viewer did not play with or against', async () => {
 		await renderRow({ ...CONFIRMED, viewerSide: null }, OREN);
 		expect(text('feed-result')).toBe('Won');
-		expect(text('feed-score')).toBe('11-7, 9-11, 11-4');
-		expect(text('feed-players')).toBe('With Tamsin Vale vs Bea Marlowe & Kit Ashdown');
+		expect(teamNames(0)).toBe('Tamsin Vale and Oren Quill');
+		expect(teamScores(0)).toBe('11, 9, 11');
+		expect(teamNames(1)).toBe('Bea Marlowe and Kit Ashdown');
 	});
 
-	it('leads with the players, then the format and short date, and drops the points', async () => {
+	it('starts with a top line of the format and short date, then the result, and drops the points', async () => {
 		await renderRow(CONFIRMED, OREN);
-		expect(text('feed-players')).toBe('With Tamsin Vale vs Bea Marlowe & Kit Ashdown');
+		const top = page.getByTestId('feed-top').element();
+		expect(blockText(top)).toBe('Doubles · Sat 14 Nov Won');
 		await expect.element(page.getByText('Doubles · Sat 14 Nov', { exact: true })).toBeVisible();
+		const subtitle = page.getByText('Doubles · Sat 14 Nov', { exact: true }).element();
+		const result = page.getByTestId('feed-result').element();
+		expect(subtitle.getBoundingClientRect().left).toBeLessThan(result.getBoundingClientRect().left);
 		expect(page.getByTestId('feed-row').element().textContent).not.toMatch(/points?\b/);
 	});
 
-	it('shows the partner and opponents as plain text, with no link on a public profile', async () => {
+	it('puts each player of a team on their own line', async () => {
+		await renderRow(CONFIRMED, OREN);
+		const lines = [...teamBlock(0).getByTestId('feed-names').element().children].filter(
+			(child) => !child.classList.contains('sr-only')
+		);
+		expect(lines.map((line) => line.textContent?.trim())).toEqual(['Tamsin Vale', 'Oren Quill']);
+		const [one, two] = lines.map((line) => line.getBoundingClientRect());
+		expect(two.top).toBeGreaterThanOrEqual(one.bottom - 1);
+	});
+
+	it('draws a dashed net between the two teams, hidden from screen readers', async () => {
+		await renderRow(CONFIRMED, OREN);
+		const net = page.getByTestId('feed-net').element() as HTMLElement;
+		expect(net.getAttribute('aria-hidden')).toBe('true');
+		expect(getComputedStyle(net).borderTopStyle).toBe('dashed');
+		const first = teamBlock(0).element().getBoundingClientRect();
+		const second = teamBlock(1).element().getBoundingClientRect();
+		const line = net.getBoundingClientRect();
+		expect(line.top).toBeGreaterThanOrEqual(first.bottom - 1);
+		expect(line.bottom).toBeLessThanOrEqual(second.top + 1);
+	});
+
+	it("lines up each game's scores in one column for both teams, in tabular figures", async () => {
+		await renderRow(
+			sampleMatch({
+				status: 'confirmed',
+				bestOf: 5,
+				games: games([11, 9], [1, 11], [15, 13], [8, 11], [11, 2])
+			}),
+			OREN
+		);
+		const first = scoreCells(0);
+		const second = scoreCells(1);
+		expect(first).toHaveLength(5);
+		expect(second).toHaveLength(5);
+		first.forEach((cell, index) => {
+			expect(cell.getBoundingClientRect().left).toBe(second[index].getBoundingClientRect().left);
+			expect(cell.getBoundingClientRect().right).toBe(second[index].getBoundingClientRect().right);
+			expect(getComputedStyle(cell).fontVariantNumeric).toBe('tabular-nums');
+		});
+		// The scores sit at the right of the names.
+		const names = teamBlock(0).getByTestId('feed-names').element().getBoundingClientRect();
+		expect(first[0].getBoundingClientRect().left).toBeGreaterThanOrEqual(names.right);
+	});
+
+	it('bolds the winning team and mutes the other only when the row shows a result', async () => {
+		const first = await renderRow(CONFIRMED, BEA);
+		await expect.element(teamBlock(0)).toHaveAttribute('data-won', 'false');
+		await expect.element(teamBlock(1)).toHaveAttribute('data-won', 'true');
+		const weight = (index: number, testId: string) =>
+			Number(getComputedStyle(teamBlock(index).getByTestId(testId).element()).fontWeight);
+		expect(weight(1, 'feed-names')).toBeGreaterThanOrEqual(600);
+		expect(weight(1, 'feed-scores')).toBeGreaterThanOrEqual(600);
+		expect(weight(0, 'feed-names')).toBeLessThan(600);
+		expect(weight(0, 'feed-scores')).toBeLessThan(600);
+		await first.unmount();
+		// No player: no result, and no team bold or muted.
+		await renderRow(CONFIRMED, null);
+		for (const index of [0, 1]) {
+			expect(teamBlock(index).element().hasAttribute('data-won')).toBe(false);
+			expect(weight(index, 'feed-names')).toBeLessThan(600);
+		}
+		await expect.element(page.getByTestId('feed-result')).not.toBeInTheDocument();
+	});
+
+	it('shows no winner by weight when the match has no winner', async () => {
+		await renderRow(sampleMatch({ status: 'confirmed', games: [] }), OREN);
+		await expect.element(page.getByTestId('feed-result')).not.toBeInTheDocument();
+		expect(teamBlock(0).element().hasAttribute('data-won')).toBe(false);
+		expect(teamBlock(1).element().hasAttribute('data-won')).toBe(false);
+	});
+
+	it('reads the format and date, the result, then each team with its scores', async () => {
+		await renderRow(CONFIRMED, BEA, { href: `/matches/${CONFIRMED.code}` });
+		await expect
+			.element(page.getByRole('link'))
+			.toHaveAccessibleName(
+				/^Doubles · Sat 14 Nov Lost Bea Marlowe and Kit Ashdown 7, 11, 4 Tamsin Vale and Oren Quill 11, 9, 11/
+			);
+	});
+
+	it('crosses out the scores of a voided match', async () => {
+		await renderRow(sampleMatch({ status: 'voided' }), OREN);
+		for (const index of [0, 1]) {
+			const scores = teamBlock(index).getByTestId('feed-scores').element();
+			expect(getComputedStyle(scores).textDecorationLine).toBe('line-through');
+		}
+	});
+
+	it('shows the players as plain text, with no link on a public profile', async () => {
 		await renderRow(CONFIRMED, TAMSIN);
 		expect(page.getByRole('link').elements()).toHaveLength(0);
-		expect(text('feed-players')).toBe('With Oren Quill vs Bea Marlowe & Kit Ashdown');
+		expect(teamNames(0)).toBe('Tamsin Vale and Oren Quill');
 		expect(page.getByTestId('feed-row').element().tagName).toBe('ARTICLE');
 	});
 
-	it('reads "Vs" in singles, and leaves a private player as plain text', async () => {
+	it('shows one player a team in singles, and leaves a private player as plain text', async () => {
 		const singles = sampleMatch({
 			status: 'confirmed',
 			format: 'singles',
@@ -75,7 +189,10 @@ describe('PlayerMatchRow', () => {
 			games: games([11, 5])
 		});
 		await renderRow(singles, TAMSIN);
-		expect(text('feed-players')).toBe('Vs Private player');
+		expect(teamNames(0)).toBe('Tamsin Vale');
+		expect(teamNames(1)).toBe('Private player');
+		expect(teamScores(0)).toBe('11');
+		expect(teamScores(1)).toBe('5');
 		expect(page.getByRole('link').elements()).toHaveLength(0);
 		expect(text('feed-result')).toBe('Won');
 	});
@@ -148,8 +265,10 @@ describe('PlayerMatchRow', () => {
 			sampleMatch({ status: 'confirmed', teamA: team('a', bea), teamB: team('b', kit, oren) }),
 			TAMSIN
 		);
-		expect(text('feed-players')).toBe('Bea Marlowe vs Kit Ashdown & Oren Quill');
+		expect(teamNames(0)).toBe('Bea Marlowe');
+		expect(teamNames(1)).toBe('Kit Ashdown and Oren Quill');
 		await expect.element(page.getByTestId('feed-result')).not.toBeInTheDocument();
+		expect(teamBlock(0).element().hasAttribute('data-won')).toBe(false);
 	});
 
 	it('is not a link to the match page without an href', async () => {
@@ -178,7 +297,7 @@ describe('PlayerMatchRow', () => {
 		]) {
 			expect(inside).toContain(part);
 		}
-		expect(text('feed-players')).toBe('With Oren Quill vs Bea Marlowe & Kit Ashdown');
+		expect(teamNames(0)).toBe('Tamsin Vale and Oren Quill');
 	});
 
 	it('fits long names and five games in a 320px column', async () => {
@@ -223,6 +342,21 @@ describe('PlayerMatchRow on a match an app sent', () => {
 		await render(PlayerMatchRow, { match: sent('Marigold'), player: null, organizer: true });
 		await expect.element(page.getByTestId('feed-row')).toBeVisible();
 		await expect.element(page.getByTestId('feed-app')).not.toBeInTheDocument();
+	});
+
+	it("shows no result, no winner by weight and no Event on the organizer's list", async () => {
+		const event = { code: 'E-TEST-0001', name: 'Autumn Ladder', organizer: 'O-TEST-0001' };
+		await render(PlayerMatchRow, {
+			match: { ...CONFIRMED, event },
+			player: null,
+			organizer: true
+		});
+		await expect.element(page.getByTestId('feed-row')).toBeVisible();
+		await expect.element(page.getByTestId('feed-result')).not.toBeInTheDocument();
+		await expect.element(page.getByTestId('feed-event')).not.toBeInTheDocument();
+		expect(teamNames(0)).toBe('Tamsin Vale and Oren Quill');
+		expect(teamBlock(0).element().hasAttribute('data-won')).toBe(false);
+		expect(teamBlock(1).element().hasAttribute('data-won')).toBe(false);
 	});
 
 	for (const [label, name] of [

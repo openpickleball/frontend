@@ -34,7 +34,7 @@ A player can tell partners, opponents and the winner in each recent match at a g
 1. Red tests in `player-match-row.svelte.test.ts` for criteria 1 to 9. New test ids: `feed-team` on each team block (in reading order), `feed-names` on its names, `feed-scores` on its scores, `feed-net` on the net line, `data-won="true|false"` on a team only when the row shows a result. Keep `feed-row`, `feed-result`, `feed-event`, `feed-app`, `feed-rating`.
 2. Rewrite the row's `body` snippet:
    - Top line: `flex items-baseline justify-between gap-x-4 text-sm`, the subtitle in `text-muted`, the result as today.
-   - Each team: a flex row, names in a `min-w-0` block (one `wrap-anywhere` line per player, hidden " and " between them), the scores in a `flex-none` row of fixed-width (Tailwind default, such as `w-6`) right-aligned `tabular-nums` cells with hidden ", " between them. Bold winner: `font-semibold text-secondary`; the other `text-muted`; no result: `text-secondary` for both.
+   - Each team: a flex row, names in a `min-w-0` block (one `wrap-anywhere` line per player, hidden " and " between them), the scores in a `flex-none` row of fixed-width (Tailwind default, such as `w-6`) right-aligned `tabular-nums` cells. The cells are `aria-hidden`, and one hidden line before them reads the scores joined by ", " (see Decisions). Bold winner: `font-semibold text-secondary`; the other `text-muted`; no result: `text-secondary` for both.
    - Between the teams, a `border-t border-dashed border-line` div with `aria-hidden="true"`.
    - Keep `MatchExtras` and `MatchTags` after the teams, unchanged.
    - Drop the helpers the row no longer needs (`partners`, `opponents`, `names`, `AND`, `rowPlayers` and `scoreLine` imports), and leave `format.ts` alone, since other rows still use those helpers.
@@ -64,12 +64,13 @@ What I chose not to do: change the match page's scoreboard, `MatchRow` on Matche
 
 ## Steps
 
-- [ ] Red tests
-- [ ] New layout
-- [ ] e2e updated
+- [x] Red tests
+- [x] New layout
+- [x] e2e updated
 - [ ] Gate and live drive
 
 ## Decisions
 
 - The design is the maintainer's choice on the issue (2026-12-13): the scoreboard with a net. Teams side by side and a drawn court were not chosen.
 - Bold and muted only when the row shows Won or Lost, so weight is never the only cue. The organizer's list has no result, so it shows no winner by weight either.
+- The scores are read from one hidden line ("11, 9, 11") and the drawn cells are `aria-hidden`, instead of a hidden ", " between cells. Each cell is a flex item, so it counts as a block when the accessible name is worked out, and a hidden separator (itself absolutely positioned, so a block too) read as "11 , 9". Found while making the reading order test pass.

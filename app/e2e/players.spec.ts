@@ -309,14 +309,23 @@ test.describe('signed in', () => {
 		await expect(feed.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 		// Tamsin and Oren beat Rosa and Idris 11-5, 11-8 (a held match: another version of it, with
 		// other scores, is listed too).
-		const newest = rows.filter({ has: page.getByTestId('feed-score').getByText('11-5, 11-8') });
+		// His team comes first, so its scores read 11, 11 and theirs 5, 8.
+		const newest = rows
+			.filter({ has: page.getByText('11, 11', { exact: true }) })
+			.filter({ has: page.getByText('5, 8', { exact: true }) });
 		await expect(newest.getByTestId('feed-result')).toHaveText('Won');
-		await expect(newest.getByTestId('feed-score')).toHaveText('11-5, 11-8');
+		const teams = newest.getByTestId('feed-team');
+		await expect(teams.first()).toHaveAttribute('data-won', 'true');
+		await expect(teams.first().getByText('11, 11', { exact: true })).toBeAttached();
+		await expect(teams.nth(1).getByText('5, 8', { exact: true })).toBeAttached();
 		// No point difference, and no rating change on someone else's profile.
 		await expect(newest).not.toContainText('points');
 		await expect(feed.getByTestId('feed-rating')).toHaveCount(0);
-		await expect(newest.getByTestId('feed-players')).toHaveText(
-			/With\s+Tamsin Vale\s+vs\s+Rosa Fenwick\s+&\s+Idris Coldwell/
+		await expect(teams.first().getByTestId('feed-names')).toHaveText(
+			/Tamsin Vale\s*and\s*Oren Quill/
+		);
+		await expect(teams.nth(1).getByTestId('feed-names')).toHaveText(
+			/Rosa Fenwick\s*and\s*Idris Coldwell/
 		);
 		await expect(newest).toContainText('Doubles · Sat 7 Nov');
 		// Names are plain text, and a row on a public profile is not a link.
