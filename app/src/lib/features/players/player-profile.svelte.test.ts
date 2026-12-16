@@ -56,6 +56,8 @@ function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 	return {
 		fetchProfile: async () => profile(),
 		fetchRatings: async () => RATINGS,
+		// No engine version, so no read leaves the test and the popover has no link.
+		engineVersion: async () => null,
 		...more
 	};
 }
@@ -216,6 +218,26 @@ describe('PlayerProfile', () => {
 		await expect.element(page.getByText(RATING_TERMS.reliability.text)).toBeVisible();
 	});
 
+	it('links the ratings popover to how reliability is calculated, at the version it reads', async () => {
+		let reads = 0;
+		const engineVersion = async () => {
+			reads += 1;
+			return '1.0.0';
+		};
+		const screen = await render(PlayerProfile, { code: CODE, deps: deps({ engineVersion }) });
+		await screen.getByRole('button', { name: 'About these ratings' }).click();
+		const link = page
+			.getByRole('dialog', { name: 'About these ratings' })
+			.getByRole('link', { name: 'See exactly how it is calculated (opens in a new tab)' });
+		await expect
+			.element(link)
+			.toHaveAttribute(
+				'href',
+				'https://github.com/openpickleball/engine/blob/v1.0.0/docs/model.md#reliability'
+			);
+		expect(reads).toBe(1);
+	});
+
 	it('shows no ratings section when the ratings are a 404', async () => {
 		const screen = await render(PlayerProfile, {
 			code: CODE,
@@ -269,7 +291,7 @@ describe('PlayerProfile', () => {
 		const fetchRatings = vi.fn<PlayerProfileDeps['fetchRatings']>(async () => RATINGS);
 		const screen = await render(PlayerProfile, {
 			code: CODE,
-			deps: { fetchProfile, fetchRatings }
+			deps: { fetchProfile, fetchRatings, engineVersion: async () => null }
 		});
 
 		await expect.element(screen.getByText("This player didn't load.")).toBeVisible();

@@ -7,6 +7,9 @@ import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import * as services from './services.js';
 import type { PlayerProfile as Profile } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // The dialog has its own tests. Here nothing is sent.
 vi.mock('./services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./services.js')>()),
@@ -33,6 +36,7 @@ function profile(more: Partial<Profile> = {}): Profile {
 
 const deps = (more: Partial<Profile> = {}): PlayerProfileDeps => ({
 	fetchProfile: async () => profile(more),
+	engineVersion: noVersion,
 	fetchRatings: async () => ({ demonstration: true, ratings: [] })
 });
 

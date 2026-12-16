@@ -6,6 +6,9 @@ import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import type { PlayerProfile as Profile } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // Try again is removed while the page loads again, so focus must land on the page's h1 once it
 // settles, not fall back to the body. Made-up player.
 
@@ -31,7 +34,7 @@ const failure = () =>
 async function pressTryAgain(fetchProfile: PlayerProfileDeps['fetchProfile']) {
 	const screen = await render(PlayerProfile, {
 		code: CODE,
-		deps: { fetchProfile, fetchRatings: async () => null }
+		deps: { fetchProfile, engineVersion: noVersion, fetchRatings: async () => null }
 	});
 	const retry = screen.getByRole('button', { name: 'Try again' });
 	await expect.element(retry).toBeVisible();

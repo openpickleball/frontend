@@ -6,6 +6,9 @@ import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import type { PlayerProfile as Profile, PlayerRatings } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // After Try again, a profile that fails or 404s at once ends the page's loading, even while the
 // ratings still hang. Focus must move to the title then, and the ratings answering later must not
 // pull focus back from wherever the player has gone. Made-up player code.
@@ -38,6 +41,7 @@ async function retryWithHangingRatings(retried: () => Promise<Profile | null>) {
 			profileCalls += 1;
 			return profileCalls === 1 ? Promise.reject(failure()) : retried();
 		},
+		engineVersion: noVersion,
 		fetchRatings: () => {
 			ratingsCalls += 1;
 			return ratingsCalls === 1 ? Promise.resolve(null) : hanging.promise;

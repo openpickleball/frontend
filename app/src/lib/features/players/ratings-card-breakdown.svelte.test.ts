@@ -5,6 +5,9 @@ import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependenc
 import RatingsCard from './ratings-card.svelte';
 import type { PlayerRatings, Rating } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 function rating(more: Partial<Rating>): Rating {
 	return {
 		format: 'singles',
@@ -35,7 +38,7 @@ const text = (element: Element) => element.textContent?.replace(/\s+/g, ' ').tri
 const tilesIn = (testId: string) => page.getByTestId(testId).getByRole('listitem').elements();
 describe('RatingsCard: Doubles and Singles only', () => {
 	it('shows only Doubles and Singles, each with its reliability, and no breakdown', async () => {
-		await render(RatingsCard, { ratings: ALL });
+		await render(RatingsCard, { engineVersion: noVersion, ratings: ALL });
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		expect(tilesIn('ratings-main').map((tile) => text(tile).split(' ')[0])).toEqual([
 			'Doubles',
@@ -57,7 +60,7 @@ describe('RatingsCard: Doubles and Singles only', () => {
 	});
 
 	it("draws each tile with the Card component's content part, not a section of its own", async () => {
-		await render(RatingsCard, { ratings: ALL });
+		await render(RatingsCard, { engineVersion: noVersion, ratings: ALL });
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		for (const tile of tilesIn('ratings')) {
 			expect(tile.querySelector('[data-slot="card-content"]')).not.toBeNull();
@@ -67,7 +70,7 @@ describe('RatingsCard: Doubles and Singles only', () => {
 
 	it('fits a 320px phone with no sideways scroll', async () => {
 		await page.viewport(320, 700);
-		const screen = await render(RatingsCard, { ratings: ALL });
+		const screen = await render(RatingsCard, { engineVersion: noVersion, ratings: ALL });
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		const root = screen.container as HTMLElement;
 		expect(root.scrollWidth).toBeLessThanOrEqual(320);

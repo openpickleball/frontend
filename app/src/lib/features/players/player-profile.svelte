@@ -295,6 +295,7 @@
 				ratings={view.ratings}
 				loading={view.ratingsLoading}
 				failed={view.ratingsFailed}
+				engineVersion={deps?.engineVersion}
 				aside={stats?.status === 'ready' && ratingsHref && hasInsights ? insightsLink : undefined}
 			/>
 		{/if}

@@ -5,6 +5,9 @@ import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependenc
 import RatingsCard from './ratings-card.svelte';
 import type { Rating } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // In two columns on a phone, "New" fit beside its rating and "Building" wrapped under it, so two
 // tiles side by side did not line up (frontend#562). Made-up numbers.
 
@@ -27,6 +30,7 @@ it('keeps every mark beside its rating in the room a phone has', async () => {
 	// The room a 412px phone has between the page gutters.
 	await page.viewport(372, 800);
 	await render(RatingsCard, {
+		engineVersion: noVersion,
 		ratings: {
 			demonstration: true,
 			ratings: [rating('doubles', 'building'), rating('singles', 'new')]

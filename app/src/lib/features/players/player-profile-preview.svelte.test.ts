@@ -5,6 +5,9 @@ import { agreements } from '#lib/features/auth/index.js';
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfile as Profile, PlayerRatings } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // The preview of your own profile (frontend#467): what the page waits for, what it never shows, and
 // the note that stays. A made-up player.
 
@@ -39,7 +42,11 @@ describe('PlayerProfile with an owner', () => {
 		const fetchProfile = vi.fn(async () => person('Tamsin Vale'));
 		const fetchRatings = vi.fn(async () => RATINGS);
 		const section = { load: vi.fn(async () => true), cancel: vi.fn() };
-		const props = { code: CODE, deps: { fetchProfile, fetchRatings }, section };
+		const props = {
+			code: CODE,
+			deps: { fetchProfile, fetchRatings, engineVersion: noVersion },
+			section
+		};
 		const screen = await render(PlayerProfile, { ...props, owner: owner('loading') });
 		await expect.element(screen.getByRole('status')).toHaveTextContent('Loading this player…');
 		expect(fetchProfile).not.toHaveBeenCalled();
@@ -61,7 +68,7 @@ describe('PlayerProfile with an owner', () => {
 		const fetchProfile = () => new Promise<Profile>((resolve) => pending.push(resolve));
 		const screen = await render(PlayerProfile, {
 			code: CODE,
-			deps: { fetchProfile, fetchRatings: async () => RATINGS },
+			deps: { fetchProfile, engineVersion: noVersion, fetchRatings: async () => RATINGS },
 			owner: owner('ready')
 		});
 		// Every state the page is ever in, not only the one it settles in.
@@ -99,7 +106,7 @@ describe('PlayerProfile with an owner', () => {
 		});
 		const screen = await render(PlayerProfile, {
 			code: CODE,
-			deps: { fetchProfile, fetchRatings: async () => RATINGS },
+			deps: { fetchProfile, engineVersion: noVersion, fetchRatings: async () => RATINGS },
 			owner: owner('failed', false, { retry })
 		});
 		await expect.element(screen.getByText("This player didn't load.")).toBeVisible();
@@ -129,7 +136,7 @@ describe('PlayerProfile with an owner', () => {
 			});
 		const screen = await render(PlayerProfile, {
 			code: CODE,
-			deps: { fetchProfile, fetchRatings: async () => RATINGS },
+			deps: { fetchProfile, engineVersion: noVersion, fetchRatings: async () => RATINGS },
 			owner: owner('ready', true)
 		});
 		const callout = screen.getByTestId('own-profile-note');
@@ -148,6 +155,7 @@ describe('PlayerProfile with an owner', () => {
 	it('says what others see of Compare on the profile, and not on the Insights pages', async () => {
 		const deps = {
 			fetchProfile: async () => person('Tamsin Vale'),
+			engineVersion: noVersion,
 			fetchRatings: async () => RATINGS
 		};
 		const screen = await render(PlayerProfile, { code: CODE, deps, owner: owner('ready', true) });

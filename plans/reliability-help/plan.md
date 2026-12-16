@@ -33,6 +33,7 @@ The "About these ratings" popover says what reliability measures, what raises an
 - `app/src/lib/features/players/ratings.ts`: `RATING_TERMS` gets the four reliability terms (keep `imported`), `ratingTerms(ratings, engineVersion?)` puts the link on "What reliability is not" when a version is given, and a pure `engineDocsUrl(version): string | null` builds the address or returns null for a version that is not plain.
 - `app/src/lib/features/players/services.ts` (or the file that holds the feature's reads): `engineVersion()`, a cached read of `status_ratings` that resolves to the `engine_version` string or `null` on any failure. It takes `ApiOption` like the other reads.
 - `app/src/lib/features/players/ratings-card.svelte`: reads the version when the list has a rating and passes it to `ratingTerms`.
+- `app/src/lib/features/players/player-profile.svelte` and `player-profile.svelte.ts`: `PlayerProfileDeps.engineVersion`, passed to the card, so tests can give their own.
 - `app/src/lib/ui/info-popover/info-popover.svelte`: `InfoTerm` gets an optional `link?: { href: string; text: string }`, drawn after the text in the same `dd`, as an external link styled like the footer's links.
 - `app/src/lib/mocks/handlers/` (the handler file that fits, likely `open.ts`): a `GET /api/v1/status/ratings` handler with made-up values for every required field.
 - A new node test for the wording check: `app/src/lib/features/players/reliability-copy.test.ts` (under the feature, because the import rules do not let a test at `src/` read a feature).
@@ -81,7 +82,7 @@ Measured on `origin/main` (b1fdc758) for the "phrase absent" check: `grep -rniE 
 
 - The engine version comes from `status_ratings`, the one public read that reports it. `RatingOut` carries no engine version. Ratings computed before an engine upgrade keep their old version until the next recompute, so the link shows the formula of the engine installed now.
 - The text is split into four terms so each reads as a short answer in the popover, with the same sentences as the issue.
-- The card takes the version read as a prop (`engineVersion`), with the app's cached read as the default, so tests give their own. The dev proxy can reach a real backend in tests.
+- The card takes the version read as a prop (`engineVersion`), with the app's cached read as the default, and `PlayerProfileDeps.engineVersion` passes one through `PlayerProfile`. Every component test that renders either gives its own, so no test reads `status_ratings` through the dev proxy, which can reach a real backend (checked by running the browser tests with a default read that throws).
 - Found in the live drive: with a link in it, Bits UI moved the focus to the link when the popover opened, so a screen reader started after the text. `InfoPopover` now focuses the popover itself (without scrolling), and the link is next on Tab. Pinned by `info-popover-link-focus.svelte.test.ts`.
 - Home's version read is one more answer from the browser mocks, which save their state after every answer. Two e2e specs that edit or clear that state right after Home loads (`void-disputes.spec.ts`, `profile-preview.spec.ts`) now wait for the network to go quiet first, as `record.spec.ts` and `players-search.spec.ts` already did.
 - `app/e2e/home-ratings.spec.ts` checks the four terms and the link at `v1.0.0` against the mocks.
