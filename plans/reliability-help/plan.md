@@ -52,7 +52,7 @@ The "About these ratings" popover says what reliability measures, what raises an
 ## Steps
 
 - [x] Red tests
-- [ ] Popover link
+- [x] Popover link
 - [ ] Terms and docs address
 - [ ] Engine version read and mock
 - [ ] Ratings card
