@@ -97,8 +97,12 @@ export const RATING_TERMS = {
 /** The link after "What reliability is not". */
 export const ENGINE_DOCS_LINK_TEXT = 'See exactly how it is calculated';
 
-/** Digits and dots, with an optional pre-release suffix of letters, digits and dots. */
-const PLAIN_VERSION = /^\d+(?:\.\d+)*(?:-?[0-9A-Za-z][0-9A-Za-z.]*)?$/;
+/**
+ * A release of digits and dots, then optional segments of letters and digits, the first one joined
+ * on or each led by a dot or a hyphen, as in 1.1.0rc1, 0.3.0.dev0 or 1.0.0-rc.1 (the engine's
+ * Python package version, PEP 440). No empty segment and no trailing dot or hyphen.
+ */
+const PLAIN_VERSION = /^\d+(?:\.\d+)*[0-9A-Za-z]*(?:[.-][0-9A-Za-z]+)*$/;
 
 /**
  * The engine's reliability docs at the tag of `version`, the engine version the backend reports.
