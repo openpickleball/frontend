@@ -1,7 +1,9 @@
 import { mockStore, type MockStore } from '../store';
+import { createAgreementHandlers } from './agreements';
 import { createAllauthHandlers } from './allauth';
 import { createDataExportHandlers } from './data-export';
 import { createEventHandlers } from './events';
+import { createLinkRequestHandlers } from './link-requests';
 import { createNotificationHandlers } from './notifications';
 import { createOpenHandlers } from './open';
 import { createOrganizerHandlers } from './organizers';
@@ -23,6 +25,8 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createPasskeyHandlers(store),
 		...createSearchHandlers(store),
 		...createOpenHandlers(store),
+		...createLinkRequestHandlers(store),
+		...createAgreementHandlers(store),
 		...createDataExportHandlers(store),
 		...createNotificationHandlers(store),
 		...createEventHandlers(store),

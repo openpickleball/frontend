@@ -1,7 +1,7 @@
 import { http as anyHttp } from 'msw';
 import { normalizeCode } from '../../domain/codes';
 import type { components } from '../../api/generated/open';
-import { csrfValid, openHttp as http, readJson, readObject } from '../http';
+import { csrfValid, openHttp as http, readJson } from '../http';
 import { createSchemaIssues, updateSchemaIssues } from '../player-rules';
 import { rankingPage, rankingQuery } from '../rankings';
 import {
@@ -18,7 +18,7 @@ import {
 	unauthorized,
 	validationError
 } from '../responses';
-import { SIGNUP_DETAILS_NOT_FOUND, type LinkAnswer, type MockStore } from '../store';
+import { SIGNUP_DETAILS_NOT_FOUND, type MockStore } from '../store';
 import {
 	eventCorrectionIssues,
 	disputeCorrectionIssues,
@@ -71,13 +71,6 @@ function isUnheld(request: Request): boolean {
  * puts the search handlers first.
  */
 export function createOpenHandlers(store: MockStore) {
-	/** An answer to a link request as the backend sends it. */
-	function linkRefusal(answer: Extract<LinkAnswer, { ok: false }>): Response {
-		return answer.kind === 'not_found'
-			? notFound()
-			: ninjaError(403, 'link_not_allowed', answer.message);
-	}
-
 	function guard(request: Request, cookies: Record<string, string | undefined>): Response | string {
 		const account = store.currentAccount();
 		if (!account) return unauthorized();
@@ -130,67 +123,6 @@ export function createOpenHandlers(store: MockStore) {
 			if (!store.agreementsPendingNow() || isUnheld(request)) return undefined;
 			if (!csrfValid(request, cookies, store)) return csrfFailed();
 			return agreementsRequired();
-		}),
-
-		// `get_link_request`: another account's, an ended, a used and an unknown one are one 404.
-		http.get('/api/v1/me/link-requests/{handle}', ({ request, cookies, params, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			const link = store.linkRequest(params.handle, email);
-			return link ? response(200).json(link) : response.untyped(notFound());
-		}),
-
-		// `approve_link_request` and `deny_link_request`: each works once.
-		http.post(
-			'/api/v1/me/link-requests/{handle}/approve',
-			({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				const answer = store.approveLink(params.handle, email);
-				if (!answer.ok) return response.untyped(linkRefusal(answer));
-				return response(200).json({ redirect_to: answer.redirectTo });
-			}
-		),
-		http.post(
-			'/api/v1/me/link-requests/{handle}/deny',
-			({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				const answer = store.denyLink(params.handle, email);
-				if (!answer.ok) return response.untyped(linkRefusal(answer));
-				return response(200).json({ redirect_to: answer.redirectTo });
-			}
-		),
-
-		// `list_linked_apps`: a plain list, oldest first.
-		http.get('/api/v1/me/linked-apps', ({ request, cookies, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			return response(200).json(store.linkedApps(email));
-		}),
-
-		// `revoke_linked_app`: another account's, a removed and an unknown one are one 404.
-		http.delete('/api/v1/me/linked-apps/{client_id}', ({ request, cookies, params, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			if (!store.removeLinkedApp(params.client_id, email)) return response.untyped(notFound());
-			return response(204).empty();
-		}),
-
-		// `get_agreements`: works while held.
-		http.get('/api/v1/accounts/me/agreements', ({ request, cookies, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			return response(200).json({ agreements: store.agreementStatuses(email) });
-		}),
-
-		// `accept_agreements`: works while held. A 422 per refused field, and nothing recorded.
-		http.post('/api/v1/accounts/me/agreements', async ({ request, cookies, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			const result = store.acceptAgreements(email, readObject(await readJson(request)));
-			if (!result.ok) return response.untyped(validationError(result.issues));
-			return response(200).json({ agreements: result.agreements });
 		}),
 
 		http.get('/api/v1/accounts/me', ({ request, cookies, response }) => {
