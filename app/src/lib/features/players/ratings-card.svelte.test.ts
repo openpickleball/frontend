@@ -118,7 +118,8 @@ describe('RatingsCard', () => {
 	});
 
 	it('explains reliability, its own and an external one, in one popover for the section', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS });
+		// No engine version, so each text is its term's alone, with no link after it.
+		const screen = await render(RatingsCard, { ratings: RATINGS, engineVersion: async () => null });
 		const buttons = screen.getByRole('button', { name: 'About these ratings' });
 		expect(buttons.elements()).toHaveLength(1);
 		await buttons.click();
