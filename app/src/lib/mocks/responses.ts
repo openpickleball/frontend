@@ -10,6 +10,7 @@
  */
 import { HttpResponse } from 'msw';
 import { CSRF_COOKIE_NAME } from '../api/csrf';
+import type { OrganizerChangeResult } from './event-matches';
 import { hasMfa } from './mfa';
 import { mfaTypesOf, type FieldIssue, type MfaGuard, type MockStore } from './store';
 
@@ -237,4 +238,32 @@ export function stepUpRefusal(store: MockStore, email: string): Response {
 export function enrolledIn(store: MockStore, email: string): boolean {
 	const account = store.accountByEmail(email);
 	return account ? hasMfa(account) : false;
+}
+
+const ORGANIZER_TRIAL =
+	'Your organizer is in its trial, or the match was recorded during it, so it cannot be changed here.';
+const CHANGE_WINDOW_CLOSED = 'The Event ended more than 30 days ago, so its matches cannot change.';
+
+/** The refusal of an organizer's change of an Event's match, as the backend sends it. */
+export function organizerChangeRefusal(
+	store: MockStore,
+	result: Extract<OrganizerChangeResult, { ok: false }>,
+	email: string
+): Response {
+	switch (result.kind) {
+		case 'reauthenticate':
+			return stepUpRefusal(store, email);
+		case 'not_found':
+			return notFound();
+		case 'organizer_trial':
+			return ninjaError(409, 'organizer_trial', ORGANIZER_TRIAL);
+		case 'change_window_closed':
+			return ninjaError(409, 'change_window_closed', CHANGE_WINDOW_CLOSED);
+		case 'conflict':
+			return stateConflict();
+		case 'duplicate':
+			return duplicateMatch(result.existing);
+		case 'validation':
+			return validationError(result.issues);
+	}
 }

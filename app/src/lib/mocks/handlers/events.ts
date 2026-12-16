@@ -1,6 +1,14 @@
 import { HttpResponse } from 'msw';
+import { normalizeCode } from '../../domain/codes';
 import { openHttp as http, csrfValid, readJson } from '../http';
 import type { components } from '../../api/generated/open';
+import {
+	addEventMatch,
+	correctEventMatch,
+	eventMatchOut,
+	listEventMatches,
+	voidEventMatch
+} from '../event-matches';
 import {
 	clubGrants,
 	createEvent,
@@ -10,26 +18,32 @@ import {
 	updateEvent,
 	type EventResult
 } from '../events';
-import { readResultsFile, resultsFileOut } from '../results-files';
+import { createResultsFile, readResultsFile, resultsFileOut } from '../results-files';
 import {
 	csrfFailed,
 	enrolledIn,
 	ninjaError,
 	notFound,
+	organizerChangeRefusal,
 	stepUpRefusal,
 	unauthorized,
 	validationError
 } from '../responses';
 import type { MockStore } from '../store';
 import {
+	eventCorrectionIssues,
 	eventCreateIssues,
 	eventUpdateIssues,
+	matchCreateIssues,
+	organizerReasonIssues,
 	pageQuery,
 	resultsUploadIssues
 } from '../validation';
 
 type EventCreateIn = components['schemas']['EventCreateIn'];
 type EventUpdateIn = components['schemas']['EventUpdateIn'];
+type MatchCreateIn = components['schemas']['MatchCreateIn'];
+type DisputeCorrectionIn = components['schemas']['DisputeCorrectionIn'];
 
 /** Fixed texts, as `apps/events/api.py` and `apps/matches/api.py` have them. */
 const EVENT_FORBIDDEN = "You may not manage this organizer's events.";
@@ -38,11 +52,13 @@ const EVENT_PROTECTED = 'This event has matches or uploads, so it cannot be dele
 const FILE_TOO_LARGE = 'The file is too large.';
 
 /**
- * The club profile, the organizer's Events and club grants, and CSV results files. Placed after
- * the OPEN handlers in `createHandlers`, so the `mfa_required` and agreements gates in `open.ts`
- * run first. Their paths overlap with no handler left in `open.ts` (an Event's matches are
- * `/organizer/events/{code}/matches`, a different path), so the order changes no answer. The rules
- * are in `../events` and `../results-files`.
+ * The club profile, the organizer's Events and club grants, an Event's matches and CSV results
+ * files. Placed after the OPEN handlers in `createHandlers`, so the `mfa_required` and agreements
+ * gates in `open.ts` run first. Their paths overlap with no handler in `open.ts` or after this
+ * one (`/organizer/events/{code}/matches` and `/results-files` differ from
+ * `/organizer/events/{code}`, and `/organizer/matches/{code}/...` is not under
+ * `/organizer/organizers`), so the order changes no answer. The rules are in `../events`,
+ * `../event-matches` and `../results-files`.
  */
 export function createEventHandlers(store: MockStore) {
 	function guard(request: Request, cookies: Record<string, string | undefined>): Response | string {
@@ -153,6 +169,79 @@ export function createEventHandlers(store: MockStore) {
 			}
 		),
 
+		// An Event's matches, for its organizer (backend ADR 0126 and 0130). Each change checks the
+		// body, then the two-factor step before any lookup, as `apps/matches/api.py` does.
+		http.get(
+			'/api/v1/organizer/events/{code}/matches',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const url = new URL(request.url);
+				const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
+				if (!page.ok) return response.untyped(validationError(page.issues));
+				const found = listEventMatches(
+					store,
+					email,
+					params.code,
+					page.value.limit,
+					page.value.offset
+				);
+				if (!found) return response.untyped(notFound());
+				return response(200).json({
+					items: found.items.map((match) => eventMatchOut(store, match, email)),
+					count: found.count
+				});
+			}
+		),
+
+		http.post(
+			'/api/v1/organizer/events/{code}/matches',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const body = await readJson(request);
+				const shape = matchCreateIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const result = addEventMatch(store, email, params.code, body as MatchCreateIn);
+				if (!result.ok) return response.untyped(organizerChangeRefusal(store, result, email));
+				return response(result.created ? 201 : 200).json(store.matchOut(result.match, email));
+			}
+		),
+
+		http.post(
+			'/api/v1/organizer/matches/{code}/correction',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const body = await readJson(request);
+				const shape = eventCorrectionIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const code = normalizeCode(params.code, 'match');
+				const result = correctEventMatch(
+					store,
+					email,
+					code.ok ? code.value : null,
+					body as DisputeCorrectionIn
+				);
+				if (!result.ok) return response.untyped(organizerChangeRefusal(store, result, email));
+				return response(200).json(store.matchOut(result.match, email));
+			}
+		),
+
+		http.post(
+			'/api/v1/organizer/matches/{code}/void',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const shape = organizerReasonIssues(await readJson(request));
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const code = normalizeCode(params.code, 'match');
+				const result = voidEventMatch(store, email, code.ok ? code.value : null);
+				if (!result.ok) return response.untyped(organizerChangeRefusal(store, result, email));
+				return response(200).json(store.matchOut(result.match, email));
+			}
+		),
+
 		// `create_results_file`: the form's schema (422), then a recent two-factor step (403, before
 		// the Event lookup), then who may manage the Event (404), then the size (413). 202 with the
 		// file pending.
@@ -165,7 +254,7 @@ export function createEventHandlers(store: MockStore) {
 				const shape = resultsUploadIssues(form);
 				if (!shape.ok) return response.untyped(validationError(shape.issues));
 				const { file, gameTarget, location } = shape.value;
-				const result = store.createResultsFile(email, params.code, {
+				const result = createResultsFile(store, email, params.code, {
 					bytes: new Uint8Array(await file.arrayBuffer()),
 					gameTarget,
 					location

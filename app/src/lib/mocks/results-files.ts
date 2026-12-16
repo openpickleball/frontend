@@ -1,6 +1,11 @@
 import type { components } from '../api/generated/open';
-import { looseCode } from './codes';
-import type { CsvMatch } from './results-csv';
+import { buildCode } from '../domain/codes';
+import type { GameTarget } from '../domain/models';
+import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
+import { counterCode, looseCode } from './codes';
+import { eventPlace, managedEvent, type MockEvent } from './events';
+import { checkMatch, nextSeq, repeatedMatch } from './match-rules';
+import { processResultsCsv, type CsvMatch } from './results-csv';
 import type { MockStore } from './store';
 
 type Schemas = components['schemas'];
@@ -9,9 +14,9 @@ type ResultsRowOut = Schemas['ResultsRowOut'];
 
 /**
  * The CSV results files of the mock (`create_results_file`, `get_results_file` in
- * `apps/matches/api.py`): their shape and how the API shows them. The upload itself stays in
- * `store.ts` (`createResultsFile`), because it records matches with the match rules there. The
- * handlers are in `handlers/events.ts`.
+ * `apps/matches/api.py`): their shape, the upload and how the API shows them. The upload
+ * records matches with the match rules in `match-rules.ts`. They take the shared store, as
+ * `events.ts` does. The handlers are in `handlers/events.ts`.
  */
 
 /**
@@ -85,4 +90,84 @@ export function readResultsFile(
 	if (!file || file.uploader !== email) return null;
 	file.reads += 1;
 	return resultsFileOut(file, file.reads === 1 ? 'pending' : 'done');
+}
+
+/**
+ * After the form checks: the step-up, then the Event (404 for anyone who may not manage it),
+ * then the size. The report is worked out now and shown from the second read on.
+ */
+export function createResultsFile(
+	store: MockStore,
+	email: string,
+	eventCode: string,
+	input: { bytes: Uint8Array; gameTarget: number; location: string }
+): ResultsUploadResult {
+	if (!store.steppedUp()) return { ok: false, kind: 'reauthenticate' };
+	const event = managedEvent(store, email, eventCode);
+	if (!event) return { ok: false, kind: 'not_found' };
+	if (input.bytes.length > RESULTS_FILE_MAX_BYTES) return { ok: false, kind: 'too_large' };
+	const files = (store.state.resultsFiles ??= []);
+	const next = () => (store.state.resultsCounter = (store.state.resultsCounter ?? 0) + 1);
+	const outcome = processResultsCsv(input.bytes, {
+		playerName: (code) => {
+			const player = store.playerByCode(code);
+			const account = player?.accountEmail ? store.accountByEmail(player.accountEmail) : undefined;
+			return player && account?.active !== false ? player.displayName : undefined;
+		},
+		// As the backend's duplicate check, it skips a match that was voided or corrected since.
+		recordedMatch: (key) =>
+			files
+				.flatMap((f) => f.recorded)
+				.find((r) => r.key === key && store.matchByCode(r.match)?.status !== 'voided')?.match,
+		nextMatchCode: () => buildCode('match', counterCode(next(), 11, 'RF'))
+	});
+	const at = new Date().toISOString();
+	const file: MockResultsFile = {
+		code: `F-MOCK-${String(next()).padStart(4, '0')}`,
+		event: event.code,
+		uploader: email,
+		gameTarget: input.gameTarget,
+		location: input.location,
+		createdAt: at,
+		processedAt: at,
+		reads: 0,
+		status: outcome.ok ? 'done' : 'failed',
+		error: outcome.ok ? null : outcome.error,
+		rows: outcome.ok ? outcome.rows : [],
+		recorded: outcome.ok ? outcome.recorded : []
+	};
+	files.push(file);
+	event.hasUploads = true;
+	// A recorded match names the Event, which locks its name and dates.
+	if (file.recorded.length > 0) event.hasMatches = true;
+	recordFileMatches(store, file, event);
+	return { ok: true, file };
+}
+/**
+ * The matches a file recorded, under its Event: pending trial matches during the organizer's
+ * trial, else confirmed. The report doesn't check scores, so a row that breaks a score rule
+ * has no match here.
+ */
+export function recordFileMatches(store: MockStore, file: MockResultsFile, event: MockEvent): void {
+	const trial = store
+		.accountByEmail(file.uploader)
+		?.organizers?.some((m) => m.organizer === event.organizer && m.in_trial);
+	for (const { match: code, body } of file.recorded) {
+		if (!body) continue;
+		// The report already judged the row's age, by the day of the upload.
+		const checked = checkMatch({ ...body, game_target: file.gameTarget as GameTarget }, undefined);
+		if (!checked.ok || repeatedMatch(store, checked.fields)) continue;
+		store.state.matches.push({
+			...checked.fields,
+			...eventPlace(event),
+			code,
+			status: trial ? 'pending' : 'confirmed',
+			submittedBy: file.uploader,
+			seq: nextSeq(store),
+			createdAt: file.createdAt,
+			decisions: [],
+			resultsFile: file.code,
+			...(trial ? { trial } : {})
+		});
+	}
 }
