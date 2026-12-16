@@ -112,6 +112,9 @@ test.describe('what the page asks for', () => {
 
 	test('Show more stays in the preview', async ({ page }) => {
 		// Every match of hers is confirmed, so others see all 25.
+		// The mocks save their state on every answer, so a read still in flight from Home (such as
+		// its engine version read) would put the cleared state back.
+		await page.waitForLoadState('networkidle');
 		await page.context().clearCookies();
 		await page.evaluate(() => sessionStorage.clear());
 		await signIn(page, MANY_MATCHES_PLAYER.accountEmail, MOCK_PASSWORD);
