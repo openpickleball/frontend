@@ -1,9 +1,7 @@
-import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { expectNoAxeViolations, signIn } from './helpers';
 
 // The info popovers (frontend#285), against PUBLIC_API_MOCK=all, signed in as Tamsin Vale. The
 // Pixel 7 project has touch, so `tap()` is a real tap.
@@ -15,17 +13,6 @@ const HELD = buildCode('match', 'H2ZA6TQN4CJ');
 test.beforeEach(async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 });
-
-async function expectNoAxeViolations(page: Page) {
-	// Axe reads colors mid fade-in otherwise.
-	await page.waitForFunction(() =>
-		document.getAnimations().every((animation) => animation.playState !== 'running')
-	);
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(results.violations).toEqual([]);
-}
 
 test('opens the disputed popover on the match page with a tap, and a tap outside closes it', async ({
 	page
@@ -65,12 +52,12 @@ for (const scheme of ['dark', 'light'] as const) {
 		await page.goto(`/matches/${STILL_DISPUTED}`);
 		await page.getByRole('button', { name: 'What does disputed mean?' }).tap();
 		await expect(page.getByRole('dialog', { name: 'What does disputed mean?' })).toBeVisible();
-		await expectNoAxeViolations(page);
+		await expectNoAxeViolations(page, { settle: 'running' });
 
 		await page.goto(`/matches/${HELD}`);
 		await page.getByRole('button', { name: 'What do on hold and vouch mean?' }).tap();
 		await expect(page.getByRole('dialog')).toBeVisible();
-		await expectNoAxeViolations(page);
-		await expectNoAxeViolations(page);
+		await expectNoAxeViolations(page, { settle: 'running' });
+		await expectNoAxeViolations(page, { settle: 'running' });
 	});
 }

@@ -25,18 +25,18 @@ describe('lockoutMessage', () => {
 	});
 
 	it.each([
-		[1, 'about a minute'],
-		[60, 'about a minute'],
-		[61, 'about 2 minutes'],
-		[300, 'about 5 minutes'],
-		[3600, 'about an hour']
+		[1, 'in 1 second'],
+		[60, 'in a minute'],
+		[120, 'in 2 minutes'],
+		[300, 'in 5 minutes'],
+		[3600, 'in 1 hour']
 	])('names the wait for %i seconds as %s, and still offers the reset', (seconds, wait) => {
 		expect(lockoutMessage(throttled(seconds)).detail).toBe(
-			`This happens after too many wrong passwords. Try again in ${wait}, or reset your password to sign in right away.`
+			`This happens after too many wrong passwords. Try again ${wait}, or reset your password to sign in right away.`
 		);
 	});
 
-	it('treats a wait of 0 as about a minute', () => {
-		expect(lockoutMessage(throttled(0)).detail).toContain('Try again in about a minute');
+	it('treats a wait of 0 as a minute', () => {
+		expect(lockoutMessage(throttled(0)).detail).toContain('Try again in a minute');
 	});
 });

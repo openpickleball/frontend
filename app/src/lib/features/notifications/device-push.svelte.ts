@@ -1,4 +1,5 @@
 import { isAppError } from '#lib/api/index.js';
+import { isIos } from '../../../pwa/ios.js';
 import {
 	getPushConfig as appGetConfig,
 	registerPushSubscription as appRegister,
@@ -82,12 +83,6 @@ export function deviceStatus(facts: DeviceFacts): DevicePushStatus {
 	return facts.permission === 'granted' && facts.subscribed ? 'on' : 'off';
 }
 
-/** iOS, including iPadOS, which says it is a Mac and only has touch points to tell it apart. */
-export function isIosDevice(userAgent: string, maxTouchPoints: number): boolean {
-	if (/iPhone|iPad|iPod/.test(userAgent)) return true;
-	return /Macintosh/.test(userAgent) && maxTouchPoints > 1;
-}
-
 /** The backend's key, urlsafe base64 without padding, as the bytes `subscribe()` takes. */
 export function keyBytes(key: string): Uint8Array<ArrayBuffer> {
 	const base64 = key.replace(/-/g, '+').replace(/_/g, '/');
@@ -124,7 +119,7 @@ const browserPlatform: PushPlatform = {
 		'PushManager' in window &&
 		'Notification' in window,
 	ios: () =>
-		typeof navigator !== 'undefined' && isIosDevice(navigator.userAgent, navigator.maxTouchPoints),
+		typeof navigator !== 'undefined' && isIos(navigator.userAgent, navigator.maxTouchPoints),
 	standalone: () =>
 		typeof window !== 'undefined' &&
 		(window.matchMedia('(display-mode: standalone)').matches ||

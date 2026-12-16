@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { mainNav, savePlayer, signIn } from './helpers';
+import { expectNoAxeViolations, mainNav, savePlayer, signIn } from './helpers';
 import { MOCK_PASSWORD, PICTURE_PLAYER, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 
 // Profile pictures (frontend#273), under PUBLIC_API_MOCK=all. Tamsin Vale has no picture and may
@@ -73,14 +72,6 @@ async function chooseFile(page: Page, png: Buffer): Promise<Locator> {
 	return dialog;
 }
 
-async function expectNoAxeViolations(page: Page, include: string) {
-	const results = await new AxeBuilder({ page })
-		.include(include)
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(results.violations).toEqual([]);
-}
-
 test.describe('your own picture', () => {
 	test.beforeEach(async ({ page }) => {
 		await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
@@ -104,7 +95,7 @@ test.describe('your own picture', () => {
 
 		// Add: crop with a drag, the arrow keys and the zoom, then Save.
 		const dialog = await chooseFile(page, png);
-		await expectNoAxeViolations(page, '[role="dialog"]');
+		await expectNoAxeViolations(page, { include: '[role="dialog"]' });
 		const frame = dialog.getByRole('img', {
 			name: 'Picture position. Use the arrow keys to move it.'
 		});
@@ -252,7 +243,7 @@ test.describe("another player's picture", () => {
 		]) {
 			await expect(dialog.getByRole('radio', { name: reason })).not.toBeChecked();
 		}
-		await expectNoAxeViolations(page, '[role="dialog"]');
+		await expectNoAxeViolations(page, { include: '[role="dialog"]' });
 
 		const sent = page.waitForRequest(
 			(request) =>

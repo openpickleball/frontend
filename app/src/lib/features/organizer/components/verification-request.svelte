@@ -5,13 +5,12 @@
 	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-question-mark';
 	import ClockIcon from '@lucide/svelte/icons/clock';
 	import CopyIcon from '@lucide/svelte/icons/copy';
-	import { isAppError } from '#lib/api/index.js';
+	import { isAppError, waitText } from '#lib/api/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge, type BadgeVariant } from '#lib/ui/badge/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { waitText } from '#lib/features/record-match/index.js';
 	import {
 		AccountChanged,
 		checkVerificationRequest,

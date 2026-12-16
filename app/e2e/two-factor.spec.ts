@@ -9,19 +9,10 @@ import {
 	TWO_FACTOR_EMAIL,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { signIn, submitSignIn } from './helpers';
+import { signIn, signInWithCode, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all. The mock accepts MOCK_TOTP_CODE as the current code from any
 // authenticator app, and each recovery code once (src/lib/mocks/store.ts).
-
-/** Sign in as the account with two-factor on, through the code step. */
-async function signInWithCode(page: Page, code: string = MOCK_TOTP_CODE) {
-	await page.goto('/account/login');
-	await submitSignIn(page, TWO_FACTOR_EMAIL, MOCK_PASSWORD);
-	await page.getByLabel('Code from your app').fill(code);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/$/);
-}
 
 /** Answer the reauthentication prompt with the password. */
 async function confirmWithPassword(page: Page) {
@@ -140,7 +131,7 @@ test('Cancel in the prompt leaves two-factor off and shows no error', async ({ p
 });
 
 test('makes new recovery codes through the prompt', async ({ page }) => {
-	await signInWithCode(page);
+	await signInWithCode(page, TWO_FACTOR_EMAIL);
 	await page.goto('/profile/two-factor');
 	await expect(page.getByText('10 of 10 recovery codes unused.')).toBeVisible();
 	await page.getByRole('button', { name: 'Make new recovery codes' }).click();
@@ -151,7 +142,7 @@ test('makes new recovery codes through the prompt', async ({ page }) => {
 });
 
 test('turns two-factor off with a code in the prompt', async ({ page }) => {
-	await signInWithCode(page);
+	await signInWithCode(page, TWO_FACTOR_EMAIL);
 	await page.goto('/profile/two-factor');
 	await page.getByRole('button', { name: 'Turn off', exact: true }).click();
 	await page.getByRole('button', { name: 'Turn off two-factor' }).click();

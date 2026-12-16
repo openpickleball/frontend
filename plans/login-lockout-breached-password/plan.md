@@ -1,6 +1,6 @@
 # Explain the login lockout and the breached password rule (issue #268)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. It changes what sign-in, sign-up and password reset show on auth errors, adds a field to `AppError` that every API call builds, and adds a lockout and a new password rule to the mock backend. No auth, two-factor or session check is weakened: the backend still decides every refusal, and the frontend only explains it.
 

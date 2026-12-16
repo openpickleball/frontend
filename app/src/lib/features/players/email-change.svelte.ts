@@ -1,4 +1,10 @@
-import { reauthFlowsOf, toAppError, type AppError, type ReauthMethod } from '#lib/api/index.js';
+import {
+	reauthFlowsOf,
+	toAppError,
+	waitText,
+	type AppError,
+	type ReauthMethod
+} from '#lib/api/index.js';
 import { canonicalEmailSchema } from '#lib/domain/index.js';
 import {
 	REAUTH_FAILED_CODE,
@@ -10,7 +16,6 @@ import {
 	session,
 	withReauth
 } from '#lib/features/auth/index.js';
-import { waitText } from '#lib/features/find-players/index.js';
 
 /** The id of the Change email button, so focus can return to it. */
 export const CHANGE_EMAIL_ID = 'change-email';

@@ -16,6 +16,7 @@ export {
 	isCsrfFailure,
 	reauthFlowsOf,
 	reauthCodeTypesOf,
+	waitText,
 	AGREEMENTS_REQUIRED,
 	AGREEMENTS_REQUIRED_MESSAGE,
 	LINK_NOT_ALLOWED,

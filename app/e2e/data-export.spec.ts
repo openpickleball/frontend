@@ -1,9 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import type { Locator, Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_KEYS, MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn, submitSignIn } from './helpers';
+import { signIn, submitSignIn, tabTo } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all. The mock asks for a reauthentication before an export
 // request, because a sign-in does not count as one, and gives every request the fixed key
@@ -11,15 +10,6 @@ import { signIn, submitSignIn } from './helpers';
 // mock state.
 
 const LINK = `/account/export/${MOCK_KEYS.dataExport}`;
-
-/** Press Tab until `target` has focus. */
-async function tabTo(page: Page, target: Locator) {
-	for (let i = 0; i < 20; i++) {
-		await page.keyboard.press('Tab');
-		if (await target.evaluate((el) => el === document.activeElement)) break;
-	}
-	await expect(target).toBeFocused();
-}
 
 test('asks for a copy with the password, downloads it once, then the link is used', async ({
 	page
@@ -30,7 +20,7 @@ test('asks for a copy with the password, downloads it once, then the link is use
 
 	// Keyboard only: Tab reaches the button, Enter presses it.
 	const ask = page.getByRole('button', { name: 'Email me a download link' });
-	await tabTo(page, ask);
+	await tabTo(page, ask, { max: 20 });
 	await page.keyboard.press('Enter');
 
 	// The backend wants a recent password: the one prompt asks for it, then the request goes again.
@@ -50,7 +40,7 @@ test('asks for a copy with the password, downloads it once, then the link is use
 	await expect(page.getByRole('heading', { level: 1, name: 'Download your data' })).toBeVisible();
 	await expect(page).toHaveTitle('Download your data · OPEN Pickleball');
 	// Keyboard only here too: Tab to Download, Enter.
-	await tabTo(page, page.getByRole('button', { name: 'Download your data' }));
+	await tabTo(page, page.getByRole('button', { name: 'Download your data' }), { max: 20 });
 	const downloading = page.waitForEvent('download');
 	await page.keyboard.press('Enter');
 	const download = await downloading;
