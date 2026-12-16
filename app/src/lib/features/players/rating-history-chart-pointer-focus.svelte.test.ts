@@ -25,7 +25,7 @@ const items: RatingChange[] = [2, 1].map((i) => ({
 it('puts no focus on a link hidden from screen readers when the plot is clicked', async () => {
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
-	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+	await render(RatingHistoryChart, { series, linkMatches: true });
 	const stop = (event: MouseEvent) => event.preventDefault();
 	window.addEventListener('click', stop, true);
 	onTestFinished(() => window.removeEventListener('click', stop, true));

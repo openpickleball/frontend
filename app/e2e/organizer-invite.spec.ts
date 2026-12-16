@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
 	AGREEMENTS_PRIVACY_EMAIL,
@@ -11,7 +10,7 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
-import { fillSignup, openFromNav, signIn, submitSignIn } from './helpers';
+import { expectNoAxeViolations, fillSignup, openFromNav, signIn, submitSignIn } from './helpers';
 
 // The page an organizer's invite email links to (frontend#517), on a phone, against
 // PUBLIC_API_MOCK=all. Made-up organizers, players, addresses and keys only. The made-up invite is
@@ -61,13 +60,6 @@ function watch(page: Page) {
 	return { accepts, referers };
 }
 
-async function scan(page: Page) {
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(results.violations).toEqual([]);
-}
-
 test('a signed-out player signs in, accepts by keyboard, and leaves no key behind', async ({
 	page
 }) => {
@@ -79,7 +71,7 @@ test('a signed-out player signs in, accepts by keyboard, and leaves no key behin
 	await expect(page).toHaveTitle('Organizer invite · OPEN Pickleball');
 	await expect(page.getByText(VERIFIED_EMAIL)).toBeVisible();
 	await expect(page.getByRole('navigation')).toHaveCount(0);
-	await scan(page);
+	await expectNoAxeViolations(page);
 	// Opening it accepts nothing.
 	expect(accepts).toEqual([]);
 
@@ -88,7 +80,7 @@ test('a signed-out player signs in, accepts by keyboard, and leaves no key behin
 	await expect(focused(page)).toContainText(JOINED);
 	await expect(page.getByText('You wait for a while before')).toBeVisible();
 	await expect(link(page, 'Set up two-factor')).toBeVisible();
-	await scan(page);
+	await expectNoAxeViolations(page);
 	expect(accepts).toEqual(['POST']);
 
 	await link(page, 'Go to Events').click();
@@ -118,7 +110,7 @@ test('the wrong account is refused, signs out, and the right one accepts', async
 	await page.goto(INVITE);
 	await accept(page).click();
 	await expect(page.getByRole('alert')).toContainText(REFUSED);
-	await scan(page);
+	await expectNoAxeViolations(page);
 	await page.getByRole('button', { name: 'Sign out', exact: true }).click();
 	await expect(page).toHaveURL(`/account/login${NEXT}`);
 	expect(await left(page)).toEqual([]);
@@ -165,7 +157,7 @@ test('a new player signs up on the way, verifies, and opens the invite', async (
 	await fillSignup(page, email, 'a-long-made-up-password');
 	await page.getByRole('button', { name: 'Create account' }).click();
 	await expect(page.getByText('you can open it again from its email')).toBeVisible();
-	await scan(page);
+	await expectNoAxeViolations(page);
 	await link(page, 'Go to sign in').click();
 	await expect(page).toHaveURL(`/account/login${next}`);
 	await expect(page.getByText('you can open it again from its email')).toBeVisible();
@@ -209,7 +201,7 @@ test('a failure says so and can be tried again, but never tries by itself', asyn
 	await context.setOffline(true);
 	await accept(page).click();
 	await expect(page.getByRole('alert')).toBeVisible();
-	await scan(page);
+	await expectNoAxeViolations(page);
 	// With no connection it can't even ask who is signed in, so the invite stays here.
 	expect(accepts).toEqual([]);
 	await context.setOffline(false);

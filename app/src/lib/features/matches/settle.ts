@@ -3,7 +3,13 @@
  * "Settle this dispute" section and dialog, and the correction page. Display only: the backend
  * decides who may settle (backend ADR 0034, ADR 0043), also when the dispute is of a void (ADR 0131).
  */
-import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError, type AppError } from '#lib/api/index.js';
+import {
+	AGREEMENTS_REQUIRED,
+	MFA_REQUIRED,
+	isAppError,
+	waitText,
+	type AppError
+} from '#lib/api/index.js';
 import {
 	REASON_MISSING_MESSAGE,
 	SETTLE_CONFLICT_MESSAGE,
@@ -11,8 +17,7 @@ import {
 	SETTLE_REASON_MAX_LENGTH,
 	SETTLE_REASON_NOTE,
 	SETTLE_SUBMIT_NOTE,
-	SETTLE_VOID_CONFLICT_MESSAGE,
-	waitText
+	SETTLE_VOID_CONFLICT_MESSAGE
 } from '#lib/features/record-match/index.js';
 import type { DisputeOutcome, VoidDisputeOutcome } from './services.js';
 

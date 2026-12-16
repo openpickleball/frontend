@@ -12,11 +12,13 @@
 	import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { Popover, PopoverContent, PopoverTrigger } from '#lib/ui/popover/index.js';
+	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Segmented } from '#lib/ui/segmented/index.js';
 	import { ToggleGroup, ToggleGroupItem } from '#lib/ui/toggle-group/index.js';
 	import { matchCache } from '../cache.svelte.js';
 	import { keepScroll } from '../keep-scroll.svelte.js';
+	import { showsDemonstration } from '../format.js';
 	import {
 		FORMAT_FILTERS,
 		STATE_FILTERS,
@@ -130,6 +132,8 @@
 	const totalPages = $derived(
 		view.status === 'ready' && view.items.length > 0 ? Math.ceil(view.count / PAGE_SIZE) : null
 	);
+	// One Demonstration label for the section, only while a row shows a change the backend calls one.
+	const demonstration = $derived(view.status === 'ready' && showsDemonstration(view.matches));
 	const pastTheEnd = $derived(view.status === 'ready' && view.count > 0 && view.items.length === 0);
 	// The picks in words, for the section title and the tab title: "Matches · Needs you".
 	// "Matches · Doubles · Needs you": the format first, then the status picks.
@@ -169,9 +173,17 @@
 	<h1 class="page-title">Matches</h1>
 {/if}
 
+{#snippet demoTag()}
+	<DemonstrationBadge />
+{/snippet}
+
 <CodeGate>
 	{#snippet children(you)}
-		<Section title={sectionTitle} data-testid="matches-section">
+		<Section
+			title={sectionTitle}
+			tag={demonstration ? demoTag : undefined}
+			data-testid="matches-section"
+		>
 			{#snippet aside()}
 				<Popover>
 					<PopoverTrigger>

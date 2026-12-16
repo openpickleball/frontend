@@ -146,7 +146,11 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 		...('rating_change' in dto
 			? {
 					ratingChange: dto.rating_change
-						? { delta: dto.rating_change.delta, provisional: dto.rating_change.provisional }
+						? {
+								delta: dto.rating_change.delta,
+								provisional: dto.rating_change.provisional,
+								demonstration: dto.rating_change.demonstration
+							}
 						: null
 				}
 			: {})

@@ -192,7 +192,10 @@ describe('MatchRow event and rating change', () => {
 		const first = await render(MatchRow, {
 			match: viewerMatch(
 				{},
-				{ status: 'confirmed', ratingChange: { delta: 0.04, provisional: false } }
+				{
+					status: 'confirmed',
+					ratingChange: { delta: 0.04, provisional: false, demonstration: true }
+				}
 			),
 			you: TAMSIN
 		});
@@ -202,7 +205,10 @@ describe('MatchRow event and rating change', () => {
 		await render(MatchRow, {
 			match: viewerMatch(
 				{},
-				{ status: 'confirmed', ratingChange: { delta: -0.03, provisional: false } }
+				{
+					status: 'confirmed',
+					ratingChange: { delta: -0.03, provisional: false, demonstration: true }
+				}
 			),
 			you: TAMSIN
 		});

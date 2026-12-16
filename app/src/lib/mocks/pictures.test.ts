@@ -7,7 +7,8 @@ import { describe, expect, it } from 'vitest';
 import { allauthParams, type Api, type OpenComponents } from '../api';
 import { MINOR_PLAYER, MOCK_PASSWORD, PICTURE_PLAYER, PLAYERS, VERIFIED_EMAIL } from './fixtures';
 import { cookieJarApi, useMockApi } from './node';
-import { PICTURE_REPORTS_A_DAY, PICTURE_UPLOADS_A_DAY, mockStore } from './store';
+import { PICTURE_REPORTS_A_DAY, PICTURE_UPLOADS_A_DAY } from './pictures';
+import { mockStore } from './store';
 
 useMockApi();
 

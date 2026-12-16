@@ -255,6 +255,19 @@ function retryAfterOf(response: Response): number | undefined {
 	return Math.max(0, Math.ceil((at - Date.now()) / 1000));
 }
 
+/**
+ * How long to wait, in a few plain words, for a 429's `retryAfter`: "in a minute", "in 20 seconds",
+ * "in 5 minutes", "in 2 hours". With no wait known, it is a minute.
+ */
+export function waitText(seconds: number | null): string {
+	if (seconds === null || seconds <= 0) return 'in a minute';
+	if (seconds < 45) return `in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}`;
+	if (seconds <= 90) return 'in a minute';
+	if (seconds <= 3540) return `in ${Math.ceil(seconds / 60)} minutes`;
+	const hours = Math.ceil(seconds / 3600);
+	return `in ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
 function stripBody(field: string): string {
 	return field.replace(/^body\./, '');
 }

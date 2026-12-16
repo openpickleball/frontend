@@ -187,7 +187,7 @@ describe('LoginForm', () => {
 		await expect
 			.element(
 				alert.getByText(
-					'This happens after too many wrong passwords. Try again in about 4 minutes, or reset your password to sign in right away.'
+					'This happens after too many wrong passwords. Try again in 4 minutes, or reset your password to sign in right away.'
 				)
 			)
 			.toBeVisible();

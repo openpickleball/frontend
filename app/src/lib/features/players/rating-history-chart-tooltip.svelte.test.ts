@@ -7,7 +7,7 @@ import RatingHistoryChart from './rating-history-chart.svelte';
 import { RatingHistorySeries } from './rating-history-series.svelte.js';
 import type { RatingChange } from './types.js';
 
-// Another player's profile shows reliability once, on the rating tiles, so its chart shows none.
+// The chart shows no reliability: a profile shows it once, on the rating tiles.
 // Made-up changes, newest first.
 
 const PLAYER = buildCode('player', '4RWN8TQ');
@@ -41,23 +41,18 @@ async function loaded(items: RatingChange[]): Promise<RatingHistorySeries> {
 	return series;
 }
 
-describe('RatingHistoryChart with reliability={false}', () => {
-	it('shows no reliability in the tooltip or the table', async () => {
+describe('RatingHistoryChart reliability', () => {
+	it('shows no reliability in the tooltip', async () => {
 		const series = await loaded(CHANGES);
 		const screen = await render(RatingHistoryChart, {
 			series,
-			linkMatches: false,
-			variant: 'profile',
-			reliability: false
+			linkMatches: false
 		});
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
 		await expect.element(page.getByTestId('chart-removed')).not.toBeInTheDocument();
 		await userEvent.hover(page.getByTestId('chart-point').nth(0));
 		await expect.element(page.getByTestId('chart-tooltip')).toBeVisible();
 		expect(page.getByTestId('chart-tooltip').element().textContent).not.toMatch(/Reliability/);
-		await page.getByRole('radio', { name: 'Table' }).click();
-		await expect.element(page.getByRole('table')).toBeVisible();
-		expect(page.getByRole('columnheader', { name: 'Reliability' }).elements()).toHaveLength(0);
 		expect(screen.container.textContent).not.toMatch(/Reliability|out of 100/);
 	});
 
@@ -65,9 +60,7 @@ describe('RatingHistoryChart with reliability={false}', () => {
 		const series = await loaded(CHANGES);
 		await render(RatingHistoryChart, {
 			series,
-			linkMatches: true,
-			variant: 'profile',
-			reliability: false
+			linkMatches: true
 		});
 		const names = page
 			.getByTestId('rating-chart')
@@ -85,26 +78,11 @@ describe('RatingHistoryChart with reliability={false}', () => {
 		]);
 		await render(RatingHistoryChart, {
 			series,
-			linkMatches: false,
-			variant: 'profile',
-			reliability: false
+			linkMatches: false
 		});
 		await expect
 			.element(page.getByTestId('chart-removed'))
 			.toHaveTextContent('All matches were counted again and this rating no longer applies.');
-	});
-
-	it('shows reliability in the tooltip and the table by default, as the Ratings tab does', async () => {
-		const series = await loaded(CHANGES);
-		await render(RatingHistoryChart, { series, linkMatches: false, variant: 'tab' });
-		// Not next to the chart: the tile above shows it (frontend#408).
-		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		await expect.element(page.getByTestId('chart-removed')).not.toBeInTheDocument();
-		await userEvent.hover(page.getByTestId('chart-point').nth(0));
-		await expect.element(page.getByTestId('chart-tooltip')).toBeVisible();
-		expect(page.getByTestId('chart-tooltip').element().textContent).toContain('Reliability');
-		await page.getByRole('radio', { name: 'Table' }).click();
-		await expect.element(page.getByRole('columnheader', { name: 'Reliability' })).toBeVisible();
 	});
 });
 
@@ -117,9 +95,7 @@ describe('RatingHistoryChart tooltip change color', () => {
 		]);
 		await render(RatingHistoryChart, {
 			series,
-			linkMatches: false,
-			variant: 'profile',
-			reliability: false
+			linkMatches: false
 		});
 		const tip = () => page.getByTestId('chart-tooltip').element();
 		const changeSpan = () => tip().querySelector('span span') as HTMLElement;

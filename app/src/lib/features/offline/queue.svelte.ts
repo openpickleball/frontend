@@ -130,6 +130,9 @@ export class OfflineQueue {
 		await this.#reload(run);
 		await this.#loadExpired(run);
 		if (run !== this.#run) return;
+		// A send for the account before this one may still be running. Ask it for one more pass,
+		// or it ends and leaves this account's matches waiting.
+		if (this.#flushing) this.#again = true;
 		await this.flush();
 	}
 
@@ -210,7 +213,10 @@ export class OfflineQueue {
 		} finally {
 			if (run === this.#run) this.sending = false;
 		}
-		if (sent.length > 0) for (const listener of this.#listeners) listener(sent);
+		// Tell listeners only while this account is still the one shown: a match sent for an
+		// account that is gone is not news to the next one, and its link would not open.
+		if (run === this.#run && sent.length > 0)
+			for (const listener of this.#listeners) listener(sent);
 	}
 
 	/** Act on one answer. Returns the match when it left the queue because the backend has it. */

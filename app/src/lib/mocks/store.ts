@@ -108,7 +108,21 @@ import {
 } from './player-rules';
 import { processResultsCsv, type CsvMatch } from './results-csv';
 import { viewAsIssues } from './validation';
-import { PICTURE_SIZES, pictureSvg, type PictureSize } from './mock-pictures';
+import { now } from './clock';
+import { looseCode } from './codes';
+import { hasMfa } from './mfa';
+import {
+	addPasskey,
+	reauthenticateWithPasskey,
+	type MockPasskey,
+	type WebauthnPurpose
+} from './passkeys';
+import {
+	pictureOut,
+	pictureShownTo,
+	pictureUploadAllowed,
+	type MockPictureReport
+} from './pictures';
 
 type Schemas = components['schemas'];
 type MatchOut = Schemas['MatchOut'];
@@ -153,22 +167,6 @@ export type MockRecoveryCodes = {
 	/** Shown once (`MFA_RECOVERY_CODES_SHOW_ONCE`): after that, the list comes back empty. */
 	viewed: boolean;
 };
-
-/**
- * A passkey (backend ADR 0056). `id` is the opaque id the API names it by, never the credential
- * id. `credentialId` is the credential's own id, which a passkey login finds it by. Times are in
- * seconds since the epoch.
- */
-export type MockPasskey = {
-	id: string;
-	credentialId: string;
-	name: string;
-	createdAt: number;
-	lastUsedAt: number | null;
-};
-
-/** What a WebAuthn challenge is for: adding a passkey, or one of the three ways to use one. */
-export type WebauthnPurpose = 'add' | 'login' | 'authenticate' | 'reauthenticate';
 
 export type MockAccount = {
 	email: string;
@@ -318,39 +316,6 @@ export type MockOrganizerReport = {
 export type OrganizerReportResult =
 	{ ok: true; report: MockOrganizerReport } | { ok: false; kind: 'not_found' | 'conflict' };
 
-/** Picture uploads an account may send before it is throttled (a 429), a few a day. */
-export const PICTURE_UPLOADS_A_DAY = 10;
-
-/** Picture reports an account may send before it is throttled (a 429), a few a day. */
-export const PICTURE_REPORTS_A_DAY = 10;
-
-/** The largest picture file the backend takes (5 MiB). A larger body is a 413. */
-export const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
-
-/** The picture file types the backend takes. Anything else is a 422. */
-const PICTURE_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
-
-/**
- * A report of a player's picture: the reported player, the reason and when. `email` is the
- * account key the store keys everything by. Nothing else about the reporter is kept, and the
- * player never learns who reported them. Mock reports never close.
- */
-export type MockPictureReport = {
-	email: string;
-	player: string;
-	reason: Schemas['PictureReportReason'];
-	createdAt: string;
-};
-
-/** `upload_my_player_picture`: the player with the new picture, or why there is none. */
-export type PictureUploadResult =
-	| { ok: true; player: MockPlayer }
-	| { ok: false; kind: 'not_found' | 'forbidden' | 'too_large' | 'invalid' };
-
-/** `report_player_picture`: the report, or why there is none. */
-export type PictureReportResult =
-	{ ok: true; report: MockPictureReport } | { ok: false; kind: 'not_found' | 'conflict' };
-
 /** Invites an account may send before it is throttled (a 429), in a day. */
 export const ORGANIZER_INVITES_A_DAY = 20;
 
@@ -397,10 +362,7 @@ export type VerificationResult<T> =
 /** The authenticator types this backend supports (`MFA_SUPPORTED_TYPES`). */
 export const MFA_TYPES = ['totp', 'recovery_codes', 'webauthn'] as const;
 
-/** A two-factor method: TOTP or a passkey (backend `has_mfa`, ADR 0056). */
-export function hasMfa(account: MockAccount): boolean {
-	return Boolean(account.totp) || (account.passkeys?.length ?? 0) > 0;
-}
+export { hasMfa };
 
 /** The authenticator types an account has, as allauth lists them in a two-factor flow. */
 export function mfaTypesOf(account: MockAccount): (typeof MFA_TYPES)[number][] {
@@ -412,25 +374,6 @@ export function mfaTypesOf(account: MockAccount): (typeof MFA_TYPES)[number][] {
 				: (account.passkeys?.length ?? 0) > 0
 	);
 }
-
-/** Text as base64url, without padding. */
-function base64url(bytes: Uint8Array): string {
-	let text = '';
-	for (const byte of bytes) text += String.fromCharCode(byte);
-	return btoa(text).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
-}
-
-/** The JSON a base64url text holds, or undefined. */
-function base64urlJson(value: unknown): unknown {
-	if (typeof value !== 'string' || !/^[\w-]*$/.test(value)) return undefined;
-	try {
-		return JSON.parse(atob(value.replaceAll('-', '+').replaceAll('_', '/')));
-	} catch {
-		return undefined;
-	}
-}
-
-const now = () => Date.now() / 1000;
 
 export type MockPlayer = {
 	code: string;
@@ -1083,9 +1026,6 @@ export type EventResult =
 	| { ok: false; kind: 'forbidden' | 'not_found' | 'conflict' }
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] };
 
-/** An OPEN code compared as the backend compares it: any case, with or without hyphens. */
-const looseCode = (code: string): string => code.toUpperCase().replaceAll('-', '');
-
 /** Django's `full_clean` of an Event, after the name is stripped: name, dates and club grant. */
 function eventCleanIssues(event: MockEvent): FieldIssue[] {
 	const issues: FieldIssue[] = [];
@@ -1231,43 +1171,6 @@ export function createMockStore() {
 	const playerOfAccount = (email: string): MockPlayer | undefined =>
 		state.players.find((p) => p.accountEmail === email);
 
-	/** The picture's URLs, as `PlayerPictureOut` gives them, or null when there is none. */
-	function pictureOut(player: MockPlayer): Schemas['PlayerPictureOut'] | null {
-		if (!player.picture) return null;
-		const base = `/api/v1/players/${player.code}/picture/${player.picture.version}`;
-		return { small: `${base}/128`, large: `${base}/512` };
-	}
-
-	/**
-	 * Whether the viewer sees the player's picture: the player always sees their own, and another
-	 * active viewer sees it while `picture_visibility` is `signed_in`. An inactive player's
-	 * picture shows to no one else. There must be a picture.
-	 */
-	function pictureShownTo(player: MockPlayer, viewer: MockAccount | undefined): boolean {
-		if (!player.picture || viewer?.active !== true) return false;
-		if (viewer.email === player.accountEmail) return true;
-		const owner = player.accountEmail ? accountByEmail(player.accountEmail) : undefined;
-		return owner?.active === true && player.privacy.picture_visibility === 'signed_in';
-	}
-
-	/**
-	 * `picture_upload_allowed`: false while the player is 13 to 17, and while their birth year and
-	 * month are not known (not whole numbers, a month outside 1 to 12, or a year before 1900).
-	 * The mock has no moderator block and pictures are always on.
-	 */
-	function pictureUploadAllowed(player: MockPlayer): boolean {
-		const { birthYear: year, birthMonth: month } = player;
-		const known =
-			year !== null &&
-			month !== null &&
-			Number.isInteger(year) &&
-			Number.isInteger(month) &&
-			month >= 1 &&
-			month <= 12 &&
-			year >= 1900;
-		return known && !isMinor(year, month);
-	}
-
 	/**
 	 * A link request that is this account's, open and unanswered. The first account that asks for
 	 * one gets it, since the mock has no authorize step to make it for someone.
@@ -1302,12 +1205,6 @@ export function createMockStore() {
 			iss: 'https://app.example'
 		});
 		return `${request.redirectUri}?${query}`;
-	}
-
-	/** Count a request of the account and say whether it is over `limit` for the day. */
-	function overDailyLimit(counts: Record<string, number>, email: string, limit: number): boolean {
-		counts[email] = (counts[email] ?? 0) + 1;
-		return counts[email] > limit;
 	}
 
 	function nextCounter(): number {
@@ -1792,6 +1689,8 @@ export function createMockStore() {
 		accountByEmail,
 		playerByCode,
 		playerOfAccount,
+		nextCounter,
+		sendMail,
 
 		/**
 		 * The signed-in account, or undefined. An inactive account is never signed in, and neither
@@ -1945,165 +1844,17 @@ export function createMockStore() {
 			if (!hasMfa(account)) delete account.recoveryCodes;
 		},
 
-		// Passkeys (backend `apps/accounts/passkeys.py`, ADR 0056). The mock checks no signature:
-		// a credential passes when its id is one it stored, and its client data carries the
-		// challenge it issued, the page's origin and the right type.
+		// The passkey rules are in `passkeys.ts`. Tests add a passkey and reauthenticate with one
+		// through the store, so these two stay on it.
 
-		/** A new one-time challenge for `purpose`, replacing any earlier one. */
-		issueChallenge(purpose: WebauthnPurpose): string {
-			const challenge = base64url(crypto.getRandomValues(new Uint8Array(32)));
-			state.webauthnChallenge = { purpose, challenge };
-			return challenge;
+		/** `addPasskey` of `passkeys.ts`. */
+		addPasskey(account: MockAccount, name: string, credentialId: string) {
+			return addPasskey(this, account, name, credentialId);
 		},
 
-		/**
-		 * Check a credential's client data against the challenge issued for `purpose` and the
-		 * page's `origin`. The challenge is used up either way, so it works once.
-		 */
-		checkCredential(purpose: WebauthnPurpose, credential: unknown, origin: string): string | null {
-			const issued = state.webauthnChallenge;
-			state.webauthnChallenge = null;
-			const body =
-				typeof credential === 'object' && credential !== null
-					? (credential as Record<string, unknown>)
-					: {};
-			const response =
-				typeof body.response === 'object' && body.response !== null
-					? (body.response as Record<string, unknown>)
-					: {};
-			const client = base64urlJson(response.clientDataJSON) as Record<string, unknown> | undefined;
-			const type = purpose === 'add' ? 'webauthn.create' : 'webauthn.get';
-			const ok =
-				issued?.purpose === purpose &&
-				client?.challenge === issued.challenge &&
-				client?.origin === origin &&
-				client?.type === type &&
-				typeof body.id === 'string' &&
-				body.id !== '';
-			return ok ? (body.id as string) : null;
-		},
-
-		/** The account and passkey holding this credential id, if any. */
-		passkeyByCredential(
-			credentialId: string
-		): { account: MockAccount; passkey: MockPasskey } | null {
-			for (const account of state.accounts) {
-				const passkey = account.passkeys?.find((p) => p.credentialId === credentialId);
-				if (passkey) return { account, passkey };
-			}
-			return null;
-		},
-
-		/**
-		 * Add a passkey with a checked credential id. The first two-factor method makes recovery
-		 * codes. The enrolling session has passed the second factor it just set up. Null when any
-		 * account already holds the credential id.
-		 */
-		addPasskey(
-			account: MockAccount,
-			name: string,
-			credentialId: string
-		): { passkey: MockPasskey; recoveryCodesGenerated: boolean } | null {
-			if (this.passkeyByCredential(credentialId)) return null;
-			const passkey: MockPasskey = {
-				id: `pk${nextCounter().toString(16).padStart(30, '0')}`,
-				credentialId,
-				name,
-				createdAt: now(),
-				lastUsedAt: null
-			};
-			account.passkeys = [...(account.passkeys ?? []), passkey];
-			const recoveryCodesGenerated = !account.recoveryCodes;
-			if (recoveryCodesGenerated) account.recoveryCodes = this.newRecoveryCodes();
-			if (state.session) state.session.mfaAt = now();
-			return { passkey, recoveryCodesGenerated };
-		},
-
-		/**
-		 * Remove passkeys by their ids. `unknown` for an id not on the account's list (nothing
-		 * changes), `last_mfa_admin` when it would leave the last admin with two-factor of an
-		 * organizer without any method (backend `_check_method_removal`). The recovery codes go
-		 * with the last method.
-		 */
-		removePasskeys(account: MockAccount, ids: string[]): 'ok' | 'unknown' | 'last_mfa_admin' {
-			const own = account.passkeys ?? [];
-			if (ids.some((id) => !own.some((p) => p.id === id))) return 'unknown';
-			const left = own.filter((p) => !ids.includes(p.id));
-			if (!account.totp && left.length === 0 && this.lastMfaAdmin(account)) {
-				return 'last_mfa_admin';
-			}
-			account.passkeys = left;
-			if (!hasMfa(account)) delete account.recoveryCodes;
-			return 'ok';
-		},
-
-		/** Is the account an admin of an organizer with no other active admin with two-factor? */
-		lastMfaAdmin(account: MockAccount): boolean {
-			const admins = (account.organizers ?? []).filter((m) => m.role === 'admin');
-			return admins.some(
-				(mine) =>
-					!state.accounts.some(
-						(other) =>
-							other !== account &&
-							other.active &&
-							hasMfa(other) &&
-							(other.organizers ?? []).some(
-								(m) => m.role === 'admin' && looseCode(m.organizer) === looseCode(mine.organizer)
-							)
-					)
-			);
-		},
-
-		/** A passkey login. `unverified` waits on the email link, as a password login does. */
-		loginWithPasskey(credentialId: string): 'ok' | 'unknown' | 'unverified' {
-			const found = this.passkeyByCredential(credentialId);
-			if (!found || !found.account.active) return 'unknown';
-			const { account, passkey } = found;
-			if (!account.verified) {
-				state.pendingEmail = account.email;
-				sendMail('verify_email', account.email);
-				return 'unverified';
-			}
-			passkey.lastUsedAt = now();
-			state.pendingEmail = null;
-			state.session = {
-				email: account.email,
-				at: now(),
-				stage: null,
-				mfaAt: now(),
-				reauthAt: null,
-				id: `mock-session-${nextCounter().toString(16).padStart(16, '0')}`
-			};
-			return 'ok';
-		},
-
-		/** Is this credential id one of the account's passkeys? Marks it used. */
-		usePasskey(account: MockAccount, credentialId: string): boolean {
-			const passkey = account.passkeys?.find((p) => p.credentialId === credentialId);
-			if (!passkey) return false;
-			passkey.lastUsedAt = now();
-			return true;
-		},
-
-		/** Finish a login at the two-factor step with a passkey. */
-		completeMfaWithPasskey(credentialId: string): boolean {
-			const account = this.pendingMfaAccount();
-			const session = state.session;
-			if (!account || !session || !this.usePasskey(account, credentialId)) return false;
-			session.stage = null;
-			session.mfaAt = now();
-			return true;
-		},
-
-		/** `auth/webauthn/reauthenticate`: it also passes two-factor for this session. */
+		/** `reauthenticateWithPasskey` of `passkeys.ts`. */
 		reauthenticateWithPasskey(credentialId: string): boolean {
-			const account = this.currentAccount();
-			const session = state.session;
-			if (!account || !session || !this.usePasskey(account, credentialId)) return false;
-			session.reauthAt = now();
-			session.reauthMethod = 'mfa';
-			session.mfaAt = now();
-			return true;
+			return reauthenticateWithPasskey(this, credentialId);
 		},
 
 		/** Ten new made-up recovery codes, not yet shown. */
@@ -2980,7 +2731,7 @@ export function createMockStore() {
 				gender_division: visible('gender_division_visibility') ? player.genderDivision : null,
 				age: ageShown ? shownAge(birthYear, birthMonth) : null,
 				age_group: ageShown ? ageGroup(birthYear, birthMonth) : null,
-				picture: pictureShownTo(player, viewer) ? pictureOut(player) : null
+				picture: pictureShownTo(player, viewer, accountByEmail) ? pictureOut(player) : null
 			};
 		},
 
@@ -3949,89 +3700,6 @@ export function createMockStore() {
 				reason,
 				createdAt: new Date().toISOString()
 			};
-			reports.push(report);
-			return { ok: true, report };
-		},
-
-		// Profile pictures (backend ADR 0107)
-
-		/**
-		 * Count a picture upload of the account and say whether it is over the day's limit. Every
-		 * request counts, refused or not, as ninja's throttle counts them.
-		 */
-		pictureUploadThrottled(email: string): boolean {
-			return overDailyLimit((state.pictureUploadRequests ??= {}), email, PICTURE_UPLOADS_A_DAY);
-		},
-
-		/** Count a picture report of the account and say whether it is over the day's limit. */
-		pictureReportThrottled(email: string): boolean {
-			return overDailyLimit((state.pictureReportRequests ??= {}), email, PICTURE_REPORTS_A_DAY);
-		},
-
-		/**
-		 * `upload_my_player_picture`: a new made-up picture with a new version, replacing any, so
-		 * the old URLs answer 404. 404 with no player, 403 while the player may not upload, 413
-		 * for a file over 5 MiB and 422 for a file that is not a JPEG, PNG or WebP. The mock keeps
-		 * nothing of the file: it draws its own picture.
-		 */
-		uploadPicture(email: string, file: { size: number; type: string }): PictureUploadResult {
-			const player = playerOfAccount(email);
-			if (!player) return { ok: false, kind: 'not_found' };
-			if (!pictureUploadAllowed(player)) return { ok: false, kind: 'forbidden' };
-			if (file.size > PICTURE_MAX_BYTES) return { ok: false, kind: 'too_large' };
-			if (!PICTURE_TYPES.includes(file.type)) return { ok: false, kind: 'invalid' };
-			player.picture = { version: `m${nextCounter()}` };
-			return { ok: true, player };
-		},
-
-		/** `delete_my_player_picture`: false with no player (a 404), else true, picture or not. */
-		removePicture(email: string): boolean {
-			const player = playerOfAccount(email);
-			if (!player) return false;
-			player.picture = null;
-			return true;
-		},
-
-		/**
-		 * `get_player_picture`: the made-up SVG of the current version in one size, or undefined
-		 * (a 404) for an unknown player, another version, a size the backend does not keep, and a
-		 * picture hidden from the viewer.
-		 */
-		pictureImage(
-			code: string,
-			version: string,
-			size: string,
-			viewerEmail: string
-		): string | undefined {
-			const player = playerByCode(code);
-			if (!player?.picture || player.picture.version !== version) return undefined;
-			if (!PICTURE_SIZES.includes(size as PictureSize)) return undefined;
-			if (!pictureShownTo(player, accountByEmail(viewerEmail))) return undefined;
-			return pictureSvg(player.code, version, size as PictureSize);
-		},
-
-		/**
-		 * `report_player_picture`: a report of a picture the account sees now, by an account with a
-		 * player. An unknown player, no picture, a hidden picture, the account's own picture and an
-		 * account with no player are the same 404. A second report while the account's first on
-		 * that player is open is a 409.
-		 */
-		reportPicture(
-			email: string,
-			code: string,
-			reason: Schemas['PictureReportReason']
-		): PictureReportResult {
-			const player = playerByCode(code);
-			const reporter = playerOfAccount(email);
-			if (!player || !reporter || reporter.code === player.code) {
-				return { ok: false, kind: 'not_found' };
-			}
-			if (!pictureShownTo(player, accountByEmail(email))) return { ok: false, kind: 'not_found' };
-			const reports = (state.pictureReports ??= []);
-			if (reports.some((r) => r.email === email && r.player === player.code)) {
-				return { ok: false, kind: 'conflict' };
-			}
-			const report = { email, player: player.code, reason, createdAt: new Date().toISOString() };
 			reports.push(report);
 			return { ok: true, report };
 		},

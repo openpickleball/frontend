@@ -31,7 +31,7 @@ it('shows no current reliability for a rating a recount removed, and says it was
 	];
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
-	await render(RatingHistoryChart, { series, linkMatches: false, variant: 'profile' });
+	await render(RatingHistoryChart, { series, linkMatches: false });
 	const line = page.getByTestId('chart-removed');
 	await expect.element(line).toBeInTheDocument();
 	const text = (line.element().textContent ?? '').replace(/\s+/g, ' ').trim();

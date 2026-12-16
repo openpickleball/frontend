@@ -72,7 +72,7 @@ describe('C4: a 429 after a passkey', () => {
 		await expect.element(alert).toBeVisible();
 		const text = alert.element().textContent ?? '';
 		expect(text).toContain('Too many failed tries.');
-		expect(text).toContain('about 4 minutes');
+		expect(text).toContain('in 4 minutes');
 	});
 });
 

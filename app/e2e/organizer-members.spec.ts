@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
 	BRACKENMOOR,
@@ -11,7 +10,13 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
-import { expectNavCurrent, openFromNav, signIn, submitSignIn } from './helpers';
+import {
+	expectNavCurrent,
+	expectNoAxeViolations,
+	openFromNav,
+	signIn,
+	signInWithCode
+} from './helpers';
 
 // An organizer's name and members (frontend#517), on a phone, against PUBLIC_API_MOCK=all. Made-up
 // organizers, players and addresses only. captain@example.com (Marit Holloway) has two-factor on and
@@ -33,14 +38,6 @@ const codeField = (page: Page) => page.getByLabel('Code from your app');
 const prompt = (page: Page) => page.getByRole('dialog', { name: "Confirm it's you" });
 const focused = (page: Page) => page.locator(':focus');
 
-async function signInWithCode(page: Page, email: string) {
-	await page.goto('/account/login');
-	await submitSignIn(page, email, MOCK_PASSWORD);
-	await codeField(page).fill(MOCK_TOTP_CODE);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/$/);
-}
-
 async function openMembers(page: Page, code = MALLOWFEN) {
 	await signInWithCode(page, CAPTAIN_EMAIL);
 	await page.goto(pathOf(code));
@@ -56,21 +53,6 @@ const mail = (page: Page) =>
 			.filter((sent) => sent.kind === 'organizer_invite')
 			.map((sent) => sent.to)
 	);
-
-async function scan(page: Page) {
-	await page.evaluate(() =>
-		Promise.all(
-			document
-				.getAnimations()
-				.filter((a) => a.effect?.getTiming().iterations !== Infinity)
-				.map((a) => a.finished.catch(() => undefined))
-		)
-	);
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(results.violations).toEqual([]);
-}
 
 const sidewaysScroll = (page: Page) =>
 	page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -109,7 +91,7 @@ test('an admin invites someone by keyboard, and a member gets the same answer bu
 	const said = await focused(page).textContent();
 	await expect(field(page)).toHaveValue('');
 	await expect.poll(() => mail(page)).toEqual(['new.helper@example.com']);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 
 	// A member's address: the page must not tell the difference.
 	await field(page).fill(SCORER_EMAIL);
@@ -126,7 +108,7 @@ test('an admin changes a role and removes a member, and the list keeps it', asyn
 	await ageSteps(page);
 	await button(page, 'Make admin, Corin Ashby').click();
 	await expect(confirm(page)).toHaveAccessibleName('Make Corin Ashby an admin?');
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 	await answer(page, 'Make admin').click();
 	await expect(codeField(page)).toBeFocused();
 	await page.keyboard.type(MOCK_TOTP_CODE);
@@ -162,7 +144,7 @@ test('the last admin with two-factor can not leave, then hands over and leaves',
 	await expect(confirm(page).getByRole('alert')).toContainText(
 		`${ORG} must keep an admin with two-factor sign-in.`
 	);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 	await answer(page, 'Cancel').click();
 
 	await page.evaluate((email) => window.__openMock!.turnOnTwoFactor(email), SCORER_EMAIL);
@@ -201,7 +183,7 @@ test('giving up the admin role turns the page into what a match manager sees', a
 	await expect(focused(page)).toContainText(`You are now a match manager of ${ORG}.`);
 	await expect(page.getByText(`An admin of ${ORG} manages its members.`)).toBeVisible();
 	await expect(rows(page)).toHaveCount(0);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 });
 
 test('an admin renames an organizer that is not verified, and reads why not for one that is', async ({
@@ -214,7 +196,7 @@ test('an admin renames an organizer that is not verified, and reads why not for 
 	const name = dialog.getByRole('textbox');
 	await expect(name).toBeFocused();
 	await expect(name).toHaveValue(ORG);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 	await name.fill('  Mallowfen Open Play  ');
 	await page.keyboard.press('Enter');
 	await expect(dialog).toHaveCount(0);
@@ -229,7 +211,7 @@ test('an admin renames an organizer that is not verified, and reads why not for 
 		`OPEN verified ${VERIFIED_ORG} under this name, so it can't be changed here.`
 	);
 	await expect(dialog.getByRole('textbox')).toHaveCount(0);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 });
 
 test('a match manager is told that an admin manages the members, with no link to them', async ({

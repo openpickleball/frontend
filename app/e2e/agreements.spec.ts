@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
 	AGREEMENTS_BOTH_EMAIL,
@@ -8,7 +8,7 @@ import {
 	VERIFIED_EMAIL,
 	type AgreementName
 } from '../src/lib/mocks/fixtures';
-import { clientNav, openFromNav, signIn } from './helpers';
+import { clientNav, openFromNav, signIn, tabTo } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all. `agreements@example.com` accepted older versions of both the
 // Terms of Service and the Privacy Policy, and `privacy@example.com` an older Privacy Policy
@@ -29,15 +29,6 @@ async function moveAgreementVersion(page: Page, agreement: AgreementName) {
 			).__openMock.moveAgreementVersion(agreement),
 		agreement
 	);
-}
-
-/** Press Tab until `target` has focus. */
-async function tabTo(page: Page, target: Locator) {
-	for (let i = 0; i < 30; i++) {
-		if (await target.evaluate((el) => el === document.activeElement)) break;
-		await page.keyboard.press('Tab');
-	}
-	await expect(target).toBeFocused();
 }
 
 test('a player held on load accepts both, then the page loads', async ({ page }) => {
@@ -176,12 +167,12 @@ test('at 320px, keyboard only: tick both and accept', async ({ page }) => {
 	expect(scroll.width).toBeLessThanOrEqual(scroll.client);
 
 	const terms = held.getByRole('checkbox', { name: /Terms of Service/ });
-	await tabTo(page, terms);
+	await tabTo(page, terms, { checkFirst: true });
 	await page.keyboard.press('Space');
 	const privacy = held.getByRole('checkbox', { name: /Privacy Policy/ });
-	await tabTo(page, privacy);
+	await tabTo(page, privacy, { checkFirst: true });
 	await page.keyboard.press('Space');
-	await tabTo(page, held.getByRole('button', { name: 'Accept' }));
+	await tabTo(page, held.getByRole('button', { name: 'Accept' }), { checkFirst: true });
 	await page.keyboard.press('Enter');
 	await expect(held).toBeHidden();
 });

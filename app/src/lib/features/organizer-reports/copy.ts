@@ -1,5 +1,4 @@
-import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
-import { waitText } from '#lib/features/record-match/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError, waitText } from '#lib/api/index.js';
 import type { OrganizerReportReason } from './services.js';
 
 /** Each reason in plain words. Typed so every reason the schema has gets a label. */

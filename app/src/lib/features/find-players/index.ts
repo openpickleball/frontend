@@ -5,8 +5,7 @@
  *   `SearchResult`, never a throw, except for a cancelled request. `MIN_SEARCH_LENGTH` is the
  *   shortest text it sends.
  * - `looksLikeCode(text)`: text that looks like an OPEN code, whole or part, is not a name.
- * - `parseRetryAfter(value)` reads a 429's `Retry-After`, and `waitText(seconds)` says the wait in
- *   a few plain words ("in a minute", "in 3 hours").
+ * - `parseRetryAfter(value)` reads a 429's `Retry-After`.
  * - `lookupPlayer(code, options?)` finds the player with a whole OPEN code through
  *   `fetchPlayerProfile`, and answers a `SearchResult` the same way: one player, or none on a 404.
  * - `PlayerSearch` is the search as the player types, built with runes: it waits for a pause,
@@ -38,7 +37,6 @@ export {
 	looksLikeCode,
 	parseRetryAfter,
 	searchPlayers,
-	waitText,
 	type PlayerHit,
 	type SearchFailure,
 	type SearchFn,

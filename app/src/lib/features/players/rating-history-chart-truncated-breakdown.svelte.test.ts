@@ -28,7 +28,7 @@ function mixed(day: number): RatingChange {
 	};
 }
 
-describe('RatingHistoryChart with breakdown={false} and a truncated history', () => {
+describe('RatingHistoryChart without the doubles breakdown and a truncated history', () => {
 	it('does not say there are no Singles or Doubles changes yet', async () => {
 		// 600 changes: five pages of 100 are read, all mixed doubles, so the series is truncated.
 		const series = new RatingHistorySeries(async (_code, offset) => ({
@@ -39,9 +39,7 @@ describe('RatingHistoryChart with breakdown={false} and a truncated history', ()
 		expect(series.truncated).toBe(true);
 		await render(RatingHistoryChart, {
 			series,
-			linkMatches: false,
-			variant: 'profile',
-			breakdown: false
+			linkMatches: false
 		});
 		await expect
 			.element(page.getByText('No Singles or Doubles rating changes in the latest 500.'))
