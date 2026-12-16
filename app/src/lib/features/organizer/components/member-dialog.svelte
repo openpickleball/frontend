@@ -13,21 +13,14 @@
 
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { MFA_REQUIRED, toAppError, type AppError } from '#lib/api/index.js';
 	import { ReauthCancelled, takeMembership } from '#lib/features/auth/index.js';
-	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
-		AlertDialog,
-		AlertDialogAction,
-		AlertDialogCancel,
-		AlertDialogContent,
 		AlertDialogDescription,
-		AlertDialogFooter,
 		AlertDialogHeader,
 		AlertDialogTitle
 	} from '#lib/ui/alert-dialog/index.js';
-	import { Spinner } from '#lib/ui/spinner/index.js';
+	import { ConfirmDialog } from '#lib/ui/confirm-dialog/index.js';
 	import {
 		LEAVE,
 		MAKE,
@@ -97,11 +90,6 @@
 	let problem = $state('');
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
-
-	// Each time it opens: no earlier failure.
-	$effect.pre(() => {
-		if (open) problem = '';
-	});
 
 	const text = $derived.by(() => {
 		if (!change) return null;
@@ -185,29 +173,19 @@
 			busy = false;
 		}
 	}
-
-	/** No way out while the change is out: its answer belongs to this dialog. */
-	function setOpen(next: boolean) {
-		if (next || !busy) open = next;
-	}
-
-	function holdWhileBusy(blocked: Event) {
-		if (busy) blocked.preventDefault();
-	}
-
-	function afterClose(event: Event) {
-		event.preventDefault();
-		onclosed();
-	}
 </script>
 
-<AlertDialog bind:open={() => open, setOpen}>
-	<AlertDialogContent
-		class="max-h-svh overflow-y-auto wrap-anywhere"
-		onEscapeKeydown={holdWhileBusy}
-		onInteractOutside={holdWhileBusy}
-		onCloseAutoFocus={afterClose}
-	>
+<ConfirmDialog
+	bind:open
+	bind:problem
+	{busy}
+	{action}
+	actionVariant={change?.to === 'admin' ? 'default' : 'destructive-solid'}
+	onconfirm={confirm}
+	{onclosed}
+	class="max-h-svh overflow-y-auto wrap-anywhere"
+>
+	{#snippet header()}
 		{#if text}
 			<AlertDialogHeader>
 				<AlertDialogTitle>{text.title}</AlertDialogTitle>
@@ -218,23 +196,5 @@
 				</AlertDialogDescription>
 			</AlertDialogHeader>
 		{/if}
-		{#if problem}
-			<Alert variant="destructive">
-				<CircleAlertIcon aria-hidden="true" />
-				<AlertTitle>{problem}</AlertTitle>
-			</Alert>
-		{/if}
-		<AlertDialogFooter>
-			<AlertDialogCancel aria-disabled={busy}>Cancel</AlertDialogCancel>
-			<AlertDialogAction
-				variant={change?.to === 'admin' ? 'default' : 'destructive-solid'}
-				aria-disabled={busy}
-				aria-busy={busy}
-				onclick={confirm}
-			>
-				{#if busy}<Spinner />{/if}
-				{action}
-			</AlertDialogAction>
-		</AlertDialogFooter>
-	</AlertDialogContent>
-</AlertDialog>
+	{/snippet}
+</ConfirmDialog>
