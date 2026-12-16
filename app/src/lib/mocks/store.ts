@@ -34,9 +34,9 @@
  * `sessionStorage` across a page reload in the browser.
  */
 import type { components } from '../api/generated/open';
-import { ALPHABET, buildCode, normalizeCode, parsePlayerCode } from '../domain/codes';
+import { ALPHABET, buildCode, parsePlayerCode } from '../domain/codes';
 import { canonicalEmailSchema, emailError, normalizeEmail } from '../domain/schemas';
-import { earliestPlayedOn, validateMatch, type Issue } from '../domain/scores';
+import { earliestPlayedOn } from '../domain/scores';
 import { PRIVATE_PLAYER_NAME } from '../domain/mappers';
 import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
 import type { GameTarget } from '../domain/models';
@@ -101,6 +101,19 @@ import {
 	type PlayerUpdateIn,
 	type ProfileValues
 } from './player-rules';
+import {
+	checkMatch,
+	earliestCorrection,
+	endDisputedPeriod,
+	nextSeq,
+	normalizePlayer,
+	playsInVersions,
+	repeatedMatch,
+	unknownPlayers,
+	versionsOf,
+	voidStored,
+	type MatchRulesStore
+} from './match-rules';
 import { processResultsCsv } from './results-csv';
 import { viewAsIssues } from './validation';
 import { now } from './clock';
@@ -1001,6 +1014,15 @@ export function createMockStore() {
 	const playerOfAccount = (email: string): MockPlayer | undefined =>
 		state.players.find((p) => p.accountEmail === email);
 
+	/** What the match rules in `match-rules.ts` read: the live state, so a reset reaches them. */
+	const rules: MatchRulesStore = {
+		get state() {
+			return state;
+		},
+		playerByCode,
+		playerOfAccount
+	};
+
 	/**
 	 * A link request that is this account's, open and unanswered. The first account that asks for
 	 * one gets it, since the mock has no authorize step to make it for someone.
@@ -1121,129 +1143,10 @@ export function createMockStore() {
 		return key;
 	}
 
-	const normalizePlayer = (raw: string): string | null => {
-		const result = normalizeCode(raw, 'player');
-		return result.ok ? result.value : null;
-	};
-
-	/** `_resolve_teams`: an issue for each code that belongs to no player, or to none it `allows`. */
-	function unknownPlayers(
-		body: Pick<MatchCreateIn, 'team_a' | 'team_b'>,
-		allows: (code: string) => boolean = () => true
-	): FieldIssue[] {
-		return (['team_a', 'team_b'] as const).flatMap((team) =>
-			body[team].flatMap((raw, index) => {
-				const code = normalizePlayer(raw);
-				if (code !== null && playerByCode(code) && allows(code)) return [];
-				return [
-					{
-						field: `body.${team}.${index}`,
-						code: 'unknown_player',
-						message: 'No player has this OPEN Code.'
-					}
-				];
-			})
-		);
-	}
-
 	const isActivePlayer = (code: string): boolean => {
 		const email = playerByCode(code)?.accountEmail;
 		return email != null && accountByEmail(email)?.active === true;
 	};
-
-	/**
-	 * The score rules on a body, with what it leaves out taken from `old`, then the Event's dates:
-	 * a day outside them is an issue of its own unless the date has one already. `earliest` is the
-	 * oldest date played allowed, or undefined for a date that is not checked for its age.
-	 */
-	function checkMatch(
-		body: MatchCreateIn,
-		earliest: string | undefined,
-		old?: MockMatch,
-		event?: MockEvent
-	) {
-		const checked = validateMatch(
-			{
-				format: body.format,
-				playedOn: body.played_on,
-				teamA: body.team_a,
-				teamB: body.team_b,
-				games: body.games.map((g) => ({ teamA: g.team_a, teamB: g.team_b })),
-				bestOf: body.best_of,
-				gameTarget: body.game_target ?? old?.gameTarget,
-				scoringType: body.scoring_type ?? old?.scoringType,
-				winBy: body.win_by ?? old?.winBy,
-				// Null removes the cap. Left out keeps it.
-				scoreCap: body.score_cap === undefined ? old?.scoreCap : body.score_cap
-			},
-			new Date(),
-			earliest
-		);
-		const issues = checked.ok ? [] : checked.error.map(inBody);
-		const outside = event && (body.played_on < event.startDate || body.played_on > event.endDate);
-		if (outside && !issues.some((issue) => issue.field === 'body.played_on')) {
-			issues.push({
-				field: 'body.played_on',
-				code: 'outside_event_dates',
-				message: "The date played must fall within the event's dates."
-			});
-		}
-		if (!checked.ok || issues.length > 0) return { ok: false as const, issues };
-		const valid = checked.value;
-		return {
-			ok: true as const,
-			fields: {
-				format: valid.format,
-				playedOn: valid.playedOn,
-				bestOf: valid.bestOf,
-				scoringType: valid.scoringType,
-				gameTarget: valid.gameTarget,
-				winBy: valid.winBy,
-				scoreCap: valid.scoreCap,
-				teamA: valid.teamA.map((c) => normalizePlayer(c) as string),
-				teamB: valid.teamB.map((c) => normalizePlayer(c) as string),
-				games: valid.games.map((g) => ({ a: g.teamA, b: g.teamB }))
-			} satisfies Partial<MockMatch>
-		};
-	}
-
-	/**
-	 * `_earliest_correction_date`: a correction may always keep the match's date. A new date must
-	 * have been in time when the first match of its chain was recorded.
-	 */
-	function earliestCorrection(old: MockMatch, playedOn: string): string | undefined {
-		if (playedOn === old.playedOn) return undefined;
-		let first = old;
-		while (first.corrects) {
-			const before = state.matches.find((m) => m.code === first.corrects);
-			if (!before) break;
-			first = before;
-		}
-		return earliestPlayedOn(new Date(first.createdAt));
-	}
-
-	type CheckedFields = Extract<ReturnType<typeof checkMatch>, { ok: true }>['fields'];
-
-	/** The match, in any status but voided, that `fields` repeats exactly. */
-	function repeatedMatch(fields: CheckedFields, except?: MockMatch): MockMatch | undefined {
-		const wanted = fingerprint(fields.teamA, fields.teamB, fields.playedOn, fields.games);
-		return state.matches.find(
-			(m) =>
-				m !== except &&
-				m.status !== 'voided' &&
-				fingerprint(m.teamA, m.teamB, m.playedOn, m.games) === wanted
-		);
-	}
-
-	const nextSeq = () => Math.max(0, ...state.matches.map((m) => m.seq)) + 1;
-
-	/** The old match's side of a correction: voided, and its dispute settled if it had one. */
-	function voidStored(old: MockMatch): void {
-		if (old.status === 'disputed') old.settledDispute = true;
-		old.status = 'voided';
-		endDisputedPeriod(old);
-		delete old.hold;
-	}
 
 	/**
 	 * When the organizer's own void of `match` was, if its players may dispute it
@@ -1314,31 +1217,6 @@ export function createMockStore() {
 		return organizer?.clubGrants.some((g) => g.club === match.club?.code) === true;
 	}
 
-	/** Every version of the match: the ones it corrects, and the ones that correct it. */
-	function versionsOf(match: MockMatch): MockMatch[] {
-		const versions = new Set<MockMatch>([match]);
-		for (let grew = true; grew;) {
-			grew = false;
-			for (const m of state.matches) {
-				if (versions.has(m)) continue;
-				const linked = [...versions].some((v) => v.corrects === m.code || m.corrects === v.code);
-				if (linked) {
-					versions.add(m);
-					grew = true;
-				}
-			}
-		}
-		return [...versions];
-	}
-
-	const playsInVersions = (email: string, match: MockMatch): boolean => {
-		const own = playerOfAccount(email);
-		return (
-			own !== undefined &&
-			versionsOf(match).some((v) => [...v.teamA, ...v.teamB].includes(own.code))
-		);
-	};
-
 	/**
 	 * The shared end of `correct_match` and `correct_disputed_match`, once the caller may correct
 	 * `old`: every code must belong to a player (422), the teams must be the match's own two, in
@@ -1354,7 +1232,7 @@ export function createMockStore() {
 		corrector: string | null,
 		settled: boolean
 	): CorrectResult {
-		const unknown = unknownPlayers(body);
+		const unknown = unknownPlayers(rules, body);
 		if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
 
 		const team = (codes: readonly string[]) =>
@@ -1369,11 +1247,11 @@ export function createMockStore() {
 			return { ok: false, kind: 'not_found' };
 		}
 
-		const checked = checkMatch(body, earliestCorrection(old, body.played_on), old);
+		const checked = checkMatch(body, earliestCorrection(rules, old, body.played_on), old);
 		if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
 
 		// The old match is voided before the duplicate check, so a correction may repeat it.
-		const duplicate = repeatedMatch(checked.fields, old);
+		const duplicate = repeatedMatch(rules, checked.fields, old);
 		if (duplicate) return { ok: false, kind: 'duplicate', existing: duplicate.code };
 
 		voidStored(old);
@@ -1382,7 +1260,7 @@ export function createMockStore() {
 			code: buildCode('match', counterCode(nextCounter(), 11, 'FXD')),
 			status: settled ? 'confirmed' : 'pending',
 			submittedBy: email,
-			seq: nextSeq(),
+			seq: nextSeq(rules),
 			createdAt: new Date().toISOString(),
 			decisions: corrector ? [{ player: corrector, decision: 'confirm' }] : [],
 			corrects: old.code,
@@ -2747,12 +2625,12 @@ export function createMockStore() {
 			);
 			if (!own || !submitted.has(own.code)) return { ok: false, kind: 'forbidden' };
 
-			const unknown = unknownPlayers(body);
+			const unknown = unknownPlayers(rules, body);
 			if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
 
 			const checked = checkMatch(body, earliestPlayedOn());
 			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
-			const duplicate = repeatedMatch(checked.fields);
+			const duplicate = repeatedMatch(rules, checked.fields);
 			if (duplicate) return { ok: false, kind: 'duplicate', existing: duplicate.code };
 
 			const match: MockMatch = {
@@ -2760,7 +2638,7 @@ export function createMockStore() {
 				code: buildCode('match', counterCode(nextCounter(), 11, 'NEW')),
 				status: 'pending',
 				submittedBy: email,
-				seq: nextSeq(),
+				seq: nextSeq(rules),
 				createdAt: new Date().toISOString(),
 				// The submission is the submitter's own confirmation (backend #197).
 				decisions: [{ player: own.code, decision: 'confirm' }]
@@ -3018,7 +2896,7 @@ export function createMockStore() {
 			if (!account || !hasMfa(account) || !match.event) return false;
 			const organizer = match.event.organizer;
 			if (!membershipOf(account, organizer)?.verified || onHold(account, organizer)) return false;
-			return !playsInVersions(email, match);
+			return !playsInVersions(rules, email, match);
 		},
 
 		/** `list_organizer_disputes`: the disputed matches the account may settle, newest first. */
@@ -3198,7 +3076,7 @@ export function createMockStore() {
 			const match = this.matchByCode(code);
 			if (!match || !this.maySettleVoid(email, match)) return { ok: false, kind: 'not_found' };
 			const before = [...match.teamA, ...match.teamB];
-			const unknown = unknownPlayers(body, (c) => isActivePlayer(c) || before.includes(c));
+			const unknown = unknownPlayers(rules, body, (c) => isActivePlayer(c) || before.includes(c));
 			if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
 			return this.settleVoidWith(email, match, 'corrected', body);
 		},
@@ -3222,9 +3100,9 @@ export function createMockStore() {
 			}
 			if (openVoidDisputes(old).length === 0) return { ok: false, kind: 'conflict' };
 			const event = state.events.find((e) => e.code === old.event?.code);
-			const checked = checkMatch(body, earliestCorrection(old, body.played_on), old, event);
+			const checked = checkMatch(body, earliestCorrection(rules, old, body.played_on), old, event);
 			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
-			const repeated = repeatedMatch(checked.fields);
+			const repeated = repeatedMatch(rules, checked.fields);
 			if (repeated) {
 				return { ok: false, kind: 'duplicate', existing: this.visibleCode(email, repeated) };
 			}
@@ -3233,7 +3111,7 @@ export function createMockStore() {
 				code: buildCode('match', counterCode(nextCounter(), 11, 'EVR')),
 				status: 'confirmed',
 				submittedBy: email,
-				seq: nextSeq(),
+				seq: nextSeq(rules),
 				createdAt: new Date().toISOString(),
 				decisions: [],
 				corrects: old.code,
@@ -3283,9 +3161,9 @@ export function createMockStore() {
 			if (match) {
 				const own = playerOfAccount(email)?.code;
 				const plays =
-					playsInVersions(email, match) || (own !== undefined && newPlayers.includes(own));
+					playsInVersions(rules, email, match) || (own !== undefined && newPlayers.includes(own));
 				const disputed =
-					match.status === 'disputed' || versionsOf(match).some((v) => v.settledDispute);
+					match.status === 'disputed' || versionsOf(rules, match).some((v) => v.settledDispute);
 				if (plays && disputed) return 'not_found';
 			}
 			const membership = accountByEmail(email)?.organizers?.find(
@@ -3322,18 +3200,19 @@ export function createMockStore() {
 			const event = this.managedEvent(email, code);
 			const refused = this.organizerRefusal(email, event);
 			if (!event || refused) return { ok: false, kind: refused ?? 'not_found' };
-			const unknown = unknownPlayers(body, isActivePlayer);
+			const unknown = unknownPlayers(rules, body, isActivePlayer);
 			if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
 			const checked = checkMatch(body, earliestPlayedOn(), undefined, event);
 			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
 
-			const repeated = repeatedMatch(checked.fields);
+			const repeated = repeatedMatch(rules, checked.fields);
 			if (repeated) {
 				if (repeated.status === 'confirmed' && repeated.confirmedBy === email) {
 					return { ok: true, match: repeated, created: false };
 				}
 				const ownDispute =
-					playsInVersions(email, repeated) && versionsOf(repeated).some((v) => v.settledDispute);
+					playsInVersions(rules, email, repeated) &&
+					versionsOf(rules, repeated).some((v) => v.settledDispute);
 				if (repeated.status !== 'pending' || repeated.trial || ownDispute) {
 					return { ok: false, kind: 'duplicate', existing: this.visibleCode(email, repeated) };
 				}
@@ -3351,7 +3230,7 @@ export function createMockStore() {
 				code: buildCode('match', counterCode(nextCounter(), 11, 'EVT')),
 				status: 'confirmed',
 				submittedBy: email,
-				seq: nextSeq(),
+				seq: nextSeq(rules),
 				createdAt: new Date().toISOString(),
 				decisions: []
 			};
@@ -3378,14 +3257,14 @@ export function createMockStore() {
 			if (!old || !event || refused) return { ok: false, kind: refused ?? 'not_found' };
 			if (old.status === 'voided') return { ok: false, kind: 'conflict' };
 			const before = [...old.teamA, ...old.teamB];
-			const unknown = unknownPlayers(body, (c) => isActivePlayer(c) || before.includes(c));
+			const unknown = unknownPlayers(rules, body, (c) => isActivePlayer(c) || before.includes(c));
 			if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
 			const sent = [...body.team_a, ...body.team_b].map((raw) => normalizePlayer(raw) as string);
 			const joins = this.organizerRefusal(email, event, old, sent);
 			if (joins) return { ok: false, kind: joins };
-			const checked = checkMatch(body, earliestCorrection(old, body.played_on), old, event);
+			const checked = checkMatch(body, earliestCorrection(rules, old, body.played_on), old, event);
 			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
-			const repeated = repeatedMatch(checked.fields, old);
+			const repeated = repeatedMatch(rules, checked.fields, old);
 			if (repeated) {
 				return { ok: false, kind: 'duplicate', existing: this.visibleCode(email, repeated) };
 			}
@@ -3397,7 +3276,7 @@ export function createMockStore() {
 				code: buildCode('match', counterCode(nextCounter(), 11, 'EVF')),
 				status,
 				submittedBy: email,
-				seq: nextSeq(),
+				seq: nextSeq(rules),
 				createdAt: new Date().toISOString(),
 				decisions: [],
 				corrects: old.code,
@@ -3544,14 +3423,14 @@ export function createMockStore() {
 					{ ...body, game_target: file.gameTarget as GameTarget },
 					undefined
 				);
-				if (!checked.ok || repeatedMatch(checked.fields)) continue;
+				if (!checked.ok || repeatedMatch(rules, checked.fields)) continue;
 				state.matches.push({
 					...checked.fields,
 					...eventPlace(event),
 					code,
 					status: trial ? 'pending' : 'confirmed',
 					submittedBy: file.uploader,
-					seq: nextSeq(),
+					seq: nextSeq(rules),
 					createdAt: file.createdAt,
 					decisions: [],
 					resultsFile: file.code,
@@ -3691,48 +3570,9 @@ function utcDayAfter(moment: string | Date, days: number): string {
 	return day.toISOString().slice(0, 10);
 }
 
-/** The match is no longer disputed, so nothing of the disputed period is kept. */
-function endDisputedPeriod(m: MockMatch): void {
-	delete m.disputedFrom;
-	delete m.disputedSince;
-}
-
 /** The history order: newest played date first, then the latest submitted. */
 function newestFirst(a: MockMatch, b: MockMatch): number {
 	return a.playedOn === b.playedOn ? b.seq - a.seq : a.playedOn < b.playedOn ? 1 : -1;
-}
-
-/** The same fingerprint idea as `match_fingerprint`: player and team order do not matter. */
-function fingerprint(
-	teamA: readonly string[],
-	teamB: readonly string[],
-	playedOn: string,
-	games: readonly { a: number; b: number }[]
-): string {
-	const first = [...teamA].sort().join(',');
-	const second = [...teamB].sort().join(',');
-	const swapped = first > second;
-	const scores = games.map((g) => (swapped ? `${g.b}-${g.a}` : `${g.a}-${g.b}`)).join(' ');
-	return [swapped ? second : first, swapped ? first : second, playedOn, scores].join('|');
-}
-
-/** `_in_body`: the issues for a request field are located in the body. */
-const BODY_FIELDS = new Set([
-	'format',
-	'played_on',
-	'team_a',
-	'team_b',
-	'games',
-	'best_of',
-	'scoring_type',
-	'game_target',
-	'win_by',
-	'score_cap'
-]);
-
-function inBody(issue: Issue): FieldIssue {
-	const root = issue.field.split('.')[0];
-	return BODY_FIELDS.has(root) ? { ...issue, field: `body.${issue.field}` } : issue;
 }
 
 /** The store the default handlers use. Tests call `resetMockStore()` between cases. */
