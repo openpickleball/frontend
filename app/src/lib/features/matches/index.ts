@@ -113,8 +113,7 @@
  *   response. Every list of the player's own matches, the organizer's two lists,
  *   `resolveDispute` and every call about a void's dispute skip it when another account signed in while their answer was on its way.
  *   `matchCache.get(code)` is reactive. It empties by itself when the signed-in player changes.
- * - `listMatches(player, offset)`, `countMatches(player)`, `listAwaitingConfirmation(offset)`,
- *   `listMyMatches(states, offset)`, `listMyDisputes(offset)`, `listMyHolds(offset)`,
+ * - `listMatches(player, offset)`, `listMyMatches(states, offset)`, `listMyHolds(offset)`,
  *   `findHold(code)`, `getMatch(code)`, `confirmMatch(code)`, `disputeMatch(code)`,
  *   `withdrawDispute(code)`, `vouchForMatch(code)`, `listOrganizerDisputes(offset)`,
  *   `findOrganizerDispute(code)` and `resolveDispute(code, outcome, reason)` are the services. For a
@@ -177,14 +176,11 @@ export {
 export {
 	PAGE_SIZE,
 	confirmMatch,
-	countMatches,
 	disputeMatch,
 	disputeVoid,
 	findHold,
 	getMatch,
-	listAwaitingConfirmation,
 	listMatches,
-	listMyDisputes,
 	listMyHolds,
 	listMyMatches,
 	listMyVoidDisputes,

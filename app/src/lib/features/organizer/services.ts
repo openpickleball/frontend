@@ -859,7 +859,7 @@ function acceptedFile(text: string): ResultsFile {
 }
 
 /** What the upload form sends. `location` empty means none. */
-export type ResultsUpload = {
+type ResultsUpload = {
 	file: File;
 	gameTarget: GameTarget;
 	location: string;

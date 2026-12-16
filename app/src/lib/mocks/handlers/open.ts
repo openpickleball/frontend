@@ -1155,19 +1155,6 @@ export function createOpenHandlers(store: MockStore) {
 			});
 		}),
 
-		http.get('/api/v1/me/matches/disputes', ({ request, cookies, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			const url = new URL(request.url);
-			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
-			if (!page.ok) return response.untyped(validationError(page.issues));
-			const result = store.listMyDisputes(email, page.value.limit, page.value.offset);
-			return response(200).json({
-				items: result.items.map((match) => store.matchOut(match, email)),
-				count: result.count
-			});
-		}),
-
 		// `list_my_void_disputes`: the player's matches whose void has an open dispute.
 		http.get('/api/v1/me/matches/void-disputes', ({ request, cookies, response }) => {
 			const email = guard(request, cookies);
