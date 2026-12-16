@@ -3,6 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { toast } from 'svelte-sonner';
 import { buildCode, type PlayerCode } from '#lib/domain/index.js';
 import CodeStrip from './code-strip.svelte';
+import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 
 // No Toaster is mounted here, so the toast call is what is checked.
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
@@ -57,5 +58,45 @@ describe('CodeStrip', () => {
 		const screen = await render(CodeStrip, { code: CODE });
 		await screen.getByRole('button', { name: 'Copy code' }).click();
 		expect(toast).toHaveBeenCalledWith(expect.stringMatching(/Couldn't copy/));
+	});
+
+	it('fits the code and Copy on one row, close under the header, at 280px', async () => {
+		fakeNavigator({});
+		// A 320px phone less the 20px gutter on each side.
+		const container = document.createElement('div');
+		container.style.width = '280px';
+		document.body.appendChild(container);
+		try {
+			const screen = await render(CodeStrip, { target: container, props: { code: CODE } });
+			const button = screen.getByRole('button', { name: 'Copy code' }).element();
+			// The strip is the row that holds Copy.
+			const strip = button.parentElement as HTMLElement;
+			expect(container.contains(strip)).toBe(true);
+			const style = getComputedStyle(strip);
+			expect(strip.getBoundingClientRect().height).toBeLessThanOrEqual(44);
+			expect(style.marginTop).toBe('16px');
+			expect(style.borderTopWidth).toBe('0px');
+			const codeRect = screen.getByTestId('my-code').element().getBoundingClientRect();
+			expect(button.getBoundingClientRect().top).toBeLessThan(codeRect.bottom);
+		} finally {
+			container.remove();
+		}
+	});
+
+	it('captions the code "OPEN code", with no helper text', async () => {
+		fakeNavigator({});
+		const screen = await render(CodeStrip, { code: CODE });
+		await expect.element(screen.getByText('OPEN code', { exact: true })).toBeVisible();
+		await expect.element(screen.getByText('Your OPEN code')).not.toBeInTheDocument();
+	});
+
+	it('makes Copy code a 44px icon button with no visible text', async () => {
+		fakeNavigator({});
+		const screen = await render(CodeStrip, { code: CODE });
+		const button = screen.getByRole('button', { name: 'Copy code' }).element();
+		expect(button.getAttribute('aria-label')).toBe('Copy code');
+		expect(button.getAttribute('title')).toBe('Copy code');
+		expect(button.textContent?.trim()).toBe('');
+		expect(button.classList.contains('size-11')).toBe(true);
 	});
 });
