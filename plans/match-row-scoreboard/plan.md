@@ -68,7 +68,7 @@ What I chose not to do: change the match page's scoreboard, `MatchRow` on Matche
 - [x] Red tests
 - [x] New layout
 - [x] e2e updated
-- [ ] Gate and live drive
+- [x] Gate and live drive
 
 ## Decisions
 
