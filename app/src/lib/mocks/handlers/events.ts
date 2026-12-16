@@ -1,0 +1,197 @@
+import { HttpResponse } from 'msw';
+import { openHttp as http, csrfValid, readJson } from '../http';
+import type { components } from '../../api/generated/open';
+import {
+	clubGrants,
+	createEvent,
+	deleteEvent,
+	eventOut,
+	organizerEvents,
+	updateEvent,
+	type EventResult
+} from '../events';
+import { readResultsFile, resultsFileOut } from '../results-files';
+import {
+	csrfFailed,
+	enrolledIn,
+	ninjaError,
+	notFound,
+	stepUpRefusal,
+	unauthorized,
+	validationError
+} from '../responses';
+import type { MockStore } from '../store';
+import {
+	eventCreateIssues,
+	eventUpdateIssues,
+	pageQuery,
+	resultsUploadIssues
+} from '../validation';
+
+type EventCreateIn = components['schemas']['EventCreateIn'];
+type EventUpdateIn = components['schemas']['EventUpdateIn'];
+
+/** Fixed texts, as `apps/events/api.py` and `apps/matches/api.py` have them. */
+const EVENT_FORBIDDEN = "You may not manage this organizer's events.";
+const EVENT_LOCKED = 'This event has matches, so its name and dates cannot change.';
+const EVENT_PROTECTED = 'This event has matches or uploads, so it cannot be deleted.';
+const FILE_TOO_LARGE = 'The file is too large.';
+
+/**
+ * The club profile, the organizer's Events and club grants, and CSV results files. Placed after
+ * the OPEN handlers in `createHandlers`, so the `mfa_required` and agreements gates in `open.ts`
+ * run first. Their paths overlap with no handler left in `open.ts` (an Event's matches are
+ * `/organizer/events/{code}/matches`, a different path), so the order changes no answer. The rules
+ * are in `../events` and `../results-files`.
+ */
+export function createEventHandlers(store: MockStore) {
+	function guard(request: Request, cookies: Record<string, string | undefined>): Response | string {
+		const account = store.currentAccount();
+		if (!account) return unauthorized();
+		if (!csrfValid(request, cookies, store)) return csrfFailed();
+		return account.email;
+	}
+
+	/** An Event operation's refusal as the backend sends it, or the Event with `status`. */
+	function eventAnswer(
+		result: EventResult,
+		status: 200 | 201 | 204,
+		response: { untyped(r: Response): Response }
+	): Response {
+		if (result.ok) {
+			return response.untyped(HttpResponse.json(eventOut(result.event), { status }));
+		}
+		switch (result.kind) {
+			case 'forbidden':
+				return response.untyped(ninjaError(403, 'forbidden', EVENT_FORBIDDEN));
+			case 'not_found':
+				return response.untyped(notFound());
+			case 'conflict':
+				return response.untyped(
+					ninjaError(409, 'conflict', status === 204 ? EVENT_PROTECTED : EVENT_LOCKED)
+				);
+			case 'validation':
+				return response.untyped(validationError(result.issues));
+		}
+	}
+
+	return [
+		// `get_club`: any signed-in account reads a club's public profile.
+		http.get('/api/v1/clubs/{code}', ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const club = store.club(params.code);
+			if (!club) return response.untyped(notFound());
+			return response(200).json(club);
+		}),
+
+		// `list_organizer_events`: every Event of every organizer the account is a member of,
+		// either role, verified or not.
+		http.get('/api/v1/organizer/events', ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const url = new URL(request.url);
+			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
+			if (!page.ok) return response.untyped(validationError(page.issues));
+			const all = organizerEvents(store, email);
+			const { limit, offset } = page.value;
+			return response(200).json({
+				items: all.slice(offset, offset + limit).map((e) => eventOut(e)),
+				count: all.length
+			});
+		}),
+
+		// `create_organizer_event`: a verified organizer the account is a member of, and two-factor
+		// on the account. Anything else is the same plain 403, before the club is read.
+		http.post('/api/v1/organizer/events', async ({ request, cookies, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const body = await readJson(request);
+			const shape = eventCreateIssues(body);
+			if (shape.length > 0) return response.untyped(validationError(shape));
+			const result = createEvent(store, email, body as EventCreateIn);
+			return eventAnswer(result, 201, response);
+		}),
+
+		// `update_organizer_event`: anyone who may not manage the Event gets the same 404.
+		http.patch(
+			'/api/v1/organizer/events/{code}',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const body = await readJson(request);
+				const shape = eventUpdateIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				const result = updateEvent(store, email, params.code, body as EventUpdateIn);
+				return eventAnswer(result, 200, response);
+			}
+		),
+
+		http.delete('/api/v1/organizer/events/{code}', ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const result = deleteEvent(store, email, params.code);
+			if (!result.ok) return eventAnswer(result, 204, response);
+			return response(204).empty();
+		}),
+
+		// `list_organizer_club_grants`: an account without two-factor gets `mfa_required` before
+		// any lookup, then anyone but an admin member gets 404.
+		http.get(
+			'/api/v1/organizer/organizers/{code}/club-grants',
+			({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				if (!enrolledIn(store, email)) {
+					return response.untyped(
+						ninjaError(403, 'mfa_required', 'Two-factor authentication is required.')
+					);
+				}
+				const grants = clubGrants(store, email, params.code);
+				if (!grants) return response.untyped(notFound());
+				return response(200).json(grants);
+			}
+		),
+
+		// `create_results_file`: the form's schema (422), then a recent two-factor step (403, before
+		// the Event lookup), then who may manage the Event (404), then the size (413). 202 with the
+		// file pending.
+		http.post(
+			'/api/v1/organizer/events/{code}/results-files',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const form = await request.formData().catch(() => new FormData());
+				const shape = resultsUploadIssues(form);
+				if (!shape.ok) return response.untyped(validationError(shape.issues));
+				const { file, gameTarget, location } = shape.value;
+				const result = store.createResultsFile(email, params.code, {
+					bytes: new Uint8Array(await file.arrayBuffer()),
+					gameTarget,
+					location
+				});
+				if (!result.ok) {
+					switch (result.kind) {
+						case 'reauthenticate': {
+							return response.untyped(stepUpRefusal(store, email));
+						}
+						case 'not_found':
+							return response.untyped(notFound());
+						case 'too_large':
+							return response.untyped(ninjaError(413, 'too_large', FILE_TOO_LARGE));
+					}
+				}
+				return response(202).json(resultsFileOut(result.file, 'accepted'));
+			}
+		),
+
+		// `get_results_file`: the uploader only. Anyone else gets the same 404 as an unknown code.
+		http.get('/api/v1/organizer/results-files/{code}', ({ request, cookies, params, response }) => {
+			const email = guard(request, cookies);
+			if (typeof email !== 'string') return response.untyped(email);
+			const file = readResultsFile(store, email, params.code);
+			if (!file) return response.untyped(notFound());
+			return response(200).json(file);
+		})
+	];
+}
