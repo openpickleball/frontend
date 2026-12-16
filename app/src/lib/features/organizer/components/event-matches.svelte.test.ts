@@ -48,11 +48,14 @@ describe('EventMatches', () => {
 			await expect
 				.element(row)
 				.toHaveAttribute('href', `/organizer/events/${LEAGUE.code}/matches/${items[i].code}`);
-			const text = row.element().textContent;
-			expect(text).toContain('Tamsin Vale & Oren Quill vs Bea Marlowe & Kit Ashdown');
-			expect(text).toContain('11-7, 9-11, 11-4');
-			expect(text).toContain('Doubles · Sat 14 Nov');
-			expect(text).toContain(label);
+			// Team A first, with its scores, then team B with its scores, as a screen reader hears it.
+			await expect
+				.element(row)
+				.toHaveAccessibleName(
+					new RegExp(
+						`^Doubles · Sat 14 Nov Tamsin Vale and Oren Quill 11, 9, 11 Bea Marlowe and Kit Ashdown 7, 11, 4 .*${label}`
+					)
+				);
 		}
 	});
 
@@ -68,9 +71,12 @@ describe('EventMatches', () => {
 		});
 		await render(EventMatches, { event: LEAGUE });
 		await expect.element(rows().first()).toBeVisible();
+		await expect
+			.element(rows().first())
+			.toHaveAccessibleName(
+				/^Doubles · Sat 14 Nov Tamsin Vale and Oren Quill 11, 9, 11 Bea Marlowe and Kit Ashdown 7, 11, 4 .*Pending/
+			);
 		const text = section().element().textContent;
-		expect(text).toContain('Tamsin Vale & Oren Quill vs Bea Marlowe & Kit Ashdown');
-		expect(text).toContain('11-7, 9-11, 11-4');
 		expect(text).toContain('Pending');
 		expect(text).not.toMatch(/\b(won|lost|you|your|rating)\b/i);
 	});
