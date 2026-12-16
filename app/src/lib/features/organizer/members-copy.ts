@@ -54,6 +54,8 @@ export const membersNotShown = (organizer: string) =>
 export const managedByAdmin = (organizer: string) =>
 	`An admin of ${organizer} manages its members.`;
 export const MEMBERS_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to see members.';
+export const MEMBERS_TWO_FACTOR_TEXT =
+	'Organizer members need two-factor sign-in, because they act for everyone in their events.';
 
 /** How far an organizer is with OPEN, which decides what its members can do for it. */
 export type OrganizerStage = 'unverified' | 'trial' | 'open';

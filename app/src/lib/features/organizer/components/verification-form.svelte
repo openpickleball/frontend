@@ -18,6 +18,7 @@
 	import { Input } from '#lib/ui/input/index.js';
 	import { sectionClass } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
+	import { TWO_FACTOR_LINK } from '../copy.js';
 	import {
 		ADD_CLUB,
 		ADD_LINK,
@@ -47,7 +48,6 @@
 		SEND_FOR_REVIEW,
 		SEND_NOTE,
 		SEE_THE_REQUEST,
-		SET_UP_TWO_FACTOR,
 		WEBSITE_HINT,
 		WEBSITE_LABEL,
 		applyIntro,
@@ -403,7 +403,7 @@
 							</Button>
 						{:else if form.formError.link === 'two-factor'}
 							<Button variant="link" size="inline" href={resolve(ROUTES.twoFactor)}>
-								{SET_UP_TWO_FACTOR}
+								{TWO_FACTOR_LINK}
 							</Button>
 						{/if}
 					</AlertDescription>

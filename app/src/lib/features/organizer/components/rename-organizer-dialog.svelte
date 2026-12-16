@@ -1,13 +1,10 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import ShieldAlertIcon from '@lucide/svelte/icons/shield-alert';
 	import { MFA_REQUIRED, toAppError, type AppError } from '#lib/api/index.js';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
-	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
 		Dialog,
@@ -26,13 +23,14 @@
 		RENAMED,
 		RENAME_MEANS,
 		RENAME_TITLE,
+		MEMBERS_TWO_FACTOR_TEXT,
 		RENAME_TWO_FACTOR_TITLE,
 		membersProblem,
 		nameLocked,
 		renameNotAllowed
 	} from '../members-copy.js';
-	import { PLATFORMS_TWO_FACTOR_LINK, PLATFORMS_TWO_FACTOR_TEXT } from '../platforms-copy.js';
 	import { AccountChanged, renameOrganizer } from '../services.js';
+	import TwoFactorNeeded from './two-factor-needed.svelte';
 
 	/**
 	 * Changes an organizer's name, for an admin. OPEN verifies an organizer under its name, so a
@@ -152,16 +150,7 @@
 				{#if locked}
 					<p>{nameLocked(membership.name)}</p>
 				{:else}
-					<Alert>
-						<ShieldAlertIcon aria-hidden="true" />
-						<AlertTitle>{RENAME_TWO_FACTOR_TITLE}</AlertTitle>
-						<AlertDescription>
-							{PLATFORMS_TWO_FACTOR_TEXT}
-							<Button variant="link" size="inline" href={resolve(ROUTES.twoFactor)}>
-								{PLATFORMS_TWO_FACTOR_LINK}
-							</Button>
-						</AlertDescription>
-					</Alert>
+					<TwoFactorNeeded title={RENAME_TWO_FACTOR_TITLE} text={MEMBERS_TWO_FACTOR_TEXT} />
 				{/if}
 			</div>
 			<DialogFooter>

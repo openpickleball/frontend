@@ -5,7 +5,6 @@
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import ShieldAlertIcon from '@lucide/svelte/icons/shield-alert';
 	import {
 		AGREEMENTS_REQUIRED_MESSAGE,
 		MFA_REQUIRED,
@@ -43,6 +42,7 @@
 		MEMBERS_LOADING,
 		MEMBERS_LOAD_FAILED,
 		MEMBERS_TITLE,
+		MEMBERS_TWO_FACTOR_TEXT,
 		MEMBERS_TWO_FACTOR_TITLE,
 		NO_NAME,
 		NO_PLAYER,
@@ -66,11 +66,7 @@
 		youLeft,
 		yourRoleChanged
 	} from '../members-copy.js';
-	import {
-		PLATFORMS_TRY_AGAIN,
-		PLATFORMS_TWO_FACTOR_LINK,
-		PLATFORMS_TWO_FACTOR_TEXT
-	} from '../platforms-copy.js';
+	import { PLATFORMS_TRY_AGAIN } from '../platforms-copy.js';
 	import {
 		AccountChanged,
 		inviteMember,
@@ -85,6 +81,7 @@
 		type ChangeableMember,
 		type MemberChange
 	} from './member-dialog.svelte';
+	import TwoFactorNeeded from './two-factor-needed.svelte';
 
 	/**
 	 * The Members page, `/organizer/members/{code}`: for an admin, who may act for the organizer, with
@@ -391,16 +388,11 @@
 	{#if membership === null}
 		<LoadingState label={MEMBERS_LOADING} variant="page" />
 	{:else if needsTwoFactor}
-		<Alert class="mt-8 max-w-md">
-			<ShieldAlertIcon aria-hidden="true" />
-			<AlertTitle>{MEMBERS_TWO_FACTOR_TITLE}</AlertTitle>
-			<AlertDescription>
-				{PLATFORMS_TWO_FACTOR_TEXT}
-				<Button variant="link" size="inline" href={resolve(ROUTES.twoFactor)}>
-					{PLATFORMS_TWO_FACTOR_LINK}
-				</Button>
-			</AlertDescription>
-		</Alert>
+		<TwoFactorNeeded
+			title={MEMBERS_TWO_FACTOR_TITLE}
+			text={MEMBERS_TWO_FACTOR_TEXT}
+			class="mt-8 max-w-md"
+		/>
 	{:else}
 		{#key done?.count}
 			{#if done}

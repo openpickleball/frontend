@@ -1,16 +1,13 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
-	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import ShieldAlertIcon from '@lucide/svelte/icons/shield-alert';
 	import {
 		AGREEMENTS_REQUIRED_MESSAGE,
 		MFA_REQUIRED,
 		toAppError,
 		type AppError
 	} from '#lib/api/index.js';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { ReauthCancelled, failedOnHold, session } from '#lib/features/auth/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
@@ -36,7 +33,6 @@
 		PLATFORMS_LOAD_FAILED,
 		PLATFORMS_TITLE,
 		PLATFORMS_TRY_AGAIN,
-		PLATFORMS_TWO_FACTOR_LINK,
 		PLATFORMS_TWO_FACTOR_TEXT,
 		PLATFORMS_TWO_FACTOR_TITLE,
 		PLATFORM_STATUS,
@@ -66,6 +62,7 @@
 	} from '../services.js';
 	import { formatDay } from '../verification-format.js';
 	import RemovePlatformDialog from './remove-platform-dialog.svelte';
+	import TwoFactorNeeded from './two-factor-needed.svelte';
 
 	/**
 	 * The Platforms page, `/organizer/platforms/{code}`: which platforms may act for the organizer, and
@@ -293,16 +290,11 @@
 	{#if membership === null}
 		<LoadingState label={PLATFORMS_LOADING} variant="page" />
 	{:else if needsTwoFactor}
-		<Alert class="mt-8 max-w-md">
-			<ShieldAlertIcon aria-hidden="true" />
-			<AlertTitle>{PLATFORMS_TWO_FACTOR_TITLE}</AlertTitle>
-			<AlertDescription>
-				{PLATFORMS_TWO_FACTOR_TEXT}
-				<Button variant="link" size="inline" href={resolve(ROUTES.twoFactor)}>
-					{PLATFORMS_TWO_FACTOR_LINK}
-				</Button>
-			</AlertDescription>
-		</Alert>
+		<TwoFactorNeeded
+			title={PLATFORMS_TWO_FACTOR_TITLE}
+			text={PLATFORMS_TWO_FACTOR_TEXT}
+			class="mt-8 max-w-md"
+		/>
 	{:else}
 		{#key done?.count}
 			{#if done}
