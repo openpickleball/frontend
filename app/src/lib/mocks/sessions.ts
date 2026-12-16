@@ -5,7 +5,7 @@ import type { MockAccount, MockSessionOut, MockStore } from './store';
  * `DELETE auth/sessions`, the delete-account attempt limit and logging out. They take the shared
  * store and read and write the session through `store.state`, so a reset reaches them.
  * `store.sessionsOf`, `store.endSessions`, `store.deleteAttemptThrottled` and `store.logout`
- * delegate here, so no handler, test or e2e helper changed. The login is still in `store.ts`. The handlers are in `handlers/allauth.ts`.
+ * delegate here, so no handler, test or e2e helper changed. The login is in `accounts.ts`. The handlers are in `handlers/allauth.ts`.
  */
 
 /** The id a session saved before session ids existed gets. */
