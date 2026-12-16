@@ -25,7 +25,7 @@ const items: RatingChange[] = Array.from({ length: 12 }, (_, i) => ({
 it('is one tab stop, with the arrow keys, Home and End moving between the points', async () => {
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
-	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+	await render(RatingHistoryChart, { series, linkMatches: true });
 	const chart = page.getByTestId('rating-chart').element();
 	const links = [...chart.querySelectorAll('a')];
 	expect(links).toHaveLength(12);
@@ -45,9 +45,10 @@ it('is one tab stop, with the arrow keys, Home and End moving between the points
 	expect(name()).toBe('20 Nov 2026: 3.12, +0.01');
 	// The point you left is the one Tab comes back to.
 	expect(links.filter((link) => link.tabIndex === 0)).toHaveLength(1);
-	// Chart | Table comes before the plot.
+	// A control before the plot takes focus on a backward Tab.
+	document.body.prepend(Object.assign(document.createElement('button'), { textContent: 'Before' }));
 	await userEvent.tab({ shift: true });
-	await expect.element(page.getByRole('radio', { name: 'Chart' })).toHaveFocus();
+	await expect.element(page.getByRole('button', { name: 'Before' })).toHaveFocus();
 	await userEvent.tab();
 	expect(name()).toBe('20 Nov 2026: 3.12, +0.01');
 });

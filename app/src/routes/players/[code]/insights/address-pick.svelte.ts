@@ -19,7 +19,7 @@ export function addressPick(
 	format: () => string | null,
 	query: (pick: string) => string = (pick) => pick
 ): FormatPick {
-	const pick = new FormatPick({ format: untrack(format), breakdown: false });
+	const pick = new FormatPick({ format: untrack(format) });
 
 	// The pick follows the address. A pick on the page changes the address to match, so this
 	// only moves the pick when a navigation brings another format.

@@ -58,17 +58,6 @@ describe('a rating tile', () => {
 		expect(tiles().map(text)).toEqual(['Doubles 3.51 Reliable', 'Singles 3.05 Building']);
 	});
 
-	it('holds no more in the doubles breakdown', async () => {
-		await render(RatingsCard, {
-			ratings: sent(
-				rating({}),
-				rating({ format: 'mixed_doubles', value: 3.42, importedReliability: 30 })
-			)
-		});
-		await expect.element(page.getByTestId('ratings')).toBeVisible();
-		expect(tiles().map(text)).toEqual(['Doubles 3.51 Reliable', 'Mixed doubles 3.42 Reliable']);
-	});
-
 	it('puts the mark on the same line as the rating where it fits', async () => {
 		await page.viewport(1280, 720);
 		await render(RatingsCard, { ratings: BOTH });
@@ -132,7 +121,6 @@ describe('the info popover of the ratings', () => {
 
 	it('says nothing about a format that has no tile', async () => {
 		await render(RatingsCard, {
-			breakdown: false,
 			ratings: sent(rating({}), rating({ format: 'mixed_doubles', importedReliability: 30 }))
 		});
 		expect(await info()).toEqual([

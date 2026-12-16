@@ -31,14 +31,14 @@ const ONLY_MIXED_STATS = {
 
 describe('with breakdown off and only breakdown formats', () => {
 	it('RatingsCard shows one Doubles tile with no rating, and no Singles tile', async () => {
-		await render(RatingsCard, { ratings: ONLY_MIXED_RATING, breakdown: false, name: 'Oren Quill' });
+		await render(RatingsCard, { ratings: ONLY_MIXED_RATING, name: 'Oren Quill' });
 		await expect.element(page.getByText('No Singles rating yet')).not.toBeInTheDocument();
 		await expect.element(page.getByText('No Doubles rating yet')).toBeVisible();
 		await expect.element(page.getByText(/doesn't have a rating yet/)).not.toBeInTheDocument();
 	});
 
 	it('RatingsCard shows the same tiles to the player about their own ratings', async () => {
-		await render(RatingsCard, { ratings: ONLY_MIXED_RATING, breakdown: false });
+		await render(RatingsCard, { ratings: ONLY_MIXED_RATING });
 		await expect.element(page.getByText('No Singles rating yet')).not.toBeInTheDocument();
 		await expect.element(page.getByText('No Doubles rating yet')).toBeVisible();
 	});
@@ -46,7 +46,6 @@ describe('with breakdown off and only breakdown formats', () => {
 	it('RatingsCard keeps the plain line when the answer has no rating at all', async () => {
 		await render(RatingsCard, {
 			ratings: { demonstration: true, ratings: [] },
-			breakdown: false,
 			name: 'Oren Quill'
 		});
 		await expect
@@ -55,7 +54,7 @@ describe('with breakdown off and only breakdown formats', () => {
 	});
 
 	it('FormatStats says no counted Singles or Doubles matches, not no counted matches', async () => {
-		await render(FormatStats, { view: await loadedStats(ONLY_MIXED_STATS), breakdown: false });
+		await render(FormatStats, { view: await loadedStats(ONLY_MIXED_STATS) });
 		await expect
 			.element(page.getByText('No counted Singles or Doubles matches yet.'))
 			.toBeVisible();
@@ -64,7 +63,7 @@ describe('with breakdown off and only breakdown formats', () => {
 
 	it('FormatStats keeps "No counted matches yet." when no match has counted at all', async () => {
 		const empty = { demonstration: true, formats: [] };
-		await render(FormatStats, { view: await loadedStats(empty), breakdown: false });
+		await render(FormatStats, { view: await loadedStats(empty) });
 		expect(page.getByText('No counted matches yet.').elements()).toHaveLength(1);
 	});
 });

@@ -25,7 +25,7 @@ const items: RatingChange[] = [2, 1].map((i) => ({
 async function chart() {
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
-	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+	await render(RatingHistoryChart, { series, linkMatches: true });
 	const svg = page.getByTestId('rating-chart').element().querySelector('svg')!;
 	const dot = svg.querySelector('circle[r="4"]')!.getBoundingClientRect();
 	const at = { clientX: dot.x + dot.width / 2, clientY: dot.y + dot.height / 2, bubbles: true };
@@ -58,7 +58,7 @@ describe('the chart lets go of its point', () => {
 		svg.dispatchEvent(new PointerEvent('pointerdown', { ...at, pointerType: 'touch' }));
 		svg.dispatchEvent(new PointerEvent('pointerleave', { ...at, pointerType: 'touch' }));
 		await expect.element(tooltip()).toBeVisible();
-		const outside = page.getByRole('radio', { name: 'Chart' }).element();
+		const outside = document.body.appendChild(document.createElement('button'));
 		outside.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
 		await expect.element(tooltip()).not.toBeInTheDocument();
 	});
