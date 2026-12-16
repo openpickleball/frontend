@@ -26,7 +26,9 @@ test('after an accept by keyboard, focus moves to the page and the player hears 
 }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await moveAgreementVersion(page, 'privacy_policy');
-	await clientNav(page, '/matches');
+	// Notifications reads data, so it meets the hold, and keeps the same heading while it lifts. Pages that load a player (the match
+	// list is one now) swap their heading when the data arrives, and focus does not follow it.
+	await clientNav(page, '/notifications');
 	const heading = notice(page).getByRole('heading', { name: 'We updated our Privacy Policy' });
 	await expect(heading).toBeFocused();
 
@@ -39,6 +41,6 @@ test('after an accept by keyboard, focus moves to the page and the player hears 
 	await expect(notice(page)).toBeHidden();
 
 	await expect(page.locator('#main h1')).toBeFocused();
-	await expect(page.locator('#main h1')).toHaveText('Tamsin Vale');
+	await expect(page.locator('#main h1')).toHaveText('Notifications');
 	await expect(page.getByText('Thanks. You can keep using OPEN.')).toBeVisible();
 });

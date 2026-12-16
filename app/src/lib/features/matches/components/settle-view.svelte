@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { myCode } from '#lib/features/players/index.js';
+	import { matchesAddress } from '../list-address.js';
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
@@ -196,7 +198,7 @@
 	<Trail
 		items={[
 			{ label: 'Home', href: resolve(ROUTES.home) },
-			{ label: 'Matches', href: resolve(ROUTES.matches) },
+			{ label: 'Matches', href: matchesAddress(myCode.code) },
 			{ label: 'Match', href: resolve('/matches/[code]', { code }) },
 			{ label: title }
 		]}

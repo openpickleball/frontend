@@ -84,7 +84,7 @@ describe('MatchView', () => {
 		await render(MatchView, { code: code() });
 		await expect
 			.element(page.getByRole('link', { name: 'Matches', exact: true }))
-			.toHaveAttribute('href', '/matches');
+			.toHaveAttribute('href', `/players/${TAMSIN}/matches`);
 	});
 
 	it('makes the format and date the heading, with the same tags as the row next to it', async () => {

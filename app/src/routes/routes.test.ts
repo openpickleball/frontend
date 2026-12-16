@@ -21,6 +21,7 @@ const pages = import.meta.glob<{ default: Component }>(
 const expected: Record<string, string> = {
 	'./record/+page.svelte': 'Record a match',
 	'./matches/+page.svelte': 'Matches',
+	'./players/[code]/matches/+page.svelte': 'Matches',
 	'./matches/[code]/+page.svelte': 'Match',
 	'./matches/[code]/correct/+page.svelte': 'Correct the score',
 	'./matches/[code]/settle/+page.svelte': 'Correct the score',
@@ -76,6 +77,12 @@ const propsFor = (path: string): Record<string, unknown> => {
 	}
 	if (path === './matches/+page.svelte' || path === './organizer/+page.svelte') {
 		return { data: { page: 1 } };
+	}
+	if (path === './players/[code]/matches/+page.svelte') {
+		return {
+			params: { code: PLAYER_CODE },
+			data: { page: 1, states: [], format: null, preview: false }
+		};
 	}
 	if (
 		path === './matches/[code]/+page.svelte' ||
@@ -155,11 +162,11 @@ describe('route pages', () => {
 		expect(home.head).toContain('<title>OPEN Pickleball</title>');
 	});
 
-	it('puts the page number in the matches title, and no code in the match title', () => {
+	it('titles /matches while it opens the list, and has no code in the match title', () => {
 		const history = render(pages['./matches/+page.svelte'].default, {
 			props: propsFor('./matches/+page.svelte')
 		});
-		expect(history.head).toContain('<title>Matches, page 1 · OPEN Pickleball</title>');
+		expect(history.head).toContain('<title>Matches · OPEN Pickleball</title>');
 		const detail = render(pages['./matches/[code]/+page.svelte'].default, {
 			props: propsFor('./matches/[code]/+page.svelte')
 		});

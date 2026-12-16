@@ -1,7 +1,9 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+import { MOCK_PASSWORD, ORGANIZER_EMAIL, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
+
+const tamsin = PLAYERS.find((p) => p.key === 'tamsin')!;
 import { mainNav, signIn } from './helpers';
 
 // In-app notifications (frontend#340). The bell shows the Needs you count, or a dot when only
@@ -37,7 +39,10 @@ test.describe('a player with unread notifications', () => {
 		// The Needs you row comes first and links to the list.
 		const needsYouRow = page.getByTestId('needs-you-row');
 		await expect(needsYouRow).toHaveText(/^\s*3 matches need your attention\s*$/);
-		await expect(needsYouRow).toHaveAttribute('href', '/matches?show=needs-you');
+		await expect(needsYouRow).toHaveAttribute(
+			'href',
+			`/players/${tamsin.code}/matches?show=needs-you`
+		);
 		await expect(rows(page)).toHaveCount(6);
 		await expect(rows(page).first()).toHaveAccessibleName(
 			/^Unread\. A match needs your confirmation/

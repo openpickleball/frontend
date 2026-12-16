@@ -86,6 +86,19 @@ describe('isCurrent', () => {
 		expect(isCurrent(home, `/players/${own}`, own)).toBe(false);
 	});
 
+	it("marks Home on the player's own match list, and Players on another player's", () => {
+		const own = 'P-9HJD-3XKB';
+		for (const path of [`/players/${own}/matches`, `/players/${own.toLowerCase()}/matches`]) {
+			expect(isCurrent(home, path, own), path).toBe(true);
+			expect(isCurrent(players, path, own), path).toBe(false);
+		}
+		const other = '/players/P-4RWN-8TQX/matches';
+		expect(isCurrent(home, other, own)).toBe(false);
+		expect(isCurrent(players, other, own)).toBe(true);
+		// Without your code (the preview), the list is under Players too.
+		expect(isCurrent(home, `/players/${own}/matches`)).toBe(false);
+	});
+
 	it('marks nothing on Matches, Ratings and Rating history', () => {
 		for (const path of ['/matches', '/matches/M-7QK2-H9WD-3NFA', '/ratings', '/ratings/history']) {
 			for (const item of NAV_ITEMS)

@@ -276,7 +276,7 @@ describe('HistoryView Needs you pill', () => {
 		await expect.element(page.getByRole('list', { name: 'Matches · Needs you' })).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Newer' }))
-			.toHaveAttribute('href', '/matches?show=needs-you');
+			.toHaveAttribute('href', `/players/${TAMSIN}/matches?show=needs-you`);
 		await vi.waitFor(() =>
 			expect(document.title).toBe('Matches, Needs you, page 2 of 2 · OPEN Pickleball')
 		);
@@ -312,7 +312,7 @@ describe('HistoryView Needs you pill', () => {
 			.toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'See all matches' }))
-			.toHaveAttribute('href', '/matches');
+			.toHaveAttribute('href', `/players/${TAMSIN}/matches`);
 	});
 
 	it('gives Needs you the same count as the nav badge, once it has loaded', async () => {
@@ -366,7 +366,7 @@ describe('HistoryView one state pill', () => {
 		await expect.element(page.getByRole('list', { name: 'Matches · Disputed' })).toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Newer' }))
-			.toHaveAttribute('href', '/matches?show=disputed');
+			.toHaveAttribute('href', `/players/${TAMSIN}/matches?show=disputed`);
 		await vi.waitFor(() =>
 			expect(document.title).toBe('Matches, Disputed, page 2 of 2 · OPEN Pickleball')
 		);
@@ -383,7 +383,7 @@ describe('HistoryView one state pill', () => {
 		expect(mocked.listMyMatches).toHaveBeenCalledWith(['on-hold'], 0, expect.anything());
 		await expect
 			.element(page.getByRole('link', { name: 'Older' }))
-			.toHaveAttribute('href', '/matches?show=on-hold&page=2');
+			.toHaveAttribute('href', `/players/${TAMSIN}/matches?show=on-hold&page=2`);
 	});
 
 	it.each([
@@ -404,7 +404,7 @@ describe('HistoryView one state pill', () => {
 				.not.toBeInTheDocument();
 			await expect
 				.element(page.getByRole('link', { name: 'See all matches' }))
-				.toHaveAttribute('href', '/matches');
+				.toHaveAttribute('href', `/players/${TAMSIN}/matches`);
 		}
 	);
 
@@ -471,11 +471,16 @@ describe('HistoryView format', () => {
 		await openFilter();
 
 		await formatPill('Doubles').click();
-		expect(goto).toHaveBeenLastCalledWith('/matches?format=doubles&show=disputed', {
+		expect(goto).toHaveBeenLastCalledWith(
+			`/players/${TAMSIN}/matches?format=doubles&show=disputed`,
+			{
+				reset: false
+			}
+		);
+		await formatPill('All').click();
+		expect(goto).toHaveBeenLastCalledWith(`/players/${TAMSIN}/matches?show=disputed`, {
 			reset: false
 		});
-		await formatPill('All').click();
-		expect(goto).toHaveBeenLastCalledWith('/matches?show=disputed', { reset: false });
 	});
 
 	it('sends the format to the list, and names it in the section and tab titles', async () => {
@@ -518,7 +523,7 @@ describe('HistoryView format', () => {
 
 		await expect
 			.element(page.getByRole('link', { name: 'Older' }))
-			.toHaveAttribute('href', '/matches?format=doubles&page=2');
+			.toHaveAttribute('href', `/players/${TAMSIN}/matches?format=doubles&page=2`);
 	});
 
 	it('shows Clear for a format alone, and Clear resets the format and the pills', async () => {
@@ -527,7 +532,7 @@ describe('HistoryView format', () => {
 		await openFilter();
 
 		await page.getByRole('button', { name: 'Clear filters' }).click();
-		expect(goto).toHaveBeenLastCalledWith('/matches', { reset: false });
+		expect(goto).toHaveBeenLastCalledWith(`/players/${TAMSIN}/matches`, { reset: false });
 		await expect.element(formatPill('All')).toBeChecked();
 	});
 
@@ -548,7 +553,7 @@ describe('HistoryView format', () => {
 			.toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'See all matches' }))
-			.toHaveAttribute('href', '/matches');
+			.toHaveAttribute('href', `/players/${TAMSIN}/matches`);
 	});
 
 	it('leaves the Needs you count as the bell has it, whatever the format', async () => {
@@ -600,14 +605,16 @@ describe('HistoryView pills', () => {
 
 		await pill('Disputed').click();
 		await expect.element(pill('Disputed')).toHaveAttribute('aria-pressed', 'true');
-		expect(goto).toHaveBeenLastCalledWith('/matches?show=disputed', { reset: false });
+		expect(goto).toHaveBeenLastCalledWith(`/players/${TAMSIN}/matches?show=disputed`, {
+			reset: false
+		});
 
 		// The arrow keys move along the pills, and Space presses the one with focus.
 		await userEvent.keyboard('{ArrowLeft}');
 		await expect.element(pill('On hold')).toHaveFocus();
 		await userEvent.keyboard(' ');
 		await expect.element(pill('On hold')).toHaveAttribute('aria-pressed', 'true');
-		expect(goto).toHaveBeenLastCalledWith('/matches?show=on-hold&show=disputed', {
+		expect(goto).toHaveBeenLastCalledWith(`/players/${TAMSIN}/matches?show=on-hold&show=disputed`, {
 			reset: false
 		});
 
@@ -615,7 +622,9 @@ describe('HistoryView pills', () => {
 		await userEvent.keyboard('{ArrowRight}');
 		await userEvent.keyboard('{Enter}');
 		await expect.element(pill('Disputed')).toHaveAttribute('aria-pressed', 'false');
-		expect(goto).toHaveBeenLastCalledWith('/matches?show=on-hold', { reset: false });
+		expect(goto).toHaveBeenLastCalledWith(`/players/${TAMSIN}/matches?show=on-hold`, {
+			reset: false
+		});
 	});
 
 	it('lists the chosen states from the backend, and pages within them', async () => {
@@ -636,7 +645,7 @@ describe('HistoryView pills', () => {
 			.toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'Newer' }))
-			.toHaveAttribute('href', '/matches?show=on-hold&show=disputed');
+			.toHaveAttribute('href', `/players/${TAMSIN}/matches?show=on-hold&show=disputed`);
 		await vi.waitFor(() =>
 			expect(document.title).toBe('Matches, On hold or Disputed, page 2 of 2 · OPEN Pickleball')
 		);
@@ -663,7 +672,7 @@ describe('HistoryView pills', () => {
 
 		const clear = page.getByRole('button', { name: 'Clear filters' });
 		await clear.click();
-		expect(goto).toHaveBeenLastCalledWith('/matches', { reset: false });
+		expect(goto).toHaveBeenLastCalledWith(`/players/${TAMSIN}/matches`, { reset: false });
 		await expect.element(clear).not.toBeInTheDocument();
 		await expect.element(pill('Disputed')).toHaveAttribute('aria-pressed', 'false');
 		await expect.element(pill(/^Needs you/)).toHaveFocus();
@@ -678,7 +687,7 @@ describe('HistoryView pills', () => {
 			.toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'See all matches' }))
-			.toHaveAttribute('href', '/matches');
+			.toHaveAttribute('href', `/players/${TAMSIN}/matches`);
 	});
 
 	it('wraps the pills inside a 320px column, each 44px tall', async () => {

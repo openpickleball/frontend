@@ -91,6 +91,8 @@ async function walkUp(page: Page): Promise<string[]> {
 	throw new Error(`Breadcrumbs did not end: ${seen.join(' > ')}`);
 }
 
+const mine = `/players/${tamsin.code}/matches`;
+
 test.describe('breadcrumbs go up the fixed parent tree', () => {
 	test('your Insights, Rating history and Partners start at Home', async ({ page }) => {
 		const mine = `/players/${tamsin.code}/insights`;
@@ -148,6 +150,23 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		expect(await walkUp(page)).toEqual([path, profile, '/players']);
 	});
 
+	test('your matches start at Home, and /matches opens them', async ({ page }) => {
+		await page.goto('/matches?show=needs-you');
+		await expect(page).toHaveURL(`${mine}?show=needs-you`);
+		await expectSteps(page, ['Home', 'Matches']);
+		await expect(page).toHaveTitle('Matches, Needs you, page 1 of 1 · OPEN Pickleball');
+		// The walk starts from the list's plain address.
+		await page.goto(mine);
+		expect(await walkUp(page)).toEqual([mine, '/']);
+	});
+
+	test("another player's matches and your own preview go to the profile", async ({ page }) => {
+		await page.goto(`/players/${kit.code}/matches`);
+		await expect(page).toHaveURL(`/players/${kit.code}`);
+		await page.goto(`${mine}?preview=1`);
+		await expect(page).toHaveURL(`/players/${tamsin.code}?preview=1`);
+	});
+
 	test('a match goes up to Matches, then Home, and its last step is the tab title', async ({
 		page
 	}) => {
@@ -159,7 +178,7 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		const all = await steps(page);
 		expect(all.slice(0, 2)).toEqual(['Home', 'Matches']);
 		await expect(page).toHaveTitle(`${all[2]} · OPEN Pickleball`);
-		expect(await walkUp(page)).toEqual([match, '/matches', '/']);
+		expect(await walkUp(page)).toEqual([match, mine, '/']);
 	});
 
 	test("a match's correct page goes up to the match, Matches, then Home", async ({ page }) => {
@@ -170,7 +189,7 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		await expect(page).toHaveURL(`${match}/correct`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Correct the score' })).toBeVisible();
 		await expectSteps(page, ['Home', 'Matches', 'Match', 'Correct the score']);
-		expect(await walkUp(page)).toEqual([`${match}/correct`, match, '/matches', '/']);
+		expect(await walkUp(page)).toEqual([`${match}/correct`, match, mine, '/']);
 	});
 
 	test('Settings pages go to Settings', async ({ page }) => {

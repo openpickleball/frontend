@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { myCode } from '#lib/features/players/index.js';
+	import { matchesAddress } from '../list-address.js';
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
@@ -124,7 +126,7 @@
 	<Trail
 		items={[
 			{ label: 'Home', href: resolve(ROUTES.home) },
-			{ label: 'Matches', href: resolve(ROUTES.matches) },
+			{ label: 'Matches', href: matchesAddress(myCode.code) },
 			{ label: 'Match', href: matchHref },
 			{ label: 'Correct the score' }
 		]}
@@ -144,7 +146,7 @@
 				<p class="max-w-md text-muted">
 					We couldn't find this match. Only the players in a match can see it or correct it.
 				</p>
-				<Button href={resolve(ROUTES.matches)} variant="outline">Back to your matches</Button>
+				<Button href={matchesAddress(myCode.code)} variant="outline">Back to your matches</Button>
 			</section>
 		{:else if view.kind === 'error'}
 			<div class="mt-8">
