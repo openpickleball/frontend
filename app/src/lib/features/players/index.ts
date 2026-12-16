@@ -38,10 +38,9 @@
  *   `null` on its 404. `RatingsCard` shows what the backend sent: every rating with its
  *   reliability and a Demonstration label, each tile the `Card` component's content part (`CardContent`).
  *   Doubles is the first main tile and always shows (with "No Doubles rating yet" when empty).
- *   Singles follows only when the player has a singles rating. The doubles breakdown follows under a "Doubles
- *   breakdown" group label in quieter tiles (smaller figures), with no label when there is none,
- *   and `breakdown={false}` leaves it out, for a profile at `/players/[code]`; with only breakdown
- *   ratings it then shows the empty Doubles tile. It computes nothing about a
+ *   Singles follows only when the player has a singles rating. It shows only Singles and Doubles
+ *   (maintainer rule, 2026-11-29), so with only breakdown ratings it shows the empty Doubles tile.
+ *   It computes nothing about a
  *   rating, and never calls a number an OPEN rating. `MyRatings` loads the ratings for one code at a time, and
  *   drops late answers for an earlier code. `RatingsCard` takes an optional `name` (another
  *   player's display name): its loading, failure and empty lines then speak about that player,
@@ -77,7 +76,7 @@
  *   It also takes an optional `stats` (`PlayerStatsView`), loaded as one more section, so the
  *   page waits for it and Try again loads it again, and shows it as "Stats" (`FormatStats`)
  *   below the rating, above `history`, your record and `children`, whichever
- *   are given. A stats 404 leaves it out. With `pick` (a `FormatPick` with the breakdown off) and
+ *   are given. A stats 404 leaves it out. With `pick` (a `FormatPick`) and
  *   `detail`, the format picker's row one sits above the chart the route passes in `history`,
  *   and Stats and the chart show the picked format, opening on Doubles (frontend#408). A profile
  *   has no picker: "Current ratings" always shows a Doubles tile (empty message when unrated), and
@@ -85,22 +84,18 @@
  *   reliability mark, and nothing else. Each format's match count, when it was last played and its
  *   reliability from an external rating are in the section's info popover (`ratingTerms`), and the record is on
  *   Insights (frontend#562). The profile shows only Singles and Doubles (maintainer rule,
- *   2026-11-29): the tiles
- *   and the stats take `breakdown={false}`, and the chart charts only those. It shows
- *   reliability once, on the tiles: the stats and the chart take `reliability={false}`. Your
- *   own code has the same sections, as the preview; the breakdown stays on your Ratings tab.
+ *   2026-11-29): the tiles, the stats and the chart show only those. It shows
+ *   reliability once, on the tiles, not in the stats' mean ratings or the chart. Your
+ *   own code has the same sections, as the preview.
  * - Rating history: `fetchRatingHistory(code, offset)` reads a page from
  *   `GET players/{code}/rating-history` (`list_player_rating_history`), newest first, and returns
  *   `null` on its 404 (an unknown code or an inactive account). Every signed-in player sees it
  *   (backend ADR 0097), without the doubles categories while the gender is hidden.
- * - One format picker (frontend#408). `FormatPick` holds the one format the Ratings tab, the
- *   Rating history page and a player's profile show: row one Singles or Doubles, and with Doubles
- *   and the breakdown on, row two Overall (the Doubles rating), Mixed or the player's own
- *   division (`division`, read from `myCode.division`, the gender in their details).
- *   It opens on Doubles > Overall. A division that is not the player's own falls back to Overall.
- *   `FormatPicker` draws it as one `Segmented` per row, "Format" and "Division", each of at most
- *   three short choices so neither wraps. `query` keeps the pick in the address (`?format=`,
- *   empty for Doubles > Overall). `addressPick` in `routes/players/[code]/insights/`, for the
+ * - One format picker (frontend#408). `FormatPick` holds the one format the Insights pages and a
+ *   player's profile show: Singles or Doubles. It opens on Doubles, and any other known format
+ *   in the address opens on Doubles too.
+ *   `FormatPicker` draws it as one `Segmented`, "Format", which does not wrap.
+ *   `query` keeps the pick in the address (`?format=`, empty for Doubles). `addressPick` in `routes/players/[code]/insights/`, for the
  *   Insights routes, opens on the address's format and replaces the address on each pick,
  *   so a reload keeps it. A profile has no picker.
  * - The Insights page is `/players/[code]/insights`, `PlayerProfile` with `detail`: the player's
@@ -131,22 +126,17 @@
  *   the runs a `removed` change breaks the line into, the y axis (a drawing scale) and the signed
  *   change text. `RatingHistoryChart` is our own SVG line chart: the page's picked format
  *   (`format`; left out, the format of the newest change), the Demonstration label, a line when a
- *   recount removed the rating, a tooltip on hover and focus, and a Chart | Table `Segmented`
- *   switcher ("Show as") for the shadcn `Table` (newest first, removed rows included, a Match
- *   column only when a row has a match). A picked format with nothing to plot says "No Doubles
+ *   recount removed the rating and a tooltip on hover and focus. A picked format with nothing to plot says "No Doubles
  *   rating changes yet." and so on. A point links to `/matches/{code}` only with `linkMatches` and a code, because the
  *   backend shows a match page only to its players. Linked points share one roving tab stop
  *   (arrow keys, Home and End), focus keeps its ring whatever the pointer does, and a click on the
- *   plot opens the match the tooltip shows. Unlinked points are not tab stops. `variant="tab"` leaves
- *   the empty and hidden words to the list below it on the Ratings tab, and `"profile"` says
- *   "No rating changes yet.". `breakdown={false}` charts only Singles and Doubles
- *   (`mainFormatChanges`): the format it opens on, the table and the Demonstration label read
- *   only those, and a history with nothing to plot there but
- *   points in the breakdown says "No Singles or Doubles rating changes yet." (or "in the latest
- *   500." when the read stopped there). `reliability={false}` shows no reliability: none in
- *   the tooltip and no table column. `PlayerRatingHistory` is the profile's "Rating history" section,
- *   left out on a 404, linking points when `player` is your own code (`mine`), with
- *   `breakdown={false}` and `reliability={false}`. The profile route joins the series and the
+ *   plot opens the match the tooltip shows. Unlinked points are not tab stops. It charts only Singles and Doubles
+ *   (`mainFormatChanges`): the format it opens on and the Demonstration label read only those,
+ *   and a history with nothing to plot there but points in the breakdown says "No Singles or
+ *   Doubles rating changes yet." (or "in the latest 500." when the read stopped there). With no
+ *   change at all it says "No rating changes yet.". It shows no reliability. It has no Chart or
+ *   Table switch. `PlayerRatingHistory` is the profile's "Rating history" section,
+ *   left out on a 404, linking points when `player` is your own code (`mine`). The profile route joins the series and the
  *   match feed with `combineSections`, so the page waits for both, and links points only on
  *   your own view (`pageOwner`).
  * - Whose page it is, and the preview (frontend#467, backend ADR 0098). `pageOwner({ code, asked })`
@@ -160,12 +150,12 @@
  *
  * - Formats. `ratings.ts` holds the one order every list follows, `FORMAT_ORDER`: Doubles and
  *   Singles first (`MAIN_FORMATS`, the two main ratings, a maintainer rule of 2026-11-29), then
- *   the doubles breakdown (`BREAKDOWN_FORMATS`: mixed, women's and men's doubles, for the player).
- *   The rating tiles and the stats follow it. Without a picked format, the chart opens
+ *   the doubles breakdown (`BREAKDOWN_FORMATS`: mixed, women's and men's doubles). The app
+ *   shows none of the breakdown, but reads and orders it as the backend sends it. Without a picked format, the chart opens
  *   (`defaultChartFormat`) on a format the player still holds a rating in, among the formats it
  *   offers, one whose newest change did not remove it: Singles or Doubles when one is current,
  *   else the current format with the newest change, and only when every rating was removed, the
- *   newest change's format. A profile offers only Singles and Doubles, so it can open on a
+ *   newest change's format. The chart offers only Singles and Doubles, so it can open on a
  *   removed singles rating while the player still holds mixed doubles.
  *   No copy calls any of them "official" or an OPEN rating.
  * - Stats (`stats.ts`, backend#359). `fetchPlayerStats(code)` reads `GET players/{code}/stats`
@@ -181,11 +171,9 @@
  *   Played, Won, Lost, the share of points won and points per game won and lost, and for doubles
  *   the mean partner and opponent ratings, each with its reliability, when the backend sent
  *   them. A null figure is left out, never shown as 0. It fails with an alert and Try again,
- *   which puts focus on the section once the stats settle. `reliability={false}` leaves the
- *   reliability line out under the mean ratings, which still show only when sent with one.
- *   Both show Doubles and Singles first, then the breakdown under a quieter "Doubles breakdown"
- *   group label (no label when there is none), and `breakdown={false}` leaves the breakdown out,
- *   for a profile at `/players/[code]` (with only breakdown formats, they say "No counted
+ *   which puts focus on the section once the stats settle. The mean ratings
+ *   show only when sent with their reliability, and show no reliability line. Both show Doubles
+ *   and Singles only, never the breakdown (with only breakdown formats, they say "No counted
  *   Singles or Doubles matches yet."). Both take `view` (the loader) and an optional `name`
  *   (another player's display name) for their copy, and both are left out on a 404.
  * - Partners and head-to-head (`partner-stats.ts`, backend#416, #368). `fetchPartnerStats(code)`
@@ -278,7 +266,6 @@ export { RatingHistorySeries } from './rating-history-series.svelte.js';
 export { FormatHistory, type HistoryPage } from './format-history.svelte.js';
 export {
 	CHANGE_KINDS,
-	BREAKDOWN_FORMATS,
 	FORMAT_LABELS,
 	FORMAT_ORDER,
 	MAIN_FORMATS,

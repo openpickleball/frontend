@@ -25,13 +25,13 @@ const RATINGS: PlayerRatings = {
 	demonstration: true,
 	ratings: [
 		rating({
-			format: 'mixed_doubles',
+			format: 'doubles',
 			value: 3.42,
 			reliability: 40.4,
 			reliabilityLevel: 'building'
 		}),
 		rating({
-			format: 'doubles_women',
+			format: 'singles',
 			value: 3.31,
 			reliability: 65,
 			reliabilityLevel: 'new',
@@ -44,14 +44,14 @@ const RATINGS: PlayerRatings = {
 describe('RatingsCard', () => {
 	it('shows every format in a tile of the same size', async () => {
 		const screen = await render(RatingsCard, { ratings: RATINGS });
-		const tiles = screen.getByRole('group', { name: 'Doubles breakdown' }).getByRole('listitem');
+		const tiles = screen.getByTestId('ratings-main').getByRole('listitem');
 		expect(tiles.elements()).toHaveLength(2);
 		// No tile is singled out: each has the same classes, name, number and reliability.
 		const [first, second] = tiles.elements();
 		expect(first.className).toBe(second.className);
-		expect(first.textContent).toContain('Mixed doubles');
+		expect(first.textContent).toContain('Doubles');
 		expect(first.textContent).toContain('3.42');
-		expect(second.textContent).toContain("Women's doubles");
+		expect(second.textContent).toContain('Singles');
 		expect(second.textContent).toContain('3.31');
 		// Reliability is the shared meter, named with the backend's level, never the number.
 		expect(first.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe(
@@ -92,7 +92,7 @@ describe('RatingsCard', () => {
 
 	it('shows every rating with its reliability and a demonstration label', async () => {
 		const screen = await render(RatingsCard, { ratings: RATINGS });
-		await expect.element(screen.getByText('Mixed doubles')).toBeVisible();
+		await expect.element(screen.getByText('Doubles', { exact: true })).toBeVisible();
 		await expect.element(screen.getByText('3.42')).toBeVisible();
 		await expect.element(screen.getByRole('img', { name: 'Reliability: Building' })).toBeVisible();
 		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
@@ -102,7 +102,7 @@ describe('RatingsCard', () => {
 		const screen = await render(RatingsCard, {
 			ratings: {
 				demonstration: true,
-				ratings: [rating({ format: 'mixed_doubles', matchesPlayed: null, lastPlayed: null })]
+				ratings: [rating({ format: 'doubles', matchesPlayed: null, lastPlayed: null })]
 			}
 		});
 		await expect.element(screen.getByRole('img', { name: 'Reliability: Reliable' })).toBeVisible();
@@ -177,7 +177,7 @@ describe('RatingsCard', () => {
 			await expect
 				.element(
 					screen.getByText(
-						"Oren Quill doesn't have a rating yet. Ratings come from confirmed matches."
+						"Oren Quill doesn't have a rating yet. Ratings come from matches that count."
 					)
 				)
 				.toBeVisible();
@@ -201,7 +201,7 @@ describe('RatingsCard', () => {
 
 		it('shows the tiles as without a name', async () => {
 			const screen = await render(RatingsCard, { name: 'Oren Quill', ratings: RATINGS });
-			expect(screen.getByTestId('ratings').getByRole('listitem').elements()).toHaveLength(3);
+			expect(screen.getByTestId('ratings').getByRole('listitem').elements()).toHaveLength(2);
 		});
 	});
 
@@ -212,7 +212,7 @@ describe('RatingsCard', () => {
 		};
 
 		it('says "No Doubles rating yet" in the tile of a format with no rating', async () => {
-			const screen = await render(RatingsCard, { ratings: SINGLES_ONLY, breakdown: false });
+			const screen = await render(RatingsCard, { ratings: SINGLES_ONLY });
 			const [doubles, singles] = screen
 				.getByTestId('ratings-main')
 				.getByRole('listitem')
@@ -226,7 +226,6 @@ describe('RatingsCard', () => {
 		it('shows one Doubles tile and no Singles tile when only Doubles is rated, for another player too', async () => {
 			const screen = await render(RatingsCard, {
 				name: 'Oren Quill',
-				breakdown: false,
 				ratings: { demonstration: true, ratings: [rating({ format: 'doubles', value: 3.5 })] }
 			});
 			const tiles = screen.getByTestId('ratings-main').getByRole('listitem').elements();
@@ -247,14 +246,19 @@ describe('RatingsCard', () => {
 			await expect
 				.element(
 					screen.getByText(
-						"Oren Quill doesn't have a rating yet. Ratings come from confirmed matches."
+						"Oren Quill doesn't have a rating yet. Ratings come from matches that count."
 					)
 				)
 				.toBeVisible();
 		});
 
 		it('shows the empty Doubles tile, and no Singles tile, when the player has only breakdown ratings', async () => {
-			const screen = await render(RatingsCard, { ratings: RATINGS, breakdown: false });
+			const screen = await render(RatingsCard, {
+				ratings: {
+					demonstration: true,
+					ratings: [rating({ format: 'mixed_doubles' }), rating({ format: 'doubles_women' })]
+				}
+			});
 			await expect.element(screen.getByText('No Singles rating yet')).not.toBeInTheDocument();
 			await expect.element(screen.getByText('No Doubles rating yet')).toBeVisible();
 			await expect.element(screen.getByText(/Ratings come from/)).not.toBeInTheDocument();
@@ -262,7 +266,6 @@ describe('RatingsCard', () => {
 
 		it('leads with Doubles and then shows Singles when the player has both', async () => {
 			const screen = await render(RatingsCard, {
-				breakdown: false,
 				ratings: {
 					demonstration: true,
 					ratings: [

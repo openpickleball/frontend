@@ -8,16 +8,6 @@
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
-	import { Segmented } from '#lib/ui/segmented/index.js';
-	import {
-		Table,
-		TableBody,
-		TableCaption,
-		TableCell,
-		TableHead,
-		TableHeader,
-		TableRow
-	} from '#lib/ui/table/index.js';
 	import {
 		changeText,
 		deltaClass,
@@ -30,22 +20,17 @@
 	} from './rating-history-chart.js';
 	import type { RatingHistorySeries } from './rating-history-series.svelte.js';
 	import { CHANGE_KINDS, FORMAT_LABELS, formatRating, formatRecordedAt } from './ratings.js';
-	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import type { RatingChange, RatingFormat } from './types.js';
 
 	/**
-	 * A player's rating history as a line, one format at a time, with a table of the same changes.
-	 * Our own SVG: see Decisions in plans/rating-history-chart/plan.md. It plots each change's
+	 * A player's rating history as a line, one format at a time. Only Singles and Doubles are
+	 * charted. Our own SVG: see Decisions in plans/rating-history-chart/plan.md. It plots each change's
 	 * value and shows its change as the backend sent them, and works no rating out.
 	 */
 	let {
 		series,
 		linkMatches,
-		variant,
-		breakdown = true,
-		reliability = true,
-		format: picked,
-		switcher = true
+		format: picked
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -55,55 +40,26 @@
 		 */
 		linkMatches: boolean;
 		/**
-		 * `tab`: the Ratings tab, where the list below already says when there is nothing to show.
-		 * `profile`: a player's profile, which says it here.
-		 */
-		variant: 'tab' | 'profile';
-		/**
-		 * Chart the doubles breakdown (mixed, women's and men's doubles) too. Off charts only Singles
-		 * and Doubles, as a profile at `/players/[code]` does: the switcher, the format it opens on, the
-		 * table, the reliability line and the Demonstration label then read only those changes.
-		 */
-		breakdown?: boolean;
-		/**
-		 * Show reliability in the tooltip and as a table column. Off shows none, as a profile at
-		 * `/players/[code]` does, which shows it once, on the tiles. The line that says a recount
-		 * removed the rating shows either way.
-		 */
-		reliability?: boolean;
-		/**
 		 * The format the page's picker shows (frontend#408), which also drives the tile and Stats.
 		 * Left out, the chart shows the format of the newest change.
 		 */
 		format?: RatingFormat;
-		/** The Chart | Table switch. Off shows the chart alone. */
-		switcher?: boolean;
 	} = $props();
 
-	const items = $derived(breakdown ? series.items : mainFormatChanges(series.items));
+	const items = $derived(mainFormatChanges(series.items));
 	const formats = $derived(chartFormats(items));
 	const format = $derived(
 		picked ? (formats.includes(picked) ? picked : null) : defaultChartFormat(items)
 	);
 	const shown = $derived(format ? chartSeries(items, format) : { rows: [], segments: [] });
 	const newest = $derived(shown.rows.at(-1) ?? null);
-	// The table's Match column, only when some row in the format links to its match.
-	const matchColumn = $derived(shown.rows.some((row) => linkedMatch(row) !== null));
 
-	// Chart or Table, one segmented switcher (frontend#408).
-	const VIEWS = [
-		{ value: 'chart', label: 'Chart' },
-		{ value: 'table', label: 'Table' }
-	];
-	let asTable = $state(false);
 	// Keyboard focus and the pointer each keep their own point. Focus wins, so moving the mouse
 	// never takes the ring or the tooltip off the point a keyboard player is on.
 	let focused = $state<number | null>(null);
 	let hovered = $state<number | null>(null);
 	const active = $derived(focused ?? hovered);
 	let width = $state(0);
-
-	const uid = $props.id();
 
 	// The plot, in pixels. The width follows the column; the height is fixed.
 	const HEIGHT = 192;
@@ -257,8 +213,7 @@
 		(section?.isConnected ? section : document.querySelector<HTMLElement>('h1[tabindex]'))?.focus();
 	}
 
-	const own = $derived(variant === 'tab');
-	const subject = $derived(own ? 'The chart' : 'This rating history');
+	const subject = 'This rating history';
 </script>
 
 <svelte:document onpointerdown={pressOutside} />
@@ -286,24 +241,11 @@
 			</AlertAction>
 		</Alert>
 	{:else if series.status === 'loading'}
-		<LoadingState label={own ? 'Loading the chart…' : 'Loading rating history…'} />
+		<LoadingState label="Loading rating history…" />
 	{:else if series.status === 'ready' && format}
 		<!-- min-w-0 here and on the figure: as grid items they would otherwise keep the drawn SVG's
 		     width as their smallest size, so the chart could never narrow after it was drawn wide. -->
 		<div class="grid min-w-0 gap-4" data-testid="rating-history-chart">
-			<div class="flex flex-wrap items-end justify-between gap-4">
-				{#if switcher}
-					<Segmented
-						name="{uid}-view"
-						label="Show as"
-						options={VIEWS}
-						bind:value={
-							() => (asTable ? 'table' : 'chart'), (value) => (asTable = value === 'table')
-						}
-					/>
-				{/if}
-			</div>
-
 			{#if newest?.kind === 'removed'}
 				<!-- A recount took this rating away, so there is no current reliability to show. -->
 				<p class="max-w-md text-sm text-muted" data-testid="chart-removed">
@@ -311,229 +253,171 @@
 				</p>
 			{/if}
 
-			{#if asTable}
-				<Table region="{FORMAT_LABELS[format]} rating history table">
-					<TableCaption class="sr-only">
-						{FORMAT_LABELS[format]} rating history, newest first
-					</TableCaption>
-					<TableHeader>
-						<TableRow>
-							<TableHead scope="col">Date</TableHead>
-							<TableHead scope="col">Rating</TableHead>
-							<TableHead scope="col">Change</TableHead>
-							{#if reliability}
-								<TableHead scope="col">Reliability</TableHead>
-							{/if}
-							{#if matchColumn}
-								<TableHead scope="col">Match</TableHead>
-							{/if}
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{#each shown.rows.toReversed() as row, index (index)}
-							{@const code = linkedMatch(row)}
-							<TableRow>
-								<TableCell>
-									<time datetime={row.recordedAt}>{formatRecordedAt(row.recordedAt)}</time>
-								</TableCell>
-								<TableCell class="tabular-nums">{formatRating(row.value)}</TableCell>
-								<TableCell class="tabular-nums">{changeText(row)}</TableCell>
-								{#if reliability}
-									<TableCell>
-										<ReliabilityMeter level={row.reliabilityLevel} class="flex" />
-									</TableCell>
-								{/if}
-								{#if matchColumn}
-									<TableCell>
-										{#if code}
-											<a
-												href={resolve('/matches/[code]', { code })}
-												class="text-secondary underline underline-offset-4"
-											>
-												Open<span class="sr-only"> the match of {pointName(row)}</span>
-											</a>
-										{/if}
-									</TableCell>
-								{/if}
-							</TableRow>
-						{/each}
-					</TableBody>
-				</Table>
-			{:else}
-				<figure
-					bind:this={figure}
-					class="relative min-w-0"
-					bind:clientWidth={width}
-					data-testid="rating-chart"
-					data-format={format}
-				>
-					<figcaption class="sr-only">
-						{FORMAT_LABELS[format]} rating over time, {plotted.length}
-						{plotted.length === 1 ? 'change' : 'changes'}.{switcher
-							? ' Show as Table lists each one.'
-							: ''}
-					</figcaption>
-					{#if width > 0 && axis}
-						<svg
-							{width}
-							height={HEIGHT}
-							class="block overflow-visible"
-							aria-hidden={linked.length > 0 ? undefined : 'true'}
-							role={linked.length > 0 ? 'group' : undefined}
-							aria-label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
-							onpointermove={move}
-							onpointerup={lift}
-							onpointerleave={leave}
-							onpointercancel={() => (hovered = null)}
-							onpointerdown={press}
-						>
-							<g aria-hidden="true">
-								{#each axis.ticks as value (value)}
-									<line
-										x1={PAD.left}
-										x2={width - PAD.right}
-										y1={yOf(value)}
-										y2={yOf(value)}
-										class="stroke-line"
-										stroke-width="1"
-									/>
-									<text
-										x={PAD.left - 8}
-										y={yOf(value)}
-										text-anchor="end"
-										dominant-baseline="middle"
-										class="fill-faint text-xs tabular-nums"
-									>
-										{formatRating(value)}
-									</text>
-								{/each}
-								<text x={PAD.left} y={HEIGHT - 8} text-anchor="start" class="fill-faint text-xs">
-									{formatRecordedAt(plotted[0].recordedAt)}
+			<figure
+				bind:this={figure}
+				class="relative min-w-0"
+				bind:clientWidth={width}
+				data-testid="rating-chart"
+				data-format={format}
+			>
+				<figcaption class="sr-only">
+					{FORMAT_LABELS[format]} rating over time, {plotted.length}
+					{plotted.length === 1 ? 'change' : 'changes'}.
+				</figcaption>
+				{#if width > 0 && axis}
+					<svg
+						{width}
+						height={HEIGHT}
+						class="block overflow-visible"
+						aria-hidden={linked.length > 0 ? undefined : 'true'}
+						role={linked.length > 0 ? 'group' : undefined}
+						aria-label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
+						onpointermove={move}
+						onpointerup={lift}
+						onpointerleave={leave}
+						onpointercancel={() => (hovered = null)}
+						onpointerdown={press}
+					>
+						<g aria-hidden="true">
+							{#each axis.ticks as value (value)}
+								<line
+									x1={PAD.left}
+									x2={width - PAD.right}
+									y1={yOf(value)}
+									y2={yOf(value)}
+									class="stroke-line"
+									stroke-width="1"
+								/>
+								<text
+									x={PAD.left - 8}
+									y={yOf(value)}
+									text-anchor="end"
+									dominant-baseline="middle"
+									class="fill-faint text-xs tabular-nums"
+								>
+									{formatRating(value)}
 								</text>
-								{#if plotted.length > 1}
-									<text
-										x={width - PAD.right}
-										y={HEIGHT - 8}
-										text-anchor="end"
-										class="fill-faint text-xs"
-									>
-										{formatRecordedAt(plotted[plotted.length - 1].recordedAt)}
-									</text>
-								{/if}
-								{#if tip}
-									<line
-										x1={tip.x}
-										x2={tip.x}
-										y1={PAD.top}
-										y2={HEIGHT - PAD.bottom}
-										class="stroke-faint"
-										stroke-width="1"
-									/>
-								{/if}
-								{#each paths as d, index (index)}
-									<path
-										{d}
-										class="fill-none stroke-secondary"
-										stroke-width="2"
-										stroke-linejoin="round"
-										stroke-linecap="round"
-									/>
-								{/each}
-							</g>
-							{#each points as point, index (index)}
-								{@const code = linkedMatch(point.row)}
-								{#snippet mark()}
-									<!-- A 24px target around an 8px point with a 2px ring in the page color. -->
-									<circle cx={point.x} cy={point.y} r="12" class="fill-transparent" />
-									{#if active === index}
-										<circle
-											cx={point.x}
-											cy={point.y}
-											r="9"
-											class="fill-none stroke-secondary"
-											stroke-width="2"
-										/>
-									{/if}
+							{/each}
+							<text x={PAD.left} y={HEIGHT - 8} text-anchor="start" class="fill-faint text-xs">
+								{formatRecordedAt(plotted[0].recordedAt)}
+							</text>
+							{#if plotted.length > 1}
+								<text
+									x={width - PAD.right}
+									y={HEIGHT - 8}
+									text-anchor="end"
+									class="fill-faint text-xs"
+								>
+									{formatRecordedAt(plotted[plotted.length - 1].recordedAt)}
+								</text>
+							{/if}
+							{#if tip}
+								<line
+									x1={tip.x}
+									x2={tip.x}
+									y1={PAD.top}
+									y2={HEIGHT - PAD.bottom}
+									class="stroke-faint"
+									stroke-width="1"
+								/>
+							{/if}
+							{#each paths as d, index (index)}
+								<path
+									{d}
+									class="fill-none stroke-secondary"
+									stroke-width="2"
+									stroke-linejoin="round"
+									stroke-linecap="round"
+								/>
+							{/each}
+						</g>
+						{#each points as point, index (index)}
+							{@const code = linkedMatch(point.row)}
+							{#snippet mark()}
+								<!-- A 24px target around an 8px point with a 2px ring in the page color. -->
+								<circle cx={point.x} cy={point.y} r="12" class="fill-transparent" />
+								{#if active === index}
 									<circle
 										cx={point.x}
 										cy={point.y}
-										r="4"
-										class="fill-secondary stroke-primary"
+										r="9"
+										class="fill-none stroke-secondary"
 										stroke-width="2"
 									/>
-								{/snippet}
-								{#if code}
-									<a
-										bind:this={anchors[index]}
-										href={resolve('/matches/[code]', { code })}
-										aria-label={pointName(point.row)}
-										tabindex={index === stop ? 0 : -1}
-										class="pointer-events-none outline-none"
-										data-testid="chart-point"
-										onfocus={() => {
-											focused = index;
-											rover = index;
-										}}
-										onblur={() => (focused = null)}
-										onkeydown={(event) => rove(event, index)}
-									>
-										{@render mark()}
-									</a>
-								{:else}
-									<g
-										aria-hidden="true"
-										data-testid="chart-point"
-										onpointerenter={() => (hovered = index)}
-									>
-										{@render mark()}
-									</g>
 								{/if}
-							{/each}
-							{#if pointedMatch}
-								<!-- The pointer's link: one real link over the plot to the match of the point the
+								<circle
+									cx={point.x}
+									cy={point.y}
+									r="4"
+									class="fill-secondary stroke-primary"
+									stroke-width="2"
+								/>
+							{/snippet}
+							{#if code}
+								<a
+									bind:this={anchors[index]}
+									href={resolve('/matches/[code]', { code })}
+									aria-label={pointName(point.row)}
+									tabindex={index === stop ? 0 : -1}
+									class="pointer-events-none outline-none"
+									data-testid="chart-point"
+									onfocus={() => {
+										focused = index;
+										rover = index;
+									}}
+									onblur={() => (focused = null)}
+									onkeydown={(event) => rove(event, index)}
+								>
+									{@render mark()}
+								</a>
+							{:else}
+								<g
+									aria-hidden="true"
+									data-testid="chart-point"
+									onpointerenter={() => (hovered = index)}
+								>
+									{@render mark()}
+								</g>
+							{/if}
+						{/each}
+						{#if pointedMatch}
+							<!-- The pointer's link: one real link over the plot to the match of the point the
 								     pointer is nearest. An SVG link, so it lies over the points inside the same SVG.
 								     Keyboard and screen reader players use the points' own links instead. A mouse
 								     down takes no focus, so focus never sits on a link hidden from screen readers;
 								     the click still opens the link. -->
-								<a
-									href={resolve('/matches/[code]', { code: pointedMatch })}
-									tabindex="-1"
-									aria-hidden="true"
-									data-testid="chart-pointer-link"
-									onmousedown={(event) => event.preventDefault()}
-								>
-									<rect x="0" y="0" {width} height={HEIGHT} class="fill-transparent" />
-								</a>
-							{/if}
-						</svg>
-					{/if}
-					{#if tip}
-						<!-- The same words as a linked point's name, or the table, so it is hidden from
+							<a
+								href={resolve('/matches/[code]', { code: pointedMatch })}
+								tabindex="-1"
+								aria-hidden="true"
+								data-testid="chart-pointer-link"
+								onmousedown={(event) => event.preventDefault()}
+							>
+								<rect x="0" y="0" {width} height={HEIGHT} class="fill-transparent" />
+							</a>
+						{/if}
+					</svg>
+				{/if}
+				{#if tip}
+					<!-- The same words as a linked point's name, or the table, so it is hidden from
 						     screen readers. -->
-						<div
-							aria-hidden="true"
-							data-testid="chart-tooltip"
-							class="pointer-events-none absolute top-0 grid gap-1 rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-md"
-							style:left={tip.x <= width / 2 ? `${tip.x + 16}px` : undefined}
-							style:right={tip.x > width / 2 ? `${width - tip.x + 16}px` : undefined}
-						>
-							<span class="font-semibold text-secondary tabular-nums">
-								{formatRating(tip.row.value)}
-								<span class={['ms-1 font-normal', deltaClass(tip.row.delta) || 'text-muted']}>
-									{changeText(tip.row)}
-								</span>
+					<div
+						aria-hidden="true"
+						data-testid="chart-tooltip"
+						class="pointer-events-none absolute top-0 grid gap-1 rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-md"
+						style:left={tip.x <= width / 2 ? `${tip.x + 16}px` : undefined}
+						style:right={tip.x > width / 2 ? `${width - tip.x + 16}px` : undefined}
+					>
+						<span class="font-semibold text-secondary tabular-nums">
+							{formatRating(tip.row.value)}
+							<span class={['ms-1 font-normal', deltaClass(tip.row.delta) || 'text-muted']}>
+								{changeText(tip.row)}
 							</span>
-							<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
-							{#if reliability}
-								<!-- The mark wraps under its label beside a point near the middle of a phone. -->
-								<span class="flex flex-wrap items-center gap-x-2 text-muted">
-									Reliability: <ReliabilityMeter level={tip.row.reliabilityLevel} />
-								</span>
-							{/if}
-						</div>
-					{/if}
-				</figure>
-			{/if}
+						</span>
+						<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
+					</div>
+				{/if}
+			</figure>
 
 			{#if series.truncated}
 				<p class="max-w-md text-sm text-muted">Showing the latest 500 changes.</p>
@@ -542,7 +426,7 @@
 	{:else if series.status === 'ready' && picked && formats.length > 0}
 		<!-- A picked format with no rating change in the chart. -->
 		<p class="max-w-md text-muted">No {FORMAT_LABELS[picked]} rating changes yet.</p>
-	{:else if series.status === 'ready' && !own}
+	{:else if series.status === 'ready'}
 		<!-- With the breakdown left out, a history with nothing to plot in Singles or Doubles but
 		     points in the breakdown is not an empty one.
 		     When the read stopped at the latest 500, older Singles or Doubles changes may exist,

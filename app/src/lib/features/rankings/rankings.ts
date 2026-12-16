@@ -37,6 +37,8 @@ export type RankingEntry = {
 	reliability: number;
 	reliabilityLevel: ReliabilityLevel;
 	importedReliability: number | null;
+	/** The backend's `demonstration`: this figure is a demonstration one. */
+	demonstration: boolean;
 };
 
 /** One page of a ranking. */
@@ -45,6 +47,8 @@ export type RankingPage = {
 	hasMore: boolean;
 	/** The backend's `area_too_small`: the area has too few players to rank, so none are listed. */
 	areaTooSmall: boolean;
+	/** The backend's `demonstration` for the page: its figures are demonstration ones. */
+	demonstration: boolean;
 };
 
 function toRankingEntry(dto: RankingEntryOut): RankingEntry {
@@ -55,7 +59,8 @@ function toRankingEntry(dto: RankingEntryOut): RankingEntry {
 		rating: dto.rating,
 		reliability: dto.reliability,
 		reliabilityLevel: dto.reliability_level,
-		importedReliability: dto.imported_reliability
+		importedReliability: dto.imported_reliability,
+		demonstration: dto.demonstration
 	};
 }
 
@@ -63,7 +68,8 @@ export function toRankingPage(dto: RankingOut): RankingPage {
 	return {
 		entries: dto.entries.map(toRankingEntry),
 		hasMore: dto.has_more,
-		areaTooSmall: dto.area_too_small
+		areaTooSmall: dto.area_too_small,
+		demonstration: dto.demonstration
 	};
 }
 

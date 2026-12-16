@@ -39,6 +39,8 @@ export class RankingFeed {
 	area = $state.raw<RankingArea>(EVERYWHERE);
 	/** The area has too few players to rank, so the backend listed none. */
 	areaTooSmall = $state(false);
+	/** The backend says the figures shown are demonstration ones. */
+	demonstration = $state(false);
 	/** Why the first page failed. Null unless `status` is `error`. */
 	errorKind = $state<AppErrorKind | null>(null);
 	/** `loading` while `more()` is out, `error` when it failed. */
@@ -68,6 +70,7 @@ export class RankingFeed {
 		this.format = format;
 		this.area = area;
 		this.areaTooSmall = false;
+		this.demonstration = false;
 		this.entries = [];
 		this.#more = false;
 		this.errorKind = null;
@@ -79,6 +82,7 @@ export class RankingFeed {
 			if (run !== this.#run) return false;
 			this.entries = page.entries;
 			this.areaTooSmall = page.areaTooSmall;
+			this.demonstration = page.demonstration;
 			this.#more = page.hasMore;
 			this.status = 'ready';
 			return true;
@@ -111,6 +115,7 @@ export class RankingFeed {
 			const page = await this.#fetch(this.format, this.area, first);
 			if (run !== this.#run) return 'dropped';
 			this.entries = [...this.entries, ...page.entries];
+			this.demonstration = this.demonstration || page.demonstration;
 			// An empty page means the list got shorter: stop offering more.
 			this.#more = page.hasMore && page.entries.length > 0;
 			this.moreStatus = 'idle';

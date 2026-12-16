@@ -41,14 +41,12 @@ async function loaded(items: RatingChange[]): Promise<RatingHistorySeries> {
 	return series;
 }
 
-describe('RatingHistoryChart with breakdown={false}', () => {
+describe('RatingHistoryChart without the doubles breakdown', () => {
 	it('opens on Singles or Doubles, never on the newer breakdown change', async () => {
 		const series = await loaded(MIXED_NEWEST);
 		await render(RatingHistoryChart, {
 			series,
-			linkMatches: false,
-			variant: 'profile',
-			breakdown: false
+			linkMatches: false
 		});
 		await expect
 			.element(page.getByTestId('rating-chart'))
@@ -62,7 +60,6 @@ describe('RatingHistoryChart with breakdown={false}', () => {
 		await render(RatingHistoryChart, {
 			series,
 			linkMatches: false,
-			variant: 'profile',
 			format: 'singles'
 		});
 		await expect.element(page.getByText('No Singles rating changes yet.')).toBeVisible();
@@ -74,27 +71,21 @@ describe('RatingHistoryChart with breakdown={false}', () => {
 		await render(RatingHistoryChart, {
 			series,
 			linkMatches: false,
-			variant: 'profile',
-			breakdown: false,
 			format: 'mixed_doubles'
 		});
 		await expect.element(page.getByText('No Mixed doubles rating changes yet.')).toBeVisible();
 		await expect.element(page.getByTestId('rating-chart')).not.toBeInTheDocument();
 	});
 
-	it('takes the Demonstration label and the table from Singles and Doubles only', async () => {
+	it('takes the Demonstration label from Singles and Doubles only', async () => {
 		const series = await loaded(MIXED_NEWEST);
 		const screen = await render(RatingHistoryChart, {
 			series,
-			linkMatches: false,
-			variant: 'profile',
-			breakdown: false
+			linkMatches: false
 		});
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
 		// Only the mixed doubles change is a demonstration, and it is left out.
 		expect(page.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
-		await page.getByRole('radio', { name: 'Table' }).click();
-		await expect.element(page.getByRole('table')).toBeVisible();
 		expect(screen.container.textContent).not.toMatch(/Mixed doubles|3\.42/);
 	});
 
@@ -105,9 +96,7 @@ describe('RatingHistoryChart with breakdown={false}', () => {
 		]);
 		await render(RatingHistoryChart, {
 			series,
-			linkMatches: false,
-			variant: 'profile',
-			breakdown: false
+			linkMatches: false
 		});
 		await expect.element(page.getByText('No Singles or Doubles rating changes yet.')).toBeVisible();
 		await expect.element(page.getByTestId('rating-history-chart')).not.toBeInTheDocument();
@@ -118,23 +107,8 @@ describe('RatingHistoryChart with breakdown={false}', () => {
 		const series = await loaded([]);
 		await render(RatingHistoryChart, {
 			series,
-			linkMatches: false,
-			variant: 'profile',
-			breakdown: false
+			linkMatches: false
 		});
 		await expect.element(page.getByText('No rating changes yet.')).toBeVisible();
-	});
-
-	it('keeps every format by default', async () => {
-		const series = await loaded(MIXED_NEWEST);
-		await render(RatingHistoryChart, {
-			series,
-			linkMatches: false,
-			variant: 'profile',
-			format: 'mixed_doubles'
-		});
-		await expect
-			.element(page.getByTestId('rating-chart'))
-			.toHaveAttribute('data-format', 'mixed_doubles');
 	});
 });

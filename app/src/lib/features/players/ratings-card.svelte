@@ -6,13 +6,7 @@
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import {
-		BREAKDOWN_FORMATS,
-		FORMAT_LABELS,
-		MAIN_FORMATS,
-		formatRating,
-		ratingTerms
-	} from './ratings.js';
+	import { FORMAT_LABELS, MAIN_FORMATS, formatRating, ratingTerms } from './ratings.js';
 	import type { PlayerRatings, Rating, RatingFormat } from './types.js';
 
 	let {
@@ -21,7 +15,6 @@
 		failed = false,
 		title = 'Ratings',
 		name,
-		breakdown = true,
 		aside
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
@@ -36,24 +29,16 @@
 		 * then speak about that player, not about "your" ratings.
 		 */
 		name?: string;
-		/**
-		 * Show the doubles breakdown (mixed, women's and men's doubles) after Singles and Doubles.
-		 * Off leaves it out, as a profile at `/players/[code]` does.
-		 */
-		breakdown?: boolean;
 		/** A link next to the title, such as the Insights link. */
 		aside?: Snippet;
 	} = $props();
 
-	// Singles and Doubles are the main tiles. The doubles breakdown follows under its own group
-	// label, in quieter tiles (maintainer rule, 2026-11-29). The numbers are the backend's, as
-	// they are.
+	// Singles and Doubles are the only tiles (maintainer rule, 2026-11-29). The numbers are the
+	// backend's, as they are.
 	const sent = $derived(ratings?.ratings ?? []);
-	const pick = (formats: readonly RatingFormat[]) =>
-		formats.flatMap((format) => sent.filter((rating) => rating.format === format));
-	const main = $derived(pick(MAIN_FORMATS));
-	const extra = $derived(breakdown ? pick(BREAKDOWN_FORMATS) : []);
-	const list = $derived([...main, ...extra]);
+	const list = $derived(
+		MAIN_FORMATS.flatMap((format) => sent.filter((rating) => rating.format === format))
+	);
 	// Singles and Doubles always have a tile once the ratings are here. A format with no rating
 	// says so in its tile (maintainer rule, 2026-12-06).
 	const slots = $derived(
@@ -62,7 +47,6 @@
 			rating: sent.find((r) => r.format === one) ?? null
 		})).filter((slot) => slot.format === 'doubles' || slot.rating !== null)
 	);
-	const breakdownId = $props.id();
 	// One column on a phone, where half the row is too narrow for a rating with its mark beside it.
 	// Two from 448px of room.
 	const grid = 'grid grid-cols-1 gap-4 @md:grid-cols-2';
@@ -72,20 +56,15 @@
 	const notice = $derived(demonstration && list.length > 0);
 </script>
 
-{#snippet tile(rating: Rating, quiet: boolean)}
+{#snippet tile(rating: Rating)}
 	<li>
 		<CardContent class="h-full content-start gap-2 rounded-lg border border-line p-4">
-			<span class={[quiet ? '' : 'font-medium', 'text-secondary']}>
+			<span class="font-medium text-secondary">
 				{FORMAT_LABELS[rating.format]}
 			</span>
 			<!-- The mark wraps under the rating where the tile has no room for both. -->
 			<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
-				<span
-					class={[
-						'font-semibold tracking-tight text-secondary tabular-nums',
-						quiet ? 'text-2xl' : 'text-3xl'
-					]}
-				>
+				<span class="text-3xl font-semibold tracking-tight text-secondary tabular-nums">
 					{formatRating(rating.value)}
 				</span>
 				<ReliabilityMeter level={rating.reliabilityLevel} />
@@ -128,7 +107,7 @@
 				<ul class={grid} data-testid="ratings-main">
 					{#each slots as slot (slot.format)}
 						{#if slot.rating}
-							{@render tile(slot.rating, false)}
+							{@render tile(slot.rating)}
 						{:else}
 							{@render empty(slot.format)}
 						{/if}
@@ -137,24 +116,11 @@
 				{#if sent.length === 0}
 					<p class="max-w-md text-muted wrap-anywhere">
 						{#if name}
-							{name} doesn't have a rating yet. Ratings come from confirmed matches.
+							{name} doesn't have a rating yet. Ratings come from matches that count.
 						{:else}
-							You don't have a rating yet. Ratings come from your confirmed matches.
+							You don't have a rating yet. Ratings come from your matches that count.
 						{/if}
 					</p>
-				{/if}
-				{#if extra.length > 0}
-					<!-- A group label, not a section title: the breakdown reads as secondary. -->
-					<div class="grid gap-4" role="group" aria-labelledby={breakdownId}>
-						<h3 id={breakdownId} class="text-base font-semibold text-secondary">
-							Doubles breakdown
-						</h3>
-						<ul class={grid}>
-							{#each extra as rating (rating.format)}
-								{@render tile(rating, true)}
-							{/each}
-						</ul>
-					</div>
 				{/if}
 			</div>
 		{/if}

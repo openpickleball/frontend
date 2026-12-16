@@ -146,6 +146,9 @@ describe('RatingHistory', () => {
 	it('says so when nothing has changed the ratings yet, in the words it is given', async () => {
 		const { screen } = await shown(pages([]));
 		await expect.element(screen.getByText(/Nothing has changed your ratings yet/)).toBeVisible();
+		await expect
+			.element(screen.getByText(/They change after your matches that count\./))
+			.toBeVisible();
 		screen.unmount();
 		const again = await shown(pages([]), 0, 'Nothing has changed your Singles rating yet.');
 		await expect
