@@ -119,7 +119,6 @@ export const NOT_AN_ADMIN_HERE =
 export const TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to apply.';
 export const TWO_FACTOR_TEXT =
 	'Organizer admins need two-factor sign-in, because they act for everyone in their events.';
-export const SET_UP_TWO_FACTOR = 'Set up two-factor';
 
 // The request: its status, the checks, the value to publish and a moderator's question.
 

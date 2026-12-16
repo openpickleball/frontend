@@ -56,7 +56,6 @@ export const PLATFORM_STATUS: Record<
 export const PLATFORMS_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to see platforms.';
 export const PLATFORMS_TWO_FACTOR_TEXT =
 	'Organizer members need two-factor sign-in, because they act for everyone in their events.';
-export const PLATFORMS_TWO_FACTOR_LINK = 'Set up two-factor';
 
 // The grant.
 
