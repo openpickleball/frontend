@@ -45,7 +45,14 @@ test.beforeEach(async ({ page }) => {
 			return real(input, init);
 		};
 	}, KEY);
+	// Home reads the engine version once it shows Tamsin's rating. The mocks save their state as
+	// they answer, so the tests wait for that answer before they clear or read that state (MSW
+	// tells the page, which saves, before it answers the request).
+	const versionRead = page.waitForResponse(
+		(r) => new URL(r.url()).pathname === '/api/v1/status/ratings'
+	);
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await versionRead;
 });
 
 const setRules = (page: Page, rules: Rule[]) =>
@@ -112,9 +119,6 @@ test.describe('what the page asks for', () => {
 
 	test('Show more stays in the preview', async ({ page }) => {
 		// Every match of hers is confirmed, so others see all 25.
-		// The mocks save their state on every answer, so a read still in flight from Home (such as
-		// its engine version read) would put the cleared state back.
-		await page.waitForLoadState('networkidle');
 		await page.context().clearCookies();
 		await page.evaluate(() => sessionStorage.clear());
 		await signIn(page, MANY_MATCHES_PLAYER.accountEmail, MOCK_PASSWORD);

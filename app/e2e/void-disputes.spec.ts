@@ -24,6 +24,13 @@ const STATE_KEY = 'open-mock-state-v5';
 type MockControls = { __openMock: { turnOnTwoFactor: (email: string) => void } };
 
 async function signIn(page: Page, email: string) {
+	// Home reads the engine version once it shows a rating: Tamsin has one, the new admin has none.
+	// The mocks save their state as they answer, so this waits for that answer before a test edits
+	// the state (MSW tells the page, which saves, before it answers the request).
+	const versionRead =
+		email === ORGANIZER_EMAIL
+			? null
+			: page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/status/ratings');
 	await page.goto('/account/login');
 	await submitSignIn(page, email, MOCK_PASSWORD);
 	if (email === ORGANIZER_EMAIL) {
@@ -33,6 +40,7 @@ async function signIn(page: Page, email: string) {
 	await expect(page).toHaveURL(/\/$/);
 	if (email === ORGANIZER_EMAIL) await finishProfile(page);
 	await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+	await versionRead;
 }
 
 /** The admin has no player yet, so the app asks for the details once (made-up ones). */
@@ -47,9 +55,6 @@ async function finishProfile(page: Page) {
 
 /** The organizer voided the match two days ago. `disputed`: Tamsin disputed the void since. */
 async function seedVoid(page: Page, { disputed = false, playedOn = '2026-11-18' } = {}) {
-	// The mocks save their state on every answer, so a read still in flight from the page that is
-	// open (such as Home's engine version read) would write over the edit below.
-	await page.waitForLoadState('networkidle');
 	await page.evaluate(
 		([key, code, player, day]) => {
 			const state = JSON.parse(sessionStorage.getItem(key!)!);
