@@ -28,7 +28,7 @@ function change(more: Partial<RatingChange>): RatingChange {
 	};
 }
 
-describe('RatingHistoryChart with breakdown={false} and only a removed main rating', () => {
+describe('RatingHistoryChart without the doubles breakdown and only a removed main rating', () => {
 	it('says there are no Singles or Doubles changes, not no changes', async () => {
 		const items = [
 			change({ format: 'singles', kind: 'removed', recordedAt: '2026-11-16T09:00:00Z' }),
@@ -38,9 +38,7 @@ describe('RatingHistoryChart with breakdown={false} and only a removed main rati
 		await series.load(PLAYER);
 		await render(RatingHistoryChart, {
 			series,
-			linkMatches: false,
-			variant: 'profile',
-			breakdown: false
+			linkMatches: false
 		});
 		await expect.element(page.getByText('No Singles or Doubles rating changes yet.')).toBeVisible();
 		await expect.element(page.getByText('No rating changes yet.')).not.toBeInTheDocument();

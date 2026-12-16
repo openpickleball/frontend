@@ -28,7 +28,7 @@ describe('FormatStats', () => {
 		).toEqual(['Doubles', 'Singles']);
 	});
 
-	it('shows every figure as sent, with the reliability next to each mean rating', async () => {
+	it('shows every figure as sent, with no reliability under a mean rating', async () => {
 		await render(FormatStats, { view: await loadedStats(STATS) });
 		const doubles = blocks().elements()[0];
 		expect(figures(doubles)).toEqual([
@@ -38,8 +38,8 @@ describe('FormatStats', () => {
 			'Points won: 53.3%',
 			'Points won per game: 9.5',
 			'Points lost per game: 8.3',
-			'Average partner rating: 3.51 Reliability: 62 out of 100',
-			'Average opponent rating: 3.41 Reliability: 70 out of 100'
+			'Average partner rating: 3.51',
+			'Average opponent rating: 3.41'
 		]);
 	});
 
@@ -75,7 +75,7 @@ describe('FormatStats', () => {
 			'Played: 1',
 			'Won: 0',
 			'Lost: 0',
-			'Average opponent rating: 3.41 Reliability: 70 out of 100'
+			'Average opponent rating: 3.41'
 		]);
 	});
 
@@ -187,7 +187,7 @@ describe('FormatStats', () => {
 		expect(root.scrollWidth).toBeLessThanOrEqual(320);
 	});
 
-	describe('Doubles and Singles first, then the doubles breakdown', () => {
+	describe('Doubles and Singles only', () => {
 		const ALL = {
 			demonstration: true,
 			formats: [
@@ -209,30 +209,14 @@ describe('FormatStats', () => {
 				.elements()
 				.map((h) => text(h));
 
-		it('shows Doubles and Singles as groups, then the breakdown under one quieter label', async () => {
-			await render(FormatStats, { view: await loadedStats(ALL) });
-			await expect.element(blocks().first()).toBeVisible();
-			expect(h3s()).toEqual(['Doubles', 'Singles', 'Doubles breakdown']);
-			const breakdown = page.getByRole('group', { name: 'Doubles breakdown' });
-			const formats = breakdown
-				.getByTestId('breakdown-format')
-				.elements()
-				.map((name) => text(name));
-			expect(formats).toEqual(['Mixed doubles', "Men's doubles"]);
-			// Each breakdown block keeps its figures. The section's one label is by the title.
-			const [mixed] = breakdown.getByRole('listitem').elements();
-			expect(figures(mixed)[0]).toBe('Played: 5');
-			expect(text(mixed)).not.toContain('Demonstration');
-		});
-
-		it('has no breakdown label when the player has no breakdown format', async () => {
+		it('shows Doubles and Singles as groups', async () => {
 			await render(FormatStats, { view: await loadedStats(STATS) });
 			await expect.element(blocks().first()).toBeVisible();
 			expect(h3s()).toEqual(['Doubles', 'Singles']);
 		});
 
-		it("leaves the breakdown out with breakdown off, as on another player's profile", async () => {
-			await render(FormatStats, { view: await loadedStats(ALL), breakdown: false });
+		it('leaves the doubles breakdown out, even when the backend sent it', async () => {
+			await render(FormatStats, { view: await loadedStats(ALL) });
 			await expect.element(blocks().first()).toBeVisible();
 			expect(h3s()).toEqual(['Doubles', 'Singles']);
 			await expect.element(page.getByText('Mixed doubles')).not.toBeInTheDocument();

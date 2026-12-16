@@ -25,7 +25,7 @@ const items: RatingChange[] = [2, 1].map((i) => ({
 it('clears the point when a mouse leaves right after a click', async () => {
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
-	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+	await render(RatingHistoryChart, { series, linkMatches: true });
 	const svg = page.getByTestId('rating-chart').element().querySelector('svg')!;
 	const dot = svg.querySelector('circle[r="4"]')!.getBoundingClientRect();
 	const at = {

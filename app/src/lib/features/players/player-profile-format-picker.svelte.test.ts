@@ -77,7 +77,7 @@ const deps: PlayerProfileDeps = {
 async function shown(history = [...changes('singles', 14), ...changes('doubles', 12)]) {
 	const series = new RatingHistorySeries(async () => ({ items: history, count: history.length }));
 	await series.load(OREN);
-	const pick = new FormatPick({ breakdown: false });
+	const pick = new FormatPick();
 	await render(ProfileFixture, {
 		code: CODE,
 		deps,

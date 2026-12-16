@@ -28,8 +28,7 @@ it('narrows with its column after it was drawn wide', async () => {
 	await series.load(buildCode('player', '4RWN8TQ'));
 	const screen = await render(RatingHistoryChart, {
 		series,
-		linkMatches: false,
-		variant: 'profile'
+		linkMatches: false
 	});
 	const column = screen.container as HTMLElement;
 	column.style.width = '700px';
