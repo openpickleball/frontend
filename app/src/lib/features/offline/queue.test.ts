@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
 import { parseMatchCode, type Match, type MatchCode } from '#lib/domain/index.js';
 import { accountKey } from './account.js';
-import { createOfflineQueue, type QueueDeps, type SentMatch } from './queue.svelte.js';
+import {
+	createOfflineQueue,
+	LOCK_RETRY_MS,
+	type QueueDeps,
+	type SentMatch
+} from './queue.svelte.js';
 import type { SendOutcome } from './send.js';
 import { memoryStore, type QueueStore } from './store.js';
 import type { MatchBody, QueuedMatch } from './types.js';
@@ -260,6 +265,46 @@ describe('OfflineQueue: sending', () => {
 		await queue.flush();
 		expect(store.all()).toEqual([]);
 		expect(queue.items).toEqual([]);
+	});
+});
+
+describe('OfflineQueue: two tabs', () => {
+	it('sends a match queued in a tab that could not get the send lock', async () => {
+		vi.useFakeTimers();
+		try {
+			const store = memoryStore();
+			// One lock shared by both tabs, with ifAvailable semantics.
+			let held = false;
+			const exclusive = async (work: () => Promise<void>) => {
+				if (held) return false;
+				held = true;
+				try {
+					await work();
+				} finally {
+					held = false;
+				}
+				return true;
+			};
+			const tab1 = setup({ store, exclusive });
+			const tab2 = setup({ store, exclusive });
+			await tab1.queue.setAccount(AVERY);
+			await tab2.queue.setAccount(AVERY);
+			// Tab 1 is sending and holds the lock, so tab 2's flush does nothing.
+			held = true;
+			await tab2.queue.add({ own: OWN, body: body(), form });
+			await tab2.queue.flush();
+			expect(tab2.send).not.toHaveBeenCalled();
+			expect(tab2.queue.waiting).toHaveLength(1);
+			// Tab 1 finishes without having seen the new match.
+			held = false;
+			await vi.advanceTimersByTimeAsync(LOCK_RETRY_MS);
+			await vi.waitFor(() => expect(tab2.send).toHaveBeenCalledOnce());
+			await tab2.queue.flush();
+			expect(store.all()).toEqual([]);
+			expect(tab2.queue.waiting).toEqual([]);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 
