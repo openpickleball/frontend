@@ -55,14 +55,6 @@
 		class="outline-none"
 		data-testid="player-rating-history"
 	>
-		<RatingHistoryChart
-			{series}
-			linkMatches={own}
-			variant="profile"
-			breakdown={false}
-			reliability={false}
-			{format}
-			switcher={false}
-		/>
+		<RatingHistoryChart {series} linkMatches={own} {format} />
 	</Section>
 {/if}

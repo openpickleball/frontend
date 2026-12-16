@@ -234,7 +234,7 @@ describe('PlayerProfile', () => {
 		await expect
 			.element(
 				screen.getByText(
-					"Oren Quill doesn't have a rating yet. Ratings come from confirmed matches."
+					"Oren Quill doesn't have a rating yet. Ratings come from matches that count."
 				)
 			)
 			.toBeVisible();

@@ -32,7 +32,7 @@ const newTabModifier = isMac ? 'Meta' : 'Control';
 it('gives the pointer a real link for the point it shows, for every way of opening it', async () => {
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
-	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+	await render(RatingHistoryChart, { series, linkMatches: true });
 
 	// Note each click that reaches a link instead of following it.
 	const seen: Seen[] = [];

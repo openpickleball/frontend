@@ -280,8 +280,6 @@
 			<FormatStats
 				view={stats}
 				name={profile.displayName}
-				breakdown={false}
-				reliability={false}
 				format={pick?.format}
 				aside={statsAside}
 			/>
@@ -297,7 +295,6 @@
 				ratings={view.ratings}
 				loading={view.ratingsLoading}
 				failed={view.ratingsFailed}
-				breakdown={false}
 				aside={stats?.status === 'ready' && ratingsHref && hasInsights ? insightsLink : undefined}
 			/>
 		{/if}

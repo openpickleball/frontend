@@ -24,7 +24,7 @@
 		history,
 		onpage,
 		underTitle = false,
-		empty = 'Nothing has changed your ratings yet. They change after your confirmed matches.',
+		empty = 'Nothing has changed your ratings yet. They change after your matches that count.',
 		row
 	}: {
 		/** The page to show. The parent owns it and loads it. */

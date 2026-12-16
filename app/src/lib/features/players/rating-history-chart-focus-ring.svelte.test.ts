@@ -25,7 +25,7 @@ const items: RatingChange[] = [3, 2, 1].map((i) => ({
 it('keeps the focus ring and the tooltip on the focused point while the pointer moves', async () => {
 	const series = new RatingHistorySeries(async () => ({ items, count: items.length }));
 	await series.load(buildCode('player', '4RWN8TQ'));
-	await render(RatingHistoryChart, { series, linkMatches: true, variant: 'tab' });
+	await render(RatingHistoryChart, { series, linkMatches: true });
 	const svg = page.getByTestId('rating-chart').element().querySelector('svg') as SVGSVGElement;
 	const dots = [...svg.querySelectorAll('circle[r="4"]')];
 	const cx = (circle: Element) => circle.getAttribute('cx');
