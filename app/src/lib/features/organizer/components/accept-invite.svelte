@@ -1,19 +1,19 @@
 <script lang="ts">
-	import { onDestroy, tick, untrack } from 'svelte';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { onDestroy, tick } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import { toAppError } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
-		SignOutButton,
+		SignOutUnsure,
+		SignedInAs,
 		loginUrl,
-		refreshSession,
 		session,
+		watchSameAccount,
 		type OrganizerMembership
 	} from '#lib/features/auth/index.js';
-	import { SignOutUnsure } from '#lib/features/linking/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -67,26 +67,12 @@
 	onDestroy(() => (destroyed = true));
 
 	/** The page belongs to this account. Another tab shares the cookie and can change it. */
-	const email = untrack(() => session.email);
+	const { stillSameAccount } = watchSameAccount();
 
 	/** The organizers the account was in right before the first try that may have worked. */
 	let known: string[] = [];
 	/** A try got no clear answer, so the invite may be accepted already. `known` stays from then on. */
 	let maybeAccepted = false;
-
-	/**
-	 * Is the account on this page still the one signed in? The invite works once, so it must not go
-	 * to another account. When it isn't, the page or the guard follows the account that is. Throws
-	 * when the backend can't say.
-	 */
-	async function stillSameAccount(): Promise<boolean> {
-		const state = await refreshSession();
-		if (state.status === 'signed_in') return state.email === email;
-		// The guard goes to Sign in with this invite. Only an ended session says that it ended.
-		if (state.status === 'signed_out') session.expire();
-		void invalidateAll();
-		return false;
-	}
 
 	async function accept() {
 		if (accepting || signingOut) return;
@@ -190,19 +176,9 @@
 	{:else}
 		<CardContent class="gap-8 wrap-anywhere">
 			<p>{ACCEPT_MEANS}</p>
-			<div class="grid gap-2">
-				<p>Signed in as <strong class="font-semibold">{session.email}</strong></p>
+			<SignedInAs held={accepting} bind:signingOut onsignedout={signedOut}>
 				<p class="text-muted">{ACCEPT_ADDRESS}</p>
-				<div class="flex flex-wrap items-center gap-3">
-					<span class="text-muted">Not you?</span>
-					<SignOutButton
-						bind:busy={signingOut}
-						held={accepting}
-						onsignedout={signedOut}
-						class="min-h-11"
-					/>
-				</div>
-			</div>
+			</SignedInAs>
 			{#if refused}
 				<Alert variant="destructive">
 					<CircleAlertIcon aria-hidden="true" />

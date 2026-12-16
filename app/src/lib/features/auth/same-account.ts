@@ -1,0 +1,40 @@
+import { onDestroy, untrack } from 'svelte';
+import { invalidateAll } from '$app/navigation';
+import { refreshSession } from './services.js';
+import { session } from './session.svelte.js';
+
+export interface SameAccount {
+	/**
+	 * Is the account that was signed in at mount still the one signed in, here, and is the component
+	 * still mounted? Reads only this device's state, so a late answer can check it without a call.
+	 */
+	current: () => boolean;
+	/**
+	 * Ask the backend whether the account that was signed in at mount still is. Another tab shares
+	 * the cookie and can change the account, so ask before a change that must not reach another one.
+	 * When it isn't (another account, or nobody), the guard or the page follows the account that is.
+	 * Only an ended session is marked as ended. Throws when the backend can't say.
+	 */
+	stillSameAccount: () => Promise<boolean>;
+}
+
+/** Call while a component initializes: it captures the signed-in account and the mount. */
+export function watchSameAccount(): SameAccount {
+	const email = untrack(() => session.email);
+	let mounted = true;
+	onDestroy(() => {
+		mounted = false;
+	});
+
+	return {
+		current: () => mounted && session.isSignedIn && session.email === email,
+		async stillSameAccount() {
+			const state = await refreshSession();
+			if (state.status === 'signed_in') return state.email === email;
+			// The guard goes to Sign in and back. Only an ended session says that it ended.
+			if (state.status === 'signed_out') session.expire();
+			void invalidateAll();
+			return false;
+		}
+	};
+}

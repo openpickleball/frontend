@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { SignOutButton } from '#lib/features/auth/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { CardContent, CardFooter } from '#lib/ui/card/index.js';
+	import SignOutButton from './sign-out-button.svelte';
 
 	/**
 	 * A sign out with no clear answer. This device already forgot the session, but the backend may

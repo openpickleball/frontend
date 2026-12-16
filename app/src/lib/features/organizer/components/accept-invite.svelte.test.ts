@@ -88,6 +88,17 @@ afterEach(() => {
 });
 
 describe('before the press', () => {
+	it('shows the address block as three rows: the address, the note, the way out', async () => {
+		const screen = await open();
+		const row = screen.container.querySelector('strong')?.closest('div.grid');
+		expect(row?.className).toBe('grid gap-2');
+		const rows = [...(row?.children ?? [])];
+		expect(rows.map((r) => r.tagName)).toEqual(['P', 'P', 'DIV']);
+		expect(rows[0]?.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Signed in as ${EMAIL}`);
+		expect(rows[1]?.className).toBe('text-muted');
+		expect(rows[2]?.textContent).toContain('Not you?');
+	});
+
 	it('says what accepting does and for which address, and sends nothing', async () => {
 		const screen = await open();
 		await expect

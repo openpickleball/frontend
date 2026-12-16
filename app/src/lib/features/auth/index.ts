@@ -16,6 +16,15 @@
  * - `SignOutButton`: a sign out button. Settings, the agreements notice and the link pages (Log in
  *   with OPEN) show it, and the account menu opens its warning. It goes to Sign in, unless
  *   `onsignedout` says where to go. That is told whether the backend confirmed the sign out.
+ * - `SignOutUnsure`: a card's content after a sign out the backend didn't confirm, with a way to
+ *   try again. The link pages and an organizer's invite use it.
+ * - `SignedInAs`: "Signed in as ... Not you? Sign out", for pages that must not run for the wrong
+ *   account. Pass `player` (`myCode`) to name the player and their code, or leave it out to name
+ *   only the address. Its children go between the two lines. Auth never imports the players
+ *   feature, which imports auth: that cycle hangs the tests that load both.
+ * - `watchSameAccount()`: call it while a component initializes. It captures the account and gives
+ *   `current()` (the same account is still signed in here and the component is mounted, for late
+ *   answers) and `stillSameAccount()` (asks the backend first, and follows another account).
  * - `onSignOut(listener)`: the root layout calls it once, so the player's code is cleared as soon
  *   as the player signs out on purpose or deletes their account.
  * - `setSignOutWarning(source)`: what a sign out would delete from this device, such as unsent
@@ -151,6 +160,9 @@ export { goAfterSignIn } from './navigation.js';
 export { passkeysSupported } from './webauthn.js';
 export { passkeyStepDue } from './passkey-step.js';
 export { default as SignOutButton } from './components/sign-out-button.svelte';
+export { default as SignOutUnsure } from './components/sign-out-unsure.svelte';
+export { default as SignedInAs } from './components/signed-in-as.svelte';
+export { watchSameAccount } from './same-account.js';
 export { default as AgreementsNotice } from './components/agreements-notice.svelte';
 export { default as DeleteAccountDialog } from './components/delete-account-dialog.svelte';
 export { default as LoginForm } from './components/login-form.svelte';

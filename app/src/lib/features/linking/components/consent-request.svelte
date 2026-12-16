@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { onMount, tick, untrack } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { LINK_NOT_ALLOWED, toAppError } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { session } from '#lib/features/auth/index.js';
+	import { SignedInAs, watchSameAccount } from '#lib/features/auth/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Alert, AlertDescription } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -22,7 +22,6 @@
 	} from '../services.js';
 	import EndedNotice from './ended-notice.svelte';
 	import LinkOwner from './link-owner.svelte';
-	import SignedInAs from './signed-in-as.svelte';
 
 	/**
 	 * One link request of the signed-in account: who asks, for what, and Allow or Don't allow.
@@ -67,16 +66,13 @@
 	let wait = $state<HTMLDivElement | null>(null);
 
 	// A late answer must not act for another account, or after the page is gone.
-	const email = untrack(() => session.email);
-	let mounted = true;
+	const { current } = watchSameAccount();
 	let stopWaiting = () => {};
-	const current = () => mounted && session.isSignedIn && session.email === email;
 
 	onMount(() => {
 		if (myCode.status === 'idle') void myCode.load();
 		void read();
 		return () => {
-			mounted = false;
 			stopWaiting();
 		};
 	});
@@ -193,7 +189,7 @@
 				{/each}
 			</ul>
 		</div>
-		<SignedInAs held={sending !== null} bind:signingOut {onsignedout} />
+		<SignedInAs player={myCode} held={sending !== null} bind:signingOut {onsignedout} />
 		{#if refusal}
 			<Alert bind:ref={notice} variant="destructive" tabindex={-1} class="outline-none">
 				<CircleAlertIcon aria-hidden="true" />
