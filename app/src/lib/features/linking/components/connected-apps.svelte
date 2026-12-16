@@ -6,19 +6,14 @@
 	import { failedOnHold, watchSameAccount } from '#lib/features/auth/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
-		AlertDialog,
-		AlertDialogAction,
-		AlertDialogCancel,
-		AlertDialogContent,
 		AlertDialogDescription,
-		AlertDialogFooter,
 		AlertDialogHeader,
 		AlertDialogTitle
 	} from '#lib/ui/alert-dialog/index.js';
 	import { Button } from '#lib/ui/button/index.js';
+	import { ConfirmDialog } from '#lib/ui/confirm-dialog/index.js';
 	import { Item, ItemContent, ItemGroup, ItemTitle } from '#lib/ui/item/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
-	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { problemText } from '../problem-text.js';
 	import { listLinkedApps, removeLinkedApp, type LinkedApp } from '../services.js';
 	import LinkOwner from './link-owner.svelte';
@@ -38,7 +33,7 @@
 	let asked = $state<LinkedApp | null>(null);
 	let open = $state(false);
 	let busy = $state(false);
-	let problem = $state<string | null>(null);
+	let problem = $state('');
 	/** What opened the confirm. Not every browser focuses a pressed button, so it is kept here. */
 	let opener: HTMLElement | null = null;
 
@@ -80,7 +75,7 @@
 	function ask(app: LinkedApp, button: HTMLElement) {
 		asked = app;
 		opener = button;
-		problem = null;
+		problem = '';
 		closesRemoved = false;
 		open = true;
 	}
@@ -89,7 +84,7 @@
 		const app = asked;
 		if (!app || busy) return;
 		busy = true;
-		problem = null;
+		problem = '';
 		/** The removal went out, so a 404 is about the app and not about who is signed in. */
 		let sent = false;
 		try {
@@ -114,20 +109,6 @@
 		removals += 1;
 		closesRemoved = true;
 		open = false;
-	}
-
-	/** No way out while the removal is out: its answer belongs to this dialog. */
-	function setOpen(next: boolean) {
-		if (next || !busy) open = next;
-	}
-
-	function holdWhileBusy(blocked: Event) {
-		if (busy) blocked.preventDefault();
-	}
-
-	function afterClose(event: Event) {
-		event.preventDefault();
-		(closesRemoved ? notice : opener)?.focus();
 	}
 </script>
 
@@ -219,13 +200,16 @@
 	{/if}
 </div>
 
-<AlertDialog bind:open={() => open, setOpen}>
-	<AlertDialogContent
-		class="max-h-svh overflow-y-auto wrap-anywhere"
-		onEscapeKeydown={holdWhileBusy}
-		onInteractOutside={holdWhileBusy}
-		onCloseAutoFocus={afterClose}
-	>
+<ConfirmDialog
+	bind:open
+	bind:problem
+	{busy}
+	action="Remove access"
+	class="max-h-svh overflow-y-auto wrap-anywhere"
+	onconfirm={remove}
+	onclosed={() => (closesRemoved ? notice : opener)?.focus()}
+>
+	{#snippet header()}
 		<AlertDialogHeader>
 			<AlertDialogTitle>Remove access for {asked?.name}?</AlertDialogTitle>
 			<AlertDialogDescription>
@@ -234,18 +218,5 @@
 				ratings with your OPEN Code.
 			</AlertDialogDescription>
 		</AlertDialogHeader>
-		{#if problem}
-			<Alert variant="destructive">
-				<CircleAlertIcon aria-hidden="true" />
-				<AlertTitle>{problem}</AlertTitle>
-			</Alert>
-		{/if}
-		<AlertDialogFooter>
-			<AlertDialogCancel aria-disabled={busy}>Cancel</AlertDialogCancel>
-			<AlertDialogAction aria-disabled={busy} aria-busy={busy} onclick={remove}>
-				{#if busy}<Spinner />{/if}
-				Remove access
-			</AlertDialogAction>
-		</AlertDialogFooter>
-	</AlertDialogContent>
-</AlertDialog>
+	{/snippet}
+</ConfirmDialog>
