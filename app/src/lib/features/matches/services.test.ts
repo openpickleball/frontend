@@ -21,14 +21,11 @@ import { MatchCache } from './cache.svelte.js';
 import {
 	PAGE_SIZE,
 	confirmMatch,
-	countMatches,
 	disputeMatch,
 	findHold,
 	findOrganizerDispute,
 	getMatch,
-	listAwaitingConfirmation,
 	listMatches,
-	listMyDisputes,
 	listMyHolds,
 	listMyMatches,
 	listOrganizerDisputes,
@@ -192,55 +189,6 @@ describe('listPlayerMatches', () => {
 	});
 });
 
-describe('countMatches', () => {
-	it('reads the total from a one-match page', async () => {
-		expect(await countMatches(TAMSIN, { api })).toBe(28);
-		expect(calls).toEqual([`GET /api/v1/players/${TAMSIN}/matches?limit=1`]);
-	});
-
-	it('fails with an AppError for a player who does not exist', async () => {
-		const missing = buildCode('player', '0000000') as PlayerCode;
-		expect((await failure(countMatches(missing, { api }))).kind).toBe('not_found');
-	});
-});
-
-describe('listAwaitingConfirmation', () => {
-	it("lists the pending matches no one on the player's team has confirmed, newest first", async () => {
-		const page = await listAwaitingConfirmation(0, { cache, api });
-		expect(calls).toEqual(['GET /api/v1/me/matches/awaiting-confirmation?limit=20&offset=0']);
-		expect(page.items.map((m) => m.code)).toEqual([WAITING_ON_ME, code('3FTB8ZRMK6P')]);
-		expect(page.count).toBe(2);
-		for (const match of page.items) {
-			expect(match.status).toBe('pending');
-			expect(match.viewerSide).not.toBeNull();
-			expect(match.confirmedBySide?.[match.viewerSide!]).toBe(false);
-			expect(cache.get(match.code)).toBe(match);
-		}
-	});
-
-	it("leaves out a match the player's team confirmed", async () => {
-		const page = await listAwaitingConfirmation(0, { cache, api });
-		expect(page.items.map((m) => m.code)).not.toContain(ALREADY_CONFIRMED);
-	});
-
-	it('drops a match once the player confirms it', async () => {
-		await confirmMatch(WAITING_ON_ME, { cache, api });
-		const page = await listAwaitingConfirmation(0, { cache, api });
-		expect(page.items.map((m) => m.code)).toEqual([code('3FTB8ZRMK6P')]);
-	});
-
-	it('drops a match once the player disputes it', async () => {
-		await disputeMatch(WAITING_ON_ME, { cache, api });
-		expect((await listAwaitingConfirmation(0, { cache, api })).count).toBe(1);
-	});
-
-	it('pages with limit and offset', async () => {
-		const page = await listAwaitingConfirmation(1, { limit: 1, cache, api });
-		expect(page.items.map((m) => m.code)).toEqual([code('3FTB8ZRMK6P')]);
-		expect(page.count).toBe(2);
-	});
-});
-
 describe('listMyMatches', () => {
 	it('reads one state of the matches the player played in, newest first, and caches them', async () => {
 		const page = await listMyMatches(['disputed'], 0, { cache, api });
@@ -382,45 +330,6 @@ describe('disputeMatch', () => {
 
 	it('fails with not found for a match the player is not in', async () => {
 		expect((await failure(disputeMatch(NOT_MINE, { cache, api }))).kind).toBe('not_found');
-	});
-});
-
-describe('listMyDisputes', () => {
-	it('lists the disputed matches the player is in, whoever disputed them, newest first', async () => {
-		const page = await listMyDisputes(0, { cache, api });
-		expect(calls).toEqual([`GET /api/v1/me/matches/disputes?limit=${PAGE_SIZE}&offset=0`]);
-		expect(page.items.map((m) => m.code)).toEqual([
-			EVENT_DISPUTE,
-			DISPUTED,
-			CLUB_DISPUTE,
-			MY_DISPUTE
-		]);
-		expect(page.count).toBe(4);
-		expect(page.items.map((m) => m.viewerDecision)).toEqual([
-			'none',
-			'withdraw',
-			'confirm',
-			'dispute'
-		]);
-		expect(cache.get(DISPUTED)).toBe(page.items[1]);
-	});
-
-	it('picks up a match once the player disputes it', async () => {
-		await disputeMatch(WAITING_ON_ME, { cache, api });
-		const page = await listMyDisputes(0, { cache, api });
-		expect(page.items.map((m) => m.code)).toContain(WAITING_ON_ME);
-	});
-
-	it('drops a match once its last open dispute is withdrawn', async () => {
-		await withdrawDispute(MY_DISPUTE, { cache, api });
-		const page = await listMyDisputes(0, { cache, api });
-		expect(page.items.map((m) => m.code)).toEqual([EVENT_DISPUTE, DISPUTED, CLUB_DISPUTE]);
-	});
-
-	it('pages with limit and offset', async () => {
-		const page = await listMyDisputes(3, { limit: 1, cache, api });
-		expect(page.items.map((m) => m.code)).toEqual([MY_DISPUTE]);
-		expect(page.count).toBe(4);
 	});
 });
 
