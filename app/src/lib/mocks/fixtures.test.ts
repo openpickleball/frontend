@@ -359,7 +359,6 @@ describe('fixtures', () => {
 
 	it('withdraws as workflow.withdraw_dispute does', () => {
 		const store = createMockStore();
-		const oren = PLAYERS.find((p) => p.key === 'oren')!.accountEmail!;
 		const own = store.state.matches.find(
 			(m) =>
 				m.status === 'disputed' &&
@@ -390,11 +389,6 @@ describe('fixtures', () => {
 			status: 'pending',
 			my_decision: 'withdraw'
 		});
-		expect(store.listMyDisputes(VERIFIED_EMAIL, 20, 0).items.map((m) => m.code)).toEqual([
-			buildCode('match', EVENT_MATCH),
-			shared.code,
-			buildCode('match', CLUB_MATCH)
-		]);
 
 		// A confirmed match she disputes goes back to confirmed once Oren's dispute is withdrawn too.
 		const both = store.state.matches.find(
@@ -414,8 +408,6 @@ describe('fixtures', () => {
 			ok: false,
 			kind: 'conflict'
 		});
-		expect(store.listMyDisputes(oren, 20, 0).items.map((m) => m.code)).not.toContain(own.code);
-		expect(store.listMyDisputes('nobody@example.com', 20, 0)).toEqual({ items: [], count: 0 });
 	});
 
 	it('lists holds and vouches as workflow.vouch_for_match does', () => {

@@ -12,10 +12,10 @@
  *   keeps only the newest answer and waits out a 429. `messages` sets its wording, and `code`
  *   looks up a whole OPEN code (and hints at part of one) instead of searching it as a name.
  *
- * - `PlayersSearch` is the Players page body at `ROUTES.players`: the title, the search field, a
- *   polite status line (how many were found, or why nobody is shown) and the players as links to
- *   their profiles, each with initials and the display name. Bind `query` to keep the text, as
- *   the route's snapshot does for Back.
+ * - `PlayersSearch` is the search part of the Players page at `ROUTES.players` (the page owns the
+ *   h1): the search field, a polite status line (how many were found, or why nobody is shown) and
+ *   the players as links to their profiles, each with initials and the display name. Bind `query`
+ *   to keep the text, as the route's snapshot does for Back.
  *
  * Keep the order of the exports below. Players imports record-match, which extends
  * `PlayerSearch` as it loads, and this feature imports players (`lookup.ts`, the page). So the

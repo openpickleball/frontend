@@ -48,7 +48,6 @@
 		area: initialArea = 'everywhere',
 		feed = new RankingFeed(),
 		readPlace = () => ownPlace(knownPlace()),
-		heading = true,
 		onpick
 	}: {
 		/** The format to open on, from the address. */
@@ -59,8 +58,6 @@
 		feed?: RankingFeed;
 		/** The player's own region and city. For tests: the page reads the real ones. */
 		readPlace?: () => Promise<OwnPlace>;
-		/** False when a page around this one has the h1, such as Players. */
-		heading?: boolean;
 		/** Called with each pick, so the route can keep it in the address. */
 		onpick?: (format: RankingFormat, area: AreaChoice) => void;
 	} = $props();
@@ -169,13 +166,6 @@
 		}
 	}
 </script>
-
-{#if heading}
-	<div class="pt-4">
-		<!-- Takes focus when what had it goes away. -->
-		<h1 tabindex="-1" class="page-title outline-none">Rankings</h1>
-	</div>
-{/if}
 
 <Section {title} bind:ref={section} tabindex={-1} class="outline-none" data-testid="rankings">
 	{#snippet aside()}

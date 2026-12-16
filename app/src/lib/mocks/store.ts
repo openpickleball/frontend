@@ -3045,23 +3045,6 @@ export function createMockStore() {
 		},
 
 		/**
-		 * `list_my_disputes`: the disputed matches the signed-in account's player played in,
-		 * whoever disputed them, newest first. An account with no player gets an empty page.
-		 */
-		listMyDisputes(
-			viewerEmail: string,
-			limit: number,
-			offset: number
-		): { items: MockMatch[]; count: number } {
-			const own = playerOfAccount(viewerEmail);
-			if (!own) return { items: [], count: 0 };
-			const all = state.matches
-				.filter((m) => m.status === 'disputed' && [...m.teamA, ...m.teamB].includes(own.code))
-				.sort(newestFirst);
-			return { items: all.slice(offset, offset + limit), count: all.length };
-		},
-
-		/**
 		 * `list_my_holds` for a player: the held matches with no Event and no Club the signed-in
 		 * account's player played in, newest first, that are not voided. `vouched` is true once a
 		 * player on their team vouched. An Event match is for its organizer's members, which the

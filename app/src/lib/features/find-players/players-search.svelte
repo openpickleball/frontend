@@ -19,11 +19,8 @@
 	let {
 		query = $bindable(''),
 		search = searchPlayers,
-		lookup = lookupPlayer,
-		heading = true
+		lookup = lookupPlayer
 	}: {
-		/** False when a page around this one has the h1, such as Players. */
-		heading?: boolean;
 		/** What is typed. The route keeps it in a snapshot, so Back to the page searches again. */
 		query?: string;
 		/** The name search. Tests pass a stand-in. */
@@ -75,12 +72,7 @@
 	});
 </script>
 
-{#if heading}
-	<div class="pt-4">
-		<h1 class="page-title">Players</h1>
-	</div>
-{/if}
-<p class={['max-w-md text-muted', heading && 'mt-4']}>Find a player by name or OPEN code.</p>
+<p class="max-w-md text-muted">Find a player by name or OPEN code.</p>
 
 <form role="search" class="mt-8 max-w-md" onsubmit={(event) => event.preventDefault()}>
 	<Field>

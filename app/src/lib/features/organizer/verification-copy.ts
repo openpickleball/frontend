@@ -18,7 +18,6 @@ export const LOADING_REQUEST = 'Loading the verification request…';
 export const REQUEST_LOAD_ERROR = "We couldn't load this verification request.";
 export const NOT_AN_ADMIN =
 	'Only an admin of this organizer can apply for verification or read its request.';
-export const BACK_TO_EVENTS = 'Events';
 export const TRY_AGAIN = 'Try again';
 
 /** What the form says first. It says OPEN checks links to help, and a moderator decides. */

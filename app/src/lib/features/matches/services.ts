@@ -92,48 +92,6 @@ export async function listPlayerMatches(
 }
 
 /**
- * How many matches the player is in, whatever their status: the list's `count`, read from a
- * one-match page. That match is not mapped or cached.
- */
-export async function countMatches(
-	player: PlayerCode,
-	{ api = appApi }: ApiOption = {}
-): Promise<number> {
-	const dto = await unwrap(
-		api.open.GET('/api/v1/players/{code}/matches', {
-			params: { path: { code: player }, query: { limit: 1 } }
-		})
-	);
-	return dto.count;
-}
-
-/**
- * One page of the matches that wait for the signed-in player: pending, they played in them, and no
- * one on their team has confirmed. Newest first, like the history. Every match on the page goes
- * into the cache, unless another account signed in while it was on its way. `offset` is how many
- * matches to skip.
- */
-export async function listAwaitingConfirmation(
-	offset = 0,
-	{
-		limit = PAGE_SIZE,
-		cache = matchCache,
-		api = appApi
-	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
-): Promise<MatchPage> {
-	// A page that lands after the account changed is not the new account's to cache.
-	const remember = whileSameAccount();
-	const dto = await unwrap(
-		api.open.GET('/api/v1/me/matches/awaiting-confirmation', {
-			params: { query: { limit, offset } }
-		})
-	);
-	const page = toMatchPage(dto);
-	remember(() => cache.rememberAll(page.items));
-	return page;
-}
-
-/**
  * One page of the matches the signed-in player played in that are in any of `states`, newest first
  * (`GET me/matches`, backend#407). `show` is sent once per state, and the backend lists a match in
  * several of them once. Every match on the page goes into the cache, unless another account signed
@@ -156,30 +114,6 @@ export async function listMyMatches(
 			// No format is All: nothing is sent.
 			params: { query: { show: [...states], ...(format ? { format } : {}), limit, offset } }
 		})
-	);
-	const page = toMatchPage(dto);
-	remember(() => cache.rememberAll(page.items));
-	return page;
-}
-
-/**
- * One page of the disputed matches the signed-in player played in, newest first, whoever disputed
- * them. A match leaves the list once its dispute is withdrawn, settled or ends. Every match on the
- * page goes into the cache, unless another account signed in while it was on its way. `offset` is
- * how many matches to skip.
- */
-export async function listMyDisputes(
-	offset = 0,
-	{
-		limit = PAGE_SIZE,
-		cache = matchCache,
-		api = appApi
-	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
-): Promise<MatchPage> {
-	// A page that lands after the account changed is not the new account's to cache.
-	const remember = whileSameAccount();
-	const dto = await unwrap(
-		api.open.GET('/api/v1/me/matches/disputes', { params: { query: { limit, offset } } })
 	);
 	const page = toMatchPage(dto);
 	remember(() => cache.rememberAll(page.items));
