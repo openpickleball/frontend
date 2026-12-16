@@ -1,6 +1,6 @@
 # Tighten the code strip on Home (issue #561)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Low. One presentational component (`CodeStrip`) changes its spacing, caption and button. The copy action and its confirmations stay as they are. No API, auth, data or routing change, and a browser component test can measure the height and drive the copy.
 
