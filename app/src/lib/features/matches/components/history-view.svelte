@@ -31,6 +31,7 @@
 		type StateFilter
 	} from '../filter.js';
 	import { rangeLabel } from '../format.js';
+	import { matchesAddress } from '../list-address.js';
 	import { MatchListView } from '../list-view.svelte.js';
 	import { needsYou } from '../needs-you.svelte.js';
 	import { PAGE_SIZE, listMyVoidDisputes } from '../services.js';
@@ -49,8 +50,18 @@
 	let {
 		page = 1,
 		states = [],
-		format = null
-	}: { page?: number; states?: StateFilter[]; format?: MatchFormat | null } = $props();
+		format = null,
+		bare = false
+	}: {
+		page?: number;
+		states?: StateFilter[];
+		format?: MatchFormat | null;
+		/**
+		 * The page draws the trail and the player's header itself (`/players/[code]/matches`), so
+		 * this leaves them out.
+		 */
+		bare?: boolean;
+	} = $props();
 	const uid = $props.id();
 
 	// One list that reads the pills and the format at each fetch, so a newer choice wins over an
@@ -82,11 +93,11 @@
 		chosen: readonly StateFilter[] = states,
 		chosenFormat: MatchFormat | null = format
 	): string {
-		return `${resolve(ROUTES.matches)}${matchesQuery(chosen, target, chosenFormat)}`;
+		return matchesAddress(myCode.code, matchesQuery(chosen, target, chosenFormat));
 	}
 
 	function go(address: string) {
-		// The path is resolve(ROUTES.matches). Only the query is added, which resolve() doesn't take.
+		// The path is matchesAddress(), which resolves it. Only the query is added, which resolve() doesn't take.
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- see the line above
 		void goto(address, { reset: false });
 	}
@@ -159,18 +170,20 @@
 	<title>{title}</title>
 </svelte:head>
 
-<Trail items={[{ label: 'Home', href: resolve(ROUTES.home) }, { label: 'Matches' }]} />
-<!-- The player's avatar and name as the h1, once the name is known.
-	Until then (loading, signed out, or no player yet) the h1 is just "Matches". -->
-{#if myCode.status === 'ready' && myCode.displayName}
-	<ProfileHeader
-		name={myCode.displayName}
-		picture={myCode.picture}
-		titleId="matches-title"
-		compact
-	/>
-{:else}
-	<h1 class="page-title">Matches</h1>
+{#if !bare}
+	<Trail items={[{ label: 'Home', href: resolve(ROUTES.home) }, { label: 'Matches' }]} />
+	<!-- The player's avatar and name as the h1, once the name is known.
+		Until then (loading, signed out, or no player yet) the h1 is just "Matches". -->
+	{#if myCode.status === 'ready' && myCode.displayName}
+		<ProfileHeader
+			name={myCode.displayName}
+			picture={myCode.picture}
+			titleId="matches-title"
+			compact
+		/>
+	{:else}
+		<h1 class="page-title">Matches</h1>
+	{/if}
 {/if}
 
 {#snippet demoTag()}

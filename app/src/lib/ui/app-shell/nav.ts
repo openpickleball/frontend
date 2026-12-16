@@ -78,13 +78,15 @@ const under = (pathname: string, base: string) =>
 
 /**
  * True on the player's own Insights page, `/players/{code}/insights` (and its Rating history and
- * Partners pages), which belongs to Home. Another player's page is under Players, and so is the
+ * Partners pages) and their own match list, `/players/{code}/matches`, which belong to Home. Another player's page is under Players, and so is the
  * preview of your own (`?preview=1`): the caller leaves `ownCode` out there. The code is compared
  * without case, so a typed lower-case address matches too.
  */
 function ownInsightsPage(pathname: string, ownCode: string | null): boolean {
 	if (ownCode === null) return false;
-	const match = /^\/players\/([^/]+)\/insights(?:\/(?:history|partners))?\/?$/.exec(pathname);
+	const match = /^\/players\/([^/]+)\/(?:insights(?:\/(?:history|partners))?|matches)\/?$/.exec(
+		pathname
+	);
 	if (!match) return false;
 	try {
 		return decodeURIComponent(match[1]).toUpperCase() === ownCode.toUpperCase();

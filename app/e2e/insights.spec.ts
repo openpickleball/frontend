@@ -145,7 +145,7 @@ test('a match opened from All changes links back to Matches', async ({ page }) =
 	await page.getByTestId('history-match-link').first().click();
 	await expect(page).toHaveURL(/\/matches\/M-/);
 	const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
-	await expect(back).toHaveAttribute('href', '/matches');
+	await expect(back).toHaveAttribute('href', `/players/${tamsin.code}/matches`);
 });
 
 test('a match opened from Insights links back to Matches', async ({ page }) => {
@@ -154,7 +154,7 @@ test('a match opened from Insights links back to Matches', async ({ page }) => {
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/matches\/M-/);
 	const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
-	await expect(back).toHaveAttribute('href', '/matches');
+	await expect(back).toHaveAttribute('href', `/players/${tamsin.code}/matches`);
 	// The browser's back button returns to Insights, with the format.
 	await page.goBack();
 	await expect(page).toHaveURL(`${PAGE}?format=singles`);

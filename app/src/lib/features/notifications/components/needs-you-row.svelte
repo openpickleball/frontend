@@ -9,7 +9,14 @@
 	 * list below it, and it is gone at 0. The route passes the count from the Needs you list, because notifications and matches
 	 * stay separate features.
 	 */
-	let { count }: { count: number } = $props();
+	let {
+		count,
+		href = `${resolve(ROUTES.matches)}?show=needs-you`
+	}: {
+		count: number;
+		/** The Needs you list's address. The route gives the one under the player. */
+		href?: string;
+	} = $props();
 
 	const text = $derived(
 		count === 1 ? '1 match needs your attention' : `${count} matches need your attention`
@@ -17,8 +24,9 @@
 </script>
 
 {#if count >= 1}
+	<!-- eslint-disable svelte/no-navigation-without-resolve -- the route resolves the address -->
 	<a
-		href="{resolve(ROUTES.matches)}?show=needs-you"
+		{href}
 		class="group mt-8 flex items-center gap-3 rounded-lg border border-line px-4 py-4 hover:bg-surface active:bg-surface"
 		data-testid="needs-you-row"
 	>
@@ -28,4 +36,5 @@
 			aria-hidden="true"
 		/>
 	</a>
+	<!-- eslint-enable svelte/no-navigation-without-resolve -->
 {/if}

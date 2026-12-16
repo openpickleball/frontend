@@ -403,7 +403,7 @@ test('a signed-out visit to a signed-in page goes to sign in, then back', async 
 	await page.goto('/matches');
 	await expect(page).toHaveURL(/\/account\/login\?next=%2Fmatches$/);
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await expect(page).toHaveURL(/\/matches$/);
+	await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 });
 
 test('a session that ends mid-use sends the player to sign in, then back', async ({ page }) => {
@@ -416,12 +416,12 @@ test('a session that ends mid-use sends the player to sign in, then back', async
 	);
 	await clientNav(page, '/matches');
 
-	await expect(page).toHaveURL(/\/account\/login\?next=%2Fmatches$/);
+	await expect(page).toHaveURL(/\/account\/login\?next=%2Fplayers%2F[^%]+%2Fmatches$/);
 	await expect(page.getByText('You were signed out.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Sign out' })).toHaveCount(0);
 
 	await submitSignIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	await expect(page).toHaveURL(/\/matches$/);
+	await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 	await expect(page.getByText('You were signed out.')).toHaveCount(0);
 });
 

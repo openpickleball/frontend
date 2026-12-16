@@ -22,6 +22,7 @@
 		EmptyTitle
 	} from '#lib/ui/empty/index.js';
 	import { actionProblem } from '../action-problem.js';
+	import { matchesAddress } from '../list-address.js';
 	import { findMatchToSettle } from '../find-to-settle.js';
 	import { matchCache, type HoldState, type MatchAction } from '../cache.svelte.js';
 	import { formatDayMonth, formatName, formatShortDate, matchTag } from '../format.js';
@@ -64,7 +65,8 @@
 
 	// The back link always goes to Matches, whatever page opened this one. The browser's back
 	// button returns to that page.
-	const matchesHref = resolve(ROUTES.matches);
+	// The list lives under the player, so the trail goes there once the player's code is known.
+	const matchesHref = $derived(matchesAddress(myCode.code));
 
 	// Reading the match from the API. A cached copy shows meanwhile, and the response replaces it.
 	// `missing` is a 404: the API says the same for a match the player was not in and an unknown
@@ -744,7 +746,7 @@
 			</EmptyDescription>
 		</EmptyHeader>
 		<EmptyContent>
-			<Button href={resolve(ROUTES.matches)} variant="outline">Back to your matches</Button>
+			<Button href={matchesHref} variant="outline">Back to your matches</Button>
 			{#if session.isOrganizer && session.mfaEnrolled === false}
 				<Button href={resolve(ROUTES.twoFactor)} variant="outline">{TWO_FACTOR_LINK}</Button>
 			{/if}
