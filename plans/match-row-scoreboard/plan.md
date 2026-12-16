@@ -1,6 +1,6 @@
 # Plan: Lay out recent matches like a court (issue #564)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. One component and its tests, but it changes how an existing row looks and reads, and the layout at 320px and the screen reader order need a browser test and a live look, not only a unit test.
 
@@ -28,6 +28,7 @@ A player can tell partners, opponents and the winner in each recent match at a g
 - `app/src/lib/features/matches/components/player-match-row.svelte.test.ts`: tests for the criteria above, replacing the ones on the old "With ... vs ..." line and the "7-11, 11-9, 4-11" score line.
 - `app/e2e/matches.spec.ts` (Home's recent matches test, about line 146) and `app/e2e/players.spec.ts` (Oren's profile test, about line 300): use the new test ids instead of `feed-players` and `feed-score`.
 - `app/src/lib/features/organizer/components/event-matches.svelte.test.ts`: its two row checks read the old "... vs ..." line and score line, so they read the row link's accessible name instead (team A first, then team B, with no result). Found by the gate.
+- `app/src/lib/features/matches/index.ts`: the module's doc comment on `PlayerMatchRow`, which described the old order.
 - `app/AGENTS.md`: one sentence on the row's layout where it describes `PlayerMatchRow` (Phase 8).
 
 ## Order of work

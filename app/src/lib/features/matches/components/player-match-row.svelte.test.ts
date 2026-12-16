@@ -252,6 +252,13 @@ describe('PlayerMatchRow', () => {
 		expect(text('feed-rating')).toBe('Rating +0.04');
 	});
 
+	it('keeps the tags one row step (8px) below the second team', async () => {
+		await renderRow(sampleMatch({ status: 'disputed' }), OREN);
+		const tags = page.getByTestId('match-tags').element().getBoundingClientRect();
+		const second = teamBlock(1).element().getBoundingClientRect();
+		expect(Math.round(tags.top - second.bottom)).toBe(8);
+	});
+
 	it('tags a match that is not confirmed, and none that is', async () => {
 		const first = await renderRow(CONFIRMED, OREN);
 		await expect.element(page.getByTestId('match-tags')).not.toBeInTheDocument();

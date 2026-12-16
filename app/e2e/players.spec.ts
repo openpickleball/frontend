@@ -309,10 +309,13 @@ test.describe('signed in', () => {
 		await expect(feed.getByRole('button', { name: 'Show more' })).toHaveCount(0);
 		// Tamsin and Oren beat Rosa and Idris 11-5, 11-8 (a held match: another version of it, with
 		// other scores, is listed too).
-		// His team comes first, so its scores read 11, 11 and theirs 5, 8.
+		// His team comes first, so its scores read 11, 11 and theirs 5, 8. A team block is the first
+		// or the last child of the teams, with the net between them.
+		const team = (place: 'first' | 'last', scores: string) =>
+			page.locator(`[data-testid="feed-team"]:${place}-child`).getByText(scores, { exact: true });
 		const newest = rows
-			.filter({ has: page.getByText('11, 11', { exact: true }) })
-			.filter({ has: page.getByText('5, 8', { exact: true }) });
+			.filter({ has: team('first', '11, 11') })
+			.filter({ has: team('last', '5, 8') });
 		await expect(newest.getByTestId('feed-result')).toHaveText('Won');
 		const teams = newest.getByTestId('feed-team');
 		await expect(teams.first()).toHaveAttribute('data-won', 'true');

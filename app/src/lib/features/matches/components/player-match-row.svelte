@@ -129,7 +129,7 @@
 	/>
 	{#if organizer || match.status !== 'confirmed'}
 		<!-- On a profile, only the player themselves is sent matches that are not confirmed. -->
-		<MatchTags tags={[{ label: STATUS_LABELS[match.status], tone: match.status }]} class="mt-1" />
+		<MatchTags tags={[{ label: STATUS_LABELS[match.status], tone: match.status }]} />
 	{/if}
 {/snippet}
 
