@@ -142,16 +142,20 @@ test.describe('home', () => {
 		await expect(page).toHaveURL(/\/players\/[^/]+\/matches$/);
 	});
 
-	test('leads each recent match with the players, and shows her rating change on counted ones', async ({
+	test('shows each recent match as a scoreboard, her team first, and her rating change on counted ones', async ({
 		page
 	}) => {
 		const recent = page.getByTestId('player-matches');
 		const rows = recent.getByTestId('feed-row');
 		// Newest first. Made-up fixture data: the 8 Nov match counted and cost her 0.03.
-		await expect(rows.first().getByTestId('feed-players')).toHaveText(
-			/With\s+Oren Quill\s+vs\s+Bea Marlowe\s+&\s+Kit Ashdown/
+		const teams = rows.first().getByTestId('feed-team');
+		await expect(teams.first().getByTestId('feed-names')).toHaveText(
+			/Tamsin Vale\s*and\s*Oren Quill/
 		);
-		await expect(rows.first()).toContainText('Doubles · Sat 14 Nov');
+		await expect(teams.nth(1).getByTestId('feed-names')).toHaveText(
+			/Bea Marlowe\s*and\s*Kit Ashdown/
+		);
+		await expect(rows.first().getByTestId('feed-top')).toContainText('Doubles · Sat 14 Nov');
 		const counted = rows.filter({ hasText: 'Doubles · Sun 8 Nov' });
 		await expect(counted.getByTestId('feed-rating')).toHaveText('Rating \u22120.03');
 		await expect(counted.getByTestId('feed-result')).toHaveText('Lost');

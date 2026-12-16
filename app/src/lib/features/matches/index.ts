@@ -159,9 +159,11 @@
  *   `PlayerMatches` is the "Matches" section: the rows in `MatchList` with its `row` snippet,
  *   "No matches yet.", `LoadError` with `own={false}`, and Show more, which moves focus to the
  *   first new row. `PlayerMatchRow` reads each match from the profile player's side (`sideOf`),
- *   never `viewerSide`: the players first (partner and opponents linked to their profiles), the
- *   score, then the format and date (`matchSubtitle`) with Won or Lost, then the Event with a map
- *   pin or "Sent by" and the app that sent it (`MatchExtras`), and on the player's own matches ("linkRows") "Rating +0.04" from
+ *   never `viewerSide`, as a scoreboard with a net: a top line with the format and date
+ *   (`matchSubtitle`) and Won or Lost, then the two teams stacked (the profile player's team first,
+ *   team A with no player or one in neither team), names in plain text, a dashed net line between
+ *   them and one score column per game, then the Event with a map pin or "Sent by" and the app that
+ *   sent it (`MatchExtras`), and on the player's own matches ("linkRows") "Rating +0.04" from
  *   `ratingChange`, which `GET me/matches` and `GET matches/{code}` send. Home's feed reads that
  *   list (`listMyMatches`). The row opens the match page only with `href`: only a match's players
  *   can.

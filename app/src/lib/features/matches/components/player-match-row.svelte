@@ -9,24 +9,18 @@
 
 <script lang="ts">
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
-	import {
-		otherSide,
-		sideOf,
-		winner,
-		type Match,
-		type Player,
-		type PlayerCode
-	} from '#lib/domain/index.js';
-	import { STATUS_LABELS, matchSubtitle, rowPlayers, scoreLine, sentBy } from '../format.js';
+	import { sideOf, winner, type Match, type PlayerCode } from '#lib/domain/index.js';
+	import { STATUS_LABELS, matchSubtitle, sideScores, sentBy } from '../format.js';
 	import MatchExtras from './match-extras.svelte';
 	import MatchTags from './match-tags.svelte';
 
 	/**
-	 * One match on a player's profile, read from that player's side, not the signed-in player's:
-	 * who played with and against them (names in plain text), the score, the format and date with
-	 * the result, the Event or the app that sent it, and on the player's own matches the change to
-	 * their rating. The row is not a link, because only the match's players can open the match page.
-	 * With `href`, the whole row opens it.
+	 * One match on a player's profile, read from that player's side, not the signed-in player's,
+	 * laid out as a scoreboard with a net: the format and date with the result, then the two teams
+	 * stacked (the player's own team first), each with its players (names in plain text) and its
+	 * points by game, then the Event or the app that sent it, and on the player's own matches the
+	 * change to their rating. The row is not a link, because only the match's players can open the
+	 * match page. With `href`, the whole row opens it.
 	 */
 	let {
 		match,
@@ -51,51 +45,67 @@
 		 * own status, and leaves the Event's name out. Pass `player` null, so it names no winner.
 		 */
 		organizer?: boolean;
-		/** The profile's player. Null leaves the result and points out and lists both teams. */
+		/** The profile's player. Null leaves the result out and lists team A first. */
 		player: PlayerCode | null;
 	} = $props();
 
 	const side = $derived(player ? sideOf(match, player) : null);
 	const won = $derived(winner(match));
 	const result = $derived(side === null || won === null ? null : won === side ? 'Won' : 'Lost');
-	const mine = $derived(side === null ? [] : (side === 'a' ? match.teamA : match.teamB).players);
-	const partners = $derived(mine.filter((p) => p.code !== player));
-	const opponents = $derived(
-		side === null ? [] : (otherSide(side) === 'a' ? match.teamA : match.teamB).players
+	// The player's own team first. With no player, or one in neither team, team A.
+	const teams = $derived(
+		(side === 'b' ? (['b', 'a'] as const) : (['a', 'b'] as const)).map((one) => ({
+			side: one,
+			players: (one === 'a' ? match.teamA : match.teamB).players,
+			scores: sideScores(match, one),
+			// Bold or muted only when the row says Won or Lost, so weight is never the only cue.
+			won: result === null ? null : won === one
+		}))
 	);
-	// Between two names. A variable, because Svelte trims a space at the edge of a tag.
-	const AND = ' & ';
+	// Between two names, hidden, so a screen reader hears "Tamsin Vale and Oren Quill". A variable,
+	// because Svelte trims a space at the edge of a tag.
+	const AND = ' and ';
 </script>
 
-{#snippet names(players: readonly Player[])}
-	{#each players as one, index (index)}
-		{#if index > 0}{AND}{/if}
-		<span class="wrap-anywhere">{one.displayName}</span>
-	{/each}
-{/snippet}
-
-{#snippet body()}
-	<div class="flex items-baseline justify-between gap-4">
-		<p class="min-w-0 font-semibold text-secondary" data-testid="feed-players">
-			{#if side === null}
-				<span class="wrap-anywhere">{rowPlayers({ ...match, viewerSide: null }, null)}</span>
-			{:else if partners.length > 0}
-				With {@render names(partners)} vs {@render names(opponents)}
-			{:else}
-				Vs {@render names(opponents)}
-			{/if}
+{#snippet teamBlock(team: (typeof teams)[number])}
+	<div
+		class={[
+			'flex items-start justify-between gap-4',
+			team.won === true && 'font-semibold text-secondary',
+			team.won === false && 'text-muted',
+			team.won === null && 'text-secondary'
+		]}
+		data-testid="feed-team"
+		data-won={team.won === null ? undefined : String(team.won)}
+	>
+		<p class="grid min-w-0" data-testid="feed-names">
+			{#each team.players as one, index (index)}
+				{#if index > 0}<span class="sr-only">{AND}</span>{/if}
+				<span class="wrap-anywhere">{one.displayName}</span>
+			{/each}
 		</p>
 		<p
 			class={[
-				'flex-none text-secondary tabular-nums',
+				'flex flex-none gap-2 tabular-nums',
 				match.status === 'voided' && 'line-through decoration-faint'
 			]}
-			data-testid="feed-score"
+			data-testid="feed-scores"
 		>
-			{scoreLine(match, side ?? 'a')}
+			<!-- A screen reader hears the scores once, as "11, 9, 11": a cell is a block, so a hidden
+			     comma between cells would read "11 , 9". -->
+			<span class="sr-only">{team.scores.map((score) => score.points).join(', ')}</span>
+			{#each team.scores as score, index (index)}
+				<span class="w-6 text-right" aria-hidden="true">{score.points}</span>
+			{/each}
 		</p>
 	</div>
-	<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
+{/snippet}
+
+{#snippet body()}
+	<div
+		class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm"
+		data-testid="feed-top"
+	>
 		<p class="text-muted">{matchSubtitle(match)}</p>
 		{#if result}
 			<span
@@ -106,6 +116,11 @@
 			</span>
 		{/if}
 	</div>
+	<div class="grid gap-2">
+		{@render teamBlock(teams[0])}
+		<div class="border-t border-dashed border-line" aria-hidden="true" data-testid="feed-net"></div>
+		{@render teamBlock(teams[1])}
+	</div>
 	<MatchExtras
 		event={organizer ? null : (match.event?.name ?? null)}
 		app={organizer ? null : sentBy(match)?.line}
@@ -114,7 +129,7 @@
 	/>
 	{#if organizer || match.status !== 'confirmed'}
 		<!-- On a profile, only the player themselves is sent matches that are not confirmed. -->
-		<MatchTags tags={[{ label: STATUS_LABELS[match.status], tone: match.status }]} class="mt-1" />
+		<MatchTags tags={[{ label: STATUS_LABELS[match.status], tone: match.status }]} />
 	{/if}
 {/snippet}
 
@@ -128,7 +143,7 @@
 		data-testid="feed-row"
 		data-status={match.status}
 	>
-		<div class="grid min-w-0 flex-1 gap-1">
+		<div class="grid min-w-0 flex-1 gap-2">
 			{@render body()}
 		</div>
 		<ChevronRight
@@ -141,7 +156,7 @@
 	<article
 		id={feedRowId(match.code)}
 		tabindex="-1"
-		class="grid gap-1 py-4 outline-none focus-visible:focus-ring"
+		class="grid gap-2 py-4 outline-none focus-visible:focus-ring"
 		data-testid="feed-row"
 		data-status={match.status}
 	>
