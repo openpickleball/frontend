@@ -10,6 +10,7 @@
  */
 import { HttpResponse } from 'msw';
 import { CSRF_COOKIE_NAME } from '../api/csrf';
+import { hasMfa } from './mfa';
 import { mfaTypesOf, type FieldIssue, type MfaGuard, type MockStore } from './store';
 
 // OPEN API (ninja)
@@ -219,3 +220,21 @@ export const incorrectPassword = (): AllauthIssue => ({
 	message: 'Incorrect password.',
 	param: 'password'
 });
+
+const STEP_UP = 'Confirm your two-factor method again, then retry.';
+const STEP_UP_NO_MFA = 'Confirm your password or a two-factor code again, then retry.';
+
+/** A two-factor step older than a few minutes: 403 `reauthentication_required`. */
+export function stepUpRefusal(store: MockStore, email: string): Response {
+	return ninjaError(
+		403,
+		'reauthentication_required',
+		enrolledIn(store, email) ? STEP_UP : STEP_UP_NO_MFA
+	);
+}
+
+/** The backend's `has_mfa`: an authenticator app or a passkey (ADR 0056). */
+export function enrolledIn(store: MockStore, email: string): boolean {
+	const account = store.accountByEmail(email);
+	return account ? hasMfa(account) : false;
+}
