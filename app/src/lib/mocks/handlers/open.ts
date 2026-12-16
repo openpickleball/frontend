@@ -1,4 +1,4 @@
-import { HttpResponse, http as anyHttp } from 'msw';
+import { http as anyHttp } from 'msw';
 import { normalizeCode } from '../../domain/codes';
 import type { components } from '../../api/generated/open';
 import { csrfValid, openHttp as http, readJson, readObject } from '../http';
@@ -217,76 +217,6 @@ export function createOpenHandlers(store: MockStore) {
 			store.deleteAccount(email);
 			return response(204).empty();
 		}),
-
-		// `request_data_export`, after the `mfa_required` catch-all above and `guard`. A recent
-		// reauthentication comes first, then the account's few requests a day (429 with
-		// Retry-After). The export is built at once and its link is in the outbox.
-		http.post('/api/v1/me/export', ({ request, cookies, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			if (!store.recentlyReauthenticated()) {
-				return response.untyped(reauthenticationRequiredOpen());
-			}
-			if (store.dataExportThrottled(email)) {
-				const refusal = throttled();
-				refusal.headers.set('Retry-After', '86400');
-				return response.untyped(refusal);
-			}
-			return response(202).json({ requested_at: store.requestDataExport(email) });
-		}),
-
-		// `download_data_export`: no reauthentication. The account's own key works once; any
-		// other key, used, unknown or another account's, gets the same 404.
-		http.post('/api/v1/me/export/download', async ({ request, cookies, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			const key = readObject(await readJson(request)).key;
-			if (typeof key !== 'string') {
-				return response.untyped(
-					validationError([{ field: 'body.key', code: 'missing', message: 'Field required' }])
-				);
-			}
-			const data = store.takeDataExport(email, key);
-			if (!data) return response.untyped(notFound());
-			return response.untyped(
-				HttpResponse.json(data, {
-					status: 200,
-					headers: { 'Content-Disposition': 'attachment; filename="open-data-export.json"' }
-				})
-			);
-		}),
-
-		// `list_my_notifications` (ADR 0075): newest first, with the unread count.
-		http.get('/api/v1/me/notifications', ({ request, cookies, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			const url = new URL(request.url);
-			const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
-			if (!page.ok) return response.untyped(validationError(page.issues));
-			return response(200).json(
-				store.listNotifications(email, page.value.limit, page.value.offset)
-			);
-		}),
-
-		// `mark_all_notifications_read`: how many it marked.
-		http.post('/api/v1/me/notifications/read-all', ({ request, cookies, response }) => {
-			const email = guard(request, cookies);
-			if (typeof email !== 'string') return response.untyped(email);
-			return response(200).json({ marked: store.markAllNotificationsRead(email) });
-		}),
-
-		// `mark_notification_read`: an unknown handle and another account's get the same 404.
-		http.post(
-			'/api/v1/me/notifications/{handle}/read',
-			({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				if (!store.markNotificationRead(email, params.handle)) {
-					return response.untyped(notFound());
-				}
-				return response(204).empty();
-			}
-		),
 
 		// `get_push_config` (ADR 0075): push is on, with a made-up key. The mocks send no push.
 		http.get('/api/v1/push/config', ({ request, cookies, response }) => {

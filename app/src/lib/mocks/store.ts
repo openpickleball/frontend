@@ -125,6 +125,10 @@ import {
 import { club, managedEvent, managedOrganizer, matchPlace, type MockEvent } from './events';
 import type { MockResultsFile } from './results-files';
 import type { OrganizerChangeResult } from './event-matches';
+import { takeDataExport } from './data-export';
+import { makeNotification } from './notifications';
+
+export { DATA_EXPORT_REQUESTS } from './data-export';
 import {
 	ORGANIZER_CREATE_LIMIT,
 	ORGANIZER_INVITES_A_DAY,
@@ -282,9 +286,6 @@ export const REAUTHENTICATION_SECONDS = 300;
 
 /** `DELETE accounts/me` attempts a session may make before it is throttled (a 429). */
 export const DELETE_ACCOUNT_ATTEMPTS = 5;
-
-/** Data export requests an account may make before it is throttled (a 429), a few a day. */
-export const DATA_EXPORT_REQUESTS = 3;
 
 /** The authenticator types this backend supports (`MFA_SUPPORTED_TYPES`). */
 export const MFA_TYPES = ['totp', 'recovery_codes', 'webauthn'] as const;
@@ -556,13 +557,6 @@ const LINK_REQUEST_SECONDS = 600;
 const LINK_NO_PLAYER =
 	'Create your OPEN player profile before you link an account to a partner app.';
 const LINK_NOT_SHAREABLE = 'This OPEN player profile cannot be linked to a partner app.';
-
-/** An app's scopes as the data export has them: sorted, in one string. */
-const exportScope = (app: LinkedAppOut): string =>
-	app.scopes
-		.map(({ scope }) => scope)
-		.sort()
-		.join(' ');
 
 /** An answer to a link request: the address to open, a 404, or a 403 with its text. */
 export type LinkAnswer =
@@ -1972,181 +1966,17 @@ export function createMockStore() {
 			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== account.email);
 		},
 
-		// Data export (backend ADR 0051)
-
-		/**
-		 * Count a reauthenticated data export request of the account and say whether it is over
-		 * the limit. Requests refused for want of a reauthentication do not count here, as in the
-		 * backend.
-		 */
-		dataExportThrottled(email: string): boolean {
-			const counts = (state.dataExportRequests ??= {});
-			counts[email] = (counts[email] ?? 0) + 1;
-			return counts[email] > DATA_EXPORT_REQUESTS;
-		},
-
-		/**
-		 * `request_data_export`: replace any earlier export of the account with one at the mock
-		 * key, built at once, and email the link. Returns when it was stored.
-		 */
-		requestDataExport(email: string): string {
-			const exports = (state.dataExports ?? []).filter((e) => e.email !== email);
-			exports.push({ email, key: MOCK_KEYS.dataExport });
-			state.dataExports = exports;
-			state.outbox.push({ kind: 'data_export', to: email, key: MOCK_KEYS.dataExport });
-			this.notify(email, 'data_export_ready', null);
-			return new Date().toISOString();
-		},
+		// Data export (backend ADR 0051) and notifications (ADR 0075): the rules are in
+		// `data-export.ts` and `notifications.ts`. These two stay for their many callers.
 
 		/** Make an unread notification for the account, as the backend's `notify()` does. */
 		notify(email: string, kind: MockNotification['kind'], match: string | null): MockNotification {
-			const counter = (state.notificationCounter ?? 0) + 1;
-			state.notificationCounter = counter;
-			const notification: MockNotification = {
-				email,
-				handle: `mock-notice-new-${counter}`,
-				kind,
-				match,
-				createdAt: Math.floor(now()),
-				readAt: null
-			};
-			(state.notifications ??= []).push(notification);
-			return notification;
+			return makeNotification(this, email, kind, match);
 		},
 
-		/**
-		 * `list_my_notifications`: the account's notifications, newest first, a page of them, with
-		 * how many there are and how many are unread.
-		 */
-		listNotifications(
-			email: string,
-			limit: number,
-			offset: number
-		): components['schemas']['NotificationListOut'] {
-			const mine = (state.notifications ?? []).filter((n) => n.email === email).reverse();
-			return {
-				items: mine.slice(offset, offset + limit).map((n) => ({
-					handle: n.handle,
-					kind: n.kind,
-					match: n.match,
-					created_at: new Date(n.createdAt * 1000).toISOString(),
-					read_at: n.readAt === null ? null : new Date(n.readAt * 1000).toISOString()
-				})),
-				count: mine.length,
-				unread_count: mine.filter((n) => n.readAt === null).length
-			};
-		},
-
-		/**
-		 * `mark_notification_read`: false for an unknown handle and for another account's, which
-		 * the backend answers with the same 404. Marking it again changes nothing.
-		 */
-		markNotificationRead(email: string, handle: string): boolean {
-			const notification = (state.notifications ?? []).find(
-				(n) => n.email === email && n.handle === handle
-			);
-			if (!notification) return false;
-			notification.readAt ??= Math.floor(now());
-			return true;
-		},
-
-		/** `mark_all_notifications_read`: how many of the account's unread ones it marked. */
-		markAllNotificationsRead(email: string): number {
-			let marked = 0;
-			for (const n of state.notifications ?? []) {
-				if (n.email === email && n.readAt === null) {
-					n.readAt = Math.floor(now());
-					marked++;
-				}
-			}
-			return marked;
-		},
-
-		/**
-		 * `download_data_export`: the account's export when `key` is its key, then gone, so the
-		 * key works once. Any other key, or another account's, is null (the same 404).
-		 */
+		/** `download_data_export`: see `takeDataExport` in `data-export.ts`. */
 		takeDataExport(email: string, key: string): DataExportOut | null {
-			const exports = state.dataExports ?? [];
-			const index = exports.findIndex((e) => e.email === email && e.key === key);
-			const account = accountByEmail(email);
-			if (index === -1 || !account) return null;
-			exports.splice(index, 1);
-			const player = playerOfAccount(email);
-			return {
-				format_version: '4',
-				generated_at: new Date().toISOString(),
-				account: {
-					email: account.email,
-					date_joined: '2025-01-15T12:00:00Z',
-					last_login: new Date().toISOString(),
-					is_active: account.active,
-					is_staff: account.staff ?? false,
-					is_superuser: false,
-					groups: [],
-					permissions: []
-				},
-				profile: player ? this.myPlayerOut(player) : null,
-				// The mock's pictures are SVG, not the WebP the export holds, so it sends none.
-				profile_picture: null,
-				picture_reports: (state.pictureReports ?? [])
-					.filter((r) => r.email === email)
-					.map((r) => ({
-						player: r.player,
-						reason: r.reason,
-						created_at: r.createdAt,
-						closed_at: null
-					})),
-				// What the player allowed goes with the app. Allowing it again moves `granted_at` in the
-				// backend. The mock leaves it as it was.
-				link_consents: this.linkedApps(email).map((app) => ({
-					application: app.application,
-					scope: exportScope(app),
-					first_granted_at: app.linked_at,
-					granted_at: app.linked_at
-				})),
-				linked_apps: this.linkedApps(email).map((app) => ({
-					application: app.application,
-					name: app.name,
-					scope: exportScope(app),
-					linked_at: app.linked_at,
-					last_used_at: app.last_used_at
-				})),
-				email_addresses: [],
-				agreements: [],
-				audit_events: [],
-				club_roles: [],
-				confirmations: [],
-				matches: [],
-				mfa_methods: [],
-				notifications: [],
-				oauth: [],
-				organizer_memberships: structuredClone(account.organizers ?? []),
-				organizer_reports: [],
-				organizer_verification_requests: [],
-				partner_applications: [],
-				platform_player_links: [],
-				push_subscriptions: [],
-				rating_history: [],
-				ratings: {},
-				sessions: [],
-				signup_hold: account.signupDetails
-					? {
-							first_name: account.signupDetails.firstName,
-							last_name: account.signupDetails.lastName,
-							birth_year: account.signupDetails.birthYear,
-							birth_month: account.signupDetails.birthMonth,
-							gender_division: account.signupDetails.genderDivision,
-							city: account.signupDetails.city,
-							region: account.signupDetails.region,
-							created_at: account.signupDetails.createdAt
-						}
-					: null,
-				submission_batches: [],
-				submitted_matches: [],
-				void_disputes: [],
-				vouches: []
-			};
+			return takeDataExport(this, email, key);
 		},
 
 		// Players: `me/player` and the public profile (backend#124)
