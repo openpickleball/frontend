@@ -3,8 +3,8 @@
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
+	import { eventTrail } from '../trail.js';
 	import type { OrganizerEvent } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import {
@@ -101,13 +101,7 @@
 	<title>{ADD_MATCH} · OPEN Pickleball</title>
 </svelte:head>
 
-<Trail
-	items={[
-		{ label: 'Events', href: resolve(ROUTES.organizer) },
-		{ label: 'Event', href: resolve('/organizer/events/[code]', { code }) },
-		{ label: ADD_MATCH }
-	]}
-/>
+<Trail items={eventTrail(code, { label: ADD_MATCH })} />
 
 <div class="pt-4">
 	<h1 class="page-title">{ADD_MATCH}</h1>

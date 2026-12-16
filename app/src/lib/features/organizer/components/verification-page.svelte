@@ -4,6 +4,7 @@
 	import { resolve } from '$app/paths';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
+	import { organizerTrail } from '../trail.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-question-mark';
 	import ShieldAlertIcon from '@lucide/svelte/icons/shield-alert';
@@ -135,8 +136,9 @@
 	<title>{title} · OPEN Pickleball</title>
 </svelte:head>
 
+<Trail items={organizerTrail({ label: title })} />
+
 {#if answering}
-	<Trail items={[{ label: 'Events', href: resolve(ROUTES.organizer) }, { label: title }]} />
 	<Button
 		variant="link"
 		class="mt-2 min-h-10 px-0 text-base font-normal text-muted"
@@ -144,8 +146,6 @@
 	>
 		<ArrowLeftIcon class="size-4" aria-hidden="true" />{BACK_TO_REQUEST}
 	</Button>
-{:else}
-	<Trail items={[{ label: 'Events', href: resolve(ROUTES.organizer) }, { label: title }]} />
 {/if}
 
 <div class="pt-4">
