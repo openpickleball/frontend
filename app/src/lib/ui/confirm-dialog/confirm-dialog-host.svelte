@@ -18,7 +18,7 @@
 		busy?: boolean;
 		problem?: string;
 		onconfirm?: () => void;
-		onclosed?: () => void;
+		onclosed?: () => void | false;
 	} = $props();
 </script>
 
