@@ -54,11 +54,16 @@
 
 	let content = $state<HTMLElement | null>(null);
 
-	function opened() {
+	function opened(event: Event) {
 		makeRoomBelow(content);
 		// A box that scrolls has to be a tab stop, or Safari's keyboard cannot reach it. Bits UI always
 		// sets tabindex="-1" on the popover, over any prop, so it is set on the element.
-		if (content) content.tabIndex = 0;
+		if (!content) return;
+		content.tabIndex = 0;
+		// Bits UI would focus the first link in it, after all the text, so a screen reader would skip
+		// what the popover explains. The popover itself takes the focus, and a link is next on Tab.
+		event.preventDefault();
+		content.focus({ preventScroll: true });
 	}
 </script>
 
