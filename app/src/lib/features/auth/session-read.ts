@@ -1,0 +1,59 @@
+/**
+ * Read the session from allauth and put the answer in the store.
+ */
+import { allauthParams, api as appApi, toAppError, type ApiOption } from '#lib/api/index.js';
+import { session, type MfaType, type SessionState } from './session.svelte.js';
+import { fail, settle, type Settled } from './allauth-call.js';
+import { loadAccountState } from './account-state.js';
+
+function emailOf(data: unknown): string | null {
+	const user = (data as { data?: { user?: { email?: unknown } } } | undefined)?.data?.user;
+	return typeof user?.email === 'string' ? user.email : null;
+}
+
+/** What a pending two-factor step offers. A code from the app when it names nothing known. */
+function mfaTypesOf(types: readonly string[] | undefined): MfaType[] {
+	const known = (types ?? []).filter(
+		(type): type is MfaType => type === 'totp' || type === 'recovery_codes' || type === 'webauthn'
+	);
+	return known.length > 0 ? known : ['totp'];
+}
+
+/** Read an allauth session answer: 200 signed in, 401 with flows, 410 no session. */
+export function stateOf(result: Settled): SessionState {
+	const { status } = result.response;
+	if (status === 200) {
+		const email = emailOf(result.data);
+		if (email) return { status: 'signed_in', email };
+		fail(result);
+	}
+	if (status === 401) {
+		const { flows } = toAppError(result.error, result.response);
+		const mfa = flows?.find((flow) => flow.id === 'mfa_authenticate' && flow.is_pending);
+		if (mfa) return { status: 'pending_mfa', types: mfaTypesOf(mfa.types) };
+		const pending = flows?.some((flow) => flow.id === 'verify_email' && flow.is_pending);
+		return { status: pending ? 'pending_verification' : 'signed_out' };
+	}
+	if (status === 410) return { status: 'signed_out' };
+	return fail(result);
+}
+
+/**
+ * Put the backend's answer in the store. When it signs an account in (from anything else, or
+ * as another account), read that account's state too, without waiting for it.
+ */
+export function applyState(state: SessionState, options: ApiOption, typedEmail?: string): void {
+	const newlySignedIn =
+		state.status === 'signed_in' && !(session.isSignedIn && session.email === state.email);
+	session.apply(state, typedEmail);
+	if (newlySignedIn) void loadAccountState(options);
+}
+
+/** Ask the backend who is signed in, and update the store. */
+export async function refreshSession({ api = appApi }: ApiOption = {}): Promise<SessionState> {
+	const state = stateOf(
+		await settle(api.allauth.GET('/_allauth/{client}/v1/auth/session', { params: allauthParams }))
+	);
+	applyState(state, { api });
+	return state;
+}
