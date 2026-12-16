@@ -52,7 +52,6 @@ import {
 	MOCK_PASSWORD,
 	MOCK_RECOVERY_CODES,
 	NO_BIRTH_DATE_PLAYER,
-	MOCK_TOTP_CODE,
 	MOCK_TOTP_SECRET,
 	NOTIFICATIONS,
 	ORGANIZERS,
@@ -123,6 +122,22 @@ import {
 } from './link-requests';
 import { counterCode, looseCode } from './codes';
 import { hasMfa } from './mfa';
+import {
+	REAUTHENTICATION_SECONDS,
+	activateTotp,
+	completeMfaLogin,
+	deactivateTotp,
+	guardMfaChange,
+	mfaRequiredNow,
+	newRecoveryCodes,
+	pendingMfaAccount,
+	reauthenticate,
+	reauthenticateMfa,
+	recentlyReauthenticated,
+	sessionPassedMfa,
+	turnOnTwoFactor,
+	useMfaCode
+} from './two-factor';
 import {
 	addPasskey,
 	reauthenticateWithPasskey,
@@ -285,9 +300,6 @@ const LEGACY_SESSION_ID = 'mock-session-current';
 
 /** The current session's IP address in the list: a documentation address (RFC 5737). */
 export const MOCK_CURRENT_IP = '192.0.2.10';
-
-/** allauth's `ACCOUNT_REAUTHENTICATION_TIMEOUT`: a reauthentication counts for 300 seconds. */
-export const REAUTHENTICATION_SECONDS = 300;
 
 /** `DELETE accounts/me` attempts a session may make before it is throttled (a 429). */
 export const DELETE_ACCOUNT_ATTEMPTS = 5;
@@ -1211,22 +1223,17 @@ export function createMockStore() {
 			return { ok: true, email: STAND_IN.email };
 		},
 
-		/** The account of a login waiting for its two-factor code, or undefined. */
+		/** See `two-factor.ts`. */
 		pendingMfaAccount(): MockAccount | undefined {
-			if (state.session?.stage !== 'mfa') return undefined;
-			const account = accountByEmail(state.session.email);
-			return account?.active ? account : undefined;
+			return pendingMfaAccount(this);
 		},
 
-		/** Did this session pass two-factor (a code at login or a code reauthentication)? */
 		sessionPassedMfa(): boolean {
-			return state.session?.mfaAt != null;
+			return sessionPassedMfa(this);
 		},
 
-		/** Did this session reauthenticate in the last 300 seconds? A login does not count. */
 		recentlyReauthenticated(): boolean {
-			const at = state.session?.reauthAt;
-			return at != null && now() - at <= REAUTHENTICATION_SECONDS;
+			return recentlyReauthenticated(this);
 		},
 
 		/**
@@ -1238,90 +1245,32 @@ export function createMockStore() {
 			return !hasMfa(account) || state.session?.reauthMethod === 'mfa';
 		},
 
-		/**
-		 * Is `code` the account's current code, or one of its unused recovery codes? A recovery
-		 * code is used up here, so it works once.
-		 */
 		useMfaCode(account: MockAccount, code: string): 'totp' | 'recovery_codes' | null {
-			if (!hasMfa(account)) return null;
-			const trimmed = code.trim();
-			if (account.totp && trimmed === MOCK_TOTP_CODE) return 'totp';
-			const codes = account.recoveryCodes;
-			if (codes && codes.codes.includes(trimmed) && !codes.used.includes(trimmed)) {
-				codes.used.push(trimmed);
-				return 'recovery_codes';
-			}
-			return null;
+			return useMfaCode(account, code);
 		},
 
-		/** Finish a login at the code step. False for a wrong code, or no login waiting. */
 		completeMfaLogin(code: string): boolean {
-			const account = this.pendingMfaAccount();
-			const session = state.session;
-			if (!account || !session || !this.useMfaCode(account, code)) return false;
-			session.stage = null;
-			session.mfaAt = now();
-			return true;
+			return completeMfaLogin(this, code);
 		},
 
-		/** `auth/reauthenticate`: the password, again. */
 		reauthenticate(password: string): boolean {
-			const account = this.currentAccount();
-			const session = state.session;
-			if (!account || !session || account.password !== password) return false;
-			session.reauthAt = now();
-			session.reauthMethod = 'password';
-			return true;
+			return reauthenticate(this, password);
 		},
 
-		/** `auth/2fa/reauthenticate`: a code. It also passes two-factor for this session. */
 		reauthenticateMfa(code: string): boolean {
-			const account = this.currentAccount();
-			const session = state.session;
-			if (!account || !session || !this.useMfaCode(account, code)) return false;
-			session.reauthAt = now();
-			session.reauthMethod = 'mfa';
-			session.mfaAt = now();
-			return true;
+			return reauthenticateMfa(this, code);
 		},
 
-		/**
-		 * The management views' order (backend `mfa_views.py`): signed in, then, for an account
-		 * with two-factor (TOTP or a passkey), a session that passed two-factor (else only the code flow), then, when
-		 * `recent` is set, a recent reauthentication (the password flow, and the code flow for an
-		 * account with two-factor). Only then is any input read.
-		 */
 		guardMfaChange(recent: boolean): MfaGuard {
-			const account = this.currentAccount();
-			if (!account) return { ok: false, kind: 'unauthenticated' };
-			if (hasMfa(account) && !this.sessionPassedMfa()) {
-				return { ok: false, kind: 'reauthenticate', flows: ['mfa_reauthenticate'] };
-			}
-			if (recent && !this.recentlyReauthenticated()) {
-				return {
-					ok: false,
-					kind: 'reauthenticate',
-					flows: hasMfa(account) ? ['reauthenticate', 'mfa_reauthenticate'] : ['reauthenticate']
-				};
-			}
-			return { ok: true, account };
+			return guardMfaChange(this, recent);
 		},
 
-		/** Turn TOTP on with the current code. New recovery codes come with it. */
 		activateTotp(account: MockAccount, code: string): 'ok' | 'incorrect' | 'conflict' {
-			if (account.totp) return 'conflict';
-			if (code.trim() !== MOCK_TOTP_CODE) return 'incorrect';
-			account.totp = { secret: MOCK_TOTP_SECRET, createdAt: now() };
-			account.recoveryCodes = this.newRecoveryCodes();
-			// The enrolling session has passed the second factor it just set up.
-			if (state.session) state.session.mfaAt = now();
-			return 'ok';
+			return activateTotp(this, account, code);
 		},
 
-		/** Turn TOTP off. The recovery codes go with it, unless a passkey keeps them. */
 		deactivateTotp(account: MockAccount): void {
-			delete account.totp;
-			if (!hasMfa(account)) delete account.recoveryCodes;
+			deactivateTotp(account);
 		},
 
 		// The passkey rules are in `passkeys.ts`. Tests add a passkey and reauthenticate with one
@@ -1337,25 +1286,12 @@ export function createMockStore() {
 			return reauthenticateWithPasskey(this, credentialId);
 		},
 
-		/** Ten new made-up recovery codes, not yet shown. */
 		newRecoveryCodes(): MockRecoveryCodes {
-			const batch = nextCounter();
-			const codes = Array.from(
-				{ length: 10 },
-				(_, i) => `r${String(batch).padStart(3, '0')}${String(i).padStart(4, '0')}`
-			);
-			return { codes, used: [], createdAt: now(), viewed: false };
+			return newRecoveryCodes(this);
 		},
 
-		/**
-		 * Should the OPEN API refuse this session with 403 `mfa_required`? Yes for an account that
-		 * must have two-factor and has none, and for one with it whose session did not pass it.
-		 */
 		mfaRequiredNow(): boolean {
-			const account = this.currentAccount();
-			if (!account) return false;
-			if (hasMfa(account)) return !this.sessionPassedMfa();
-			return account.mfaRequired === true;
+			return mfaRequiredNow(this);
 		},
 
 		/** `approve_link_request`, see `link-requests.ts`. */
@@ -2591,12 +2527,8 @@ export function createMockStore() {
 			session.reauthAt = null;
 		},
 
-		/** Turns two-factor on for an account, as if it had enrolled earlier. */
 		turnOnTwoFactor(email: string): void {
-			const account = accountByEmail(email);
-			if (!account || account.totp) return;
-			account.totp = { secret: MOCK_TOTP_SECRET, createdAt: now() };
-			account.recoveryCodes = this.newRecoveryCodes();
+			turnOnTwoFactor(this, email);
 		},
 
 		/** Publishes a new version of an agreement, see `agreements.ts`. */
