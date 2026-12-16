@@ -67,19 +67,47 @@ export function toPlayerRatings(dto: PlayerRatingsOut): PlayerRatings {
 }
 
 /**
- * What reliability means, for the ratings info popover (frontend#285). The tiles show only the
- * level, so the longer meaning is here.
+ * What reliability means, for the ratings info popover (frontend#285, frontend#576). The tiles show
+ * only the level, so the longer meaning is here: what it measures, what raises and lowers it, and
+ * what it is not. No number or threshold of ours, except the external one's 0 to 100.
  */
 export const RATING_TERMS = {
 	reliability: {
 		term: 'Reliability',
-		text: 'How much play a rating rests on. New: only a few matches so far. Building: more matches, still settling. Reliable: enough matches that it settles.'
+		text: 'How settled a rating is, and how much varied play it rests on. New: only a few matches so far. Building: more matches, still settling. Reliable: settled, with enough matches from a tournament, a league or verified recreational play.'
+	},
+	raises: {
+		term: 'What raises reliability',
+		text: 'It goes up with play. Matches from a tournament, a league or verified recreational play count more than self-reported matches. Playing with and against different people also helps.'
+	},
+	lowers: {
+		term: 'What lowers reliability',
+		text: 'It goes down slowly during a break from play. The rules for players with only self-reported matches will tighten later, so their reliability may drop.'
+	},
+	isNot: {
+		term: 'What reliability is not',
+		text: 'It is not a measure of skill and does not change the rating.'
 	},
 	imported: {
 		term: 'Reliability from an external rating',
 		text: 'How sure the external rating it started from is, from 0 to 100.'
 	}
 } as const;
+
+/** The link after "What reliability is not". */
+export const ENGINE_DOCS_LINK_TEXT = 'See exactly how it is calculated';
+
+/** Digits and dots, with an optional pre-release suffix of letters, digits and dots. */
+const PLAIN_VERSION = /^\d+(?:\.\d+)*(?:-?[0-9A-Za-z][0-9A-Za-z.]*)?$/;
+
+/**
+ * The engine's reliability docs at the tag of `version`, the engine version the backend reports.
+ * `null` for anything that is not a plain version, so an odd answer never makes a broken link.
+ */
+export function engineDocsUrl(version: string): string | null {
+	if (!PLAIN_VERSION.test(version)) return null;
+	return `https://github.com/openpickleball/engine/blob/v${version}/docs/model.md#reliability`;
+}
 
 /** Ratings to two decimals. */
 export function formatRating(value: number): string {
@@ -115,13 +143,22 @@ export function formatLastPlayed(lastPlayed: string | null): string | null {
 
 /**
  * What the ratings info popover says about the ratings on the tiles (frontend#562): what
- * reliability means, then a term per format with how many matches it rests on, when it was last
+ * reliability means, with a link to how it is calculated at `engineVersion` when that is a plain
+ * version (frontend#576), then a term per format with how many matches it rests on, when it was last
  * played and its reliability from an external rating. Only what the backend sent, and a format with
  * none of them has no term: it holds the count and the date back on a doubles category for another
  * player. The Privacy Policy says a player sees the count and the date with each rating.
  */
-export function ratingTerms(ratings: readonly Rating[]): InfoTerm[] {
-	const terms: InfoTerm[] = [RATING_TERMS.reliability];
+export function ratingTerms(ratings: readonly Rating[], engineVersion?: string | null): InfoTerm[] {
+	const href = engineVersion ? engineDocsUrl(engineVersion) : null;
+	const terms: InfoTerm[] = [
+		RATING_TERMS.reliability,
+		RATING_TERMS.raises,
+		RATING_TERMS.lowers,
+		href
+			? { ...RATING_TERMS.isNot, link: { href, text: ENGINE_DOCS_LINK_TEXT } }
+			: RATING_TERMS.isNot
+	];
 	if (ratings.some((rating) => rating.importedReliability !== null)) {
 		terms.push(RATING_TERMS.imported);
 	}
