@@ -4,19 +4,14 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import {
-		AlertDialog,
-		AlertDialogAction,
-		AlertDialogCancel,
-		AlertDialogContent,
 		AlertDialogDescription,
-		AlertDialogFooter,
 		AlertDialogHeader,
 		AlertDialogTitle
 	} from '#lib/ui/alert-dialog/index.js';
 	import { Avatar, AvatarFallback, AvatarImage } from '#lib/ui/avatar/index.js';
 	import { Button } from '#lib/ui/button/index.js';
+	import { ConfirmDialog } from '#lib/ui/confirm-dialog/index.js';
 	import { Section } from '#lib/ui/section/index.js';
-	import { Spinner } from '#lib/ui/spinner/index.js';
 	import PictureCropDialog from './picture-crop-dialog.svelte';
 	import { initials } from './player-profile.svelte.js';
 	import { PICTURE_REMOVED, PICTURE_SAVED, PICTURE_UNREADABLE } from './profile-copy.js';
@@ -120,26 +115,18 @@
 		if (removed) toast(PICTURE_REMOVED);
 	}
 
-	/** No way out while the removal is in flight: its answer belongs to this dialog. */
-	function setAsking(next: boolean) {
-		if (next || !store.pictureBusy) asking = next;
-	}
-
-	function holdWhileBusy(blocked: Event) {
-		if (store.pictureBusy) blocked.preventDefault();
-	}
-
 	/**
 	 * After a removal the Remove button is gone. Focus goes to Add a picture, or, when the section
 	 * is gone too, to the page title, as other pages do when their focus target goes away.
 	 */
-	async function afterAsk(closeEvent: Event) {
-		if (picture !== null) return;
-		closeEvent.preventDefault();
-		await tick();
-		(
-			document.getElementById(ADD_ID) ?? document.querySelector<HTMLElement>('h1[tabindex]')
-		)?.focus();
+	function afterAsk(): false | void {
+		// The Remove button is still there: the browser returns focus to it.
+		if (picture !== null) return false;
+		void tick().then(() =>
+			(
+				document.getElementById(ADD_ID) ?? document.querySelector<HTMLElement>('h1[tabindex]')
+			)?.focus()
+		);
 	}
 </script>
 
@@ -211,26 +198,17 @@
 	error={store.pictureError}
 />
 
-<AlertDialog bind:open={() => asking, setAsking}>
-	<AlertDialogContent
-		onEscapeKeydown={holdWhileBusy}
-		onInteractOutside={holdWhileBusy}
-		onCloseAutoFocus={afterAsk}
-	>
+<ConfirmDialog
+	bind:open={asking}
+	busy={store.pictureBusy}
+	action="Remove"
+	onconfirm={remove}
+	onclosed={afterAsk}
+>
+	{#snippet header()}
 		<AlertDialogHeader>
 			<AlertDialogTitle>Remove your picture?</AlertDialogTitle>
 			<AlertDialogDescription>Your initials will show in its place.</AlertDialogDescription>
 		</AlertDialogHeader>
-		<AlertDialogFooter>
-			<AlertDialogCancel aria-disabled={store.pictureBusy}>Cancel</AlertDialogCancel>
-			<AlertDialogAction
-				aria-disabled={store.pictureBusy}
-				aria-busy={store.pictureBusy}
-				onclick={remove}
-			>
-				{#if store.pictureBusy}<Spinner />{/if}
-				Remove
-			</AlertDialogAction>
-		</AlertDialogFooter>
-	</AlertDialogContent>
-</AlertDialog>
+	{/snippet}
+</ConfirmDialog>

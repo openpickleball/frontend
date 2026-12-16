@@ -38,8 +38,11 @@
 		action: string;
 		actionVariant?: ButtonVariant;
 		onconfirm: () => void;
-		/** The dialog closed: put focus back. Without it the browser decides. */
-		onclosed?: () => void;
+		/**
+		 * The dialog closed: put focus back. Without it the browser decides. Return `false` to let
+		 * the browser return focus after all, for a close where the trigger is still there.
+		 */
+		onclosed?: () => void | false;
 		class?: string;
 		/** The `AlertDialogHeader` with the title and the text. */
 		header: Snippet;
@@ -60,8 +63,8 @@
 	}
 
 	function afterClose(event: Event) {
+		if (onclosed?.() === false) return;
 		event.preventDefault();
-		onclosed?.();
 	}
 </script>
 
