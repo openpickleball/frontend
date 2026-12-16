@@ -368,6 +368,16 @@ function toPlayerProfile(dto: PlayerProfileOut): PlayerProfile {
 	};
 }
 
+/** Runs a read and gives `null` for a 404, the backend's one answer for "not there or not yours". */
+async function nullOn404<T>(read: () => Promise<T>): Promise<T | null> {
+	try {
+		return await read();
+	} catch (error) {
+		if (isAppError(error) && error.status === 404) return null;
+		throw error;
+	}
+}
+
 /**
  * How to read a player. With `viewAs`, the backend answers as it answers another signed-in player
  * (backend ADR 0098), only for the signed-in player's own code. Left out, as it answers the
@@ -385,7 +395,7 @@ export async function fetchPlayerProfile(
 	code: string,
 	{ api = appApi, viewAs }: ReadOptions = {}
 ): Promise<PlayerProfile | null> {
-	try {
+	return nullOn404(async () => {
 		return toPlayerProfile(
 			await unwrap(
 				api.open.GET('/api/v1/players/{code}', {
@@ -393,10 +403,7 @@ export async function fetchPlayerProfile(
 				})
 			)
 		);
-	} catch (error) {
-		if (isAppError(error) && error.status === 404) return null;
-		throw error;
-	}
+	});
 }
 
 /**
@@ -433,17 +440,14 @@ export async function fetchRatings(
 	code: string,
 	{ api = appApi, viewAs }: ReadOptions = {}
 ): Promise<PlayerRatings | null> {
-	try {
+	return nullOn404(async () => {
 		const dto = await unwrap(
 			api.open.GET('/api/v1/players/{code}/ratings', {
 				params: { path: { code }, query: { view_as: viewAs } }
 			})
 		);
 		return toPlayerRatings(dto);
-	} catch (error) {
-		if (isAppError(error) && error.status === 404) return null;
-		throw error;
-	}
+	});
 }
 
 /**
@@ -458,17 +462,14 @@ export async function fetchRatingHistory(
 	offset = 0,
 	{ api = appApi, limit = HISTORY_PAGE_SIZE, viewAs }: ReadOptions & { limit?: number } = {}
 ): Promise<RatingHistoryPage | null> {
-	try {
+	return nullOn404(async () => {
 		const dto = await unwrap(
 			api.open.GET('/api/v1/players/{code}/rating-history', {
 				params: { path: { code }, query: { limit, offset, view_as: viewAs } }
 			})
 		);
 		return toRatingHistoryPage(dto);
-	} catch (error) {
-		if (isAppError(error) && error.status === 404) return null;
-		throw error;
-	}
+	});
 }
 
 /**
@@ -481,17 +482,14 @@ export async function fetchPlayerStats(
 	code: string,
 	{ api = appApi, viewAs }: ReadOptions = {}
 ): Promise<PlayerStats | null> {
-	try {
+	return nullOn404(async () => {
 		const dto = await unwrap(
 			api.open.GET('/api/v1/players/{code}/stats', {
 				params: { path: { code }, query: { view_as: viewAs } }
 			})
 		);
 		return toPlayerStats(dto);
-	} catch (error) {
-		if (isAppError(error) && error.status === 404) return null;
-		throw error;
-	}
+	});
 }
 
 /**
@@ -505,17 +503,14 @@ export async function fetchPartnerStats(
 	code: string,
 	{ api = appApi, viewAs }: ReadOptions = {}
 ): Promise<PartnerStats | null> {
-	try {
+	return nullOn404(async () => {
 		const dto = await unwrap(
 			api.open.GET('/api/v1/players/{code}/stats/partners', {
 				params: { path: { code }, query: { view_as: viewAs } }
 			})
 		);
 		return toPartnerStats(dto);
-	} catch (error) {
-		if (isAppError(error) && error.status === 404) return null;
-		throw error;
-	}
+	});
 }
 
 /**
@@ -530,15 +525,12 @@ export async function fetchHeadToHead(
 	opponent: string,
 	{ api = appApi }: ApiOption = {}
 ): Promise<HeadToHead | null> {
-	try {
+	return nullOn404(async () => {
 		const dto = await unwrap(
 			api.open.GET('/api/v1/players/{code}/stats/head-to-head/{opponent_code}', {
 				params: { path: { code, opponent_code: opponent } }
 			})
 		);
 		return toHeadToHead(dto);
-	} catch (error) {
-		if (isAppError(error) && error.status === 404) return null;
-		throw error;
-	}
+	});
 }

@@ -5,12 +5,11 @@ import {
 	LARKSPUR,
 	MANAGER_EMAIL,
 	MOCK_PASSWORD,
-	MOCK_TOTP_CODE,
 	ORGANIZER_EMAIL,
 	THISTLE_BAY,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { accountButton, navLinks, openFromNav, signIn, submitSignIn } from './helpers';
+import { accountButton, navLinks, openFromNav, signIn, signInWithCode } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone: the tab bar is the nav.
 // `window.__openMock.turnOnTwoFactor` and `removeMembership` change the mock's made-up accounts.
@@ -23,15 +22,6 @@ type MockHelpers = {
 	turnOnTwoFactor: (email: string) => void;
 	removeMembership: (email: string, organizer: string) => void;
 };
-
-/** Sign in as an account with two-factor on, through the code step. */
-async function signInWithCode(page: Page, email: string) {
-	await page.goto('/account/login');
-	await submitSignIn(page, email, MOCK_PASSWORD);
-	await page.getByLabel('Code from your app').fill(MOCK_TOTP_CODE);
-	await page.getByRole('button', { name: 'Continue' }).click();
-	await expect(page).toHaveURL(/\/$/);
-}
 
 async function turnOnTwoFactor(page: Page, email: string) {
 	// The mocks start after the page loads.

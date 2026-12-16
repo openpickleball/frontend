@@ -8,8 +8,15 @@ export function waitingTitle(count: number): string {
 }
 
 /** What happens next to the waiting matches. */
-export function waitingText(count: number, reason: WaitReason, online: boolean): string {
+export function waitingText(
+	count: number,
+	reason: WaitReason,
+	online: boolean,
+	sending = false
+): string {
 	const it = count === 1 ? 'it' : 'them';
+	// Whatever stopped the last try, a send is under way now.
+	if (sending) return `We're sending ${it} now.`;
 	if (reason === 'signin') return `Your session ended. Sign in again to send ${it}.`;
 	if (reason === 'mfa') {
 		return `Sending ${it} needs two-factor authentication. Set it up or confirm with a code, then send ${it}.`;
@@ -24,6 +31,14 @@ export function waitingText(count: number, reason: WaitReason, online: boolean):
 		return `We couldn't send ${it} yet. We'll try again when you open the app.`;
 	return `We're sending ${it} now.`;
 }
+
+/** Shown on a refused match when deleting it from the device failed. */
+export const deleteFailedText =
+	"Couldn't delete this match from this device. Reload the page, then try again.";
+
+/** Shown when the old copy of a fixed match could not be deleted from the device. */
+export const oldCopyNotDeletedText =
+	"Couldn't delete the old copy of this match. It is still saved on this device.";
 
 /** The warning before a sign out deletes unsent matches, or null when there are none. */
 export function signOutWarning(unsent: number): string | null {

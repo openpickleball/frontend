@@ -145,4 +145,56 @@ describe('NotificationsView', () => {
 		expect(view.items).toEqual([]);
 		expect(view.unread).toBe(false);
 	});
+
+	it('keeps Load more usable when a load starts while an older page is on its way', async () => {
+		let answerMore: (page: NotificationPage) => void = () => {};
+		const list = vi
+			.fn<NotificationsApi['list']>()
+			.mockResolvedValueOnce(pageOf([notice('a')], 3))
+			.mockImplementationOnce(() => new Promise((resolve) => (answerMore = resolve)))
+			.mockResolvedValueOnce(pageOf([notice('a')], 3))
+			.mockResolvedValueOnce(pageOf([notice('b')], 3));
+		const view = new NotificationsView(fakeCalls({ list }));
+		await view.load();
+		const more = view.loadMore();
+		expect(view.loadingMore).toBe(true);
+		await view.load();
+		answerMore(pageOf([notice('b')], 3));
+		await more;
+		// The older page is dropped, and the control works again.
+		expect(view.loadingMore).toBe(false);
+		expect(view.items.map((n) => n.handle)).toEqual(['a']);
+		await view.loadMore();
+		expect(view.items.map((n) => n.handle)).toEqual(['a', 'b']);
+	});
+
+	it('keeps Mark all usable and says it worked when a load starts meanwhile', async () => {
+		let answerAll: (count: number) => void = () => {};
+		const markAll = vi.fn(() => new Promise<number>((resolve) => (answerAll = resolve)));
+		const view = new NotificationsView(fakeCalls({ markAll }));
+		await view.load();
+		const marking = view.markAllRead();
+		expect(view.markingAll).toBe(true);
+		await view.load();
+		answerAll(2);
+		expect(await marking).toBe(true);
+		expect(view.markingAll).toBe(false);
+		expect(view.unreadCount).toBe(0);
+	});
+
+	it('leaves the controls to the next account after a reset', async () => {
+		let answerMore: (page: NotificationPage) => void = () => {};
+		const list = vi
+			.fn<NotificationsApi['list']>()
+			.mockResolvedValueOnce(pageOf([notice('a')], 3))
+			.mockImplementationOnce(() => new Promise((resolve) => (answerMore = resolve)));
+		const view = new NotificationsView(fakeCalls({ list }));
+		await view.load();
+		const more = view.loadMore();
+		view.reset();
+		answerMore(pageOf([notice('b')], 3));
+		await more;
+		expect(view.loadingMore).toBe(false);
+		expect(view.items).toEqual([]);
+	});
 });

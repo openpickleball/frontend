@@ -1,5 +1,5 @@
 <script lang="ts" module>
-	import type { MemberRole, OrganizerMember } from '../services.js';
+	import { looseCode, type MemberRole, type OrganizerMember } from '../services.js';
 
 	/** A member with a player, the only kind the backend can change. */
 	export type ChangeableMember = OrganizerMember & { player: string };
@@ -146,7 +146,9 @@
 	}
 
 	async function ownRole(): Promise<MemberChange['to']> {
-		const own = (await readMemberships()).find((m) => m.organizer === organizer);
+		const own = (await readMemberships()).find(
+			(m) => looseCode(m.organizer) === looseCode(organizer)
+		);
 		// Not a member any more: the page leaves first, so the memberships stay as they are here.
 		if (own && !destroyed) takeMembership(own);
 		return own?.role ?? 'removed';

@@ -271,7 +271,8 @@ describe('toMatch rating change', () => {
 		const change = { delta: -0.03, demonstration: true as const, provisional: false };
 		expect(toMatch({ ...dto(), rating_change: change }).ratingChange).toEqual({
 			delta: -0.03,
-			provisional: false
+			provisional: false,
+			demonstration: true
 		});
 		expect(toMatch({ ...dto(), rating_change: null }).ratingChange).toBeNull();
 	});

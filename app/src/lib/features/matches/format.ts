@@ -281,6 +281,15 @@ export function matchSubtitle(match: Pick<Match, 'format' | 'playedOn'>): string
 	return `${formatName(match.format)} · ${formatShortDate(match.playedOn)}`;
 }
 
+/**
+ * Whether the section holding these rows needs its one Demonstration label: a row shows a change
+ * to the player's rating and the backend says that change is a demonstration one. Pass only the
+ * rows that show their change.
+ */
+export function showsDemonstration(matches: readonly Match[]): boolean {
+	return matches.some((match) => match.ratingChange?.demonstration === true);
+}
+
 /** "Rating +0.04" or "Rating −0.03": a match's change to the player's own rating, as sent. */
 export function ratingChangeLabel(delta: number): string {
 	return `Rating ${formatDelta(delta)}`;

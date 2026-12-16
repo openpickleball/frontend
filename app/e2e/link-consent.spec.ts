@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import {
 	AGREEMENTS_PRIVACY_EMAIL,
@@ -12,7 +11,7 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
-import { fillSignup, signIn, submitSignIn } from './helpers';
+import { expectNoAxeViolations, fillSignup, signIn, submitSignIn } from './helpers';
 
 // Log in with OPEN (frontend#520), against PUBLIC_API_MOCK=all. The mock has no authorize step and
 // no platform, so Playwright stands in for both. Made-up players and platforms only.
@@ -47,21 +46,6 @@ async function standIns(page: Page, handle: string = LINK_HANDLES.platform) {
 	return asked;
 }
 
-async function scan(page: Page) {
-	await page.evaluate(() =>
-		Promise.all(
-			document
-				.getAnimations()
-				.filter((a) => a.effect?.getTiming().iterations !== Infinity)
-				.map((a) => a.finished.catch(() => undefined))
-		)
-	);
-	const results = await new AxeBuilder({ page })
-		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-		.analyze();
-	expect(results.violations).toEqual([]);
-}
-
 test('a signed-out player signs in, allows the link and lands on the platform', async ({
 	page
 }) => {
@@ -75,7 +59,7 @@ test('a signed-out player signs in, allows the link and lands on the platform', 
 	await expect(page.getByText("It's a partner platform. OPEN doesn't run it.")).toBeVisible();
 	await expect(page.getByRole('main').getByText('Tamsin Vale')).toBeVisible();
 	await expect(page.getByRole('navigation')).toHaveCount(0);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 
 	await allow(page).click();
 	await expect(heading(page, 'Platform')).toBeVisible();
@@ -130,7 +114,7 @@ test('an ended, an unknown and a missing request say to start again', async ({ p
 		await expect(page.getByText('Go back to the app you came from and start again.')).toBeVisible();
 		await expect(page.getByRole('main').getByRole('button')).toHaveCount(0);
 	}
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 });
 
 test('an account that may not link can only turn it down', async ({ page }) => {
@@ -143,7 +127,7 @@ test('an account that may not link can only turn it down', async ({ page }) => {
 	).toBeVisible();
 	await expect(allow(page)).toHaveCount(0);
 	await expect(page.getByRole('link', { name: 'Create your profile' })).toHaveCount(0);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 	await refuse(page).click();
 	await expect(heading(page, 'Platform')).toBeVisible();
 });
@@ -172,7 +156,7 @@ test('Not you? Sign out leaves the request behind and answers nothing', async ({
 	await expect(page.getByText('Go back to the app you came from and start again.')).toBeVisible();
 	await expect(page).toHaveURL('/link/consent');
 	await expect(page.getByText('Paddle Planner')).toHaveCount(0);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 	await page.goBack();
 	expect(page.url()).not.toContain('request=');
 	expect(calls).toEqual([]);
@@ -190,7 +174,7 @@ test('a signed-in player with terms to accept goes on only by pressing Continue'
 	await notice.getByRole('checkbox', { name: /Privacy Policy/ }).check();
 	await notice.getByRole('button', { name: 'Accept' }).click();
 	await expect(notice).toBeHidden();
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 	expect(asked).toEqual([]);
 	await page.getByRole('button', { name: 'Continue' }).click();
 	await expect(allow(page)).toBeVisible();
@@ -217,7 +201,7 @@ test('long names fit a 320px phone, and the request is not stored or logged', as
 	await page.goto(consent(LINK_HANDLES.longNames));
 	await expect(allow(page)).toBeVisible();
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
-	await scan(page);
+	await expectNoAxeViolations(page, { settle: 'finite' });
 
 	const stored = await page.evaluate(async () => {
 		const kept = [document.cookie];

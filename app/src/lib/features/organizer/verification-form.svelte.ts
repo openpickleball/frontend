@@ -8,9 +8,14 @@
  * `events_per_month`, `matches_per_month`, `submission_method`, `platform_name`, `clubs`, `note`,
  * and `attests` for any of the three confirmations.
  */
-import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError, type ApiOption } from '#lib/api/index.js';
+import {
+	AGREEMENTS_REQUIRED,
+	MFA_REQUIRED,
+	isAppError,
+	waitText,
+	type ApiOption
+} from '#lib/api/index.js';
 import { ReauthCancelled, loadAccountState, session } from '#lib/features/auth/index.js';
-import { waitText } from '#lib/features/record-match/index.js';
 import { tooManyRequests } from './copy.js';
 import {
 	ATTESTATIONS,

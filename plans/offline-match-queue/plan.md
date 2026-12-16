@@ -1,6 +1,6 @@
 # Offline match queue
 
-**Status:** active
+**Status:** done
 
 ## Goal
 

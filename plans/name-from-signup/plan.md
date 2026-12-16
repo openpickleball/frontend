@@ -1,6 +1,6 @@
 # Plan: Replace the display name form with a last initial setting (issue #328)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Not forced. Raised from Low for a changed API contract (backend#354), stateful UI (an optimistic switch with a lock), altering existing behavior (removing a page and a create form field), and many files.
 

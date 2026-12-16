@@ -182,3 +182,120 @@ describe('QueueNotice', () => {
 		await expect.element(screen.getByRole('button', { name: 'Delete' })).toBeVisible();
 	});
 });
+
+describe('QueueNotice: focus and a failed delete', () => {
+	const refusedOutcome: SendOutcome = {
+		kind: 'refused',
+		problem: { kind: 'refused', message: 'No.', fields: {} }
+	};
+
+	async function setupRefused(count: number) {
+		const store = memoryStore();
+		const send = vi.fn(async (): Promise<SendOutcome> => refusedOutcome);
+		const queue = createOfflineQueue({
+			store,
+			send,
+			online: () => true,
+			newId: () => `r${++ids}`,
+			exclusive: (work) => work()
+		});
+		await queue.setAccount(EMAIL);
+		for (let i = 0; i < count; i++) {
+			await queue.add({ own: OWN, body: body(`2026-11-1${i + 1}`), form: {} });
+		}
+		await vi.waitFor(() => expect(queue.refused).toHaveLength(count));
+		const screen = await render(QueueNotice, { queue, onfix: vi.fn() });
+		return { queue, store, screen };
+	}
+
+	it('keeps Send now in place and focused while sending', async () => {
+		const store = memoryStore();
+		let answer: (outcome: SendOutcome) => void = () => {};
+		// The first try fails, so the notice offers Send now. The second answers when the test says.
+		const send = vi
+			.fn<() => Promise<SendOutcome>>()
+			.mockResolvedValueOnce({ kind: 'retry', offline: false })
+			.mockImplementation(
+				() =>
+					new Promise<SendOutcome>((resolve) => {
+						answer = resolve;
+					})
+			);
+		const queue = createOfflineQueue({
+			store,
+			send,
+			online: () => true,
+			newId: () => `s${++ids}`,
+			exclusive: (work) => work()
+		});
+		await queue.setAccount(EMAIL);
+		await queue.add({ own: OWN, body: body('2026-11-11'), form: {} });
+		await vi.waitFor(() => expect(queue.reason).toBe('retry'));
+		const screen = await render(QueueNotice, { queue, onfix: vi.fn() });
+
+		const button = screen.getByRole('button', { name: 'Send now' });
+		await button.click();
+		await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+		const element = screen.getByRole('button', { name: 'Sending…' });
+		await expect.element(element).toHaveAttribute('aria-disabled', 'true');
+		expect(document.activeElement).toBe(element.element());
+
+		// A press while sending does not start another send.
+		await element.click({ force: true });
+		expect(send).toHaveBeenCalledTimes(2);
+
+		// The text matches the button, not the failed try before it.
+		await expect.element(screen.getByText("We're sending it now.")).toBeVisible();
+		expect(screen.container.textContent).not.toContain("couldn't send");
+
+		answer({ kind: 'retry', offline: false });
+		await expect.element(screen.getByRole('button', { name: 'Send now' })).toBeVisible();
+	});
+
+	it('moves focus to the section heading after a Delete', async () => {
+		const { screen, queue } = await setupRefused(2);
+		const [first] = screen.getByRole('button', { name: 'Delete' }).elements();
+		(first as HTMLElement).focus();
+		await screen.getByRole('button', { name: 'Delete' }).first().click();
+		await vi.waitFor(() => expect(queue.refused).toHaveLength(1));
+		const heading = screen.getByRole('heading', { name: 'Matches not sent yet' });
+		await expect.element(heading).toHaveFocus();
+	});
+
+	it('moves focus to the main area when the last match is deleted, and leaves no tabindex', async () => {
+		const main = document.createElement('main');
+		main.id = 'main';
+		document.body.append(main);
+		try {
+			const { screen, queue } = await setupRefused(1);
+			await screen.getByRole('button', { name: 'Delete' }).click();
+			await vi.waitFor(() => expect(queue.unsent).toBe(0));
+			await vi.waitFor(() => expect(document.activeElement).toBe(main));
+			expect(main.getAttribute('tabindex')).toBe('-1');
+			main.blur();
+			expect(main.hasAttribute('tabindex')).toBe(false);
+		} finally {
+			main.remove();
+		}
+	});
+
+	it('says when a delete failed, keeps the match and the button, and focuses the notice', async () => {
+		const { screen, queue, store } = await setupRefused(1);
+		vi.spyOn(store, 'remove').mockRejectedValueOnce(new Error('IndexedDB failed'));
+		await screen.getByRole('button', { name: 'Delete' }).click();
+
+		const notice = screen.getByText(
+			"Couldn't delete this match from this device. Reload the page, then try again."
+		);
+		await expect.element(notice).toBeVisible();
+		await expect.element(notice).toHaveFocus();
+		expect(getComputedStyle(notice.element()).outlineStyle).toBe('none');
+		expect(queue.refused).toHaveLength(1);
+		await expect.element(screen.getByRole('button', { name: 'Delete' })).toBeVisible();
+
+		// Trying again works, and the notice goes with the match.
+		await screen.getByRole('button', { name: 'Delete' }).click();
+		await expect.element(screen.getByTestId('queue-refused')).not.toBeInTheDocument();
+		expect(queue.unsent).toBe(0);
+	});
+});

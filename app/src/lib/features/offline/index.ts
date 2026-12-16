@@ -38,7 +38,13 @@ export {
 	type SentMatch,
 	type WaitReason
 } from './queue.svelte.js';
-export { expiredText, signOutWarning, waitingText, waitingTitle } from './copy.js';
+export {
+	expiredText,
+	oldCopyNotDeletedText,
+	signOutWarning,
+	waitingText,
+	waitingTitle
+} from './copy.js';
 export { memoryStore, type QueueStore } from './store.js';
 export type { MatchBody, Problem, QueuedMatch } from './types.js';
 export { default as QueueNotice } from './components/queue-notice.svelte';

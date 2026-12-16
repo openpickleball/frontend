@@ -1,6 +1,6 @@
 # Plan: Deploy the app to production from a frontend release (issue #450)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. The change adds a workflow that deploys the production App Platform app, holds a production DigitalOcean token, and restarts the backend services on every release.
 
