@@ -35,7 +35,7 @@
  */
 import type { components } from '../api/generated/open';
 import { buildCode, parsePlayerCode } from '../domain/codes';
-import { canonicalEmailSchema, emailError, normalizeEmail } from '../domain/schemas';
+import { emailError, normalizeEmail } from '../domain/schemas';
 import { earliestPlayedOn } from '../domain/scores';
 import { PRIVATE_PLAYER_NAME } from '../domain/mappers';
 import {
@@ -130,6 +130,17 @@ import {
 	resendEmail,
 	tokenFor
 } from './emails';
+import {
+	changePassword,
+	checkLogin,
+	deleteAccount,
+	holdSignup,
+	login,
+	refuseSignup,
+	requestPasswordReset,
+	resetPassword,
+	signup
+} from './accounts';
 import { deleteAttemptThrottled, endSessions, logout, sessionsOf } from './sessions';
 import {
 	REAUTHENTICATION_SECONDS,
@@ -583,12 +594,6 @@ const PASSWORD_BREACHED: PasswordError = {
 	message:
 		'This password has appeared in a data breach, so it is not safe to use. Choose a different password.'
 };
-
-/** allauth's `login_failed` limits for one address (backend `ACCOUNT_RATE_LIMITS`). */
-const LOGIN_FAILED_LIMITS: readonly { count: number; seconds: number }[] = [
-	{ count: 5, seconds: 5 * 60 },
-	{ count: 20, seconds: 60 * 60 }
-];
 
 export type FieldIssue = {
 	field: string;
@@ -1313,51 +1318,13 @@ export function createMockStore() {
 			return account ? playerOfAccount(account.email) : undefined;
 		},
 
-		/**
-		 * allauth's login: the address must be canonical, the password must match, and the address
-		 * verified. Before any of that, the address's failed login limit: allauth consumes one try,
-		 * refuses when over the limit (`locked`), and rolls the try back when the login succeeds.
-		 */
+		/** See `accounts.ts`. */
 		login(email: string, password: string): LoginResult {
-			// The canonical address, the one the account lookup uses, so spaces or case do not
-			// start a second count.
-			const canonical = canonicalEmailSchema.safeParse(email);
-			const key = canonical.success ? canonical.data : email.trim().toLowerCase();
-			const failures = (state.loginFailures ??= {});
-			const at = now();
-			const recent = (failures[key] ?? []).filter((t) => at - t < 60 * 60);
-			const locked = LOGIN_FAILED_LIMITS.some(
-				(limit) => recent.filter((t) => at - t < limit.seconds).length >= limit.count
-			);
-			failures[key] = recent;
-			if (locked) return 'locked';
-			const result = this.checkLogin(email, password);
-			if (result === 'mismatch') failures[key].push(at);
-			return result;
+			return login(this, email, password);
 		},
 
-		/** The login itself, once the failed login limit let it through. */
 		checkLogin(email: string, password: string): LoginResult {
-			const canonical = canonicalEmailSchema.safeParse(email);
-			const account = canonical.success ? accountByEmail(canonical.data) : undefined;
-			if (!account || !account.active || account.password !== password) return 'mismatch';
-			if (!account.verified) {
-				state.pendingEmail = account.email;
-				sendMail('verify_email', account.email);
-				return 'unverified';
-			}
-			state.pendingEmail = null;
-			// An account with two-factor stops at the code step: nobody is signed in yet.
-			const stage = hasMfa(account) ? 'mfa' : null;
-			state.session = {
-				email: account.email,
-				at: now(),
-				stage,
-				mfaAt: null,
-				reauthAt: null,
-				id: `mock-session-${nextCounter().toString(16).padStart(16, '0')}`
-			};
-			return stage ? 'mfa' : 'ok';
+			return checkLogin(this, email, password);
 		},
 
 		/** See `sessions.ts`. */
@@ -1373,79 +1340,24 @@ export function createMockStore() {
 			return deleteAttemptThrottled(this);
 		},
 
-		/**
-		 * `DELETE accounts/me`: the account goes, its session ends and its organizer memberships go
-		 * with it. Its player stays, unlinked, so it shows as a private player like one of an
-		 * inactive account, and the same address can sign up again.
-		 */
 		deleteAccount(email: string): void {
-			state.accounts = state.accounts.filter((a) => a.email !== email);
-			for (const player of state.players) {
-				if (player.accountEmail === email) player.accountEmail = null;
-			}
-			state.tokens = state.tokens.filter((t) => t.email !== email);
-			state.outbox = state.outbox.filter((m) => m.to !== email);
-			state.dataExports = (state.dataExports ?? []).filter((e) => e.email !== email);
-			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== email);
-			state.notifications = (state.notifications ?? []).filter((n) => n.email !== email);
-			state.linkedApps = (state.linkedApps ?? []).filter((row) => row.email !== email);
-			state.organizerInvites = (state.organizerInvites ?? []).filter(
-				(invite) => invite.invitedBy !== email
-			);
-			if (state.session?.email === email) state.session = null;
-			if (state.pendingEmail === email) state.pendingEmail = null;
-			if (state.signupHold?.email === email) state.signupHold = null;
+			deleteAccount(this, email);
 		},
 
 		logout(): void {
 			logout(this);
 		},
 
-		/** Hold sign-up details for `email`, or bound to no account when `email` is null. */
 		holdSignup(email: string | null, details: SignupDetails): void {
-			state.signupHold = { email, ...details };
+			holdSignup(this, email, details);
 		},
 
-		/** The backend's age refusal: the session is refused from now on, and the hold goes. */
 		refuseSignup(): void {
-			state.signupRefused = true;
-			state.signupHold = null;
+			refuseSignup(this);
 		},
 
-		/**
-		 * allauth's sign-up with `ACCOUNT_PREVENT_ENUMERATION`: a taken address gets the same
-		 * answer as a new one, and its owner is mailed that an account exists. The details are
-		 * held for the new account. A taken address holds them bound to no account, unless the
-		 * session already holds details for that address (a repeated sign-up): those are kept,
-		 * as the backend's `_is_held_for_login` does.
-		 */
 		signup(email: string, password: string, details?: SignupDetails): void {
-			const normalized = normalizeEmail(email);
-			if (accountByEmail(normalized)) {
-				sendMail('account_exists', normalized);
-				if (details && state.signupHold?.email !== normalized) this.holdSignup(null, details);
-			} else {
-				const passwordStamp = nextCounter();
-				state.accounts.push({
-					email: normalized,
-					password,
-					passwordStamp,
-					verified: false,
-					active: true,
-					...(details
-						? {
-								signupDetails: {
-									...details,
-									passwordStamp,
-									createdAt: new Date(now() * 1000).toISOString()
-								}
-							}
-						: {})
-				});
-				sendMail('verify_email', normalized);
-				if (details) this.holdSignup(normalized, details);
-			}
-			state.pendingEmail = normalized;
+			signup(this, email, password, details);
 		},
 
 		/** Field errors for an email as the sign-up form checks it, or an empty list. */
@@ -1563,39 +1475,15 @@ export function createMockStore() {
 		},
 
 		requestPasswordReset(email: string): void {
-			const canonical = canonicalEmailSchema.safeParse(email);
-			if (!canonical.success) return;
-			const account = accountByEmail(canonical.data);
-			if (account?.active) sendMail('reset_password', account.email);
+			requestPasswordReset(this, email);
 		},
 
-		/** Set a new password with a reset key. The key works once. */
 		resetPassword(key: string, password: string): boolean {
-			const token = this.tokenFor(key, 'reset_password');
-			const account = token ? accountByEmail(token.email) : undefined;
-			if (!token || !account) return false;
-			account.password = password;
-			account.passwordStamp = nextCounter();
-			// allauth clears the address's failed logins on a reset (`_delete_login_attempts_cached_email`).
-			if (state.loginFailures) delete state.loginFailures[account.email.toLowerCase()];
-			// Proving the mailbox is enough to count the address as verified.
-			account.verified = true;
-			state.tokens = state.tokens.filter((t) => t.key !== key);
-			// A reset ends every session of the account (backend ADR 0047).
-			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== account.email);
-			if (state.session?.email === account.email) this.logout();
-			return true;
+			return resetPassword(this, key, password);
 		},
 
-		/**
-		 * `account/password/change` for the signed-in account, once the handler has checked the
-		 * passwords: the new one is stored, and every other session of the account ends, as the
-		 * backend's `ChangePasswordView` does (ADR 0047). This session stays signed in.
-		 */
 		changePassword(account: MockAccount, password: string): void {
-			account.password = password;
-			account.passwordStamp = nextCounter();
-			state.otherSessions = (state.otherSessions ?? []).filter((o) => o.email !== account.email);
+			changePassword(this, account, password);
 		},
 
 		// Data export (backend ADR 0051) and notifications (ADR 0075): the rules are in
