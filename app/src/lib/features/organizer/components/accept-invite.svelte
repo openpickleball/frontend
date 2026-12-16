@@ -38,7 +38,7 @@
 		youNeedTwoFactor,
 		yourRoleChanged
 	} from '../members-copy.js';
-	import { PLATFORMS_TWO_FACTOR_LINK } from '../platforms-copy.js';
+	import { TWO_FACTOR_LINK } from '../copy.js';
 	import { AccountChanged, acceptInvite, isUnclear, readMemberships } from '../services.js';
 
 	/**
@@ -162,7 +162,7 @@
 							<p>
 								{youNeedTwoFactor(over.name)}
 								<Button variant="link" size="inline" href={resolve(ROUTES.twoFactor)}>
-									{PLATFORMS_TWO_FACTOR_LINK}
+									{TWO_FACTOR_LINK}
 								</Button>
 							</p>
 						{/if}

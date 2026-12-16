@@ -1,15 +1,12 @@
 <script lang="ts">
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import { resolve } from '$app/paths';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
 	import { organizerTrail } from '../trail.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleQuestionMarkIcon from '@lucide/svelte/icons/circle-question-mark';
-	import ShieldAlertIcon from '@lucide/svelte/icons/shield-alert';
 	import { AGREEMENTS_REQUIRED_MESSAGE, isAppError, MFA_REQUIRED } from '#lib/api/index.js';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { failedOnHold, session } from '#lib/features/auth/index.js';
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
@@ -32,7 +29,6 @@
 		REQUEST_LOAD_ERROR,
 		REQUEST_SENT,
 		REQUEST_TITLE,
-		SET_UP_TWO_FACTOR,
 		TRY_AGAIN,
 		TWO_FACTOR_TEXT,
 		TWO_FACTOR_TITLE,
@@ -43,6 +39,7 @@
 	import { formatDay, formatDeadline } from '../verification-format.js';
 	import VerificationForm from './verification-form.svelte';
 	import VerificationRequestView from './verification-request.svelte';
+	import TwoFactorNeeded from './two-factor-needed.svelte';
 
 	/**
 	 * The verification page, `/organizer/verification/{code}`: the application form when no request
@@ -165,16 +162,7 @@
 {:else if view.kind === 'loading'}
 	<LoadingState label={LOADING_REQUEST} variant="page" />
 {:else if view.kind === 'two-factor'}
-	<Alert class="mt-8 max-w-md">
-		<ShieldAlertIcon aria-hidden="true" />
-		<AlertTitle>{TWO_FACTOR_TITLE}</AlertTitle>
-		<AlertDescription>
-			{TWO_FACTOR_TEXT}
-			<Button variant="link" size="inline" href={resolve(ROUTES.twoFactor)}>
-				{SET_UP_TWO_FACTOR}
-			</Button>
-		</AlertDescription>
-	</Alert>
+	<TwoFactorNeeded title={TWO_FACTOR_TITLE} text={TWO_FACTOR_TEXT} class="mt-8 max-w-md" />
 {:else if view.kind === 'error'}
 	<Alert variant="destructive" class="mt-8">
 		<CircleAlertIcon aria-hidden="true" />
