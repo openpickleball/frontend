@@ -11,25 +11,19 @@ import {
 	duplicateMatch,
 	ninjaError,
 	notFound,
+	organizerChangeRefusal,
 	reauthenticationRequiredOpen,
 	stateConflict,
-	stepUpRefusal,
 	throttled,
 	unauthorized,
 	validationError
 } from '../responses';
-import {
-	SIGNUP_DETAILS_NOT_FOUND,
-	type LinkAnswer,
-	type MockStore,
-	type OrganizerChangeResult
-} from '../store';
+import { SIGNUP_DETAILS_NOT_FOUND, type LinkAnswer, type MockStore } from '../store';
 import {
 	eventCorrectionIssues,
 	disputeCorrectionIssues,
 	disputeResolutionIssues,
 	matchCreateIssues,
-	organizerReasonIssues,
 	pageQuery,
 	formatQuery,
 	showQuery,
@@ -38,7 +32,6 @@ import {
 
 type PlayerCreateIn = components['schemas']['PlayerCreateIn'];
 type PlayerUpdateIn = components['schemas']['PlayerUpdateIn'];
-type MatchCreateIn = components['schemas']['MatchCreateIn'];
 type DisputeResolutionIn = components['schemas']['DisputeResolutionIn'];
 type VoidDisputeResolutionIn = components['schemas']['VoidDisputeResolutionIn'];
 type DisputeCorrectionIn = components['schemas']['DisputeCorrectionIn'];
@@ -49,10 +42,6 @@ type DisputeCorrectionIn = components['schemas']['DisputeCorrectionIn'];
  */
 const MOCK_VAPID_PUBLIC_KEY =
 	'BIKseopMjRwI0B-FmHJNmnnYl3mep6n7uLbCmSqp1jQiyTqAtmqT1wIJN0K0G4dBIyIR2EADhEwyCnp52G0cYBU';
-/** Fixed texts, as `apps/matches/api.py` and `config/auth.py` have them. */
-const ORGANIZER_TRIAL =
-	'Your organizer is in its trial, or the match was recorded during it, so it cannot be changed here.';
-const CHANGE_WINDOW_CLOSED = 'The Event ended more than 30 days ago, so its matches cannot change.';
 
 /**
  * The operations `account_auth_unheld` protects (`config/auth.py`, ADR 0082): they work while an
@@ -82,29 +71,6 @@ function isUnheld(request: Request): boolean {
  * puts the search handlers first.
  */
 export function createOpenHandlers(store: MockStore) {
-	/** The refusal of an organizer's change of an Event's match, as the backend sends it. */
-	function changeRefusal(
-		result: Extract<OrganizerChangeResult, { ok: false }>,
-		email: string
-	): Response {
-		switch (result.kind) {
-			case 'reauthenticate':
-				return stepUpRefusal(store, email);
-			case 'not_found':
-				return notFound();
-			case 'organizer_trial':
-				return ninjaError(409, 'organizer_trial', ORGANIZER_TRIAL);
-			case 'change_window_closed':
-				return ninjaError(409, 'change_window_closed', CHANGE_WINDOW_CLOSED);
-			case 'conflict':
-				return stateConflict();
-			case 'duplicate':
-				return duplicateMatch(result.existing);
-			case 'validation':
-				return validationError(result.issues);
-		}
-	}
-
 	/** An answer to a link request as the backend sends it. */
 	function linkRefusal(answer: Extract<LinkAnswer, { ok: false }>): Response {
 		return answer.kind === 'not_found'
@@ -226,77 +192,6 @@ export function createOpenHandlers(store: MockStore) {
 			if (!result.ok) return response.untyped(validationError(result.issues));
 			return response(200).json({ agreements: result.agreements });
 		}),
-
-		// An Event's matches, for its organizer (backend ADR 0126 and 0130). Each change checks the
-		// body, then the two-factor step before any lookup, as `apps/matches/api.py` does.
-		http.get(
-			'/api/v1/organizer/events/{code}/matches',
-			({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				const url = new URL(request.url);
-				const page = pageQuery(url.searchParams.get('limit'), url.searchParams.get('offset'));
-				if (!page.ok) return response.untyped(validationError(page.issues));
-				const found = store.listEventMatches(
-					email,
-					params.code,
-					page.value.limit,
-					page.value.offset
-				);
-				if (!found) return response.untyped(notFound());
-				return response(200).json({
-					items: found.items.map((match) => store.eventMatchOut(match, email)),
-					count: found.count
-				});
-			}
-		),
-
-		http.post(
-			'/api/v1/organizer/events/{code}/matches',
-			async ({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				const body = await readJson(request);
-				const shape = matchCreateIssues(body);
-				if (shape.length > 0) return response.untyped(validationError(shape));
-				const result = store.addEventMatch(email, params.code, body as MatchCreateIn);
-				if (!result.ok) return response.untyped(changeRefusal(result, email));
-				return response(result.created ? 201 : 200).json(store.matchOut(result.match, email));
-			}
-		),
-
-		http.post(
-			'/api/v1/organizer/matches/{code}/correction',
-			async ({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				const body = await readJson(request);
-				const shape = eventCorrectionIssues(body);
-				if (shape.length > 0) return response.untyped(validationError(shape));
-				const code = normalizeCode(params.code, 'match');
-				const result = store.correctEventMatch(
-					email,
-					code.ok ? code.value : null,
-					body as DisputeCorrectionIn
-				);
-				if (!result.ok) return response.untyped(changeRefusal(result, email));
-				return response(200).json(store.matchOut(result.match, email));
-			}
-		),
-
-		http.post(
-			'/api/v1/organizer/matches/{code}/void',
-			async ({ request, cookies, params, response }) => {
-				const email = guard(request, cookies);
-				if (typeof email !== 'string') return response.untyped(email);
-				const shape = organizerReasonIssues(await readJson(request));
-				if (shape.length > 0) return response.untyped(validationError(shape));
-				const code = normalizeCode(params.code, 'match');
-				const result = store.voidEventMatch(email, code.ok ? code.value : null);
-				if (!result.ok) return response.untyped(changeRefusal(result, email));
-				return response(200).json(store.matchOut(result.match, email));
-			}
-		),
 
 		http.get('/api/v1/accounts/me', ({ request, cookies, response }) => {
 			const email = guard(request, cookies);
@@ -568,7 +463,7 @@ export function createOpenHandlers(store: MockStore) {
 				if (!code.ok) return response.untyped(notFound());
 				const { outcome } = body as VoidDisputeResolutionIn;
 				const result = store.resolveVoidDispute(email, code.value, outcome);
-				if (!result.ok) return response.untyped(changeRefusal(result, email));
+				if (!result.ok) return response.untyped(organizerChangeRefusal(store, result, email));
 				return response(200).json(store.matchOut(result.match, email));
 			}
 		),
@@ -583,7 +478,7 @@ export function createOpenHandlers(store: MockStore) {
 				const code = normalizeCode(params.code, 'match');
 				if (!code.ok) return response.untyped(notFound());
 				const result = store.correctDisputedVoid(email, code.value, body as DisputeCorrectionIn);
-				if (!result.ok) return response.untyped(changeRefusal(result, email));
+				if (!result.ok) return response.untyped(organizerChangeRefusal(store, result, email));
 				return response(200).json(store.matchOut(result.match, email));
 			}
 		),

@@ -216,3 +216,8 @@ function inBody(issue: Issue): FieldIssue {
 	const root = issue.field.split('.')[0];
 	return BODY_FIELDS.has(root) ? { ...issue, field: `body.${issue.field}` } : issue;
 }
+
+/** The history order: newest played date first, then the latest submitted. */
+export function newestFirst(a: MockMatch, b: MockMatch): number {
+	return a.playedOn === b.playedOn ? b.seq - a.seq : a.playedOn < b.playedOn ? 1 : -1;
+}

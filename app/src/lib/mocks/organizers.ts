@@ -21,8 +21,8 @@ type OrganizerApplicationOut = Schemas['OrganizerApplicationOut'];
  * The organizer rules of the mock (backend `apps/clubs/self_service.py`, `apps/clubs/reports.py`,
  * `apps/partners/organizer_api.py`): reports, creating an organizer, verification requests,
  * platforms, the name, members and invites. They take the shared store, as `passkeys.ts` does.
- * Events, club grants, results files and an Event's matches stay in `store.ts`. The handlers are
- * in `handlers/organizers.ts`.
+ * Events, club grants and an Event's matches are in `events.ts` and `event-matches.ts`, and
+ * results files in `results-files.ts`. The handlers are in `handlers/organizers.ts`.
  */
 
 /** Organizer reports an account may send before it is throttled (a 429), a few a day. */

@@ -16,8 +16,8 @@ type MatchClubOut = Schemas['MatchClubOut'];
 /**
  * The Event and club rules of the mock (backend `apps/events/api.py` and `apps/clubs/api.py`):
  * the organizer's Events, club grants and the club profile. They take the shared store, as
- * `organizers.ts` does. An Event's matches and the results upload stay in `store.ts`, because
- * they share the match rules there. The handlers are in `handlers/events.ts`.
+ * `organizers.ts` does. An Event's matches are in `event-matches.ts` and the results upload in
+ * `results-files.ts`. The handlers are in `handlers/events.ts`.
  */
 
 /** An Event in the store: the fixture's shape, with its creation order for the tie-break. */

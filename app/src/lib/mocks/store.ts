@@ -34,12 +34,10 @@
  * `sessionStorage` across a page reload in the browser.
  */
 import type { components } from '../api/generated/open';
-import { ALPHABET, buildCode, parsePlayerCode } from '../domain/codes';
+import { buildCode, parsePlayerCode } from '../domain/codes';
 import { canonicalEmailSchema, emailError, normalizeEmail } from '../domain/schemas';
 import { earliestPlayedOn } from '../domain/scores';
 import { PRIVATE_PLAYER_NAME } from '../domain/mappers';
-import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
-import type { GameTarget } from '../domain/models';
 import {
 	ACCOUNTS,
 	AGREEMENT_VERSIONS,
@@ -105,19 +103,18 @@ import {
 	checkMatch,
 	earliestCorrection,
 	endDisputedPeriod,
+	newestFirst,
 	nextSeq,
 	normalizePlayer,
 	playsInVersions,
 	repeatedMatch,
 	unknownPlayers,
-	versionsOf,
 	voidStored,
 	type MatchRulesStore
 } from './match-rules';
-import { processResultsCsv } from './results-csv';
 import { viewAsIssues } from './validation';
 import { now } from './clock';
-import { looseCode } from './codes';
+import { counterCode, looseCode } from './codes';
 import { hasMfa } from './mfa';
 import {
 	addPasskey,
@@ -125,15 +122,9 @@ import {
 	type MockPasskey,
 	type WebauthnPurpose
 } from './passkeys';
-import {
-	club,
-	eventPlace,
-	managedEvent,
-	managedOrganizer,
-	matchPlace,
-	type MockEvent
-} from './events';
-import type { MockResultsFile, ResultsUploadResult } from './results-files';
+import { club, managedEvent, managedOrganizer, matchPlace, type MockEvent } from './events';
+import type { MockResultsFile } from './results-files';
+import type { OrganizerChangeResult } from './event-matches';
 import {
 	ORGANIZER_CREATE_LIMIT,
 	ORGANIZER_INVITES_A_DAY,
@@ -852,16 +843,6 @@ function hideDoublesCategoryStats(ratings: RatingsByFormat, own: boolean): Ratin
 	return ratings;
 }
 
-function counterCode(counter: number, width: number, lead: string): string {
-	let rest = counter;
-	let tail = '';
-	for (let i = 0; i < width - lead.length; i++) {
-		tail = ALPHABET[rest % ALPHABET.length] + tail;
-		rest = Math.floor(rest / ALPHABET.length);
-	}
-	return lead + tail;
-}
-
 export type SubmitResult =
 	| { ok: true; match: MockMatch }
 	| { ok: false; kind: 'forbidden' }
@@ -874,22 +855,6 @@ export type CorrectResult =
 	| { ok: false; kind: 'conflict' }
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] }
 	| { ok: false; kind: 'duplicate'; existing: string };
-
-/** Why `organizer_change_refusal` refuses a change of an Event's matches. */
-export type OrganizerRefusal = 'not_found' | 'organizer_trial' | 'change_window_closed';
-
-/**
- * An organizer's change of an Event's match. `created` is false when an add confirmed a pending
- * match it repeats. `existing` is null when the account may not know the other match.
- */
-export type OrganizerChangeResult =
-	| { ok: true; match: MockMatch; created: boolean }
-	| { ok: false; kind: 'reauthenticate' | 'conflict' | OrganizerRefusal }
-	| { ok: false; kind: 'validation'; issues: FieldIssue[] }
-	| { ok: false; kind: 'duplicate'; existing: string | null };
-
-/** How many days after an Event ends its organizer may change its matches. */
-const ORGANIZER_CHANGE_WINDOW_DAYS = 30;
 
 export type ChangeResult =
 	{ ok: true; match: MockMatch } | { ok: false; kind: 'not_found' | 'conflict' };
@@ -1348,6 +1313,7 @@ export function createMockStore() {
 		playerByCode,
 		playerOfAccount,
 		nextCounter,
+		isActivePlayer,
 		sendMail,
 
 		/**
@@ -3128,54 +3094,6 @@ export function createMockStore() {
 
 		// An Event's matches, for its organizer (backend ADR 0126 and 0130)
 
-		/** `list_event_matches`: every match of the Event, newest first. Undefined for a 404. */
-		listEventMatches(
-			email: string,
-			code: string,
-			limit: number,
-			offset: number
-		): { items: MockMatch[]; count: number } | undefined {
-			const event = this.managedEvent(email, code);
-			if (!event) return undefined;
-			const all = state.matches.filter((m) => m.event?.code === event.code).sort(newestFirst);
-			return { items: all.slice(offset, offset + limit), count: all.length };
-		},
-
-		/** A match as `list_event_matches` sends it: `matchOut` plus the file that recorded it. */
-		eventMatchOut(match: MockMatch, viewerEmail: string): Schemas['EventMatchOut'] {
-			return { ...this.matchOut(match, viewerEmail), results_file: match.resultsFile ?? null };
-		},
-
-		/**
-		 * `organizer_change_refusal`: who may not change the Event's matches (404), then the trial of
-		 * the organizer or of the match, then the 30 days (UTC). A match with a dispute, open or
-		 * settled, is a 404 for a member who plays in a version of it or is among `newPlayers`.
-		 */
-		organizerRefusal(
-			email: string,
-			event: MockEvent | undefined,
-			match?: MockMatch,
-			newPlayers: readonly string[] = []
-		): OrganizerRefusal | null {
-			if (!event || !this.managedEvent(email, event.code)) return 'not_found';
-			if (match) {
-				const own = playerOfAccount(email)?.code;
-				const plays =
-					playsInVersions(rules, email, match) || (own !== undefined && newPlayers.includes(own));
-				const disputed =
-					match.status === 'disputed' || versionsOf(rules, match).some((v) => v.settledDispute);
-				if (plays && disputed) return 'not_found';
-			}
-			const membership = accountByEmail(email)?.organizers?.find(
-				(m) => m.organizer === event.organizer
-			);
-			if (match?.trial || membership?.in_trial) return 'organizer_trial';
-			const lastDay = new Date(`${event.endDate}T00:00:00Z`);
-			lastDay.setUTCDate(lastDay.getUTCDate() + ORGANIZER_CHANGE_WINDOW_DAYS);
-			const today = new Date().toISOString().slice(0, 10);
-			return today > lastDay.toISOString().slice(0, 10) ? 'change_window_closed' : null;
-		},
-
 		/** The code of a repeated match, for an account that submitted it or plays in it. */
 		visibleCode(email: string, match: MockMatch): string | null {
 			const own = playerOfAccount(email)?.code;
@@ -3192,117 +3110,6 @@ export function createMockStore() {
 			for (const code of codes.filter(isActivePlayer)) {
 				this.notify(playerByCode(code)!.accountEmail!, kind, match);
 			}
-		},
-
-		/** `create_event_match`, after the body passed schema validation. */
-		addEventMatch(email: string, code: string, body: MatchCreateIn): OrganizerChangeResult {
-			if (!this.steppedUp()) return { ok: false, kind: 'reauthenticate' };
-			const event = this.managedEvent(email, code);
-			const refused = this.organizerRefusal(email, event);
-			if (!event || refused) return { ok: false, kind: refused ?? 'not_found' };
-			const unknown = unknownPlayers(rules, body, isActivePlayer);
-			if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
-			const checked = checkMatch(body, earliestPlayedOn(), undefined, event);
-			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
-
-			const repeated = repeatedMatch(rules, checked.fields);
-			if (repeated) {
-				if (repeated.status === 'confirmed' && repeated.confirmedBy === email) {
-					return { ok: true, match: repeated, created: false };
-				}
-				const ownDispute =
-					playsInVersions(rules, email, repeated) &&
-					versionsOf(rules, repeated).some((v) => v.settledDispute);
-				if (repeated.status !== 'pending' || repeated.trial || ownDispute) {
-					return { ok: false, kind: 'duplicate', existing: this.visibleCode(email, repeated) };
-				}
-				// It stays as it was recorded: a player's own report gets no Event.
-				repeated.status = 'confirmed';
-				repeated.confirmedBy = email;
-				const players = [...repeated.teamA, ...repeated.teamB];
-				this.notifyPlayers(players, 'match_recorded', repeated.code);
-				return { ok: true, match: repeated, created: false };
-			}
-
-			const match: MockMatch = {
-				...checked.fields,
-				...eventPlace(event),
-				code: buildCode('match', counterCode(nextCounter(), 11, 'EVT')),
-				status: 'confirmed',
-				submittedBy: email,
-				seq: nextSeq(rules),
-				createdAt: new Date().toISOString(),
-				decisions: []
-			};
-			state.matches.push(match);
-			event.hasMatches = true;
-			this.notifyPlayers([...match.teamA, ...match.teamB], 'match_recorded', match.code);
-			return { ok: true, match, created: true };
-		},
-
-		/**
-		 * `correct_event_match`, after the body passed schema validation. The match may keep its own
-		 * inactive players. The correction stays pending when the match was, else it is confirmed.
-		 * Nothing changes on a refusal.
-		 */
-		correctEventMatch(
-			email: string,
-			code: string | null,
-			body: MatchCreateIn
-		): OrganizerChangeResult {
-			if (!this.steppedUp()) return { ok: false, kind: 'reauthenticate' };
-			const old = code === null ? undefined : this.matchByCode(code);
-			const event = state.events.find((e) => e.code === old?.event?.code);
-			const refused = this.organizerRefusal(email, event, old);
-			if (!old || !event || refused) return { ok: false, kind: refused ?? 'not_found' };
-			if (old.status === 'voided') return { ok: false, kind: 'conflict' };
-			const before = [...old.teamA, ...old.teamB];
-			const unknown = unknownPlayers(rules, body, (c) => isActivePlayer(c) || before.includes(c));
-			if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
-			const sent = [...body.team_a, ...body.team_b].map((raw) => normalizePlayer(raw) as string);
-			const joins = this.organizerRefusal(email, event, old, sent);
-			if (joins) return { ok: false, kind: joins };
-			const checked = checkMatch(body, earliestCorrection(rules, old, body.played_on), old, event);
-			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
-			const repeated = repeatedMatch(rules, checked.fields, old);
-			if (repeated) {
-				return { ok: false, kind: 'duplicate', existing: this.visibleCode(email, repeated) };
-			}
-
-			const status = old.status === 'pending' ? 'pending' : 'confirmed';
-			voidStored(old);
-			const match: MockMatch = {
-				...checked.fields,
-				code: buildCode('match', counterCode(nextCounter(), 11, 'EVF')),
-				status,
-				submittedBy: email,
-				seq: nextSeq(rules),
-				createdAt: new Date().toISOString(),
-				decisions: [],
-				corrects: old.code,
-				...(old.event ? { event: { ...old.event } } : {}),
-				...(old.club ? { club: { ...old.club } } : {})
-			};
-			state.matches.push(match);
-			if (status === 'confirmed') this.notifyPlayers(sent, 'match_recorded', match.code);
-			const leftOut = before.filter((c) => !sent.includes(c));
-			this.notifyPlayers(leftOut, 'match_voided', old.code);
-			return { ok: true, match, created: true };
-		},
-
-		/** `void_event_match`, after the reason passed schema validation. */
-		voidEventMatch(email: string, code: string | null): OrganizerChangeResult {
-			if (!this.steppedUp()) return { ok: false, kind: 'reauthenticate' };
-			const match = code === null ? undefined : this.matchByCode(code);
-			const event = state.events.find((e) => e.code === match?.event?.code);
-			const refused = this.organizerRefusal(email, event, match);
-			if (!match || refused) return { ok: false, kind: refused ?? 'not_found' };
-			if (match.status === 'voided') return { ok: false, kind: 'conflict' };
-			// A void that settles the players' dispute is final: it can't be disputed.
-			if (match.status !== 'disputed') match.organizerVoidedAt = new Date().toISOString();
-			voidStored(match);
-			this.notifyPlayers([...match.teamA, ...match.teamB], 'match_voided', match.code);
-			return { ok: true, match, created: false };
 		},
 
 		/** Whether a code is a well-formed player code (a malformed one is a 404 in the API). */
@@ -3354,89 +3161,6 @@ export function createMockStore() {
 				? session.mfaAt
 				: Math.max(session.at, session.reauthAt ?? session.at);
 			return last != null && now() - last <= REAUTHENTICATION_SECONDS;
-		},
-
-		/**
-		 * After the form checks: the step-up, then the Event (404 for anyone who may not manage it),
-		 * then the size. The report is worked out now and shown from the second read on.
-		 */
-		createResultsFile(
-			email: string,
-			eventCode: string,
-			input: { bytes: Uint8Array; gameTarget: number; location: string }
-		): ResultsUploadResult {
-			if (!this.steppedUp()) return { ok: false, kind: 'reauthenticate' };
-			const event = this.managedEvent(email, eventCode);
-			if (!event) return { ok: false, kind: 'not_found' };
-			if (input.bytes.length > RESULTS_FILE_MAX_BYTES) return { ok: false, kind: 'too_large' };
-			const files = (state.resultsFiles ??= []);
-			const next = () => (state.resultsCounter = (state.resultsCounter ?? 0) + 1);
-			const outcome = processResultsCsv(input.bytes, {
-				playerName: (code) => {
-					const player = playerByCode(code);
-					const account = player?.accountEmail ? accountByEmail(player.accountEmail) : undefined;
-					return player && account?.active !== false ? player.displayName : undefined;
-				},
-				// As the backend's duplicate check, it skips a match that was voided or corrected since.
-				recordedMatch: (key) =>
-					files
-						.flatMap((f) => f.recorded)
-						.find((r) => r.key === key && this.matchByCode(r.match)?.status !== 'voided')?.match,
-				nextMatchCode: () => buildCode('match', counterCode(next(), 11, 'RF'))
-			});
-			const at = new Date().toISOString();
-			const file: MockResultsFile = {
-				code: `F-MOCK-${String(next()).padStart(4, '0')}`,
-				event: event.code,
-				uploader: email,
-				gameTarget: input.gameTarget,
-				location: input.location,
-				createdAt: at,
-				processedAt: at,
-				reads: 0,
-				status: outcome.ok ? 'done' : 'failed',
-				error: outcome.ok ? null : outcome.error,
-				rows: outcome.ok ? outcome.rows : [],
-				recorded: outcome.ok ? outcome.recorded : []
-			};
-			files.push(file);
-			event.hasUploads = true;
-			// A recorded match names the Event, which locks its name and dates.
-			if (file.recorded.length > 0) event.hasMatches = true;
-			this.recordFileMatches(file, event);
-			return { ok: true, file };
-		},
-
-		/**
-		 * The matches a file recorded, under its Event: pending trial matches during the organizer's
-		 * trial, else confirmed. The report doesn't check scores, so a row that breaks a score rule
-		 * has no match here.
-		 */
-		recordFileMatches(file: MockResultsFile, event: MockEvent): void {
-			const trial = accountByEmail(file.uploader)?.organizers?.some(
-				(m) => m.organizer === event.organizer && m.in_trial
-			);
-			for (const { match: code, body } of file.recorded) {
-				if (!body) continue;
-				// The report already judged the row's age, by the day of the upload.
-				const checked = checkMatch(
-					{ ...body, game_target: file.gameTarget as GameTarget },
-					undefined
-				);
-				if (!checked.ok || repeatedMatch(rules, checked.fields)) continue;
-				state.matches.push({
-					...checked.fields,
-					...eventPlace(event),
-					code,
-					status: trial ? 'pending' : 'confirmed',
-					submittedBy: file.uploader,
-					seq: nextSeq(rules),
-					createdAt: file.createdAt,
-					decisions: [],
-					resultsFile: file.code,
-					...(trial ? { trial } : {})
-				});
-			}
 		},
 
 		// Helpers for manual testing and e2e (`window.__openMock`)
@@ -3568,11 +3292,6 @@ function utcDayAfter(moment: string | Date, days: number): string {
 	const day = new Date(moment);
 	day.setUTCDate(day.getUTCDate() + days);
 	return day.toISOString().slice(0, 10);
-}
-
-/** The history order: newest played date first, then the latest submitted. */
-function newestFirst(a: MockMatch, b: MockMatch): number {
-	return a.playedOn === b.playedOn ? b.seq - a.seq : a.playedOn < b.playedOn ? 1 : -1;
 }
 
 /** The store the default handlers use. Tests call `resetMockStore()` between cases. */
