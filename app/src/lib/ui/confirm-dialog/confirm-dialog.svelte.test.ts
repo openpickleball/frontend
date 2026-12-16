@@ -45,4 +45,15 @@ describe('ConfirmDialog', () => {
 		await expect.element(dialog()).not.toBeInTheDocument();
 		await vi.waitFor(() => expect(onclosed).toHaveBeenCalledOnce());
 	});
+
+	it('lets the browser return focus when onclosed returns false', async () => {
+		const onclosed = vi.fn(() => false as const);
+		await render(Host, { onclosed });
+		const trigger = page.getByRole('button', { name: 'Open it' });
+		await trigger.click();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(dialog()).not.toBeInTheDocument();
+		expect(onclosed).toHaveBeenCalledOnce();
+		await expect.element(trigger).toHaveFocus();
+	});
 });
