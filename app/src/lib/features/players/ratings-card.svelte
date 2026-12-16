@@ -116,9 +116,9 @@
 				{#if sent.length === 0}
 					<p class="max-w-md text-muted wrap-anywhere">
 						{#if name}
-							{name} doesn't have a rating yet. Ratings come from confirmed matches.
+							{name} doesn't have a rating yet. Ratings come from matches that count.
 						{:else}
-							You don't have a rating yet. Ratings come from your confirmed matches.
+							You don't have a rating yet. Ratings come from your matches that count.
 						{/if}
 					</p>
 				{/if}
