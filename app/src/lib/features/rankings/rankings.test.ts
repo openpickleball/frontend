@@ -86,8 +86,18 @@ describe('toRankingPage', () => {
 			rating: 3.21,
 			reliability: 55,
 			reliabilityLevel: 'building',
-			importedReliability: 30
+			importedReliability: 30,
+			demonstration: true
 		});
+	});
+
+	it('keeps demonstration on the page and on each entry', () => {
+		const off = { demonstration: false } as unknown as Partial<RankingOut>;
+		const entryOff = { demonstration: false } as unknown as Partial<RankingEntryOut>;
+		expect(toRankingPage(dto({ entries: [entry(1)] })).demonstration).toBe(true);
+		const page = toRankingPage(dto({ ...off, entries: [entry(1, entryOff)] }));
+		expect(page.demonstration).toBe(false);
+		expect(page.entries[0].demonstration).toBe(false);
 	});
 
 	it('never carries as_of: the page shows no date (owner decision)', () => {
