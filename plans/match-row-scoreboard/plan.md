@@ -8,7 +8,7 @@ Domain skills: impeccable, not applicable because the maintainer already chose a
 
 ## Goal
 
-A player can tell partners, opponents and the winner in each recent match at a glance, at 320px and from `lg`. `PlayerMatchRow` (Home, a player's profile, All matches, an Event's matches) becomes the approved "scoreboard with a net".
+A player can tell partners, opponents and the winner in each recent match at a glance, at 320px and from `lg`. `PlayerMatchRow` (Home, a player's profile with Show more, and an Event's matches) becomes the approved "scoreboard with a net".
 
 ## Acceptance criteria
 
@@ -29,7 +29,7 @@ A player can tell partners, opponents and the winner in each recent match at a g
 - `app/e2e/matches.spec.ts` (Home's recent matches test, about line 146) and `app/e2e/players.spec.ts` (Oren's profile test, about line 300): use the new test ids instead of `feed-players` and `feed-score`.
 - `app/src/lib/features/organizer/components/event-matches.svelte.test.ts`: its two row checks read the old "... vs ..." line and score line, so they read the row link's accessible name instead (team A first, then team B, with no result). Found by the gate.
 - `app/src/lib/features/matches/index.ts`: the module's doc comment on `PlayerMatchRow`, which described the old order.
-- `app/AGENTS.md`: one sentence on the row's layout where it describes `PlayerMatchRow` (Phase 8).
+- `app/AGENTS.md`: a few sentences on the row's layout where the Home bullet describes `PlayerMatchRow`, and the Event's matches bullet, which named "First team" and "Second team" labels the row never showed.
 
 ## Order of work
 
@@ -38,7 +38,7 @@ A player can tell partners, opponents and the winner in each recent match at a g
    - Top line: `flex items-baseline justify-between gap-x-4 text-sm`, the subtitle in `text-muted`, the result as today.
    - Each team: a flex row, names in a `min-w-0` block (one `wrap-anywhere` line per player, hidden " and " between them), the scores in a `flex-none` row of fixed-width (Tailwind default, such as `w-6`) right-aligned `tabular-nums` cells. The cells are `aria-hidden`, and one hidden line before them reads the scores joined by ", " (see Decisions). Bold winner: `font-semibold text-secondary`; the other `text-muted`; no result: `text-secondary` for both.
    - Between the teams, a `border-t border-dashed border-line` div with `aria-hidden="true"`.
-   - Keep `MatchExtras` and `MatchTags` after the teams, unchanged.
+   - Keep `MatchExtras` and `MatchTags` after the teams. `MatchTags` drops its `mt-1`, because the row's `gap-2` already puts it one step (8px) below whatever comes before it.
    - Drop the helpers the row no longer needs (`partners`, `opponents`, `names`, `AND`, `rowPlayers` and `scoreLine` imports), and leave `format.ts` alone, since other rows still use those helpers.
    - Vertical spacing stays on the app's steps (`1` or `2` inside the row).
 3. Update the two e2e tests to the new test ids, asserting the same facts (who played, the scores, Won or Lost).
