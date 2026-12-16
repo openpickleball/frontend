@@ -140,6 +140,64 @@ describe('RatingsCard', () => {
 		}
 	});
 
+	describe('the link to how reliability is calculated', () => {
+		const DOCS = 'https://github.com/openpickleball/engine/blob/v1.0.0/docs/model.md#reliability';
+		const NAME = 'See exactly how it is calculated (opens in a new tab)';
+
+		async function open(engineVersion: () => Promise<string | null>) {
+			const screen = await render(RatingsCard, { ratings: RATINGS, engineVersion });
+			await screen.getByRole('button', { name: 'About these ratings' }).click();
+			const popover = page.getByRole('dialog', { name: 'About these ratings' });
+			await expect.element(popover).toBeVisible();
+			return popover;
+		}
+
+		it('links to the docs at the engine version the backend reports, in a new tab', async () => {
+			const popover = await open(async () => '1.0.0');
+			const link = popover.getByRole('link', { name: NAME });
+			await expect.element(link).toHaveAttribute('href', DOCS);
+			await expect.element(link).toHaveAttribute('target', '_blank');
+			await expect.element(link).toHaveAttribute('rel', 'noopener');
+		});
+
+		it('is left out while the read is pending, and the rest shows', async () => {
+			const popover = await open(() => new Promise<string | null>(() => {}));
+			await expect.element(popover.getByText(RATING_TERMS.isNot.text)).toBeVisible();
+			await expect.element(popover.getByRole('link')).not.toBeInTheDocument();
+		});
+
+		it('is left out when the read fails', async () => {
+			let settled = false;
+			const popover = await open(async () => {
+				settled = true;
+				return null;
+			});
+			await expect.poll(() => settled).toBe(true);
+			await expect.element(popover.getByText(RATING_TERMS.isNot.text)).toBeVisible();
+			await expect.element(popover.getByRole('link')).not.toBeInTheDocument();
+		});
+
+		it('is left out for a version that is not plain', async () => {
+			const popover = await open(async () => 'main');
+			await expect.element(popover.getByText(RATING_TERMS.isNot.text)).toBeVisible();
+			await expect.element(popover.getByRole('link')).not.toBeInTheDocument();
+		});
+
+		it('reads nothing when there is no rating to explain', async () => {
+			let reads = 0;
+			const engineVersion = async () => {
+				reads += 1;
+				return '1.0.0';
+			};
+			const screen = await render(RatingsCard, {
+				ratings: { demonstration: true, ratings: [] },
+				engineVersion
+			});
+			await expect.element(screen.getByText(/You don't have a rating yet/)).toBeVisible();
+			expect(reads).toBe(0);
+		});
+	});
+
 	it('has no info button without ratings', async () => {
 		const screen = await render(RatingsCard, { ratings: { demonstration: true, ratings: [] } });
 		await expect.element(screen.getByText(/You don't have a rating yet/)).toBeVisible();

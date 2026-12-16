@@ -73,4 +73,37 @@ describe('InfoPopover', () => {
 		await new Promise((resolve) => setTimeout(resolve, 300));
 		await expect.element(popover()).not.toBeInTheDocument();
 	});
+
+	it("draws a term's link after its text, opening in a new tab", async () => {
+		await render(InfoPopover, {
+			label: 'What does disputed mean?',
+			terms: [
+				{
+					term: 'Disputed',
+					text: 'A player said the score is wrong.',
+					link: { href: 'https://example.org/disputes', text: 'Read more about disputes' }
+				}
+			]
+		});
+		await button().click();
+		const link = popover().getByRole('link', {
+			name: 'Read more about disputes (opens in a new tab)'
+		});
+		await expect.element(link).toBeVisible();
+		await expect.element(link).toHaveAttribute('href', 'https://example.org/disputes');
+		await expect.element(link).toHaveAttribute('target', '_blank');
+		await expect.element(link).toHaveAttribute('rel', 'noopener');
+		// In the same description as the text, after it.
+		const dd = link.element().closest('dd');
+		expect(dd?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+			'A player said the score is wrong. Read more about disputes (opens in a new tab)'
+		);
+	});
+
+	it('draws no link for a term without one', async () => {
+		await render(InfoPopover, props);
+		await button().click();
+		await expect.element(popover()).toBeVisible();
+		await expect.element(popover().getByRole('link')).not.toBeInTheDocument();
+	});
 });

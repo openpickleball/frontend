@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { OpenComponents } from '#lib/api/index.js';
-import { RATING_TERMS, formatLastPlayed, formatMatchesPlayed, toPlayerRatings } from './ratings.js';
+import {
+	RATING_TERMS,
+	engineDocsUrl,
+	formatLastPlayed,
+	formatMatchesPlayed,
+	toPlayerRatings
+} from './ratings.js';
 
 describe('formatMatchesPlayed', () => {
 	it('counts matches, and says "1 match" for one', () => {
@@ -89,13 +95,71 @@ describe('reliability level', () => {
 });
 
 describe('RATING_TERMS', () => {
-	it('explains the three levels, with no threshold of our own', () => {
-		const text = RATING_TERMS.reliability.text;
-		for (const word of ['New', 'Building', 'Reliable']) expect(text).toContain(word);
-		expect(text).not.toMatch(/\d/);
-		expect(text).not.toMatch(/accura|trust|confiden/i);
+	it('explains reliability in four terms, then the external one, in this order', () => {
+		expect(Object.values(RATING_TERMS).map((item) => item.term)).toEqual([
+			'Reliability',
+			'What raises reliability',
+			'What lowers reliability',
+			'What reliability is not',
+			'Reliability from an external rating'
+		]);
 	});
-	it('has no early estimate or provisional term', () => {
-		expect(Object.keys(RATING_TERMS)).toEqual(['reliability', 'imported']);
+
+	it('says what reliability measures, with the three levels', () => {
+		expect(RATING_TERMS.reliability.text).toBe(
+			'How settled a rating is, and how much varied play it rests on. New: only a few matches so far. Building: more matches, still settling. Reliable: settled, with enough matches from a tournament, a league or verified recreational play.'
+		);
+	});
+
+	it('says what raises it, what lowers it, and that it is not skill', () => {
+		expect(RATING_TERMS.raises.text).toBe(
+			'It goes up with play. Matches from a tournament, a league or verified recreational play count more than self-reported matches. Playing with and against different people also helps.'
+		);
+		expect(RATING_TERMS.lowers.text).toBe(
+			'It goes down slowly during a break from play. The rules for players with only self-reported matches will tighten later, so their reliability may drop.'
+		);
+		expect(RATING_TERMS.isNot.text).toBe(
+			'It is not a measure of skill and does not change the rating.'
+		);
+	});
+
+	it('has no number or threshold of our own, except the external 0 to 100', () => {
+		const { imported, ...own } = RATING_TERMS;
+		for (const item of Object.values(own)) expect(item.text).not.toMatch(/\d/);
+		expect(imported.text).toBe('How sure the external rating it started from is, from 0 to 100.');
+	});
+});
+
+describe('engineDocsUrl', () => {
+	const at = (tag: string) =>
+		`https://github.com/openpickleball/engine/blob/${tag}/docs/model.md#reliability`;
+
+	it("points at the engine's reliability docs at the tag of a plain version", () => {
+		expect(engineDocsUrl('1.0.0')).toBe(at('v1.0.0'));
+		expect(engineDocsUrl('2.14')).toBe(at('v2.14'));
+	});
+
+	it('takes a pre-release suffix of letters, digits and dots', () => {
+		expect(engineDocsUrl('1.1.0rc1')).toBe(at('v1.1.0rc1'));
+		expect(engineDocsUrl('1.1.0-beta.2')).toBe(at('v1.1.0-beta.2'));
+	});
+
+	it('refuses anything that is not a plain version', () => {
+		for (const version of [
+			'',
+			' ',
+			'main',
+			'v1.0.0',
+			'1.0.0 ',
+			'1..0',
+			'.1.0',
+			'1.0.0/../../evil',
+			'1.0.0#x',
+			'1.0.0?x',
+			'1.0.0-',
+			'https://example.org'
+		]) {
+			expect(engineDocsUrl(version), version).toBeNull();
+		}
 	});
 });
