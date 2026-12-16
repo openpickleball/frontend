@@ -14,13 +14,14 @@ export function rankingEntry(n: number, more: Partial<RankingEntry> = {}): Ranki
 		reliability: 60 + (n % 30),
 		reliabilityLevel: 'reliable',
 		importedReliability: null,
+		demonstration: true,
 		...more
 	};
 }
 
 /** A page with these rows, with no more to read unless `hasMore` says so. */
 export function rankingPage(entries: RankingEntry[], more: Partial<RankingPage> = {}): RankingPage {
-	return { entries, hasMore: false, areaTooSmall: false, ...more };
+	return { entries, hasMore: false, areaTooSmall: false, demonstration: true, ...more };
 }
 
 export function deferred<T>() {
