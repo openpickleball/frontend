@@ -19,8 +19,9 @@
  * - `SignOutUnsure`: a card's content after a sign out the backend didn't confirm, with a way to
  *   try again. The link pages and an organizer's invite use it.
  * - `SignedInAs`: "Signed in as ... Not you? Sign out", for pages that must not run for the wrong
- *   account. `detail` picks the player's name and code, or only the address, and its children go
- *   between the two lines.
+ *   account. Pass `player` (`myCode`) to name the player and their code, or leave it out to name
+ *   only the address. Its children go between the two lines. Auth never imports the players
+ *   feature, which imports auth: that cycle hangs the tests that load both.
  * - `watchSameAccount()`: call it while a component initializes. It captures the account and gives
  *   `current()` (the same account is still signed in here and the component is mounted, for late
  *   answers) and `stillSameAccount()` (asks the backend first, and follows another account).

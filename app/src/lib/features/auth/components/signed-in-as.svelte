@@ -1,6 +1,5 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { myCode } from '#lib/features/players/index.js';
 	import { session } from '../session.svelte.js';
 	import SignOutButton from './sign-out-button.svelte';
 
@@ -9,7 +8,7 @@
 		held,
 		signingOut = $bindable(false),
 		onsignedout,
-		detail = 'player',
+		player,
 		children
 	}: {
 		/** True while the page is busy with something a sign out must not cut across. */
@@ -17,10 +16,11 @@
 		signingOut?: boolean;
 		onsignedout: (worked: boolean) => unknown;
 		/**
-		 * What names the account: the player's name and OPEN Code (the name falls back to the
-		 * address), or only the sign-in address, for a page that is about that address.
+		 * The signed-in player (the linking pages pass `myCode`): their name and OPEN Code, with the
+		 * address when there is no name yet. Leave it out to name only the sign-in address, for a page
+		 * that is about that address. Passed in, because auth must not import the players feature.
 		 */
-		detail?: 'player' | 'email';
+		player?: { readonly displayName: string | null; readonly code: string | null };
 		/** Shown between "Signed in as" and the way out. */
 		children?: Snippet;
 	} = $props();
@@ -29,11 +29,11 @@
 <div class="grid gap-2">
 	<p>
 		Signed in as
-		{#if detail === 'email'}
-			<strong class="font-semibold">{session.email}</strong>
+		{#if player}
+			<strong class="font-semibold">{player.displayName ?? session.email}</strong>
+			{#if player.code}<span class="whitespace-nowrap text-muted">{player.code}</span>{/if}
 		{:else}
-			<strong class="font-semibold">{myCode.displayName ?? session.email}</strong>
-			{#if myCode.code}<span class="whitespace-nowrap text-muted">{myCode.code}</span>{/if}
+			<strong class="font-semibold">{session.email}</strong>
 		{/if}
 	</p>
 	{@render children?.()}

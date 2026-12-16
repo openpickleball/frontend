@@ -88,7 +88,7 @@
 					Set it up first. Then go back to the app you came from and start again.
 				</AlertDescription>
 			</Alert>
-			<SignedInAs held={leaving} bind:signingOut onsignedout={signedOut} />
+			<SignedInAs player={myCode} held={leaving} bind:signingOut onsignedout={signedOut} />
 		</CardContent>
 		<CardFooter>
 			<Button href={resolve(ROUTES.twoFactor)} class="w-full">Set up two-factor</Button>
@@ -99,7 +99,7 @@
 				An app asked to link to your OPEN account. If you allowed it before, you go straight back to
 				it. If not, we ask you first.
 			</p>
-			<SignedInAs held={leaving} bind:signingOut onsignedout={signedOut} />
+			<SignedInAs player={myCode} held={leaving} bind:signingOut onsignedout={signedOut} />
 		</CardContent>
 		<CardFooter>
 			<Button

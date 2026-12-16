@@ -189,7 +189,7 @@
 				{/each}
 			</ul>
 		</div>
-		<SignedInAs held={sending !== null} bind:signingOut {onsignedout} />
+		<SignedInAs player={myCode} held={sending !== null} bind:signingOut {onsignedout} />
 		{#if refusal}
 			<Alert bind:ref={notice} variant="destructive" tabindex={-1} class="outline-none">
 				<CircleAlertIcon aria-hidden="true" />

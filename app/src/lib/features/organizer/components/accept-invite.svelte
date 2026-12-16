@@ -176,7 +176,7 @@
 	{:else}
 		<CardContent class="gap-8 wrap-anywhere">
 			<p>{ACCEPT_MEANS}</p>
-			<SignedInAs detail="email" held={accepting} bind:signingOut onsignedout={signedOut}>
+			<SignedInAs held={accepting} bind:signingOut onsignedout={signedOut}>
 				<p class="text-muted">{ACCEPT_ADDRESS}</p>
 			</SignedInAs>
 			{#if refused}
