@@ -111,6 +111,22 @@ describe('RankingsPage', () => {
 		for (const row of rows().elements()) expect(row.textContent).not.toContain('May still change');
 	});
 
+	it('shows no Demonstration label when the backend says the figures are not demonstration ones', async () => {
+		await show(async () => rankingPage(range(0, 3), { demonstration: false }), { filter: false });
+		await expect.element(rows().first()).toBeVisible();
+		expect(
+			page.getByRole('button', { name: 'Demonstration, what this means' }).elements()
+		).toHaveLength(0);
+	});
+
+	it('shows exactly one Demonstration label when the backend says they are', async () => {
+		await show(async () => rankingPage(range(0, 3), { demonstration: true }), { filter: false });
+		await expect.element(rows().first()).toBeVisible();
+		expect(
+			page.getByRole('button', { name: 'Demonstration, what this means' }).elements()
+		).toHaveLength(1);
+	});
+
 	it('says the figures are demonstration ones, and never calls them OPEN rankings', async () => {
 		// The badge is outside the popover, which can cover it when a wide font wraps the header.
 		await show(thirty, { filter: false });
