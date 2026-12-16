@@ -123,6 +123,15 @@ import {
 import { counterCode, looseCode } from './codes';
 import { hasMfa } from './mfa';
 import {
+	addEmail,
+	emailRateLimited,
+	mayAddEmail,
+	removeEmail,
+	resendEmail,
+	tokenFor
+} from './emails';
+import { deleteAttemptThrottled, endSessions, logout, sessionsOf } from './sessions';
+import {
 	REAUTHENTICATION_SECONDS,
 	activateTotp,
 	completeMfaLogin,
@@ -295,14 +304,7 @@ export type MockSessionOut = {
 	is_current: boolean;
 };
 
-/** The id a session saved before session ids existed gets. */
-const LEGACY_SESSION_ID = 'mock-session-current';
-
-/** The current session's IP address in the list: a documentation address (RFC 5737). */
-export const MOCK_CURRENT_IP = '192.0.2.10';
-
-/** `DELETE accounts/me` attempts a session may make before it is throttled (a 429). */
-export const DELETE_ACCOUNT_ATTEMPTS = 5;
+export { DELETE_ACCOUNT_ATTEMPTS, MOCK_CURRENT_IP } from './sessions';
 
 /** The authenticator types this backend supports (`MFA_SUPPORTED_TYPES`). */
 export const MFA_TYPES = ['totp', 'recovery_codes', 'webauthn'] as const;
@@ -1236,13 +1238,9 @@ export function createMockStore() {
 			return recentlyReauthenticated(this);
 		},
 
-		/**
-		 * May this session add an email address? It needs a recent reauthentication, and for an
-		 * account with two-factor the latest one must be a code or a passkey (backend ADR 0105).
-		 */
+		/** See `emails.ts`. */
 		mayAddEmail(account: MockAccount): boolean {
-			if (!this.recentlyReauthenticated()) return false;
-			return !hasMfa(account) || state.session?.reauthMethod === 'mfa';
+			return mayAddEmail(this, account);
 		},
 
 		useMfaCode(account: MockAccount, code: string): 'totp' | 'recovery_codes' | null {
@@ -1362,66 +1360,17 @@ export function createMockStore() {
 			return stage ? 'mfa' : 'ok';
 		},
 
-		/**
-		 * `GET auth/sessions`: the account's sessions, this one first, as the backend lists them.
-		 * `userAgent` is this request's, which the backend stored at login.
-		 */
+		/** See `sessions.ts`. */
 		sessionsOf(account: MockAccount, userAgent: string): MockSessionOut[] {
-			const session = state.session;
-			const current: MockSessionOut[] = session
-				? [
-						{
-							id: session.id ?? LEGACY_SESSION_ID,
-							user_agent: userAgent,
-							ip: MOCK_CURRENT_IP,
-							created_at: Math.floor(session.at),
-							is_current: true
-						}
-					]
-				: [];
-			const others = (state.otherSessions ?? [])
-				.filter((other) => other.email === account.email)
-				.map((other) => ({
-					id: other.id,
-					user_agent: other.userAgent,
-					ip: other.ip,
-					created_at: other.createdAt,
-					is_current: false
-				}));
-			return [...current, ...others];
+			return sessionsOf(this, account, userAgent);
 		},
 
-		/**
-		 * `DELETE auth/sessions`: end the sessions named by `ids`. An empty list, a value that is
-		 * not a string, or an id that is not one of the account's sessions refuses the whole
-		 * request and ends nothing (`invalid`). Ending this session signs it out (`signed_out`).
-		 */
 		endSessions(account: MockAccount, ids: unknown): 'invalid' | 'signed_out' | 'ok' {
-			if (!Array.isArray(ids) || ids.length === 0) return 'invalid';
-			if (!ids.every((id): id is string => typeof id === 'string')) return 'invalid';
-			const known = new Set(this.sessionsOf(account, '').map((row) => row.id));
-			if (!ids.every((id) => known.has(id))) return 'invalid';
-			const ending = new Set(ids);
-			state.otherSessions = (state.otherSessions ?? []).filter(
-				(other) => other.email !== account.email || !ending.has(other.id)
-			);
-			const currentId = state.session?.id ?? LEGACY_SESSION_ID;
-			if (ending.has(currentId)) {
-				this.logout();
-				return 'signed_out';
-			}
-			return 'ok';
+			return endSessions(this, account, ids);
 		},
 
-		/**
-		 * Count a `DELETE accounts/me` attempt of this session and say whether it is over the limit.
-		 * Every attempt counts, refused ones too, as a rate limit would.
-		 */
 		deleteAttemptThrottled(): boolean {
-			const session = state.session;
-			if (!session) return false;
-			session.deleteAttempts = (session.deleteAttempts ?? 0) + 1;
-			return session.deleteAttempts > DELETE_ACCOUNT_ATTEMPTS;
+			return deleteAttemptThrottled(this);
 		},
 
 		/**
@@ -1448,12 +1397,8 @@ export function createMockStore() {
 			if (state.signupHold?.email === email) state.signupHold = null;
 		},
 
-		/** Logging out flushes the session: the hold goes, the refusal flag stays (ADR 0017). */
 		logout(): void {
-			state.session = null;
-			state.pendingEmail = null;
-			state.webauthnChallenge = null;
-			state.signupHold = null;
+			logout(this);
 		},
 
 		/** Hold sign-up details for `email`, or bound to no account when `email` is null. */
@@ -1516,7 +1461,7 @@ export function createMockStore() {
 		},
 
 		tokenFor(key: string, kind: MockToken['kind']): MockToken | undefined {
-			return state.tokens.find((t) => t.key === key && t.kind === kind);
+			return tokenFor(this, key, kind);
 		},
 
 		/**
@@ -1570,14 +1515,9 @@ export function createMockStore() {
 
 		// `account/email` (allauth's manage email view, `ACCOUNT_CHANGE_EMAIL`)
 
-		/** Count a call and say whether it is over `manage_email`'s 10 a minute (a 429). */
+		/** See `emails.ts`. */
 		emailRateLimited(): boolean {
-			const t = now();
-			const calls = (state.emailCalls ?? []).filter((at) => t - at < 60);
-			const limited = calls.length >= 10;
-			if (!limited) calls.push(t);
-			state.emailCalls = calls;
-			return limited;
+			return emailRateLimited(this);
 		},
 
 		/** `GET account/email`: the login, and the pending new address when there is one. */
@@ -1610,33 +1550,16 @@ export function createMockStore() {
 			return [];
 		},
 
-		/** `POST account/email`: a new pending address, and a link sent to it. It replaces an earlier one. */
 		addEmail(account: MockAccount, email: string): void {
-			const address = normalizeEmail(email);
-			if (account.pendingEmail) {
-				const earlier = account.pendingEmail;
-				state.tokens = state.tokens.filter((t) => t.email !== earlier);
-			}
-			account.pendingEmail = address;
-			sendMail('verify_email', address);
+			addEmail(this, account, email);
 		},
 
-		/** `PUT account/email`: send the link again. False when there is no such pending address. */
 		resendEmail(account: MockAccount, email: string): boolean {
-			if (!account.pendingEmail || account.pendingEmail !== normalizeEmail(email)) return false;
-			const address = account.pendingEmail;
-			state.tokens = state.tokens.filter((t) => t.email !== address);
-			sendMail('verify_email', address);
-			return true;
+			return resendEmail(this, account, email);
 		},
 
-		/** `DELETE account/email`: drop the pending address, which cancels the change. */
 		removeEmail(account: MockAccount, email: string): boolean {
-			if (!account.pendingEmail || account.pendingEmail !== normalizeEmail(email)) return false;
-			const address = account.pendingEmail;
-			state.tokens = state.tokens.filter((t) => t.email !== address);
-			delete account.pendingEmail;
-			return true;
+			return removeEmail(this, account, email);
 		},
 
 		requestPasswordReset(email: string): void {
