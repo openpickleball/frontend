@@ -18,7 +18,7 @@ type RatingHistoryItemOut = Schemas['RatingHistoryItemOut'];
  * of a player's matches (all, awaiting confirmation, by state, on hold). They take the shared
  * store and read through `store.state`, so a reset reaches them. The same-named methods on the
  * store delegate here, so no handler, test or e2e helper changed. The workflow (submit, correct,
- * confirm, dispute, vouch, settle) is still in `store.ts`. The handlers are in `handlers/`.
+ * confirm, dispute, vouch, settle) is in `match-workflow.ts`. The handlers are in `handlers/`.
  */
 
 /**

@@ -36,7 +36,6 @@
 import type { components } from '../api/generated/open';
 import { buildCode, parsePlayerCode } from '../domain/codes';
 import { emailError, normalizeEmail } from '../domain/schemas';
-import { earliestPlayedOn } from '../domain/scores';
 import {
 	ACCOUNTS,
 	BRACKENMOOR,
@@ -53,7 +52,6 @@ import {
 	NO_BIRTH_DATE_PLAYER,
 	MOCK_TOTP_SECRET,
 	NOTIFICATIONS,
-	ORGANIZERS,
 	OTHER_SESSIONS,
 	PLAYERS,
 	RANKING_PLAYERS,
@@ -72,19 +70,6 @@ import {
 	type RatingsByFormat
 } from './fixtures';
 import { type PlayerCreateIn, type PlayerUpdateIn } from './player-rules';
-import {
-	checkMatch,
-	earliestCorrection,
-	endDisputedPeriod,
-	newestFirst,
-	nextSeq,
-	normalizePlayer,
-	playsInVersions,
-	repeatedMatch,
-	unknownPlayers,
-	voidStored,
-	type MatchRulesStore
-} from './match-rules';
 import { viewAsIssues } from './validation';
 import { now } from './clock';
 import {
@@ -97,7 +82,6 @@ import {
 	type LinkAnswer,
 	type MockLinkRequest
 } from './link-requests';
-import { counterCode, looseCode } from './codes';
 import { hasMfa } from './mfa';
 import {
 	addEmail,
@@ -169,10 +153,22 @@ import {
 	matchForParticipant,
 	matchOut,
 	myMatchOut,
-	openDisputes,
 	ratingHistoryFor,
 	showsMatchTo
 } from './player-matches';
+import {
+	bothTeamsConfirmed,
+	changeMatch,
+	clubConsented,
+	correctDisputedMatch,
+	correctMatch,
+	listOrganizerDisputes,
+	maySettle,
+	resolveDispute,
+	submitMatch,
+	vouch,
+	withdrawDispute
+} from './match-workflow';
 import { takeDataExport } from './data-export';
 import { makeNotification } from './notifications';
 
@@ -185,7 +181,6 @@ import {
 	HOUR_MS,
 	acceptInvite,
 	membershipOf,
-	onHold,
 	organizerMembers,
 	organizerPlatforms,
 	type MockOrganizerInvite,
@@ -899,15 +894,6 @@ export function createMockStore() {
 	const playerOfAccount = (email: string): MockPlayer | undefined =>
 		state.players.find((p) => p.accountEmail === email);
 
-	/** What the match rules in `match-rules.ts` read: the live state, so a reset reaches them. */
-	const rules: MatchRulesStore = {
-		get state() {
-			return state;
-		},
-		playerByCode,
-		playerOfAccount
-	};
-
 	function nextCounter(): number {
 		state.counter += 1;
 		return state.counter;
@@ -931,70 +917,6 @@ export function createMockStore() {
 		const email = playerByCode(code)?.accountEmail;
 		return email != null && accountByEmail(email)?.active === true;
 	};
-
-	/** True when every Club the match names consented to the Event's organizer. */
-	function clubConsented(match: MockMatch): boolean {
-		if (!match.club) return true;
-		const organizer = ORGANIZERS.find(
-			(o) => looseCode(o.code) === looseCode(match.event?.organizer ?? '')
-		);
-		return organizer?.clubGrants.some((g) => g.club === match.club?.code) === true;
-	}
-
-	/**
-	 * The shared end of `correct_match` and `correct_disputed_match`, once the caller may correct
-	 * `old`: every code must belong to a player (422), the teams must be the match's own two, in
-	 * either order (404), the score rules (422) and the duplicate check (409). The old match is
-	 * voided. A player's correction (`settled` false) is pending with `corrector`'s confirmation.
-	 * An organizer's (`settled` true) is confirmed, with no player's decision, and keeps the old
-	 * match's Event and Club. A scoring type or game target left out is the old match's.
-	 */
-	function replaceMatch(
-		old: MockMatch,
-		body: MatchCreateIn,
-		email: string,
-		corrector: string | null,
-		settled: boolean
-	): CorrectResult {
-		const unknown = unknownPlayers(rules, body);
-		if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
-
-		const team = (codes: readonly string[]) =>
-			codes
-				.map(normalizePlayer)
-				.filter((c): c is string => c !== null)
-				.sort()
-				.join(',');
-		const stored = new Set([team(old.teamA), team(old.teamB)]);
-		const sent = new Set([team(body.team_a), team(body.team_b)]);
-		if (sent.size !== 2 || [...sent].some((t) => !stored.has(t))) {
-			return { ok: false, kind: 'not_found' };
-		}
-
-		const checked = checkMatch(body, earliestCorrection(rules, old, body.played_on), old);
-		if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
-
-		// The old match is voided before the duplicate check, so a correction may repeat it.
-		const duplicate = repeatedMatch(rules, checked.fields, old);
-		if (duplicate) return { ok: false, kind: 'duplicate', existing: duplicate.code };
-
-		voidStored(old);
-		const match: MockMatch = {
-			...checked.fields,
-			code: buildCode('match', counterCode(nextCounter(), 11, 'FXD')),
-			status: settled ? 'confirmed' : 'pending',
-			submittedBy: email,
-			seq: nextSeq(rules),
-			createdAt: new Date().toISOString(),
-			decisions: corrector ? [{ player: corrector, decision: 'confirm' }] : [],
-			corrects: old.code,
-			// An organizer's correction keeps the disputed match's Event and Club.
-			...(settled && old.event ? { event: { ...old.event } } : {}),
-			...(settled && old.club ? { club: { ...old.club } } : {})
-		};
-		state.matches.push(match);
-		return { ok: true, match };
-	}
 
 	return {
 		get state() {
@@ -1466,142 +1388,24 @@ export function createMockStore() {
 			return matchForParticipant(this, email, code);
 		},
 
-		/**
-		 * `create_match` after the request body has passed schema validation. Follows
-		 * `apps/matches/api.py`: the submitter must play in it (403), every code must belong to
-		 * a player (422), the score rules (422), then the duplicate check (409). The new match
-		 * stays pending with the submitter's confirmation, so it waits on the other team.
-		 */
 		submitMatch(email: string, body: MatchCreateIn): SubmitResult {
-			const own = playerOfAccount(email);
-			const submitted = new Set(
-				[...body.team_a, ...body.team_b].map(normalizePlayer).filter((c): c is string => c !== null)
-			);
-			if (!own || !submitted.has(own.code)) return { ok: false, kind: 'forbidden' };
-
-			const unknown = unknownPlayers(rules, body);
-			if (unknown.length > 0) return { ok: false, kind: 'validation', issues: unknown };
-
-			const checked = checkMatch(body, earliestPlayedOn());
-			if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
-			const duplicate = repeatedMatch(rules, checked.fields);
-			if (duplicate) return { ok: false, kind: 'duplicate', existing: duplicate.code };
-
-			const match: MockMatch = {
-				...checked.fields,
-				code: buildCode('match', counterCode(nextCounter(), 11, 'NEW')),
-				status: 'pending',
-				submittedBy: email,
-				seq: nextSeq(rules),
-				createdAt: new Date().toISOString(),
-				// The submission is the submitter's own confirmation (backend #197).
-				decisions: [{ player: own.code, decision: 'confirm' }]
-			};
-			state.matches.push(match);
-			return { ok: true, match };
+			return submitMatch(this, email, body);
 		},
 
-		/**
-		 * `correct_match` after the request body has passed schema validation (backend#267). Follows
-		 * `apps/matches/api.py`: anyone who did not play, and a match with an Event or Club or one an
-		 * app sent, get the unknown-code 404 first. A match that is not pending or disputed is a 409. Then every code
-		 * must belong to a player (422), the teams must be the match's own two, in either order (404),
-		 * the score rules (422) and the duplicate check (409). The old match is voided, and the
-		 * correction is pending with the corrector's confirmation, submitted by the corrector. A
-		 * scoring type, game target, win-by or score cap left out is the old match's, and a null score
-		 * cap removes it.
-		 */
 		correctMatch(email: string, code: string, body: MatchCreateIn): CorrectResult {
-			const old = this.matchByCode(code);
-			const own = playerOfAccount(email);
-			if (
-				!old ||
-				!own ||
-				old.event ||
-				old.club ||
-				old.sentByApp ||
-				![...old.teamA, ...old.teamB].includes(own.code)
-			) {
-				return { ok: false, kind: 'not_found' };
-			}
-			if (old.status !== 'pending' && old.status !== 'disputed') {
-				return { ok: false, kind: 'conflict' };
-			}
-			return replaceMatch(old, body, email, own.code, false);
+			return correctMatch(this, email, code, body);
 		},
 
-		/**
-		 * `workflow.confirm_match` and `workflow.dispute_match` for a participant. Anyone who
-		 * did not play gets the unknown-code 404. A disputed or voided match cannot be
-		 * confirmed, and a voided one cannot be disputed (409).
-		 */
 		changeMatch(email: string, code: string, action: 'confirm' | 'dispute'): ChangeResult {
-			const match = this.matchByCode(code);
-			const own = playerOfAccount(email);
-			if (!match || !own || ![...match.teamA, ...match.teamB].includes(own.code)) {
-				return { ok: false, kind: 'not_found' };
-			}
-			const has = (decision: MockDecision['decision']) =>
-				match.decisions.some((d) => d.player === own.code && d.decision === decision);
-			const record = (decision: MockDecision['decision']): boolean => {
-				if (has(decision)) return false;
-				match.decisions.push({ player: own.code, decision });
-				return true;
-			};
-
-			if (action === 'confirm') {
-				if (match.status !== 'pending' && match.status !== 'confirmed') {
-					return { ok: false, kind: 'conflict' };
-				}
-				record('confirm');
-				if (match.status === 'pending' && this.bothTeamsConfirmed(match)) {
-					match.status = 'confirmed';
-				}
-				return { ok: true, match };
-			}
-			if (match.status === 'voided') return { ok: false, kind: 'conflict' };
-			// A player disputes a match once: a repeat, also after they withdrew, changes nothing.
-			const added = record('dispute');
-			if (added && match.status !== 'disputed') {
-				match.disputedFrom = match.status;
-				match.disputedSince = match.decisions.length - 1;
-				match.status = 'disputed';
-			}
-			return { ok: true, match };
+			return changeMatch(this, email, code, action);
 		},
 
-		/**
-		 * `workflow.withdraw_dispute` for a participant. Anyone who did not play gets the
-		 * unknown-code 404. A voided match is a 409 first, even after a withdraw. A repeat withdraw
-		 * changes nothing. A match that is not disputed, or has no open dispute of theirs, is a 409.
-		 * The match stays disputed while another player's dispute is open, and goes back to how it
-		 * was before the dispute once none is.
-		 */
 		withdrawDispute(email: string, code: string): ChangeResult {
-			const match = this.matchByCode(code);
-			const own = playerOfAccount(email);
-			if (!match || !own || ![...match.teamA, ...match.teamB].includes(own.code)) {
-				return { ok: false, kind: 'not_found' };
-			}
-			if (match.status === 'voided') return { ok: false, kind: 'conflict' };
-			if (match.decisions.some((d) => d.player === own.code && d.decision === 'withdraw')) {
-				return { ok: true, match };
-			}
-			const open = openDisputes(match);
-			if (!open.has(own.code)) return { ok: false, kind: 'conflict' };
-			match.decisions.push({ player: own.code, decision: 'withdraw' });
-			if (open.size === 1) {
-				match.status = match.disputedFrom ?? 'pending';
-				endDisputedPeriod(match);
-			}
-			return { ok: true, match };
+			return withdrawDispute(this, email, code);
 		},
 
 		bothTeamsConfirmed(match: MockMatch): boolean {
-			const confirmed = new Set(
-				match.decisions.filter((d) => d.decision === 'confirm').map((d) => d.player)
-			);
-			return match.teamA.some((c) => confirmed.has(c)) && match.teamB.some((c) => confirmed.has(c));
+			return bothTeamsConfirmed(match);
 		},
 
 		listPlayerMatches(
@@ -1639,84 +1443,28 @@ export function createMockStore() {
 			return listMyHolds(this, viewerEmail, limit, offset);
 		},
 
-		/**
-		 * `workflow.vouch_for_match` for a player of a match with no Event and no Club. Anyone who
-		 * did not play, and a player of a match with an Event or a Club, gets the unknown-code 404.
-		 * A voided match, and a match no hold keeps, are a 409. A repeat changes nothing. The hold
-		 * ends once a player of each team vouched and the other match was vouched for.
-		 */
 		vouch(email: string, code: string): ChangeResult {
-			const match = this.matchByCode(code);
-			const own = playerOfAccount(email);
-			if (
-				!match ||
-				!own ||
-				match.event ||
-				match.club ||
-				![...match.teamA, ...match.teamB].includes(own.code)
-			) {
-				return { ok: false, kind: 'not_found' };
-			}
-			if (match.status === 'voided' || !match.hold) return { ok: false, kind: 'conflict' };
-			const team = match.teamA.includes(own.code) ? 'A' : 'B';
-			if (!match.hold.vouched.includes(team)) match.hold.vouched.push(team);
-			if (match.hold.vouched.length === 2 && match.hold.otherVouched) delete match.hold;
-			return { ok: true, match };
+			return vouch(this, email, code);
 		},
 
-		// Settling disputes on an organizer's Event matches (backend ADR 0034, backend#273)
-
-		/**
-		 * `can_settle_dispute` without the status: the account is a member of the verified
-		 * organizer that ran the match's Event, has two-factor, and its player plays neither in the
-		 * match nor in an earlier or later version of it (a corrected match).
-		 */
 		maySettle(email: string, match: MockMatch): boolean {
-			const account = accountByEmail(email);
-			if (!account || !hasMfa(account) || !match.event) return false;
-			const organizer = match.event.organizer;
-			if (!membershipOf(account, organizer)?.verified || onHold(account, organizer)) return false;
-			return !playsInVersions(rules, email, match);
+			return maySettle(this, email, match);
 		},
 
-		/** `list_organizer_disputes`: the disputed matches the account may settle, newest first. */
 		listOrganizerDisputes(
 			email: string,
 			limit: number,
 			offset: number
 		): { items: MockMatch[]; count: number } {
-			const all = state.matches
-				.filter((m) => m.status === 'disputed' && this.maySettle(email, m))
-				.sort(newestFirst);
-			return { items: all.slice(offset, offset + limit), count: all.length };
+			return listOrganizerDisputes(this, email, limit, offset);
 		},
 
-		/**
-		 * `resolve_match_dispute` after the body passed schema validation. Anyone who may not settle
-		 * the match gets the unknown-code 404, then a match that is not disputed is a 409.
-		 */
 		resolveDispute(email: string, code: string, outcome: 'confirmed' | 'voided'): ChangeResult {
-			const match = this.matchByCode(code);
-			if (!match || !this.maySettle(email, match)) return { ok: false, kind: 'not_found' };
-			if (match.status !== 'disputed') return { ok: false, kind: 'conflict' };
-			match.status = outcome;
-			match.settledDispute = true;
-			endDisputedPeriod(match);
-			delete match.hold;
-			return { ok: true, match };
+			return resolveDispute(this, email, code, outcome);
 		},
 
-		/**
-		 * `correct_disputed_match` after the body passed schema validation. As `resolveDispute`, and
-		 * every Club the match names must have consented to the organizer (a 404 without it). The
-		 * disputed match is voided and the correction is created confirmed.
-		 */
 		correctDisputedMatch(email: string, code: string, body: MatchCreateIn): CorrectResult {
-			const old = this.matchByCode(code);
-			if (!old || !this.maySettle(email, old)) return { ok: false, kind: 'not_found' };
-			if (old.status !== 'disputed') return { ok: false, kind: 'conflict' };
-			if (!clubConsented(old)) return { ok: false, kind: 'not_found' };
-			return replaceMatch(old, body, email, null, true);
+			return correctDisputedMatch(this, email, code, body);
 		},
 
 		// An Event's matches, for its organizer (backend ADR 0126 and 0130)
