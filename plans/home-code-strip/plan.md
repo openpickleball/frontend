@@ -13,7 +13,7 @@ On Home the OPEN code strip takes less height and sits close to the profile head
 ## Acceptance criteria
 
 1. In a 280px wide container (a 320px phone less the 20px gutter on each side), the strip is one row: the code and the Copy button share a line, and the strip's height is at most 44px (the button's height).
-2. The strip has no line above it and sits `mt-4` under the profile header, one of the spacing steps in `app/AGENTS.md`, instead of `mt-8`, a line and `pt-4`. Its whole footprint (margin plus height) is at most 60px; on `main` it is about 96px.
+2. The strip has no line above it and sits `mt-4` under the profile header, one of the spacing steps in `app/AGENTS.md`, instead of `mt-8`, a line and `pt-4`. Its whole footprint (margin plus height) is at most 60px; on `main` it is about 96px at full width and about 150px at 280px.
 3. The text is a caption "OPEN code" and the code. There is no "Your OPEN code" helper text. The one control is a ghost icon button with the Copy icon, named "Copy code" (`aria-label` and `title`), 44px square (`size-11`), like the theme toggle.
 4. One press writes the code to the clipboard and shows the toast "Code copied". A failed copy still shows "Couldn't copy. Select the code and copy it by hand." There is still no Share button.
 5. Component tests cover 1, 3 and 4. The existing e2e tests that find the button by the name "Copy code" pass unchanged.
@@ -44,7 +44,7 @@ On Home the OPEN code strip takes less height and sits close to the profile head
 - Criterion 4: the existing copy and failure tests, kept.
 - Criterion 5: `pnpm test` and `pnpm e2e`.
 - Criterion 6: screenshots from the live drive.
-- Measured on `main` (`3a78a3e1`), with a throwaway browser test rendering `CodeStrip` into a 280px container with `layout.css`: height 64.39px, `margin-top` 32px, `border-top-width` 1px, so about 96px in all.
+- Measured on `main` (`3a78a3e1`). A throwaway browser test meant to render into a 280px container passed `{ container }` as `render`'s third argument, which vitest-browser-svelte ignores, so it measured the strip at the runner's full width: height 64.39px, `margin-top` 32px, `border-top-width` 1px, about 96px in all. The red run of the frozen height test, which renders into the 280px container with `{ target }`, measured 118.39px plus the 32px margin on `main`: there the button wraps under the code.
 
 ## Decisions
 
