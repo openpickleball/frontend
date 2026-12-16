@@ -40,12 +40,10 @@ import { earliestPlayedOn } from '../domain/scores';
 import { PRIVATE_PLAYER_NAME } from '../domain/mappers';
 import {
 	ACCOUNTS,
-	AGREEMENT_VERSIONS,
 	BRACKENMOOR,
 	CAPTAIN_EMAIL,
 	EVENTS,
 	LINKED_APPS,
-	LINK_REQUESTS,
 	MANY_MATCHES_PLAYERS,
 	MATCHES,
 	MEMBER_PLAYERS,
@@ -71,7 +69,6 @@ import {
 	type AgreementName,
 	type FixtureAccount,
 	type FixtureApplicationGrant,
-	type FixtureLinkRequest,
 	type FixtureLinkedApp,
 	type FixtureMembership,
 	type FixtureRankingPlayer,
@@ -114,6 +111,16 @@ import {
 } from './match-rules';
 import { viewAsIssues } from './validation';
 import { now } from './clock';
+import {
+	agreementsPendingNow as agreementsPending,
+	moveAgreementVersion as moveVersion
+} from './agreements';
+import {
+	approveLink as approveLinkRequest,
+	linkedApps as linkedAppsOf,
+	type LinkAnswer,
+	type MockLinkRequest
+} from './link-requests';
 import { counterCode, looseCode } from './codes';
 import { hasMfa } from './mfa';
 import {
@@ -168,8 +175,6 @@ type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
 type RatingHistoryItemOut = Schemas['RatingHistoryItemOut'];
 type MatchEventOut = Schemas['MatchEventOut'];
 type MatchClubOut = Schemas['MatchClubOut'];
-type AgreementStatusOut = Schemas['AgreementStatusOut'];
-type LinkRequestOut = components['schemas']['LinkRequestOut'];
 type OrganizerMemberOut = Schemas['OrganizerMemberOut'];
 type OrganizerApplicationOut = Schemas['OrganizerApplicationOut'];
 type LinkedAppOut = components['schemas']['LinkedAppOut'];
@@ -546,41 +551,6 @@ export type MockState = {
 	/** Invite requests each account made, by email. Older snapshots have none. */
 	organizerInviteRequests?: Record<string, number>;
 };
-
-/** Whose a link request is, until when (epoch seconds), and whether it was answered. */
-type MockLinkRequest = { email: string; expiresAt: number; used: boolean };
-
-/** A pending link request lives 10 minutes (`apps/partners/linking.py`). */
-const LINK_REQUEST_SECONDS = 600;
-
-/** `LinkNotAllowed` in `apps/partners/linking.py`: its two fixed texts. */
-const LINK_NO_PLAYER =
-	'Create your OPEN player profile before you link an account to a partner app.';
-const LINK_NOT_SHAREABLE = 'This OPEN player profile cannot be linked to a partner app.';
-
-/** An answer to a link request: the address to open, a 404, or a 403 with its text. */
-export type LinkAnswer =
-	| { ok: true; redirectTo: string }
-	| { ok: false; kind: 'not_found' }
-	| { ok: false; kind: 'not_allowed'; message: string };
-
-/** The agreements in the order `get_agreements` lists them, Terms first, with their fields. */
-const AGREEMENT_FIELDS: readonly { agreement: AgreementName; field: string; message: string }[] = [
-	{
-		agreement: 'terms_of_service',
-		field: 'accepted_terms',
-		message: 'Accept the Terms of Service.'
-	},
-	{
-		agreement: 'privacy_policy',
-		field: 'accepted_privacy',
-		message: 'Accept the Privacy Policy.'
-	}
-];
-
-/** `accept_agreements`: the list after recording, or one issue per refused field (422). */
-export type AcceptAgreementsResult =
-	{ ok: true; agreements: AgreementStatusOut[] } | { ok: false; issues: FieldIssue[] };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
 
@@ -981,42 +951,6 @@ export function createMockStore() {
 		playerByCode,
 		playerOfAccount
 	};
-
-	/**
-	 * A link request that is this account's, open and unanswered. The first account that asks for
-	 * one gets it, since the mock has no authorize step to make it for someone.
-	 */
-	function pendingLink(
-		handle: string,
-		email: string
-	): { request: FixtureLinkRequest; row: MockLinkRequest } | undefined {
-		const request = LINK_REQUESTS.find((r) => r.handle === handle);
-		if (!request || request.ended) return undefined;
-		const rows = (state.linkRequests ??= {});
-		const row = (rows[handle] ??= { email, expiresAt: now() + LINK_REQUEST_SECONDS, used: false });
-		return row.email === email && !row.used && row.expiresAt > now() ? { request, row } : undefined;
-	}
-
-	/**
-	 * `shared_with_partners` (backend `apps/players/sharing.py`): an active account and a stored
-	 * birth date of 13 or more. A player aged 13 to 17 is shared like an adult.
-	 */
-	function sharedWithPartners({ birthYear, birthMonth }: MockPlayer, email: string): boolean {
-		if (accountByEmail(email)?.active !== true || birthYear === null || birthMonth === null) {
-			return false;
-		}
-		return isOldEnough(birthYear, birthMonth);
-	}
-
-	/** The redirect URI with an answer's query, as the backend builds it. */
-	function linkRedirect(request: FixtureLinkRequest, answer: Record<string, string>): string {
-		const query = new URLSearchParams({
-			...answer,
-			state: 'made-up-state',
-			iss: 'https://app.example'
-		});
-		return `${request.redirectUri}?${query}`;
-	}
 
 	function nextCounter(): number {
 		state.counter += 1;
@@ -1496,108 +1430,19 @@ export function createMockStore() {
 			return account.mfaRequired === true;
 		},
 
-		/** `get_link_request`. Undefined is a 404. */
-		linkRequest(handle: string, email: string): LinkRequestOut | undefined {
-			const found = pendingLink(handle, email);
-			if (!found) return undefined;
-			const { application, owner, scopes } = found.request;
-			return {
-				application,
-				owner: { ...owner },
-				scopes: structuredClone(scopes),
-				expires_at: new Date(found.row.expiresAt * 1000).toISOString()
-			};
-		},
-
-		/** `approve_link_request`. A refusal leaves the request open, so it can be turned down. */
+		/** `approve_link_request`, see `link-requests.ts`. */
 		approveLink(handle: string, email: string): LinkAnswer {
-			const found = pendingLink(handle, email);
-			if (!found) return { ok: false, kind: 'not_found' };
-			const player = playerOfAccount(email);
-			if (!player) return { ok: false, kind: 'not_allowed', message: LINK_NO_PLAYER };
-			if (!sharedWithPartners(player, email)) {
-				return { ok: false, kind: 'not_allowed', message: LINK_NOT_SHAREABLE };
-			}
-			found.row.used = true;
-			const { clientId, application, owner, scopes } = found.request;
-			if (!this.linkedApps(email).some((app) => app.application === clientId)) {
-				(state.linkedApps ??= []).push({
-					email,
-					app: {
-						application: clientId,
-						name: application,
-						owner: { ...owner },
-						scopes: structuredClone(scopes),
-						linked_at: new Date().toISOString(),
-						last_used_at: null
-					}
-				});
-			}
-			return { ok: true, redirectTo: linkRedirect(found.request, { code: 'made-up-code' }) };
+			return approveLinkRequest(this, handle, email);
 		},
 
-		/** `deny_link_request`. */
-		denyLink(handle: string, email: string): LinkAnswer {
-			const found = pendingLink(handle, email);
-			if (!found) return { ok: false, kind: 'not_found' };
-			found.row.used = true;
-			return { ok: true, redirectTo: linkRedirect(found.request, { error: 'access_denied' }) };
-		},
-
-		/** `list_linked_apps`: the account's apps, oldest first. */
+		/** `list_linked_apps`, see `link-requests.ts`. */
 		linkedApps(email: string): LinkedAppOut[] {
-			return (state.linkedApps ?? []).filter((row) => row.email === email).map((row) => row.app);
-		},
-
-		/** `revoke_linked_app`. False is a 404: not linked to this account, or unknown. */
-		removeLinkedApp(clientId: string, email: string): boolean {
-			const rows = state.linkedApps ?? [];
-			const kept = rows.filter((row) => row.email !== email || row.app.application !== clientId);
-			state.linkedApps = kept;
-			return kept.length < rows.length;
-		},
-
-		/**
-		 * `get_agreements` for an account: each agreement's current version, the version it
-		 * accepted, and whether it must accept the current one (backend ADR 0082).
-		 */
-		agreementStatuses(email: string): AgreementStatusOut[] {
-			const current = state.agreementVersions ?? AGREEMENT_VERSIONS;
-			const accepted = accountByEmail(email)?.accepted ?? current;
-			return AGREEMENT_FIELDS.map(({ agreement }) => ({
-				agreement,
-				current_version: current[agreement],
-				accepted_version: accepted[agreement],
-				pending: accepted[agreement] < current[agreement]
-			}));
+			return linkedAppsOf(this, email);
 		},
 
 		/** Should the OPEN API hold this session with 403 `agreements_required`? */
 		agreementsPendingNow(): boolean {
-			const account = this.currentAccount();
-			if (!account) return false;
-			return this.agreementStatuses(account.email).some((a) => a.pending);
-		},
-
-		/**
-		 * `accept_agreements`: each pending agreement's field must be JSON `true`, else one issue
-		 * per refused field and nothing is recorded. A field for one that is not pending is ignored.
-		 */
-		acceptAgreements(email: string, body: Record<string, unknown>): AcceptAgreementsResult {
-			const statuses = this.agreementStatuses(email);
-			const issues: FieldIssue[] = [];
-			for (const { agreement, field, message } of AGREEMENT_FIELDS) {
-				const pending = statuses.find((s) => s.agreement === agreement)?.pending;
-				if (pending && body[field] !== true) {
-					issues.push({ field: `body.${field}`, code: 'required', message });
-				}
-			}
-			if (issues.length > 0) return { ok: false, issues };
-			const account = accountByEmail(email);
-			if (account && statuses.some((s) => s.pending)) {
-				account.accepted = { ...(state.agreementVersions ?? AGREEMENT_VERSIONS) };
-			}
-			return { ok: true, agreements: this.agreementStatuses(email) };
+			return agreementsPending(this);
 		},
 
 		/** The code of the player that belongs to the signed-in account. */
@@ -3013,16 +2858,9 @@ export function createMockStore() {
 			account.recoveryCodes = this.newRecoveryCodes();
 		},
 
-		/**
-		 * Publishes a new version of an agreement, as a backend release that raises
-		 * `TERMS_OF_SERVICE_VERSION` or `PRIVACY_POLICY_VERSION` would. Every account that
-		 * accepted the earlier version is then held until it accepts this one.
-		 */
+		/** Publishes a new version of an agreement, see `agreements.ts`. */
 		moveAgreementVersion(agreement: AgreementName): void {
-			const current = state.agreementVersions ?? AGREEMENT_VERSIONS;
-			// An account with no versions of its own accepted the ones current until now.
-			for (const account of state.accounts) account.accepted ??= { ...current };
-			state.agreementVersions = { ...current, [agreement]: current[agreement] + 1 };
+			moveVersion(this, agreement);
 		},
 
 		/** Takes an account out of an organizer, as an admin removing it would. */
