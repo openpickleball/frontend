@@ -2,6 +2,7 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
+	import { organizerTrail } from '../trail.js';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { AGREEMENTS_REQUIRED_MESSAGE, isAgreementsRequired } from '#lib/api/index.js';
@@ -67,7 +68,7 @@
 	<title>{REPORT_TITLE} · OPEN Pickleball</title>
 </svelte:head>
 
-<Trail items={[{ label: 'Events', href: resolve(ROUTES.organizer) }, { label: REPORT_TITLE }]} />
+<Trail items={organizerTrail({ label: REPORT_TITLE })} />
 
 <div class="pt-4">
 	<h1 class="page-title">{REPORT_TITLE}</h1>

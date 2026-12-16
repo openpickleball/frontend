@@ -3,8 +3,8 @@
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
+	import { eventMatchStep, eventTrail } from '../trail.js';
 	import type { EventMatch, MatchInput, OrganizerEvent } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import { MatchTags, STATUS_LABELS, matchSubtitle } from '#lib/features/matches/index.js';
@@ -91,17 +91,7 @@
 	<title>{CORRECT_MATCH} · OPEN Pickleball</title>
 </svelte:head>
 
-<Trail
-	items={[
-		{ label: 'Events', href: resolve(ROUTES.organizer) },
-		{ label: 'Event', href: resolve('/organizer/events/[code]', { code }) },
-		{
-			label: 'Match',
-			href: resolve('/organizer/events/[code]/matches/[match]', { code, match: matchCode })
-		},
-		{ label: CORRECT_MATCH }
-	]}
-/>
+<Trail items={eventTrail(code, eventMatchStep(code, matchCode), { label: CORRECT_MATCH })} />
 
 <div class="pt-4">
 	<h1 class="page-title">{CORRECT_MATCH}</h1>

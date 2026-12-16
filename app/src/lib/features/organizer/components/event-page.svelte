@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { resolve } from '$app/paths';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
-	import { EVENT_KIND_LABELS, ROUTES, type OrganizerEvent } from '#lib/domain/index.js';
+	import { organizerTrail } from '../trail.js';
+	import { EVENT_KIND_LABELS, type OrganizerEvent } from '#lib/domain/index.js';
 	import { formatDate } from '#lib/features/matches/index.js';
 	import { UPLOAD_RESULTS } from '../copy.js';
 	import { EventLookup } from '../event-lookup.svelte.js';
@@ -29,7 +29,7 @@
 	<title>{title} · OPEN Pickleball</title>
 </svelte:head>
 
-<Trail items={[{ label: 'Events', href: resolve(ROUTES.organizer) }, { label: title }]} />
+<Trail items={organizerTrail({ label: title })} />
 
 <div class="pt-4">
 	<h1 class="page-title">{title}</h1>
