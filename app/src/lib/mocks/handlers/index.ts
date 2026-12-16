@@ -8,6 +8,7 @@ import { createNotificationHandlers } from './notifications';
 import { createOpenHandlers } from './open';
 import { createOrganizerHandlers } from './organizers';
 import { createPasskeyHandlers } from './passkeys';
+import { createVoidDisputeHandlers } from './void-disputes';
 import { createPictureHandlers } from './pictures';
 import { createPlayerStatsHandlers } from './player-stats';
 import { createSearchHandlers } from './search';
@@ -27,6 +28,7 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createOpenHandlers(store),
 		...createLinkRequestHandlers(store),
 		...createAgreementHandlers(store),
+		...createVoidDisputeHandlers(store),
 		...createDataExportHandlers(store),
 		...createNotificationHandlers(store),
 		...createEventHandlers(store),
