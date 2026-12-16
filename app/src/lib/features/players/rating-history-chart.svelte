@@ -1,12 +1,7 @@
 <script lang="ts">
-	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
-	import { failedOnHold } from '#lib/features/auth/index.js';
 	import { tick, untrack } from 'svelte';
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { resolve } from '$app/paths';
-	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
-	import { Button } from '#lib/ui/button/index.js';
+	import StatsAlert from './stats-alert.svelte';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import {
 		changeText,
@@ -220,26 +215,12 @@
 
 <div bind:this={root} class="contents">
 	{#if series.status === 'error'}
-		<Alert variant={series.errorKind === 'network' ? 'default' : 'destructive'}>
-			{#if series.errorKind === 'network'}
-				<WifiOffIcon aria-hidden="true" />
-				<AlertTitle>You're offline.</AlertTitle>
-				<AlertDescription>{subject} needs a connection. Check it, then try again.</AlertDescription>
-			{:else}
-				<CircleAlertIcon aria-hidden="true" />
-				<AlertTitle>{subject} didn't load.</AlertTitle>
-				<AlertDescription>
-					{failedOnHold(series.errorKind)
-						? AGREEMENTS_REQUIRED_MESSAGE
-						: series.errorKind === 'throttled'
-							? 'Too many requests in a short time. Wait a minute, then try again.'
-							: 'Something went wrong on our side. Wait a moment, then try again.'}
-				</AlertDescription>
-			{/if}
-			<AlertAction>
-				<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
-			</AlertAction>
-		</Alert>
+		<StatsAlert
+			kind={series.errorKind}
+			failed="{subject} didn't load."
+			offline="{subject} needs a connection."
+			onretry={retry}
+		/>
 	{:else if series.status === 'loading'}
 		<LoadingState label="Loading rating history…" />
 	{:else if series.status === 'ready' && format}

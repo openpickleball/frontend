@@ -1,12 +1,8 @@
 <script lang="ts">
-	import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
-	import { failedOnHold } from '#lib/features/auth/index.js';
 	import type { Snippet } from 'svelte';
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleMinusIcon from '@lucide/svelte/icons/circle-minus';
 	import RefreshCwIcon from '@lucide/svelte/icons/refresh-cw';
-	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
-	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import StatsAlert from './stats-alert.svelte';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import {
@@ -49,28 +45,12 @@
 
 <div class="grid gap-4">
 	{#if history.status === 'error'}
-		<Alert variant={history.errorKind === 'network' ? 'default' : 'destructive'}>
-			{#if history.errorKind === 'network'}
-				<WifiOffIcon aria-hidden="true" />
-				<AlertTitle>You're offline.</AlertTitle>
-				<AlertDescription>
-					Your rating history needs a connection. Check it, then try again.
-				</AlertDescription>
-			{:else}
-				<CircleAlertIcon aria-hidden="true" />
-				<AlertTitle>Your rating history didn't load.</AlertTitle>
-				<AlertDescription>
-					{failedOnHold(history.errorKind)
-						? AGREEMENTS_REQUIRED_MESSAGE
-						: history.errorKind === 'throttled'
-							? 'Too many requests in a short time. Wait a minute, then try again.'
-							: 'Something went wrong on our side. Wait a moment, then try again.'}
-				</AlertDescription>
-			{/if}
-			<AlertAction>
-				<Button variant="outline" size="sm" onclick={() => history.retry()}>Try again</Button>
-			</AlertAction>
-		</Alert>
+		<StatsAlert
+			kind={history.errorKind}
+			failed="Your rating history didn't load."
+			offline="Your rating history needs a connection."
+			onretry={() => history.retry()}
+		/>
 	{:else if busy && history.items.length === 0}
 		<LoadingState label="Loading your rating history…" />
 	{:else if history.status === 'hidden'}

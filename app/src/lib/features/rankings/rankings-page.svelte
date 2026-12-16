@@ -1,21 +1,19 @@
 <script lang="ts">
 	import { tick, untrack } from 'svelte';
-	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
-	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
 	import { resolve } from '$app/paths';
-	import { AGREEMENTS_REQUIRED_MESSAGE, isAppError, type AppErrorKind } from '#lib/api/index.js';
-	import { failedOnHold } from '#lib/features/auth/index.js';
+	import { isAppError, type AppErrorKind } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		FORMAT_LABELS,
+		PLAYERS_DEMO,
 		PlayerRow,
+		StatsAlert,
 		formatReliability,
 		myCode,
 		ownPlace,
 		type OwnPlace
 	} from '#lib/features/players/index.js';
-	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { ItemGroup } from '#lib/ui/item/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
@@ -67,8 +65,6 @@
 		onpick?: (format: RankingFormat, area: AreaChoice) => void;
 	} = $props();
 
-	const PLAYERS_DEMO =
-		'These ranks and ratings are for trying things out while the rating method is being built.';
 	const uid = $props.id();
 	const FORMATS = [
 		{ value: 'doubles', label: FORMAT_LABELS.doubles },
@@ -174,12 +170,6 @@
 	}
 </script>
 
-{#snippet retryAction()}
-	<AlertAction>
-		<Button variant="outline" size="sm" onclick={retry}>Try again</Button>
-	</AlertAction>
-{/snippet}
-
 {#if heading}
 	<div class="pt-4">
 		<!-- Takes focus when what had it goes away. -->
@@ -237,35 +227,13 @@
 		</Popover>
 	{/snippet}
 	{#if errorKind !== null}
-		{#if errorKind === 'network'}
-			<Alert>
-				<WifiOffIcon aria-hidden="true" />
-				<AlertTitle>You're offline.</AlertTitle>
-				<AlertDescription>Rankings need a connection. Check it, then try again.</AlertDescription>
-				{@render retryAction()}
-			</Alert>
-		{:else if errorKind === 'unauthenticated'}
-			<Alert variant="destructive">
-				<CircleAlertIcon aria-hidden="true" />
-				<AlertTitle>You're not signed in.</AlertTitle>
-				<AlertDescription>
-					<Button variant="link" size="inline" href={resolve(ROUTES.login)}>Sign in</Button> to see rankings.
-				</AlertDescription>
-			</Alert>
-		{:else}
-			<Alert variant="destructive">
-				<CircleAlertIcon aria-hidden="true" />
-				<AlertTitle>Rankings didn't load.</AlertTitle>
-				<AlertDescription>
-					{failedOnHold(errorKind)
-						? AGREEMENTS_REQUIRED_MESSAGE
-						: errorKind === 'throttled'
-							? 'Too many requests in a short time. Wait a minute, then try again.'
-							: 'Something went wrong on our side. Wait a moment, then try again.'}
-				</AlertDescription>
-				{@render retryAction()}
-			</Alert>
-		{/if}
+		<StatsAlert
+			kind={errorKind}
+			failed="Rankings didn't load."
+			offline="Rankings need a connection."
+			signedOut="to see rankings."
+			onretry={retry}
+		/>
 	{:else if feed.status === 'loading' || feed.status === 'idle'}
 		<LoadingState label="Loading rankings…" variant="list" />
 	{:else if feed.areaTooSmall}
@@ -305,35 +273,14 @@
 					{/each}
 				</ItemGroup>
 				{#if feed.moreStatus === 'error'}
-					<Alert
+					<StatsAlert
 						class="mt-4"
-						variant={feed.moreErrorKind === 'network' ? 'default' : 'destructive'}
-					>
-						{#if feed.moreErrorKind === 'network'}
-							<WifiOffIcon aria-hidden="true" />
-							<AlertTitle>You're offline.</AlertTitle>
-							<AlertDescription>
-								More players need a connection. Check it, then choose Show more again.
-							</AlertDescription>
-						{:else if feed.moreErrorKind === 'unauthenticated'}
-							<CircleAlertIcon aria-hidden="true" />
-							<AlertTitle>You're not signed in.</AlertTitle>
-							<AlertDescription>
-								<Button variant="link" size="inline" href={resolve(ROUTES.login)}>Sign in</Button> to
-								see more players.
-							</AlertDescription>
-						{:else}
-							<CircleAlertIcon aria-hidden="true" />
-							<AlertTitle>More players didn't load.</AlertTitle>
-							<AlertDescription>
-								{failedOnHold(feed.moreErrorKind)
-									? AGREEMENTS_REQUIRED_MESSAGE
-									: feed.moreErrorKind === 'throttled'
-										? 'Too many requests in a short time. Wait a minute, then choose Show more again.'
-										: 'Something went wrong on our side. Wait a moment, then choose Show more again.'}
-							</AlertDescription>
-						{/if}
-					</Alert>
+						kind={feed.moreErrorKind}
+						failed="More players didn't load."
+						offline="More players need a connection."
+						signedOut="to see more players."
+						again="choose Show more again"
+					/>
 				{/if}
 				<div class="mt-4 flex flex-wrap items-center justify-between gap-3">
 					<p class="text-base text-muted">

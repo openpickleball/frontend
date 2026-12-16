@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
 	import type { PlayerCode } from '#lib/domain/index.js';
-	import { FORMAT_LABELS, PlayerRow, myCode } from '#lib/features/players/index.js';
+	import { FORMAT_LABELS, PLAYERS_DEMO, PlayerRow, myCode } from '#lib/features/players/index.js';
 	import { DemonstrationBadge } from '#lib/ui/demonstration-badge/index.js';
 	import { Field, FieldLabel } from '#lib/ui/field/index.js';
 	import { Input } from '#lib/ui/input/index.js';
@@ -33,8 +33,6 @@
 	} = $props();
 
 	const FIELD_ID = 'player-search';
-	const PLAYERS_DEMO =
-		'These ranks and ratings are for trying things out while the rating method is being built.';
 
 	// svelte-ignore state_referenced_locally
 	const finder = new PlayerSearch({
