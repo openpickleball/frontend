@@ -22,6 +22,7 @@
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Badge } from '#lib/ui/badge/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
+	import { organizerTrail } from '../trail.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { TextField } from '#lib/ui/field/index.js';
 	import { Item, ItemContent, ItemGroup, ItemTitle } from '#lib/ui/item/index.js';
@@ -322,7 +323,7 @@
 	<title>{MEMBERS_TITLE} · OPEN Pickleball</title>
 </svelte:head>
 
-<Trail items={[{ label: 'Events', href: resolve(ROUTES.organizer) }, { label: MEMBERS_TITLE }]} />
+<Trail items={organizerTrail({ label: MEMBERS_TITLE })} />
 
 <div class="pt-4">
 	<h1 class="page-title">{MEMBERS_TITLE}</h1>

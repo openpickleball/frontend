@@ -2,8 +2,8 @@
 	import { onDestroy } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
+	import { eventTrail } from '../trail.js';
 	import {
 		MatchDetails,
 		MatchTags,
@@ -83,13 +83,7 @@
 	<title>{tab} · OPEN Pickleball</title>
 </svelte:head>
 
-<Trail
-	items={[
-		{ label: 'Events', href: resolve(ROUTES.organizer) },
-		{ label: 'Event', href: resolve('/organizer/events/[code]', { code }) },
-		{ label: title }
-	]}
-/>
+<Trail items={eventTrail(code, { label: title })} />
 
 <div class="flex flex-wrap items-center gap-x-4 gap-y-2 pt-4">
 	<h1 id={TITLE_ID} tabindex="-1" class="page-title outline-none">{title}</h1>
