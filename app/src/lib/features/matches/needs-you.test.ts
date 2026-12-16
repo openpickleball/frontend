@@ -8,7 +8,6 @@ import { TAMSIN, viewerMatch } from './testing.js';
 vi.mock('./services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('./services.js')>()),
 	listMyMatches: vi.fn(),
-	listAwaitingConfirmation: vi.fn(),
 	listMyHolds: vi.fn()
 }));
 const mocked = vi.mocked(services);
@@ -54,7 +53,6 @@ describe('NeedsYouView', () => {
 			limit: 100,
 			cache
 		});
-		expect(mocked.listAwaitingConfirmation).not.toHaveBeenCalled();
 		expect(mocked.listMyHolds).not.toHaveBeenCalled();
 	});
 

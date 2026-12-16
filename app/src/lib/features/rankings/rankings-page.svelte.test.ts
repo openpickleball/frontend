@@ -55,9 +55,8 @@ async function show(
 const rows = () => page.getByRole('list', { name: /rankings/ }).getByRole('listitem');
 
 describe('RankingsPage', () => {
-	it('has the title and the format picker on Doubles, with no update date', async () => {
+	it('has the format picker on Doubles, with no update date', async () => {
 		await show(thirty);
-		await expect.element(page.getByRole('heading', { level: 1, name: 'Rankings' })).toBeVisible();
 		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect.element(page.getByRole('radio', { name: 'Singles' })).not.toBeChecked();
 		// No date of the last replay: the list moves between replays (owner decision).

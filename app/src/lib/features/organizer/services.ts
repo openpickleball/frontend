@@ -66,6 +66,25 @@ async function refreshOn(status: number, error: unknown, options: ApiOption): Pr
 	throw error;
 }
 
+/**
+ * Runs `work`, and when it fails reads the memberships again if the error is a 404 (or the status
+ * `statusFor` gives), then throws it. An account that is gone gets the error as it is, with no read:
+ * its memberships are not worth reading. Each caller decides what its own error means.
+ */
+async function readOrRefresh<T>(
+	work: () => Promise<T>,
+	changed: () => boolean,
+	options: ApiOption,
+	statusFor: (error: unknown) => number = () => 404
+): Promise<T> {
+	try {
+		return await work();
+	} catch (error) {
+		if (changed()) throw error;
+		return refreshOn(statusFor(error), error, options);
+	}
+}
+
 /** One page of the account's Events, newest start date first, as the API orders them. */
 export async function listOrganizerEvents(
 	offset: number,
@@ -330,18 +349,18 @@ export async function listOrganizerPlatforms(
 	options: ApiOption = {}
 ): Promise<OrganizerPlatform[]> {
 	const { api = appApi } = options;
-	return forThisAccount(async (changed) => {
-		try {
-			return await unwrap(
-				api.open.GET('/api/v1/organizer/organizers/{code}/partner-applications', {
-					params: { path: { code: organizer } }
-				})
-			);
-		} catch (error) {
-			if (changed()) throw error;
-			return refreshOn(404, error, options);
-		}
-	});
+	return forThisAccount((changed) =>
+		readOrRefresh(
+			() =>
+				unwrap(
+					api.open.GET('/api/v1/organizer/organizers/{code}/partner-applications', {
+						params: { path: { code: organizer } }
+					})
+				),
+			changed,
+			options
+		)
+	);
 }
 
 /**
@@ -351,14 +370,9 @@ export async function listOrganizerPlatforms(
  * may not be an admin any more, or the organizer not verified.
  */
 async function changeAsAdmin<T>(send: () => Promise<T>, options: ApiOption): Promise<T> {
-	return forThisAccount(async (changed) => {
-		try {
-			return await withReauth(send, { only: stepUp() });
-		} catch (error) {
-			if (changed()) throw error;
-			return refreshOn(404, error, options);
-		}
-	});
+	return forThisAccount((changed) =>
+		readOrRefresh(() => withReauth(send, { only: stepUp() }), changed, options)
+	);
 }
 
 /** `grant_organizer_application`: the platform may act for the organizer at once. Gives its row. */
@@ -418,21 +432,22 @@ export async function renameOrganizer(
 	options: ApiOption = {}
 ): Promise<void> {
 	const { api = appApi } = options;
-	return forThisAccount(async (changed) => {
-		try {
-			const membership = await unwrap(
-				api.open.PATCH('/api/v1/organizer/organizers/{code}', {
-					params: { path: { code: organizer } },
-					body: { name }
-				})
-			);
-			if (!changed()) takeMembership(membership);
-		} catch (error) {
-			if (changed()) throw error;
-			const locked = isAppError(error) && error.code === 'name_locked';
-			return refreshOn(locked ? 409 : 404, error, options);
-		}
-	});
+	return forThisAccount((changed) =>
+		readOrRefresh(
+			async () => {
+				const membership = await unwrap(
+					api.open.PATCH('/api/v1/organizer/organizers/{code}', {
+						params: { path: { code: organizer } },
+						body: { name }
+					})
+				);
+				if (!changed()) takeMembership(membership);
+			},
+			changed,
+			options,
+			(error) => (isAppError(error) && error.code === 'name_locked' ? 409 : 404)
+		)
+	);
 }
 
 /** The members, in the backend's order. A 404 reads the memberships again first. */
@@ -441,18 +456,18 @@ export async function listMembers(
 	options: ApiOption = {}
 ): Promise<OrganizerMember[]> {
 	const { api = appApi } = options;
-	return forThisAccount(async (changed) => {
-		try {
-			return await unwrap(
-				api.open.GET('/api/v1/organizer/organizers/{code}/members', {
-					params: { path: { code: organizer } }
-				})
-			);
-		} catch (error) {
-			if (changed()) throw error;
-			return refreshOn(404, error, options);
-		}
-	});
+	return forThisAccount((changed) =>
+		readOrRefresh(
+			() =>
+				unwrap(
+					api.open.GET('/api/v1/organizer/organizers/{code}/members', {
+						params: { path: { code: organizer } }
+					})
+				),
+			changed,
+			options
+		)
+	);
 }
 
 /**
@@ -656,20 +671,20 @@ export async function listEventMatches(
 	{ limit = EVENT_MATCHES_PAGE_SIZE, ...options }: ApiOption & { limit?: number } = {}
 ): Promise<EventMatchPage> {
 	const { api = appApi } = options;
-	return forThisAccount(async (changed) => {
-		try {
-			return toEventMatchPage(
-				await unwrap(
-					api.open.GET('/api/v1/organizer/events/{code}/matches', {
-						params: { path: { code: event }, query: { limit, offset } }
-					})
-				)
-			);
-		} catch (error) {
-			if (changed()) throw error;
-			return refreshOn(404, error, options);
-		}
-	});
+	return forThisAccount((changed) =>
+		readOrRefresh(
+			async () =>
+				toEventMatchPage(
+					await unwrap(
+						api.open.GET('/api/v1/organizer/events/{code}/matches', {
+							params: { path: { code: event }, query: { limit, offset } }
+						})
+					)
+				),
+			changed,
+			options
+		)
+	);
 }
 
 /**
@@ -859,7 +874,7 @@ function acceptedFile(text: string): ResultsFile {
 }
 
 /** What the upload form sends. `location` empty means none. */
-export type ResultsUpload = {
+type ResultsUpload = {
 	file: File;
 	gameTarget: GameTarget;
 	location: string;
@@ -923,15 +938,9 @@ export async function createResultsFile(
 			throw error;
 		}
 	};
-	return forThisAccount(async (changed) => {
-		try {
-			return acceptedFile(await withReauth(send, { only }));
-		} catch (error) {
-			// The memberships of an account that is gone are not worth reading.
-			if (changed()) throw error;
-			return refreshOn(404, error, options);
-		}
-	});
+	return forThisAccount((changed) =>
+		readOrRefresh(async () => acceptedFile(await withReauth(send, { only })), changed, options)
+	);
 }
 
 /** A results file the account uploaded, with its report so far. Anyone else gets a 404. */

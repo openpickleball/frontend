@@ -150,8 +150,7 @@ export {
 	isAccountPath,
 	isBarePath,
 	keepAuthorizeNext,
-	loginUrl,
-	safeNext
+	loginUrl
 } from './guard.js';
 export { loadPage } from './page-load.js';
 export { twoFactorStatus } from './two-factor-status.js';

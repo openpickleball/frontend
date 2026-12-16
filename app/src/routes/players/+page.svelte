@@ -68,13 +68,12 @@
 </div>
 
 <div class="mt-4">
-	<PlayersSearch heading={false} bind:query />
+	<PlayersSearch bind:query />
 </div>
 
 {#if !searching}
 	<div class="mt-8">
 		<RankingsPage
-			heading={false}
 			format={data.format}
 			area={data.area}
 			onpick={(format, area) => void keep(query, format, area)}
