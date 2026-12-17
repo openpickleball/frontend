@@ -75,11 +75,18 @@
 	// The whole history in the format: the removed note and the ranges on offer read it.
 	const whole = $derived(format ? chartSeries(items, format) : { rows: [], segments: [] });
 	const newest = $derived(whole.rows.at(-1) ?? null);
-	const offered = $derived(offeredRanges(whole.segments.flat(), now()));
+	// One reading of now, taken when the history, the format or the range changes, so the ranges on
+	// offer and the points kept always count back from the same moment.
+	const moment = $derived.by(() => {
+		void whole;
+		void range;
+		return now();
+	});
+	const offered = $derived(offeredRanges(whole.segments.flat(), moment));
 	const span = $derived(shownRange(range, offered));
 	// Only the changes the backend sent from the range's cutoff on. Nothing is worked out.
 	const shown = $derived(
-		format ? chartSeries(inRange(items, span, now()), format) : { rows: [], segments: [] }
+		format ? chartSeries(inRange(items, span, moment), format) : { rows: [], segments: [] }
 	);
 
 	function pickRange(value: ChartRange) {
