@@ -13,12 +13,15 @@ const labels = (group: string) =>
 		.map((radio) => radio.textContent?.trim());
 
 describe('FormatPicker (frontend#408)', () => {
-	it('shows one Format row, Doubles then Singles', async () => {
+	it('shows one row named Format, Doubles then Singles, with the label hidden from view', async () => {
 		const pick = new FormatPick();
 		await render(FormatPicker, { pick });
 		expect(labels('Format')).toEqual(['Doubles', 'Singles']);
 		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
-		await expect.element(page.getByText('Format', { exact: true })).toBeVisible();
+		// The label is hidden from view, but still names the group (frontend#567): a 1px clipped box.
+		const legend = page.getByText('Format', { exact: true });
+		await expect.element(legend).toHaveClass('sr-only');
+		expect(legend.element().getBoundingClientRect().height).toBeLessThanOrEqual(1);
 		await page.getByRole('radio', { name: 'Singles' }).click();
 		expect(pick.format).toBe('singles');
 		await expect.element(page.getByRole('group', { name: 'Division' })).not.toBeInTheDocument();

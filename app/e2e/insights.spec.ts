@@ -77,6 +77,53 @@ test('opens on Doubles, and moves Stats and the chart with the keyboard, keeping
 	await expect(page).toHaveURL(PAGE);
 });
 
+test('the switcher is named Format for a screen reader, with no visible label (frontend#567)', async ({
+	page
+}) => {
+	await page.goto(PAGE);
+	const group = picker(page).getByRole('group', { name: 'Format' });
+	await expect(group).toBeVisible();
+	await expect(group.getByRole('radiogroup')).toBeVisible();
+	const legend = picker(page).getByText('Format', { exact: true });
+	await expect(legend).toHaveClass(/\bsr-only\b/);
+	expect((await legend.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);
+});
+
+test('the chart colors each point by its change, with a key under it (frontend#567)', async ({
+	page
+}) => {
+	const fills = () =>
+		chart(page)
+			.getByTestId('chart-point')
+			.evaluateAll((points) =>
+				points.map(
+					(point) =>
+						[...(point.querySelector('circle[r="4"]')?.classList ?? [])].find((name) =>
+							name.startsWith('fill-')
+						) ?? ''
+				)
+			);
+	await page.goto(PAGE);
+	await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
+	// Doubles, oldest first: a fall, two rises, a recount with no change, then a rise.
+	await expect
+		.poll(fills)
+		.toEqual(['fill-danger', 'fill-success', 'fill-success', 'fill-secondary', 'fill-success']);
+	const key = page.getByTestId('chart-key');
+	await expect(key).toHaveAttribute('aria-hidden', 'true');
+	await expect(key.locator('li')).toHaveText(['Rise', 'Fall']);
+	// The key is not in the accessibility tree: each point's name says its change.
+	const history = page.getByRole('region', { name: 'Rating history' });
+	await expect(history.getByRole('group', { name: 'Doubles rating points' })).toBeVisible();
+	expect(await history.ariaSnapshot()).not.toMatch(/Rise|Fall/);
+
+	await picker(page).getByRole('radio', { name: 'Singles' }).check();
+	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
+	// Singles, oldest first: a rise, then a fall. A recount then took the rating away.
+	await expect.poll(fills).toEqual(['fill-success', 'fill-danger']);
+	await expect(key.locator('li')).toHaveText(['Rise', 'Fall']);
+});
+
 test('the chart has no Chart or Table switch, then Stats, with All changes in its header', async ({
 	page
 }) => {

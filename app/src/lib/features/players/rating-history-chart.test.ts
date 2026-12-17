@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	CHART_KEY,
 	changeText,
 	chartFormats,
 	chartSeries,
@@ -7,6 +8,7 @@ import {
 	deltaClass,
 	formatDelta,
 	mainFormatChanges,
+	pointClass,
 	scaleLinear,
 	valueAxis
 } from './rating-history-chart.js';
@@ -218,5 +220,22 @@ describe('change wording', () => {
 		expect(changeText(change({ delta: -0.05 }))).toBe('−0.05');
 		expect(changeText(change({ kind: 'replay' }))).toBe('Recounted');
 		expect(changeText(change({ kind: 'removed' }))).toBe('Removed');
+	});
+});
+
+describe('point colors (frontend#567)', () => {
+	it('fills a rise green, a fall red, and anything else in the line color', () => {
+		expect(pointClass(0.04)).toBe('fill-success');
+		expect(pointClass(-0.05)).toBe('fill-danger');
+		expect(pointClass(0)).toBe('fill-secondary');
+		expect(pointClass(0.004)).toBe('fill-secondary');
+		expect(pointClass(-0.004)).toBe('fill-secondary');
+		expect(pointClass(null)).toBe('fill-secondary');
+		expect(pointClass(undefined)).toBe('fill-secondary');
+	});
+
+	it('keys Rise then Fall, each with its swatch', () => {
+		expect(CHART_KEY.map((entry) => entry.label)).toEqual(['Rise', 'Fall']);
+		expect(CHART_KEY.map((entry) => entry.swatch)).toEqual(['bg-success', 'bg-danger']);
 	});
 });

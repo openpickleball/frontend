@@ -1,7 +1,8 @@
 /**
  * Pure helpers for the rating history chart: which formats to offer, one format's changes
- * oldest first, where the line breaks, and the y axis. Nothing here works out a rating: the
- * chart plots each change's `value` and shows its `delta` as the backend sent them.
+ * oldest first, where the line breaks, the y axis, and the colors of a change and its key.
+ * Nothing here works out a rating: the chart plots each change's `value` and shows its `delta`
+ * as the backend sent them, colored by its sign only.
  */
 import { CHANGE_KINDS, FORMAT_ORDER, MAIN_FORMATS } from './ratings.js';
 import type { RatingChange, RatingFormat } from './types.js';
@@ -145,9 +146,33 @@ export function formatDelta(delta: number): string {
  * none. The sign and the words stay, so color is never the only cue. It reads the sign only.
  */
 export function deltaClass(delta: number | null | undefined): string {
-	if (delta === null || delta === undefined || Number(Math.abs(delta).toFixed(2)) === 0) return '';
-	return delta > 0 ? 'text-success' : 'text-danger';
+	const sign = deltaSign(delta);
+	return sign === 0 ? '' : sign > 0 ? 'text-success' : 'text-danger';
 }
+
+/** 1 for a rise, -1 for a fall, 0 for none or a change that rounds to 0.00. */
+function deltaSign(delta: number | null | undefined): -1 | 0 | 1 {
+	if (delta === null || delta === undefined || Number(Math.abs(delta).toFixed(2)) === 0) return 0;
+	return delta > 0 ? 1 : -1;
+}
+
+/**
+ * The fill for a chart point (frontend#567): green for a rise, red for a fall, and the line's own
+ * color for none. Same rule as `deltaClass`, and it reads the sign only.
+ */
+export function pointClass(delta: number | null | undefined): string {
+	const sign = deltaSign(delta);
+	return sign === 0 ? 'fill-secondary' : sign > 0 ? 'fill-success' : 'fill-danger';
+}
+
+/**
+ * The key under the chart: one swatch and word per point color. A point with no change takes the
+ * line's color, so it needs no entry.
+ */
+export const CHART_KEY: readonly { readonly label: string; readonly swatch: string }[] = [
+	{ label: 'Rise', swatch: 'bg-success' },
+	{ label: 'Fall', swatch: 'bg-danger' }
+];
 
 /** The change a row made, or the kind's title when the backend sent no change ("Recounted"). */
 export function changeText(change: RatingChange): string {

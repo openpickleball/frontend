@@ -3,8 +3,9 @@
 	import type { FormatGroup, FormatPick } from './format-pick.svelte.js';
 
 	/**
-	 * The page's format picker (frontend#408): one segmented switcher, Singles | Doubles, which does
-	 * not wrap.
+	 * The page's format picker (frontend#408): one segmented switcher, Doubles | Singles, which does
+	 * not wrap. Its "Format" label is hidden from view (frontend#567), since the choices name
+	 * themselves, and still names the group for a screen reader.
 	 */
 	let { pick, fixed = false }: { pick: FormatPick; fixed?: boolean } = $props();
 
@@ -22,6 +23,7 @@
 	<Segmented
 		name="{uid}-format"
 		label="Format"
+		hideLabel
 		options={GROUPS}
 		bind:value={() => pick.group, (value) => (pick.group = value as FormatGroup)}
 	/>

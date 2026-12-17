@@ -4,12 +4,14 @@
 	import StatsAlert from './stats-alert.svelte';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import {
+		CHART_KEY,
 		changeText,
 		deltaClass,
 		chartFormats,
 		chartSeries,
 		defaultChartFormat,
 		mainFormatChanges,
+		pointClass,
 		scaleLinear,
 		valueAxis
 	} from './rating-history-chart.js';
@@ -315,7 +317,8 @@
 						{#each points as point, index (index)}
 							{@const code = linkedMatch(point.row)}
 							{#snippet mark()}
-								<!-- A 24px target around an 8px point with a 2px ring in the page color. -->
+								<!-- A 24px target around an 8px point with a 2px ring in the page color. The point
+								     is green for a rise, red for a fall, and the line's color for no change. -->
 								<circle cx={point.x} cy={point.y} r="12" class="fill-transparent" />
 								{#if active === index}
 									<circle
@@ -330,7 +333,7 @@
 									cx={point.x}
 									cy={point.y}
 									r="4"
-									class="fill-secondary stroke-primary"
+									class={[pointClass(point.row.delta), 'stroke-primary']}
 									stroke-width="2"
 								/>
 							{/snippet}
@@ -399,6 +402,20 @@
 					</div>
 				{/if}
 			</figure>
+
+			<!-- What the point colors mean (frontend#567), only while the plot is drawn. Hidden from
+			     screen readers: the colors add nothing they don't already get from the linked points'
+			     names, the caption and the change list. -->
+			{#if width > 0 && axis}
+				<ul aria-hidden="true" class="flex flex-wrap gap-x-4 gap-y-1" data-testid="chart-key">
+					{#each CHART_KEY as entry (entry.label)}
+						<li class="flex items-center gap-2 text-sm text-muted">
+							<span class={['size-2.5 shrink-0 rounded-full', entry.swatch]}></span>
+							{entry.label}
+						</li>
+					{/each}
+				</ul>
+			{/if}
 
 			{#if series.truncated}
 				<p class="max-w-md text-sm text-muted">Showing the latest 500 changes.</p>
