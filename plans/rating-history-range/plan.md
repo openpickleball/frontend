@@ -1,6 +1,6 @@
 # Plan: Add a time range picker to the rating history chart (issue #566)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Low, raised one tier for stateful UI a unit test cannot fully cover (a select whose pick lives in the address next to `?format=` and `?preview=1`, and whose options change with the format and the data). It adds behavior rather than changing it (All time is the default and shows what the chart shows today), touches no API contract, auth or storage, and filters points by date only.
 
@@ -30,15 +30,15 @@ A player who has played for a while can narrow the Insights page's Rating histor
 
 ## Files that change
 
-- `app/src/lib/features/players/chart-range.ts` (new) and `chart-range.test.ts` (new): `ChartRange` (`'all' | '1y' | '6m' | '3m' | '1m'`), `CHART_RANGES` (order and labels), `RANGE_PARAM = 'range'`, `parseRange`, `withRange(query, range)` (adds `range=` to a query that may be empty or start with `?format=`), `rangeCutoff(range, now)`, `inRange(changes, range, now)`, `offeredRanges(plotted, now)`, `shownRange(picked, offered)`, and the empty text (`rangeEmptyText(format, range)`). Pure, no runes.
+- `app/src/lib/features/players/chart-range.ts` (new) and `chart-range.test.ts` (new): `ChartRange` (`'all' | '1y' | '6m' | '3m' | '1m'`), `CHART_RANGES` (order and labels), `RANGE_PARAM = 'range'`, `parseRange`, `withRange(query, range)` (adds `range=` to a query that may be empty or start with `?format=`), `rangeCutoff(range, now)`, `inRange(changes, range, now)`, `offeredRanges(plotted, now)`, `shownRange(picked, offered)`, and the two empty texts (`rangeEmptyText(format, range)` for a range with no change, `rangeNothingText(range)` for one with only a removal). Pure, no runes.
 - `app/src/lib/features/players/rating-history-chart.svelte`: props `range?: ChartRange` (default `'all'`), `onrange?: (range: ChartRange) => void`, `now?: () => Date` (default `() => new Date()`, a seam for tests). Filters `shown` by the shown range, draws the labelled select above the figure when more than one range is offered, shows the empty text, and resets focus and hover on a range change. The select only shows with `onrange`.
 - `app/src/lib/features/players/player-rating-history.svelte`: passes `range` and `onrange` through.
 - `app/src/lib/features/players/index.ts`: exports and header lines for the new pieces.
 - `app/src/routes/players/[code]/insights/+page.ts`: returns `range: url.searchParams.get(RANGE_PARAM)`.
 - `app/src/routes/players/[code]/insights/+page.svelte`: holds the range as `$state` from `data.range`, follows the address after any navigation (the same pattern as `addressPick`'s first effect), and passes `(query) => owner.query(withRange(query, range))` to `addressPick`, so the one existing goto writes both picks and a format pick never drops the range. Passes `range` and `onrange` to `PlayerRatingHistory`.
-- Browser tests: `app/src/lib/features/players/rating-history-chart-range.svelte.test.ts` (new).
+- Browser tests (new): `app/src/lib/features/players/rating-history-chart-range.svelte.test.ts`, `rating-history-chart-range-empty.svelte.test.ts` (the two empty texts) and `rating-history-chart-range-now.svelte.test.ts` (one reading of now).
 - e2e: `app/e2e/insights.spec.ts`, new test(s) with `page.clock.setFixedTime` (see Proof).
-- Docs: `app/AGENTS.md` (the Insights line says Rating history is "the chart alone": add the range select and `?range=`), `plans/rating-history-range/plan.md`.
+- Docs: `app/AGENTS.md` (the Insights line says Rating history is "the chart alone": add the range select and `?range=`; the "Two ways to narrow a page" item: name the range select as its one exception), `plans/rating-history-range/plan.md`.
 
 ## Order of work
 
@@ -57,8 +57,8 @@ A player who has played for a while can narrow the Insights page's Rating histor
 ## Proof
 
 - Criteria 2, 3, 5, 6 (helpers): `chart-range.test.ts`, each range's cutoff with a fixed now, month-end clamping, `offeredRanges` with nested equal counts, all-empty and only-All-time, `shownRange` fallback, `withRange` with an empty query and with `?format=singles`, `parseRange` of junk.
-- Criteria 1, 2, 3, 5, 6, 7: `rating-history-chart-range.svelte.test.ts`, with `now` fixed: option labels and order, default All time, each range's point count, the select hidden when only All time is offered, the fallback option selected, the empty text, `onrange` called with the pick, hovered point cleared on a range change.
-- Criterion 4, 6, 8: e2e on the mocks with the clock at 2026-12-12T12:00:00Z. Tamsin's Doubles has 5 plotted points from 10 to 17 November, so the select offers All time and 1 month only, and 1 month keeps 3. Pick 1 month: the address has `?range=1m`, the chart has 3 points. Reload: still 1 month. Pick Singles: the address has `?format=singles&range=1m`, and the empty text "No Singles rating changes in the last month." shows (her singles points are 7 and 9 November). Pick All time: `range` leaves the address.
+- Criteria 1, 2, 3, 5, 6, 7: `rating-history-chart-range.svelte.test.ts`, with `now` fixed: option labels and order, default All time, each range's point count, the select hidden when only All time is offered, the fallback option selected, the empty text with the select kept, `onrange` called with the pick, and a hovered or focused point cleared on a range change. `rating-history-chart-range-empty.svelte.test.ts`: the two empty texts. `rating-history-chart-range-now.svelte.test.ts`: one reading of now for the ranges on offer and the points kept.
+- Criterion 4, 6, 8: e2e on the mocks with the clock at 2026-12-12T12:00:00Z. Tamsin's Doubles has 5 plotted points from 10 to 17 November, so the select offers All time and 1 month only, and 1 month keeps 3. Pick 1 month: the address has `?range=1m`, the chart has 3 points. Reload: still 1 month. Pick Singles: the address has `?format=singles&range=1m`, and "Nothing to chart in the last month." shows: her singles points are 7 and 9 November, and the only Singles change in the month is the 16 November removal. Pick All time: `range` leaves the address.
 - Criterion 9: live drive at 320px and 1280px in both themes, by keyboard.
 - Measured on the default branch: no "behave alike" or "phrase absent" test is planned beyond All time keeping today's chart, which the existing chart tests already cover unchanged.
 
@@ -70,3 +70,4 @@ A player who has played for a while can narrow the Insights page's Rating histor
 4. The range stays on the Insights address only. Other pages' links do not carry it.
 5. The chart's `range` prop is `$bindable` as well as controlled by `onrange`, so the chart can follow a pick at once when the page does not bind it (as in the component tests). The Insights page still owns the pick through `onrange` and the address.
 6. "Now" is read when the history, format or range changes, not on a timer. A page left open past midnight keeps its cutoff until the next pick or reload, which is fine for ranges counted in months.
+7. The select sits right above the chart, not in a Filter popover in the section header as `app/AGENTS.md`'s "Two ways to narrow a page" would have it, because issue #566 asks for it there and the range that is on should show without opening anything. The guide names it as the one exception.
