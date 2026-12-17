@@ -99,7 +99,8 @@
  *   Insights routes, opens on the address's format and replaces the address on each pick,
  *   so a reload keeps it. A profile has no picker.
  * - The Insights page is `/players/[code]/insights`, `PlayerProfile` with `detail`: the player's
- *   name as the title, the picker, the Rating history chart alone (no Chart or Table switch), an
+ *   name as the title, the picker, the Rating history chart alone (no Chart or Table switch, with
+ *   its time range kept in `?range=` after `?format=`, on this page only), an
  *   "All changes" link in its header, the full Stats (with a "Partner stats" link in its header for Doubles). Partners and "Other changes" are not on it. The profile (Home and
  *   `/players/[code]`) links to it as "Insights" in the "Current ratings" header.
  *   `/players/[code]/insights/history` is "Rating history": the picker, then `EveryChange`, every
@@ -135,7 +136,13 @@
  *   and a history with nothing to plot there but points in the breakdown says "No Singles or
  *   Doubles rating changes yet." (or "in the latest 500." when the read stopped there). With no
  *   change at all it says "No rating changes yet.". It shows no reliability. It has no Chart or
- *   Table switch. `PlayerRatingHistory` is the profile's "Rating history" section,
+ *   Table switch. A time range (frontend#566, `chart-range.ts`) keeps only the changes recorded
+ *   from a cutoff on (now less 12, 6, 3 or 1 calendar months): `range` is the page's pick and
+ *   `onrange` shows a labelled "Time range" select above the chart, offering All time and each
+ *   shorter range that keeps fewer plotted points than the next longer one, hidden when only All
+ *   time is left. A pick that is not offered shows the shortest longer range. An empty range says
+ *   "No Doubles rating changes in the last month." and so on, or "Nothing to chart in the last
+ *   month." when it holds only a removal. `PlayerRatingHistory` is the profile's "Rating history" section,
  *   left out on a 404, linking points when `player` is your own code (`mine`). The profile route joins the series and the
  *   match feed with `combineSections`, so the page waits for both, and links points only on
  *   your own view (`pageOwner`).
@@ -274,6 +281,7 @@ export {
 	formatReliability
 } from './ratings.js';
 export { deltaClass, formatDelta } from './rating-history-chart.js';
+export { RANGE_PARAM, parseRange, withRange, type ChartRange } from './chart-range.js';
 export { PlayerStatsView, type StatsFetcher, type StatsStatus } from './stats.svelte.js';
 export {
 	HeadToHeadView,
