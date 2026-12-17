@@ -6,6 +6,7 @@ import {
 	parseRange,
 	rangeCutoff,
 	rangeEmptyText,
+	rangeNothingText,
 	shownRange,
 	withRange
 } from './chart-range.js';
@@ -172,5 +173,14 @@ describe('rangeEmptyText', () => {
 		expect(rangeEmptyText('singles', '3m')).toBe('No Singles rating changes in the last 3 months.');
 		expect(rangeEmptyText('singles', '6m')).toBe('No Singles rating changes in the last 6 months.');
 		expect(rangeEmptyText('doubles', '1y')).toBe('No Doubles rating changes in the last year.');
+	});
+});
+
+describe('rangeNothingText', () => {
+	it('names the range', () => {
+		expect(rangeNothingText('1m')).toBe('Nothing to chart in the last month.');
+		expect(rangeNothingText('3m')).toBe('Nothing to chart in the last 3 months.');
+		expect(rangeNothingText('6m')).toBe('Nothing to chart in the last 6 months.');
+		expect(rangeNothingText('1y')).toBe('Nothing to chart in the last year.');
 	});
 });

@@ -12,6 +12,7 @@ import type { RatingChange } from './types.js';
 // at noon on 12 December 2026 in the device's time zone.
 
 const PLAYER = buildCode('player', '4RWN8TQ');
+const MATCH = buildCode('match', 'D9PW5KXE7RM');
 const NOW = new Date(2026, 11, 12, 12, 0);
 const now = () => NOW;
 
@@ -59,7 +60,7 @@ const caption = () =>
 
 async function draw(
 	items: RatingChange[],
-	more: { range?: ChartRange; onrange?: (range: ChartRange) => void } = {}
+	more: { range?: ChartRange; onrange?: (range: ChartRange) => void; linkMatches?: boolean } = {}
 ) {
 	const series = await loaded(items);
 	return render(RatingHistoryChart, {
@@ -151,6 +152,18 @@ describe('RatingHistoryChart time range', () => {
 		await userEvent.hover(points().nth(0));
 		await expect.element(page.getByTestId('chart-tooltip')).toBeVisible();
 		// The pointer stays where it is, so only the range change can clear the point.
+		await screen.rerender({ range: '1m' });
+		await expect.poll(() => points().elements().length).toBe(1);
+		await expect.element(page.getByTestId('chart-tooltip')).not.toBeInTheDocument();
+	});
+
+	it('clears the focused point when the range changes', async () => {
+		const linked = EVERY_RANGE.map((item) => ({ ...item, match: MATCH }));
+		const screen = await draw(linked, { linkMatches: true });
+		// The oldest point, which no shorter range keeps.
+		(points().nth(0).element() as HTMLElement).focus();
+		await expect.element(page.getByTestId('chart-tooltip')).toBeVisible();
+		expect(page.getByTestId('chart-tooltip').element().textContent).toContain('Feb 2025');
 		await screen.rerender({ range: '1m' });
 		await expect.poll(() => points().elements().length).toBe(1);
 		await expect.element(page.getByTestId('chart-tooltip')).not.toBeInTheDocument();
