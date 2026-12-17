@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { Trail } from '#lib/ui/breadcrumb/index.js';
@@ -14,7 +15,10 @@
 		fetchPlayerStats,
 		fetchRatingHistory,
 		pageOwner,
-		playerTrail
+		parseRange,
+		playerTrail,
+		withRange,
+		type ChartRange
 	} from '#lib/features/players/index.js';
 	import { addressPick } from './address-pick.svelte.js';
 	import type { PageProps } from './$types';
@@ -41,11 +45,20 @@
 		fetchPartnerStats(code, { viewAs: owner.viewAs })
 	);
 	const section = combineSections(series, stats, partners);
+	// The chart's time range (frontend#566), kept in the address after the format. It follows the
+	// address after any navigation (a reload, Back, Forward). A pick on the page changes the
+	// address to match, so this only moves the range when a navigation brings another one.
+	let range = $state<ChartRange>(parseRange(untrack(() => data.range)));
+	$effect(() => {
+		const wanted = parseRange(data.range);
+		untrack(() => (range = wanted));
+	});
 	// One picker for everything below it: Singles or Doubles, kept in the address (frontend#408).
+	// The range rides in the same query, so one replace writes both and a format pick keeps it.
 	const pick = addressPick(
 		() => resolve(ROUTES.playerInsights, { code }),
 		() => data.format,
-		(query) => owner.query(query)
+		(query) => owner.query(withRange(query, range))
 	);
 </script>
 
@@ -77,6 +90,8 @@
 			player={profile.code}
 			mine={owner.yours ? owner.viewer : null}
 			format={pick.format}
+			{range}
+			onrange={(picked) => (range = picked)}
 		>
 			{#snippet aside()}
 				<!-- Only when the picked format has a change to list. -->

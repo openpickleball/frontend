@@ -320,3 +320,42 @@ test('Partners keeps Doubles fixed, even with Singles in the address', async ({ 
 		.getAttribute('data-testid');
 	expect(order).toBe('format-picker');
 });
+
+test('the time range narrows the chart, stays in the address and carries across a format pick', async ({
+	page
+}) => {
+	// Her Doubles points are 10 to 17 November and her Singles points 7 and 9 November, so a month
+	// back from 12 December keeps three Doubles points and no Singles one.
+	await page.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
+	await page.goto(PAGE);
+	const range = page.getByRole('combobox', { name: 'Time range' });
+	const points = chart(page).getByTestId('chart-point');
+	await expect(range).toHaveValue('all');
+	await expect(range.getByRole('option')).toHaveText(['All time', '1 month']);
+	await expect(points).toHaveCount(5);
+
+	await range.selectOption('1m');
+	await expect(page).toHaveURL(`${PAGE}?range=1m`);
+	await expect(points).toHaveCount(3);
+
+	await page.reload();
+	await expect(range).toHaveValue('1m');
+	await expect(points).toHaveCount(3);
+
+	// A format pick keeps the range, and Singles has nothing in the last month.
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(page).toHaveURL(`${PAGE}?format=singles&range=1m`);
+	await expect(page.getByText('No Singles rating changes in the last month.')).toBeVisible();
+	await expect(chart(page)).toHaveCount(0);
+	await expect(range).toHaveValue('1m');
+
+	// All changes does not carry the range.
+	await expect(page.getByRole('link', { name: 'All changes' })).toHaveAttribute(
+		'href',
+		`${PAGE}/history?format=singles`
+	);
+
+	await range.selectOption('all');
+	await expect(page).toHaveURL(`${PAGE}?format=singles`);
+	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
+});
