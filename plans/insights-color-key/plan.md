@@ -1,6 +1,6 @@
 # Insights color key (issue #567)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. It changes how the rating chart looks (stateful SVG a unit test cannot fully judge) and a switcher shared by four pages, so it needs browser tests and a live check, but it touches no auth, data or API.
 
