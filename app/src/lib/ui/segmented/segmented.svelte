@@ -10,6 +10,7 @@
 		id,
 		name,
 		label,
+		hideLabel = false,
 		options,
 		value = $bindable(),
 		class: className,
@@ -22,6 +23,11 @@
 		/** Names the radio group. */
 		name: string;
 		label: string;
+		/**
+		 * Hides the label from view but keeps it as the group's name for a screen reader, for a page
+		 * where the choices name themselves (the format picker).
+		 */
+		hideLabel?: boolean;
 		/** `count`, when set, follows the label, such as "Needs you 3", and is part of its name. */
 		options: readonly {
 			value: string;
@@ -39,7 +45,7 @@
 </script>
 
 <FieldSet>
-	<FieldLegend variant="label">{label}</FieldLegend>
+	<FieldLegend variant="label" class={hideLabel ? 'sr-only' : undefined}>{label}</FieldLegend>
 	<RadioGroup bind:value {id} {name} orientation="horizontal" class={className} {...a11y}>
 		{#each options as option (option.value)}
 			<!-- With a count, the pill's name says it with a comma, "Needs you, 3", rather than run the

@@ -66,7 +66,7 @@ Measured on `main` (be36e600), for the "phrase absent" test (criterion 5): `form
 ## Steps
 
 - [x] Point colors and key (criteria 1 to 4)
-- [ ] Hidden Format label (criteria 5 and 6)
+- [x] Hidden Format label (criteria 5 and 6)
 - [ ] e2e and live drive (criterion 8)
 - [ ] Docs
 
@@ -75,3 +75,4 @@ Measured on `main` (be36e600), for the "phrase absent" test (criterion 5): `form
 - The four decisions above, from the maintainer on the issue thread, 2026-12-16.
 - The key is hidden from screen readers: color carries nothing a point's name does not already say.
 - The key always lists Rise and Fall while the chart shows, even when one kind has no point, so it does not change between formats.
+- "Not visible" is measured, not left to `toBeVisible`. Both Vitest's and Playwright's `toBeVisible` count the `sr-only` legend as visible, because it keeps a 1px clipped box. So the Segmented, FormatPicker and e2e checks assert the `sr-only` class and a box no more than 1px high, and that the group is still named "Format".

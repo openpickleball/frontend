@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
+import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import { Segmented } from './index.js';
 
 const options = [
@@ -80,5 +81,31 @@ describe('Segmented', () => {
 		await expect.element(singles).toHaveAttribute('aria-description', 'Only doubles here');
 		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeChecked();
 		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeEnabled();
+	});
+
+	it('shows its label by default', async () => {
+		await render(Segmented, { name: 'format', label: 'Format', options, value: 'singles' });
+		const legend = page.getByText('Format', { exact: true });
+		await expect.element(legend).toBeVisible();
+		await expect.element(legend).not.toHaveClass('sr-only');
+		expect(legend.element().getBoundingClientRect().height).toBeGreaterThan(1);
+	});
+
+	it('hides its label from view with hideLabel, and is still named by it', async () => {
+		await render(Segmented, {
+			name: 'format',
+			label: 'Format',
+			options,
+			value: 'singles',
+			hideLabel: true
+		});
+		await expect.element(page.getByRole('group', { name: 'Format' })).toBeInTheDocument();
+		// Visually hidden, not gone: a 1px clipped box that a screen reader still reads, so the
+		// matcher's own visibility check (which counts any box) cannot tell. Measure it instead.
+		const legend = page.getByText('Format', { exact: true });
+		await expect.element(legend).toHaveClass('sr-only');
+		const box = legend.element().getBoundingClientRect();
+		expect(box.width).toBeLessThanOrEqual(1);
+		expect(box.height).toBeLessThanOrEqual(1);
 	});
 });
