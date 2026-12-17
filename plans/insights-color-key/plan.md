@@ -67,7 +67,7 @@ Measured on `main` (be36e600), for the "phrase absent" test (criterion 5): `form
 
 - [x] Point colors and key (criteria 1 to 4)
 - [x] Hidden Format label (criteria 5 and 6)
-- [ ] e2e and live drive (criterion 8)
+- [x] e2e and live drive (criterion 8)
 - [x] Docs
 
 ## Decisions
