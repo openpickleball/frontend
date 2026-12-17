@@ -366,7 +366,7 @@
               <h3 class="mt-6 text-xl font-semibold">You play.</h3>
               <p class="mt-2.5 leading-normal text-pretty text-muted">
                 You record the match in the app and both teams confirm the score. Or your organizer uploads the results,
-                and you're told about each match. Partner apps will be able to send results too.
+                and you're told about each match. Approved apps can send results too.
               </p>
             </li>
             <li class="reveal border-t border-line pt-5">
@@ -386,6 +386,300 @@
             Today every rating in the app is a demonstration rating, and the app labels it so.
             Before anyone relies on an OPEN rating, we'll test it on real matches and publish how accurate it is.
           </p>
+        </div>
+      </section>
+
+      <!--
+        In the app today: screenshots of the app, captured locally with made-up players and events.
+        They are an approved exception to the rule on rating graphics (plans/app-screenshots/).
+        Keep the note that the people are made up and the ratings are demonstrations.
+      -->
+      <section id="app" aria-labelledby="app-title" class="border-t border-line py-[clamp(72px,11vw,148px)]">
+        <div class="wrap">
+          <h2 id="app-title" class="reveal max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">
+            In the app today
+          </h2>
+          <p class="reveal mt-7 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
+            These are screenshots of the app. The players, clubs and events in them are made up, and every rating
+            shown is a demonstration rating.
+          </p>
+          <h3 class="reveal mt-[clamp(56px,7vw,96px)] text-xl font-semibold">For players</h3>
+          <!-- One column below sm, two from sm, four from lg. Each item: the screen, then its title and one line. role="list" keeps the list in Safari. -->
+          <ul role="list" class="mt-8 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-4">
+            <li class="reveal border-t border-line pt-5">
+              <div class="max-w-sm">
+                <!-- One capture per theme. Only the one for the theme showing is displayed, so the lazy image of the other is never fetched. -->
+                <picture class="light:hidden">
+                  <source type="image/avif" srcset="./assets/img/app/player-home-dark-400.avif 400w, ./assets/img/app/player-home-dark-800.avif 800w, ./assets/img/app/player-home-dark-1170.avif 1170w" sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)" />
+                  <img
+                    src="./assets/img/app/player-home-dark-800.jpg"
+                    srcset="./assets/img/app/player-home-dark-400.jpg 400w, ./assets/img/app/player-home-dark-800.jpg 800w, ./assets/img/app/player-home-dark-1170.jpg 1170w"
+                    sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)"
+                    width="1170"
+                    height="2532"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The app's Home screen on a phone. Current ratings, labeled Demonstration: Doubles 3.56, Reliable, and Singles 3.43, Building. Below them, Recent matches, also labeled Demonstration, with a doubles match still pending."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+                <picture class="hidden light:block">
+                  <source type="image/avif" srcset="./assets/img/app/player-home-light-400.avif 400w, ./assets/img/app/player-home-light-800.avif 800w, ./assets/img/app/player-home-light-1170.avif 1170w" sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)" />
+                  <img
+                    src="./assets/img/app/player-home-light-800.jpg"
+                    srcset="./assets/img/app/player-home-light-400.jpg 400w, ./assets/img/app/player-home-light-800.jpg 800w, ./assets/img/app/player-home-light-1170.jpg 1170w"
+                    sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)"
+                    width="1170"
+                    height="2532"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The app's Home screen on a phone. Current ratings, labeled Demonstration: Doubles 3.56, Reliable, and Singles 3.43, Building. Below them, Recent matches, also labeled Demonstration, with a doubles match still pending."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+              </div>
+              <h4 class="mt-6 text-xl font-semibold">Your ratings</h4>
+              <p class="mt-2.5 leading-normal text-pretty text-muted">See your doubles and singles ratings and your latest matches on one screen.</p>
+            </li>
+            <li class="reveal border-t border-line pt-5">
+              <div class="max-w-sm">
+                <!-- One capture per theme. Only the one for the theme showing is displayed, so the lazy image of the other is never fetched. -->
+                <picture class="light:hidden">
+                  <source type="image/avif" srcset="./assets/img/app/player-insights-dark-400.avif 400w, ./assets/img/app/player-insights-dark-800.avif 800w, ./assets/img/app/player-insights-dark-1170.avif 1170w" sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)" />
+                  <img
+                    src="./assets/img/app/player-insights-dark-800.jpg"
+                    srcset="./assets/img/app/player-insights-dark-400.jpg 400w, ./assets/img/app/player-insights-dark-800.jpg 800w, ./assets/img/app/player-insights-dark-1170.jpg 1170w"
+                    sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)"
+                    width="1170"
+                    height="2532"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The Insights screen on a phone. A rating history chart, labeled Demonstration, that climbs from August to December, then Stats: 71 played, 39 won, 32 lost."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+                <picture class="hidden light:block">
+                  <source type="image/avif" srcset="./assets/img/app/player-insights-light-400.avif 400w, ./assets/img/app/player-insights-light-800.avif 800w, ./assets/img/app/player-insights-light-1170.avif 1170w" sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)" />
+                  <img
+                    src="./assets/img/app/player-insights-light-800.jpg"
+                    srcset="./assets/img/app/player-insights-light-400.jpg 400w, ./assets/img/app/player-insights-light-800.jpg 800w, ./assets/img/app/player-insights-light-1170.jpg 1170w"
+                    sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)"
+                    width="1170"
+                    height="2532"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The Insights screen on a phone. A rating history chart, labeled Demonstration, that climbs from August to December, then Stats: 71 played, 39 won, 32 lost."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+              </div>
+              <h4 class="mt-6 text-xl font-semibold">Insights</h4>
+              <p class="mt-2.5 leading-normal text-pretty text-muted">Follow your rating over time, and see your wins, losses and points.</p>
+            </li>
+            <li class="reveal border-t border-line pt-5">
+              <div class="max-w-sm">
+                <!-- One capture per theme. Only the one for the theme showing is displayed, so the lazy image of the other is never fetched. -->
+                <picture class="light:hidden">
+                  <source type="image/avif" srcset="./assets/img/app/player-rankings-dark-400.avif 400w, ./assets/img/app/player-rankings-dark-800.avif 800w, ./assets/img/app/player-rankings-dark-1170.avif 1170w" sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)" />
+                  <img
+                    src="./assets/img/app/player-rankings-dark-800.jpg"
+                    srcset="./assets/img/app/player-rankings-dark-400.jpg 400w, ./assets/img/app/player-rankings-dark-800.jpg 800w, ./assets/img/app/player-rankings-dark-1170.jpg 1170w"
+                    sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)"
+                    width="1170"
+                    height="2532"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The Players screen on a phone, showing doubles rankings in Kirkwood, labeled Demonstration. The player is fourth, marked You."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+                <picture class="hidden light:block">
+                  <source type="image/avif" srcset="./assets/img/app/player-rankings-light-400.avif 400w, ./assets/img/app/player-rankings-light-800.avif 800w, ./assets/img/app/player-rankings-light-1170.avif 1170w" sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)" />
+                  <img
+                    src="./assets/img/app/player-rankings-light-800.jpg"
+                    srcset="./assets/img/app/player-rankings-light-400.jpg 400w, ./assets/img/app/player-rankings-light-800.jpg 800w, ./assets/img/app/player-rankings-light-1170.jpg 1170w"
+                    sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)"
+                    width="1170"
+                    height="2532"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The Players screen on a phone, showing doubles rankings in Kirkwood, labeled Demonstration. The player is fourth, marked You."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+              </div>
+              <h4 class="mt-6 text-xl font-semibold">Rankings</h4>
+              <p class="mt-2.5 leading-normal text-pretty text-muted">See where you rank in your city, your region or everywhere.</p>
+            </li>
+            <li class="reveal border-t border-line pt-5">
+              <div class="max-w-sm">
+                <!-- One capture per theme. Only the one for the theme showing is displayed, so the lazy image of the other is never fetched. -->
+                <picture class="light:hidden">
+                  <source type="image/avif" srcset="./assets/img/app/player-match-to-confirm-dark-400.avif 400w, ./assets/img/app/player-match-to-confirm-dark-800.avif 800w, ./assets/img/app/player-match-to-confirm-dark-1170.avif 1170w" sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)" />
+                  <img
+                    src="./assets/img/app/player-match-to-confirm-dark-800.jpg"
+                    srcset="./assets/img/app/player-match-to-confirm-dark-400.jpg 400w, ./assets/img/app/player-match-to-confirm-dark-800.jpg 800w, ./assets/img/app/player-match-to-confirm-dark-1170.jpg 1170w"
+                    sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)"
+                    width="1170"
+                    height="2532"
+                    loading="lazy"
+                    decoding="async"
+                    alt="A doubles match on a phone, marked Needs your confirmation. It asks Is this the right score? with buttons to confirm the score, correct it, or say the match didn't happen or had the wrong players."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+                <picture class="hidden light:block">
+                  <source type="image/avif" srcset="./assets/img/app/player-match-to-confirm-light-400.avif 400w, ./assets/img/app/player-match-to-confirm-light-800.avif 800w, ./assets/img/app/player-match-to-confirm-light-1170.avif 1170w" sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)" />
+                  <img
+                    src="./assets/img/app/player-match-to-confirm-light-800.jpg"
+                    srcset="./assets/img/app/player-match-to-confirm-light-400.jpg 400w, ./assets/img/app/player-match-to-confirm-light-800.jpg 800w, ./assets/img/app/player-match-to-confirm-light-1170.jpg 1170w"
+                    sizes="(min-width: 1360px) 280px, (min-width: 1024px) 21vw, (min-width: 640px) 44vw, min(90vw, 384px)"
+                    width="1170"
+                    height="2532"
+                    loading="lazy"
+                    decoding="async"
+                    alt="A doubles match on a phone, marked Needs your confirmation. It asks Is this the right score? with buttons to confirm the score, correct it, or say the match didn't happen or had the wrong players."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+              </div>
+              <h4 class="mt-6 text-xl font-semibold">Confirm the score</h4>
+              <p class="mt-2.5 leading-normal text-pretty text-muted">When the other team records a match, you check the score and confirm it or correct it.</p>
+            </li>
+          </ul>
+          <h3 class="reveal mt-[clamp(56px,7vw,96px)] text-xl font-semibold">For organizers</h3>
+          <!-- Ruled rows. From lg, the title and line in the left 4 of 12 columns and the screen in the right 8. -->
+          <ul role="list" class="mt-8 grid gap-12">
+            <li class="reveal grid gap-6 border-t border-line pt-5 lg:grid-cols-12 lg:gap-10">
+              <div class="lg:col-span-4">
+                <h4 class="text-xl font-semibold">Upload results</h4>
+                <p class="mt-2.5 leading-normal text-pretty text-muted">Upload your event's results as a CSV file, then see which rows were recorded.</p>
+              </div>
+              <div class="lg:col-span-8">
+                <!-- One capture per theme. Only the one for the theme showing is displayed, so the lazy image of the other is never fetched. -->
+                <picture class="light:hidden">
+                  <!-- Below md, the page column only, so its text stays readable. -->
+                  <source media="(max-width: 47.99rem)" type="image/avif" srcset="./assets/img/app/organizer-results-file-dark-column-720.avif 720w, ./assets/img/app/organizer-results-file-dark-column-1440.avif 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source media="(max-width: 47.99rem)" srcset="./assets/img/app/organizer-results-file-dark-column-720.jpg 720w, ./assets/img/app/organizer-results-file-dark-column-1440.jpg 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source type="image/avif" srcset="./assets/img/app/organizer-results-file-dark-1280.avif 1280w, ./assets/img/app/organizer-results-file-dark-1920.avif 1920w, ./assets/img/app/organizer-results-file-dark-2560.avif 2560w" sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw" />
+                  <img
+                    src="./assets/img/app/organizer-results-file-dark-1280.jpg"
+                    srcset="./assets/img/app/organizer-results-file-dark-1280.jpg 1280w, ./assets/img/app/organizer-results-file-dark-1920.jpg 1920w, ./assets/img/app/organizer-results-file-dark-2560.jpg 2560w"
+                    sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw"
+                    width="2560"
+                    height="1600"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The Results file screen on a computer. Summary: 5 recorded, 0 duplicates, 0 failed. Below it, each row of the file, marked Recorded, with its match code."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+                <picture class="hidden light:block">
+                  <!-- Below md, the page column only, so its text stays readable. -->
+                  <source media="(max-width: 47.99rem)" type="image/avif" srcset="./assets/img/app/organizer-results-file-light-column-720.avif 720w, ./assets/img/app/organizer-results-file-light-column-1440.avif 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source media="(max-width: 47.99rem)" srcset="./assets/img/app/organizer-results-file-light-column-720.jpg 720w, ./assets/img/app/organizer-results-file-light-column-1440.jpg 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source type="image/avif" srcset="./assets/img/app/organizer-results-file-light-1280.avif 1280w, ./assets/img/app/organizer-results-file-light-1920.avif 1920w, ./assets/img/app/organizer-results-file-light-2560.avif 2560w" sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw" />
+                  <img
+                    src="./assets/img/app/organizer-results-file-light-1280.jpg"
+                    srcset="./assets/img/app/organizer-results-file-light-1280.jpg 1280w, ./assets/img/app/organizer-results-file-light-1920.jpg 1920w, ./assets/img/app/organizer-results-file-light-2560.jpg 2560w"
+                    sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw"
+                    width="2560"
+                    height="1600"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The Results file screen on a computer. Summary: 5 recorded, 0 duplicates, 0 failed. Below it, each row of the file, marked Recorded, with its match code."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+              </div>
+            </li>
+            <li class="reveal grid gap-6 border-t border-line pt-5 lg:grid-cols-12 lg:gap-10">
+              <div class="lg:col-span-4">
+                <h4 class="text-xl font-semibold">Settle disputes</h4>
+                <p class="mt-2.5 leading-normal text-pretty text-muted">When a player disputes a score from your event, you confirm it, correct it or void it.</p>
+              </div>
+              <div class="lg:col-span-8">
+                <!-- One capture per theme. Only the one for the theme showing is displayed, so the lazy image of the other is never fetched. -->
+                <picture class="light:hidden">
+                  <!-- Below md, the page column only, so its text stays readable. -->
+                  <source media="(max-width: 47.99rem)" type="image/avif" srcset="./assets/img/app/organizer-dispute-dark-column-720.avif 720w, ./assets/img/app/organizer-dispute-dark-column-1440.avif 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source media="(max-width: 47.99rem)" srcset="./assets/img/app/organizer-dispute-dark-column-720.jpg 720w, ./assets/img/app/organizer-dispute-dark-column-1440.jpg 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source type="image/avif" srcset="./assets/img/app/organizer-dispute-dark-1280.avif 1280w, ./assets/img/app/organizer-dispute-dark-1920.avif 1920w, ./assets/img/app/organizer-dispute-dark-2560.avif 2560w" sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw" />
+                  <img
+                    src="./assets/img/app/organizer-dispute-dark-1280.jpg"
+                    srcset="./assets/img/app/organizer-dispute-dark-1280.jpg 1280w, ./assets/img/app/organizer-dispute-dark-1920.jpg 1920w, ./assets/img/app/organizer-dispute-dark-2560.jpg 2560w"
+                    sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw"
+                    width="2560"
+                    height="1600"
+                    loading="lazy"
+                    decoding="async"
+                    alt="A disputed doubles match on a computer, as the event's organizer sees it: the score, the details, then Settle this dispute, with Confirm or void and Correct the score."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+                <picture class="hidden light:block">
+                  <!-- Below md, the page column only, so its text stays readable. -->
+                  <source media="(max-width: 47.99rem)" type="image/avif" srcset="./assets/img/app/organizer-dispute-light-column-720.avif 720w, ./assets/img/app/organizer-dispute-light-column-1440.avif 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source media="(max-width: 47.99rem)" srcset="./assets/img/app/organizer-dispute-light-column-720.jpg 720w, ./assets/img/app/organizer-dispute-light-column-1440.jpg 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source type="image/avif" srcset="./assets/img/app/organizer-dispute-light-1280.avif 1280w, ./assets/img/app/organizer-dispute-light-1920.avif 1920w, ./assets/img/app/organizer-dispute-light-2560.avif 2560w" sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw" />
+                  <img
+                    src="./assets/img/app/organizer-dispute-light-1280.jpg"
+                    srcset="./assets/img/app/organizer-dispute-light-1280.jpg 1280w, ./assets/img/app/organizer-dispute-light-1920.jpg 1920w, ./assets/img/app/organizer-dispute-light-2560.jpg 2560w"
+                    sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw"
+                    width="2560"
+                    height="1600"
+                    loading="lazy"
+                    decoding="async"
+                    alt="A disputed doubles match on a computer, as the event's organizer sees it: the score, the details, then Settle this dispute, with Confirm or void and Correct the score."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+              </div>
+            </li>
+            <li class="reveal grid gap-6 border-t border-line pt-5 lg:grid-cols-12 lg:gap-10">
+              <div class="lg:col-span-4">
+                <h4 class="text-xl font-semibold">Run your events</h4>
+                <p class="mt-2.5 leading-normal text-pretty text-muted">Keep your leagues, tournaments and open play in one list.</p>
+              </div>
+              <div class="lg:col-span-8">
+                <!-- One capture per theme. Only the one for the theme showing is displayed, so the lazy image of the other is never fetched. -->
+                <picture class="light:hidden">
+                  <!-- Below md, the page column only, so its text stays readable. -->
+                  <source media="(max-width: 47.99rem)" type="image/avif" srcset="./assets/img/app/organizer-events-dark-column-720.avif 720w, ./assets/img/app/organizer-events-dark-column-1440.avif 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source media="(max-width: 47.99rem)" srcset="./assets/img/app/organizer-events-dark-column-720.jpg 720w, ./assets/img/app/organizer-events-dark-column-1440.jpg 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source type="image/avif" srcset="./assets/img/app/organizer-events-dark-1280.avif 1280w, ./assets/img/app/organizer-events-dark-1920.avif 1920w, ./assets/img/app/organizer-events-dark-2560.avif 2560w" sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw" />
+                  <img
+                    src="./assets/img/app/organizer-events-dark-1280.jpg"
+                    srcset="./assets/img/app/organizer-events-dark-1280.jpg 1280w, ./assets/img/app/organizer-events-dark-1920.jpg 1920w, ./assets/img/app/organizer-events-dark-2560.jpg 2560w"
+                    sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw"
+                    width="2560"
+                    height="1600"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The Events screen on a computer: a winter singles ladder, a fall league and a Thursday open play, each with Upload results, Edit and Delete."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+                <picture class="hidden light:block">
+                  <!-- Below md, the page column only, so its text stays readable. -->
+                  <source media="(max-width: 47.99rem)" type="image/avif" srcset="./assets/img/app/organizer-events-light-column-720.avif 720w, ./assets/img/app/organizer-events-light-column-1440.avif 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source media="(max-width: 47.99rem)" srcset="./assets/img/app/organizer-events-light-column-720.jpg 720w, ./assets/img/app/organizer-events-light-column-1440.jpg 1440w" sizes="min(90vw, 728px)" width="1440" height="1600" />
+                  <source type="image/avif" srcset="./assets/img/app/organizer-events-light-1280.avif 1280w, ./assets/img/app/organizer-events-light-1920.avif 1920w, ./assets/img/app/organizer-events-light-2560.avif 2560w" sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw" />
+                  <img
+                    src="./assets/img/app/organizer-events-light-1280.jpg"
+                    srcset="./assets/img/app/organizer-events-light-1280.jpg 1280w, ./assets/img/app/organizer-events-light-1920.jpg 1920w, ./assets/img/app/organizer-events-light-2560.jpg 2560w"
+                    sizes="(min-width: 1360px) 800px, (min-width: 1024px) 60vw, 90vw"
+                    width="2560"
+                    height="1600"
+                    loading="lazy"
+                    decoding="async"
+                    alt="The Events screen on a computer: a winter singles ladder, a fall league and a Thursday open play, each with Upload results, Edit and Delete."
+                    class="block h-auto w-full rounded-lg border border-line"
+                  />
+                </picture>
+              </div>
+            </li>
+          </ul>
         </div>
       </section>
 
@@ -470,13 +764,13 @@
             </p>
             <p class="reveal mt-4 max-w-2xl text-[clamp(17px,1.5vw,20px)] leading-normal text-pretty text-muted">
               OPEN asks organizers and apps for match results, never money. Organizers can upload results in the app
-              today. A public results API for apps will follow. Already reporting somewhere else? Keep doing it, and send
+              today, and approved apps can send them through OPEN's API. Already reporting somewhere else? Keep doing it, and send
               results to OPEN too. No fees, no exclusivity and no contracts that lock you in.
             </p>
             <!-- Two groups of ruled rows under a group label. role="list" keeps each list in Safari. -->
             <h3 class="reveal mt-12 font-semibold text-secondary">What you get:</h3>
             <ul role="list" class="mt-4 grid gap-4 leading-normal text-pretty text-muted">
-              <li class="reveal border-t border-line pt-4">Free tools to send results, and free public APIs once they ship</li>
+              <li class="reveal border-t border-line pt-4">Free tools and APIs to send results</li>
               <li class="reveal border-t border-line pt-4">A listing on openpb.org, which we will build</li>
             </ul>
             <h3 class="reveal mt-10 font-semibold text-secondary">The same for everyone:</h3>
@@ -674,6 +968,14 @@
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
+                  <span>Organizer tools to run events, upload results and settle disputes</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
+                  <span>APIs for approved apps to send match results and read demonstration ratings</span>
+                </li>
+                <li class="reveal flex gap-3 border-t border-line pt-4">
+                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="5" /></svg>
                   <span>Code published on GitHub</span>
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4">
@@ -704,11 +1006,7 @@
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
-                  <span>A results API for apps</span>
-                </li>
-                <li class="reveal flex gap-3 border-t border-line pt-4">
-                  <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>
-                  <span>A ratings and stats API, so any app can show ratings and stats for free</span>
+                  <span>Stats in the API for apps, so any app can show ratings and stats for free</span>
                 </li>
                 <li class="reveal flex gap-3 border-t border-line pt-4">
                   <svg class="mt-0.5 size-5 shrink-0 text-secondary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.25" /></svg>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-07T16:48:36Z",
+  "generatedAt": "2026-12-16T00:00:00Z",
   "title": "Design System: OPEN Pickleball (openpb.org)",
   "extensions": {
     "colorMeta": {
@@ -256,6 +256,13 @@
       "css": ".ds-checklist { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.25rem 2.5rem; max-width: 56rem; font-size: clamp(17px, 1.4vw, 19px); line-height: 1.5; color: var(--color-secondary); } @media (min-width: 768px) { .ds-checklist { grid-template-columns: repeat(2, minmax(0, 1fr)); } } .ds-checklist li { display: flex; gap: 0.75rem; } .ds-checklist svg { flex-shrink: 0; width: 1.25rem; height: 1.25rem; margin-top: 0.25rem; }"
     },
     {
+      "name": "Screenshot",
+      "kind": "custom",
+      "description": "A screenshot of the app in In the app today: an image in a 1px Line border with 0.5rem corners, no shadow and no device mockup. Each shot has a light and a dark capture, and only the one for the theme showing is displayed. Desktop shots show a crop of the page column below md.",
+      "html": "<picture class=\"ds-shot\"><img src=\"assets/img/app/player-home-light-400.jpg\" width=\"1170\" height=\"2532\" alt=\"The app's Home screen on a phone\" /></picture>",
+      "css": ".ds-shot { display: block; max-width: 24rem; } .ds-shot img { display: block; width: 100%; height: auto; border: 1px solid var(--color-line); border-radius: 0.5rem; }"
+    },
+    {
       "name": "Note",
       "kind": "card",
       "refersTo": "note",
@@ -320,8 +327,8 @@
       "**Don't** use Krona One for headlines, labels or buttons.",
       "**Don't** add shadows, cards or boxed sections to the home page.",
       "**Don't** add a second filled button to a screen.",
-      "**Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only.",
-      "**Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates, no method and no chart."
+      "**Don't** add a color outside the six tokens. Pickleball green belongs to the ivory horizon only, and the app's own colors stay inside its screenshots.",
+      "**Don't** add graphics for ratings, data or a roadmap until they are published. Where we are is a plain list of what is done and what is next, with no dates, no method and no chart. The one exception is the app screenshots in In the app today, which show the app as it is, labeled Demonstration, with made-up players."
     ]
   }
 }
