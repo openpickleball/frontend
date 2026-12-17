@@ -141,7 +141,8 @@
  *   `onrange` shows a labelled "Time range" select above the chart, offering All time and each
  *   shorter range that keeps fewer plotted points than the next longer one, hidden when only All
  *   time is left. A pick that is not offered shows the shortest longer range. An empty range says
- *   "No Doubles rating changes in the last month." and so on. `PlayerRatingHistory` is the profile's "Rating history" section,
+ *   "No Doubles rating changes in the last month." and so on, or "Nothing to chart in the last
+ *   month." when it holds only a removal. `PlayerRatingHistory` is the profile's "Rating history" section,
  *   left out on a 404, linking points when `player` is your own code (`mine`). The profile route joins the series and the
  *   match feed with `combineSections`, so the page waits for both, and links points only on
  *   your own view (`pageOwner`).

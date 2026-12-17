@@ -98,7 +98,15 @@ export function shownRange(picked: ChartRange, offered: readonly ChartRange[]): 
 	return longer.at(-1)?.value ?? 'all';
 }
 
-/** "No Doubles rating changes in the last month.", for a range with no point. */
+/** "No Doubles rating changes in the last month.", for a range that holds no change at all. */
 export function rangeEmptyText(format: RatingFormat, range: ChartRange): string {
 	return `No ${FORMAT_LABELS[format]} rating changes in the last ${entry(range).span}.`;
+}
+
+/**
+ * "Nothing to chart in the last month.", for a range that holds a change but no point: only a
+ * removal, which is not plotted. Saying no change was recorded would be false then.
+ */
+export function rangeNothingText(range: ChartRange): string {
+	return `Nothing to chart in the last ${entry(range).span}.`;
 }

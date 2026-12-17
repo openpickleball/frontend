@@ -9,6 +9,7 @@
 		inRange,
 		offeredRanges,
 		rangeEmptyText,
+		rangeNothingText,
 		shownRange,
 		type ChartRange
 	} from './chart-range.js';
@@ -290,7 +291,8 @@
 
 			{#if plotted.length === 0}
 				<p class="max-w-md text-muted" data-testid="chart-range-empty">
-					{rangeEmptyText(format, span)}
+					<!-- A removal in the range is a change, but not a point. -->
+					{shown.rows.length > 0 ? rangeNothingText(span) : rangeEmptyText(format, span)}
 				</p>
 			{:else}
 				<figure
