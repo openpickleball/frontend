@@ -403,16 +403,19 @@
 				{/if}
 			</figure>
 
-			<!-- What the point colors mean (frontend#567). Each point's name already says its signed
-			     change, so the key is hidden from screen readers. -->
-			<ul aria-hidden="true" class="flex flex-wrap gap-x-4 gap-y-1" data-testid="chart-key">
-				{#each CHART_KEY as entry (entry.label)}
-					<li class="flex items-center gap-2 text-sm text-muted">
-						<span class={['size-2.5 shrink-0 rounded-full', entry.swatch]}></span>
-						{entry.label}
-					</li>
-				{/each}
-			</ul>
+			<!-- What the point colors mean (frontend#567), only while the plot is drawn. Hidden from
+			     screen readers: the colors add nothing they don't already get from the linked points'
+			     names, the caption and the change list. -->
+			{#if width > 0 && axis}
+				<ul aria-hidden="true" class="flex flex-wrap gap-x-4 gap-y-1" data-testid="chart-key">
+					{#each CHART_KEY as entry (entry.label)}
+						<li class="flex items-center gap-2 text-sm text-muted">
+							<span class={['size-2.5 shrink-0 rounded-full', entry.swatch]}></span>
+							{entry.label}
+						</li>
+					{/each}
+				</ul>
+			{/if}
 
 			{#if series.truncated}
 				<p class="max-w-md text-sm text-muted">Showing the latest 500 changes.</p>

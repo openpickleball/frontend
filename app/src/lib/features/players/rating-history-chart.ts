@@ -158,7 +158,7 @@ function deltaSign(delta: number | null | undefined): -1 | 0 | 1 {
 
 /**
  * The fill for a chart point (frontend#567): green for a rise, red for a fall, and the line's own
- * color for none. Same rule as `deltaClass`, and the point's name still says the signed change.
+ * color for none. Same rule as `deltaClass`, and it reads the sign only.
  */
 export function pointClass(delta: number | null | undefined): string {
 	const sign = deltaSign(delta);

@@ -20,7 +20,7 @@ Insights carries less text and one key explains its colors (frontend#567). Much 
 1. Each point on the rating history chart is filled by the sign of the change the backend sent for it: `fill-success` (green) for a rise, `fill-danger` (red) for a fall, and the line's own color (`fill-secondary`) for zero, a change that rounds to 0.00, or no change (`delta` null, as in a recount). It reads the sign only, with the same zero rule as `deltaClass`, and works out no rating (hard rule 2).
 2. The line, the ring around the active point, the tooltip and each point's accessible name are unchanged.
 3. Under the chart, while it is drawn, one key shows a swatch and a word for each color: a green swatch with "Rise", then a red swatch with "Fall". Each swatch is paired with its word, so color is never the only cue. The key is built from one exported list of entries (`CHART_KEY` in `rating-history-chart.ts`), so a later issue can add an entry with no new layout.
-4. The key is hidden from screen readers (`aria-hidden="true"`), because each point's name already says its signed change. It does not show for the loading, error or empty states.
+4. The key is hidden from screen readers (`aria-hidden="true"`), because the colors add nothing a screen reader does not already get from the linked points' names, the chart's caption and the change list. Points have names only when linked (your own view), so the reason is not the points alone. It does not show for the loading, error or empty states, or before the plot is drawn (the SVG waits for a measured width).
 5. The "Format" label above the switcher is no longer visible on Insights, Rating history, Partners and Compare. The switcher is still a group named "Format" for a screen reader, its radios are unchanged, it still fits one line at 320px, and Singles is still turned off on Partners.
 6. Every other use of `Segmented` (Matches filter, Rankings filter, the record form, the upload form, Members) still shows its label.
 7. The Demonstration badges and the Stats labels are unchanged.
@@ -73,6 +73,7 @@ Measured on `main` (be36e600), for the "phrase absent" test (criterion 5): `form
 ## Decisions
 
 - The four decisions above, from the maintainer on the issue thread, 2026-12-16.
-- The key is hidden from screen readers: color carries nothing a point's name does not already say.
+- The key is hidden from screen readers: the colors add nothing a screen reader does not already get from the linked points' names, the chart's caption and the change list.
+- The key follows the plot's own condition (`width > 0 && axis`), so it never shows without a chart (review finding F2). Its test hides the column with `display: none` rather than giving it a 0px width, because the key's own words give the grid a minimum width of about 45px, so a 0px column never measures 0 and the plot stays drawn.
 - The key always lists Rise and Fall while the chart shows, even when one kind has no point, so it does not change between formats.
 - "Not visible" is measured, not left to `toBeVisible`. Both Vitest's and Playwright's `toBeVisible` count the `sr-only` legend as visible, because it keeps a 1px clipped box. So the Segmented, FormatPicker and e2e checks assert the `sr-only` class and a box no more than 1px high, and that the group is still named "Format".
