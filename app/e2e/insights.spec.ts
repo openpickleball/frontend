@@ -342,10 +342,12 @@ test('the time range narrows the chart, stays in the address and carries across 
 	await expect(range).toHaveValue('1m');
 	await expect(points).toHaveCount(3);
 
-	// A format pick keeps the range, and Singles has nothing in the last month.
+	// A format pick keeps the range. Singles has only its 16 November removal in the last month,
+	// so there is a change but nothing to chart.
 	await picker(page).getByRole('radio', { name: 'Singles' }).click();
 	await expect(page).toHaveURL(`${PAGE}?format=singles&range=1m`);
-	await expect(page.getByText('No Singles rating changes in the last month.')).toBeVisible();
+	await expect(page.getByText('Nothing to chart in the last month.')).toBeVisible();
+	await expect(page.getByText('No Singles rating changes in the last month.')).toHaveCount(0);
 	await expect(chart(page)).toHaveCount(0);
 	await expect(range).toHaveValue('1m');
 
