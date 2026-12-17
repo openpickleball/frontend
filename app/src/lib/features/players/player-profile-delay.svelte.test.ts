@@ -5,6 +5,9 @@ import '../../../routes/layout.css'; // eslint-disable-line boundaries/dependenc
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfile as Profile } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 afterEach(() => vi.useRealTimers());
 
 const profile: Profile = {
@@ -23,7 +26,11 @@ describe('the player page loading delay (frontend#428)', () => {
 		const screen = await render(PlayerProfile, {
 			code: profile.code,
 			loadingDelay: 250,
-			deps: { fetchProfile: async () => profile, fetchRatings: async () => ratings }
+			deps: {
+				fetchProfile: async () => profile,
+				engineVersion: noVersion,
+				fetchRatings: async () => ratings
+			}
 		});
 		await expect
 			.element(screen.getByRole('heading', { level: 1, name: 'Oren Quill' }))
@@ -38,6 +45,7 @@ describe('the player page loading delay (frontend#428)', () => {
 			loadingDelay: 250,
 			deps: {
 				fetchProfile: () => new Promise<Profile>(() => {}),
+				engineVersion: noVersion,
 				fetchRatings: async () => ratings
 			}
 		});
@@ -53,7 +61,11 @@ describe('the player page loading delay (frontend#428)', () => {
 		const screen = await render(PlayerProfile, {
 			code: profile.code,
 			note,
-			deps: { fetchProfile: async () => profile, fetchRatings: async () => ratings }
+			deps: {
+				fetchProfile: async () => profile,
+				engineVersion: noVersion,
+				fetchRatings: async () => ratings
+			}
 		});
 		await expect.element(screen.getByText('A note')).toBeVisible();
 	});

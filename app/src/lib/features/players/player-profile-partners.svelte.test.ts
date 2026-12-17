@@ -17,6 +17,9 @@ import { STATS } from './stats-testing.js';
 import { PlayerStatsView } from './stats.svelte.js';
 import type { HeadToHead, PartnerStats } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // The Your record section on the compare page. Partners are not a section there: they only feed
 // its "You with them as partner" group. Made-up players and records.
 
@@ -31,6 +34,7 @@ function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 			age: null,
 			picture: null
 		}),
+		engineVersion: noVersion,
 		fetchRatings: async () => ({ demonstration: true, ratings: [] }),
 		...more
 	};

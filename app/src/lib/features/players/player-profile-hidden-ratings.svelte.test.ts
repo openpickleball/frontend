@@ -3,6 +3,9 @@ import { render } from 'vitest-browser-svelte';
 import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfile as Profile, PlayerRatings } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // A made-up player whose ratings answer a 404 after the profile answered, as when the account
 // went inactive in between (no setting hides ratings, backend ADR 0097). The ratings section must
 // never show, not even while the ratings load.
@@ -32,7 +35,11 @@ describe('PlayerProfile with hidden ratings', () => {
 		const headings: string[] = [];
 		const screen = await render(PlayerProfile, {
 			code: CODE,
-			deps: { fetchProfile: async () => IDRIS, fetchRatings: () => ratings.promise }
+			deps: {
+				fetchProfile: async () => IDRIS,
+				engineVersion: noVersion,
+				fetchRatings: () => ratings.promise
+			}
 		});
 		const watch = new MutationObserver(() => {
 			for (const h2 of screen.container.querySelectorAll('h2')) headings.push(h2.textContent ?? '');

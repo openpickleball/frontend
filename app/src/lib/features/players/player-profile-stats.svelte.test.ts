@@ -10,6 +10,9 @@ import { STATS, formatStats, statsFailure } from './stats-testing.js';
 import { PlayerStatsView, type StatsFetcher } from './stats.svelte.js';
 import type { PlayerRatings, PlayerStats, Rating } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // A player's stats on their Insights page (`detail`): Singles and Doubles only, as the
 // backend sent them. The profile shows a quick line instead (`quick-stats.svelte.test.ts`).
 // Made-up players and numbers.
@@ -56,6 +59,7 @@ function deps(more: Partial<PlayerProfileDeps> = {}): PlayerProfileDeps {
 			age: null,
 			picture: null
 		}),
+		engineVersion: noVersion,
 		fetchRatings: async () => RATINGS,
 		...more
 	};
@@ -138,6 +142,7 @@ describe('PlayerProfile stats', () => {
 		await profileWith(
 			async () => STATS,
 			{
+				engineVersion: noVersion,
 				fetchRatings: async () => ({
 					demonstration: true,
 					ratings: [rating('mixed_doubles', 3.42)]

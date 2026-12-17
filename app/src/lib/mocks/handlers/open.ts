@@ -507,6 +507,19 @@ export function createOpenHandlers(store: MockStore) {
 			return response(200).json(history);
 		}),
 
+		// `status_ratings`: public, so no guard. Made-up times and versions, with nothing waiting.
+		http.get('/api/v1/status/ratings', ({ response }) =>
+			response(200).json({
+				status: 'ok',
+				last_rating_update_at: '2026-11-17T09:00:00Z',
+				oldest_pending_age_seconds: null,
+				spec_version: '1.0.0',
+				engine_version: '1.0.0',
+				last_replay_as_of: null,
+				last_replay_config_version: null
+			})
+		),
+
 		// `list_rankings`: signed-in only, one format per request, best first, optionally in a
 		// region or a city in it, paged to the depth of 100 (`../rankings`).
 		http.get('/api/v1/rankings', ({ request, cookies, response }) => {

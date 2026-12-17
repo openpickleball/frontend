@@ -5,6 +5,9 @@ import { PageOwner } from './page-owner.svelte.js';
 import PlayerProfile from './player-profile.svelte';
 import type { MyPlayer, PlayerProfile as Profile } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // Try again while nobody can say whose page it is, with a slow answer (frontend#467): focus goes to
 // the title of the page it was pressed on, and nowhere once the player has left it. Made-up players.
 
@@ -47,6 +50,7 @@ async function pressedOnA() {
 		deps: {
 			fetchProfile: (code) =>
 				new Promise<Profile>((resolve) => (profiles[code] = () => resolve(person(code)))),
+			engineVersion: noVersion,
 			fetchRatings: async () => null
 		}
 	});

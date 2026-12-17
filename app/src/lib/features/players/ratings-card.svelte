@@ -7,6 +7,7 @@
 	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { FORMAT_LABELS, MAIN_FORMATS, formatRating, ratingTerms } from './ratings.js';
+	import { engineVersion as readEngineVersion } from './services.js';
 	import type { PlayerRatings, Rating, RatingFormat } from './types.js';
 
 	let {
@@ -15,7 +16,8 @@
 		failed = false,
 		title = 'Ratings',
 		name,
-		aside
+		aside,
+		engineVersion = readEngineVersion
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
 		ratings?: PlayerRatings | null;
@@ -31,6 +33,11 @@
 		name?: string;
 		/** A link next to the title, such as the Insights link. */
 		aside?: Snippet;
+		/**
+		 * The engine version, for the link to how reliability is calculated. The app's cached read
+		 * of `status_ratings` unless a test gives its own.
+		 */
+		engineVersion?: () => Promise<string | null>;
 	} = $props();
 
 	// Singles and Doubles are the only tiles (maintainer rule, 2026-11-29). The numbers are the
@@ -54,6 +61,21 @@
 		ratings !== null && (ratings.demonstration || list.some((rating) => rating.demonstration))
 	);
 	const notice = $derived(demonstration && list.length > 0);
+
+	// The version is read only when the popover has a rating to explain. Until it comes, or when
+	// the read fails, the popover shows without the link.
+	let version = $state<string | null>(null);
+	const explains = $derived(list.length > 0);
+	$effect(() => {
+		if (!explains) return;
+		let live = true;
+		void engineVersion().then((answer) => {
+			if (live) version = answer;
+		});
+		return () => {
+			live = false;
+		};
+	});
 </script>
 
 {#snippet tile(rating: Rating)}
@@ -89,7 +111,7 @@
 	{#snippet info()}
 		{#if list.length > 0}
 			<!-- One popover for the section, not one per tile. -->
-			<InfoPopover label="About these ratings" terms={ratingTerms(list)} />
+			<InfoPopover label="About these ratings" terms={ratingTerms(list, version)} />
 		{/if}
 	{/snippet}
 	<!-- A container, so the tiles count columns by the width they have, not the window's. -->

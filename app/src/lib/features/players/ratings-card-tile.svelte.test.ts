@@ -37,6 +37,17 @@ const BOTH = sent(
 	})
 );
 
+/** No engine version, so no link: the texts here are the terms alone. */
+const noVersion = async () => null;
+
+/** The reliability terms, which come first in the popover. */
+const RELIABILITY: [string, string][] = [
+	['Reliability', RATING_TERMS.reliability.text],
+	['What raises reliability', RATING_TERMS.raises.text],
+	['What lowers reliability', RATING_TERMS.lowers.text],
+	['What reliability is not', RATING_TERMS.isNot.text]
+];
+
 const text = (element: Element) => element.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 const tiles = () => page.getByTestId('ratings').getByRole('listitem').elements();
 
@@ -53,14 +64,14 @@ async function info(): Promise<[string, string][]> {
 
 describe('a rating tile', () => {
 	it('holds the format, the rating and the reliability mark, and nothing else', async () => {
-		await render(RatingsCard, { ratings: BOTH });
+		await render(RatingsCard, { engineVersion: noVersion, ratings: BOTH });
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		expect(tiles().map(text)).toEqual(['Doubles 3.51 Reliable', 'Singles 3.05 Building']);
 	});
 
 	it('puts the mark on the same line as the rating where it fits', async () => {
 		await page.viewport(1280, 720);
-		await render(RatingsCard, { ratings: BOTH });
+		await render(RatingsCard, { engineVersion: noVersion, ratings: BOTH });
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		for (const [index, value] of ['3.51', '3.05'].entries()) {
 			const tile = page.getByTestId('ratings').getByRole('listitem').nth(index);
@@ -74,7 +85,7 @@ describe('a rating tile', () => {
 
 	it('cuts nothing at 320px', async () => {
 		await page.viewport(320, 700);
-		await render(RatingsCard, { ratings: BOTH });
+		await render(RatingsCard, { engineVersion: noVersion, ratings: BOTH });
 		await expect.element(page.getByTestId('ratings')).toBeVisible();
 		for (const tile of tiles()) {
 			const box = tile.getBoundingClientRect();
@@ -88,9 +99,9 @@ describe('a rating tile', () => {
 
 describe('the info popover of the ratings', () => {
 	it('says when each format was last played, and the reliability from an external rating', async () => {
-		await render(RatingsCard, { ratings: BOTH });
+		await render(RatingsCard, { engineVersion: noVersion, ratings: BOTH });
 		expect(await info()).toEqual([
-			['Reliability', RATING_TERMS.reliability.text],
+			...RELIABILITY,
 			['Reliability from an external rating', RATING_TERMS.imported.text],
 			[
 				'Doubles',
@@ -102,29 +113,34 @@ describe('the info popover of the ratings', () => {
 
 	it('leaves a format out when the backend sent neither for it', async () => {
 		await render(RatingsCard, {
+			engineVersion: noVersion,
 			ratings: sent(
 				rating({ matchesPlayed: null, lastPlayed: null }),
 				rating({ format: 'singles', lastPlayed: null, importedReliability: 45 })
 			)
 		});
 		expect(await info()).toEqual([
-			['Reliability', RATING_TERMS.reliability.text],
+			...RELIABILITY,
 			['Reliability from an external rating', RATING_TERMS.imported.text],
 			['Singles', '31 matches. Reliability from an external rating: 45 out of 100.']
 		]);
 	});
 
 	it('only explains reliability when the backend sent neither for any format', async () => {
-		await render(RatingsCard, { ratings: sent(rating({ matchesPlayed: null, lastPlayed: null })) });
-		expect(await info()).toEqual([['Reliability', RATING_TERMS.reliability.text]]);
+		await render(RatingsCard, {
+			engineVersion: noVersion,
+			ratings: sent(rating({ matchesPlayed: null, lastPlayed: null }))
+		});
+		expect(await info()).toEqual(RELIABILITY);
 	});
 
 	it('says nothing about a format that has no tile', async () => {
 		await render(RatingsCard, {
+			engineVersion: noVersion,
 			ratings: sent(rating({}), rating({ format: 'mixed_doubles', importedReliability: 30 }))
 		});
 		expect(await info()).toEqual([
-			['Reliability', RATING_TERMS.reliability.text],
+			...RELIABILITY,
 			['Doubles', '31 matches. Last played 3 Nov 2026.']
 		]);
 	});

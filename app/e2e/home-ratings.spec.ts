@@ -124,3 +124,26 @@ for (const scheme of ['light', 'dark'] as const) {
 		expect(results.violations).toEqual([]);
 	});
 }
+
+test('explains reliability in four terms and links to how it is calculated at the engine version', async ({
+	page
+}) => {
+	await page.getByRole('button', { name: 'About these ratings' }).tap();
+	const popover = page.getByRole('dialog', { name: 'About these ratings' });
+	await expect(popover.locator('dt')).toHaveText([
+		'Reliability',
+		'What raises reliability',
+		'What lowers reliability',
+		'What reliability is not',
+		'Doubles'
+	]);
+	const link = popover.getByRole('link', {
+		name: 'See exactly how it is calculated (opens in a new tab)'
+	});
+	await expect(link).toHaveAttribute(
+		'href',
+		'https://github.com/openpickleball/engine/blob/v1.0.0/docs/model.md#reliability'
+	);
+	await expect(link).toHaveAttribute('target', '_blank');
+	await expect(link).toHaveAttribute('rel', 'noopener');
+});

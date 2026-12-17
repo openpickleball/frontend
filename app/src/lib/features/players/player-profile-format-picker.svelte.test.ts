@@ -10,6 +10,9 @@ import { STATS, formatStats } from './stats-testing.js';
 import { PlayerStatsView } from './stats.svelte.js';
 import type { PlayerRatings, PlayerStats, Rating, RatingChange, RatingFormat } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // Another player's Insights page with the format picker, row one only (frontend#408). Made-up player
 // and numbers.
 
@@ -71,6 +74,7 @@ const deps: PlayerProfileDeps = {
 		age: null,
 		picture: null
 	}),
+	engineVersion: noVersion,
 	fetchRatings: async () => RATINGS
 };
 

@@ -7,6 +7,9 @@ import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import { HEAD_TO_HEAD, PROFILE_CODE, VIEWER_CODE } from './partner-stats-testing.js';
 import { HeadToHeadView, type HeadToHeadFetcher } from './partner-stats.svelte.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // Review round 1, finding 2: a profile given a head-to-head and no partner list loaded the record
 // and waited for it, then showed nothing. Made-up players and records.
 
@@ -20,6 +23,7 @@ const deps: PlayerProfileDeps = {
 		age: null,
 		picture: null
 	}),
+	engineVersion: noVersion,
 	fetchRatings: async () => ({ demonstration: true, ratings: [] })
 };
 

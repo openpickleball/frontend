@@ -5,6 +5,9 @@ import RatingsCard from './ratings-card.svelte';
 import { RATING_TERMS } from './ratings.js';
 import type { PlayerRatings, Rating } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 function rating(more: Partial<Rating>): Rating {
 	return {
 		format: 'singles',
@@ -43,7 +46,7 @@ const RATINGS: PlayerRatings = {
 
 describe('RatingsCard', () => {
 	it('shows every format in a tile of the same size', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS });
+		const screen = await render(RatingsCard, { engineVersion: noVersion, ratings: RATINGS });
 		const tiles = screen.getByTestId('ratings-main').getByRole('listitem');
 		expect(tiles.elements()).toHaveLength(2);
 		// No tile is singled out: each has the same classes, name, number and reliability.
@@ -64,14 +67,18 @@ describe('RatingsCard', () => {
 	});
 
 	it('takes another section title', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS, title: 'Current ratings' });
+		const screen = await render(RatingsCard, {
+			engineVersion: noVersion,
+			ratings: RATINGS,
+			title: 'Current ratings'
+		});
 		await expect
 			.element(screen.getByRole('heading', { level: 2, name: 'Current ratings' }))
 			.toBeVisible();
 	});
 
 	it('shows one Demonstration button for the section, which explains itself', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS });
+		const screen = await render(RatingsCard, { engineVersion: noVersion, ratings: RATINGS });
 		const label = screen.getByRole('button', { name: 'Demonstration, what this means' });
 		await expect.element(label).toBeVisible();
 		expect(screen.getByText('Demonstration', { exact: true }).elements()).toHaveLength(1);
@@ -83,6 +90,7 @@ describe('RatingsCard', () => {
 
 	it('shows no Demonstration label without ratings', async () => {
 		const screen = await render(RatingsCard, {
+			engineVersion: noVersion,
 			ratings: { demonstration: true, ratings: [] }
 		});
 		await expect
@@ -91,7 +99,7 @@ describe('RatingsCard', () => {
 	});
 
 	it('shows every rating with its reliability and a demonstration label', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS });
+		const screen = await render(RatingsCard, { engineVersion: noVersion, ratings: RATINGS });
 		await expect.element(screen.getByText('Doubles', { exact: true })).toBeVisible();
 		await expect.element(screen.getByText('3.42')).toBeVisible();
 		await expect.element(screen.getByRole('img', { name: 'Reliability: Building' })).toBeVisible();
@@ -100,6 +108,7 @@ describe('RatingsCard', () => {
 
 	it('keeps the reliability when the backend sent no matches played or last played', async () => {
 		const screen = await render(RatingsCard, {
+			engineVersion: noVersion,
 			ratings: {
 				demonstration: true,
 				ratings: [rating({ format: 'doubles', matchesPlayed: null, lastPlayed: null })]
@@ -111,14 +120,15 @@ describe('RatingsCard', () => {
 	});
 
 	it('has no early estimate or provisional line', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS });
+		const screen = await render(RatingsCard, { engineVersion: noVersion, ratings: RATINGS });
 		await expect.element(screen.getByText('Early estimate.')).not.toBeInTheDocument();
 		await expect.element(screen.getByText('May still change.')).not.toBeInTheDocument();
 		await expect.element(screen.getByText(/rovisional/)).not.toBeInTheDocument();
 	});
 
 	it('explains reliability, its own and an external one, in one popover for the section', async () => {
-		const screen = await render(RatingsCard, { ratings: RATINGS });
+		// No engine version, so each text is its term's alone, with no link after it.
+		const screen = await render(RatingsCard, { ratings: RATINGS, engineVersion: async () => null });
 		const buttons = screen.getByRole('button', { name: 'About these ratings' });
 		expect(buttons.elements()).toHaveLength(1);
 		await buttons.click();
@@ -130,6 +140,7 @@ describe('RatingsCard', () => {
 
 	it('explains an external reliability only when the backend sent one', async () => {
 		const screen = await render(RatingsCard, {
+			engineVersion: noVersion,
 			ratings: { demonstration: true, ratings: [rating({})] }
 		});
 		await screen.getByRole('button', { name: 'About these ratings' }).click();
@@ -140,8 +151,69 @@ describe('RatingsCard', () => {
 		}
 	});
 
+	describe('the link to how reliability is calculated', () => {
+		const DOCS = 'https://github.com/openpickleball/engine/blob/v1.0.0/docs/model.md#reliability';
+		const NAME = 'See exactly how it is calculated (opens in a new tab)';
+
+		async function open(engineVersion: () => Promise<string | null>) {
+			const screen = await render(RatingsCard, { ratings: RATINGS, engineVersion });
+			await screen.getByRole('button', { name: 'About these ratings' }).click();
+			const popover = page.getByRole('dialog', { name: 'About these ratings' });
+			await expect.element(popover).toBeVisible();
+			return popover;
+		}
+
+		it('links to the docs at the engine version the backend reports, in a new tab', async () => {
+			const popover = await open(async () => '1.0.0');
+			const link = popover.getByRole('link', { name: NAME });
+			await expect.element(link).toHaveAttribute('href', DOCS);
+			await expect.element(link).toHaveAttribute('target', '_blank');
+			await expect.element(link).toHaveAttribute('rel', 'noopener');
+		});
+
+		it('is left out while the read is pending, and the rest shows', async () => {
+			const popover = await open(() => new Promise<string | null>(() => {}));
+			await expect.element(popover.getByText(RATING_TERMS.isNot.text)).toBeVisible();
+			await expect.element(popover.getByRole('link')).not.toBeInTheDocument();
+		});
+
+		it('is left out when the read fails', async () => {
+			let settled = false;
+			const popover = await open(async () => {
+				settled = true;
+				return null;
+			});
+			await expect.poll(() => settled).toBe(true);
+			await expect.element(popover.getByText(RATING_TERMS.isNot.text)).toBeVisible();
+			await expect.element(popover.getByRole('link')).not.toBeInTheDocument();
+		});
+
+		it('is left out for a version that is not plain', async () => {
+			const popover = await open(async () => 'main');
+			await expect.element(popover.getByText(RATING_TERMS.isNot.text)).toBeVisible();
+			await expect.element(popover.getByRole('link')).not.toBeInTheDocument();
+		});
+
+		it('reads nothing when there is no rating to explain', async () => {
+			let reads = 0;
+			const engineVersion = async () => {
+				reads += 1;
+				return '1.0.0';
+			};
+			const screen = await render(RatingsCard, {
+				ratings: { demonstration: true, ratings: [] },
+				engineVersion
+			});
+			await expect.element(screen.getByText(/You don't have a rating yet/)).toBeVisible();
+			expect(reads).toBe(0);
+		});
+	});
+
 	it('has no info button without ratings', async () => {
-		const screen = await render(RatingsCard, { ratings: { demonstration: true, ratings: [] } });
+		const screen = await render(RatingsCard, {
+			engineVersion: noVersion,
+			ratings: { demonstration: true, ratings: [] }
+		});
 		await expect.element(screen.getByText(/You don't have a rating yet/)).toBeVisible();
 		await expect
 			.element(screen.getByRole('button', { name: 'About these ratings' }))
@@ -149,28 +221,32 @@ describe('RatingsCard', () => {
 	});
 
 	it('says so when the player has no rating yet', async () => {
-		const screen = await render(RatingsCard, { ratings: { demonstration: true, ratings: [] } });
+		const screen = await render(RatingsCard, {
+			engineVersion: noVersion,
+			ratings: { demonstration: true, ratings: [] }
+		});
 		await expect.element(screen.getByText(/You don't have a rating yet/)).toBeVisible();
 		await expect.element(screen.getByText(/demonstration numbers/)).not.toBeInTheDocument();
 	});
 
 	it('says plainly when the backend has no ratings to show (404)', async () => {
-		const screen = await render(RatingsCard, { ratings: null });
+		const screen = await render(RatingsCard, { engineVersion: noVersion, ratings: null });
 		await expect.element(screen.getByText('There are no ratings to show.')).toBeVisible();
 		await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
 	});
 
 	it('shows a loading line, then a failure line', async () => {
-		const loading = await render(RatingsCard, { loading: true });
+		const loading = await render(RatingsCard, { engineVersion: noVersion, loading: true });
 		await expect.element(loading.getByText(/Loading your ratings/)).toBeVisible();
 		loading.unmount();
-		const failed = await render(RatingsCard, { failed: true });
+		const failed = await render(RatingsCard, { engineVersion: noVersion, failed: true });
 		await expect.element(failed.getByText(/We can't load your ratings right now/)).toBeVisible();
 	});
 
 	describe("with a player's name, for their profile", () => {
 		it('says the player has no rating yet, by name', async () => {
 			const screen = await render(RatingsCard, {
+				engineVersion: noVersion,
 				name: 'Oren Quill',
 				ratings: { demonstration: true, ratings: [] }
 			});
@@ -185,11 +261,19 @@ describe('RatingsCard', () => {
 		});
 
 		it('loads and fails without speaking about your ratings', async () => {
-			const loading = await render(RatingsCard, { name: 'Oren Quill', loading: true });
+			const loading = await render(RatingsCard, {
+				engineVersion: noVersion,
+				name: 'Oren Quill',
+				loading: true
+			});
 			await expect.element(loading.getByText('Loading ratings…')).toBeVisible();
 			expect(loading.container.textContent).not.toMatch(/\byour\b/i);
 			loading.unmount();
-			const failed = await render(RatingsCard, { name: 'Oren Quill', failed: true });
+			const failed = await render(RatingsCard, {
+				engineVersion: noVersion,
+				name: 'Oren Quill',
+				failed: true
+			});
 			await expect
 				.element(
 					failed.getByText(
@@ -200,7 +284,11 @@ describe('RatingsCard', () => {
 		});
 
 		it('shows the tiles as without a name', async () => {
-			const screen = await render(RatingsCard, { name: 'Oren Quill', ratings: RATINGS });
+			const screen = await render(RatingsCard, {
+				engineVersion: noVersion,
+				name: 'Oren Quill',
+				ratings: RATINGS
+			});
 			expect(screen.getByTestId('ratings').getByRole('listitem').elements()).toHaveLength(2);
 		});
 	});
@@ -212,7 +300,7 @@ describe('RatingsCard', () => {
 		};
 
 		it('says "No Doubles rating yet" in the tile of a format with no rating', async () => {
-			const screen = await render(RatingsCard, { ratings: SINGLES_ONLY });
+			const screen = await render(RatingsCard, { engineVersion: noVersion, ratings: SINGLES_ONLY });
 			const [doubles, singles] = screen
 				.getByTestId('ratings-main')
 				.getByRole('listitem')
@@ -225,6 +313,7 @@ describe('RatingsCard', () => {
 
 		it('shows one Doubles tile and no Singles tile when only Doubles is rated, for another player too', async () => {
 			const screen = await render(RatingsCard, {
+				engineVersion: noVersion,
 				name: 'Oren Quill',
 				ratings: { demonstration: true, ratings: [rating({ format: 'doubles', value: 3.5 })] }
 			});
@@ -236,6 +325,7 @@ describe('RatingsCard', () => {
 
 		it('shows one empty Doubles tile, and where ratings come from, when there is no rating at all', async () => {
 			const screen = await render(RatingsCard, {
+				engineVersion: noVersion,
 				name: 'Oren Quill',
 				ratings: { demonstration: true, ratings: [] }
 			});
@@ -254,6 +344,7 @@ describe('RatingsCard', () => {
 
 		it('shows the empty Doubles tile, and no Singles tile, when the player has only breakdown ratings', async () => {
 			const screen = await render(RatingsCard, {
+				engineVersion: noVersion,
 				ratings: {
 					demonstration: true,
 					ratings: [rating({ format: 'mixed_doubles' }), rating({ format: 'doubles_women' })]
@@ -266,6 +357,7 @@ describe('RatingsCard', () => {
 
 		it('leads with Doubles and then shows Singles when the player has both', async () => {
 			const screen = await render(RatingsCard, {
+				engineVersion: noVersion,
 				ratings: {
 					demonstration: true,
 					ratings: [
@@ -294,7 +386,7 @@ describe('RatingsCard', () => {
 		['ratings', RATINGS],
 		['none', null]
 	])('never says "OPEN rating", names no scale and uses no em dash (%s)', async (_, ratings) => {
-		const screen = await render(RatingsCard, { ratings });
+		const screen = await render(RatingsCard, { engineVersion: noVersion, ratings });
 		const text = screen.container.textContent ?? '';
 		expect(text).not.toMatch(/OPEN rating/i);
 		expect(text).not.toMatch(/2\.0|8\.0/);

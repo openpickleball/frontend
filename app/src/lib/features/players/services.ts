@@ -431,6 +431,35 @@ export async function isOwnPlayer(
 }
 
 /**
+ * The rating engine's version, from `GET status/ratings` (`status_ratings`, public), for the link
+ * to how reliability is calculated (frontend#576). Each function this makes reads once and keeps
+ * the answer, so a page load asks at most once. `null` on any failure or an answer with no version:
+ * the link is then left out.
+ */
+export function createEngineVersion({ api = appApi }: ApiOption = {}): () => Promise<
+	string | null
+> {
+	async function readOnce(): Promise<string | null> {
+		try {
+			// `unwrap` does not check the body, so it may be anything, even null.
+			const dto: unknown = await unwrap(api.open.GET('/api/v1/status/ratings'));
+			if (typeof dto !== 'object' || dto === null || !('engine_version' in dto)) return null;
+			return typeof dto.engine_version === 'string' ? dto.engine_version : null;
+		} catch {
+			return null;
+		}
+	}
+	let read: Promise<string | null> | null = null;
+	return () => {
+		read ??= readOnce();
+		return read;
+	};
+}
+
+/** The app's one engine version read, kept for the page load. */
+export const engineVersion = createEngineVersion();
+
+/**
  * A player's current ratings, from `GET players/{code}/ratings` (backend#53). `null` on a 404,
  * which the backend sends alike for an unknown code and an inactive account. Every signed-in
  * player sees them (backend ADR 0097), only singles and doubles while the gender is

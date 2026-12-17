@@ -45,7 +45,14 @@ test.beforeEach(async ({ page }) => {
 			return real(input, init);
 		};
 	}, KEY);
+	// Home reads the engine version once it shows Tamsin's rating. The mocks save their state as
+	// they answer, so the tests wait for that answer before they clear or read that state (MSW
+	// tells the page, which saves, before it answers the request).
+	const versionRead = page.waitForResponse(
+		(r) => new URL(r.url()).pathname === '/api/v1/status/ratings'
+	);
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await versionRead;
 });
 
 const setRules = (page: Page, rules: Rule[]) =>

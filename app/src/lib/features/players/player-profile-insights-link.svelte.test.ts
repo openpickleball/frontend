@@ -6,6 +6,9 @@ import { STATS, formatStats } from './stats-testing.js';
 import { PlayerStatsView } from './stats.svelte.js';
 import type { PlayerRatings, PlayerStats, Rating } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // The "Insights" link in "Current ratings" shows only when its page has something to show: a
 // rating in some format, or a played match. Made-up player.
 
@@ -44,6 +47,7 @@ async function show(ratings: PlayerRatings, stats: PlayerStats) {
 				age: null,
 				picture: null
 			}),
+			engineVersion: noVersion,
 			fetchRatings: async () => ratings
 		},
 		stats: view,

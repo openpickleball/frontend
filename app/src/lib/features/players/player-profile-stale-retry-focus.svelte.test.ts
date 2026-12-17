@@ -6,6 +6,9 @@ import PlayerProfile from './player-profile.svelte';
 import type { PlayerProfileDeps } from './player-profile.svelte.js';
 import type { PlayerProfile as Profile } from './types.js';
 
+/** No engine version, so the ratings popover reads nothing outside the test. */
+const noVersion = async () => null;
+
 // Try again on player A, then the page moves to player B before A's retry answers. A's late
 // answer must not move focus: the retry it belongs to is no longer the page's. Made-up players.
 
@@ -56,6 +59,7 @@ describe('PlayerProfile focus after a stale Try again', () => {
 				callsForA += 1;
 				return callsForA === 1 ? Promise.reject(failure()) : retried.promise;
 			},
+			engineVersion: noVersion,
 			fetchRatings: async () => null
 		};
 		const screen = await render(PlayerProfile, { code: CODE_A, deps });

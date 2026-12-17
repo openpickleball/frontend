@@ -7,6 +7,11 @@ export type PlayerProfileDeps = {
 	fetchProfile: (code: string) => Promise<PlayerProfile | null>;
 	/** `fetchRatings` by default. `null` on a 404. */
 	fetchRatings: (code: string) => Promise<PlayerRatings | null>;
+	/**
+	 * The engine version for the link to how reliability is calculated. The app's cached
+	 * `engineVersion` read when left out.
+	 */
+	engineVersion?: () => Promise<string | null>;
 };
 
 /**
