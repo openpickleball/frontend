@@ -32,22 +32,22 @@ Insights carries less text and one key explains its colors (frontend#567). Much 
 - `app/src/lib/features/players/rating-history-chart.svelte`: the point's inner circle takes `pointClass(point.row.delta)` in place of `fill-secondary` (keep `stroke-primary` and the 2px ring). After the `<figure>` and before the "Showing the latest 500 changes." line, inside the ready branch, render the key: a `ul` with `aria-hidden="true"` and `data-testid="chart-key"`, a wrapping flex row (`flex flex-wrap gap-x-4 gap-y-1`), each `li` a `size-2.5 rounded-full` swatch then the word in `text-sm text-muted`. Tailwind defaults only (no square brackets).
 - `app/src/lib/ui/segmented/segmented.svelte`: add an optional `hideLabel?: boolean` prop. When true, the `FieldLegend` gets `sr-only`. Default false, so other callers do not change.
 - `app/src/lib/features/players/format-picker.svelte`: pass `hideLabel`. Update its comment.
-- Tests (below).
-- `app/AGENTS.md`: Phase 8 decides the wording (the switcher's hidden label, the chart's point colors and key next to the `deltaClass` paragraph).
+- Tests (below), plus `rating-history-chart-key-drawn.svelte.test.ts` from review (see Decisions).
+- `app/AGENTS.md`: the hidden switcher label, in the paragraph on narrowing a page, and the point colors and key, in the `deltaClass` paragraph.
 
 ## Order of work
 
 1. Red: `rating-history-chart.test.ts` cases for `pointClass` (rise, fall, 0, 0.004 rounding to zero, -0.004, null, undefined) and `CHART_KEY` (labels Rise then Fall, each with a swatch class). Then green.
 2. Red: a component test, `rating-history-chart-colors.svelte.test.ts`, rendering the chart with made-up changes (a rise, a fall, a zero, a recount with null delta): each `chart-point` inner circle has the expected fill class; `chart-key` is present, `aria-hidden`, lists "Rise" then "Fall" each with its swatch; the key is absent in the loading, error and empty states. Then green.
 3. Red: `segmented.svelte.test.ts`: with `hideLabel`, the group is still named by the label and the legend text is not visible; without it, the label is visible. Then green.
-4. Change `format-picker.svelte.test.ts` line 21 from visible to not visible (intended behavior change from decision 3), keeping the group name check. Add the same not-visible check in `e2e/insights.spec.ts` (Insights) and assert the radiogroup named "Format" is still there. Then pass `hideLabel` in `FormatPicker`.
+4. Change `format-picker.svelte.test.ts` line 21 from visible to not visible (intended behavior change from decision 3), keeping the group name check. Add the same not-visible check in `e2e/insights.spec.ts` (Insights) and assert the radiogroup named "Format" is still there. Then pass `hideLabel` in `FormatPicker`. (See Decisions for how the tests check a hidden label.)
 5. `e2e/insights.spec.ts`: on the Insights chart, the key shows "Rise" and "Fall" and points carry the color classes the mock data implies.
 6. Full gate, then the live drive.
 
 ## Risks
 
 - Dark green (`#3b5c12`) on ivory sits close to the near-black line. The 2px page-color ring around each point separates it from the line; the live drive must check both themes. If green points cannot be told from the line in ivory, stop and report (BLOCKED) rather than invent a new token.
-- `Segmented` is shared by eight call sites. The prop defaults off, so only `FormatPicker` changes; criterion 6 guards the rest.
+- `Segmented` has several other call sites. The prop defaults off, so only `FormatPicker` changes; criterion 6 guards the rest.
 - Hiding the legend could shift the switcher's spacing (the legend's `mb-2`). `sr-only` takes the legend out of flow, so check the 8 above the switcher still reads as before.
 - Not done on purpose: no change to the Demonstration badges, the Stats labels, the tooltip or the change list on Rating history; no neutral entry in the key (a neutral point is the line's own color).
 
