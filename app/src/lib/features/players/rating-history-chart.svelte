@@ -3,6 +3,15 @@
 	import { resolve } from '$app/paths';
 	import StatsAlert from './stats-alert.svelte';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { NativeSelect, NativeSelectOption } from '#lib/ui/native-select/index.js';
+	import {
+		CHART_RANGES,
+		inRange,
+		offeredRanges,
+		rangeEmptyText,
+		shownRange,
+		type ChartRange
+	} from './chart-range.js';
 	import {
 		CHART_KEY,
 		changeText,
@@ -27,7 +36,10 @@
 	let {
 		series,
 		linkMatches,
-		format: picked
+		format: picked,
+		range = $bindable('all'),
+		onrange,
+		now = () => new Date()
 	}: {
 		/** The parent owns it and loads it. */
 		series: RatingHistorySeries;
@@ -41,15 +53,38 @@
 		 * Left out, the chart shows the format of the newest change.
 		 */
 		format?: RatingFormat;
+		/**
+		 * The time range the page keeps (frontend#566), All time when left out. A range the data does
+		 * not offer shows the shortest offered range longer than it.
+		 */
+		range?: ChartRange;
+		/** Called with each range the player picks. The range select only shows with it. */
+		onrange?: (range: ChartRange) => void;
+		/** The moment ranges count back from. A seam for tests. */
+		now?: () => Date;
 	} = $props();
+
+	const uid = $props.id();
 
 	const items = $derived(mainFormatChanges(series.items));
 	const formats = $derived(chartFormats(items));
 	const format = $derived(
 		picked ? (formats.includes(picked) ? picked : null) : defaultChartFormat(items)
 	);
-	const shown = $derived(format ? chartSeries(items, format) : { rows: [], segments: [] });
-	const newest = $derived(shown.rows.at(-1) ?? null);
+	// The whole history in the format: the removed note and the ranges on offer read it.
+	const whole = $derived(format ? chartSeries(items, format) : { rows: [], segments: [] });
+	const newest = $derived(whole.rows.at(-1) ?? null);
+	const offered = $derived(offeredRanges(whole.segments.flat(), now()));
+	const span = $derived(shownRange(range, offered));
+	// Only the changes the backend sent from the range's cutoff on. Nothing is worked out.
+	const shown = $derived(
+		format ? chartSeries(inRange(items, span, now()), format) : { rows: [], segments: [] }
+	);
+
+	function pickRange(value: ChartRange) {
+		range = value;
+		onrange?.(value);
+	}
 
 	// Keyboard focus and the pointer each keep their own point. Focus wins, so moving the mouse
 	// never takes the ring or the tooltip off the point a keyboard player is on.
@@ -118,9 +153,10 @@
 		anchors[next]?.focus();
 	}
 
-	// A new pick changes the format, so a point kept from the last format never shows.
+	// A new pick changes the format or the range, so a point kept from the last one never shows.
 	$effect.pre(() => {
 		void format;
+		void span;
 		untrack(() => {
 			focused = null;
 			hovered = null;
@@ -229,6 +265,22 @@
 		<!-- min-w-0 here and on the figure: as grid items they would otherwise keep the drawn SVG's
 		     width as their smallest size, so the chart could never narrow after it was drawn wide. -->
 		<div class="grid min-w-0 gap-4" data-testid="rating-history-chart">
+			{#if onrange && offered.length > 1}
+				<div class="grid max-w-md gap-2" data-testid="chart-range">
+					<label for="{uid}-range" class="text-base font-semibold text-secondary">Time range</label>
+					<NativeSelect
+						id="{uid}-range"
+						bind:value={() => span, (value) => pickRange(value as ChartRange)}
+					>
+						{#each CHART_RANGES as option (option.value)}
+							{#if offered.includes(option.value)}
+								<NativeSelectOption value={option.value}>{option.label}</NativeSelectOption>
+							{/if}
+						{/each}
+					</NativeSelect>
+				</div>
+			{/if}
+
 			{#if newest?.kind === 'removed'}
 				<!-- A recount took this rating away, so there is no current reliability to show. -->
 				<p class="max-w-md text-sm text-muted" data-testid="chart-removed">
@@ -236,185 +288,191 @@
 				</p>
 			{/if}
 
-			<figure
-				bind:this={figure}
-				class="relative min-w-0"
-				bind:clientWidth={width}
-				data-testid="rating-chart"
-				data-format={format}
-			>
-				<figcaption class="sr-only">
-					{FORMAT_LABELS[format]} rating over time, {plotted.length}
-					{plotted.length === 1 ? 'change' : 'changes'}.
-				</figcaption>
-				{#if width > 0 && axis}
-					<svg
-						{width}
-						height={HEIGHT}
-						class="block overflow-visible"
-						aria-hidden={linked.length > 0 ? undefined : 'true'}
-						role={linked.length > 0 ? 'group' : undefined}
-						aria-label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
-						onpointermove={move}
-						onpointerup={lift}
-						onpointerleave={leave}
-						onpointercancel={() => (hovered = null)}
-						onpointerdown={press}
-					>
-						<g aria-hidden="true">
-							{#each axis.ticks as value (value)}
-								<line
-									x1={PAD.left}
-									x2={width - PAD.right}
-									y1={yOf(value)}
-									y2={yOf(value)}
-									class="stroke-line"
-									stroke-width="1"
-								/>
-								<text
-									x={PAD.left - 8}
-									y={yOf(value)}
-									text-anchor="end"
-									dominant-baseline="middle"
-									class="fill-faint text-xs tabular-nums"
-								>
-									{formatRating(value)}
+			{#if plotted.length === 0}
+				<p class="max-w-md text-muted" data-testid="chart-range-empty">
+					{rangeEmptyText(format, span)}
+				</p>
+			{:else}
+				<figure
+					bind:this={figure}
+					class="relative min-w-0"
+					bind:clientWidth={width}
+					data-testid="rating-chart"
+					data-format={format}
+				>
+					<figcaption class="sr-only">
+						{FORMAT_LABELS[format]} rating over time, {plotted.length}
+						{plotted.length === 1 ? 'change' : 'changes'}.
+					</figcaption>
+					{#if width > 0 && axis}
+						<svg
+							{width}
+							height={HEIGHT}
+							class="block overflow-visible"
+							aria-hidden={linked.length > 0 ? undefined : 'true'}
+							role={linked.length > 0 ? 'group' : undefined}
+							aria-label={linked.length > 0 ? `${FORMAT_LABELS[format]} rating points` : undefined}
+							onpointermove={move}
+							onpointerup={lift}
+							onpointerleave={leave}
+							onpointercancel={() => (hovered = null)}
+							onpointerdown={press}
+						>
+							<g aria-hidden="true">
+								{#each axis.ticks as value (value)}
+									<line
+										x1={PAD.left}
+										x2={width - PAD.right}
+										y1={yOf(value)}
+										y2={yOf(value)}
+										class="stroke-line"
+										stroke-width="1"
+									/>
+									<text
+										x={PAD.left - 8}
+										y={yOf(value)}
+										text-anchor="end"
+										dominant-baseline="middle"
+										class="fill-faint text-xs tabular-nums"
+									>
+										{formatRating(value)}
+									</text>
+								{/each}
+								<text x={PAD.left} y={HEIGHT - 8} text-anchor="start" class="fill-faint text-xs">
+									{formatRecordedAt(plotted[0].recordedAt)}
 								</text>
-							{/each}
-							<text x={PAD.left} y={HEIGHT - 8} text-anchor="start" class="fill-faint text-xs">
-								{formatRecordedAt(plotted[0].recordedAt)}
-							</text>
-							{#if plotted.length > 1}
-								<text
-									x={width - PAD.right}
-									y={HEIGHT - 8}
-									text-anchor="end"
-									class="fill-faint text-xs"
-								>
-									{formatRecordedAt(plotted[plotted.length - 1].recordedAt)}
-								</text>
-							{/if}
-							{#if tip}
-								<line
-									x1={tip.x}
-									x2={tip.x}
-									y1={PAD.top}
-									y2={HEIGHT - PAD.bottom}
-									class="stroke-faint"
-									stroke-width="1"
-								/>
-							{/if}
-							{#each paths as d, index (index)}
-								<path
-									{d}
-									class="fill-none stroke-secondary"
-									stroke-width="2"
-									stroke-linejoin="round"
-									stroke-linecap="round"
-								/>
-							{/each}
-						</g>
-						{#each points as point, index (index)}
-							{@const code = linkedMatch(point.row)}
-							{#snippet mark()}
-								<!-- A 24px target around an 8px point with a 2px ring in the page color. The point
+								{#if plotted.length > 1}
+									<text
+										x={width - PAD.right}
+										y={HEIGHT - 8}
+										text-anchor="end"
+										class="fill-faint text-xs"
+									>
+										{formatRecordedAt(plotted[plotted.length - 1].recordedAt)}
+									</text>
+								{/if}
+								{#if tip}
+									<line
+										x1={tip.x}
+										x2={tip.x}
+										y1={PAD.top}
+										y2={HEIGHT - PAD.bottom}
+										class="stroke-faint"
+										stroke-width="1"
+									/>
+								{/if}
+								{#each paths as d, index (index)}
+									<path
+										{d}
+										class="fill-none stroke-secondary"
+										stroke-width="2"
+										stroke-linejoin="round"
+										stroke-linecap="round"
+									/>
+								{/each}
+							</g>
+							{#each points as point, index (index)}
+								{@const code = linkedMatch(point.row)}
+								{#snippet mark()}
+									<!-- A 24px target around an 8px point with a 2px ring in the page color. The point
 								     is green for a rise, red for a fall, and the line's color for no change. -->
-								<circle cx={point.x} cy={point.y} r="12" class="fill-transparent" />
-								{#if active === index}
+									<circle cx={point.x} cy={point.y} r="12" class="fill-transparent" />
+									{#if active === index}
+										<circle
+											cx={point.x}
+											cy={point.y}
+											r="9"
+											class="fill-none stroke-secondary"
+											stroke-width="2"
+										/>
+									{/if}
 									<circle
 										cx={point.x}
 										cy={point.y}
-										r="9"
-										class="fill-none stroke-secondary"
+										r="4"
+										class={[pointClass(point.row.delta), 'stroke-primary']}
 										stroke-width="2"
 									/>
+								{/snippet}
+								{#if code}
+									<a
+										bind:this={anchors[index]}
+										href={resolve('/matches/[code]', { code })}
+										aria-label={pointName(point.row)}
+										tabindex={index === stop ? 0 : -1}
+										class="pointer-events-none outline-none"
+										data-testid="chart-point"
+										onfocus={() => {
+											focused = index;
+											rover = index;
+										}}
+										onblur={() => (focused = null)}
+										onkeydown={(event) => rove(event, index)}
+									>
+										{@render mark()}
+									</a>
+								{:else}
+									<g
+										aria-hidden="true"
+										data-testid="chart-point"
+										onpointerenter={() => (hovered = index)}
+									>
+										{@render mark()}
+									</g>
 								{/if}
-								<circle
-									cx={point.x}
-									cy={point.y}
-									r="4"
-									class={[pointClass(point.row.delta), 'stroke-primary']}
-									stroke-width="2"
-								/>
-							{/snippet}
-							{#if code}
-								<a
-									bind:this={anchors[index]}
-									href={resolve('/matches/[code]', { code })}
-									aria-label={pointName(point.row)}
-									tabindex={index === stop ? 0 : -1}
-									class="pointer-events-none outline-none"
-									data-testid="chart-point"
-									onfocus={() => {
-										focused = index;
-										rover = index;
-									}}
-									onblur={() => (focused = null)}
-									onkeydown={(event) => rove(event, index)}
-								>
-									{@render mark()}
-								</a>
-							{:else}
-								<g
-									aria-hidden="true"
-									data-testid="chart-point"
-									onpointerenter={() => (hovered = index)}
-								>
-									{@render mark()}
-								</g>
-							{/if}
-						{/each}
-						{#if pointedMatch}
-							<!-- The pointer's link: one real link over the plot to the match of the point the
+							{/each}
+							{#if pointedMatch}
+								<!-- The pointer's link: one real link over the plot to the match of the point the
 								     pointer is nearest. An SVG link, so it lies over the points inside the same SVG.
 								     Keyboard and screen reader players use the points' own links instead. A mouse
 								     down takes no focus, so focus never sits on a link hidden from screen readers;
 								     the click still opens the link. -->
-							<a
-								href={resolve('/matches/[code]', { code: pointedMatch })}
-								tabindex="-1"
-								aria-hidden="true"
-								data-testid="chart-pointer-link"
-								onmousedown={(event) => event.preventDefault()}
-							>
-								<rect x="0" y="0" {width} height={HEIGHT} class="fill-transparent" />
-							</a>
-						{/if}
-					</svg>
-				{/if}
-				{#if tip}
-					<!-- The same words as a linked point's name, or the table, so it is hidden from
+								<a
+									href={resolve('/matches/[code]', { code: pointedMatch })}
+									tabindex="-1"
+									aria-hidden="true"
+									data-testid="chart-pointer-link"
+									onmousedown={(event) => event.preventDefault()}
+								>
+									<rect x="0" y="0" {width} height={HEIGHT} class="fill-transparent" />
+								</a>
+							{/if}
+						</svg>
+					{/if}
+					{#if tip}
+						<!-- The same words as a linked point's name, or the table, so it is hidden from
 						     screen readers. -->
-					<div
-						aria-hidden="true"
-						data-testid="chart-tooltip"
-						class="pointer-events-none absolute top-0 grid gap-1 rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-md"
-						style:left={tip.x <= width / 2 ? `${tip.x + 16}px` : undefined}
-						style:right={tip.x > width / 2 ? `${width - tip.x + 16}px` : undefined}
-					>
-						<span class="font-semibold text-secondary tabular-nums">
-							{formatRating(tip.row.value)}
-							<span class={['ms-1 font-normal', deltaClass(tip.row.delta) || 'text-muted']}>
-								{changeText(tip.row)}
+						<div
+							aria-hidden="true"
+							data-testid="chart-tooltip"
+							class="pointer-events-none absolute top-0 grid gap-1 rounded-md border border-line bg-surface px-3 py-2 text-sm shadow-md"
+							style:left={tip.x <= width / 2 ? `${tip.x + 16}px` : undefined}
+							style:right={tip.x > width / 2 ? `${width - tip.x + 16}px` : undefined}
+						>
+							<span class="font-semibold text-secondary tabular-nums">
+								{formatRating(tip.row.value)}
+								<span class={['ms-1 font-normal', deltaClass(tip.row.delta) || 'text-muted']}>
+									{changeText(tip.row)}
+								</span>
 							</span>
-						</span>
-						<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
-					</div>
-				{/if}
-			</figure>
+							<span class="text-muted">{formatRecordedAt(tip.row.recordedAt)}</span>
+						</div>
+					{/if}
+				</figure>
 
-			<!-- What the point colors mean (frontend#567), only while the plot is drawn. Hidden from
+				<!-- What the point colors mean (frontend#567), only while the plot is drawn. Hidden from
 			     screen readers: the colors add nothing they don't already get from the linked points'
 			     names, the caption and the change list. -->
-			{#if width > 0 && axis}
-				<ul aria-hidden="true" class="flex flex-wrap gap-x-4 gap-y-1" data-testid="chart-key">
-					{#each CHART_KEY as entry (entry.label)}
-						<li class="flex items-center gap-2 text-sm text-muted">
-							<span class={['size-2.5 shrink-0 rounded-full', entry.swatch]}></span>
-							{entry.label}
-						</li>
-					{/each}
-				</ul>
+				{#if width > 0 && axis}
+					<ul aria-hidden="true" class="flex flex-wrap gap-x-4 gap-y-1" data-testid="chart-key">
+						{#each CHART_KEY as entry (entry.label)}
+							<li class="flex items-center gap-2 text-sm text-muted">
+								<span class={['size-2.5 shrink-0 rounded-full', entry.swatch]}></span>
+								{entry.label}
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			{/if}
 
 			{#if series.truncated}

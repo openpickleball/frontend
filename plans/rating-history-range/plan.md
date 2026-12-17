@@ -68,3 +68,5 @@ A player who has played for a while can narrow the Insights page's Rating histor
 2. An empty range is offered when the next longer one is not empty, so a player sees that nothing changed lately instead of the choice vanishing.
 3. The address keeps the player's pick even when the data shows a longer range for it, so a shared link or a format switch keeps their intent.
 4. The range stays on the Insights address only. Other pages' links do not carry it.
+5. The chart's `range` prop is `$bindable` as well as controlled by `onrange`, so the chart can follow a pick at once when the page does not bind it (as in the component tests). The Insights page still owns the pick through `onrange` and the address.
+6. "Now" is read when the history, format or range changes, not on a timer. A page left open past midnight keeps its cutoff until the next pick or reload, which is fine for ranges counted in months.

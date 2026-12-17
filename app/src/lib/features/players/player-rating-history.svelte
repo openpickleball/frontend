@@ -4,11 +4,12 @@
 	import { parsePlayerCode } from '#lib/domain/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import RatingHistoryChart from './rating-history-chart.svelte';
+	import type { ChartRange } from './chart-range.js';
 	import type { RatingHistorySeries } from './rating-history-series.svelte.js';
 	import type { RatingFormat } from './types.js';
 
 	/**
-	 * The "Rating history" section of a player's Insights page: the chart alone, with no Chart or Table switch (the Every change page lists each change). The profile
+	 * The "Rating history" section of a player's Insights page: the chart alone, with its time range select and no Chart or Table switch (the Every change page lists each change). The profile
 	 * loads the series and waits for it, so this shows what came back. A 404 (an unknown code or
 	 * an inactive account, which the backend answers alike) leaves the section out and never says
 	 * why. It charts only Singles and Doubles and shows no
@@ -19,6 +20,8 @@
 		player,
 		mine,
 		format,
+		range,
+		onrange,
 		aside
 	}: {
 		/** The parent owns it and loads it. */
@@ -29,6 +32,10 @@
 		mine: string | null;
 		/** The format the profile's picker shows, Singles or Doubles (frontend#408). */
 		format?: RatingFormat;
+		/** The chart's time range, kept in the page's address (frontend#566). */
+		range?: ChartRange;
+		/** Called with each range the player picks. The range select only shows with it. */
+		onrange?: (range: ChartRange) => void;
 		/** A link next to the title, such as the link to every change. */
 		aside?: Snippet;
 	} = $props();
@@ -55,6 +62,6 @@
 		class="outline-none"
 		data-testid="player-rating-history"
 	>
-		<RatingHistoryChart {series} linkMatches={own} {format} />
+		<RatingHistoryChart {series} linkMatches={own} {format} {range} {onrange} />
 	</Section>
 {/if}
