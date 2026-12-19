@@ -239,6 +239,29 @@ describe('matchTag', () => {
 		expect(tag({ status: 'confirmed', viewerState: 'needs-you' })).toBe('Needs your vouch:action');
 	});
 
+	it('asks for a confirmation on a confirmed report her team has not confirmed', () => {
+		const report = {
+			status: 'confirmed',
+			viewerState: 'needs-you',
+			confirmedBySide: { a: false, b: true }
+		} as const;
+		expect(tag(report)).toBe('Needs your confirmation:action');
+		// Held, with her team's confirmation: only the vouch is left.
+		expect(tag({ ...report, confirmedBySide: { a: true, b: true } })).toBe(
+			'Needs your vouch:action'
+		);
+		// An Event, a Club or an app vouches for the result, so there is nothing to confirm.
+		for (const source of [
+			{ event: { code: 'E-TEST-0001', name: 'Test League', organizer: 'O-TEST-0001' } },
+			{ club: { code: 'C-TEST-0001', name: 'Test Court Club' } },
+			{ sentByApp: { name: 'Marigold Match Desk' } }
+		]) {
+			expect(tag({ ...report, ...source })).toBe('Needs your vouch:action');
+		}
+		// A backend older than backend#664 says confirmed.
+		expect(tag({ ...report, viewerState: 'confirmed' })).toBe('Confirmed:confirmed');
+	});
+
 	it('names each other state once', () => {
 		expect(tag({ viewerState: 'waiting', confirmedBySide: { a: true, b: false } })).toBe(
 			'Waiting for the other team:waiting'

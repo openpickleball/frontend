@@ -138,6 +138,56 @@ describe('matchStatusCopy', () => {
 	});
 });
 
+describe('a confirmed report that waits for her team', () => {
+	const report = (sides = {}, overrides = {}) =>
+		viewerMatch(
+			{ b: true, ...sides },
+			{ status: 'confirmed', viewerState: 'needs-you', ...overrides }
+		);
+
+	it('asks for the score, says what the rating waits for, and offers only Confirm', () => {
+		expect(matchStatusCopy(report())).toEqual({
+			title: 'Is this the right score?',
+			text: 'The other team confirmed this score, and the match is rated once your team does too.',
+			actions: ['confirm']
+		});
+		expect(matchStatusCopy(report({ b: false })).text).toBe(
+			'The match is rated once a player on each team confirms this score.'
+		);
+	});
+
+	it('shows its panel as something to do, and keeps Dispute under Details', () => {
+		expect(panelIsQuiet(report())).toBe(false);
+		expect(hasActions(report())).toBe(true);
+		expect(panelTone(report())).toBe('action');
+		expect(canDisputeConfirmed(report())).toBe(true);
+	});
+
+	it('offers Confirm and the vouch while it is held', () => {
+		const copy = matchStatusCopy(report(), { vouched: false });
+		expect(copy.title).toBe('On hold');
+		expect(copy.actions).toEqual(['confirm', 'vouch']);
+	});
+
+	it('is quiet and offers nothing in any other state, as from an older backend', () => {
+		const older = report({}, { viewerState: 'confirmed' });
+		expect(panelIsQuiet(older)).toBe(true);
+		expect(matchStatusCopy(older).title).toBe('Confirmed');
+		expect(matchStatusCopy(older).actions).toEqual([]);
+	});
+
+	it.each([
+		['an Event', { event: EVENT }],
+		['a Club', { club: CLUB }],
+		['an app', { sentByApp: { name: 'Marigold Match Desk' } }]
+	])('offers no Confirm on a held match with %s', (_name, source) => {
+		const match = report({}, source);
+		expect(matchStatusCopy(match).actions).toEqual([]);
+		expect(matchStatusCopy(match, { vouched: false }).actions).toEqual(['vouch']);
+		expect(panelIsQuiet(match)).toBe(true);
+	});
+});
+
 describe('matchStatusCopy for a held match', () => {
 	it('reads On hold on a confirmed match, says why in one sentence, and offers a vouch', () => {
 		const copy = matchStatusCopy(

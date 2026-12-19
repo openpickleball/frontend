@@ -113,8 +113,18 @@ describe('MatchRow tag', () => {
 		expect(tags()).toEqual(['Waiting for the other team:waiting']);
 	});
 
+	it('asks for a confirmation on a confirmed report her team has not confirmed', async () => {
+		const match = viewerMatch({ b: true }, { status: 'confirmed', viewerState: 'needs-you' });
+		await renderRow(match);
+		expect(tags()).toEqual(['Needs your confirmation:action']);
+		expect(rowLabel(match, TAMSIN)).toMatch(/ Needs your confirmation\.$/);
+	});
+
 	it('shows only Needs your vouch on a held match that needs her', async () => {
-		const match = viewerMatch({}, { status: 'confirmed', viewerState: 'needs-you' });
+		const match = viewerMatch(
+			{ a: true, b: true },
+			{ status: 'confirmed', viewerState: 'needs-you' }
+		);
 		await renderRow(match);
 		expect(tags()).toEqual(['Needs your vouch:action']);
 		await expect.element(page.getByRole('link', { name: rowLabel(match, TAMSIN) })).toBeVisible();

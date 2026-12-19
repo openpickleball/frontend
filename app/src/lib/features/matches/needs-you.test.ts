@@ -82,6 +82,26 @@ describe('NeedsYouView', () => {
 		expect(view.count).toBe(0);
 	});
 
+	it('drops a confirmed report once her team confirms it', async () => {
+		const report = viewerMatch(
+			{ b: true },
+			{ code: code(1), status: 'confirmed', viewerState: 'needs-you' }
+		);
+		mocked.listMyMatches.mockImplementation(async (_states, _offset, options) => {
+			options?.cache?.rememberAll([report]);
+			return { items: [report], count: 1 };
+		});
+		await view.load();
+		expect(view.count).toBe(1);
+
+		cache.remember({
+			...report,
+			confirmedBySide: { a: true, b: true },
+			viewerState: 'confirmed'
+		});
+		expect(view.count).toBe(0);
+	});
+
 	it('trusts viewer_state over the match fields, so its rows carry a Needs you tag', async () => {
 		// Pending, and her team has not confirmed, but the backend says Disputed (ADR 0100).
 		const disputed = viewerMatch({}, { code: code(1), viewerState: 'disputed' });

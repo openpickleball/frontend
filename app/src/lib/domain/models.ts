@@ -243,15 +243,40 @@ export function isPending(match: Pick<Match, 'status'>): boolean {
 	return match.status === 'pending';
 }
 
+/** True for a match its players reported themselves: no Event, no Club, and no app sent it. */
+export function isSelfReported(match: Pick<Match, 'event' | 'club' | 'sentByApp'>): boolean {
+	return match.event === null && match.club === null && match.sentByApp === null;
+}
+
 /**
- * True when the signed-in player played in a pending match and no one on their team has confirmed
- * it. These are the matches that need them.
+ * True when the match waits for the signed-in player's team to confirm it: they played in it, no
+ * one on their team has confirmed, and it is pending, or it is a self-reported match an organizer
+ * or an app confirmed. Such a match is rated only once each team confirmed it (backend#647). For
+ * that one `viewerState` has to be `needs-you` too, so a backend that does not ask changes nothing.
  */
 export function needsViewerConfirmation(
-	match: Pick<Match, 'status' | 'viewerSide' | 'confirmedBySide'>
+	match: Pick<
+		Match,
+		'status' | 'viewerSide' | 'confirmedBySide' | 'viewerState' | 'event' | 'club' | 'sentByApp'
+	>
 ): boolean {
-	if (match.status !== 'pending' || !match.viewerSide || !match.confirmedBySide) return false;
-	return !match.confirmedBySide[match.viewerSide];
+	if (!match.viewerSide || !match.confirmedBySide) return false;
+	if (match.confirmedBySide[match.viewerSide]) return false;
+	if (match.status === 'pending') return true;
+	return match.status === 'confirmed' && match.viewerState === 'needs-you' && isSelfReported(match);
+}
+
+/**
+ * True when a confirmed self-reported match is not rated yet because a team has not confirmed it.
+ * False while it is not known who confirmed, for someone who did not play.
+ */
+export function awaitsTeams(
+	match: Pick<Match, 'status' | 'confirmedBySide' | 'event' | 'club' | 'sentByApp'>
+): boolean {
+	if (match.status !== 'confirmed' || !isSelfReported(match) || !match.confirmedBySide) {
+		return false;
+	}
+	return !(match.confirmedBySide.a && match.confirmedBySide.b);
 }
 
 /**

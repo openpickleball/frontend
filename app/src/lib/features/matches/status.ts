@@ -347,6 +347,19 @@ function statusCopy(match: Match): MatchStatusCopy {
 	const decision = match.viewerDecision;
 	switch (match.status) {
 		case 'confirmed':
+			// An organizer or an app confirmed a match its players reported. It says "rated", not
+			// "counts": the match is in both histories already, and only the rating waits. Dispute
+			// keeps its one place for confirmed matches, under Details.
+			if (needsViewerConfirmation(match)) {
+				return {
+					title: 'Is this the right score?',
+					text:
+						match.viewerSide && match.confirmedBySide?.[otherSide(match.viewerSide)]
+							? 'The other team confirmed this score, and the match is rated once your team does too.'
+							: 'The match is rated once a player on each team confirms this score.',
+					actions: ['confirm']
+				};
+			}
 			return {
 				title: 'Confirmed',
 				text:
@@ -432,10 +445,10 @@ export function panelTone(match: Match, hold?: HoldState): PanelTone {
 
 /**
  * True when the status panel has nothing to add to the badge: a confirmed match that is not on
- * hold. The page drops the panel then, unless it has a one-visit line or an error to show.
+ * hold and does not wait for the player's team to confirm it. The page drops the panel then, unless it has a one-visit line or an error to show.
  */
 export function panelIsQuiet(match: Match, hold?: HoldState): boolean {
-	return match.status === 'confirmed' && hold === undefined;
+	return match.status === 'confirmed' && hold === undefined && !needsViewerConfirmation(match);
 }
 
 /**

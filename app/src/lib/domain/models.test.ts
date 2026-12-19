@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { buildCode, parseMatchCode, parsePlayerCode, type PlayerCode } from './codes';
 import {
+	awaitsTeams,
 	gameWinner,
 	gamesWon,
 	isPending,
+	isSelfReported,
 	needsViewerConfirmation,
 	otherSide,
 	sideOf,
@@ -156,6 +158,70 @@ describe('needsViewerConfirmation and waitingOnOtherTeam', () => {
 		const outsider = viewer('pending', null, null);
 		expect(needsViewerConfirmation(outsider)).toBe(false);
 		expect(waitingOnOtherTeam(outsider)).toBe(false);
+	});
+});
+
+/** Where a match can come from besides its players: an Event, a Club or an app. */
+const SOURCES: [string, Partial<Match>][] = [
+	['an Event', { event: { code: 'E-TEST-0001', name: 'Test League', organizer: 'G-TEST-0001' } }],
+	['a Club', { club: { code: 'C-TEST-0001', name: 'Test Court Club' } }],
+	['an app', { sentByApp: { name: 'Marigold Match Desk' } }],
+	['an app with no name', { sentByApp: { name: '' } }]
+];
+
+describe('isSelfReported', () => {
+	it('is true only with no Event, no Club and no app', () => {
+		expect(isSelfReported(makeMatch())).toBe(true);
+	});
+
+	it.each(SOURCES)('is false with %s', (_name, source) => {
+		expect(isSelfReported(makeMatch(source))).toBe(false);
+	});
+});
+
+describe('a report an organizer or an app confirmed', () => {
+	const report = (overrides: Partial<Match> = {}) =>
+		makeMatch({
+			status: 'confirmed',
+			viewerSide: 'a',
+			confirmedBySide: { a: false, b: true },
+			viewerState: 'needs-you',
+			...overrides
+		});
+
+	it('needs the player while their team has not confirmed and the backend says needs-you', () => {
+		expect(needsViewerConfirmation(report())).toBe(true);
+		expect(needsViewerConfirmation(report({ confirmedBySide: { a: false, b: false } }))).toBe(true);
+		expect(needsViewerConfirmation(report({ viewerSide: 'b' }))).toBe(false);
+	});
+
+	it('asks nothing in any other state, as from an older backend', () => {
+		for (const viewerState of ['confirmed', 'on-hold', null] as const) {
+			expect(needsViewerConfirmation(report({ viewerState }))).toBe(false);
+		}
+	});
+
+	it('asks nothing once their team confirmed, when needs-you is for a vouch', () => {
+		expect(needsViewerConfirmation(report({ confirmedBySide: { a: true, b: true } }))).toBe(false);
+	});
+
+	it.each(SOURCES)('asks for no confirmation on a held match with %s', (_name, source) => {
+		expect(needsViewerConfirmation(report(source))).toBe(false);
+		expect(awaitsTeams(report(source))).toBe(false);
+	});
+
+	it('awaits the teams until both confirmed, whoever asks', () => {
+		expect(awaitsTeams(report())).toBe(true);
+		expect(awaitsTeams(report({ viewerSide: 'b', viewerState: 'confirmed' }))).toBe(true);
+		expect(awaitsTeams(report({ confirmedBySide: { a: true, b: false } }))).toBe(true);
+		expect(awaitsTeams(report({ confirmedBySide: { a: true, b: true } }))).toBe(false);
+	});
+
+	it('awaits no team when the match is not confirmed, or who confirmed is not known', () => {
+		for (const status of ['pending', 'disputed', 'voided'] as const) {
+			expect(awaitsTeams(report({ status }))).toBe(false);
+		}
+		expect(awaitsTeams(report({ viewerSide: null, confirmedBySide: null }))).toBe(false);
 	});
 });
 
