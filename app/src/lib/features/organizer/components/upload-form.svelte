@@ -25,7 +25,7 @@
 	import { Segmented } from '#lib/ui/segmented/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
-		BACK_TO_EVENTS,
+		BACK_TO_ORGANIZE,
 		CSV_FORMAT_LINK,
 		CSV_FORMAT_URL,
 		CSV_TEMPLATE_LINK,
@@ -193,7 +193,7 @@
 	<div>
 		{#if form.received}
 			<!-- The file was taken: offer the way back, not another upload of it. -->
-			<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_EVENTS}</Button>
+			<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_ORGANIZE}</Button>
 		{:else}
 			<Button type="submit" aria-disabled={busy} aria-busy={busy}>
 				{#if busy}<Spinner />{/if}

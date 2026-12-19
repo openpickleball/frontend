@@ -22,7 +22,7 @@
 		TableRow
 	} from '#lib/ui/table/index.js';
 	import {
-		BACK_TO_EVENTS,
+		BACK_TO_ORGANIZE,
 		DUPLICATES_LABEL,
 		FAILED_ROWS_ONLY,
 		GAME_TARGET_LABEL,
@@ -155,5 +155,5 @@
 
 <div class="mt-12 flex flex-wrap gap-3">
 	<Button href={resolve('/organizer/events/[code]', { code: file.event })}>{UPLOAD_FIXED}</Button>
-	<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_EVENTS}</Button>
+	<Button href={resolve(ROUTES.organizer)} variant="outline">{BACK_TO_ORGANIZE}</Button>
 </div>

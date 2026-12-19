@@ -1,4 +1,4 @@
-/** "Your organizers" on Events (frontend#519). Made-up organizers only. */
+/** "Your organizers" on Organize (frontend#519). Made-up organizers only. */
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
@@ -32,6 +32,17 @@ it('has one row per membership, for both roles, verified or not, with its Platfo
 	await expect
 		.element(section.getByRole('link', { name: 'Platforms for Saltmarsh Open Play', exact: true }))
 		.toHaveAttribute('href', '/organizer/platforms/G-TEST-0002');
+});
+
+it('shows each OPEN Code, which a club needs to allow the organizer', async () => {
+	session.organizers = [
+		member('G-TEST-0001', 'Test Paddle League'),
+		member('G-TEST-0002', 'Saltmarsh Open Play', { role: 'match_manager', verified: false })
+	];
+	const screen = await render(YourOrganizers);
+	for (const code of ['G-TEST-0001', 'G-TEST-0002']) {
+		await expect.element(screen.getByText(`OPEN Code: ${code}`, { exact: true })).toBeVisible();
+	}
 });
 
 it.each([null, []])('shows nothing with no membership (%s)', async (organizers) => {

@@ -45,7 +45,7 @@ async function readAll<T>(
  * is short by nature, so `load()` reads it in full, page by page.
  *
  * An organizer member's holds on matches they did not play are not in it: they are not the
- * member's own matches. They are in "Held matches" on Events (`listOrganizerHolds`). Nor is a held
+ * member's own matches. They are in "Held matches" on Organize (`listOrganizerHolds`). Nor is a held
  * Event match they played in, unless it is from a trial: they can't vouch for it, so it is On hold,
  * or Disputed.
  *

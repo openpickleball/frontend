@@ -74,7 +74,7 @@ test('held player screens point to the notice, not to the server', async ({ page
 test('a held organizer keeps Events, and the list loads after the accept', async ({ page }) => {
 	await signInManager(page);
 	await movePrivacyPolicy(page);
-	await openFromNav(page, 'Events');
+	await openFromNav(page, 'Organize');
 	await expect(page.getByRole('heading', { level: 1, name: NOT_FOUND })).toHaveCount(0);
 	await expectPointsToNotice(page);
 	await accept(page);

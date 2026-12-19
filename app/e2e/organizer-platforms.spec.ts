@@ -57,12 +57,12 @@ test('an admin grants a platform and removes it, by keyboard, with the two-facto
 	page
 }) => {
 	await signInAsAdmin(page);
-	await openFromNav(page, 'Events');
+	await openFromNav(page, 'Organize');
 	await page.getByRole('link', { name: `Platforms for ${ORG}`, exact: true }).click();
 	await expect(page).toHaveURL(pathOf(LARKSPUR));
 	await expect(page).toHaveTitle('Platforms · OPEN Pickleball');
 	await expect(page.getByRole('heading', { level: 1, name: 'Platforms' })).toBeVisible();
-	await expectNavCurrent(page, 'Events');
+	await expectNavCurrent(page, 'Organize');
 	const before = await rows(page).count();
 
 	// The code step first, and Cancel keeps what was typed.

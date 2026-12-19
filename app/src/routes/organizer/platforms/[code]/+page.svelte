@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { session } from '#lib/features/auth/index.js';
 	import { PlatformsPage } from '#lib/features/organizer/index.js';
-	import { leaveOnMembershipLoss } from '../../leave-on-loss.svelte.js';
+	import { leaveOnMembershipLoss } from '../../../leave-on-loss.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();

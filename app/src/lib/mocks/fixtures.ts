@@ -690,7 +690,7 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
 		active: true,
 		twoFactor: true,
 		organizers: [
-			// In its trial, with 3 of 10 matches confirmed, so the Events page has that state to show.
+			// In its trial, with 3 of 10 matches confirmed, so the Organize page has that state to show.
 			membership(LARKSPUR, 'match_manager', {
 				confirmed_matches: 3,
 				matches_required: 10,

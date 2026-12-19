@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 afterEach(() => session.reset());
 
-it('offers no resubmit once the file was received, and links back to the Events', async () => {
+it('offers no resubmit once the file was received, and links back to Organize', async () => {
 	vi.mocked(services.createResultsFile).mockRejectedValue(new services.UploadAccepted(null));
 	await render(UploadFormView, { event: EVENT });
 	await page
@@ -35,6 +35,6 @@ it('offers no resubmit once the file was received, and links back to the Events'
 		.element(page.getByRole('button', { name: 'Upload results' }))
 		.not.toBeInTheDocument();
 	await expect
-		.element(page.getByRole('link', { name: 'Back to Events' }))
+		.element(page.getByRole('link', { name: 'Back to Organize' }))
 		.toHaveAttribute('href', '/organizer');
 });

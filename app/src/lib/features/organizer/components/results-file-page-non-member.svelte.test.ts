@@ -51,5 +51,6 @@ it('sends no report read and shows no organizer wording for a non-member who sig
 	await new Promise((resolve) => setTimeout(resolve, 300));
 	expect(read).toHaveBeenCalledOnce();
 	await expect.element(page.getByText(REPORT_NOT_FOUND)).not.toBeInTheDocument();
-	await expect.element(page.getByText(/organizer/i)).not.toBeInTheDocument();
+	// Whole words: the trail's "Organize" and "Results file" follow each other with no space.
+	await expect.element(page.getByText(/\borganizers?\b/i)).not.toBeInTheDocument();
 });

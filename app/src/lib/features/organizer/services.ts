@@ -186,7 +186,7 @@ export type OrganizerMembershipOut = OpenComponents['schemas']['OrganizerMembers
 /**
  * `create_organizer`: a new, unverified organizer with the signed-in account as its only admin.
  * The backend decides who may create one (a verified email, and a limit per account). On success
- * the memberships are read again, so the nav and the Events page know about it. Throws
+ * the memberships are read again, so the nav and Organize know about it. Throws
  * `AccountChanged` when another account signed in before the answer came back.
  */
 export async function createOrganizer(
@@ -289,7 +289,7 @@ function stepUp(): ReauthMethod[] {
  * `request_organizer_verification`. Needs a recent two-factor step, so it runs through
  * `withReauth`. Throws `ReauthCancelled` on Cancel, an `AppError` otherwise and `AccountChanged`
  * when another account signed in meanwhile. On success the memberships are read again, so the
- * Events page knows the request is open.
+ * Organize page knows the request is open.
  */
 export async function requestVerification(
 	organizer: string,

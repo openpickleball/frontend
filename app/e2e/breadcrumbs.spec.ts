@@ -207,21 +207,21 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		}
 	});
 
-	test("an organizer's platforms go to Events", async ({ page }) => {
+	test("an organizer's platforms go to Organize", async ({ page }) => {
 		await signOut(page);
 		await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 		const platforms = `/organizer/platforms/${LARKSPUR}`;
 		await page.goto(platforms);
-		await expectSteps(page, ['Events', 'Platforms']);
+		await expectSteps(page, ['Organize', 'Platforms']);
 		expect(await walkUp(page)).toEqual([platforms, '/organizer']);
 	});
 
-	test("an organizer's members go to Events", async ({ page }) => {
+	test("an organizer's members go to Organize", async ({ page }) => {
 		await signOut(page);
 		await signIn(page, KEEPER_EMAIL, MOCK_PASSWORD);
 		const members = `/organizer/members/${MALLOWFEN}`;
 		await page.goto(members);
-		await expectSteps(page, ['Events', 'Members']);
+		await expectSteps(page, ['Organize', 'Members']);
 		expect(await walkUp(page)).toEqual([members, '/organizer']);
 	});
 

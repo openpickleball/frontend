@@ -36,7 +36,7 @@ beforeEach(() => {
 afterEach(() => session.reset());
 
 const heading = () => page.getByRole('heading', { level: 1 });
-const back = () => page.getByRole('link', { name: 'Events', exact: true });
+const back = () => page.getByRole('link', { name: 'Organize', exact: true });
 
 describe('EventPage', () => {
 	it('shows the Event with its kind and dates, the way back and the form', async () => {

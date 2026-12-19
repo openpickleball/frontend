@@ -1,12 +1,13 @@
 /**
- * The organizer area: an organizer member's Events. The `/organizer` page also shows the
- * disputes the member may settle, from `features/matches` (`OrganizerDisputes`). The only file
+ * The organizer area: an organizer member's Events. The `/organizer` page, named Organize, also shows
+ * the disputes the member may settle, from `features/matches` (`OrganizerDisputes`), and a club
+ * admin's clubs, from `features/clubs`, which uses this feature and never the other way. The only file
  * other code imports from this feature.
  *
- * - `OrganizerEvents`: the `/organizer` page body. The route's `load` decides who gets the page
- *   (members only, through `organizerMemberships` from the auth feature).
- * - `PAGE_TITLE`: the page's title, "Events", for the Events and the "Disputes to settle"
- *   section below them.
+ * - `OrganizerEvents`: the Events section of `/organizer`, for members. The route's `load` decides
+ *   who gets the page (`session.canOrganize`, once `organizerMemberships` read both lists).
+ * - `PAGE_TITLE`: the page's title, "Organize". `EVENTS_TITLE` names its Events section.
+ * - `ListUnread`: in place of the memberships or the clubs when they could not be read.
  * - `pageFromSearch`: `?page=` from the address, as on the Matches page.
  * - `EventPage`: the `/organizer/events/{code}` page body, the Event and its results upload form.
  * - `EventMatches`: the Event page's Matches section, which its route passes to `EventPage`.
@@ -20,7 +21,7 @@
  * - `VerificationPage`: the `/organizer/verification/{code}` page body: the application form, or the
  *   open request with its checks, and a moderator's question to answer. Admins only, as display.
  * - `PlatformsPage`: the `/organizer/platforms/{code}` page body: the platforms that may act for the
- *   organizer, and an admin's grant and removal. `YourOrganizers`: the last section on Events, one
+ *   organizer, and an admin's grant and removal. `YourOrganizers`: the last section for members on Organize, one
  *   row per membership with the links to its pages, and an admin's Rename.
  * - `AcceptInvite`: the card of `/organizer/invites/{key}`, the link in an invite's email. Only a
  *   press accepts.
@@ -42,7 +43,14 @@ export { default as VerificationPage } from './components/verification-page.svel
 export { default as PlatformsPage } from './components/platforms-page.svelte';
 export { default as AcceptInvite } from './components/accept-invite.svelte';
 export { default as MembersPage } from './components/members-page.svelte';
+export { default as ListUnread } from './components/list-unread.svelte';
 export { default as YourOrganizers } from './components/your-organizers.svelte';
 export { default as CreateOrganizer } from './components/create-organizer.svelte';
-export { BECOME_ORGANIZER, BECOME_ORGANIZER_HINT, PAGE_TITLE } from './copy.js';
+export {
+	BECOME_ORGANIZER,
+	BECOME_ORGANIZER_HINT,
+	EVENTS_TITLE,
+	ORGANIZERS_ERROR,
+	PAGE_TITLE
+} from './copy.js';
 export { pageFromSearch } from '#lib/features/matches/index.js';

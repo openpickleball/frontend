@@ -71,7 +71,7 @@ All under `app/src/` unless said.
 
 **Clubs.** `features/clubs/` (new): `index.ts`, `services.ts`, `copy.ts`, the create form's state, and the components: `ClubsSection` (Organize), `CreateClub`, `ClubPage` with the edit dialog, `ClubAdminsPage`, `ClubOrganizersPage`, the confirm for a removal, `AcceptClubInvite`. It uses what the organizer feature already has (`ListPage`, `DoneNotice`, `TwoFactorNeeded`, `AccountChanged`, the same-account and step-up helpers) through `features/organizer/index.ts`. `features/organizer` never imports `features/clubs`.
 
-**The invite card.** One card for both kinds: take the shared part of `accept-invite.svelte` into a component that gets its texts, its reads and its accept from the caller. The organizer's page must behave exactly as before, and its tests stay as they are.
+**The invite card.** One card for both kinds: take the shared part of `accept-invite.svelte` into a component that gets its texts, its reads and its accept from the caller. The organizer's page must behave exactly as before, and its tests stay as they are, but for the renamed button and one list of calls in `members-services.test.ts`: the account's state now has the clubs too.
 
 **Routes.** `routes/clubs/new`, `routes/clubs/[code]`, `routes/clubs/[code]/admins`, `routes/clubs/[code]/organizers`, `routes/clubs/invites/[key]` with its layout. `routes/settings/+page.svelte`: the row.
 

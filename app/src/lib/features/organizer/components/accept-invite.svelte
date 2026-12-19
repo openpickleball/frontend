@@ -26,7 +26,7 @@
 		ACCEPT_TITLE,
 		ALREADY_MEMBER,
 		FINISH_DETAILS,
-		GO_TO_EVENTS,
+		GO_TO_ORGANIZE,
 		INVITE_REFUSED,
 		INVITE_REFUSED_TITLE,
 		NO_PLAYER_YET,
@@ -153,7 +153,7 @@
 			</Alert>
 		</CardContent>
 		<CardFooter>
-			<Button href={resolve(ROUTES.organizer)} class="w-full">{GO_TO_EVENTS}</Button>
+			<Button href={resolve(ROUTES.organizer)} class="w-full">{GO_TO_ORGANIZE}</Button>
 		</CardFooter>
 	{:else}
 		<CardContent class="gap-8 wrap-anywhere">

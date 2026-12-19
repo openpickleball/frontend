@@ -276,7 +276,7 @@ export const notYet = (organizer: string, stage: OrganizerStage): string[] => {
 export const youNeedTwoFactor = (organizer: string) =>
 	`You need two-factor sign-in to do anything for ${organizer}.`;
 export const ALREADY_MEMBER = 'You are a member of this organizer already.';
-export const GO_TO_EVENTS = 'Go to Events';
+export const GO_TO_ORGANIZE = 'Go to Organize';
 /** One text for every cause: the backend never says which applies. */
 export const INVITE_REFUSED_TITLE = "This invite can't be accepted.";
 export const INVITE_REFUSED: string[] = [

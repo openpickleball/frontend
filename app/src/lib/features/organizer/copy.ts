@@ -6,8 +6,11 @@ import { AGREEMENTS_REQUIRED, isAppError, type AppError } from '#lib/api/index.j
 import { MATCH_MAX_AGE_DAYS } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 
-/** The `/organizer` page's title. The page has the Events, then the disputes to settle. */
-export const PAGE_TITLE = 'Events';
+/** The `/organizer` page's title, also in the nav: a member's Events, and a club admin's clubs. */
+export const PAGE_TITLE = 'Organize';
+/** Its first section, for organizer members. */
+export const EVENTS_TITLE = 'Events';
+export const ORGANIZERS_ERROR = "We couldn't load your organizers.";
 export const NEW_EVENT = 'New Event';
 export const EDIT_EVENT = 'Edit Event';
 export const EVENT_CREATED = 'Event created';
@@ -122,7 +125,7 @@ export function eventErrorCopy(error: unknown, action: EventAction): EventErrorC
 
 export const UPLOAD_RESULTS = 'Upload results';
 export const uploadResultsFor = (name: string) => `Upload results for ${name}`;
-export const BACK_TO_EVENTS = 'Back to Events';
+export const BACK_TO_ORGANIZE = 'Back to Organize';
 export const EVENT_NOT_FOUND =
 	"We couldn't find this Event. It may have been deleted, or you may no longer manage it. If you joined lately, you may have to wait.";
 export const EVENT_LOAD_ERROR = "We couldn't load this Event.";

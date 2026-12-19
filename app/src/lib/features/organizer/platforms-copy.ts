@@ -1,6 +1,6 @@
 /**
  * Every string the Platforms page shows (frontend#519): `/organizer/platforms/[code]` and the "Your
- * organizers" section on Events. `platform` is a platform's name and `organizer` the organizer's.
+ * organizers" section on Organize. `platform` is a platform's name and `organizer` the organizer's.
  *
  * Don't promise more than the backend says (its ADR 0118). An approved platform may only be allowed
  * to read, and acts only while the organizer is verified. One with its own approval can still send
@@ -12,6 +12,8 @@ import type { BadgeVariant } from '#lib/ui/badge/index.js';
 import { tooManyRequests } from './copy.js';
 
 export const YOUR_ORGANIZERS_TITLE = 'Your organizers';
+/** A club allows an organizer by this code, and the app shows it nowhere else. */
+export const openCodeLine = (code: string) => `OPEN Code: ${code}`;
 
 export const PLATFORMS_TITLE = 'Platforms';
 export const PLATFORMS_LOADING = 'Loading the platforms…';

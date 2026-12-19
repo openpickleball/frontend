@@ -2,20 +2,39 @@
 	import { invalidateAll } from '$app/navigation';
 	import { session } from '#lib/features/auth/index.js';
 	import { OrganizerDisputes } from '#lib/features/matches/index.js';
-	import { OrganizerEvents, PAGE_TITLE, YourOrganizers } from '#lib/features/organizer/index.js';
+	import {
+		EVENTS_TITLE,
+		ListUnread,
+		ORGANIZERS_ERROR,
+		OrganizerEvents,
+		PAGE_TITLE,
+		YourOrganizers
+	} from '#lib/features/organizer/index.js';
+	import { Section } from '#lib/ui/section/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	// A read of the memberships (after a refusal, say) that finds none takes the page away: the
-	// load runs again and answers not found. Once per loss: the load may retry a failed read, and
-	// a retry that fails too writes another empty list, which must not run the load yet again.
-	// Membership coming back arms it again.
+	let content = $state<HTMLDivElement | null>(null);
+	const focusContent = () => content?.focus();
+
+	/** The read of the memberships failed, or the updated terms held it and the app has none. */
+	const organizersUnread = $derived(
+		session.organizersFailed || (session.organizers === null && session.organizersHeld)
+	);
+
+	// A read of the memberships and the clubs (after a refusal, say) that finds neither takes the
+	// page away: the load runs again and answers not found. Once per loss: the load may retry a failed
+	// read, and a retry that fails too writes another empty list, which must not run the load yet
+	// again. A role coming back arms it again. It waits until both lists are known, or held back.
 	let reloaded = false;
 	$effect(() => {
-		if (session.isOrganizer) {
+		const known =
+			(session.organizers !== null || session.organizersHeld) &&
+			(session.clubs !== null || session.clubsHeld);
+		if (session.canOrganize) {
 			reloaded = false;
-		} else if (session.organizers !== null && !reloaded) {
+		} else if (known && !reloaded) {
 			reloaded = true;
 			void invalidateAll();
 		}
@@ -28,10 +47,21 @@
 
 <h1 class="page-title">{PAGE_TITLE}</h1>
 
-<OrganizerEvents page={data.page} />
+<div bind:this={content} tabindex="-1" class="outline-none">
+	{#if session.isOrganizer}
+		<OrganizerEvents page={data.page} />
 
-<!-- After the Events: they have no heading of their own, so before this section they would read
-     as part of it. -->
-<OrganizerDisputes />
+		<!-- After the Events: before them, the Events would read as part of this section. -->
+		<OrganizerDisputes />
 
-<YourOrganizers />
+		<YourOrganizers />
+	{:else if organizersUnread}
+		<Section title={EVENTS_TITLE}>
+			<ListUnread
+				message={ORGANIZERS_ERROR}
+				held={!session.organizersFailed}
+				onretried={focusContent}
+			/>
+		</Section>
+	{/if}
+</div>

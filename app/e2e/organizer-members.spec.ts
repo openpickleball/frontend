@@ -61,12 +61,12 @@ test('an admin invites someone by keyboard, and a member gets the same answer bu
 	page
 }) => {
 	await signInWithCode(page, CAPTAIN_EMAIL);
-	await openFromNav(page, 'Events');
+	await openFromNav(page, 'Organize');
 	await page.getByRole('link', { name: `Members for ${ORG}`, exact: true }).click();
 	await expect(page).toHaveURL(pathOf(MALLOWFEN));
 	await expect(page).toHaveTitle('Members · OPEN Pickleball');
 	await expect(page.getByRole('heading', { level: 1, name: 'Members' })).toBeVisible();
-	await expectNavCurrent(page, 'Events');
+	await expectNavCurrent(page, 'Organize');
 	await expect(rows(page).first()).toContainText('Marit Holloway');
 	await expect(rows(page).first()).toContainText('You');
 
@@ -190,7 +190,7 @@ test('an admin renames an organizer that is not verified, and reads why not for 
 	page
 }) => {
 	await signInWithCode(page, CAPTAIN_EMAIL);
-	await openFromNav(page, 'Events');
+	await openFromNav(page, 'Organize');
 	await button(page, `Rename ${ORG}`).click();
 	const dialog = page.getByRole('dialog', { name: 'Rename this organizer' });
 	const name = dialog.getByRole('textbox');
@@ -220,7 +220,7 @@ test('a match manager is told that an admin manages the members, with no link to
 	const asked: string[] = [];
 	page.on('request', (request) => asked.push(new URL(request.url()).pathname));
 	await signIn(page, KEEPER_EMAIL, MOCK_PASSWORD);
-	await openFromNav(page, 'Events');
+	await openFromNav(page, 'Organize');
 	await expect(page.getByRole('link', { name: `Platforms for ${ORG}` })).toBeVisible();
 	await expect(page.getByRole('link', { name: `Members for ${ORG}` })).toHaveCount(0);
 	await expect(button(page, `Rename ${ORG}`)).toHaveCount(0);

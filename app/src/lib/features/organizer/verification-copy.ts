@@ -1,6 +1,6 @@
 /**
  * Every string the verification screens show (#424): `/organizer/verification/[code]`, the Apply
- * and See request buttons on Events, the form, the request, its checks and a moderator's question.
+ * and See request buttons on Organize, the form, the request, its checks and a moderator's question.
  * No copy promises verification or a time frame: a moderator decides.
  */
 

@@ -3,11 +3,11 @@ import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { expectNavCurrent, navLinks, openFromNav, signIn } from './helpers';
 
 // "Become an organizer" (#424): a player who is not a member starts from Settings, creates an
-// organizer by keyboard, and lands on Events as its admin. Made-up names only.
+// organizer by keyboard, and has Organize as its admin. Made-up names only.
 test('a player creates an organizer from Settings, by keyboard', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	// Not a member yet: no Events in the nav.
-	await expect((await navLinks(page)).getByRole('link', { name: 'Events' })).toHaveCount(0);
+	await expect((await navLinks(page)).getByRole('link', { name: 'Organize' })).toHaveCount(0);
 
 	await openFromNav(page, 'Settings');
 	const row = page.getByRole('link', { name: /Become an organizer/ });
@@ -31,5 +31,5 @@ test('a player creates an organizer from Settings, by keyboard', async ({ page }
 	await expect(
 		page.getByRole('heading', { level: 1, name: 'Apply for verification' })
 	).toBeVisible();
-	await expect((await navLinks(page)).getByRole('link', { name: 'Events' })).toBeVisible();
+	await expect((await navLinks(page)).getByRole('link', { name: 'Organize' })).toBeVisible();
 });
