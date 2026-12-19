@@ -51,8 +51,9 @@
 	});
 
 	$effect(() => {
-		// A sign out clears the code first, and must not read it again.
-		if (session.signingOut) return;
+		// A sign out clears the code first, and must not read it again. After one that is not
+		// confirmed the session may still be there, and would answer.
+		if (session.signingOut || session.signOutUnconfirmed) return;
 		if (!reloadOnOpen && myCode.status === 'idle') untrack(() => void myCode.load());
 	});
 

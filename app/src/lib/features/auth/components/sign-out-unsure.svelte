@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { invalidateAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES } from '#lib/domain/index.js';
@@ -29,8 +30,11 @@
 	// The button that was pressed is gone, or said nothing new: say it here.
 	onMount(() => notice?.focus());
 
-	function tried(worked: boolean) {
+	async function tried(worked: boolean) {
 		if (worked) return onsignedout();
+		// The page stays, and so would a page that a hover loaded while the player was signed in: it
+		// would open without the guard. This drops it, and runs the guard again.
+		await invalidateAll();
 		notice?.focus();
 	}
 </script>
