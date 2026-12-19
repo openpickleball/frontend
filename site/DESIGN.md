@@ -211,7 +211,7 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 - **Arrow link:** a link followed by "→" that moves 4px right on hover, used for "Get involved" in the header and on the filled button, and for "Get in touch" on the outline button.
 - **Nav link:** small, with wide tracking. About and For organizers are Muted, turning Ink on hover. Get involved is Ink, turning Muted on hover, with an arrow.
 - **Focus:** the wordmark links (header, teaser and footer), body links, the footer's GitHub link and the theme toggle show a 2px outline in the current color, offset 4px (2px on the toggle). The filled and outline buttons' 2px outline is Ink, offset 4px. The header's nav links and the footer's text links use the browser's own focus ring.
-- **In-page text links:** "Read the charter", "See the code" (in Built in the open and in Get involved), "Licensing and trademark" and "How OPEN is governed" open GitHub in a new tab. "Privacy Policy", in Your data is yours, stays in the same tab.
+- **In-page text links:** "Read the charter", "See the code" (in Built in the open and in Get involved), "Licensing and trademark" and "How OPEN is governed" open GitHub in a new tab. "Read the partner docs" (in For organizers and apps) and "read how OPEN is built" (in Get involved) open OPEN's partner and developer sites in a new tab. "Privacy Policy", in Your data is yours, stays in the same tab.
 - **Hero links:** "I'm a player" (to `#promises`) and "I run events or an app" (to `#partners`), under the teaser's `h1`. Two text links of equal weight, side by side, wrapping on a narrow screen. Neither is a button.
 
 ### Ruled list
@@ -246,7 +246,7 @@ A boxed callout on the Terms and Privacy pages: Surface background, Line border,
 
 ### Footer
 
-On the home page: the mark and wordmark with a one-line description, then columns under small uppercase labels, then a legal bar in Faint text with a rule above it. On the Terms and Privacy pages, the footer is only the legal bar. It adds a Home link and has no Charter link.
+On the home page: the mark and wordmark with a one-line description, then columns under small uppercase labels (Follow us, Build with OPEN and Contact), then a legal bar in Faint text with a rule above it. On the Terms and Privacy pages, the footer is only the legal bar. It adds a Home link and has no Charter link.
 
 ### Horizon (signature)
 
