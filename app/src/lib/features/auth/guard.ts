@@ -113,7 +113,10 @@ export function safeNext(raw: string | null | undefined): string | null {
 	if (/^\/[/\\]/.test(parsed.pathname)) return null;
 	// Checked on the parsed path, so `/account/export/../login` is the sign-in page and refused.
 	if (isAccountPath(parsed.pathname) && !under(parsed.pathname, ROUTES.dataExport)) return null;
-	return parsed.pathname + parsed.search + parsed.hash;
+	// Parsing can make it longer ("é" becomes "%C3%A9"). Without this check, `safeNext` could refuse
+	// its own answer.
+	const safe = parsed.pathname + parsed.search + parsed.hash;
+	return safe.length > max ? null : safe;
 }
 
 /**
