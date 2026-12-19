@@ -31,7 +31,7 @@ export const NOTIFICATION_COPY = {
 	},
 	match_recorded: {
 		title: 'A match was recorded',
-		text: 'It counts without the players confirming it.'
+		text: 'Open it to check the score, and to see if it still needs your confirmation.'
 	},
 	match_voided: {
 		title: 'A match was voided',

@@ -1107,6 +1107,54 @@ test.describe('disputes', () => {
 	});
 });
 
+test.describe('a report an organizer or an app confirmed', () => {
+	test('asks her team to confirm it, then shows it as Confirmed and lowers the bell count', async ({
+		page
+	}) => {
+		await page.waitForFunction(() => '__openMock' in window);
+		await page.evaluate(
+			(code) =>
+				(
+					window as unknown as { __openMock: { confirmReport: (code: string) => void } }
+				).__openMock.confirmReport(code),
+			WAITING_ON_ME
+		);
+		const bell = page.getByTestId('notifications-bell').filter({ visible: true });
+
+		// It is confirmed now, and still one of the three that need her.
+		await page.goto('/matches?show=needs-you');
+		await expect(page.getByTestId('range')).toHaveText('1–3 of 3');
+		await expect(bell.getByTestId('needs-you-badge')).toHaveText('3');
+		expect(await tagsIn(rowFor(page, WAITING_ON_ME))).toEqual(['Needs your confirmation']);
+		await rowFor(page, WAITING_ON_ME).click();
+
+		const panel = page.getByTestId('status-panel');
+		await expect(panel.getByRole('heading', { name: 'Is this the right score?' })).toBeVisible();
+		await expect(
+			panel.getByText(
+				'The other team confirmed this score, and the match is rated once your team does too.'
+			)
+		).toBeVisible();
+		await expect(actionButtons(panel)).toHaveText(['Confirm score']);
+		// Dispute keeps its place under Details, as on every confirmed match.
+		await expect(page.getByRole('region', { name: 'Something wrong?' })).toBeVisible();
+		for (const scheme of ['dark', 'light'] as const) {
+			await page.emulateMedia({ colorScheme: scheme });
+			await expectNoAxeViolations(page, { settle: 'running' });
+		}
+
+		await panel.getByRole('button', { name: 'Confirm score' }).click();
+		await expect(page.getByText('Confirmed. The match now counts.')).toBeVisible();
+		await expect(panel).toHaveCount(0);
+		expect(await tagsIn(page.getByRole('main'))).toEqual(['Confirmed']);
+		await expect(bell.getByTestId('needs-you-badge')).toHaveText('2');
+
+		await page.goto('/matches?show=needs-you');
+		await expect(page.getByTestId('range')).toHaveText('1–2 of 2');
+		await expect(rowFor(page, WAITING_ON_ME)).toHaveCount(0);
+	});
+});
+
 test.describe('holds', () => {
 	test('lists the held match she can vouch for under Needs you, and tags both holds in All', async ({
 		page

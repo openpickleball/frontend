@@ -43,28 +43,43 @@ function viewerStateOf(m: MockMatch, ownCode: string): MyMatchState {
 	return VIEWER_STATE_PRIORITY.find((st) => inMyState(m, ownCode, st))!;
 }
 
+/** A match its players reported: it has no Event and no Club, and no app sent it. */
+function isSelfReported(m: MockMatch): boolean {
+	return !m.event && !m.club && !m.sentByApp;
+}
+
+/**
+ * Whether the match waits for the team of `ownCode` to confirm it (`awaiting_confirmation`): they
+ * played in it, no one on their team confirmed it, and it is pending, or it is a self-reported
+ * match an organizer or an app confirmed, which is rated only once each team confirmed (backend#647).
+ */
+function awaitsTeamOf(m: MockMatch, ownCode: string): boolean {
+	const team = [m.teamA, m.teamB].find((players) => players.includes(ownCode));
+	if (!team) return false;
+	if (m.status !== 'pending' && !(m.status === 'confirmed' && isSelfReported(m))) return false;
+	return !m.decisions.some((d) => d.decision === 'confirm' && team.includes(d.player));
+}
+
 /**
  * Whether a match the player `ownCode` played in is in `state`, from their side (backend#407,
  * `_state_filter`): the rules of `list_my_matches`' `show` filter and of `viewer_state`.
  *
- * - `needs-you`: pending and no one on the player's team confirmed, or held, not voided, with no
- *   Event and no Club, and no one on the player's team vouched.
+ * - `needs-you`: it waits for the player's team to confirm it (`awaitsTeamOf`), or held, not
+ *   voided, with no Event and no Club, and no one on the player's team vouched.
  * - `waiting`: pending and the player's team confirmed.
  * - `disputed`, `confirmed`, `voided`: the status.
  * - `on-hold`: held and not voided, whoever may vouch.
  */
 function inMyState(m: MockMatch, ownCode: string, state: MyMatchState): boolean {
 	const side = m.teamA.includes(ownCode) ? 'A' : 'B';
-	const team = side === 'A' ? m.teamA : m.teamB;
-	const confirmed = m.decisions.some((d) => d.decision === 'confirm' && team.includes(d.player));
 	switch (state) {
 		case 'needs-you':
 			return (
-				(m.status === 'pending' && !confirmed) ||
+				awaitsTeamOf(m, ownCode) ||
 				(!!m.hold && m.status !== 'voided' && !m.event && !m.club && !m.hold.vouched.includes(side))
 			);
 		case 'waiting':
-			return m.status === 'pending' && confirmed;
+			return m.status === 'pending' && !awaitsTeamOf(m, ownCode);
 		case 'on-hold':
 			return !!m.hold && m.status !== 'voided';
 		case 'disputed':
@@ -215,14 +230,18 @@ export function matchOut(store: MockStore, match: MockMatch, viewerEmail: string
 
 /**
  * A match as `GET me/matches` and `GET matches/{code}` send it: `matchOut` plus the change it
- * made to the viewer's rating. Null unless the match counts now (confirmed and not held) and has a made-up change.
+ * made to the viewer's rating. Null unless the match has a made-up change and is rated now:
+ * confirmed, not held and, when its players reported it, confirmed by a player on each team.
  */
 export function myMatchOut(store: MockStore, match: MockMatch, viewerEmail: string): MyMatchOut {
-	const counts = match.status === 'confirmed' && !match.hold;
+	const rated =
+		match.status === 'confirmed' &&
+		!match.hold &&
+		(!isSelfReported(match) || store.bothTeamsConfirmed(match));
 	return {
 		...matchOut(store, match, viewerEmail),
 		rating_change:
-			counts && match.ratingDelta !== undefined
+			rated && match.ratingDelta !== undefined
 				? { delta: match.ratingDelta, demonstration: true, provisional: false }
 				: null
 	};
@@ -271,9 +290,9 @@ export function listPlayerMatches(
 }
 
 /**
- * `list_matches_awaiting_confirmation`: pending matches the signed-in account's player
- * played in where no one on their team has confirmed yet, newest first. An account with no
- * player gets an empty page. A disputed or voided match is never pending, so never listed.
+ * `list_matches_awaiting_confirmation`: the matches that wait for the team of the signed-in
+ * account's player to confirm them (`awaitsTeamOf`), newest first. An account with no player gets
+ * an empty page. A disputed or voided match is never listed.
  */
 export function listAwaitingConfirmation(
 	store: MockStore,
@@ -283,20 +302,7 @@ export function listAwaitingConfirmation(
 ): { items: MockMatch[]; count: number } {
 	const own = store.playerOfAccount(viewerEmail);
 	if (!own) return { items: [], count: 0 };
-	const all = store.state.matches
-		.filter((m) => {
-			if (m.status !== 'pending') return false;
-			const team = m.teamA.includes(own.code)
-				? m.teamA
-				: m.teamB.includes(own.code)
-					? m.teamB
-					: null;
-			return (
-				team !== null &&
-				!m.decisions.some((d) => d.decision === 'confirm' && team.includes(d.player))
-			);
-		})
-		.sort(newestFirst);
+	const all = store.state.matches.filter((m) => awaitsTeamOf(m, own.code)).sort(newestFirst);
 	return { items: all.slice(offset, offset + limit), count: all.length };
 }
 

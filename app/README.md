@@ -58,6 +58,8 @@ For Connected apps (`/profile/connected-apps`), `organizer@example.com` has two 
 
 For the agreements hold (backend ADR 0082), `agreements@example.com` accepted older versions of both the Terms of Service and the Privacy Policy, and `privacy@example.com` an older Privacy Policy only, so the mock answers 403 `agreements_required` until they accept on the notice. Neither has a player yet. `window.__openMock.moveAgreementVersion('terms_of_service')` or `('privacy_policy')` publishes a new version mid-session, so every account is held until it accepts. `window.__openMock.failNext(method, path, status)` answers the next matching call with that status, once, for testing failures the mock service worker would otherwise hide from Playwright's `page.route`.
 
+For a match its players reported that an organizer or an app then sends too, `window.__openMock.confirmReport('M-7QK2-H9WD-3NFK')` confirms a pending match the same way. It is then confirmed, but it still needs `player@example.com`'s team to confirm it before it is rated (backend#647).
+
 Sign-in pauses after 5 wrong passwords for one address within 5 minutes, or 20 within an hour, as in the backend. The pause lasts across reloads in the tab, and a password reset or `window.__openMock.reset()` clears it.
 
 The mock refuses a few made-up passwords as found in a data breach (`BREACHED_PASSWORDS` in `src/lib/mocks/store.ts`), so sign-up, a password reset and a password change can show that message.

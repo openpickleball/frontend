@@ -7,7 +7,13 @@
 	import { Alert, AlertAction, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { resolve } from '$app/paths';
 	import { AGREEMENTS_REQUIRED_MESSAGE, isAgreementsRequired, isAppError } from '#lib/api/index.js';
-	import { ROUTES, parseMatchCode, type Match, type MatchCode } from '#lib/domain/index.js';
+	import {
+		ROUTES,
+		awaitsTeams,
+		parseMatchCode,
+		type Match,
+		type MatchCode
+	} from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import { ReportOrganizer } from '#lib/features/organizer-reports/index.js';
 	import { myCode } from '#lib/features/players/index.js';
@@ -466,6 +472,20 @@
 	}
 
 	/**
+	 * Whether a toast may say that the match the API answered with counts. A held match doesn't: the
+	 * holds list leaves out some held matches (an Event match, for its players), and the answer's
+	 * own state has those. Neither does a report that a team still has to confirm.
+	 */
+	function countsNow(updated: Match): boolean {
+		return (
+			updated.status === 'confirmed' &&
+			updated.viewerState === 'confirmed' &&
+			!awaitsTeams(updated) &&
+			matchCache.holdOf(updated.code) === undefined
+		);
+	}
+
+	/**
 	 * Send an action for `acted`, the match the player acted on. The player may open another match
 	 * while the answer is on its way, so nothing after an `await` here reads the page's match, other
 	 * than to ask whether it is still this one.
@@ -490,7 +510,7 @@
 				const updated = await confirmMatch(acted);
 				adopt(updated);
 				toast(
-					updated.status === 'confirmed'
+					countsNow(updated)
 						? 'Confirmed. The match now counts.'
 						: 'Confirmed. Thanks for checking the score.'
 				);
@@ -541,23 +561,17 @@
 						? 'Vouched for this match.'
 						: !ended
 							? 'Vouched. The hold ends once the others vouch too.'
-							: updated.status === 'confirmed'
+							: updated.status === 'confirmed' && !awaitsTeams(updated)
 								? 'Vouched. The hold has ended and the match now counts.'
 								: 'Vouched. The hold has ended.'
 				);
 			} else {
 				const updated = await withdrawDispute(acted);
 				adopt(updated);
-				// A held match doesn't count. The holds list leaves out some held matches (an Event
-				// match, for its players), and the answer's own state has those.
-				const counts =
-					updated.status === 'confirmed' &&
-					updated.viewerState === 'confirmed' &&
-					matchCache.holdOf(acted) === undefined;
 				toast(
 					updated.status === 'disputed'
 						? 'Dispute withdrawn. Another player still disputes this match.'
-						: counts
+						: countsNow(updated)
 							? 'Dispute withdrawn. The match counts again.'
 							: 'Dispute withdrawn.'
 				);
