@@ -364,10 +364,11 @@ export async function findOrganizerVoidDispute(
 /**
  * One page of the held Event matches the account may vouch for as a member of the organizer, newest
  * first: those on the holds list its player did not play in. The others on it are the matches they
- * may vouch for as a player, which are in their Matches. The backend has one list for both, so this reads that list in full (at most 10 pages of 100) and
- * pages what is left, and `count` covers only that. The matches and their holds go into the cache
- * (`holdOf`). Gives an empty page when another account signs in meanwhile, and, asking nothing,
- * when `mayListOrganizerDisputes` says no. Throws an `AppError` when a page fails.
+ * may vouch for as a player, which are in their Matches. The backend has one list for both, so this
+ * reads that list in full (at most 10 pages of 100) and pages what is left, and `count` covers only
+ * that. The matches and their holds go into the cache (`holdOf`). Gives an empty page when another
+ * account signs in meanwhile, and, asking nothing, when `mayListOrganizerDisputes` says no. Throws
+ * an `AppError` when a page fails.
  */
 export async function listOrganizerHolds(
 	offset = 0,

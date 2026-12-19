@@ -145,8 +145,7 @@
  *   match, or a report an organizer or an app confirmed) or "Needs your vouch" for `needs-you`,
  *   "Waiting for the other team", "On hold", "Disputed", "Confirmed" and "Voided", and the match's
  *   own status, or its hold's, when the viewer did not play. The status panel on the match page
- *   keeps the full
- *   status and hold details. backend#445 makes
+ *   keeps the full status and hold details. backend#445 makes
  *   `show` filter on the same one state, so each pill lists exactly the matches with its tag.
  *   Until it merges, the live backend tests each state on its own, so a held confirmed match is
  *   listed under both On hold and Confirmed there. The mocks already follow backend#445.
