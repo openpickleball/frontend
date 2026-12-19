@@ -20,7 +20,8 @@
  * - `session.signOutUnconfirmed`: the last sign out here was not confirmed. The session may still be
  *   there, so never show a page as signed out then. The guard keeps every page at the sign-out page
  *   (`/account/sign-out`) until a try works. In memory only: a reload asks the backend again, and
- *   no answer on a page that says it sets it again.
+ *   no answer on a page that says it sets it again. Until then the guard also keeps an organizer's
+ *   invite or the authorize address for the next sign in (`session.signOutNext`).
  * - `session.signingOut`: a sign out is under way. The player still looks signed in, so start no
  *   background read and keep nothing on this device then.
  * - `SignOutUnsure`: a card's content after a sign out the backend didn't confirm, with a way to
@@ -111,7 +112,7 @@
  * The routes use the rest: the forms and the layout guard.
  */
 import { error, redirect } from '@sveltejs/kit';
-import { loginUrl, redirectFor, saysUnconfirmed } from './guard.js';
+import { loginUrl, redirectFor, saysUnconfirmed, signOutNext } from './guard.js';
 import { AGREEMENTS_REQUIRED_MESSAGE, type ApiOption } from '#lib/api/index.js';
 import { session, type OrganizerMembership } from './session.svelte.js';
 import { bootstrap, settledMemberships } from './services.js';
@@ -205,9 +206,11 @@ export async function enforceGuard(url: Pick<URL, 'pathname' | 'search'>): Promi
 	await bootstrap();
 	// After a reload with no answer. Nobody knows that the last sign out worked, so it isn't confirmed.
 	if (session.status === 'unknown' && saysUnconfirmed(url)) session.markSignOutUnconfirmed();
+	if (session.signOutUnconfirmed) session.signOutNext = signOutNext(url) ?? session.signOutNext;
 	const to = redirectFor(url, session.isSignedIn, {
 		unconfirmed: session.signOutUnconfirmed,
-		read: session.status !== 'unknown'
+		read: session.status !== 'unknown',
+		next: session.signOutNext
 	});
 	if (to) redirect(307, to);
 }

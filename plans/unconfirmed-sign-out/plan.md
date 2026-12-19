@@ -16,7 +16,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 2. In the same tab, no other way (the back button, a Sign in link, a typed-in client navigation) reaches Sign in or a page that looks signed out until a try is confirmed. That holds after a reload with no answer too. The consent page with no request keeps its own notice.
 3. A sign out on an organizer's invite or on `/link/continue` that was not confirmed ends on the same page. A reload of that page asks the backend again. Still signed in: the page says "You're still signed in." and offers Sign out, and shows nothing of the account. A page that a hover loaded then does not open after a lost try. No answer: it still says that the sign out isn't confirmed, and so does the ended consent page. Signed out: it goes to Sign in.
 4. A later try that works goes to Sign in, and a reload after it stays signed out.
-5. Signing out from the terms notice on an organizer's invite keeps the invite for the next sign in, confirmed or not. On a link request it drops the request. Neither address stays behind in the history.
+5. Signing out from the terms notice on an organizer's invite keeps the invite for the next sign in, confirmed or not. On a link request it drops the request. Neither address stays behind in the history. Leaving the sign-out page before a try works (the wordmark, the back button) doesn't lose the invite or the authorize address.
 6. `logout()` waits for the `onSignOut` clean-up (unsent matches, the kept record form, the push subscription) before the session says signed out, for at most 3 seconds, whether the call worked or not. A clean-up that fails or hangs never keeps a player signed in on screen.
 7. After a confirmed sign out and a reload, the app is on Sign in, and this device holds no unsent match and no kept record form of that player.
 8. Until a sign out ends, no other call ends the session or starts over for the player: a 401 changes nothing, a session read that was already out is dropped, and the record form keeps no draft.
@@ -31,7 +31,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - `app/src/lib/features/auth/session.svelte.ts`, `session-read.ts`, `session-watch.ts` and `same-account.ts`: `signingOut` is true for all of `logout()`, and a counter of where sign outs began and ended tells a session read that it is old. `expire()` changes nothing during a sign out or after one that is not confirmed.
 - `app/src/lib/features/players/own-code-gate.svelte`, the root layout and `app/src/lib/features/record-match/components/record-form.svelte`: no read of the player's code and no kept draft while `signingOut`. The gate reads nothing after a sign out that is not confirmed either.
 - `app/src/lib/features/organizer/components/accept-invite.svelte` and `app/src/lib/features/linking/components/continue-linking.svelte`: a sign out that was not confirmed goes to the sign-out page, with the invite or the authorize address in `next`. Their own notice is gone, because a reload there named the account.
-- `app/src/lib/features/auth/guard.ts`: `signOutUrl(url)`, `saysUnconfirmed(url)` and the new rules in `redirectFor` (below).
+- `app/src/lib/features/auth/guard.ts`: `signOutUrl(url)`, `signOutNext(url)`, `saysUnconfirmed(url)` and the new rules in `redirectFor` (below).
 - `app/src/lib/features/auth/index.ts`: `enforceGuard` passes the session's state. When the session could not be read on a page that says a sign out is not confirmed, it marks it so. The header comment says what changed.
 - `app/src/lib/features/auth/components/sign-out-button.svelte`: without `onsignedout`, a sign out that was not confirmed goes to the sign-out page, not to Sign in.
 - `app/src/lib/features/auth/components/sign-out-unsure.svelte`: says "You're still signed in." when the session is signed in. After a lost try it calls `invalidateAll()`: the page stays, so SvelteKit would keep a page that a hover loaded, and open it without the guard.
@@ -50,6 +50,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - On the sign-out page with nothing unconfirmed: signed in or not read (`unknown`), stay. Any other state goes to Sign in.
 - Not read on the sign-out page or on the consent page with no request: `enforceGuard` sets unconfirmed before it asks `redirectFor`. So the next page goes back to the sign-out page, and `bootstrap()` reads nothing, until a try works.
 - `signOutUrl` and the way from there to Sign in keep `next` only when it is the authorize address or an organizer's invite (`keepAuthorizeNext`). When the page itself is an invite, the invite is the `next`.
+- While a sign out is unconfirmed, `enforceGuard` keeps the last such `next` in `session.signOutNext`, in memory only. A page without one of its own goes to the sign-out page with that one, and so does the sign-out page itself. `apply()` forgets it, so it ends with the state, and another lost try keeps it.
 
 ## Order of work
 
@@ -85,7 +86,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - Criterion 2: e2e back button, a reload after the back button, and a client navigation to Sign in and to a public player page. Guard unit tests.
 - Criterion 3: e2e reload with the session alive, and with no answer. Guard unit test for signed out.
 - Criterion 4: e2e try again, then reload.
-- Criterion 5: e2e terms notice on an invite. Guard and button unit tests.
+- Criterion 5: e2e terms notice on an invite, and the wordmark and the back button before a try that works. Guard and button unit tests.
 - Criterion 6: unit tests with a slow, a failing and a hanging listener.
 - Criterion 7: e2e with a kept record form and an unsent match, sign out, reload, then read `sessionStorage` and IndexedDB.
 - Criterion 8: unit tests of `logout()` beside a 401 and a session read, and tests of the root layout with the real sign out.

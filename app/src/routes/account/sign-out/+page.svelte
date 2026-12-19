@@ -17,7 +17,8 @@
 	// The back button reaches this page through the guard, and SvelteKit leaves the address of the page
 	// before in the address bar then. A reload would open that page, so put this one's address there.
 	afterNavigate(() => {
-		if (window.location.pathname === page.url.pathname) return;
+		const { pathname, search } = window.location;
+		if (pathname === page.url.pathname && search === page.url.search) return;
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- this page's own address
 		void goto(page.url.href, { replaceState: true, reset: false });
 	});

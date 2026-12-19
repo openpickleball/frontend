@@ -137,8 +137,15 @@ export function inviteNext(raw: string | null | undefined): string | null {
  * left off.
  */
 export function keepAuthorizeNext(path: string, search: Pick<URLSearchParams, 'get'>): string {
+	return withNext(path, keptNext(search));
+}
+
+function keptNext(search: Pick<URLSearchParams, 'get'>): string | null {
 	const raw = search.get('next');
-	const next = authorizeNext(raw) ?? inviteNext(raw);
+	return authorizeNext(raw) ?? inviteNext(raw);
+}
+
+function withNext(path: string, next: string | null): string {
 	return next ? `${path}?next=${encodeURIComponent(next)}` : path;
 }
 
@@ -195,15 +202,19 @@ function isSignOutPath(pathname: string): boolean {
 }
 
 /**
- * The sign-out page, for a sign out on `url` that the backend did not confirm. An organizer's invite
- * goes along, as the page itself or in `next`, and so does the authorize address in `next`: the next
- * sign in goes on to them. A link request belongs to the account that opened it, so it is dropped.
+ * Where the next sign in goes on to after a sign out on `url`: an organizer's invite, as the page
+ * itself or in `next`, or the authorize address in `next`. Null for anything else: a link request
+ * belongs to the account that opened it, so it is dropped.
  */
+export function signOutNext(url: Pick<URL, 'pathname' | 'search'>): string | null {
+	return isInvitePath(url.pathname)
+		? inviteNext(url.pathname)
+		: keptNext(new URLSearchParams(url.search));
+}
+
+/** The sign-out page, for a sign out on `url` that the backend did not confirm. */
 export function signOutUrl(url: Pick<URL, 'pathname' | 'search'>): string {
-	const search = isInvitePath(url.pathname)
-		? new URLSearchParams({ next: url.pathname })
-		: new URLSearchParams(url.search);
-	return keepAuthorizeNext(ROUTES.signOut, search);
+	return withNext(ROUTES.signOut, signOutNext(url));
 }
 
 /** What the guard needs to know about the last sign out here. */
@@ -212,12 +223,15 @@ export type SignOutState = {
 	unconfirmed: boolean;
 	/** The session was read. False when the backend gave no answer (`unknown`). */
 	read: boolean;
+	/** Unconfirmed: where the next sign in goes on to (`session.signOutNext`). */
+	next?: string | null;
 };
 
 /**
  * Where a visit should go instead, or null to show the page.
  * - A sign out the backend did not confirm: the sign-out page, whatever the page, so nothing looks
  *   signed out. Only that page and the consent page with no request stay: both say it themselves.
+ *   The sign-out page's address always names where the next sign in goes on to.
  * - Nobody signed in on the sign-out page: the sign-in page. A player who is still signed in stays,
  *   and so does one whose session could not be read: the page says which it is.
  * - Signed out on a signed-in page: the sign-in page, with `next`.
@@ -235,7 +249,10 @@ export function redirectFor(
 ): string | null {
 	const onSignOut = isSignOutPath(url.pathname);
 	if (signOut.unconfirmed) {
-		return saysUnconfirmed(url) ? null : signOutUrl(url);
+		const own = signOutNext(url);
+		const next = own ?? signOut.next ?? null;
+		if (isConsentWithoutRequest(url) || (onSignOut && own === next)) return null;
+		return withNext(ROUTES.signOut, next);
 	}
 	if (onSignOut) {
 		if (signedIn || !signOut.read) return null;

@@ -66,6 +66,11 @@ class Session {
 	 */
 	signOutUnconfirmed = $state(false);
 	/**
+	 * While `signOutUnconfirmed`: the organizer's invite or authorize address that the next sign in
+	 * goes on to. The guard sets it, so leaving the sign-out page doesn't lose it. Memory only.
+	 */
+	signOutNext: string | null = null;
+	/**
 	 * True while a sign out is under way here: until it ends, the player still looks signed in. Start
 	 * no background read and keep nothing on this device then. A refused call doesn't end the session.
 	 */
@@ -157,6 +162,7 @@ class Session {
 		this.expired = false;
 		this.accountDeleted = null;
 		this.signOutUnconfirmed = false;
+		this.signOutNext = null;
 		this.mfaTimedOut = false;
 		this.mfaTypes = state.status === 'pending_mfa' ? state.types : [];
 		if (!sameAccount) {
@@ -211,8 +217,11 @@ class Session {
 	 * and `signOutUnconfirmed` stays until the backend says what the session is.
 	 */
 	markSignOutUnconfirmed(): void {
+		// Another lost try is still the same sign out.
+		const next = this.signOutNext;
 		this.apply({ status: 'signed_out' });
 		this.signOutUnconfirmed = true;
+		this.signOutNext = next;
 	}
 
 	/** Forget a pending verification on this device, such as "Use a different email". */
@@ -228,6 +237,7 @@ class Session {
 		this.expired = false;
 		this.accountDeleted = null;
 		this.signOutUnconfirmed = false;
+		this.signOutNext = null;
 		this.mfaTimedOut = false;
 		this.mfaTypes = [];
 		this.organizers = null;
