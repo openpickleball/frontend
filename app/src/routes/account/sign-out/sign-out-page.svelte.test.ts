@@ -1,7 +1,7 @@
 /** The sign-out page (frontend#652): one notice, and Sign in only after a confirmed try. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { goto } from '$app/navigation';
+import { afterNavigate, goto } from '$app/navigation';
 import { page as appPage } from '$app/state';
 import { session } from '#lib/features/auth/index.js';
 import SignOutPage from './+page.svelte';
@@ -11,7 +11,7 @@ vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
 	logout
 }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}), afterNavigate: vi.fn() }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/account/sign-out') } }));
 
 const INVITE = '/organizer/invites/made-up-key';
@@ -19,6 +19,7 @@ const UNSURE = "We couldn't confirm that you're signed out.";
 
 beforeEach(() => {
 	vi.mocked(goto).mockClear();
+	vi.mocked(afterNavigate).mockClear();
 	logout.mockReset();
 	logout.mockImplementation(async () => session.apply({ status: 'signed_out' }));
 });
@@ -63,4 +64,22 @@ it('lets a player who is still signed in sign out', async () => {
 	await screen.getByRole('button', { name: 'Sign out' }).click();
 	await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce());
 	expect(vi.mocked(goto).mock.calls[0][0]).toBe('/account/login');
+});
+
+it('puts its own address back when Back left another one, so a reload stays here', async () => {
+	const before = window.location.href;
+	const at = (path: string) => window.history.replaceState(window.history.state, '', path);
+	session.markSignOutUnconfirmed();
+	await render(SignOutPage);
+	const [arrived] = vi.mocked(afterNavigate).mock.calls[0] as unknown as [() => void];
+	at('/account/sign-out');
+	arrived();
+	expect(goto).not.toHaveBeenCalled();
+	at('/settings');
+	arrived();
+	at(before);
+	expect(goto).toHaveBeenCalledOnce();
+	const [to, options] = vi.mocked(goto).mock.calls[0];
+	expect(String(to)).toBe('http://localhost/account/sign-out');
+	expect(options).toMatchObject({ replaceState: true });
 });
