@@ -25,7 +25,11 @@ vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 const EMAIL = 'player@example.com';
 const TO_SIGN_IN = [
 	`/account/login?next=${encodeURIComponent('/organizer/invites/made-up-key')}`,
-	{ replaceState: true }
+	expect.objectContaining({ replaceState: true })
+];
+const TO_SIGN_OUT = [
+	`/account/sign-out?next=${encodeURIComponent('/organizer/invites/made-up-key')}`,
+	expect.objectContaining({ replaceState: true })
 ];
 const open = () => render(Page, { params: { key: 'made-up-key' } } as never);
 const pause = () => new Promise((resolve) => setTimeout(resolve, 100));
@@ -65,6 +69,13 @@ describe('goes to Sign in with the invite, once', () => {
 	});
 });
 
+it('goes to the sign-out page instead after a sign out that was not confirmed', async () => {
+	session.markSignOutUnconfirmed();
+	await open();
+	await pause();
+	expect(went()).toEqual([TO_SIGN_OUT]);
+});
+
 describe('stays', () => {
 	it('while nobody knows who is signed in', async () => {
 		await open();
@@ -73,14 +84,16 @@ describe('stays', () => {
 	});
 
 	it.each([
-		['is out, and then goes once', true],
+		['worked', true],
 		['was not confirmed', false]
-	])('while a sign out from this page %s', async (_, works) => {
+	])('while a sign out from this page is out, and then goes once when it %s', async (_, works) => {
 		let answer!: () => void;
 		logout.mockImplementation(async () => {
 			session.apply({ status: 'signed_out' });
 			await new Promise<void>((resolve) => (answer = resolve));
-			if (!works) throw new Error('no answer');
+			if (works) return;
+			session.markSignOutUnconfirmed();
+			throw new Error('no answer');
 		});
 		session.apply({ status: 'signed_in', email: EMAIL });
 		const screen = await open();
@@ -89,6 +102,6 @@ describe('stays', () => {
 		expect(went()).toEqual([]);
 		answer();
 		await pause();
-		expect(went()).toEqual(works ? [TO_SIGN_IN] : []);
+		expect(went()).toEqual([works ? TO_SIGN_IN : TO_SIGN_OUT]);
 	});
 });

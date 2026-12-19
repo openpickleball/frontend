@@ -59,6 +59,29 @@ class Session {
 	 * have been). Null otherwise.
 	 */
 	accountDeleted = $state<AccountDeleted | null>(null);
+	/**
+	 * True after a sign out here that the backend did not confirm: this device forgot the account, but
+	 * the session may still be there. The guard then keeps every page at the sign-out page. Memory
+	 * only, so a reload forgets it and asks the backend again.
+	 */
+	signOutUnconfirmed = $state(false);
+	/**
+	 * While `signOutUnconfirmed`: the organizer's invite or authorize address that the next sign in
+	 * goes on to. The guard sets it, so leaving the sign-out page doesn't lose it. Memory only.
+	 */
+	signOutNext: string | null = null;
+	/**
+	 * True while a sign out is under way here: until it ends, the player still looks signed in. Start
+	 * no background read and keep nothing on this device then. A refused call doesn't end the session.
+	 */
+	signingOut = $state(false);
+	/**
+	 * True while the backend has not answered a request to delete the account. Sign out is held then,
+	 * and deleting is held while `signingOut`, so neither answer can undo the other.
+	 */
+	deleting = $state(false);
+	/** Counts where sign outs here began and ended, so a slow session read can tell it is old. */
+	signOutRevision = 0;
 	/** True when a login's two-factor step ran out, so sign-in can say why the password is back. */
 	mfaTimedOut = $state(false);
 	/** With `pending_mfa`: what the backend accepts. Empty otherwise. */
@@ -119,6 +142,14 @@ class Session {
 		return this.organizers?.some((m) => looseCode(m.organizer) === wanted) ?? false;
 	}
 
+	/**
+	 * A sign out is under way or not confirmed: only its own answer says who is signed in. Don't
+	 * read the player's data then, and don't end the session for another reason.
+	 */
+	get signOutPending(): boolean {
+		return this.signingOut || this.signOutUnconfirmed;
+	}
+
 	#leaveListeners = new Set<() => void>();
 
 	/**
@@ -143,6 +174,8 @@ class Session {
 		this.status = state.status;
 		this.expired = false;
 		this.accountDeleted = null;
+		this.signOutUnconfirmed = false;
+		this.signOutNext = null;
 		this.mfaTimedOut = false;
 		this.mfaTypes = state.status === 'pending_mfa' ? state.types : [];
 		if (!sameAccount) {
@@ -161,8 +194,13 @@ class Session {
 		if (left) for (const listener of this.#leaveListeners) listener();
 	}
 
-	/** The backend refused a call because the session ended. This device is signed out now. */
+	/**
+	 * The backend refused a call because the session ended. This device is signed out now. It changes
+	 * nothing during a sign out, or after one that is not confirmed: only a sign out's own answer
+	 * ends those.
+	 */
 	expire(): void {
+		if (this.signOutPending) return;
 		this.apply({ status: 'signed_out' });
 		this.expired = true;
 	}
@@ -176,6 +214,29 @@ class Session {
 		this.accountDeleted = state;
 	}
 
+	/** A sign out began here. End it with `endSignOut()`, after the session changed. */
+	beginSignOut(): void {
+		this.signingOut = true;
+		this.signOutRevision++;
+	}
+
+	endSignOut(): void {
+		this.signingOut = false;
+		this.signOutRevision++;
+	}
+
+	/**
+	 * The player signed out here, and the backend did not confirm it. This device forgets the account,
+	 * and `signOutUnconfirmed` stays until the backend says what the session is.
+	 */
+	markSignOutUnconfirmed(): void {
+		// Another lost try is still the same sign out.
+		const next = this.signOutNext;
+		this.apply({ status: 'signed_out' });
+		this.signOutUnconfirmed = true;
+		this.signOutNext = next;
+	}
+
 	/** Forget a pending verification on this device, such as "Use a different email". */
 	clearPending(): void {
 		if (this.status === 'pending_verification') this.apply({ status: 'signed_out' });
@@ -183,10 +244,14 @@ class Session {
 
 	/** Back to the start. For tests. */
 	reset(): void {
+		this.signingOut = false;
+		this.deleting = false;
 		this.status = 'unknown';
 		this.email = null;
 		this.expired = false;
 		this.accountDeleted = null;
+		this.signOutUnconfirmed = false;
+		this.signOutNext = null;
 		this.mfaTimedOut = false;
 		this.mfaTypes = [];
 		this.organizers = null;

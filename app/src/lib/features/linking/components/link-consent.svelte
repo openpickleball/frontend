@@ -1,8 +1,4 @@
 <script lang="ts">
-	import { tick } from 'svelte';
-	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
-	import { ROUTES } from '#lib/domain/index.js';
 	import { SignOutUnsure, session } from '#lib/features/auth/index.js';
 	import { Card, CardContent, CardHeader, CardTitle } from '#lib/ui/card/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
@@ -20,32 +16,23 @@
 		request: string | null;
 	} = $props();
 
-	/** "Sign out" was pressed here, and the backend never confirmed it. */
-	let unsure = $state(false);
 	let notice = $state<HTMLDivElement | null>(null);
 
-	// Without the request: it belongs to the last account, so the next player has to start again.
-	function signedOut(worked: boolean) {
-		unsure = !worked;
-		return goto(resolve(ROUTES.linkConsent), { replaceState: true });
-	}
-
-	async function signedOutAfterAll() {
-		unsure = false;
-		await tick();
-		notice?.focus();
-	}
+	// After a sign out in this tab. A player who opens the app here signed out keeps their place.
+	$effect(() => {
+		if (session.signOutRevision > 0) notice?.focus();
+	});
 </script>
 
 <Card aria-labelledby="consent-title">
 	<CardHeader>
 		<CardTitle level="h1" id="consent-title">Link your account</CardTitle>
 	</CardHeader>
-	{#if unsure && !request}
-		<SignOutUnsure onsignedout={signedOutAfterAll} />
+	{#if session.signOutUnconfirmed && !request}
+		<SignOutUnsure />
 	{:else if session.isSignedIn && request}
 		{#key `${session.email} ${request}`}
-			<ConsentRequest handle={request} onsignedout={signedOut} />
+			<ConsentRequest handle={request} />
 		{/key}
 	{:else if session.isSignedIn}
 		<CardContent><EndedNotice /></CardContent>

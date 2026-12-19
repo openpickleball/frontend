@@ -34,5 +34,8 @@ it.each([
 	at(path);
 	(screen.getByRole('button', { name: 'Sign out' }).element() as HTMLElement).click();
 	await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce());
-	expect(vi.mocked(goto).mock.calls[0]).toEqual([to, { replaceState: true }]);
+	expect(vi.mocked(goto).mock.calls[0]).toEqual([
+		to,
+		expect.objectContaining({ replaceState: true })
+	]);
 });

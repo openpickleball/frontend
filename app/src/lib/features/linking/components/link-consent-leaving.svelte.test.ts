@@ -160,7 +160,9 @@ describe('Sign out while an answer is out', () => {
 
 describe('a sign out that may not have worked', () => {
 	const failing = async () => {
-		session.apply({ status: 'signed_out' });
+		session.beginSignOut();
+		session.markSignOutUnconfirmed();
+		session.endSignOut();
 		throw new Error('made-up');
 	};
 	async function failed() {
@@ -168,7 +170,9 @@ describe('a sign out that may not have worked', () => {
 		const screen = await ready();
 		press(signOut(screen));
 		await vi.waitFor(() =>
-			expect(vi.mocked(goto).mock.calls).toEqual([['/link/consent', { replaceState: true }]])
+			expect(vi.mocked(goto).mock.calls).toEqual([
+				['/link/consent', expect.objectContaining({ replaceState: true })]
+			])
 		);
 		// The new address, as the page's load gives it.
 		await screen.rerender({ request: null });
@@ -191,7 +195,11 @@ describe('a sign out that may not have worked', () => {
 		await again(screen).click();
 		await vi.waitFor(() => expect(logout).toHaveBeenCalledTimes(2));
 		await vi.waitFor(() => expect(document.activeElement?.textContent).toContain(UNSURE));
-		logout.mockResolvedValue();
+		logout.mockImplementation(async () => {
+			session.beginSignOut();
+			session.apply({ status: 'signed_out' });
+			session.endSignOut();
+		});
 		await again(screen).click();
 		await expect.element(screen.getByText("You're signed out.", { exact: true })).toBeVisible();
 		expect(screen.getByText(UNSURE).elements()).toHaveLength(0);
@@ -199,5 +207,12 @@ describe('a sign out that may not have worked', () => {
 		await vi.waitFor(() =>
 			expect(document.activeElement?.textContent).toContain("You're signed out.")
 		);
+	});
+
+	it('still says so when the player comes back to the page (frontend#652)', async () => {
+		session.markSignOutUnconfirmed();
+		const screen = await render(LinkConsent, { request: null });
+		await expect.element(screen.getByText(UNSURE)).toBeVisible();
+		expect(screen.getByText("You're signed out.", { exact: true }).elements()).toHaveLength(0);
 	});
 });

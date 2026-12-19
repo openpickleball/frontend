@@ -254,8 +254,6 @@ export const ACCEPT_INVITE = 'Accept invite';
 export const ACCEPT_MEANS =
 	'If you accept, you join the organizer on OPEN, in the role the email names. You may have to wait before you can do anything for it.';
 export const ACCEPT_ADDRESS = 'The invite must have been sent to this address.';
-/** Ends "Check your connection, then try again before", after a sign out with no clear answer. */
-export const ACCEPT_AFTER_SIGN_OUT = 'you sign in with another account';
 /** For someone who just joined: what they can't do for the organizer yet. */
 export const notYet = (organizer: string, stage: OrganizerStage): string[] => {
 	if (stage === 'unverified') {

@@ -14,23 +14,14 @@ beforeEach(() => {
 	vi.mocked(signOutWarning).mockReturnValue(null);
 });
 
-describe('SignOutButton with its own way out', () => {
-	it.each([
-		['works', () => Promise.resolve()],
-		['fails', () => Promise.reject(new Error('no answer'))]
-	])('asks the page where to go when the sign out %s, not Sign in', async (_, answer) => {
-		vi.mocked(logout).mockImplementation(answer);
-		const onsignedout = vi.fn();
-		const screen = await render(SignOutButton, { onsignedout });
-		await screen.getByRole('button', { name: 'Sign out' }).click();
-		await vi.waitFor(() => expect(onsignedout).toHaveBeenCalledOnce());
-		expect(goto).not.toHaveBeenCalled();
-	});
-
-	it('goes to Sign in without one, as before', async () => {
+describe('SignOutButton after a sign out', () => {
+	it('goes to Sign in, with a new history entry', async () => {
 		const screen = await render(SignOutButton);
 		await screen.getByRole('button', { name: 'Sign out' }).click();
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce());
-		expect(vi.mocked(goto).mock.calls[0]).toEqual(['/account/login']);
+		expect(vi.mocked(goto).mock.calls[0]).toEqual([
+			'/account/login',
+			expect.objectContaining({ replaceState: false })
+		]);
 	});
 });

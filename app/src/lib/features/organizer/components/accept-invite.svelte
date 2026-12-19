@@ -1,16 +1,15 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 	import { toAppError } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
-		SignOutUnsure,
 		SignedInAs,
-		loginUrl,
+		leaveWhenSignedOut,
 		session,
+		signingOutFrom,
 		watchSameAccount,
 		type OrganizerMembership
 	} from '#lib/features/auth/index.js';
@@ -22,7 +21,6 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
 		ACCEPT_ADDRESS,
-		ACCEPT_AFTER_SIGN_OUT,
 		ACCEPT_INVITE,
 		ACCEPT_MEANS,
 		ACCEPT_TITLE,
@@ -49,9 +47,6 @@
 	let { inviteKey }: { inviteKey: string } = $props();
 
 	let accepting = $state(false);
-	let signingOut = $state(false);
-	/** "Sign out" was pressed here, and the backend never confirmed it. */
-	let unsure = $state(false);
 	/** What ended it: the new membership, or 'already' for a member. */
 	let over = $state<OrganizerMembership | 'already' | null>(null);
 	let refused = $state(false);
@@ -66,7 +61,10 @@
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
 
-	/** The page belongs to this account. Another tab shares the cookie and can change it. */
+	/**
+	 * The page belongs to this account. Another tab shares the cookie and can change it. It also says
+	 * no while a sign out is under way, so an accept pressed then sends nothing.
+	 */
 	const { stillSameAccount } = watchSameAccount();
 
 	/** The organizers the account was in right before the first try that may have worked. */
@@ -95,7 +93,7 @@
 			if (sent && error.kind === 'not_found') {
 				refused = true;
 				// Having no player is one of the causes.
-				if (myCode.status !== 'ready' && !noPlayer) void myCode.load();
+				if (myCode.status !== 'ready' && !noPlayer && !session.signOutPending) void myCode.load();
 			} else {
 				problem = membersProblem(error, error.message);
 			}
@@ -112,39 +110,23 @@
 		notice?.focus();
 	}
 
-	/** On the way to Sign in, so nothing else here goes there too. */
-	let leaving = false;
-
-	// The guard sends a signed-out player away before they get here. But a session can end while this
-	// page still loads: the guard then runs for the page before, and nothing would come for this one.
-	// The card's own sign out goes on by itself, once it is confirmed.
-	$effect(() => {
-		if (session.isSignedIn) leaving = false;
-		else if (session.status !== 'unknown' && !signingOut && !unsure && !leaving) void toSignIn();
+	// The invite may be for another account of the same person, so it goes along after a sign out.
+	const from = () => ({
+		pathname: resolve(ROUTES.organizerInvite, { key: inviteKey }),
+		search: ''
 	});
-
-	function signedOut(worked: boolean) {
-		unsure = !worked;
-		if (worked) return toSignIn();
-	}
-
-	/** The invite may be for another account of the same person, so it goes along. */
-	function toSignIn() {
-		leaving = true;
-		const invite = resolve(ROUTES.organizerInvite, { key: inviteKey });
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginUrl() gives a path of the app
-		return goto(loginUrl(invite), { replaceState: true });
-	}
+	/** This card's own sign out is out. Another one, such as the terms notice's, doesn't hold Accept. */
+	const signingOut = $derived(signingOutFrom(from().pathname));
+	// The guard can have run for the page before, when the session ends while this one opens.
+	leaveWhenSignedOut(from);
 </script>
 
 <Card aria-labelledby="invite-title">
 	<CardHeader>
 		<CardTitle level="h1" id="invite-title">{ACCEPT_TITLE}</CardTitle>
 	</CardHeader>
-	{#if unsure && !session.isSignedIn}
-		<SignOutUnsure onsignedout={toSignIn} before={ACCEPT_AFTER_SIGN_OUT} />
-	{:else if !session.isSignedIn}
-		<!-- On the way to Sign in, by the effect above or the guard. -->
+	{#if !session.isSignedIn}
+		<!-- On the way to another page, by `leaveWhenSignedOut` or the guard. -->
 		<CardContent><LoadingState label="Loading…" /></CardContent>
 	{:else if over}
 		<CardContent class="wrap-anywhere">
@@ -176,7 +158,7 @@
 	{:else}
 		<CardContent class="gap-8 wrap-anywhere">
 			<p>{ACCEPT_MEANS}</p>
-			<SignedInAs held={accepting} bind:signingOut onsignedout={signedOut}>
+			<SignedInAs held={accepting} {from}>
 				<p class="text-muted">{ACCEPT_ADDRESS}</p>
 			</SignedInAs>
 			{#if refused}

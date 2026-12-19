@@ -194,6 +194,20 @@ export async function signOut(page: Page) {
 	await expect(page).toHaveURL(/\/account\/login$/);
 }
 
+/** Lose the sign-out call, until `back` is called. The mock's service worker answers the rest. A reload forgets it. */
+export async function loseSignOut(page: Page) {
+	await page.evaluate(() => {
+		const real = window.fetch;
+		window.fetch = async (input, init) => {
+			const method = input instanceof Request ? input.method : init?.method;
+			if (method === 'DELETE') throw new TypeError('made-up lost connection');
+			return real(input, init);
+		};
+		addEventListener('made-up-online', () => (window.fetch = real), { once: true });
+	});
+	return () => page.evaluate(() => dispatchEvent(new Event('made-up-online')));
+}
+
 /**
  * A virtual passkey authenticator for this page, as a phone's screen lock would be (Chromium
  * only, through the DevTools protocol). `verified: false` makes every use fail, as a player who

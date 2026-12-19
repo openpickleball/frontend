@@ -153,6 +153,8 @@ export interface AccountInfo {
 	picture?: string;
 	/** Starts the sign out. It asks first when it would delete unsent matches. */
 	signOut: () => void;
+	/** A sign out or a deletion of the account is out: Sign out can't be pressed for now. */
+	signOutHeld?: boolean;
 }
 
 /**

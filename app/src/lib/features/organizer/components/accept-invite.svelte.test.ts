@@ -365,6 +365,16 @@ describe('another account', () => {
 		expect(screen.getByRole('alert').elements()).toHaveLength(0);
 	});
 
+	it('gets nothing accepted by a press while the first one signs out', async () => {
+		const screen = await open();
+		session.beginSignOut();
+		press(button(screen));
+		await vi.waitFor(() => expect(refreshSession).toHaveBeenCalled());
+		await expect.element(button(screen)).toHaveAttribute('aria-busy', 'false');
+		expect(accept).not.toHaveBeenCalled();
+		session.endSignOut();
+	});
+
 	it('gets the same invite after Sign out, in place of this page', async () => {
 		const screen = await open();
 		press(signOut(screen));
@@ -372,7 +382,7 @@ describe('another account', () => {
 			expect(vi.mocked(goto).mock.calls).toEqual([
 				[
 					`/account/login?next=${encodeURIComponent(`/organizer/invites/${KEY}`)}`,
-					{ replaceState: true }
+					expect.objectContaining({ replaceState: true })
 				]
 			])
 		);

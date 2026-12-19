@@ -9,14 +9,14 @@ import { accountStateRead, checkMfaEnrolled } from './account-state.js';
  * Notice when the session ends while the app is open (it expired, or the player signed out on
  * another tab or device): the first 401 from the API marks this device signed out, then calls
  * `onExpired` once so the caller can send the player to sign in. A 401 while already signed
- * out changes nothing. Returns a function that stops watching.
+ * out, or during a sign out, changes nothing. Returns a function that stops watching.
  */
 export function watchSessionExpiry(
 	onExpired: () => void,
 	{ api = appApi }: ApiOption = {}
 ): () => void {
 	return api.onUnauthenticated(() => {
-		if (!session.isSignedIn) return;
+		if (!session.isSignedIn || session.signingOut) return;
 		session.expire();
 		onExpired();
 	});

@@ -4,7 +4,7 @@
 import { allauthParams, api as appApi, type Api, type ApiOption } from '#lib/api/index.js';
 import { session, type SessionState } from './session.svelte.js';
 import { fail, settle, type Settled } from './allauth-call.js';
-import { applyState, refreshSession, stateOf } from './session-read.js';
+import { applyState, readSession, stateOf } from './session-read.js';
 import { forgetUnclearOnSignIn } from './delete-account.js';
 import { offerPasskey } from './sign-in.js';
 
@@ -29,7 +29,9 @@ export async function authenticateMfa(
 	let state: SessionState;
 	if (status === 409) {
 		// No login is waiting: take the session as it now is.
-		state = await refreshSession({ api });
+		const read = await readSession({ api });
+		if (read.status === 'dropped') return fail(result);
+		state = read;
 	} else {
 		state = stateOf(result);
 		applyState(state, { api });
@@ -54,7 +56,9 @@ export async function stageAnswer(result: Settled, api: Api): Promise<SessionSta
 	if (status !== 200 && status !== 401 && status !== 409) fail(result);
 	let state: SessionState;
 	if (status === 409) {
-		state = await refreshSession({ api });
+		const read = await readSession({ api });
+		if (read.status === 'dropped') return fail(result);
+		state = read;
 	} else {
 		state = stateOf(result);
 		applyState(state, { api });

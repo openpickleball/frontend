@@ -35,7 +35,7 @@ function isInvitePath(pathname: string): boolean {
 }
 
 /**
- * The account pages (sign in, sign up, verify, reset, and the data export link). They have no
+ * The account pages (sign in, sign up, sign out, verify, reset, and the data export link). They have no
  * nav. Most are for signed-out players; the data export link is the one that needs a session.
  * The signed-in devices page is under /account/ too, but it is a settings page with the nav, so
  * it is not one of them.
@@ -113,7 +113,10 @@ export function safeNext(raw: string | null | undefined): string | null {
 	if (/^\/[/\\]/.test(parsed.pathname)) return null;
 	// Checked on the parsed path, so `/account/export/../login` is the sign-in page and refused.
 	if (isAccountPath(parsed.pathname) && !under(parsed.pathname, ROUTES.dataExport)) return null;
-	return parsed.pathname + parsed.search + parsed.hash;
+	// Parsing can make it longer ("é" becomes "%C3%A9"). Without this check, `safeNext` could refuse
+	// its own answer.
+	const safe = parsed.pathname + parsed.search + parsed.hash;
+	return safe.length > max ? null : safe;
 }
 
 /**
@@ -137,8 +140,15 @@ export function inviteNext(raw: string | null | undefined): string | null {
  * left off.
  */
 export function keepAuthorizeNext(path: string, search: Pick<URLSearchParams, 'get'>): string {
+	return withNext(path, keptNext(search));
+}
+
+function keptNext(search: Pick<URLSearchParams, 'get'>): string | null {
 	const raw = search.get('next');
-	const next = authorizeNext(raw) ?? inviteNext(raw);
+	return authorizeNext(raw) ?? inviteNext(raw);
+}
+
+function withNext(path: string, next: string | null): string {
 	return next ? `${path}?next=${encodeURIComponent(next)}` : path;
 }
 
@@ -185,8 +195,66 @@ function isConsentWithoutRequest(url: Pick<URL, 'pathname' | 'search'>): boolean
 	return url.pathname === ROUTES.linkConsent && !new URLSearchParams(url.search).has('request');
 }
 
+/** The two pages that say themselves that a sign out is not confirmed. */
+export function saysUnconfirmed(url: Pick<URL, 'pathname' | 'search'>): boolean {
+	return isSignOutPath(url.pathname) || isConsentWithoutRequest(url);
+}
+
+function isSignOutPath(pathname: string): boolean {
+	return pathname.replace(/\/+$/, '') === ROUTES.signOut;
+}
+
+/**
+ * Where the next sign in goes on to after a sign out on `url`: an organizer's invite, as the page
+ * itself or in `next`, or the authorize address in `next`. Null for anything else: a link request
+ * belongs to the account that opened it, so it is dropped.
+ */
+export function signOutNext(url: Pick<URL, 'pathname' | 'search'>): string | null {
+	return isInvitePath(url.pathname)
+		? inviteNext(url.pathname)
+		: keptNext(new URLSearchParams(url.search));
+}
+
+/**
+ * Where a sign out pressed on `url` goes once it ends: Sign in when the backend confirmed it, and the
+ * sign-out page when not. `own` is the page's own sign out: the consent page without a request then
+ * says both itself. A sign out that only happens to be on a page, such as the terms notice's, takes
+ * nothing but an invite along to Sign in.
+ */
+export function afterSignOut(
+	url: Pick<URL, 'pathname' | 'search'>,
+	own: boolean
+): {
+	confirmed: string;
+	unconfirmed: string;
+} {
+	if (own && isConsentWithoutRequest(url)) {
+		return { confirmed: ROUTES.linkConsent, unconfirmed: ROUTES.linkConsent };
+	}
+	const next = signOutNext(url);
+	return {
+		confirmed: withNext(LOGIN_PATH, own || isInvitePath(url.pathname) ? next : null),
+		unconfirmed: withNext(ROUTES.signOut, next)
+	};
+}
+
+/** What the guard needs to know about the last sign out here. */
+export type SignOutState = {
+	/** The backend did not confirm it (`session.signOutUnconfirmed`). */
+	unconfirmed: boolean;
+	/** The session was read. False when the backend gave no answer (`unknown`). */
+	read: boolean;
+	/** Unconfirmed: where the next sign in goes on to (`session.signOutNext`). */
+	next?: string | null;
+};
+
 /**
  * Where a visit should go instead, or null to show the page.
+ * - A sign out the backend did not confirm: the sign-out page, whatever the page, so nothing looks
+ *   signed out. Only that page and the consent page with no request stay: both say it themselves.
+ *   The sign-out page's address always names where the next sign in goes on to.
+ * - Nobody signed in on the sign-out page: the sign-in page. A player who is still signed in stays,
+ *   and so does one whose session could not be read: the page says which it is.
  * - Signed out on a signed-in page: the sign-in page, with `next`.
  * - Signed out on the consent page with no request in the address: stay. "Not you? Sign out"
  *   there ends on it, and it only says to start again.
@@ -197,8 +265,20 @@ function isConsentWithoutRequest(url: Pick<URL, 'pathname' | 'search'>): boolean
  */
 export function redirectFor(
 	url: Pick<URL, 'pathname' | 'search'>,
-	signedIn: boolean
+	signedIn: boolean,
+	signOut: SignOutState = { unconfirmed: false, read: true }
 ): string | null {
+	const onSignOut = isSignOutPath(url.pathname);
+	if (signOut.unconfirmed) {
+		const own = signOutNext(url);
+		const next = own ?? signOut.next ?? null;
+		if (isConsentWithoutRequest(url) || (onSignOut && own === next)) return null;
+		return withNext(ROUTES.signOut, next);
+	}
+	if (onSignOut) {
+		if (signedIn || !signOut.read) return null;
+		return keepAuthorizeNext(LOGIN_PATH, new URLSearchParams(url.search));
+	}
 	if (signedIn) {
 		if (!isSignedOutOnlyPath(url.pathname)) return null;
 		const search = new URLSearchParams(url.search);

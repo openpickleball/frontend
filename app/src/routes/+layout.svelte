@@ -18,6 +18,7 @@
 		passkeysSupported,
 		requestReauth,
 		session,
+		setPushSource,
 		setSignOutWarning,
 		setUnsentMatchesSource,
 		watchAgreementsRequired,
@@ -51,7 +52,8 @@
 		firstName: myCode.firstName,
 		initials: myCode.displayName ? initials(myCode.displayName) : '',
 		picture: myCode.picture?.small,
-		signOut: () => signOutDialog?.start()
+		signOut: () => signOutDialog?.start(),
+		signOutHeld: session.signingOut || session.deleting
 	});
 
 	// The match cache belongs to one account and one player code. session.email is read straight
@@ -83,6 +85,8 @@
 	// nothing is created) when no page has asked for it yet. The match cache is keyed by it. The
 	// account pages have no bell.
 	$effect(() => {
+		// A sign out clears the code first, and must not read it again.
+		if (session.signingOut) return;
 		if (session.isSignedIn && !isAccountPath(page.url.pathname) && myCode.status === 'idle') {
 			untrack(() => void myCode.peek());
 		}
@@ -118,7 +122,7 @@
 
 	// Signing out on purpose, or deleting the account, clears the code and name at once, before
 	// the backend answers. It also deletes that account's unsent matches and kept record form from the device, after the
-	// Sign out button or the delete dialog warned. A deletion passes the deleted account's email,
+	// Sign out button or the delete dialog warned. A sign out waits for what it returns. A deletion passes the deleted account's email,
 	// which a 401 that raced it may already have signed out of the queue.
 	onDestroy(
 		onSignOut((email) => {
@@ -126,12 +130,14 @@
 			needsYou.reset();
 			notifications.reset();
 			// The backend removes this device's subscription on a sign out. The browser drops it too.
-			void devicePush.forget();
-			void (email ? offlineQueue.forgetEmail(email) : offlineQueue.forget());
+			const push = devicePush.forget();
+			const matches = email ? offlineQueue.forgetEmail(email) : offlineQueue.forget();
 			// The kept record form holds other players' codes and names, so it goes too.
 			clearAllDrafts();
+			return Promise.allSettled([push, matches]);
 		})
 	);
+	onDestroy(setPushSource(() => devicePush.status === 'on'));
 	onDestroy(setSignOutWarning(() => signOutWarning(offlineQueue.unsent)));
 	onDestroy(setUnsentMatchesSource(() => offlineQueue.unsent));
 
@@ -227,16 +233,27 @@
 		'/api/v1/me/matches?show=needs-you',
 		'/api/v1/organizer/organizers'
 	];
+	function readAgain() {
+		void invalidateAll();
+		// The organizer list the hold refused, so a new organizer or a verified one shows.
+		void loadAccountState();
+		if (myCode.status !== 'idle') void myCode.load();
+		void needsYou.load();
+		void notifications.load();
+		void offlineQueue.flush();
+	}
+	// An accept during a sign out waits for it, and reads only if the player is still signed in.
+	let acceptedMeanwhile = $state(false);
+	$effect(() => {
+		if (!acceptedMeanwhile || session.signingOut) return;
+		acceptedMeanwhile = false;
+		if (session.isSignedIn) untrack(readAgain);
+	});
 	onDestroy(
 		watchAgreementsRequired(
 			() => {
-				void invalidateAll();
-				// The organizer list the hold refused, so a new organizer or a verified one shows.
-				void loadAccountState();
-				if (myCode.status !== 'idle') void myCode.load();
-				void needsYou.load();
-				void notifications.load();
-				void offlineQueue.flush();
+				if (session.signOutPending) acceptedMeanwhile = true;
+				else readAgain();
 			},
 			{ background: BACKGROUND_READS }
 		)
@@ -309,8 +326,9 @@
 		organizer={session.isSignedIn && session.isOrganizer}
 		ownCode={session.isSignedIn && !isPreview(page.url) ? myCode.code : null}
 	>
-		{#if session.isSignedIn}
-			<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->
+		{#if session.isSignedIn && page.url.pathname !== resolve(ROUTES.signOut)}
+			<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082).
+				Not on the sign-out page, which has one job. -->
 			<AgreementsNotice focusOnHold={inUse} />
 		{/if}
 		{#if session.isSignedIn && !isBarePath(page.url.pathname)}

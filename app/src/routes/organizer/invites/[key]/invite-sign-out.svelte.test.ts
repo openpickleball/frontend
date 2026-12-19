@@ -20,10 +20,9 @@ vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 	logout
 }));
 
-const UNSURE = "We couldn't confirm that you're signed out.";
-const TO_SIGN_IN = [
-	`/account/login?next=${encodeURIComponent('/organizer/invites/made-up-key')}`,
-	{ replaceState: true }
+const TO_SIGN_OUT = [
+	`/account/sign-out?next=${encodeURIComponent('/organizer/invites/made-up-key')}`,
+	expect.objectContaining({ replaceState: true })
 ];
 
 beforeEach(() => {
@@ -33,7 +32,7 @@ beforeEach(() => {
 	myCode.status = 'ready';
 	// The real one forgets the session on this device first, whatever the answer.
 	logout.mockReset().mockImplementation(async () => {
-		session.apply({ status: 'signed_out' });
+		session.markSignOutUnconfirmed();
 		throw new Error('no answer');
 	});
 });
@@ -42,26 +41,12 @@ afterEach(() => {
 	session.reset();
 });
 
-it('says so and stays, then goes to Sign in with the invite once it worked', async () => {
+it('goes to the sign-out page with the invite, once', async () => {
 	const screen = await render(Page, { params: { key: 'made-up-key' } } as never);
 	await screen.getByRole('button', { name: 'Sign out', exact: true }).click();
-	await expect.element(screen.getByText(UNSURE)).toBeVisible();
-	await vi.waitFor(() => expect(document.activeElement?.textContent).toContain(UNSURE));
-	await expect
-		.element(screen.getByRole('heading', { level: 1, name: 'Organizer invite' }))
-		.toBeVisible();
-	// There is no app to go back to here.
-	expect(screen.container.textContent).not.toContain('go back to the app');
+	await vi.waitFor(() => expect(goto).toHaveBeenCalled());
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	expect(vi.mocked(goto).mock.calls).toEqual([TO_SIGN_OUT]);
 	expect(screen.getByRole('button', { name: 'Accept invite' }).elements()).toHaveLength(0);
-	expect(goto).not.toHaveBeenCalled();
-
-	const again = screen.getByRole('button', { name: 'Try signing out again' });
-	await again.click();
-	await vi.waitFor(() => expect(logout).toHaveBeenCalledTimes(2));
-	await expect.element(screen.getByText(UNSURE)).toBeVisible();
-	expect(goto).not.toHaveBeenCalled();
-
-	logout.mockResolvedValue();
-	await again.click();
-	await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([TO_SIGN_IN]));
+	expect(screen.container.textContent).not.toContain('player@example.com');
 });

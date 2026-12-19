@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { logout, signOutWarning } from '../services.js';
+import { session } from '../session.svelte.js';
 import SignOutButton from './sign-out-button.svelte';
 
 // The service and the router have their own tests. Here they are stand-ins.
@@ -21,7 +22,11 @@ describe('SignOutButton', () => {
 
 	it('ignores a second click while signing out and keeps focus on the button', async () => {
 		let finish: () => void = () => {};
-		mockedLogout.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+		mockedLogout.mockImplementation(async () => {
+			session.beginSignOut();
+			await new Promise<void>((resolve) => (finish = resolve));
+			session.endSignOut();
+		});
 		const screen = await render(SignOutButton);
 		const button = screen.getByRole('button', { name: 'Sign out' }).element() as HTMLButtonElement;
 		button.focus();

@@ -4,13 +4,6 @@
 	import type { PageProps } from './$types';
 
 	let { params }: PageProps = $props();
-
-	// A sign out keeps the page, which says so when the backend didn't confirm it.
-	let last: string | null = null;
-	const account = $derived.by(() => {
-		if (session.email !== null) last = session.email;
-		return last;
-	});
 </script>
 
 <svelte:head>
@@ -20,6 +13,6 @@
 </svelte:head>
 
 <!-- One invite of one account at a time. With nobody signed in, it goes to Sign in. -->
-{#key `${account} ${params.key}`}
+{#key `${session.email} ${params.key}`}
 	<AcceptInvite inviteKey={params.key} />
 {/key}

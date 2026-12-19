@@ -1,6 +1,6 @@
 <script lang="ts">
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { onMount, tick, untrack, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { AGREEMENTS_REQUIRED_MESSAGE, MFA_REQUIRED_MESSAGE } from '#lib/api/index.js';
 	import { checkMfaEnrolled, requestReauth, session } from '#lib/features/auth/index.js';
@@ -39,22 +39,27 @@
 		/**
 		 * Ask the backend again each time the gate opens, even when the code is already known.
 		 * Without it, the gate asks only when nothing has asked yet, and again after the layout
-		 * resets the store on a sign-out or sign-in.
+		 * resets the store for another account. Neither asks while a sign out is pending.
 		 */
 		reloadOnOpen?: boolean;
 		/** Classes for every fallback (loading, signed out, default error), not `children`. */
 		fallbackClass?: string;
 	} = $props();
 
-	onMount(() => {
-		if (reloadOnOpen) void myCode.load();
-	});
-
+	let asked = false;
 	$effect(() => {
-		if (!reloadOnOpen && myCode.status === 'idle') untrack(() => void myCode.load());
+		// A sign out clears the code first, and must not read it again. After one that is not
+		// confirmed the session may still be there, and would answer.
+		if (session.signOutPending) return;
+		const again = reloadOnOpen && !asked;
+		if (!again && (reloadOnOpen || myCode.status !== 'idle')) return;
+		asked = true;
+		untrack(() => void myCode.load());
 	});
 
-	const retry = () => void myCode.load();
+	function retry() {
+		if (!session.signOutPending) void myCode.load();
+	}
 
 	// Whether two-factor is on decides what the two-factor fallback offers: ask when unknown.
 	$effect(() => {
@@ -65,7 +70,7 @@
 	});
 
 	async function enterCode() {
-		if (await requestReauth(['code'])) void myCode.load();
+		if (await requestReauth(['code'])) retry();
 	}
 
 	/** The details kept from sign-up as the read-only list shows them. */

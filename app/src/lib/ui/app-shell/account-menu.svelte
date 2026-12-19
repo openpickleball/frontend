@@ -79,7 +79,7 @@
 			Send feedback
 		</DropdownMenu.Item>
 		<DropdownMenu.Separator />
-		<DropdownMenu.Item onSelect={account.signOut}>
+		<DropdownMenu.Item onSelect={account.signOut} disabled={account.signOutHeld}>
 			<LogOutIcon aria-hidden="true" />
 			Sign out
 		</DropdownMenu.Item>
