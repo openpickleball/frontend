@@ -1,6 +1,6 @@
 # Plan: Ask the other team to confirm a report an organizer or app already confirmed (issue #719)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. It changes what existing screens say about a confirmed match and spans the domain rule, the match page and the mocks. Unit, component and e2e tests can exercise all of it, and the backend decides every state. No auth, schema or migration change.
 
@@ -46,11 +46,12 @@ All under `app/`:
   - the `confirmed` case of `statusCopy`: when `needsViewerConfirmation`, title "Is this the right score?", actions `['confirm']`. Text when the other side confirmed: "The other team confirmed this score, and the match is rated once your team does too." Otherwise: "The match is rated once a player on each team confirms this score." Dispute stays in "Something wrong?" under Details, as on every confirmed match.
   - `panelIsQuiet` is false while `needsViewerConfirmation`. Its comment changes.
 - `src/lib/features/matches/components/match-view.svelte` and a component test: the confirm toast says "Confirmed. The match now counts." only when the answer is confirmed, its `viewerState` is `confirmed`, it is not `awaitsTeams`, and no hold is known. Otherwise "Confirmed. Thanks for checking the score." The vouch and withdraw toasts also stop saying that a match which `awaitsTeams` counts.
-- `src/lib/features/matches/needs-you.test.ts`, `components/history-view.svelte.test.ts` or `match-row.svelte.test.ts`: the row and the list.
+- `src/lib/features/matches/trusted-report.test.ts`: the test that reproduces the defect (the wrong tag, the missing panel and Confirm), committed red before the fix.
+- `src/lib/features/matches/needs-you.test.ts`, `components/match-row.svelte.test.ts`: the list and the row. The row test for a vouch had a confirmed match with no confirmation on either team, which now asks for one, so its match has both.
 - `src/lib/features/notifications/copy.ts` and `src/pwa/push.test.ts`: `match_recorded` text becomes "Open it to check the score, and to see if it still needs your confirmation."
 - `src/lib/mocks/player-matches.ts`: one shared rule for "awaits this team's confirmation" (pending, or confirmed with no Event, Club or app, and no confirm on the team) used by `inMyState` and `listAwaitingConfirmation`. `myMatchOut` sends no rating change for a confirmed self-reported match until both teams confirmed. Comments follow.
-- `src/lib/mocks/fixtures.ts`: only if a seed match changes state by accident. Give that match the missing confirmation, so the seed counts stay the same.
-- `src/lib/mocks/browser.ts`, `store.ts`: `window.__openMock.confirmReport(code)`, which confirms a pending report as an organizer's repeat does (status `confirmed`, `match_recorded` to its players). `event-matches.ts` shares the same function, so there is one copy.
+- `src/lib/mocks/fixtures.ts`: no change. Every confirmed seed match without an Event or an app has both confirmations.
+- `src/lib/mocks/browser.ts`, `store.ts`: `window.__openMock.confirmReport(code)`, which confirms a pending report as an organizer's repeat does (status `confirmed`, `match_recorded` to its players). `confirmRepeated` in `match-workflow.ts` does it, and `event-matches.ts` uses it too, so there is one copy.
 - `src/lib/mocks/my-matches.test.ts`: the mock rules.
 - `e2e/matches.spec.ts`: the flow below.
 - `AGENTS.md`: the line that says a confirmed match asks nothing of the player. `README.md`: the mock helper.
