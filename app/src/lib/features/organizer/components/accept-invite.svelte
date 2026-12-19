@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { onDestroy, tick } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
@@ -8,7 +7,7 @@
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
 		SignedInAs,
-		keepAuthorizeNext,
+		leaveWhenSignedOut,
 		session,
 		watchSameAccount,
 		type OrganizerMembership
@@ -47,7 +46,6 @@
 	let { inviteKey }: { inviteKey: string } = $props();
 
 	let accepting = $state(false);
-	let signingOut = $state(false);
 	/** What ended it: the new membership, or 'already' for a member. */
 	let over = $state<OrganizerMembership | 'already' | null>(null);
 	let refused = $state(false);
@@ -62,7 +60,10 @@
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
 
-	/** The page belongs to this account. Another tab shares the cookie and can change it. */
+	/**
+	 * The page belongs to this account. Another tab shares the cookie and can change it. It also says
+	 * no while a sign out is under way, so an accept pressed then sends nothing.
+	 */
 	const { stillSameAccount } = watchSameAccount();
 
 	/** The organizers the account was in right before the first try that may have worked. */
@@ -71,7 +72,7 @@
 	let maybeAccepted = false;
 
 	async function accept() {
-		if (accepting || signingOut) return;
+		if (accepting) return;
 		accepting = true;
 		refused = false;
 		problem = '';
@@ -108,32 +109,13 @@
 		notice?.focus();
 	}
 
-	/** On the way to another page, so nothing else here goes there too. */
-	let leaving = false;
-
-	// The guard sends a signed-out player away before they get here. But a session can end while this
-	// page still loads: the guard then runs for the page before, and nothing would come for this one.
-	// The card's own sign out goes on by itself.
-	$effect(() => {
-		if (session.isSignedIn) leaving = false;
-		else if (session.status !== 'unknown' && !signingOut && !leaving) {
-			void signedOut(!session.signOutUnconfirmed);
-		}
+	// The invite may be for another account of the same person, so it goes along after a sign out.
+	const from = () => ({
+		pathname: resolve(ROUTES.organizerInvite, { key: inviteKey }),
+		search: ''
 	});
-
-	/**
-	 * To Sign in, or to the sign-out page when the backend didn't confirm it. The invite may be for
-	 * another account of the same person, so it goes along.
-	 */
-	function signedOut(worked: boolean) {
-		leaving = true;
-		const search = new URLSearchParams({
-			next: resolve(ROUTES.organizerInvite, { key: inviteKey })
-		});
-		const to = keepAuthorizeNext(resolve(worked ? ROUTES.login : ROUTES.signOut), search);
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() builds the path, the query is added after
-		return goto(to, { replaceState: true });
-	}
+	// The guard can have run for the page before, when the session ends while this one opens.
+	leaveWhenSignedOut(from);
 </script>
 
 <Card aria-labelledby="invite-title">
@@ -141,7 +123,7 @@
 		<CardTitle level="h1" id="invite-title">{ACCEPT_TITLE}</CardTitle>
 	</CardHeader>
 	{#if !session.isSignedIn}
-		<!-- On the way to another page, by the effect above or the guard. -->
+		<!-- On the way to another page, by `leaveWhenSignedOut` or the guard. -->
 		<CardContent><LoadingState label="Loading…" /></CardContent>
 	{:else if over}
 		<CardContent class="wrap-anywhere">
@@ -173,7 +155,7 @@
 	{:else}
 		<CardContent class="gap-8 wrap-anywhere">
 			<p>{ACCEPT_MEANS}</p>
-			<SignedInAs held={accepting} bind:signingOut onsignedout={signedOut}>
+			<SignedInAs held={accepting} {from}>
 				<p class="text-muted">{ACCEPT_ADDRESS}</p>
 			</SignedInAs>
 			{#if refused}
@@ -203,7 +185,7 @@
 		</CardContent>
 		<CardFooter>
 			<Button
-				aria-disabled={accepting || signingOut}
+				aria-disabled={accepting}
 				aria-busy={accepting}
 				onclick={() => void accept()}
 				class="w-full"

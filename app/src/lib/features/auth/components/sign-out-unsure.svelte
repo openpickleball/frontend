@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
@@ -17,33 +15,17 @@
 	 * the player is still signed in, as after a reload, it says that instead.
 	 */
 	let {
-		onsignedout,
 		before = 'you go back to the app'
 	}: {
-		/** Runs once a later try worked. */
-		onsignedout: () => unknown;
 		/** What has to wait for a sign out that worked. It ends the sentence after "before". */
 		before?: string;
 	} = $props();
 
 	let notice = $state<HTMLDivElement | null>(null);
-	/** The page that shows this. The player can be on the way to another one when a try ends. */
-	let here = '';
-
-	// The button that was pressed is gone, or said nothing new: say it here.
-	onMount(() => {
-		here = page.url.href;
-		notice?.focus();
+	// The button that was pressed is gone, or says nothing new: say it here, after each lost try too.
+	$effect(() => {
+		if (!session.signingOut) notice?.focus();
 	});
-
-	async function tried(worked: boolean) {
-		if (worked) return onsignedout();
-		// The guard let pages through while the player was signed in. Going here again stops one that is
-		// still opening, leaves one that has opened, and drops one that a hover loaded.
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the address of a page of the app
-		await goto(here, { replaceState: true, reset: false, invalidateAll: true });
-		notice?.focus();
-	}
 </script>
 
 <CardContent>
@@ -61,7 +43,7 @@
 <CardFooter>
 	<SignOutButton
 		label={session.isSignedIn ? 'Sign out' : 'Try signing out again'}
-		onsignedout={tried}
+		from={() => page.url}
 		class="min-h-11 w-full"
 	/>
 	{#if session.isSignedIn}

@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { afterNavigate, goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { ROUTES } from '#lib/domain/index.js';
-	import { SignOutUnsure, keepAuthorizeNext, session } from '#lib/features/auth/index.js';
+	import { SignOutUnsure, leaveWhenSignedOut, session } from '#lib/features/auth/index.js';
 	import { Card, CardContent, CardHeader, CardTitle } from '#lib/ui/card/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 
@@ -23,12 +21,8 @@
 		void goto(page.url.href, { replaceState: true, reset: false });
 	});
 
-	// In place of this page, which has nothing more to say, and may hold an invite in `next`.
-	function toSignIn() {
-		const login = keepAuthorizeNext(resolve(ROUTES.login), page.url.searchParams);
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() builds the path, the query is added after
-		return goto(login, { replaceState: true });
-	}
+	// Never rest here once the player is signed out, however the session ended.
+	leaveWhenSignedOut(() => page.url);
 </script>
 
 <svelte:head>
@@ -45,6 +39,6 @@
 		<!-- On the way to Sign in. -->
 		<CardContent><LoadingState label="Loading…" /></CardContent>
 	{:else}
-		<SignOutUnsure onsignedout={toSignIn} before="someone else uses this device" />
+		<SignOutUnsure before="someone else uses this device" />
 	{/if}
 </Card>

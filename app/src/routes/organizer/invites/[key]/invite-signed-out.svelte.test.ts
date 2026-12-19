@@ -25,11 +25,11 @@ vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 const EMAIL = 'player@example.com';
 const TO_SIGN_IN = [
 	`/account/login?next=${encodeURIComponent('/organizer/invites/made-up-key')}`,
-	{ replaceState: true }
+	expect.objectContaining({ replaceState: true })
 ];
 const TO_SIGN_OUT = [
 	`/account/sign-out?next=${encodeURIComponent('/organizer/invites/made-up-key')}`,
-	{ replaceState: true }
+	expect.objectContaining({ replaceState: true })
 ];
 const open = () => render(Page, { params: { key: 'made-up-key' } } as never);
 const pause = () => new Promise((resolve) => setTimeout(resolve, 100));

@@ -33,7 +33,10 @@ async function signOutAt(path: string) {
 }
 
 it('goes to the sign-out page', async () => {
-	expect(await signOutAt('/settings')).toEqual(['/account/sign-out']);
+	expect(await signOutAt('/settings')).toEqual([
+		'/account/sign-out',
+		expect.objectContaining({ replaceState: false })
+	]);
 });
 
 it.each([
@@ -45,5 +48,5 @@ it.each([
 	],
 	['a link request, and drops it', '/link/consent?request=made-up', '/account/sign-out']
 ])('takes the place of %s', async (_, path, to) => {
-	expect(await signOutAt(path)).toEqual([to, { replaceState: true }]);
+	expect(await signOutAt(path)).toEqual([to, expect.objectContaining({ replaceState: true })]);
 });

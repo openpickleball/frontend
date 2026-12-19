@@ -18,10 +18,13 @@ vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 const AUTHORIZE = '/oauth/authorize/?client_id=made-up&state=abc%2B%3D';
 const EMAIL = 'player@example.com';
 const CODE = buildCode('player', '9HJD3XK') as PlayerCode;
-const TO_SIGN_IN = [`/account/login?next=${encodeURIComponent(AUTHORIZE)}`, { replaceState: true }];
+const TO_SIGN_IN = [
+	`/account/login?next=${encodeURIComponent(AUTHORIZE)}`,
+	expect.objectContaining({ replaceState: true })
+];
 const TO_SIGN_OUT = [
 	`/account/sign-out?next=${encodeURIComponent(AUTHORIZE)}`,
-	{ replaceState: true }
+	expect.objectContaining({ replaceState: true })
 ];
 
 type Screen = Awaited<ReturnType<typeof render>>;
@@ -99,12 +102,17 @@ describe('Not you? Sign out', () => {
 	});
 
 	it('holds Continue meanwhile', async () => {
-		logout.mockReturnValue(new Promise(() => {}));
+		let finish!: () => void;
+		logout.mockImplementation(() => {
+			session.beginSignOut();
+			return new Promise((resolve) => (finish = resolve));
+		});
 		const screen = await open();
 		press(signOut(screen));
 		await expect.element(goOn(screen)).toHaveAttribute('aria-disabled', 'true');
 		press(goOn(screen));
 		expect(loadPage).not.toHaveBeenCalled();
+		finish();
 	});
 
 	it('is held while the browser leaves', async () => {

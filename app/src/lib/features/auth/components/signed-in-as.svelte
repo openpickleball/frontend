@@ -6,15 +6,14 @@
 	/** Which account the link is for, and the way out for a player on the wrong one. */
 	let {
 		held,
-		signingOut = $bindable(false),
-		onsignedout,
+		from,
 		player,
 		children
 	}: {
 		/** True while the page is busy with something a sign out must not cut across. */
 		held: boolean;
-		signingOut?: boolean;
-		onsignedout: (worked: boolean) => unknown;
+		/** This page, for its own sign out (`SignOutButton`). */
+		from: () => Pick<URL, 'pathname' | 'search'>;
 		/**
 		 * The signed-in player (the linking pages pass `myCode`): their name and OPEN Code, with the
 		 * address when there is no name yet. Leave it out to name only the sign-in address, for a page
@@ -39,6 +38,6 @@
 	{@render children?.()}
 	<div class="flex flex-wrap items-center gap-3">
 		<span class="text-muted">Not you?</span>
-		<SignOutButton bind:busy={signingOut} {held} {onsignedout} class="min-h-11" />
+		<SignOutButton {held} {from} class="min-h-11" />
 	</div>
 </div>

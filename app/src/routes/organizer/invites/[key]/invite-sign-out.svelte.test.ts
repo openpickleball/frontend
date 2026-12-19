@@ -22,7 +22,7 @@ vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 
 const TO_SIGN_OUT = [
 	`/account/sign-out?next=${encodeURIComponent('/organizer/invites/made-up-key')}`,
-	{ replaceState: true }
+	expect.objectContaining({ replaceState: true })
 ];
 
 beforeEach(() => {

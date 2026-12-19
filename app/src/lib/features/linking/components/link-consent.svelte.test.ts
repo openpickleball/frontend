@@ -395,7 +395,9 @@ describe('Not you? Sign out', () => {
 		await expect.element(screen.getByText('Not you?')).toBeVisible();
 		await signOut(screen).click();
 		await vi.waitFor(() =>
-			expect(vi.mocked(goto).mock.calls).toEqual([['/link/consent', { replaceState: true }]])
+			expect(vi.mocked(goto).mock.calls).toEqual([
+				['/link/consent', expect.objectContaining({ replaceState: true })]
+			])
 		);
 		expect(approve).not.toHaveBeenCalled();
 		expect(deny).not.toHaveBeenCalled();
@@ -404,7 +406,11 @@ describe('Not you? Sign out', () => {
 	});
 
 	it('lets nothing be sent while it signs out', async () => {
-		logout.mockReturnValue(new Promise(() => {}));
+		let finish!: () => void;
+		logout.mockImplementation(() => {
+			session.beginSignOut();
+			return new Promise((resolve) => (finish = resolve));
+		});
 		const screen = await ready();
 		await signOut(screen).click();
 		await expect.element(allow(screen)).toHaveAttribute('aria-disabled', 'true');
@@ -413,6 +419,7 @@ describe('Not you? Sign out', () => {
 		(refuse(screen).element() as HTMLElement).click();
 		expect(approve).not.toHaveBeenCalled();
 		expect(deny).not.toHaveBeenCalled();
+		finish();
 	});
 
 	it('still warns first about matches that only this device has', async () => {

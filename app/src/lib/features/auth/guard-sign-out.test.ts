@@ -3,7 +3,7 @@
  * and the sign-out page goes to Sign in once nobody is signed in. Made-up keys only.
  */
 import { describe, expect, it } from 'vitest';
-import { holdsLinkAddress, isBarePath, redirectFor, signOutUrl } from './guard';
+import { afterSignOut, holdsLinkAddress, isBarePath, redirectFor } from './guard';
 
 const SIGN_OUT = '/account/sign-out';
 const INVITE = `/organizer/invites/${'made-up_key'.padEnd(43, '0')}`;
@@ -19,19 +19,37 @@ const UNCONFIRMED = { unconfirmed: true, read: true };
 const UNREAD = { unconfirmed: false, read: false };
 const KNOWN = { unconfirmed: false, read: true };
 
-describe('signOutUrl', () => {
+const LOGIN = '/account/login';
+
+describe('afterSignOut', () => {
 	it.each([
-		['/', SIGN_OUT],
-		['/settings', SIGN_OUT],
-		['/players?q=quill', SIGN_OUT],
-		[INVITE, SIGN_OUT + next(INVITE)],
-		[`/account/login${next(INVITE)}`, SIGN_OUT + next(INVITE)],
-		[`/link/continue${next(AUTHORIZE)}`, SIGN_OUT + next(AUTHORIZE)],
-		['/link/consent?request=made-up', SIGN_OUT],
-		[`/account/login${next('/matches')}`, SIGN_OUT],
-		[`/account/login${next('https://evil.example/')}`, SIGN_OUT]
-	])('from %s to %s', (from, to) => {
-		expect(signOutUrl(at(from))).toBe(to);
+		['/', ''],
+		['/settings', ''],
+		['/players?q=quill', ''],
+		[INVITE, next(INVITE)],
+		[`${SIGN_OUT}${next(INVITE)}`, next(INVITE)],
+		[`/link/continue${next(AUTHORIZE)}`, next(AUTHORIZE)],
+		['/link/consent?request=made-up', ''],
+		[`${SIGN_OUT}${next('/matches')}`, ''],
+		[`${SIGN_OUT}${next('https://evil.example/')}`, '']
+	])('on %s carries "%s" along, confirmed or not', (from, query) => {
+		expect(afterSignOut(at(from), true)).toEqual({
+			confirmed: LOGIN + query,
+			unconfirmed: SIGN_OUT + query
+		});
+	});
+
+	it('stays on the consent page without a request, which says both itself', () => {
+		const consent = '/link/consent';
+		expect(afterSignOut(at(consent), true)).toEqual({ confirmed: consent, unconfirmed: consent });
+	});
+
+	it.each([
+		[INVITE, LOGIN + next(INVITE), SIGN_OUT + next(INVITE)],
+		[`/link/continue${next(AUTHORIZE)}`, LOGIN, SIGN_OUT + next(AUTHORIZE)],
+		['/link/consent', LOGIN, SIGN_OUT]
+	])('takes only an invite along to Sign in from %s, for no page of its own', (from, yes, no) => {
+		expect(afterSignOut(at(from), false)).toEqual({ confirmed: yes, unconfirmed: no });
 	});
 });
 

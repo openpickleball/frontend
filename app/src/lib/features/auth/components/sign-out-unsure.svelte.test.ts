@@ -11,14 +11,13 @@ vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/account/sign-out') } }));
 
-const HERE = 'http://localhost/account/sign-out';
+const HERE = '/account/sign-out';
 const EMAIL = 'quill@example.com';
 const UNSURE = "We couldn't confirm that you're signed out.";
 const STILL = "You're still signed in.";
-const props = { onsignedout: vi.fn(), before: 'someone else uses this device' };
+const props = { before: 'someone else uses this device' };
 
 beforeEach(() => {
-	props.onsignedout.mockReset();
 	vi.mocked(logout).mockReset();
 	vi.mocked(goto).mockClear();
 });
@@ -61,14 +60,15 @@ describe('SignOutUnsure', () => {
 	it('moves focus to the notice when a try from there is lost', async () => {
 		session.apply({ status: 'signed_in', email: EMAIL });
 		vi.mocked(logout).mockImplementation(async () => {
+			session.beginSignOut();
 			session.markSignOutUnconfirmed();
+			session.endSignOut();
 			throw new Error('no answer');
 		});
 		const screen = await render(SignOutUnsure, props);
 		await screen.getByRole('button', { name: 'Sign out' }).click();
 		await expect.element(screen.getByRole('alert').getByText(UNSURE)).toBeVisible();
 		await expect.element(screen.getByRole('alert')).toHaveFocus();
-		expect(props.onsignedout).not.toHaveBeenCalled();
 		// Pages that a hover loaded, or that are still opening, are dropped.
 		expect(vi.mocked(goto).mock.calls).toEqual([
 			[HERE, { replaceState: true, reset: false, invalidateAll: true }]
@@ -80,6 +80,10 @@ describe('SignOutUnsure', () => {
 		vi.mocked(logout).mockImplementation(async () => session.apply({ status: 'signed_out' }));
 		const screen = await render(SignOutUnsure, props);
 		await screen.getByRole('button', { name: 'Try signing out again' }).click();
-		await vi.waitFor(() => expect(props.onsignedout).toHaveBeenCalledOnce());
+		await vi.waitFor(() =>
+			expect(vi.mocked(goto).mock.calls).toEqual([
+				['/account/login', expect.objectContaining({ replaceState: true })]
+			])
+		);
 	});
 });

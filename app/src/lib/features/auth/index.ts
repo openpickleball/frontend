@@ -14,15 +14,18 @@
  *   Layout and page loads run in parallel, so call it first in a page load that calls
  *   the API: the layout's own guard may not have redirected yet.
  * - `SignOutButton`: a sign out button. Settings, the agreements notice and the link pages (Log in
- *   with OPEN) show it, and the account menu opens its warning. It goes to Sign in, or to the
- *   sign-out page when the backend didn't confirm it, unless `onsignedout` says where to go. That is
- *   told whether the backend confirmed the sign out.
+ *   with OPEN) show it, and the account menu opens its warning. One sign out
+ *   runs at a time (`sign-out-flow.svelte.ts`): the press decides where it goes, Sign in or, not
+ *   confirmed, the sign-out page, and it goes there wherever the player is by then. Pass `from`,
+ *   the page, for a page's own sign out. No page is told how it ended: read `session`.
+ * - `leaveWhenSignedOut(from)`: for a page with nothing to show once nobody is signed in, when the
+ *   session ends by itself.
  * - `session.signOutUnconfirmed`: the last sign out here was not confirmed. The session may still be
  *   there, so never show a page as signed out then. The guard keeps every page at the sign-out page
  *   (`/account/sign-out`) until a try works. In memory only: a reload asks the backend again, and
  *   no answer on a page that says it sets it again. Until then the guard also keeps an organizer's
  *   invite or the authorize address for the next sign in (`session.signOutNext`).
- * - `session.signingOut`: a sign out is under way. The player still looks signed in, so start no
+ * - `session.signingOut`: a sign out is under way, and every `SignOutButton` shows it. The player still looks signed in, so start no
  *   background read and keep nothing on this device then.
  * - `SignOutUnsure`: a card's content after a sign out the backend didn't confirm, with a way to
  *   try again. The sign-out page and the ended consent page use it. When the player turns out to be
@@ -166,6 +169,7 @@ export { loadPage } from './page-load.js';
 export { twoFactorStatus } from './two-factor-status.js';
 export { passkeyCount } from './passkey-count.js';
 export { goAfterSignIn } from './navigation.js';
+export { leaveWhenSignedOut } from './sign-out-flow.svelte.js';
 export { passkeysSupported } from './webauthn.js';
 export { passkeyStepDue } from './passkey-step.js';
 export { default as SignOutButton } from './components/sign-out-button.svelte';

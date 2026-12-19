@@ -215,9 +215,27 @@ export function signOutNext(url: Pick<URL, 'pathname' | 'search'>): string | nul
 		: keptNext(new URLSearchParams(url.search));
 }
 
-/** The sign-out page, for a sign out on `url` that the backend did not confirm. */
-export function signOutUrl(url: Pick<URL, 'pathname' | 'search'>): string {
-	return withNext(ROUTES.signOut, signOutNext(url));
+/**
+ * Where a sign out pressed on `url` goes once it ends: Sign in when the backend confirmed it, and the
+ * sign-out page when not. `own` is the page's own sign out: the consent page without a request then
+ * says both itself. A sign out that only happens to be on a page, such as the terms notice's, takes
+ * nothing but an invite along to Sign in.
+ */
+export function afterSignOut(
+	url: Pick<URL, 'pathname' | 'search'>,
+	own: boolean
+): {
+	confirmed: string;
+	unconfirmed: string;
+} {
+	if (own && isConsentWithoutRequest(url)) {
+		return { confirmed: ROUTES.linkConsent, unconfirmed: ROUTES.linkConsent };
+	}
+	const next = signOutNext(url);
+	return {
+		confirmed: withNext(LOGIN_PATH, own || isInvitePath(url.pathname) ? next : null),
+		unconfirmed: withNext(ROUTES.signOut, next)
+	};
 }
 
 /** What the guard needs to know about the last sign out here. */

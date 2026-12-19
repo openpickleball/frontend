@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { SignedInAs, keepAuthorizeNext, session } from '#lib/features/auth/index.js';
+	import { SignedInAs, session } from '#lib/features/auth/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -28,7 +27,6 @@
 	} = $props();
 
 	let leaving = $state(false);
-	let signingOut = $state(false);
 	let stopWaiting = () => {};
 
 	// Any call tells whether the backend refuses this account. The layout answers a refusal.
@@ -43,19 +41,16 @@
 	);
 
 	function goOn() {
-		if (leaving || signingOut || !authorize) return;
+		if (leaving || session.signingOut || !authorize) return;
 		leaving = true;
 		stopWaiting = leave(authorize, () => (leaving = false));
 	}
 
-	// With the same address: it belongs to no account, so the next player can go on from here. The
-	// sign-out page comes first when the backend didn't confirm it.
-	function signedOut(worked: boolean) {
-		const search = new URLSearchParams({ next: authorize ?? '' });
-		const to = keepAuthorizeNext(resolve(worked ? ROUTES.login : ROUTES.signOut), search);
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() builds the path, the query is added after
-		return goto(to, { replaceState: true });
-	}
+	// With the same address: it belongs to no account, so the next player can go on from here.
+	const from = () => ({
+		pathname: ROUTES.linkContinue,
+		search: `?${new URLSearchParams({ next: authorize ?? '' })}`
+	});
 </script>
 
 <Card aria-labelledby="continue-title">
@@ -76,7 +71,7 @@
 					Set it up first. Then go back to the app you came from and start again.
 				</AlertDescription>
 			</Alert>
-			<SignedInAs player={myCode} held={leaving} bind:signingOut onsignedout={signedOut} />
+			<SignedInAs player={myCode} held={leaving} {from} />
 		</CardContent>
 		<CardFooter>
 			<Button href={resolve(ROUTES.twoFactor)} class="w-full">Set up two-factor</Button>
@@ -87,11 +82,11 @@
 				An app asked to link to your OPEN account. If you allowed it before, you go straight back to
 				it. If not, we ask you first.
 			</p>
-			<SignedInAs player={myCode} held={leaving} bind:signingOut onsignedout={signedOut} />
+			<SignedInAs player={myCode} held={leaving} {from} />
 		</CardContent>
 		<CardFooter>
 			<Button
-				aria-disabled={leaving || signingOut}
+				aria-disabled={leaving || session.signingOut}
 				aria-busy={leaving}
 				onclick={goOn}
 				class="w-full"

@@ -4,7 +4,7 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { LINK_NOT_ALLOWED, toAppError } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { SignedInAs, watchSameAccount } from '#lib/features/auth/index.js';
+	import { SignedInAs, session, watchSameAccount } from '#lib/features/auth/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Alert, AlertDescription } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -28,14 +28,7 @@
 	 * `LinkConsent` mounts a new one for another account or request. An answer is sent only by a
 	 * press of its button, one at a time, and never again by itself.
 	 */
-	let {
-		handle,
-		onsignedout
-	}: {
-		handle: string;
-		/** After "Not you? Sign out". This component is gone by then. */
-		onsignedout: (worked: boolean) => unknown;
-	} = $props();
+	let { handle }: { handle: string } = $props();
 
 	type Answer = 'allow' | 'deny';
 	/**
@@ -52,11 +45,10 @@
 	let over = $state<Over | null>(null);
 	/** The answer being sent. It stays set while the browser leaves, so nothing is sent twice. */
 	let sending = $state<Answer | null>(null);
-	let signingOut = $state(false);
 	/** An answer got lost or failed on the way, so the backend may have taken it all the same. */
 	let unclear = false;
 
-	const blocked = $derived(sending !== null || signingOut);
+	const blocked = $derived(sending !== null || session.signingOut);
 	// Only these mean the account has no player. An unread or failed code says nothing.
 	const noPlayer = $derived(
 		myCode.status === 'needs-details' || myCode.status === 'confirm-details'
@@ -189,7 +181,12 @@
 				{/each}
 			</ul>
 		</div>
-		<SignedInAs player={myCode} held={sending !== null} bind:signingOut {onsignedout} />
+		<!-- Without the request: it belongs to this account, so the next player has to start again. -->
+		<SignedInAs
+			player={myCode}
+			held={sending !== null}
+			from={() => ({ pathname: ROUTES.linkConsent, search: '' })}
+		/>
 		{#if refusal}
 			<Alert bind:ref={notice} variant="destructive" tabindex={-1} class="outline-none">
 				<CircleAlertIcon aria-hidden="true" />

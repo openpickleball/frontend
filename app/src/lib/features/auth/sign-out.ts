@@ -71,14 +71,25 @@ export function runSignOutListeners(email: string | null): Promise<void> {
 	});
 }
 
+let underWay: Promise<void> | null = null;
+
 /**
- * Sign out. The backend answers 401, which is the signed-out session, and nothing else confirms it:
+ * Sign out. The player can start it in several places, so a call while one is out joins it: there is
+ * one request and one clean-up, and nothing is left over that could reach the next account. Buttons
+ * use `signOut` (`sign-out-flow.svelte.ts`), which also goes on to the next page.
+ *
+ * The backend answers 401, which is the signed-out session, and nothing else confirms it:
  * the session cookie is HttpOnly, so this device can't end the session itself. After any other
  * answer, or none, this device forgets the account, `session.signOutUnconfirmed` says so, and this
  * throws. Either way it first waits for the clean-up on this device (`onSignOut`). Until then
  * `session.signingOut` is true, and no other answer ends or changes the session.
  */
-export async function logout({ api = appApi }: ApiOption = {}): Promise<void> {
+export function logout(options: ApiOption = {}): Promise<void> {
+	underWay ??= endSession(options).finally(() => (underWay = null));
+	return underWay;
+}
+
+async function endSession({ api = appApi }: ApiOption): Promise<void> {
 	session.beginSignOut();
 	const cleanedUp = runSignOutListeners(session.email);
 	try {

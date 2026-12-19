@@ -50,10 +50,28 @@ it.each([
 	const screen = await render(SignOutPage);
 	await screen.getByRole('button', { name: 'Try signing out again' }).click();
 	await vi.waitFor(() => expect(goto).toHaveBeenCalledOnce());
-	expect(vi.mocked(goto).mock.calls[0]).toEqual([to, { replaceState: true }]);
+	expect(vi.mocked(goto).mock.calls[0]).toEqual([
+		to,
+		expect.objectContaining({ replaceState: true })
+	]);
 	// No claim that it failed while Sign in opens.
 	await expect.element(screen.getByText(UNSURE)).not.toBeInTheDocument();
 });
+
+it.each(['while it shows', 'before it opened'])(
+	'goes to Sign in by itself when the session ended %s',
+	async (when) => {
+		(appPage.url as URL).search = `?next=${encodeURIComponent(INVITE)}`;
+		session.apply({ status: 'signed_in', email: 'quill@example.com' });
+		if (when === 'before it opened') session.expire();
+		await render(SignOutPage);
+		if (when === 'while it shows') session.expire();
+		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
+		expect(vi.mocked(goto).mock.calls).toEqual([
+			[`/account/login?next=${encodeURIComponent(INVITE)}`, { replaceState: true }]
+		]);
+	}
+);
 
 it('lets a player who is still signed in sign out', async () => {
 	session.apply({ status: 'signed_in', email: 'quill@example.com' });

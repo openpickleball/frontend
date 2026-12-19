@@ -1,4 +1,4 @@
-/** What the link pages (frontend#520) need of `SignOutButton`: the outcome, a hold and a label. */
+/** What the link pages (frontend#520) need of `SignOutButton`: the page it is for, a hold and a label. */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { goto } from '$app/navigation';
@@ -18,15 +18,21 @@ beforeEach(() => {
 
 describe('SignOutButton', () => {
 	it.each([
-		['worked', true, () => Promise.resolve()],
-		['failed', false, () => Promise.reject(new Error('made-up'))]
-	])('tells onsignedout when the sign out %s', async (_, worked, answer) => {
+		['worked', '/account/login', () => Promise.resolve()],
+		['failed', '/account/sign-out', () => Promise.reject(new Error('made-up'))]
+	])('goes where the page it is for leads when the sign out %s', async (_, path, answer) => {
 		logout.mockImplementation(answer);
-		const onsignedout = vi.fn();
-		const screen = await render(SignOutButton, { onsignedout });
+		const invite = '/organizer/invites/made-up-key';
+		const screen = await render(SignOutButton, { from: () => ({ pathname: invite, search: '' }) });
 		await screen.getByRole('button', { name: 'Sign out' }).click();
-		await vi.waitFor(() => expect(onsignedout.mock.calls).toEqual([[worked]]));
-		expect(goto).not.toHaveBeenCalled();
+		await vi.waitFor(() =>
+			expect(vi.mocked(goto).mock.calls).toEqual([
+				[
+					`${path}?next=${encodeURIComponent(invite)}`,
+					expect.objectContaining({ replaceState: true })
+				]
+			])
+		);
 	});
 
 	it('does nothing while it is held, and works once it is not', async () => {
