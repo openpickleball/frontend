@@ -80,6 +80,13 @@ describe('MatchRow', () => {
 		await expect.element(page.getByText('Singles · Sat 14 Nov', { exact: true })).toBeVisible();
 	});
 
+	it('tags a held match for a member who did not play, in the name too', async () => {
+		const match = sampleMatch({ status: 'confirmed' });
+		await render(MatchRow, { match, you: TAMSIN, hold: { vouched: false } });
+		await expect.element(page.getByRole('link', { name: /Needs your vouch\.$/ })).toBeVisible();
+		expect(tags()).toEqual(['Needs your vouch:action']);
+	});
+
 	it('says "Private player" for a private player', async () => {
 		await renderRow(viewerMatch({ b: true }, { teamB: team('b', privatePlayer) }));
 		await expect

@@ -6,10 +6,10 @@ import { buildCode, type MatchCode, type MatchPage } from '#lib/domain/index.js'
 import { session } from '#lib/features/auth/index.js';
 import { matchCache } from '../cache.svelte.js';
 import { KIT, voidedMatch } from '../testing.js';
-import DisputedVoids from './disputed-voids.svelte';
+import MatchListSection from './match-list-section.svelte';
 
 // The line under the title speaks of "these matches", so it needs matches to speak of. The
-// player's section on Matches and the member's in the organizer area are both this one.
+// player's section on Matches and the member's in the organizer area are all this one.
 const TEXT = 'These matches stay voided.';
 const failure = () =>
 	new AppError({ kind: 'server', status: 500, code: 'server_error', message: 'x', fields: {} });
@@ -27,12 +27,20 @@ beforeEach(() => {
 });
 afterEach(() => session.reset());
 
-const open = () => render(DisputedVoids, { you: KIT, title: 'Disputed voids', text: TEXT, fetch });
+const open = () =>
+	render(MatchListSection, {
+		you: KIT,
+		title: 'Disputed voids',
+		text: TEXT,
+		loading: 'Loading disputed voids…',
+		pages: 'Disputed void pages',
+		fetch
+	});
 const section = page.getByRole('region', { name: 'Disputed voids' });
 const intro = section.getByText(TEXT);
 const row = section.getByRole('list').getByRole('link').first();
 
-describe('the line under Disputed voids', () => {
+describe('the line under the title', () => {
 	it('is there with the matches it speaks of', async () => {
 		fetch.mockResolvedValue({ items: [disputedVoid()], count: 1 });
 		await open();

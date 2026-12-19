@@ -11,7 +11,8 @@ import SettleSection from './settle-section.svelte';
 // The service has its own tests against the mock API. Here it is a stand-in.
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
-	resolveDispute: vi.fn()
+	resolveDispute: vi.fn(),
+	standingAfterSettle: vi.fn()
 }));
 const resolve = vi.mocked(services.resolveDispute);
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
@@ -53,6 +54,7 @@ const onconflict = vi.fn();
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	vi.mocked(services.standingAfterSettle).mockResolvedValue('counts');
 });
 
 const renderSection = () => render(SettleSection, { code: CODE, onconflict });
@@ -66,7 +68,7 @@ describe('SettleDialog', () => {
 			.elements()
 			.map((e) => e.textContent?.replace(/\s+/g, ' ').trim());
 		expect(names).toEqual([
-			'Confirm the score The match counts.',
+			"Confirm the score The match counts, unless it's on hold.",
 			"Void the match It doesn't count."
 		]);
 		await expect.element(reason()).toHaveAttribute('maxlength', '1000');

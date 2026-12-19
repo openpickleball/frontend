@@ -2,7 +2,7 @@ import type { components } from '../api/generated/open';
 import { PRIVATE_PLAYER_NAME } from '../domain/mappers';
 import { PLAYERS, RATING_HISTORY } from './fixtures';
 import { newestFirst } from './match-rules';
-import type { ListResult, MockMatch, MockPlayer, MockStore } from './store';
+import type { ListResult, MockHold, MockMatch, MockPlayer, MockStore } from './store';
 import { maySettleVoid, voidDisputeOut } from './void-disputes';
 
 type Schemas = components['schemas'];
@@ -336,11 +336,25 @@ export function listMyMatches(
 }
 
 /**
- * `list_my_holds` for a player: the held matches with no Event and no Club the signed-in
- * account's player played in, newest first, that are not voided. `vouched` is true once a
- * player on their team vouched. An Event match is for its organizer's members, which the
- * mock's holds list doesn't serve, and nobody vouches for a Club-only match, so neither is
- * listed.
+ * For whom the account may vouch on a match (`vouch_level`): the organizer, as a member who may
+ * settle an Event match, or the team its player played on, in a match with no Event and no Club.
+ * Undefined when it may not. Nobody vouches for a Club-only match.
+ */
+export function vouchSide(
+	store: MockStore,
+	email: string,
+	match: MockMatch
+): MockHold['vouched'][number] | undefined {
+	if (match.event) return store.maySettle(email, match) ? 'organizer' : undefined;
+	const own = store.playerOfAccount(email);
+	if (!own || match.club) return undefined;
+	if (match.teamA.includes(own.code)) return 'A';
+	return match.teamB.includes(own.code) ? 'B' : undefined;
+}
+
+/**
+ * `list_my_holds`: the held matches the signed-in account may vouch for (`vouchSide`), newest
+ * first, that are not voided. `vouched` is true once its side vouched.
  */
 export function listMyHolds(
 	store: MockStore,
@@ -348,21 +362,10 @@ export function listMyHolds(
 	limit: number,
 	offset: number
 ): { items: { match: MockMatch; vouched: boolean }[]; count: number } {
-	const own = store.playerOfAccount(viewerEmail);
-	if (!own) return { items: [], count: 0 };
-	const all = store.state.matches
-		.filter(
-			(m) =>
-				m.hold &&
-				m.status !== 'voided' &&
-				!m.event &&
-				!m.club &&
-				[...m.teamA, ...m.teamB].includes(own.code)
-		)
-		.sort(newestFirst)
-		.map((match) => {
-			const team = match.teamA.includes(own.code) ? 'A' : 'B';
-			return { match, vouched: match.hold!.vouched.includes(team) };
-		});
+	const all = [...store.state.matches].sort(newestFirst).flatMap((match) => {
+		const side = vouchSide(store, viewerEmail, match);
+		if (!match.hold || match.status === 'voided' || !side) return [];
+		return [{ match, vouched: match.hold.vouched.includes(side) }];
+	});
 	return { items: all.slice(offset, offset + limit), count: all.length };
 }

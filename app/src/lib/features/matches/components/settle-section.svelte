@@ -7,25 +7,27 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import {
+		CONFIRMED_TOAST,
 		CONFIRM_OR_VOID,
 		CORRECT_SCORE,
 		KEEP_OR_RESTORE,
 		RECORD_RIGHT_RESULT,
-		SETTLED_TOAST,
 		SETTLE_TEXT,
 		SETTLE_TITLE,
 		SETTLE_VOID_TEXT,
+		VOIDED_TOAST,
 		VOID_SETTLED_TOAST,
 		type SettleOutcome,
 		type SettleProblem
 	} from '../settle.js';
+	import { toastStanding } from '../settle-toast.js';
 	import SettleDialog from './settle-dialog.svelte';
 
 	/**
 	 * The match page's "Settle this dispute" section, for a member of the Event's organizer whose
 	 * disputes list, or its list of disputed voids, has the match. It never names the organizer. A
-	 * settled match leaves its list, and a member who did not play can't read it then, so a settle
-	 * goes to the organizer area.
+	 * settled match leaves its list, and a member who did not play can't read it then, unless it is
+	 * held (the holds list has it), so a settle goes to the organizer area.
 	 * Display only: the backend decides who may settle.
 	 */
 	let {
@@ -47,8 +49,11 @@
 	/** Why the controls are gone: the backend refused this member (404). */
 	let refused = $state<string | null>(null);
 
-	async function settled(_match: Match, outcome: SettleOutcome) {
-		toast({ ...SETTLED_TOAST, ...VOID_SETTLED_TOAST }[outcome]);
+	async function settled(match: Match, outcome: SettleOutcome) {
+		// A confirmed match can be on hold. The page leaves without waiting to find out.
+		if (outcome === 'confirmed') void toastStanding(match.code, CONFIRMED_TOAST);
+		else if (outcome === 'voided') toast(VOIDED_TOAST);
+		else toast(VOID_SETTLED_TOAST[outcome]);
 		await goto(resolve(ROUTES.organizer));
 	}
 

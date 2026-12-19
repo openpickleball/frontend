@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onDestroy, untrack } from 'svelte';
-	import type { PlayerCode } from '#lib/domain/index.js';
+	import type { Match, PlayerCode } from '#lib/domain/index.js';
 	import { session } from '#lib/features/auth/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
@@ -9,6 +9,7 @@
 	import { MatchListView } from '../list-view.svelte.js';
 	import {
 		listOrganizerDisputes,
+		listOrganizerHolds,
 		listOrganizerVoidDisputes,
 		mayListOrganizerDisputes
 	} from '../services.js';
@@ -19,11 +20,19 @@
 		DISPUTES_NEED_TWO_FACTOR,
 		DISPUTES_TITLE,
 		DISPUTES_TRIAL_NOTE,
+		HOLDS_LOADING,
+		HOLDS_PAGES,
+		HOLDS_PAST_THE_END,
+		HOLDS_TEXT,
+		HOLDS_TITLE,
+		VOID_DISPUTES_LOADING,
+		VOID_DISPUTES_PAGES,
 		VOID_DISPUTES_TEXT,
 		VOID_DISPUTES_TITLE
 	} from '../settle.js';
 	import CodeGate from './code-gate.svelte';
-	import DisputedVoids from './disputed-voids.svelte';
+	import MatchListSection from './match-list-section.svelte';
+	import MatchRow from './match-row.svelte';
 	import PagedMatchList from './paged-match-list.svelte';
 
 	/**
@@ -32,7 +41,8 @@
 	 * where the settle controls are. The page is in-page state, since `?page=` is the Events
 	 * list's. Without two-factor the backend lists none, so the section asks for no list and says
 	 * why. The page's top already has the "Set up two-factor" link then (`OrganizerEvents`).
-	 * Under it, "Disputed voids to settle", only when there are any or they did not load.
+	 * Under it, "Disputed voids to settle" and then "Held matches", the ones the member may vouch
+	 * for, each only when there are any or they did not load.
 	 * Display only: the backend decides what the list holds.
 	 */
 
@@ -78,13 +88,29 @@
 			</CodeGate>
 		{/if}
 	</Section>
-	<!-- Its own list and its own load, so one that fails doesn't hide the other. -->
+	<!-- Each has its own list and its own load, so one that fails doesn't hide another. -->
 	{#if allowed && you}
-		<DisputedVoids
+		<MatchListSection
 			{you}
 			title={VOID_DISPUTES_TITLE}
 			text={VOID_DISPUTES_TEXT}
+			loading={VOID_DISPUTES_LOADING}
+			pages={VOID_DISPUTES_PAGES}
 			fetch={listOrganizerVoidDisputes}
 		/>
+		<MatchListSection
+			{you}
+			title={HOLDS_TITLE}
+			text={HOLDS_TEXT}
+			loading={HOLDS_LOADING}
+			pages={HOLDS_PAGES}
+			pastTheEnd={HOLDS_PAST_THE_END}
+			fetch={listOrganizerHolds}
+		>
+			<!-- The match itself doesn't say that it is held, so the row gets its hold for the tag. -->
+			{#snippet row(match: Match)}
+				<MatchRow {match} {you} hold={matchCache.holdOf(match.code)} />
+			{/snippet}
+		</MatchListSection>
 	{/if}
 {/if}

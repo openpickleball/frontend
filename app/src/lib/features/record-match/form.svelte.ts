@@ -112,7 +112,7 @@ export const SETTLE_REASON_NOTE =
 	"The reason is kept in the match's record, which can't be erased. Don't name a player in it.";
 /** Said under the save button of an organizer's correction. */
 export const SETTLE_SUBMIT_NOTE =
-	'This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed and counts.';
+	"This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed, and counts unless it's on hold.";
 /** The same for a voided match, whose void was disputed. */
 export const SETTLE_VOID_SUBMIT_NOTE =
 	'This records the right result as a new match with a new match code. The voided match stays voided.';

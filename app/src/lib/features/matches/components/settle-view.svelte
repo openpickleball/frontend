@@ -39,6 +39,7 @@
 		VOID_NO_LONGER_DISPUTED,
 		VOID_PRIVATE_PLAYER_NOTE
 	} from '../settle.js';
+	import { toastStanding } from '../settle-toast.js';
 
 	/**
 	 * The organizer's correction page, `/matches/{code}/settle`. The match comes from the
@@ -144,7 +145,9 @@
 			if (!sameAccount()) return result;
 			matchCache.forget(target);
 			matchCache.remember(result.match);
-			toast(ofVoid ? VOID_CORRECTED_TOAST : CORRECTED_TOAST);
+			// The correction can be on hold. The page leaves without waiting to find out.
+			if (ofVoid) toast(VOID_CORRECTED_TOAST);
+			else void toastStanding(result.match.code, CORRECTED_TOAST);
 			return result;
 		} catch (cause) {
 			if (sameAccount() && isAppError(cause) && cause.kind === 'conflict') {
