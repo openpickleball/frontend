@@ -6,7 +6,7 @@ import { expectNavCurrent, navLinks, openFromNav, signIn } from './helpers';
 // organizer by keyboard, and has Organize as its admin. Made-up names only.
 test('a player creates an organizer from Settings, by keyboard', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	// Not a member yet: no Events in the nav.
+	// Not a member yet: no Organize in the nav.
 	await expect((await navLinks(page)).getByRole('link', { name: 'Organize' })).toHaveCount(0);
 
 	await openFromNav(page, 'Settings');
@@ -15,7 +15,7 @@ test('a player creates an organizer from Settings, by keyboard', async ({ page }
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/organizer\/new$/);
 	await expect(page.getByRole('heading', { level: 1, name: 'Become an organizer' })).toBeVisible();
-	// The page belongs to Settings: the account button looks current, and Events does not.
+	// The page belongs to Settings: the account button looks current, and Organize does not.
 	await expectNavCurrent(page, 'Settings');
 
 	// An empty name is caught before anything is sent.

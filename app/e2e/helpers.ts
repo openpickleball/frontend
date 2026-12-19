@@ -155,7 +155,7 @@ function navLink(page: Page, name: NavPage) {
 }
 
 /**
- * Go to a page: one of the nav's (Record a match, Events, Players), or Settings through the account
+ * Go to a page: one of the nav's (Record a match, Organize, Players), or Settings through the account
  * menu.
  */
 export async function openFromNav(page: Page, name: NavPage | AccountPage) {

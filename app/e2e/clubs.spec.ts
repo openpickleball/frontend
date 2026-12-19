@@ -5,6 +5,7 @@ import {
 	CARETAKER_EMAIL,
 	GRANTED_CLUB,
 	LARKSPUR,
+	MOCK_KEYS,
 	MOCK_PASSWORD,
 	MOCK_TOTP_CODE,
 	TARNWICK_CLUB,
@@ -200,19 +201,24 @@ test('someone who is no admin of the club gets not found', async ({ page }) => {
 	await expect(page.getByText(GRANTED)).toHaveCount(0);
 });
 
-test('the pages fit 320px', async ({ page }) => {
-	await page.setViewportSize({ width: 320, height: 700 });
-	await signInWithCode(page, WARDEN_EMAIL);
-	const pages = {
-		'/organizer': page.getByRole('link', { name: 'Create a club' }),
-		'/clubs/new': button(page, 'Create club'),
-		[`/clubs/${GRANTED_CLUB}`]: button(page, 'Edit'),
-		[`/clubs/${GRANTED_CLUB}/admins`]: button(page, 'Send invite'),
-		[`/clubs/${GRANTED_CLUB}/organizers`]: button(page, 'Allow organizer')
-	};
-	for (const [path, shown] of Object.entries(pages)) {
-		await page.goto(path);
-		await expect(shown).toBeVisible();
-		await expectNoSidewaysScroll(page);
-	}
-});
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`the pages fit 320px with no WCAG 2.1 AA violations (${colorScheme})`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme });
+		await page.setViewportSize({ width: 320, height: 700 });
+		await signInWithCode(page, WARDEN_EMAIL);
+		const pages = {
+			'/organizer': page.getByRole('link', { name: 'Create a club' }),
+			'/clubs/new': button(page, 'Create club'),
+			[`/clubs/${GRANTED_CLUB}`]: button(page, 'Edit'),
+			[`/clubs/${GRANTED_CLUB}/admins`]: button(page, 'Send invite'),
+			[`/clubs/${GRANTED_CLUB}/organizers`]: button(page, 'Allow organizer'),
+			[`/clubs/invites/${MOCK_KEYS.clubInvite}`]: button(page, 'Accept invite')
+		};
+		for (const [path, shown] of Object.entries(pages)) {
+			await page.goto(path);
+			await expect(shown).toBeVisible();
+			await expectNoSidewaysScroll(page);
+			await expectNoAxeViolations(page, { settle: 'finite' });
+		}
+	});
+}

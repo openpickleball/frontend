@@ -63,7 +63,7 @@ const section = (page: Page) => page.getByRole('region', { name: 'Held matches' 
 const row = (page: Page) => section(page).getByRole('link');
 const disputes = (page: Page) => page.getByRole('region', { name: 'Disputes to settle' });
 
-test('a manager vouches for a held match from the Events page, with the keyboard only', async ({
+test('a manager vouches for a held match from Organize, with the keyboard only', async ({
 	page
 }) => {
 	await signInAsMember(page);
@@ -162,7 +162,7 @@ for (const scheme of ['dark', 'light'] as const) {
 		await page.emulateMedia({ colorScheme: scheme });
 		await page.setViewportSize({ width: 320, height: 640 });
 		// The admin, as in the void disputes' check. The manager is also in an unverified organizer,
-		// whose notice on Events has a button name axe refuses.
+		// whose notice on Organize has a button name axe refuses.
 		await signInAsMember(page, ORGANIZER_EMAIL);
 		await seedHold(page, COUNTED);
 		await seedHold(page, DISPUTED);
