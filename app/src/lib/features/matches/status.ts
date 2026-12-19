@@ -148,10 +148,14 @@ function holdLine(match: Match, hold: HoldState): string {
 		: 'Your team vouched for this match, and the hold ends once the others vouch too.';
 }
 
+/** Added to a held report's sentence while the player's team still has to confirm it. */
+const HELD_REPORT = 'It is also rated only once a player on each team confirms the score.';
+
 /**
  * The status panel's copy for a held match. A disputed match keeps its dispute title and says it
  * is on hold too. A pending or confirmed match reads "On hold" first, since it doesn't count
- * either way. The buttons still offer what the match itself needs, such as Confirm.
+ * either way. The buttons still offer what the match itself needs, such as Confirm. A confirmed
+ * report that waits for the player's team says that too, or Confirm would have no reason.
  */
 function heldCopy(match: Match, hold: HoldState): MatchStatusCopy {
 	const base = statusCopy(match);
@@ -162,9 +166,11 @@ function heldCopy(match: Match, hold: HoldState): MatchStatusCopy {
 			actions: [...base.actions, ...vouchAction(hold)]
 		};
 	}
+	const line = holdLine(match, hold);
+	const awaitsTeam = match.status === 'confirmed' && needsViewerConfirmation(match);
 	return {
 		title: 'On hold',
-		text: holdLine(match, hold),
+		text: awaitsTeam ? `${line} ${HELD_REPORT}` : line,
 		actions: [...base.actions, ...vouchAction(hold)]
 	};
 }
@@ -445,7 +451,8 @@ export function panelTone(match: Match, hold?: HoldState): PanelTone {
 
 /**
  * True when the status panel has nothing to add to the badge: a confirmed match that is not on
- * hold and does not wait for the player's team to confirm it. The page drops the panel then, unless it has a one-visit line or an error to show.
+ * hold and does not wait for the player's team to confirm it. The page drops the panel then, unless
+ * it has a one-visit line or an error to show.
  */
 export function panelIsQuiet(match: Match, hold?: HoldState): boolean {
 	return match.status === 'confirmed' && hold === undefined && !needsViewerConfirmation(match);

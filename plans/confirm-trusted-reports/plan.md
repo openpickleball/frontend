@@ -44,9 +44,10 @@ All under `app/`:
 - `src/lib/features/matches/format.ts`, `format.test.ts`: `matchTag` follows the new rule without a code change. Its comment changes.
 - `src/lib/features/matches/status.ts`, `status.test.ts`:
   - the `confirmed` case of `statusCopy`: when `needsViewerConfirmation`, title "Is this the right score?", actions `['confirm']`. Text when the other side confirmed: "The other team confirmed this score, and the match is rated once your team does too." Otherwise: "The match is rated once a player on each team confirms this score." Dispute stays in "Something wrong?" under Details, as on every confirmed match.
+  - `heldCopy`: a held confirmed report that `needsViewerConfirmation` adds "It is also rated only once a player on each team confirms the score." after the hold's sentence, vouched or not. A held pending match keeps its text.
   - `panelIsQuiet` is false while `needsViewerConfirmation`. Its comment changes.
 - `src/lib/features/matches/components/match-view.svelte` and a component test: the confirm toast says "Confirmed. The match now counts." only when the answer is confirmed, its `viewerState` is `confirmed`, it is not `awaitsTeams`, and no hold is known. Otherwise "Confirmed. Thanks for checking the score." The vouch and withdraw toasts also stop saying that a match which `awaitsTeams` counts.
-- `src/lib/features/matches/trusted-report.test.ts`: the test that reproduces the defect (the wrong tag, the missing panel and Confirm), committed red before the fix.
+- `src/lib/features/matches/trusted-report.test.ts`: the test that reproduces the defect (the wrong tag, the missing panel and Confirm), committed red before the fix. `trusted-report-held.test.ts` does the same for the held panel, which offered Confirm and did not say why.
 - `src/lib/features/matches/needs-you.test.ts`, `components/match-row.svelte.test.ts`: the list and the row. The row test for a vouch had a confirmed match with no confirmation on either team, which now asks for one, so its match has both.
 - `src/lib/features/notifications/copy.ts` and `src/pwa/push.test.ts`: `match_recorded` text becomes "Open it to check the score, and to see if it still needs your confirmation."
 - `src/lib/mocks/player-matches.ts`: one shared rule for "awaits this team's confirmation" (pending, or confirmed with no Event, Club or app, and no confirm on the team) used by `inMyState` and `listAwaitingConfirmation`. `myMatchOut` sends no rating change for a confirmed self-reported match until both teams confirmed. Comments follow.
@@ -66,7 +67,7 @@ All under `app/`:
 
 ## Risks
 
-- `viewer_state` `needs-you` on a confirmed match can also mean a vouch. The rule needs all three of self-reported, own team not confirmed and `needs-you`. A held self-reported match that needs both gets "Needs your confirmation" first, as a held pending one does, and its panel offers Confirm and the vouch.
+- `viewer_state` `needs-you` on a confirmed match can also mean a vouch. The rule needs all three of self-reported, own team not confirmed and `needs-you`. A held self-reported match that needs both gets "Needs your confirmation" first, as a held pending one does, and its panel offers Confirm and the vouch, and says what each is for.
 - A confirm on a held match answers `needs-you` or `on-hold`, so the toast must not say that it counts.
 - Seed matches with one team's confirmation would move to Needs you. The seed counts in e2e catch that.
 
@@ -75,7 +76,7 @@ Not done: the team that already confirmed still sees Confirmed, because that is 
 ## Proof
 
 - Criterion 1: `format.test.ts`, the row test, `my-matches.test.ts`, e2e.
-- Criterion 2: `status.test.ts`, the match page component test, e2e.
+- Criterion 2: `status.test.ts`, `trusted-report-held.test.ts`, the match page component test, e2e.
 - Criterion 3: `needs-you.test.ts`, the component test, e2e.
 - Criterion 4: `models.test.ts`, `format.test.ts`, `status.test.ts` (an older backend's `confirmed` state; an Event, a Club and an app match held for a vouch).
 - Criterion 5: component tests for the confirm, vouch and withdraw toasts.
