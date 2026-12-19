@@ -29,7 +29,7 @@ A player can report a match with no Event. When an organizer or an app then send
 2. Its match page explains, in the status panel, that the match is rated once each team confirms it.
 3. After the player confirms, the page shows the match as Confirmed with no panel, and it leaves Needs you and the bell count at once.
 4. The app follows the backend's state: a confirmed match whose `viewer_state` is not `needs-you` looks as it does today. A backend older than backend#664 sends `needs-you` for a confirmed match only when it is held and waits for a vouch. If that is a self-reported match the team has not confirmed, the app now asks for the confirmation too, which the rating does need. Nothing else changes with such a backend. A confirmed Event, Club or app match held for a vouch still says "Needs your vouch" and offers no Confirm.
-5. No toast says that the match counts while a self-reported match still lacks a team's confirmation, or while the match is held.
+5. After a confirm, a vouch or a withdrawn dispute, the match page's toast doesn't say that the match counts while a self-reported match still lacks a team's confirmation, or while the match is held.
 6. The "A match was recorded" notification, which the backend also sends for such a report, no longer says that the match counts without the players confirming it.
 7. The mocks follow backend#664: the state, both lists, the confirm, and no rating change until both teams confirmed.
 
@@ -72,7 +72,7 @@ All under `app/`:
 - A confirm on a held match answers `needs-you` or `on-hold`, so the toast must not say that it counts.
 - Seed matches with one team's confirmation would move to Needs you. The seed counts in e2e catch that.
 
-Not done: the team that already confirmed still sees Confirmed, because that is what the backend reports for them. No API schema refresh, because no type changes.
+Not done: the organizer's settle toast, which ignores a hold (noted on #472). Also, the team that already confirmed still sees Confirmed, because that is what the backend reports for them. No API schema refresh, because no type changes.
 
 ## Proof
 
