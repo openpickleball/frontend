@@ -1,0 +1,87 @@
+# Unconfirmed sign out
+
+**Status:** active
+
+Issue: frontend#652. Risk tier: High. It changes how a sign out ends, on shared devices.
+
+## Goal
+
+When the backend does not confirm a sign out (no connection, a 5xx, any answer that is not a signed-out session), the app never looks signed out. It says so and offers to try again, wherever a player signs out. A reload does not bring the last player's account back on screen by itself. A sign out clears what this device keeps before the app shows the player as signed out.
+
+The app can clear its own state. It can't clear the session cookie, which is HttpOnly, so only the backend's answer says that a player is signed out.
+
+## Acceptance criteria
+
+1. Account menu, Account tab, Settings and the updated terms notice: after a sign out the backend did not confirm, the player sees "We couldn't confirm that you're signed out." with "Try signing out again". They do not see Sign in.
+2. In the same tab, no other way (the back button, a Sign in link, a typed-in client navigation) reaches Sign in or a page that looks signed out until a try is confirmed. The two link pages keep their own notice.
+3. A reload of that page asks the backend again. Still signed in: the page says "You're still signed in." and offers Sign out, and shows nothing of the account. No answer: it still says that the sign out isn't confirmed. Signed out: it goes to Sign in.
+4. A later try that works goes to Sign in, and a reload after it stays signed out.
+5. Signing out from the terms notice on an organizer's invite keeps the invite for the next sign in, confirmed or not. On a link request it drops the request. Neither address stays behind in the history.
+6. `logout()` waits for the `onSignOut` clean-up (unsent matches, the kept record form, the push subscription) before the session says signed out, for at most 3 seconds, whether the call worked or not. A clean-up that fails or hangs never keeps a player signed in on screen.
+7. After a confirmed sign out and a reload, the app is on Sign in, and this device holds no unsent match and no kept record form of that player.
+8. No new cookie, local storage, session storage or database name.
+
+## Files that change
+
+- `app/src/lib/domain/routes.ts`: `signOut: '/account/sign-out'`.
+- `app/src/lib/features/auth/session.svelte.ts`: `signOutUnconfirmed` (memory only), set by `markSignOutUnconfirmed()`, which applies `signed_out` first. `apply()` and `reset()` clear it.
+- `app/src/lib/features/auth/sign-out.ts`: listeners may return a promise. `runSignOutListeners` returns a promise that settles when all have, or after 3 seconds, and never rejects. It still calls every listener at once, before it returns. `logout()` starts them before the call and awaits both, then applies the answer, or calls `markSignOutUnconfirmed()` and throws.
+- `app/src/lib/features/auth/guard.ts`: `signOutUrl(url)` and the new rules in `redirectFor` (below).
+- `app/src/lib/features/auth/index.ts`: `enforceGuard` passes the session's state. The header comment says what changed.
+- `app/src/lib/features/auth/components/sign-out-button.svelte`: without `onsignedout`, a sign out that was not confirmed goes to the sign-out page, not to Sign in.
+- `app/src/lib/features/auth/components/sign-out-unsure.svelte`: says "You're still signed in." when the session is signed in.
+- `app/src/routes/account/sign-out/+page.svelte`: new. One card with `SignOutUnsure`.
+- `app/src/routes/+layout.svelte`: the sign-out listener returns its promises. No terms notice on the sign-out page, which has one job.
+- Tests next to each, and `app/e2e/sign-out-unconfirmed.spec.ts`.
+- `app/AGENTS.md`: the rule, in the paragraph on the account pages or the shell.
+
+## Guard rules
+
+`redirectFor(url, signedIn, signOut)`, where the third argument defaults to today's behavior and says whether a sign out is unconfirmed and whether the session was read.
+
+- Unconfirmed: every page goes to `signOutUrl(url)`, except the sign-out page itself and the consent page with no request (its own notice is there).
+- On the sign-out page with nothing unconfirmed: signed in or not read (`unknown`), stay. Any other state goes to Sign in.
+- `signOutUrl` and the way from there to Sign in keep `next` only when it is the authorize address or an organizer's invite (`keepAuthorizeNext`). When the page itself is an invite, the invite is the `next`.
+
+## Order of work
+
+- [ ] Session state and `logout()`, with unit tests.
+- [ ] Guard rules, with unit tests.
+- [ ] Sign-out button, notice and page, with component tests.
+- [ ] Layout listener and e2e tests.
+- [ ] Docs.
+
+## Words
+
+- Card title: "Sign out".
+- Not confirmed: the words `SignOutUnsure` has, ending "before someone else uses this device." Button "Try signing out again".
+- Still signed in: title "You're still signed in.", text "Sign out before someone else uses this device.", button "Sign out", and a "Stay signed in" link to Home.
+
+## Risks
+
+- The organizer's invite page goes to Sign in by itself when the session ends. The guard must send that to the sign-out page too, with the invite kept. Riskiest step.
+- A redirect loop between Sign in and the sign-out page. Each state has one page where the guard answers null, and a test walks every state.
+- A hung clean-up would hold the sign out. The 3 second limit covers it.
+- `runSignOutListeners` also runs for a deleted account, where nothing waits for it. That stays as it is.
+
+## Not doing
+
+- No marker in the browser's storage. A new visit to another address of the app while the cookie is alive shows the account, because the player really is still signed in. The notice says so before they leave.
+- No automatic retry. The player presses.
+
+## Proof
+
+- Criterion 1: e2e for the account menu, Settings and the terms notice, each with a lost `DELETE`, and one with a 5xx. Component test for the button.
+- Criterion 2: e2e back button and a client navigation to Sign in and to a public player page. Guard unit tests.
+- Criterion 3: e2e reload with the session alive, and with no answer. Guard unit test for signed out.
+- Criterion 4: e2e try again, then reload.
+- Criterion 5: e2e terms notice on an invite. Guard and button unit tests.
+- Criterion 6: unit tests with a slow, a failing and a hanging listener.
+- Criterion 7: e2e with a kept record form and an unsent match, sign out, reload, then read `sessionStorage` and IndexedDB.
+- Criterion 8: the diff.
+- Live drive: the mock build in a real browser, with the paths above on a phone and at 1024px, failures included.
+
+## Decisions
+
+- The state is in the address (`/account/sign-out`) and in memory, not in storage, so a reload keeps the notice and the Privacy Policy needs no change.
+- The sign-out page is an account page, so it has no nav and shows nothing of the account.
