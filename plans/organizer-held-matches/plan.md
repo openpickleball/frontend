@@ -2,7 +2,7 @@
 
 **Status:** done
 
-**Risk tier:** Medium. It changes what two toasts say and adds a list to a stateful page, over more than a few files. It adds no permission, no data change and no new API call: the backend still decides who may vouch.
+**Risk tier:** Medium. It changes what two toasts say and adds a list to a stateful page, over more than a few files. It adds no permission, no data change and no new API operation: the backend still decides who may vouch.
 
 **Domain skills:** none apply. The app is Svelte 5 with shadcn-svelte, and `app/AGENTS.md` has its UI rules. The Django, React, Expo and email skills are for other stacks.
 
@@ -13,11 +13,11 @@ A held match of an organizer's Event, in which a member did not play, is reachab
 ## Acceptance criteria
 
 1. `/organizer` has a "Held matches" section after "Disputes to settle" and "Disputed voids to settle", and before "Your organizers". It is there only when the list has a match or failed to load. A member with two-factor off gets no section and no request.
-2. The section lists only Event matches the member did not play in (`match.event` and no `viewerSide`), from `GET me/matches/holds`. The held matches they can vouch for as a player stay in Needs you until their team vouches, unless disputed. A held Event match they played in, unless it is from a trial, is in neither list: they can't vouch for it, so it is "On hold" (or "Disputed") in their Matches.
+2. The section lists only Event matches the member did not play in (`match.event` and no `viewerSide`), from `GET me/matches/holds`. A held match they played in is never in it: it is in their Matches, and in Needs you while their team has something to do.
 3. Rows are the existing match rows. Each opens its match page, where the existing vouch button and dialog are. A row is tagged "Needs your vouch" until the organizer has vouched, then "On hold". A disputed match stays "Disputed", as the backend's order of states has it. The match page has the same tag for the member, instead of "Confirmed" for a match on hold.
 4. More than 20 are paged with Newer and Older in the page, and the count covers only the listed matches. A failed load has Try again. It works at 320px and with the keyboard only, and has no axe violation.
 5. After a dispute is settled as confirmed, the toast says that the match counts only when the holds list, read after the settle, does not have it. When it does, the toast says it is on hold and names Held matches. When that read fails or stops before the end of the list, the toast says neither. Leaving for the Events page does not wait for that read.
-6. The same holds for the correction that settles a dispute. The backend flags a correction against every match with the same teams and date (`insert_draft`, `_near_matches`), so a correction can land on hold: `CORRECTED_TOAST` has the same problem.
+6. The same holds for the correction that settles a dispute. The backend flags a correction against every other match with the same teams and date that is not voided (`insert_draft`, `_near_matches`), so a correction can land on hold: `CORRECTED_TOAST` has the same problem.
 7. The texts shown before settling don't promise that the match counts: the Confirm choice, the correction page's intro and the note under its submit button.
 8. The mock keeps a hold when a dispute is settled as confirmed, puts a correction with the same date as a held match on hold, lists an Event's holds for a member who may settle it, and lets that member vouch. It drops the hold when a dispute is voided, as today.
 9. A member who did not play is not offered "report this organizer" on their own organizer's held match.
@@ -34,7 +34,7 @@ All under `app/src/lib/` unless said.
 - `features/matches/settle.ts`: the section's texts, the toasts by standing, `OUTCOME_MEANS.confirmed`, `CORRECT_TEXT`. `features/record-match/form.svelte.ts`: `SETTLE_SUBMIT_NOTE`.
 - `features/matches/settle-toast.ts` (new): `toastStanding(code, words)`, the toast after the read, which both pages share. `components/settle-section.svelte` and `settle-view.svelte` call it.
 - `features/matches/needs-you.svelte.ts`: its comment that points to this issue.
-- `mocks/match-workflow.ts`, `mocks/player-matches.ts`, `mocks/store.ts`: criterion 8. `MockHold.vouched` also takes `'organizer'`, the one level an Event match has.
+- `mocks/match-workflow.ts`, `mocks/player-matches.ts`, `mocks/store.ts`: criterion 8. `MockHold.vouched` also takes `'organizer'`, the one level the mock gives an Event match.
 - `app/e2e/organizer-held-matches.spec.ts` (new), and `app/AGENTS.md` for what becomes untrue.
 
 ## Texts
@@ -77,7 +77,7 @@ All under `app/src/lib/` unless said.
 | 3         | `format.test.ts`, a match page component test                                                                                       |
 | 5, 6      | component tests for each standing, an account change during the read, and the mock's e2e path for a held dispute                    |
 | 7         | `settle.test.ts` and the existing dialog and form tests, with the new texts                                                         |
-| 8         | `mocks/organizer-disputes.test.ts` or a new mock test beside it                                                                     |
+| 8         | `mocks/organizer-holds.test.ts` and `mocks/settle-keeps-hold.test.ts`                                                                     |
 | 9         | a match page component test: a member who did not play, and a player who is a member                                                |
 
 The live drive must show the section with a match, the vouch from the row to its toast, the tag after it, a settle of a held dispute, and a page with no held match.
