@@ -25,8 +25,13 @@
  *   (`/account/sign-out`) until a try works. In memory only: a reload asks the backend again, and
  *   no answer on a page that says it sets it again. Until then the guard also keeps an organizer's
  *   invite or the authorize address for the next sign in (`session.signOutNext`).
- * - `session.signingOut`: a sign out is under way, and every `SignOutButton` shows it. The player still looks signed in, so start no
- *   background read and keep nothing on this device then.
+ * - `session.signingOut`: a sign out is under way, and every `SignOutButton` shows it. The player
+ *   still looks signed in, so start no background read and keep nothing on this device then.
+ *   `session.signOutPending` is also true after one that was not confirmed.
+ * - `session.deleting`: the account is being deleted. Every sign out is held.
+ * - `signingOutFrom(pathname)`: this page's own sign out is under way, not one from elsewhere.
+ * - `setPushSource(source)`: the root layout says whether push is on here. A lost sign out turned it
+ *   off, and `SignOutUnsure` says so.
  * - `SignOutUnsure`: a card's content after a sign out the backend didn't confirm, with a way to
  *   try again. The sign-out page and the ended consent page use it. When the player turns out to be
  *   still signed in, it says that.
@@ -103,6 +108,7 @@
  *   removal that may be your own.
  * - `refreshSession()`: ask the backend who is signed in now, and update `session`. Another tab
  *   can sign out or change the account, so ask before a change that must not reach another one.
+ *   It says `signed_out` for an answer that a sign out here made worthless too.
  * - `OrganizerMfaPrompt`: tells an organizer member without two-factor that organizer actions
  *   need it. Display only.
  * - `ChangePasswordForm`: the change password form on Password and security
@@ -169,7 +175,7 @@ export { loadPage } from './page-load.js';
 export { twoFactorStatus } from './two-factor-status.js';
 export { passkeyCount } from './passkey-count.js';
 export { goAfterSignIn } from './navigation.js';
-export { leaveWhenSignedOut } from './sign-out-flow.svelte.js';
+export { leaveWhenSignedOut, setPushSource, signingOutFrom } from './sign-out-flow.svelte.js';
 export { passkeysSupported } from './webauthn.js';
 export { passkeyStepDue } from './passkey-step.js';
 export { default as SignOutButton } from './components/sign-out-button.svelte';

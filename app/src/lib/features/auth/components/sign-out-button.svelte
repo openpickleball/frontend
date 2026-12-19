@@ -35,13 +35,14 @@
 		/** Where focus goes when the warning closes without signing out, when `button` is false. */
 		onCloseAutoFocus?: (event: Event) => void;
 	} = $props();
+	const blocked = $derived(session.signingOut || session.deleting || held);
 	/** Set when signing out would delete something from this device: the player decides first. */
 	let warning = $state<string | null>(null);
 	let asking = $state(false);
 
 	/** Sign out, after the unsent-matches warning when there is one. */
 	export function start() {
-		if (session.signingOut || held) return;
+		if (blocked) return;
 		warning = signOutWarning();
 		if (warning) {
 			asking = true;
@@ -59,7 +60,7 @@
 	<Button
 		variant="outline"
 		size="sm"
-		aria-disabled={session.signingOut || held}
+		aria-disabled={blocked}
 		aria-busy={session.signingOut}
 		onclick={start}
 		class={className}

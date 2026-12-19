@@ -31,8 +31,9 @@ export function watchSameAccount(): SameAccount {
 		async stillSameAccount() {
 			const revision = session.signOutRevision;
 			const state = await refreshSession();
-			// The player signed out here meanwhile. That sign out goes on by itself.
-			if (session.signingOut || session.signOutRevision !== revision) return false;
+			// The player signed out here meanwhile, so the answer may be a dropped one. That sign out goes
+			// on by itself.
+			if (session.signOutPending || session.signOutRevision !== revision) return false;
 			if (state.status === 'signed_in') return state.email === email;
 			// The guard goes to Sign in and back. Only an ended session says that it ended.
 			if (state.status === 'signed_out') session.expire();

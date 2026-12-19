@@ -50,18 +50,27 @@ export function applyState(state: SessionState, options: ApiOption, typedEmail?:
 }
 
 /**
- * Ask the backend who is signed in, and update the store. A sign out here is newer than a read that
- * was out when it began or ended, so that answer is dropped, and this resolves to `signed_out`. So
- * is any answer while a sign out is not confirmed: only another try ends that.
+ * Ask the backend who is signed in, and update the store. `dropped` means that the answer says
+ * nothing: a sign out here is newer than the read, or is not confirmed, and only another try ends
+ * that. Use this one to decide something from the answer.
  */
-export async function refreshSession({ api = appApi }: ApiOption = {}): Promise<SessionState> {
+export async function readSession({ api = appApi }: ApiOption = {}): Promise<
+	SessionState | { status: 'dropped' }
+> {
 	const revision = session.signOutRevision;
 	const state = stateOf(
 		await settle(api.allauth.GET('/_allauth/{client}/v1/auth/session', { params: allauthParams }))
 	);
-	if (session.signingOut || session.signOutUnconfirmed || session.signOutRevision !== revision) {
-		return { status: 'signed_out' };
-	}
+	if (session.signOutPending || session.signOutRevision !== revision) return { status: 'dropped' };
 	applyState(state, { api });
 	return state;
+}
+
+/**
+ * `readSession` for a caller that only wants the store up to date. It resolves to `signed_out` for a
+ * dropped answer too, which is not the backend's word: use `readSession` where that matters.
+ */
+export async function refreshSession(options: ApiOption = {}): Promise<SessionState> {
+	const state = await readSession(options);
+	return state.status === 'dropped' ? { status: 'signed_out' } : state;
 }

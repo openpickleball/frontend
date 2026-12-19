@@ -18,7 +18,7 @@
 
 	let notice = $state<HTMLDivElement | null>(null);
 
-	// After a sign out here, not for a player who opens the page signed out.
+	// After a sign out in this tab. A player who opens the app here signed out keeps their place.
 	$effect(() => {
 		if (session.signOutRevision > 0) notice?.focus();
 	});

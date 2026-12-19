@@ -9,7 +9,7 @@ import {
 } from '#lib/api/index.js';
 import { session, type SessionState } from './session.svelte.js';
 import { fail, settle, type Settled } from './allauth-call.js';
-import { applyState, refreshSession, stateOf } from './session-read.js';
+import { applyState, readSession, stateOf } from './session-read.js';
 import { forgetUnclearOnSignIn } from './delete-account.js';
 
 export type Credentials = { email: string; password: string };
@@ -27,7 +27,8 @@ export type SignupAge = { birth_year: number; birth_month: number };
 /** If the backend says we are already signed in (409), take its word for it. */
 export async function alreadySignedIn(result: Settled, options: ApiOption): Promise<SessionState> {
 	if (result.response.status !== 409) fail(result);
-	return refreshSession(options);
+	const state = await readSession(options);
+	return state.status === 'dropped' ? fail(result) : state;
 }
 
 /**

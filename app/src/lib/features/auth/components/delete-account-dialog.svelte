@@ -52,6 +52,8 @@
 	let busy = $state(false);
 	let problem = $state<Problem | null>(null);
 	let unsent = $state(0);
+	/** A sign out is out: its answer comes first. */
+	const held = $derived(session.signingOut);
 	const matches = $derived(typed.trim().toLowerCase() === WORD);
 
 	// Each time it opens: an empty field, no error, and the unsent count as it is now. The count's
@@ -83,7 +85,8 @@
 	}
 
 	async function confirm() {
-		if (busy || !matches) return;
+		if (busy || held || !matches) return;
+		const { email } = session;
 		busy = true;
 		problem = null;
 		try {
@@ -96,6 +99,8 @@
 		} finally {
 			busy = false;
 		}
+		// Another account signed in here meanwhile: leave that player where they are.
+		if (session.isSignedIn && session.email !== email) return;
 		await goto(resolve(ROUTES.login));
 	}
 
@@ -209,7 +214,7 @@
 			<AlertDialogAction
 				variant="destructive-solid"
 				disabled={!matches}
-				aria-disabled={busy}
+				aria-disabled={busy || held}
 				aria-busy={busy}
 				onclick={confirm}
 			>

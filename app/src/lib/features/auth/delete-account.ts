@@ -4,8 +4,8 @@
 import { api as appApi, isAppError, type Api, type ApiOption } from '#lib/api/index.js';
 import { session, type AccountDeleted, type SessionState } from './session.svelte.js';
 import { fail, settle } from './allauth-call.js';
-import { refreshSession } from './session-read.js';
-import { runSignOutListeners } from './sign-out.js';
+import { readSession } from './session-read.js';
+import { runSignOutListeners, signOutOver } from './sign-out.js';
 
 let unsentMatchesSource: () => number = () => 0;
 
@@ -42,7 +42,7 @@ export function unsentMatches(): number {
  * `maybe` deleted (with the email read before sending) and resolves `maybe`:
  * - No answer (a `network` error: a timeout or a dropped connection), or a 5xx `server` error
  *   (such as a proxy's 502 or 504), when this device is signed out: the session already expired
- *   or is not signed in, or else allauth says so when asked once (`refreshSession`, which an OPEN
+ *   or is not signed in, or else allauth says so when asked once (`readSession`, which an OPEN
  *   401 watcher never hears). Still signed in, or the check failed too: it throws the error, and
  *   this page remembers that a try for this email had an unclear answer.
  * - A 401 on the DELETE after such a try: the session ended, perhaps because that try deleted
@@ -57,25 +57,42 @@ export function unsentMatches(): number {
  * than `UNCLEAR_DELETE_MS`. A 429, a 403 or any other answer keeps it, since the unclear try may
  * still commit.
  *
+ * A sign out can be out at the same time, though the buttons hold each other (`session.deleting`).
+ * - While one is out or not confirmed, an unclear answer ends nothing, the 401 above included: only
+ *   the sign out says who is signed in. It throws, and the try is remembered.
+ * - A 204 wins. It waits until the sign out is over, so Sign in can't open before, and then ends
+ *   the account. Nothing is left unconfirmed.
+ * - An account that signed in here meanwhile is left alone.
+ *
  * Anything else is an `AppError`, such as 403 `reauthentication_required` (run it through
  * `withReauth`), 403 `mfa_required`, 409 `conflict` for a staff account, or `throttled`.
  */
 export async function deleteAccount({ api = appApi }: ApiOption = {}): Promise<AccountDeleted> {
 	const email = session.email;
+	session.deleting = true;
+	try {
+		return await sendDelete(api, email);
+	} finally {
+		session.deleting = false;
+	}
+}
+
+async function sendDelete(api: Api, email: string | null): Promise<AccountDeleted> {
 	try {
 		const result = await settle(api.open.DELETE('/api/v1/accounts/me'));
 		const status = result.response.status;
-		if (status === 401 && hadUnclearTry(email)) return endUnclear(email);
+		if (status === 401 && hadUnclearTry(email) && !session.signOutPending) return endUnclear(email);
 		if (status !== 204) fail(result);
 	} catch (cause) {
 		if (!unclearAnswer(cause)) {
 			if (isAppError(cause) && cause.status === 409) forgetUnclear(email);
-		} else if (await signedOutNow(api)) return endUnclear(email);
+		} else if (await signedOutNow(api, email)) return endUnclear(email);
 		else if (email !== null) unclearDeletes.set(email, Date.now());
 		throw cause;
 	}
+	await signOutOver();
 	forgetUnclear(email);
-	endDeletedAccount(email);
+	if (!isAnotherAccount(email)) endDeletedAccount(email);
 	return 'deleted';
 }
 
@@ -115,12 +132,17 @@ function forgetUnclear(email: string | null): void {
 
 /**
  * A sign-in with this email succeeded, so its account exists and no earlier try deleted it. Not
- * called for a session read (`refreshSession`): a read that says `signed_in` can come before a
- * slow try commits. `signedOutNow` runs its own `refreshSession`, which can return `signed_in`
+ * called for a session read (`readSession`): a read that says `signed_in` can come before a
+ * slow try commits. `signedOutNow` runs its own `readSession`, which can return `signed_in`
  * that way, and that same call is about to set the memory.
  */
 export function forgetUnclearOnSignIn(state: SessionState): void {
 	if (state.status === 'signed_in') forgetUnclear(state.email);
+}
+
+/** Did someone else sign in here, or start to, since the delete for `email` was sent? */
+function isAnotherAccount(email: string | null): boolean {
+	return session.status !== 'signed_out' && session.email !== email;
 }
 
 /** End the account as `maybe` deleted after an unclear answer. */
@@ -139,12 +161,14 @@ function unclearAnswer(cause: unknown): boolean {
 
 /**
  * Is nobody signed in on this device? Yes when the session already expired or is not signed in,
- * without asking. Otherwise allauth is asked once. False when it can't tell.
+ * without asking. Otherwise allauth is asked once. False when it can't tell, as while a sign out is
+ * under way or not confirmed.
  */
-async function signedOutNow(api: Api): Promise<boolean> {
+async function signedOutNow(api: Api, email: string | null): Promise<boolean> {
+	if (session.signOutPending || isAnotherAccount(email)) return false;
 	if (session.expired || !session.isSignedIn) return true;
 	try {
-		return (await refreshSession({ api })).status === 'signed_out';
+		return (await readSession({ api })).status === 'signed_out';
 	} catch {
 		return false;
 	}

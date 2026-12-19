@@ -97,7 +97,10 @@
 			</Sidebar.MenuItem>
 			<li aria-hidden="true" class="my-2 h-px bg-line"></li>
 			<Sidebar.MenuItem>
-				<Sidebar.MenuButton onclick={() => then(account.signOut)}>
+				<Sidebar.MenuButton
+					aria-disabled={account.signOutHeld}
+					onclick={() => !account.signOutHeld && then(account.signOut)}
+				>
 					<LogOutIcon aria-hidden="true" />
 					Sign out
 				</Sidebar.MenuButton>

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { LINK_NOT_ALLOWED, toAppError } from '#lib/api/index.js';
@@ -61,8 +61,12 @@
 	const { current } = watchSameAccount();
 	let stopWaiting = () => {};
 
+	// A sign out clears the code, so don't read it again meanwhile.
+	$effect(() => {
+		if (session.signOutPending || !session.isSignedIn) return;
+		if (myCode.status === 'idle') untrack(() => void myCode.load());
+	});
 	onMount(() => {
-		if (myCode.status === 'idle') void myCode.load();
 		void read();
 		return () => {
 			stopWaiting();
@@ -106,7 +110,7 @@
 			sending = null;
 			if (error.code === LINK_NOT_ALLOWED) {
 				refusal = error.message;
-				if (myCode.status !== 'ready' && !noPlayer) void myCode.load();
+				if (myCode.status !== 'ready' && !noPlayer && !session.signOutPending) void myCode.load();
 				await focusNotice();
 				return;
 			}

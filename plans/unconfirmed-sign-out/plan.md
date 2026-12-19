@@ -22,6 +22,8 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 8. Until a sign out ends, no other call ends the session or starts over for the player: a 401 changes nothing, a session read that was already out is dropped, and the record form keeps no draft.
 9. One sign out runs at a time. Its press decides where it ends, and it ends there wherever the player is by then: no page rests on "Loading…", and the invite or authorize address is kept. Its result never reaches another account.
 10. No new cookie, local storage, session storage or database name.
+11. Deleting the account and signing out hold each other, on every page, and the held button looks held. If both are out all the same, an unclear deletion never ends the session or hides that a sign out is not confirmed. A deletion that worked wins, and neither result reaches a later account.
+12. When a lost try turned push off on this device, "Stay signed in" comes with a sentence that says so.
 
 ## Files that change
 
@@ -31,13 +33,15 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - `app/src/lib/features/auth/sign-out-flow.svelte.ts`: new, the owner (below). `signOut(from)` for every button, and `leaveWhenSignedOut(from)` for a page whose session ends by itself.
 - `app/src/lib/features/auth/bootstrap.ts`: reads nothing while a sign out is not confirmed. After a reload whose first read failed, the next page would read the session again, and an answer that says signed in would show the account without a try.
 - `app/src/lib/features/auth/session.svelte.ts`, `session-read.ts`, `session-watch.ts` and `same-account.ts`: `signingOut` is true for all of `logout()`, and a counter of where sign outs began and ended tells a session read that it is old. `expire()` changes nothing during a sign out or after one that is not confirmed.
-- `app/src/lib/features/players/own-code-gate.svelte`, the root layout and `app/src/lib/features/record-match/components/record-form.svelte`: no read of the player's code and no kept draft while `signingOut`. The gate reads nothing after a sign out that is not confirmed either.
-- `app/src/lib/features/organizer/components/accept-invite.svelte` and `app/src/lib/features/linking/components/continue-linking.svelte`: they tell their button the page it belongs to (`from`), and the owner does the rest. Their own notice is gone, because a reload there named the account. The invite's Accept is not held by a sign out: `stillSameAccount()` refuses it then, so nothing is sent.
+- `app/src/lib/features/auth/session-read.ts`: `readSession` says `dropped` for an answer that a sign out made worthless. `delete-account.ts`, `sign-in.ts` and `mfa-login.ts` decide from it. `refreshSession` still says `signed_out` then, for callers that don't decide from the answer or check the sign out themselves.
+- `app/src/lib/features/auth/delete-account.ts` and `components/delete-account-dialog.svelte`: criterion 11. `session.deleting` holds every Sign out, the account menu's too (`signOutHeld` in `app/src/lib/ui/app-shell/`), and `session.signingOut` holds Delete.
+- `app/src/lib/features/players/own-code-gate.svelte`, `continue-linking.svelte` and `consent-request.svelte` in `app/src/lib/features/linking/components/`, the root layout and `app/src/lib/features/record-match/components/record-form.svelte`: no read of the player's code and no kept draft while `signingOut`. The code is not read after a sign out that is not confirmed either (`session.signOutPending`). A page that waited reads it once the player turns out to be signed in.
+- `app/src/lib/features/organizer/components/accept-invite.svelte` and `app/src/lib/features/linking/components/continue-linking.svelte`: they tell their button the page it belongs to (`from`), and the owner does the rest. Their own notice is gone, because a reload there named the account. The invite's Accept is held for the card's own sign out (`signingOutFrom`). For another one, such as the terms notice's, it is not: `stillSameAccount()` refuses it then, so nothing is sent.
 - `app/src/lib/features/auth/guard.ts`: `afterSignOut(url)`, `signOutNext(url)`, `saysUnconfirmed(url)` and the new rules in `redirectFor` (below).
 - `app/src/lib/features/auth/index.ts`: `enforceGuard` passes the session's state. When the session could not be read on a page that says a sign out is not confirmed, it marks it so. The header comment says what changed.
 - `app/src/lib/features/auth/components/sign-out-button.svelte` and `signed-in-as.svelte`: they call the owner and render `session.signingOut`. The `onsignedout` callbacks and the `busy` binding are gone.
 - `app/src/lib/features/auth/components/sign-out-unsure.svelte`: says "You're still signed in." when the session is signed in. It takes focus when it appears and after each lost try.
-- `app/src/lib/features/linking/components/link-consent.svelte`: the ended consent page reads `signOutUnconfirmed`, and "You're signed out." takes focus after a sign out here.
+- `app/src/lib/features/linking/components/link-consent.svelte`: the ended consent page reads `signOutUnconfirmed`, and "You're signed out." takes focus after a sign out in this tab.
 - `app/src/routes/account/sign-out/+page.svelte`: new. One card with `SignOutUnsure`. After the back button SvelteKit shows this page under the address of the page before, so the page puts its own address back. Otherwise a reload there would show the account. It goes to Sign in by itself when the session ends.
 - `app/src/routes/+layout.svelte`: the sign-out listener returns its promises. No terms notice on the sign-out page, which has one job.
 - `app/src/routes/+layout.ts`: loads the code of the sign-out page once a player is signed in. With no connection at all the page could not open, and the player saw "Something went wrong".
@@ -70,6 +74,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - Everywhere it goes, it goes with `invalidateAll`. The guard let pages through while the player was signed in, so this stops one that is still opening and drops one that a hover loaded.
 - It replaces the history entry when the address there holds an invite or a link request, or when the press was on such a page or on a page that says the sign out is not confirmed, and the player is still on it. Otherwise it adds one.
 - A result never reaches another account. In this tab, Sign in opens only once the try has ended, because the guard keeps a signed-in or unconfirmed player off it, and a second press joins the try, so no older one is left over. A session read that was out is dropped (`signOutRevision`).
+- Deleting the account is the other way a session ends on purpose. While it is out, `signOut` does nothing and every button is held. A 204 waits until a sign out that is out all the same is over, so Sign in can't open before, and then ends the account.
 - Another tab shares the cookie. If it signs another account in while a try is out here, this tab still ends only its own copy of the first account: confirmed, it shows Sign in, and unconfirmed, the notice. Neither names an account, and a reload asks the backend who is signed in. A sign out ends whatever session the cookie holds when it arrives, as it did before this change.
 
 ## Order of work
@@ -83,12 +88,14 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - [x] After the second review: a page loaded early, the next page of a sign in, and the player's code after a lost try, with tests first.
 - [x] After the third review: a page still opening when a try is lost, and a long `next` that the guard could not settle on, with tests first.
 - [x] After the fourth review: one owner of a sign out in place of one per button, with tests first.
+- [x] After the fifth review: a deletion beside a sign out, the last reads of the player's code, the invite's Accept and push after a lost try, with tests first.
 
 ## Words
 
 - Card title: "Sign out".
 - Not confirmed: the words `SignOutUnsure` has, ending "before someone else uses this device." Button "Try signing out again".
 - Still signed in: title "You're still signed in.", text "Sign out before someone else uses this device.", button "Sign out", and a "Stay signed in" link to Home.
+- Below that link, when the try turned push off here: "Notifications are now off on this device. You can allow them again in Settings."
 
 ## Risks
 
@@ -101,6 +108,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 
 - No marker in the browser's storage. A new visit to another address of the app while the cookie is alive shows the account, because the player really is still signed in. The notice says so before they leave.
 - No automatic retry. The player presses.
+- Push is not turned on again by itself. The sentence about it comes from `?push=off` in the address, as nothing is stored. After a lost try, the wordmark or the back button makes the guard build the address again without it, so a later reload doesn't show the sentence.
 
 ## Proof
 
@@ -114,10 +122,13 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - Criterion 8: unit tests of `logout()` beside a 401 and a session read, and tests of the root layout with the real sign out.
 - Criterion 9: e2e with a slow `DELETE` from the consent page and the sign-out page, and unit tests of two sign outs at once.
 - Criterion 10: the diff.
+- Criterion 11: unit tests of `deleteAccount()` and `logout()` at once, in each order, and e2e of both held buttons.
+- Criterion 12: e2e with a stand-in for the browser's push, and unit tests of the address.
 - Live drive: the mock build in a real browser, with the paths above on a phone and at 1024px, failures included.
 
 ## Decisions
 
 - The state is in the address (`/account/sign-out`) and in memory, not in storage, so a reload keeps the notice and the Privacy Policy needs no change.
 - After review: the invite and `/link/continue` use the sign-out page too. One page asks again after a reload and names no account, so there is no second copy of that rule.
+- `refreshSession` keeps saying `signed_out` for a dropped answer, because a frozen test says so. A possible later cleanup: let it return `{ status: 'dropped' }` itself and drop `readSession`. That changes one line of a test, the expected value at `signing-out.test.ts:120`.
 - The sign-out page is an account page, so it has no nav and shows nothing of the account.

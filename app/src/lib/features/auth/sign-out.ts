@@ -89,21 +89,29 @@ export function logout(options: ApiOption = {}): Promise<void> {
 	return underWay;
 }
 
+/** Settles once no sign out is out, at once when there is none. Never rejects. */
+export async function signOutOver(): Promise<void> {
+	await underWay?.catch(() => {});
+}
+
 async function endSession({ api = appApi }: ApiOption): Promise<void> {
 	session.beginSignOut();
-	const cleanedUp = runSignOutListeners(session.email);
 	try {
-		const result = await settle(
-			api.allauth.DELETE('/_allauth/{client}/v1/auth/session', { params: allauthParams })
-		);
-		if (stateOf(result).status !== 'signed_out') fail(result);
-	} catch (cause) {
+		const cleanedUp = runSignOutListeners(session.email);
+		try {
+			const result = await settle(
+				api.allauth.DELETE('/_allauth/{client}/v1/auth/session', { params: allauthParams })
+			);
+			if (stateOf(result).status !== 'signed_out') fail(result);
+		} catch (cause) {
+			await cleanedUp;
+			session.markSignOutUnconfirmed();
+			throw cause;
+		}
 		await cleanedUp;
-		session.markSignOutUnconfirmed();
+		session.apply({ status: 'signed_out' });
+	} finally {
+		// Whatever threw: this must not stay on for the life of the tab.
 		session.endSignOut();
-		throw cause;
 	}
-	await cleanedUp;
-	session.apply({ status: 'signed_out' });
-	session.endSignOut();
 }

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES } from '#lib/domain/index.js';
@@ -30,10 +30,12 @@
 	let stopWaiting = () => {};
 
 	// Any call tells whether the backend refuses this account. The layout answers a refusal.
-	onMount(() => {
-		if (myCode.status === 'idle') void myCode.load();
-		return () => stopWaiting();
+	// Not during a sign out, which clears the code.
+	$effect(() => {
+		if (session.signOutPending || !session.isSignedIn) return;
+		if (myCode.status === 'idle') untrack(() => void myCode.load());
 	});
+	onMount(() => () => stopWaiting());
 
 	// An account with two-factor on only has to confirm it, which the layout's toast asks for.
 	const needsTwoFactor = $derived(

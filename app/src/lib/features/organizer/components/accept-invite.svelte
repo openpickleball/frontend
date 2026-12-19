@@ -9,6 +9,7 @@
 		SignedInAs,
 		leaveWhenSignedOut,
 		session,
+		signingOutFrom,
 		watchSameAccount,
 		type OrganizerMembership
 	} from '#lib/features/auth/index.js';
@@ -72,7 +73,7 @@
 	let maybeAccepted = false;
 
 	async function accept() {
-		if (accepting) return;
+		if (accepting || signingOut) return;
 		accepting = true;
 		refused = false;
 		problem = '';
@@ -92,7 +93,7 @@
 			if (sent && error.kind === 'not_found') {
 				refused = true;
 				// Having no player is one of the causes.
-				if (myCode.status !== 'ready' && !noPlayer) void myCode.load();
+				if (myCode.status !== 'ready' && !noPlayer && !session.signOutPending) void myCode.load();
 			} else {
 				problem = membersProblem(error, error.message);
 			}
@@ -114,6 +115,8 @@
 		pathname: resolve(ROUTES.organizerInvite, { key: inviteKey }),
 		search: ''
 	});
+	/** This card's own sign out is out. Another one, such as the terms notice's, doesn't hold Accept. */
+	const signingOut = $derived(signingOutFrom(from().pathname));
 	// The guard can have run for the page before, when the session ends while this one opens.
 	leaveWhenSignedOut(from);
 </script>
@@ -185,7 +188,7 @@
 		</CardContent>
 		<CardFooter>
 			<Button
-				aria-disabled={accepting}
+				aria-disabled={accepting || signingOut}
 				aria-busy={accepting}
 				onclick={() => void accept()}
 				class="w-full"

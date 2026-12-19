@@ -75,6 +75,11 @@ class Session {
 	 * no background read and keep nothing on this device then. A refused call doesn't end the session.
 	 */
 	signingOut = $state(false);
+	/**
+	 * True while the backend has not answered a request to delete the account. Sign out is held then,
+	 * and deleting is held while `signingOut`, so neither answer can undo the other.
+	 */
+	deleting = $state(false);
 	/** Counts where sign outs here began and ended, so a slow session read can tell it is old. */
 	signOutRevision = 0;
 	/** True when a login's two-factor step ran out, so sign-in can say why the password is back. */
@@ -137,6 +142,14 @@ class Session {
 		return this.organizers?.some((m) => looseCode(m.organizer) === wanted) ?? false;
 	}
 
+	/**
+	 * A sign out is under way or not confirmed: only its own answer says who is signed in. Don't
+	 * read the player's data then, and don't end the session for another reason.
+	 */
+	get signOutPending(): boolean {
+		return this.signingOut || this.signOutUnconfirmed;
+	}
+
 	#leaveListeners = new Set<() => void>();
 
 	/**
@@ -187,7 +200,7 @@ class Session {
 	 * ends those.
 	 */
 	expire(): void {
-		if (this.signingOut || this.signOutUnconfirmed) return;
+		if (this.signOutPending) return;
 		this.apply({ status: 'signed_out' });
 		this.expired = true;
 	}
@@ -232,6 +245,7 @@ class Session {
 	/** Back to the start. For tests. */
 	reset(): void {
 		this.signingOut = false;
+		this.deleting = false;
 		this.status = 'unknown';
 		this.email = null;
 		this.expired = false;

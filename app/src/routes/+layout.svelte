@@ -18,6 +18,7 @@
 		passkeysSupported,
 		requestReauth,
 		session,
+		setPushSource,
 		setSignOutWarning,
 		setUnsentMatchesSource,
 		watchAgreementsRequired,
@@ -51,7 +52,8 @@
 		firstName: myCode.firstName,
 		initials: myCode.displayName ? initials(myCode.displayName) : '',
 		picture: myCode.picture?.small,
-		signOut: () => signOutDialog?.start()
+		signOut: () => signOutDialog?.start(),
+		signOutHeld: session.signingOut || session.deleting
 	});
 
 	// The match cache belongs to one account and one player code. session.email is read straight
@@ -135,6 +137,7 @@
 			return Promise.allSettled([push, matches]);
 		})
 	);
+	onDestroy(setPushSource(() => devicePush.status === 'on'));
 	onDestroy(setSignOutWarning(() => signOutWarning(offlineQueue.unsent)));
 	onDestroy(setUnsentMatchesSource(() => offlineQueue.unsent));
 
@@ -230,16 +233,27 @@
 		'/api/v1/me/matches?show=needs-you',
 		'/api/v1/organizer/organizers'
 	];
+	function readAgain() {
+		void invalidateAll();
+		// The organizer list the hold refused, so a new organizer or a verified one shows.
+		void loadAccountState();
+		if (myCode.status !== 'idle') void myCode.load();
+		void needsYou.load();
+		void notifications.load();
+		void offlineQueue.flush();
+	}
+	// An accept during a sign out waits for it, and reads only if the player is still signed in.
+	let acceptedMeanwhile = $state(false);
+	$effect(() => {
+		if (!acceptedMeanwhile || session.signingOut) return;
+		acceptedMeanwhile = false;
+		if (session.isSignedIn) untrack(readAgain);
+	});
 	onDestroy(
 		watchAgreementsRequired(
 			() => {
-				void invalidateAll();
-				// The organizer list the hold refused, so a new organizer or a verified one shows.
-				void loadAccountState();
-				if (myCode.status !== 'idle') void myCode.load();
-				void needsYou.load();
-				void notifications.load();
-				void offlineQueue.flush();
+				if (session.signOutPending) acceptedMeanwhile = true;
+				else readAgain();
 			},
 			{ background: BACKGROUND_READS }
 		)

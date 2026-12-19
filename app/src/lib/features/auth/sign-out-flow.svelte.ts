@@ -13,6 +13,24 @@ import { session } from './session.svelte.js';
 type Address = Pick<URL, 'pathname' | 'search'>;
 
 let underWay = false;
+/** The page whose own sign out is out, when a page pressed it. */
+let pressedFor = $state<string | null>(null);
+
+/** Is this page's own sign out out? Not one that is pressed elsewhere, such as the terms notice's. */
+export function signingOutFrom(pathname: string): boolean {
+	return session.signingOut && pressedFor === pathname;
+}
+
+let pushIsOn: () => boolean = () => false;
+
+/** Say how to tell whether push is on here. The sign out turns it off. Returns the undo. */
+export function setPushSource(source: () => boolean): () => void {
+	pushIsOn = source;
+	return () => (pushIsOn = () => false);
+}
+
+/** In the address after a lost try that turned push off here, for the notice. */
+export const PUSH_OFF = 'push=off';
 
 /** Must the next page take the place of this one in the history? */
 const inPlace = (url: Address) => holdsLinkAddress(url) || saysUnconfirmed(url);
@@ -20,14 +38,17 @@ const inPlace = (url: Address) => holdsLinkAddress(url) || saysUnconfirmed(url);
 /**
  * Sign out, and then go on from wherever the player is. `from` is the page whose own sign out this
  * is, if any, and `afterSignOut` says where that leads. A press while another sign out is out joins
- * that one, which goes where its own press said.
+ * that one, which goes where its own press said. While the account is being deleted it does nothing:
+ * every button is held then.
  */
 export async function signOut(from?: Address): Promise<void> {
-	if (underWay) return;
+	if (underWay || session.deleting) return;
 	underWay = true;
+	pressedFor = from?.pathname ?? null;
 	const pressedOn = from ?? window.location;
 	const to = afterSignOut(pressedOn, from !== undefined);
 	const replace = inPlace(pressedOn);
+	const pushOff = pushIsOn() || pressedOn.search.includes(PUSH_OFF);
 	const pressedAt = window.location.href;
 	let worked = true;
 	try {
@@ -37,7 +58,8 @@ export async function signOut(from?: Address): Promise<void> {
 	} finally {
 		underWay = false;
 	}
-	const path = worked ? to.confirmed : to.unconfirmed;
+	let path = worked ? to.confirmed : to.unconfirmed;
+	if (!worked && pushOff) path += `${path.includes('?') ? '&' : '?'}${PUSH_OFF}`;
 	// The guard let pages through while the player was signed in. `invalidateAll` drops one that a
 	// hover loaded, and going somewhere stops one that is still opening.
 	// eslint-disable-next-line svelte/no-navigation-without-resolve -- afterSignOut() gives a path of the app
