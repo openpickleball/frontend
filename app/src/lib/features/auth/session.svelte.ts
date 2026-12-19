@@ -65,6 +65,13 @@ class Session {
 	 * only, so a reload forgets it and asks the backend again.
 	 */
 	signOutUnconfirmed = $state(false);
+	/**
+	 * True while a sign out is under way here: until it ends, the player still looks signed in. Start
+	 * no background read and keep nothing on this device then. A refused call doesn't end the session.
+	 */
+	signingOut = $state(false);
+	/** Counts where sign outs here began and ended, so a slow session read can tell it is old. */
+	signOutRevision = 0;
 	/** True when a login's two-factor step ran out, so sign-in can say why the password is back. */
 	mfaTimedOut = $state(false);
 	/** With `pending_mfa`: what the backend accepts. Empty otherwise. */
@@ -168,8 +175,13 @@ class Session {
 		if (left) for (const listener of this.#leaveListeners) listener();
 	}
 
-	/** The backend refused a call because the session ended. This device is signed out now. */
+	/**
+	 * The backend refused a call because the session ended. This device is signed out now. It changes
+	 * nothing during a sign out, or after one that is not confirmed: only a sign out's own answer
+	 * ends those.
+	 */
 	expire(): void {
+		if (this.signingOut || this.signOutUnconfirmed) return;
 		this.apply({ status: 'signed_out' });
 		this.expired = true;
 	}
@@ -181,6 +193,17 @@ class Session {
 	markDeleted(state: AccountDeleted = 'deleted'): void {
 		this.apply({ status: 'signed_out' });
 		this.accountDeleted = state;
+	}
+
+	/** A sign out began here. End it with `endSignOut()`, after the session changed. */
+	beginSignOut(): void {
+		this.signingOut = true;
+		this.signOutRevision++;
+	}
+
+	endSignOut(): void {
+		this.signingOut = false;
+		this.signOutRevision++;
 	}
 
 	/**
@@ -199,6 +222,7 @@ class Session {
 
 	/** Back to the start. For tests. */
 	reset(): void {
+		this.signingOut = false;
 		this.status = 'unknown';
 		this.email = null;
 		this.expired = false;

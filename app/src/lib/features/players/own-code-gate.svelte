@@ -51,6 +51,8 @@
 	});
 
 	$effect(() => {
+		// A sign out clears the code first, and must not read it again.
+		if (session.signingOut) return;
 		if (!reloadOnOpen && myCode.status === 'idle') untrack(() => void myCode.load());
 	});
 

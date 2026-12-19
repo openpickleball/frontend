@@ -184,6 +184,8 @@
 
 	$effect(() => {
 		const draft = form.draft;
+		// A sign out just deleted what was kept, and the form can stay on screen a moment longer.
+		if (session.signingOut || session.status === 'signed_out') return;
 		if (isBlank(draft, todayLocal())) drafts.clear(draftOwner);
 		else drafts.write(draftOwner, draft);
 	});

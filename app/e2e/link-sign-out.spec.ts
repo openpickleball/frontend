@@ -44,7 +44,7 @@ test('signing out on the Continue page signs the next player in to the same requ
 	const back = await loseSignOut(page);
 	await signOut(page).click();
 	await expect(page.getByText(UNSURE)).toBeVisible();
-	await expect(page).toHaveURL(/\/link\/continue\?next=/);
+	await expect(page).toHaveURL(`/account/sign-out?next=${encodeURIComponent(AUTHORIZE)}`);
 	await back();
 	await again(page).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();

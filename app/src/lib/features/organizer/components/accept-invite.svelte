@@ -7,9 +7,8 @@
 	import { toAppError } from '#lib/api/index.js';
 	import { ROUTES } from '#lib/domain/index.js';
 	import {
-		SignOutUnsure,
 		SignedInAs,
-		loginUrl,
+		keepAuthorizeNext,
 		session,
 		watchSameAccount,
 		type OrganizerMembership
@@ -22,7 +21,6 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
 		ACCEPT_ADDRESS,
-		ACCEPT_AFTER_SIGN_OUT,
 		ACCEPT_INVITE,
 		ACCEPT_MEANS,
 		ACCEPT_TITLE,
@@ -50,8 +48,6 @@
 
 	let accepting = $state(false);
 	let signingOut = $state(false);
-	/** "Sign out" was pressed here, and the backend never confirmed it. */
-	let unsure = $state(false);
 	/** What ended it: the new membership, or 'already' for a member. */
 	let over = $state<OrganizerMembership | 'already' | null>(null);
 	let refused = $state(false);
@@ -112,28 +108,31 @@
 		notice?.focus();
 	}
 
-	/** On the way to Sign in, so nothing else here goes there too. */
+	/** On the way to another page, so nothing else here goes there too. */
 	let leaving = false;
 
 	// The guard sends a signed-out player away before they get here. But a session can end while this
 	// page still loads: the guard then runs for the page before, and nothing would come for this one.
-	// The card's own sign out goes on by itself, once it is confirmed.
+	// The card's own sign out goes on by itself.
 	$effect(() => {
 		if (session.isSignedIn) leaving = false;
-		else if (session.status !== 'unknown' && !signingOut && !unsure && !leaving) void toSignIn();
+		else if (session.status !== 'unknown' && !signingOut && !leaving) {
+			void signedOut(!session.signOutUnconfirmed);
+		}
 	});
 
+	/**
+	 * To Sign in, or to the sign-out page when the backend didn't confirm it. The invite may be for
+	 * another account of the same person, so it goes along.
+	 */
 	function signedOut(worked: boolean) {
-		unsure = !worked;
-		if (worked) return toSignIn();
-	}
-
-	/** The invite may be for another account of the same person, so it goes along. */
-	function toSignIn() {
 		leaving = true;
-		const invite = resolve(ROUTES.organizerInvite, { key: inviteKey });
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- loginUrl() gives a path of the app
-		return goto(loginUrl(invite), { replaceState: true });
+		const search = new URLSearchParams({
+			next: resolve(ROUTES.organizerInvite, { key: inviteKey })
+		});
+		const to = keepAuthorizeNext(resolve(worked ? ROUTES.login : ROUTES.signOut), search);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() builds the path, the query is added after
+		return goto(to, { replaceState: true });
 	}
 </script>
 
@@ -141,10 +140,8 @@
 	<CardHeader>
 		<CardTitle level="h1" id="invite-title">{ACCEPT_TITLE}</CardTitle>
 	</CardHeader>
-	{#if unsure && !session.isSignedIn}
-		<SignOutUnsure onsignedout={toSignIn} before={ACCEPT_AFTER_SIGN_OUT} />
-	{:else if !session.isSignedIn}
-		<!-- On the way to Sign in, by the effect above or the guard. -->
+	{#if !session.isSignedIn}
+		<!-- On the way to another page, by the effect above or the guard. -->
 		<CardContent><LoadingState label="Loading…" /></CardContent>
 	{:else if over}
 		<CardContent class="wrap-anywhere">

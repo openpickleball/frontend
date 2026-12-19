@@ -19,10 +19,13 @@
  *   told whether the backend confirmed the sign out.
  * - `session.signOutUnconfirmed`: the last sign out here was not confirmed. The session may still be
  *   there, so never show a page as signed out then. The guard keeps every page at the sign-out page
- *   (`/account/sign-out`) until a try works. In memory only: a reload asks the backend again.
+ *   (`/account/sign-out`) until a try works. In memory only: a reload asks the backend again, and
+ *   no answer on a page that says it sets it again.
+ * - `session.signingOut`: a sign out is under way. The player still looks signed in, so start no
+ *   background read and keep nothing on this device then.
  * - `SignOutUnsure`: a card's content after a sign out the backend didn't confirm, with a way to
- *   try again. The sign-out page, the link pages and an organizer's invite use it. When the player
- *   turns out to be still signed in, it says that.
+ *   try again. The sign-out page and the ended consent page use it. When the player turns out to be
+ *   still signed in, it says that.
  * - `SignedInAs`: "Signed in as ... Not you? Sign out", for pages that must not run for the wrong
  *   account. Pass `player` (`myCode`) to name the player and their code, or leave it out to name
  *   only the address. Its children go between the two lines. Auth never imports the players
@@ -55,7 +58,7 @@
  * - `loadPage(address)`: leave the app for an address its router can't open, in place of this page.
  * - `authorizeNext(next)`: `next` when it is the authorize address, otherwise null.
  *   `inviteNext(next)`: the same for an organizer's invite.
- *   `keepAuthorizeNext(path, search)` carries either from one account page to another.
+ *   `keepAuthorizeNext(path, search)` carries either to an account page, the sign-out page too.
  *   `holdsLinkAddress(url)`: the address holds a link request, the authorize address or an
  *   organizer's invite, so leaving the page must replace its history entry.
  * - `loginUrl(next)`: the sign-in page, which goes on to `next`.
@@ -108,7 +111,7 @@
  * The routes use the rest: the forms and the layout guard.
  */
 import { error, redirect } from '@sveltejs/kit';
-import { loginUrl, redirectFor } from './guard.js';
+import { loginUrl, redirectFor, saysUnconfirmed } from './guard.js';
 import { AGREEMENTS_REQUIRED_MESSAGE, type ApiOption } from '#lib/api/index.js';
 import { session, type OrganizerMembership } from './session.svelte.js';
 import { bootstrap, settledMemberships } from './services.js';
@@ -200,6 +203,8 @@ export {
  */
 export async function enforceGuard(url: Pick<URL, 'pathname' | 'search'>): Promise<void> {
 	await bootstrap();
+	// After a reload with no answer. Nobody knows that the last sign out worked, so it isn't confirmed.
+	if (session.status === 'unknown' && saysUnconfirmed(url)) session.markSignOutUnconfirmed();
 	const to = redirectFor(url, session.isSignedIn, {
 		unconfirmed: session.signOutUnconfirmed,
 		read: session.status !== 'unknown'

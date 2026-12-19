@@ -185,6 +185,11 @@ function isConsentWithoutRequest(url: Pick<URL, 'pathname' | 'search'>): boolean
 	return url.pathname === ROUTES.linkConsent && !new URLSearchParams(url.search).has('request');
 }
 
+/** The two pages that say themselves that a sign out is not confirmed. */
+export function saysUnconfirmed(url: Pick<URL, 'pathname' | 'search'>): boolean {
+	return isSignOutPath(url.pathname) || isConsentWithoutRequest(url);
+}
+
 function isSignOutPath(pathname: string): boolean {
 	return pathname.replace(/\/+$/, '') === ROUTES.signOut;
 }
@@ -230,7 +235,7 @@ export function redirectFor(
 ): string | null {
 	const onSignOut = isSignOutPath(url.pathname);
 	if (signOut.unconfirmed) {
-		return onSignOut || isConsentWithoutRequest(url) ? null : signOutUrl(url);
+		return saysUnconfirmed(url) ? null : signOutUrl(url);
 	}
 	if (onSignOut) {
 		if (signedIn || !signOut.read) return null;

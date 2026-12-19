@@ -49,11 +49,19 @@ export function applyState(state: SessionState, options: ApiOption, typedEmail?:
 	if (newlySignedIn) void loadAccountState(options);
 }
 
-/** Ask the backend who is signed in, and update the store. */
+/**
+ * Ask the backend who is signed in, and update the store. A sign out here is newer than a read that
+ * was out when it began or ended, so that answer is dropped, and this resolves to `signed_out`. So
+ * is any answer while a sign out is not confirmed: only another try ends that.
+ */
 export async function refreshSession({ api = appApi }: ApiOption = {}): Promise<SessionState> {
+	const revision = session.signOutRevision;
 	const state = stateOf(
 		await settle(api.allauth.GET('/_allauth/{client}/v1/auth/session', { params: allauthParams }))
 	);
+	if (session.signingOut || session.signOutUnconfirmed || session.signOutRevision !== revision) {
+		return { status: 'signed_out' };
+	}
 	applyState(state, { api });
 	return state;
 }

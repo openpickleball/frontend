@@ -83,6 +83,8 @@
 	// nothing is created) when no page has asked for it yet. The match cache is keyed by it. The
 	// account pages have no bell.
 	$effect(() => {
+		// A sign out clears the code first, and must not read it again.
+		if (session.signingOut) return;
 		if (session.isSignedIn && !isAccountPath(page.url.pathname) && myCode.status === 'idle') {
 			untrack(() => void myCode.peek());
 		}

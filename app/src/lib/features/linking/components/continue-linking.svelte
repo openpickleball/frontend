@@ -4,12 +4,7 @@
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES } from '#lib/domain/index.js';
-	import {
-		SignOutUnsure,
-		SignedInAs,
-		keepAuthorizeNext,
-		session
-	} from '#lib/features/auth/index.js';
+	import { SignedInAs, keepAuthorizeNext, session } from '#lib/features/auth/index.js';
 	import { myCode } from '#lib/features/players/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -34,8 +29,6 @@
 
 	let leaving = $state(false);
 	let signingOut = $state(false);
-	/** "Sign out" was pressed here, and the backend never confirmed it. */
-	let unsure = $state(false);
 	let stopWaiting = () => {};
 
 	// Any call tells whether the backend refuses this account. The layout answers a refusal.
@@ -55,16 +48,13 @@
 		stopWaiting = leave(authorize, () => (leaving = false));
 	}
 
+	// With the same address: it belongs to no account, so the next player can go on from here. The
+	// sign-out page comes first when the backend didn't confirm it.
 	function signedOut(worked: boolean) {
-		unsure = !worked;
-		if (worked) return toSignIn();
-	}
-
-	// With the same address: it belongs to no account, so the next player can go on from here.
-	function toSignIn() {
 		const search = new URLSearchParams({ next: authorize ?? '' });
+		const to = keepAuthorizeNext(resolve(worked ? ROUTES.login : ROUTES.signOut), search);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolve() builds the path, the query is added after
-		return goto(keepAuthorizeNext(resolve(ROUTES.login), search), { replaceState: true });
+		return goto(to, { replaceState: true });
 	}
 </script>
 
@@ -74,10 +64,8 @@
 	</CardHeader>
 	{#if !authorize}
 		<CardContent><EndedNotice /></CardContent>
-	{:else if unsure}
-		<SignOutUnsure onsignedout={toSignIn} />
 	{:else if !session.isSignedIn}
-		<!-- On the way to sign in. -->
+		<!-- On the way to another page. -->
 		<CardContent><LoadingState label="Loading…" /></CardContent>
 	{:else if needsTwoFactor}
 		<CardContent class="gap-8 wrap-anywhere">

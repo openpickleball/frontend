@@ -19,7 +19,10 @@ const AUTHORIZE = '/oauth/authorize/?client_id=made-up&state=abc%2B%3D';
 const EMAIL = 'player@example.com';
 const CODE = buildCode('player', '9HJD3XK') as PlayerCode;
 const TO_SIGN_IN = [`/account/login?next=${encodeURIComponent(AUTHORIZE)}`, { replaceState: true }];
-const UNSURE = "We couldn't confirm that you're signed out.";
+const TO_SIGN_OUT = [
+	`/account/sign-out?next=${encodeURIComponent(AUTHORIZE)}`,
+	{ replaceState: true }
+];
 
 type Screen = Awaited<ReturnType<typeof render>>;
 const goOn = (screen: Screen) => screen.getByRole('button', { name: 'Continue', exact: true });
@@ -112,25 +115,16 @@ describe('Not you? Sign out', () => {
 		expect(logout).not.toHaveBeenCalled();
 	});
 
-	it('stays here when it may not have worked, and goes on only once it has', async () => {
+	it('goes to the sign-out page with the same address when it may not have worked', async () => {
 		logout.mockImplementation(async () => {
-			session.apply({ status: 'signed_out' });
+			session.markSignOutUnconfirmed();
 			throw new Error('made-up');
 		});
 		const screen = await open();
 		press(signOut(screen));
-		await expect.element(screen.getByText(UNSURE)).toBeVisible();
-		await expect
-			.element(
-				screen.getByText('Check your connection, then try again before you go back to the app.')
-			)
-			.toBeVisible();
-		await vi.waitFor(() => expect(document.activeElement?.textContent).toContain(UNSURE));
+		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([TO_SIGN_OUT]));
 		expect(goOn(screen).elements()).toHaveLength(0);
-		expect(goto).not.toHaveBeenCalled();
-		logout.mockResolvedValue();
-		await screen.getByRole('button', { name: 'Try signing out again', exact: true }).click();
-		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([TO_SIGN_IN]));
+		expect(screen.container.textContent).not.toContain(EMAIL);
 		expect(loadPage).not.toHaveBeenCalled();
 	});
 });

@@ -75,9 +75,11 @@ export function runSignOutListeners(email: string | null): Promise<void> {
  * Sign out. The backend answers 401, which is the signed-out session, and nothing else confirms it:
  * the session cookie is HttpOnly, so this device can't end the session itself. After any other
  * answer, or none, this device forgets the account, `session.signOutUnconfirmed` says so, and this
- * throws. Either way it first waits for the clean-up on this device (`onSignOut`).
+ * throws. Either way it first waits for the clean-up on this device (`onSignOut`). Until then
+ * `session.signingOut` is true, and no other answer ends or changes the session.
  */
 export async function logout({ api = appApi }: ApiOption = {}): Promise<void> {
+	session.beginSignOut();
 	const cleanedUp = runSignOutListeners(session.email);
 	try {
 		const result = await settle(
@@ -87,8 +89,10 @@ export async function logout({ api = appApi }: ApiOption = {}): Promise<void> {
 	} catch (cause) {
 		await cleanedUp;
 		session.markSignOutUnconfirmed();
+		session.endSignOut();
 		throw cause;
 	}
 	await cleanedUp;
 	session.apply({ status: 'signed_out' });
+	session.endSignOut();
 }
