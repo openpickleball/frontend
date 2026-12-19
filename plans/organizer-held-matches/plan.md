@@ -1,6 +1,6 @@
 # List held matches an organizer member can vouch for (issue #472)
 
-**Status:** active
+**Status:** done
 
 **Risk tier:** Medium. It changes what two toasts say and adds a list to a stateful page, over more than a few files. It adds no permission, no data change and no new API call: the backend still decides who may vouch.
 
@@ -53,7 +53,7 @@ All under `app/src/lib/` unless said.
 - [x] Toasts and texts of criteria 5 to 7 (failing tests first).
 - [x] `listOrganizerHolds`, the tag, the shared section and the section on Events.
 - [x] `ReportOrganizer` only for players (failing test first).
-- [ ] e2e, then `app/AGENTS.md`.
+- [x] e2e, then `app/AGENTS.md`.
 
 ## Risks
 
@@ -65,7 +65,7 @@ All under `app/src/lib/` unless said.
 ## Decisions
 
 - Vouch stays on the match page, not in the row: the whole row is a link, and Disputes to settle works the same way.
-- No mock fixture has a held Event match. The e2e test edits the mock state, as `void-disputes.spec.ts` does, so the other tests' lists and counts stay.
+- No mock fixture has a held Event match. The e2e test edits the mock state, as `void-disputes.spec.ts` does, so the other tests' lists and counts stay. Its 320px and axe check signs in as Larkspur's admin: the manager's Events page also has the notice of an unverified organizer, whose "See request" button axe refuses (its accessible name leaves out the button's text). That is older than this change and stays as it is.
 - Not done: a tag for a held match in an Event's own match list, which the API has no hold field for, and a breadcrumb trail through Events for a match opened from there.
 
 ## Proof
