@@ -124,10 +124,10 @@ export const VOID_DISPUTES_TEXT =
 /** For both lists of disputed voids: this one, and the player's on Matches. */
 export const VOID_DISPUTES_LOADING = 'Loading disputed voids…';
 export const VOID_DISPUTES_PAGES = 'Disputed void pages';
-/** Its list of held matches. The match page has the vouch, so the line says to open a match. */
+/** Its list of held matches: to vouch for, vouched for, or disputed. The line has to fit each. */
 export const HOLDS_TITLE = 'Held matches';
 export const HOLDS_TEXT =
-	"Each of these has the same teams and date as another match, but other scores. It doesn't count until both matches are vouched for. Open a match to vouch for it.";
+	'Each of these has the same teams and date as another match, but other scores. None of them counts before both matches are vouched for. Open a match to see what it needs.';
 export const HOLDS_LOADING = 'Loading held matches…';
 export const HOLDS_PAGES = 'Held match pages';
 export const HOLDS_PAST_THE_END = 'There are no held matches on this page';

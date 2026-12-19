@@ -39,7 +39,7 @@ All under `app/src/lib/` unless said.
 
 ## Texts
 
-- Title: "Held matches". Intro: "Each of these has the same teams and date as another match, but other scores. It doesn't count until both matches are vouched for. Open a match to vouch for it."
+- Title: "Held matches". Intro: "Each of these has the same teams and date as another match, but other scores. None of them counts before both matches are vouched for. Open a match to see what it needs."
 - Loading: "Loading held matches…". Past the end: "There are no held matches on this page".
 - Settled: "Dispute settled. The match counts." / "Dispute settled. The match is on hold, so it doesn't count yet. See Held matches." / "Dispute settled. The score is confirmed."
 - Corrected: "Correction saved. The corrected match counts." / "Correction saved. The corrected match is on hold, so it doesn't count yet. See Held matches." / "Correction saved."
