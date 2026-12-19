@@ -197,8 +197,16 @@ const HOLDS_MAX_PAGES = 10;
  */
 export async function findHold(
 	code: MatchCode,
-	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
+	options: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Hold | null> {
+	return (await searchHolds(code, options)) ?? null;
+}
+
+/** As `findHold`, but undefined when the list goes on past the last page it reads. */
+async function searchHolds(
+	code: MatchCode,
+	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption
+): Promise<Hold | null | undefined> {
 	// A page that lands after the account changed says nothing about the new account's holds.
 	const remember = whileSameAccount();
 	for (let pages = 0; pages < HOLDS_MAX_PAGES; pages++) {
@@ -212,7 +220,7 @@ export async function findHold(
 		}
 	}
 	// Past the cap. The match may still be held further on, so the cache keeps what it knew.
-	return null;
+	return undefined;
 }
 
 /**
@@ -223,15 +231,18 @@ export type SettledStanding = 'counts' | 'held' | 'unknown';
 
 /**
  * Whether a match a member just settled counts. The settle's answer doesn't say that a match is
- * held, so this reads the holds list (`findHold`), which has every held match the member may
- * settle. Call it after the settle. Never throws: a failed read is `unknown`.
+ * held, so this reads the holds list (`searchHolds`), which has every held match the member may
+ * settle. Call it after the settle. Never throws: a read that fails, or that stops before the end of
+ * the list, is `unknown`.
  */
 export async function standingAfterSettle(
 	code: MatchCode,
 	options: { cache?: MatchCache } & ApiOption = {}
 ): Promise<SettledStanding> {
 	try {
-		return (await findHold(code, options)) ? 'held' : 'counts';
+		const hold = await searchHolds(code, options);
+		if (hold === undefined) return 'unknown';
+		return hold ? 'held' : 'counts';
 	} catch {
 		return 'unknown';
 	}
