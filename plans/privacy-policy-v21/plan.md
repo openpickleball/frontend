@@ -18,10 +18,11 @@ Version 20 has reached players. On 2026-12-19 `https://openpb.org/privacy/` show
 
 Checked on 2026-12-19 against backend v0.2.0 (the inventory rows for `partners.LinkConsent`, `partners.LinkRequest`, `clubs.Organizer.name` and `platform_links.PlatformPlayerLink`, ADRs 0115, 0116, 0117, 0123 and 0132, `apps/partners/linked_apps.py`, `apps/accounts/deletion.py`, `apps/exports/builder.py`) and the live hosts.
 
-- `LinkConsent` keeps the account, the app, the allowed scopes, and when the player first and last allowed it. While it covers a request, the consent page is skipped. A new scope, or a new linking approval, asks again. Nobody else sees it: no admin shows it. Each approval and removal is also an Audit Event, which stays.
+- `LinkConsent` keeps the account, the app, the allowed scopes, and when the player first and last allowed it. While it covers a request, the consent page is skipped. A new scope, or a new linking approval, asks again. No admin shows it. Every pass through the link flow that issues a code, a remembered one included, also writes an `oauth_link.authorize` Audit Event with the app and the scopes (`apps/partners/linking.py`), and a removal writes `oauth_link.revoke`. Audit Events stay, after account deletion too. Staff see them, and the token records below, in the admin. A player who is signed out signs in first.
 - It goes when the player removes the app, when the account is deleted, or when a moderator suspends or revokes the app or withdraws its linking approval.
 - `LinkRequest` lives 10 minutes, and a daily task deletes the ones nobody answered.
-- Removing an app ends its tokens and the player's own ID link at once. Connected apps is live (app v1.4.0).
+- Removing an app ends its tokens and the player's own ID link (`oauth_linked`) at once. An organizer's link to the same app isn't in Connected apps and stays until the organizer removes it or the account is deleted (`remove_player_link`, `delete_links_for_player`). Connected apps is live (app v1.4.0).
+- When a player removes an app, or moderators suspend or revoke it or withdraw its linking approval, its refresh tokens are revoked and kept to detect reuse. A daily task deletes them 30 days later (`OAUTH_REFRESH_TOKEN_EXPIRE_DAYS`). Account deletion deletes them at once.
 - The data copy has `link_consents` and `linked_apps`.
 - The consent page and Connected apps show the name and OPEN Code of an organizer that owns the app (`link-owner.svelte`, ADR 0117 decision 9).
 - No partner app is approved yet, so linking stays in the future tense, under "Once there are partner apps". Connected apps exists, so it is in the present tense.
@@ -45,6 +46,7 @@ Checked on 2026-12-19 against backend v0.2.0 (the inventory rows for `partners.L
 - `plans/legal-pages/plan.md`: a "Privacy Policy Version 21" line after Version 20.
 - `plans/cookies-and-storage/plan.md`: a dated note under Decisions that the "no cookies" line is superseded.
 - `plans/link-consent/plan.md`: the Privacy Policy item under "Not in this change" points to this plan.
+- `plans/connected-apps/plan.md`: the same, for its Privacy Policy item.
 - `plans/privacy-policy-v21/plan.md`: this plan.
 
 ## The text
@@ -59,21 +61,23 @@ Each link keeps the page's pattern for a new tab. "→" separates old from new.
 
 Partner apps, two new items after "The app's ID for you":
 
-> **Apps you allow:** when you allow an app on the Log in with OPEN page, OPEN will remember which app it is, what you allowed it to see, and when you first and last allowed it. The next time the app sends you to OPEN, you will go straight back to it without being asked. OPEN will ask you again if the app wants to see something new, or if OPEN's moderators have approved its linking again since. Other players won't see which apps you allowed. Staff whose role needs the audit record can see there that you allowed or removed an app.
+> **Apps you allow:** when an app asks to link to your OPEN account and you allow it, OPEN will remember which app it is, what you allowed it to see, and when you first and last allowed it. The next time the app sends you to OPEN, you may need to sign in, but you won't be asked to allow it again. OPEN will ask you again if the app wants to see something new, or if OPEN's moderators have approved its linking again since. Each time an app links to you this way, asked or not, the audit record will note the app and what you allowed it to see. Other players won't see which apps you allowed. Staff whose role needs it can.
 
-> **Removing an app:** you will be able to see the apps you linked, and remove one, in the app under Settings, then Connected apps. Removing one will stop its link at once, and it will have to ask you before it can link again. It won't erase what the app has already read. The app can still look up your ratings with your OPEN Code, as any partner app can.
+> **Removing an app:** you will be able to see the apps you linked, and remove one, in the app under Settings, then Connected apps. Removing one will stop that link at once, and the app will have to ask you before you can be linked that way again. It won't erase what the app has already read. The app can still look up your ratings with your OPEN Code, as any partner app can. If an organizer linked the app's ID to you, that link isn't in Connected apps, and it stays until the organizer removes it or you delete your account.
 
 How long we keep it, a new item after the signup details item:
 
-> Once there are partner apps, OPEN will remember that you allowed an app until you remove the app, you delete your account, or OPEN's moderators end the app's access. If an app asks to link and you don't answer, the request will stop working after 10 minutes and be deleted within about a day. The audit record that you allowed or removed an app will stay, like the rest of the audit record.
+> Once there are partner apps, OPEN will remember that you allowed an app until you remove the app, you delete your account, or OPEN's moderators end the app's access. When you remove an app, or moderators end its access, its keys to your account will stop working at once. OPEN will keep a record of those keys for about a month, to notice if someone tries an old one. If an app asks to link and you don't answer, the request will stop working after 10 minutes and be deleted within about a day. The audit record of each time you linked or removed an app will stay, like the rest of the audit record, even after you delete your account.
 
 Deleting your account, What goes: "any IDs partner apps have for you," → "any IDs partner apps have for you, any apps you linked and what you allowed them to see,"
+
+Deleting your account, What stays: "The link to matches you submitted and the audit record of changes stay too." → "The link to matches you submitted and the audit record of changes stay too, including its entries about apps you linked."
 
 Getting a copy of your data, What it holds: "any IDs partner apps have for you," → "any IDs partner apps have for you, any apps you linked, with what you allowed each one to see and when,"
 
 Your choices, a new item after the Password and security item:
 
-> In the app, under Settings, then Connected apps, you can see the apps linked to your account and remove any of them. OPEN has no partner apps yet, so there is nothing to link today (see "Partner apps" above).
+> In the app, under Settings, then Connected apps, you can see the apps you linked to your account and remove any of them. OPEN has no partner apps yet, so there is nothing to link today (see "Partner apps" above).
 
 ### #653
 
@@ -87,6 +91,8 @@ Hosting, after "as any web server does.":
 
 > DigitalOcean delivers the site through Cloudflare, so Cloudflare receives them too.
 
+and "DigitalOcean's privacy policy covers that." → "DigitalOcean's privacy policy and Cloudflare's privacy policy cover that.", with the second link to https://www.cloudflare.com/privacypolicy/.
+
 Cookies and analytics: "OPEN sets no cookies on this website and adds no analytics of its own." → "OPEN sets no cookies of its own on this website and adds no analytics of its own. Cloudflare sets one cookie, to tell people from bots."
 
 Services we use, DigitalOcean, before its privacy policy link:
@@ -97,7 +103,7 @@ and, after DigitalOcean's link, "and" with a second link, "Cloudflare's privacy 
 
 Cookies and browser storage, On openpb.org: "**No cookies.** OPEN sets no cookies on this website." →
 
-> **Cloudflare's cookie**, named `__cf_bm`. OPEN sets no cookies of its own on this website. Cloudflare, which DigitalOcean uses to deliver the site, sets this one to tell people from bots. What it holds is encrypted, and only Cloudflare can read it. OPEN doesn't use it and can't turn it off. Cloudflare says it ends after 30 minutes without use and doesn't follow you from one website to another.
+> **Cloudflare's cookie**, named `__cf_bm`. OPEN sets no cookies of its own on this website. Cloudflare, which DigitalOcean uses to deliver the site, sets this one to tell people from bots. What it holds is encrypted, and only Cloudflare can read it. OPEN doesn't use it and can't turn it off. Cloudflare says it ends after 30 minutes without use and doesn't follow you from one website to another. The address www.openpb.org, which sends you on to openpb.org, sets one too.
 
 On openpb.org, a new last item:
 
