@@ -81,7 +81,8 @@ function startingPrivacy(minor: boolean, nameLocked: boolean): PrivacyOut {
 		search_visibility: visibility,
 		ranking_visibility: visibility,
 		area_ranking_visibility: visibility,
-		picture_visibility: visibility
+		picture_visibility: visibility,
+		public_card: false
 	};
 }
 
@@ -183,6 +184,7 @@ export function myPlayerOut(store: MockStore, player: MockPlayer): MyPlayerOut {
 		privacy: { ...player.privacy },
 		name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
 		home_club: null,
+		recorded_match_emails: true,
 		// The player always sees their own picture.
 		picture: pictureOut(player),
 		picture_upload_allowed: pictureUploadAllowed(player)

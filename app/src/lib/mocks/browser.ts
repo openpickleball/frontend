@@ -3,10 +3,11 @@
  * is not `off` (see `hooks.client.ts`), so the worker never registers otherwise.
  *
  * `window.__openMock` helps with manual testing and e2e: `mail()` lists the messages the
- * backend would have emailed (with their keys, an organizer's invites included), and `reset()`
+ * backend would have emailed (with their keys, invites to an organizer or a club included), and `reset()`
  * returns to the seed data.
- * `turnOnTwoFactor(email)` and `removeMembership(email, organizer)` change an account as if it
- * had enrolled earlier, or an admin had taken it out of an organizer. `ageSteps()` makes the
+ * `turnOnTwoFactor(email)`, `removeMembership(email, organizer)` and `removeClubAdmin(email, club)`
+ * change an account as if it had enrolled earlier, or an admin had taken it out of an organizer or
+ * a club. `ageSteps()` makes the
  * session's last sign-in and two-factor steps too old for a results upload, which then asks for
  * a code first. `moveAgreementVersion(agreement)` publishes a new version of the Terms of Service
  * (`terms_of_service`) or the Privacy Policy (`privacy_policy`), so every account is held until it
@@ -32,6 +33,7 @@ declare global {
 			reset: () => void;
 			turnOnTwoFactor: (email: string) => void;
 			removeMembership: (email: string, organizer: string) => void;
+			removeClubAdmin: (email: string, club: string) => void;
 			ageSteps: () => void;
 			moveAgreementVersion: (agreement: AgreementName) => void;
 			confirmReport: (code: string) => void;
@@ -104,6 +106,10 @@ export async function startMocks(
 		},
 		removeMembership: (email, organizer) => {
 			mockStore.removeMembership(email, organizer);
+			save();
+		},
+		removeClubAdmin: (email, club) => {
+			mockStore.removeClubAdmin(email, club);
 			save();
 		},
 		ageSteps: () => {

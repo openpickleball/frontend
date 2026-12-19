@@ -57,7 +57,7 @@ export function takeDataExport(store: MockStore, email: string, key: string): Da
 	exports.splice(index, 1);
 	const player = store.playerOfAccount(email);
 	return {
-		format_version: '4',
+		format_version: '5',
 		generated_at: new Date().toISOString(),
 		account: {
 			email: account.email,

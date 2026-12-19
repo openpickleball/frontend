@@ -545,7 +545,20 @@ export function applicationGrantIssues(body: unknown): FieldIssue[] {
 	return printable ? [] : [{ field, code: 'invalid', message: UNKNOWN_APPLICATION_MESSAGE }];
 }
 
-/** `OrganizerCreateIn` and `OrganizerUpdateIn`: `name`, 1 to 200 trimmed characters, no controls. */
+/** An organizer's or a club's name: 1 to 200 trimmed characters, no controls. */
+function nameIssues(name: unknown): FieldIssue[] {
+	const field = 'body.name';
+	if (name === undefined) return [missing(field)];
+	if (typeof name !== 'string') return [{ field, code: 'string_type', message: 'Enter text.' }];
+	if (!name.trim()) return [{ field, code: 'required', message: NAME_REQUIRED }];
+	if (name.trim().length > ORGANIZER_NAME_MAX_LENGTH) {
+		return [{ field, code: 'too_long', message: NAME_TOO_LONG }];
+	}
+	if (!REFUSED.test(name.trim())) return [];
+	return [{ field, code: 'invalid_characters', message: CONTROL_CHARACTER }];
+}
+
+/** `OrganizerCreateIn` and `OrganizerUpdateIn`: `name` only. */
 export function organizerCreateIssues(body: unknown): FieldIssue[] {
 	if (!isObject(body)) {
 		return [
@@ -566,18 +579,7 @@ export function organizerCreateIssues(body: unknown): FieldIssue[] {
 			});
 		}
 	}
-	const name = body.name;
-	const field = 'body.name';
-	if (name === undefined) issues.push(missing(field));
-	else if (typeof name !== 'string') {
-		issues.push({ field, code: 'string_type', message: 'Enter text.' });
-	} else if (!name.trim()) issues.push({ field, code: 'required', message: NAME_REQUIRED });
-	else if (name.trim().length > ORGANIZER_NAME_MAX_LENGTH) {
-		issues.push({ field, code: 'too_long', message: NAME_TOO_LONG });
-	} else if (REFUSED.test(name.trim())) {
-		issues.push({ field, code: 'invalid_characters', message: CONTROL_CHARACTER });
-	}
-	return issues;
+	return [...issues, ...nameIssues(body.name)];
 }
 
 /** `MemberRole`, as the schema lists it. `schema-drift.test.ts` pins `MEMBER_ROLES`. */
@@ -611,25 +613,72 @@ function closedBody(
 	return [...issuesOf(body), ...extra];
 }
 
-/** `OrganizerInviteIn`: an address by the account email rules, and a role. Never the value sent. */
+/** An invite's address, by the account email rules. Never the value sent. */
+function inviteEmailIssues(email: unknown): FieldIssue[] {
+	const field = 'body.email';
+	if (email === undefined) return [missing(field)];
+	if (typeof email !== 'string') return [{ field, code: 'string_type', message: 'Enter text.' }];
+	if (!emailError(normalizeEmail(email))) return [];
+	return [{ field, code: 'invalid_email', message: 'Enter a valid email address.' }];
+}
+
+/** `OrganizerInviteIn`: an address and a role. */
 export const organizerInviteIssues = (body: unknown): FieldIssue[] =>
-	closedBody(body, ['email', 'role'], ({ email, role }) => {
-		const field = 'body.email';
-		const issues: FieldIssue[] = [];
-		if (email === undefined) issues.push(missing(field));
-		else if (typeof email !== 'string') {
-			issues.push({ field, code: 'string_type', message: 'Enter text.' });
-		} else if (emailError(normalizeEmail(email))) {
-			issues.push({ field, code: 'invalid_email', message: 'Enter a valid email address.' });
-		}
-		return [...issues, ...roleIssues(role)];
+	closedBody(body, ['email', 'role'], ({ email, role }) => [
+		...inviteEmailIssues(email),
+		...roleIssues(role)
+	]);
+
+/** `ClubInviteIn`. */
+export const clubInviteIssues = (body: unknown): FieldIssue[] =>
+	closedBody(body, ['email'], ({ email }) => inviteEmailIssues(email));
+
+/** A club's city or region (`_place`): up to 100 trimmed characters, empty allowed. */
+export const CLUB_PLACE_MAX_LENGTH = 100;
+function placeIssues(label: 'city' | 'region', value: unknown): FieldIssue[] {
+	const field = `body.${label}`;
+	if (value === undefined) return [];
+	if (typeof value !== 'string') return [{ field, code: 'string_type', message: 'Enter text.' }];
+	if (value.trim().length > CLUB_PLACE_MAX_LENGTH) {
+		const message = `Keep the ${label} to ${CLUB_PLACE_MAX_LENGTH} characters or fewer.`;
+		return [{ field, code: 'too_long', message }];
+	}
+	if (!REFUSED.test(value.trim())) return [];
+	return [{ field, code: 'invalid_characters', message: CONTROL_CHARACTER }];
+}
+
+const CLUB_FIELDS = ['name', 'city', 'region'] as const;
+
+/** `ClubCreateIn`: a name, and an optional city and region. */
+export const clubCreateIssues = (body: unknown): FieldIssue[] =>
+	closedBody(body, CLUB_FIELDS, ({ name, city, region }) => [
+		...nameIssues(name),
+		...placeIssues('city', city),
+		...placeIssues('region', region)
+	]);
+
+/** `ClubUpdateIn`: the create's rules for what is sent. Left out or null is not changed. */
+export const clubUpdateIssues = (body: unknown): FieldIssue[] =>
+	closedBody(body, CLUB_FIELDS, ({ name, city, region }) => [
+		...(name == null ? [] : nameIssues(name)),
+		...placeIssues('city', city ?? undefined),
+		...placeIssues('region', region ?? undefined)
+	]);
+
+/** `ClubOrganizerGrantIn`: any text, since a bad code is the same 404 as an unknown one. */
+export const clubOrganizerGrantIssues = (body: unknown): FieldIssue[] =>
+	closedBody(body, ['organizer'], ({ organizer }) => {
+		const field = 'body.organizer';
+		if (organizer === undefined) return [missing(field)];
+		if (typeof organizer === 'string') return [];
+		return [{ field, code: 'string_type', message: 'Input should be a valid string' }];
 	});
 
 /** `OrganizerMemberRoleIn`. */
 export const organizerMemberRoleIssues = (body: unknown): FieldIssue[] =>
 	closedBody(body, ['role'], ({ role }) => roleIssues(role));
 
-/** `OrganizerInviteAcceptIn`: any text, since a bad key is the same 404 as an unknown one. */
+/** `OrganizerInviteAcceptIn` and `ClubInviteAcceptIn`: any text, since a bad key is the same 404 as an unknown one. */
 export const organizerInviteAcceptIssues = (body: unknown): FieldIssue[] =>
 	closedBody(body, ['key'], ({ key }) => {
 		if (key === undefined) return [missing('body.key')];

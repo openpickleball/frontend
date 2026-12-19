@@ -833,7 +833,8 @@ describe('player profile endpoints', () => {
 			home_club: null,
 			picture: null,
 			// An adult with a known birth date may upload a picture.
-			picture_upload_allowed: true
+			picture_upload_allowed: true,
+			recorded_match_emails: true
 		});
 	});
 
@@ -1016,6 +1017,7 @@ describe('player profile endpoints', () => {
 			ranking_visibility: 'private',
 			area_ranking_visibility: 'private',
 			picture_visibility: 'private',
+			public_card: false,
 			name_format: 'first_last_initial'
 		});
 		expect(made.display_name).toBe('Fern M.');
@@ -1655,6 +1657,7 @@ describe('signup details held in the session for the create (older sign-ups, bac
 		name_format: 'full'
 	};
 	const PRIVATE = {
+		public_card: false,
 		...Object.fromEntries(Object.keys(SIGNED_IN).map((key) => [key, 'private'])),
 		name_format: 'first_last_initial'
 	};

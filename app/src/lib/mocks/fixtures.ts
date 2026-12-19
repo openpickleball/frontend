@@ -29,7 +29,14 @@
  *   Privacy Policy, so the OPEN API answers 403 `agreements_required` until it accepts both.
  * - `privacy@example.com`: accepted the current Terms of Service and an older Privacy Policy.
  * - `passkey@example.com`: verified, with no two-factor and no passkey yet, for adding one.
- * These eight have no player yet. Every other account accepted the current versions.
+ * - `warden@example.com`: Isolde Fernhollow, with two-factor on, an admin of two made-up clubs:
+ *   `GRANTED_CLUB`, whose name is in use and so locked, and `TARNWICK_CLUB`.
+ * - `secondadmin@example.com`: Rowan Thackeray, the other admin of `TARNWICK_CLUB`, with no
+ *   two-factor, so the warden is the last admin who can act there.
+ * - `bothroles@example.com`: Linnea Marrowby, with two-factor on, an admin of `GRANTED_CLUB` and
+ *   of a verified organizer (`SALTMARSH`) that no club allows yet.
+ * - `caretaker@example.com`: an admin of `GRANTED_CLUB`, with no two-factor.
+ * The accounts above with no name have no player yet. Every other account accepted the current versions.
  */
 import { ALPHABET, buildCode } from '../domain/codes';
 import type { components } from '../api/generated/open';
@@ -62,7 +69,9 @@ export const MOCK_KEYS = {
 	 * Joins `player@example.com` to the verified `BRACKENMOOR` as a match manager, once, at
 	 * `/organizer/invites/{key}`. In the shape the backend makes: 43 characters, safe in a URL.
 	 */
-	organizerInvite: 'made-up_organizer-invite'.padEnd(43, '0')
+	organizerInvite: 'made-up_organizer-invite'.padEnd(43, '0'),
+	/** Makes `player@example.com` an admin of `TARNWICK_CLUB`, once, at `/clubs/invites/{key}`. */
+	clubInvite: 'made-up_club-invite'.padEnd(43, '0')
 } as const;
 
 export const VERIFIED_EMAIL = 'player@example.com';
@@ -75,6 +84,10 @@ export const CAPTAIN_EMAIL = 'captain@example.com';
 export const SCORER_EMAIL = 'scorer@example.com';
 export const KEEPER_EMAIL = 'keeper@example.com';
 export const STEWARD_EMAIL = 'steward@example.com';
+export const WARDEN_EMAIL = 'warden@example.com';
+export const SECOND_ADMIN_EMAIL = 'secondadmin@example.com';
+export const BOTH_ROLES_EMAIL = 'bothroles@example.com';
+export const CARETAKER_EMAIL = 'caretaker@example.com';
 export const STAFF_EMAIL = 'staff@example.com';
 export const AGREEMENTS_BOTH_EMAIL = 'agreements@example.com';
 export const AGREEMENTS_PRIVACY_EMAIL = 'privacy@example.com';
@@ -138,10 +151,13 @@ export type FixtureClub = { code: string; name: string; city: string; region: st
 /** Made-up club codes. The app does not parse club codes. */
 export const GRANTED_CLUB = 'C-JNPR-4CRT';
 export const UNGRANTED_CLUB = 'C-MRSH-7WLK';
+/** No Event and no match names it, so its admins can still rename it. */
+export const TARNWICK_CLUB = 'C-TRNW-5KPD';
 
 export const CLUBS: readonly FixtureClub[] = [
 	{ code: GRANTED_CLUB, name: 'Juniper Court Club', city: 'Brindlequay', region: 'North Fen' },
-	{ code: UNGRANTED_CLUB, name: 'Marshwalk Racquet Club', city: 'Oxley Mead', region: 'North Fen' }
+	{ code: UNGRANTED_CLUB, name: 'Marshwalk Racquet Club', city: 'Oxley Mead', region: 'North Fen' },
+	{ code: TARNWICK_CLUB, name: 'Tarnwick Paddle Club', city: 'Tarnwick', region: 'North Fen' }
 ];
 
 /** A made-up organizer, and the clubs that allow it to name them (`ClubOrganizerGrant`). */
@@ -171,6 +187,8 @@ export const THISTLE_BAY = 'G-WN3P-8TQX';
 /** The two organizers of `captain@example.com`: the first is not verified, the second is. */
 export const MALLOWFEN = 'G-M4WF-9NQ2';
 export const BRACKENMOOR = 'G-BR7K-3MXR';
+/** The organizer of `bothroles@example.com`, verified. No club allows it from the start. */
+export const SALTMARSH = 'G-S4TM-6HQW';
 
 export const ORGANIZERS: readonly FixtureOrganizer[] = [
 	{
@@ -200,7 +218,8 @@ export const ORGANIZERS: readonly FixtureOrganizer[] = [
 		}
 	},
 	{ code: MALLOWFEN, name: 'Mallowfen Paddle Crew', verified: false, clubGrants: [] },
-	{ code: BRACKENMOOR, name: 'Brackenmoor Ladder', verified: true, clubGrants: [] }
+	{ code: BRACKENMOOR, name: 'Brackenmoor Ladder', verified: true, clubGrants: [] },
+	{ code: SALTMARSH, name: 'Saltmarsh Open Play', verified: true, clubGrants: [] }
 ];
 
 function membership(
@@ -287,6 +306,9 @@ export type PlayerKey =
 	| 'captain'
 	| 'scorer'
 	| 'keeper'
+	| 'warden'
+	| 'secondadmin'
+	| 'bothroles'
 	| 'perrin'
 	| 'odalys';
 
@@ -300,6 +322,8 @@ export type FixtureAccount = {
 	twoFactor?: boolean;
 	/** Its organizer memberships. */
 	organizers?: FixtureMembership[];
+	/** The codes of the clubs it is an admin of. */
+	clubs?: readonly string[];
 	/** Must have two-factor, as staff and moderators must (ADR 0043). */
 	mfaRequired?: boolean;
 	/** A staff account: the backend refuses to delete it from the app. */
@@ -356,6 +380,7 @@ const signedIn: PrivacyOut = {
 	ranking_visibility: 'signed_in',
 	area_ranking_visibility: 'signed_in',
 	picture_visibility: 'signed_in',
+	public_card: false,
 	name_format: 'full'
 };
 
@@ -491,6 +516,7 @@ export const MINOR_PLAYER: FixturePlayer = {
 		ranking_visibility: 'private',
 		area_ranking_visibility: 'private',
 		picture_visibility: 'private',
+		public_card: false,
 		name_format: 'first_last_initial'
 	}
 };
@@ -547,6 +573,31 @@ export const MEMBER_PLAYERS: readonly FixturePlayer[] = [
 	)
 ];
 
+/** Made-up players who are admins of clubs. As hidden as `MEMBER_PLAYERS`. */
+export const CLUB_PLAYERS: readonly FixturePlayer[] = [
+	player(
+		'warden',
+		'W8RDN4C',
+		'Isolde Fernhollow',
+		{ born: [1976, 5], division: 'womens' },
+		{ ...hidden, name_format: 'full' }
+	),
+	player(
+		'secondadmin',
+		'T5SCN7B',
+		'Rowan Thackeray',
+		{ born: [1990, 12], division: 'mens' },
+		{ ...hidden, name_format: 'full' }
+	),
+	player(
+		'bothroles',
+		'N2BTH6F',
+		'Linnea Marrowby',
+		{ born: [1984, 1], division: 'womens' },
+		{ ...hidden, name_format: 'full' }
+	)
+];
+
 /**
  * Two made-up players who play only each other, with more confirmed matches than a page holds, so
  * a profile other than your own has a Show more. Kept out of `PLAYERS`, search and Rankings.
@@ -575,8 +626,19 @@ const PLAYER_ORGANIZERS: Partial<Record<PlayerKey, FixtureMembership[]>> = {
 	saul: [membership(MALLOWFEN, 'match_manager')],
 	captain: [membership(MALLOWFEN, 'admin'), membership(BRACKENMOOR, 'admin')],
 	scorer: [membership(MALLOWFEN, 'match_manager'), membership(BRACKENMOOR, 'match_manager')],
-	keeper: [membership(MALLOWFEN, 'match_manager')]
+	keeper: [membership(MALLOWFEN, 'match_manager')],
+	bothroles: [membership(SALTMARSH, 'admin')]
 };
+
+/** The clubs each account with a player is an admin of. */
+const PLAYER_CLUBS: Partial<Record<PlayerKey, readonly string[]>> = {
+	warden: [GRANTED_CLUB, TARNWICK_CLUB],
+	secondadmin: [TARNWICK_CLUB],
+	bothroles: [GRANTED_CLUB]
+};
+
+/** The accounts with a player that have two-factor on. */
+const PLAYERS_WITH_TWO_FACTOR: readonly PlayerKey[] = ['captain', 'warden', 'bothroles'];
 
 export const ACCOUNTS: readonly FixtureAccount[] = [
 	...[
@@ -584,16 +646,19 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
 		MINOR_PLAYER,
 		NO_BIRTH_DATE_PLAYER,
 		...MEMBER_PLAYERS,
+		...CLUB_PLAYERS,
 		...MANY_MATCHES_PLAYERS
 	].map((p) => {
 		const organizers = PLAYER_ORGANIZERS[p.key];
+		const clubs = PLAYER_CLUBS[p.key];
 		return {
 			email: p.accountEmail,
 			password: MOCK_PASSWORD,
 			verified: true,
 			active: p.key !== 'saul',
-			...(p.key === 'captain' ? { twoFactor: true } : {}),
-			...(organizers ? { organizers } : {})
+			...(PLAYERS_WITH_TWO_FACTOR.includes(p.key) ? { twoFactor: true } : {}),
+			...(organizers ? { organizers } : {}),
+			...(clubs ? { clubs } : {})
 		};
 	}),
 	{
@@ -602,6 +667,13 @@ export const ACCOUNTS: readonly FixtureAccount[] = [
 		verified: true,
 		active: true,
 		organizers: [membership(MALLOWFEN, 'match_manager')]
+	},
+	{
+		email: CARETAKER_EMAIL,
+		password: MOCK_PASSWORD,
+		verified: true,
+		active: true,
+		clubs: [GRANTED_CLUB]
 	},
 	{ email: UNVERIFIED_EMAIL, password: MOCK_PASSWORD, verified: false, active: true },
 	{

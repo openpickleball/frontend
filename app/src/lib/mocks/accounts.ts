@@ -89,6 +89,7 @@ export function deleteAccount(store: MockStore, email: string): void {
 	state.organizerInvites = (state.organizerInvites ?? []).filter(
 		(invite) => invite.invitedBy !== email
 	);
+	state.clubInvites = (state.clubInvites ?? []).filter((invite) => invite.invitedBy !== email);
 	if (state.session?.email === email) state.session = null;
 	if (state.pendingEmail === email) state.pendingEmail = null;
 	if (state.signupHold?.email === email) state.signupHold = null;

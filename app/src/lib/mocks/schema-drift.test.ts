@@ -27,6 +27,7 @@ import {
 	VOID_RESOLUTIONS
 } from './validation';
 import { MEMBER_ROLES } from './fixtures';
+import { CLUB_PLACE_MAX_LENGTH, ORGANIZER_NAME_MAX_LENGTH } from './validation';
 import {
 	RANKING_AREA_MAX_LENGTH,
 	RANKING_DEPTH,
@@ -102,6 +103,13 @@ describe('schema/open.json against the domain and the mock', () => {
 			expect(reason?.maxLength).toBe(SETTLE_REASON_MAX_LENGTH);
 		}
 	);
+
+	it("limits a club's name and place as the mock does", () => {
+		const { properties } = schemas.ClubCreateIn;
+		expect(properties?.name.maxLength).toBe(ORGANIZER_NAME_MAX_LENGTH);
+		expect(properties?.city.maxLength).toBe(CLUB_PLACE_MAX_LENGTH);
+		expect(properties?.region.maxLength).toBe(CLUB_PLACE_MAX_LENGTH);
+	});
 
 	it('pages the match history as the mock does', () => {
 		const params = doc.paths['/api/v1/players/{code}/matches'].get?.parameters ?? [];

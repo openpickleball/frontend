@@ -1,8 +1,8 @@
 import type { components } from '../api/generated/open';
 import { buildCode } from '../domain/codes';
 import { earliestPlayedOn } from '../domain/scores';
-import { ORGANIZERS } from './fixtures';
-import { counterCode, looseCode } from './codes';
+import { clubAllows } from './clubs';
+import { counterCode } from './codes';
 import {
 	checkMatch,
 	earliestCorrection,
@@ -38,12 +38,9 @@ type MatchCreateIn = components['schemas']['MatchCreateIn'];
  */
 
 /** True when every Club the match names consented to the Event's organizer. */
-export function clubConsented(match: MockMatch): boolean {
+export function clubConsented(store: MockStore, match: MockMatch): boolean {
 	if (!match.club) return true;
-	const organizer = ORGANIZERS.find(
-		(o) => looseCode(o.code) === looseCode(match.event?.organizer ?? '')
-	);
-	return organizer?.clubGrants.some((g) => g.club === match.club?.code) === true;
+	return match.event ? clubAllows(store, match.club.code, match.event.organizer) : false;
 }
 
 /**
@@ -346,6 +343,6 @@ export function correctDisputedMatch(
 	const old = matchByCode(store, code);
 	if (!old || !store.maySettle(email, old)) return { ok: false, kind: 'not_found' };
 	if (old.status !== 'disputed') return { ok: false, kind: 'conflict' };
-	if (!clubConsented(old)) return { ok: false, kind: 'not_found' };
+	if (!clubConsented(store, old)) return { ok: false, kind: 'not_found' };
 	return replaceMatch(store, old, body, email, null, true);
 }

@@ -309,7 +309,6 @@ export function verificationChecksOut(
 		expected_value: `open-verification=${request.domainToken}`,
 		form: request.form ?? {
 			attests_honest_results: true,
-			attests_no_players_under_13: true,
 			attests_void_and_unverify: true,
 			clubs: [],
 			event_links: ['https://example.org/events'],
@@ -358,7 +357,6 @@ export function createVerificationRequest(
 		websiteHost: hasWebsite ? 'example.org' : null,
 		form: {
 			attests_honest_results: body.attests_honest_results,
-			attests_no_players_under_13: body.attests_no_players_under_13,
 			attests_void_and_unverify: body.attests_void_and_unverify,
 			clubs: body.clubs ?? [],
 			event_links: body.event_links,

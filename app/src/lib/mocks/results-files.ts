@@ -159,7 +159,7 @@ export function recordFileMatches(store: MockStore, file: MockResultsFile, event
 		if (!checked.ok || repeatedMatch(store, checked.fields)) continue;
 		store.state.matches.push({
 			...checked.fields,
-			...eventPlace(event),
+			...eventPlace(store, event),
 			code,
 			status: trial ? 'pending' : 'confirmed',
 			submittedBy: file.uploader,
