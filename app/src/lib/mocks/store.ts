@@ -160,6 +160,7 @@ import {
 	bothTeamsConfirmed,
 	changeMatch,
 	clubConsented,
+	confirmRepeated,
 	correctDisputedMatch,
 	correctMatch,
 	listOrganizerDisputes,
@@ -1557,6 +1558,16 @@ export function createMockStore() {
 		/** Publishes a new version of an agreement, see `agreements.ts`. */
 		moveAgreementVersion(agreement: AgreementName): void {
 			moveVersion(this, agreement);
+		},
+
+		/**
+		 * Confirms a pending match as an organizer or an app that sends the same result does. Throws
+		 * for any other match, so a test that names the wrong one fails.
+		 */
+		confirmReport(code: string): void {
+			const match = matchByCode(this, code);
+			if (match?.status !== 'pending') throw new Error(`No pending match has the code ${code}.`);
+			confirmRepeated(this, match);
 		},
 
 		/** Takes an account out of an organizer, as an admin removing it would. */

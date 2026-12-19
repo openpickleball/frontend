@@ -217,6 +217,17 @@ export function changeMatch(
 }
 
 /**
+ * What a trusted submitter's repeat does to a pending match (`record_match`): an organizer or an
+ * app sent the same result, so the match is confirmed and its players are told. It stays as it was
+ * recorded, so a player's own report gets no Event, and is rated only once a player on each team
+ * confirmed it (backend#647).
+ */
+export function confirmRepeated(store: MockStore, match: MockMatch): void {
+	match.status = 'confirmed';
+	store.notifyPlayers([...match.teamA, ...match.teamB], 'match_recorded', match.code);
+}
+
+/**
  * `workflow.withdraw_dispute` for a participant. Anyone who did not play gets the
  * unknown-code 404. A voided match is a 409 first, even after a withdraw. A repeat withdraw
  * changes nothing. A match that is not disputed, or has no open dispute of theirs, is a 409.

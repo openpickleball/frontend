@@ -250,3 +250,85 @@ describe('list_my_matches', () => {
 		expect(response.status).toBe(401);
 	});
 });
+
+describe('a report an organizer or an app confirmed (backend#647)', () => {
+	const path = { params: { path: { code: WAITING_ON_ME } } };
+	const stored = () => mockStore.state.matches.find((m) => m.code === WAITING_ON_ME)!;
+	const read = async (api: Api) => (await api.open.GET('/api/v1/matches/{code}', path)).data!;
+	const awaiting = async (api: Api) =>
+		(
+			await api.open.GET('/api/v1/me/matches/awaiting-confirmation', {
+				params: { query: { limit: 100 } }
+			})
+		).data!.items.map((m) => m.code);
+
+	it('is confirmed, tells its players, and still needs the team that has not confirmed', async () => {
+		mockStore.confirmReport(WAITING_ON_ME);
+		const told = mockStore.state.notifications!.filter(
+			(n) => n.kind === 'match_recorded' && n.match === WAITING_ON_ME
+		);
+		expect(told.map((n) => n.email)).toContain(VERIFIED_EMAIL);
+
+		const api = await signedIn();
+		expect(await read(api)).toMatchObject({
+			status: 'confirmed',
+			viewer_state: 'needs-you',
+			confirmed_by_team: { a: false, b: true }
+		});
+		expect(await awaiting(api)).toContain(WAITING_ON_ME);
+		expect(await codes(['needs-you'])).toContain(WAITING_ON_ME);
+		expect(await codes(['confirmed'])).not.toContain(WAITING_ON_ME);
+	});
+
+	it('is plain confirmed for the team that confirmed it', async () => {
+		mockStore.confirmReport(WAITING_ON_ME);
+		const api = await signedIn('bea@example.com');
+		expect((await read(api)).viewer_state).toBe('confirmed');
+		expect(await awaiting(api)).not.toContain(WAITING_ON_ME);
+	});
+
+	it('changes no rating until a player on each team confirmed it', async () => {
+		stored().ratingDelta = 0.05;
+		mockStore.confirmReport(WAITING_ON_ME);
+		const api = await signedIn();
+		expect((await read(api)).rating_change).toBeNull();
+
+		const { data } = await api.open.POST('/api/v1/matches/{code}/confirm', path);
+		expect(data).toMatchObject({
+			status: 'confirmed',
+			viewer_state: 'confirmed',
+			confirmed_by_team: { a: true, b: true }
+		});
+		expect((await read(api)).rating_change).toMatchObject({ delta: 0.05 });
+		expect(await awaiting(api)).not.toContain(WAITING_ON_ME);
+		expect(await codes(['needs-you'])).not.toContain(WAITING_ON_ME);
+	});
+
+	it('stays needs-you after the confirm while it is held and the team has not vouched', async () => {
+		stored().hold = { vouched: [], otherVouched: false };
+		mockStore.confirmReport(WAITING_ON_ME);
+		const api = await signedIn();
+		const { data } = await api.open.POST('/api/v1/matches/{code}/confirm', path);
+		expect(data).toMatchObject({ status: 'confirmed', viewer_state: 'needs-you' });
+		expect(await awaiting(api)).not.toContain(WAITING_ON_ME);
+	});
+
+	it.each([
+		['an Event', { event: { code: 'E-TEST-0001', name: 'Test League', organizer: 'G-TEST-0001' } }],
+		['a Club', { club: { code: 'C-TEST-0001', name: 'Test Court Club' } }],
+		['an app', { sentByApp: { name: 'Marigold Match Desk' } }]
+	])('asks nothing on a confirmed match with %s, and rates it', async (_name, source) => {
+		Object.assign(stored(), source, { ratingDelta: 0.05 });
+		mockStore.confirmReport(WAITING_ON_ME);
+		const api = await signedIn();
+		expect(await read(api)).toMatchObject({
+			viewer_state: 'confirmed',
+			rating_change: { delta: 0.05 }
+		});
+		expect(await awaiting(api)).not.toContain(WAITING_ON_ME);
+	});
+
+	it('refuses a match that is not pending', () => {
+		expect(() => mockStore.confirmReport(VOIDED)).toThrow(/pending/);
+	});
+});

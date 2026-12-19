@@ -15,6 +15,7 @@ import {
 	versionsOf,
 	voidStored
 } from './match-rules';
+import { confirmRepeated } from './match-workflow';
 import type { FieldIssue, MockMatch, MockStore } from './store';
 
 type Schemas = components['schemas'];
@@ -123,11 +124,8 @@ export function addEventMatch(
 		if (repeated.status !== 'pending' || repeated.trial || ownDispute) {
 			return { ok: false, kind: 'duplicate', existing: store.visibleCode(email, repeated) };
 		}
-		// It stays as it was recorded: a player's own report gets no Event.
-		repeated.status = 'confirmed';
 		repeated.confirmedBy = email;
-		const players = [...repeated.teamA, ...repeated.teamB];
-		store.notifyPlayers(players, 'match_recorded', repeated.code);
+		confirmRepeated(store, repeated);
 		return { ok: true, match: repeated, created: false };
 	}
 

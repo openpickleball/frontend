@@ -10,8 +10,10 @@
  * session's last sign-in and two-factor steps too old for a results upload, which then asks for
  * a code first. `moveAgreementVersion(agreement)` publishes a new version of the Terms of Service
  * (`terms_of_service`) or the Privacy Policy (`privacy_policy`), so every account is held until it
- * accepts it. `failNext(method, path, status)` answers the next such call with that status, once,
- * because the worker answers before Playwright's `page.route` could. Kept in memory only.
+ * accepts it. `confirmReport(code)` confirms a pending match as an organizer or an app that sends
+ * the same result does, and tells its players. `failNext(method, path, status)` answers the next
+ * such call with that status, once, because the worker answers before Playwright's `page.route`
+ * could. Kept in memory only.
  */
 import { HttpResponse, http } from 'msw';
 import { setupWorker } from 'msw/browser';
@@ -32,6 +34,7 @@ declare global {
 			removeMembership: (email: string, organizer: string) => void;
 			ageSteps: () => void;
 			moveAgreementVersion: (agreement: AgreementName) => void;
+			confirmReport: (code: string) => void;
 			failNext: (method: string, path: string, status: number) => void;
 		};
 	}
@@ -109,6 +112,10 @@ export async function startMocks(
 		},
 		moveAgreementVersion: (agreement) => {
 			mockStore.moveAgreementVersion(agreement);
+			save();
+		},
+		confirmReport: (code) => {
+			mockStore.confirmReport(code);
 			save();
 		},
 		failNext: (method, path, status) => {
