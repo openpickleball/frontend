@@ -31,7 +31,7 @@
  * - `session.deleting`: the account is being deleted. Every sign out is held.
  * - `signingOutFrom(pathname)`: this page's own sign out is under way, not one from elsewhere.
  * - `setPushSource(source)`: the root layout says whether push is on here. A lost sign out turned it
- *   off, and `SignOutUnsure` says so.
+ *   off, and `SignOutUnsure` says so while push is still off.
  * - `SignOutUnsure`: a card's content after a sign out the backend didn't confirm, with a way to
  *   try again. The sign-out page and the ended consent page use it. When the player turns out to be
  *   still signed in, it says that.

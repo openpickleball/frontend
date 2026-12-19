@@ -90,6 +90,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - [x] After the fourth review: one owner of a sign out in place of one per button, with tests first.
 - [x] After the fifth review: a deletion beside a sign out, the last reads of the player's code, the invite's Accept and push after a lost try, with tests first.
 - [x] After the sixth review: a late 401 for a deletion, a second deletion, the notifications sentence when push is on again, and whose player page it is, with tests first.
+- [x] After the seventh review: Try again on a player page, with a test first.
 
 ## Words
 
@@ -115,7 +116,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 
 - If another account signs in before a late 204 for the first account's deletion, the first account's unsent matches stay on this device. The clean-up is skipped then, to protect the new account.
 - If the first account's deletion is out, that player signs out, a second account signs in and its own sign out is lost, all before the late 204 (20 seconds at most), the 204 clears the second account's unconfirmed notice.
-- `deleteAccount()` leaves a second account alone on a late 401 for the first one, but `watchSessionExpiry` does not: it ends whatever session is on screen on any 401, as it did before this change. It runs first, so in the app the second account is still signed out on screen then, and Sign in says that the account may have been deleted.
+- `deleteAccount()` leaves a second account alone on a late 401 for the first one, but `watchSessionExpiry` does not: it ends whatever session is on screen on any 401, as it did before this change. It runs first, so in the app the second account is still signed out on screen then, and Sign in says that the account may have been deleted. The deletion then runs the sign-out listeners too, so the second account loses its kept record form (`clearAllDrafts`). It also loses push on this device (`devicePush.forget`), which the expiry alone already does. Its unsent matches stay.
 
 ## Proof
 

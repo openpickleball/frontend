@@ -130,8 +130,9 @@ export class PageOwner {
 		if (run === this.#run) this.#found = found;
 	}
 
-	/** Ask again after a failure. */
+	/** Ask again after a failure. Does nothing while a sign out is pending: the failure stays. */
 	async retry(): Promise<void> {
+		if (session.signOutPending) return;
 		this.#found = null;
 		await this.find();
 	}
