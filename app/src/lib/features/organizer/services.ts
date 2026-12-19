@@ -554,41 +554,74 @@ export async function readMemberships({ api = appApi }: ApiOption = {}): Promise
 	return forThisAccount(() => unwrap(api.open.GET('/api/v1/organizer/organizers')));
 }
 
+/** What accepting an invite gives: an organizer's membership, or a club. */
+type InviteKind<T> = {
+	/** Sends the key, in the request's body only. */
+	send: () => Promise<T>;
+	/** The 409 for an account that has it already. */
+	alreadyCode: string;
+	/** All the account has of this kind now. */
+	readAll: () => Promise<T[]>;
+	codeOf: (item: T) => string;
+	/** Gives the app the new one. */
+	learn: (item: T) => Promise<void>;
+};
+
 /**
- * `accept_organizer_invite`: gives the new membership. `known` has the codes of the organizers the
- * account was in right before its first try, read from the backend then. When no clear answer came,
- * the memberships decide: one that is new means the account joined. A 404 is the backend's refusal,
- * except after an earlier try with no clear answer (`retry`): the key works once, so that try can
- * have used it. The key goes nowhere but into this request's body.
+ * Accepts an invite and gives what the account got. `known` has the codes of what it had right before
+ * its first try, read from the backend then. When no clear answer came, what it has now decides: one
+ * that is new means the invite was accepted. A 404 is the backend's refusal, except after an earlier
+ * try with no clear answer (`retry`): the key works once, so that try can have used it.
  */
-export async function acceptInvite(
-	key: string,
+export async function acceptOnce<T>(
+	{ send, alreadyCode, readAll, codeOf, learn }: InviteKind<T>,
 	known: readonly string[],
-	{ retry = false, ...options }: ApiOption & { retry?: boolean } = {}
-): Promise<OrganizerMembership> {
-	const { api = appApi } = options;
+	{ retry = false, ...options }: ApiOption & { retry?: boolean }
+): Promise<T> {
 	return forThisAccount(async (changed) => {
-		let joined: OrganizerMembership;
+		let got: T;
 		try {
-			joined = await unwrap(api.open.POST('/api/v1/organizer/invites/accept', { body: { key } }));
+			got = await send();
 		} catch (error) {
 			if (changed() || !isAppError(error)) throw error;
-			if (error.code === 'already_member') return refreshOn(409, error, options);
+			if (error.code === alreadyCode) return refreshOn(409, error, options);
 			const usedUp = retry && error.kind === 'not_found';
 			if (!usedUp && !isUnclear(error)) throw error;
-			const now = await readMemberships(options).catch((cause: unknown) => {
+			const now = await readAll().catch((cause: unknown) => {
 				// A 404 says nothing yet here, so the failed read is the one to try again after.
 				throw usedUp ? cause : error;
 			});
-			const found = now.find((m) => !known.includes(m.organizer));
+			const found = now.find((item) => !known.includes(codeOf(item)));
 			if (!found) throw error;
-			joined = found;
+			got = found;
 		}
-		if (changed()) return joined;
-		if (session.organizers === null || session.organizersFailed) await loadAccountState(options);
-		else takeMembership(joined);
-		return joined;
+		if (!changed()) await learn(got);
+		return got;
 	});
+}
+
+/** `accept_organizer_invite`, as `acceptOnce` says: gives the new membership. */
+export async function acceptInvite(
+	key: string,
+	known: readonly string[],
+	options: ApiOption & { retry?: boolean } = {}
+): Promise<OrganizerMembership> {
+	const { api = appApi } = options;
+	return acceptOnce(
+		{
+			send: () => unwrap(api.open.POST('/api/v1/organizer/invites/accept', { body: { key } })),
+			alreadyCode: 'already_member',
+			readAll: () => readMemberships({ api }),
+			codeOf: (membership) => membership.organizer,
+			learn: async (joined) => {
+				if (session.organizers === null || session.organizersFailed)
+					await loadAccountState({ api });
+				else takeMembership(joined);
+			}
+		},
+		known,
+		options
+	);
 }
 
 /** Did a call fail with no clear answer? Then the backend may have done what it was asked. */

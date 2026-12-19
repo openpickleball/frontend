@@ -32,7 +32,8 @@
  *
  * Club admins have the same kind of pages (`features/clubs`), so this also gives them `ListPage` with
  * its `DoneNotice` and `TwoFactorNeeded`, the trail, and the helpers that keep a call to the account
- * that sent it (`forThisAccount`, `readOrRefresh`, `stepUp`).
+ * that sent it (`forThisAccount`, `readOrRefresh`, `stepUp`). `InviteCard` and `acceptOnce` are the
+ * accept of an invite of either kind.
  *
  * Display only: the backend decides who may manage an Event, and answers 403 or 404 otherwise.
  */
@@ -59,6 +60,7 @@ export {
 } from './copy.js';
 export { ListPage } from './list-page.svelte.js';
 export { default as DoneNotice } from './components/done-notice.svelte';
+export { default as InviteCard } from './components/invite-card.svelte';
 export { default as TwoFactorNeeded } from './components/two-factor-needed.svelte';
 export { organizerTrail } from './trail.js';
 export {
@@ -77,5 +79,12 @@ export {
 	YOU
 } from './members-copy.js';
 export { formatDay } from './verification-format.js';
-export { AccountChanged, forThisAccount, looseCode, readOrRefresh, stepUp } from './services.js';
+export {
+	AccountChanged,
+	acceptOnce,
+	forThisAccount,
+	looseCode,
+	readOrRefresh,
+	stepUp
+} from './services.js';
 export { pageFromSearch } from '#lib/features/matches/index.js';

@@ -15,7 +15,13 @@ import {
 	withReauth,
 	type ClubProfile
 } from '#lib/features/auth/index.js';
-import { forThisAccount, looseCode, readOrRefresh, stepUp } from '#lib/features/organizer/index.js';
+import {
+	acceptOnce,
+	forThisAccount,
+	looseCode,
+	readOrRefresh,
+	stepUp
+} from '#lib/features/organizer/index.js';
 
 export type { ClubProfile };
 /** The fields a change may send: only those that changed. */
@@ -142,6 +148,26 @@ export async function removeClubAdmin(
 			},
 			{ only: stepUp() }
 		)
+	);
+}
+
+/** `accept_club_invite`, as `acceptOnce` says: gives the club. It needs no two-factor. */
+export async function acceptClubInvite(
+	key: string,
+	known: readonly string[],
+	options: ApiOption & { retry?: boolean } = {}
+): Promise<ClubProfile> {
+	const { api = appApi } = options;
+	return acceptOnce(
+		{
+			send: () => unwrap(api.open.POST('/api/v1/clubs/invites/accept', { body: { key } })),
+			alreadyCode: 'already_admin',
+			readAll: () => readClubs({ api }),
+			codeOf: (club) => club.club,
+			learn: (club) => learnClub(club, { api })
+		},
+		known,
+		options
 	);
 }
 

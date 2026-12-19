@@ -107,7 +107,7 @@ All under `app/src/` unless said.
 - Admins page: "Every admin can edit the club, manage its admins and choose its organizers. Admins need two-factor sign-in." Invite: the same explanation, notice and 7 days as the organizer's invite.
 - Remove: "Remove {name} from {club}?", "{name} can't manage {club} any more. Invites they sent stop working.", "They can only come back with a new invite." Leave: the same in the second person, and "Only another admin can undo this, with a new invite."
 - Last admin: "{club} must keep an admin with two-factor sign-in. Invite another admin, or ask one to turn on two-factor sign-in first."
-- Invite page: title "Club invite", "If you accept, you become an admin of the club on OPEN. You can then edit it, manage its admins and choose which organizers can use its name." After: "You are now an admin of {club}." and, with no two-factor, that managing it needs two-factor sign-in, with the link. Button: "Go to the club". Refused: the organizer's two lines, with "ask the club for a new invite".
+- Invite page: title "Club invite", "If you accept, you become an admin of the club on OPEN. You can then edit it, manage its admins and choose which organizers can use its name." After: "You are now an admin of {club}." and, with no two-factor, that managing it needs two-factor sign-in, with the link. Button: "Go to the club". An account that is an admin already: "You are an admin of this club already." and "Go to Organize", because the answer does not say which club. Refused: the organizer's two lines, with "ask the club for a new invite".
 
 ## Risks
 

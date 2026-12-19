@@ -20,6 +20,7 @@ import {
 	CLUB_PLAYERS,
 	GRANTED_CLUB,
 	LARKSPUR,
+	MOCK_KEYS,
 	MOCK_PASSWORD,
 	MOCK_TOTP_CODE,
 	SECOND_ADMIN_EMAIL,
@@ -31,6 +32,7 @@ import {
 import { server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
 import {
+	acceptClubInvite,
 	allowOrganizer,
 	clubShown,
 	createClub,
@@ -336,5 +338,75 @@ describe('clubShown', () => {
 		session.clubs = [];
 		session.clubsFailed = true;
 		expect(clubShown(TARNWICK_CLUB)).toBeNull();
+	});
+});
+
+describe('acceptClubInvite', () => {
+	const KEY = MOCK_KEYS.clubInvite;
+	const ACCEPT = 'POST /api/v1/clubs/invites/accept';
+	const CLUBS_READ = http.get('*/api/v1/clubs', () => HttpResponse.json({}, { status: 500 }));
+
+	it('sends the key once, in the body only, and the app has the club', async () => {
+		await browser.signIn(VERIFIED_EMAIL);
+		const club = await acceptClubInvite(KEY, [], browser);
+		expect(club.club).toBe(TARNWICK_CLUB);
+		expect(browser.calls).toEqual([ACCEPT]);
+		expect(session.isAdminOfClub(TARNWICK_CLUB)).toBe(true);
+	});
+
+	it('counts a lost answer as accepted when the club is new in the list', async () => {
+		await browser.signIn(VERIFIED_EMAIL);
+		browser.loseTheAnswer();
+		expect((await acceptClubInvite(KEY, [], browser)).club).toBe(TARNWICK_CLUB);
+		expect(browser.calls).toEqual([ACCEPT, CLUBS]);
+	});
+
+	it('does not count a club the account had before', async () => {
+		await browser.signIn(SECOND_ADMIN_EMAIL);
+		server.use(http.post('*/api/v1/clubs/invites/accept', () => HttpResponse.error()));
+		await expect(acceptClubInvite(KEY, [TARNWICK_CLUB], browser)).rejects.toMatchObject({
+			kind: 'network'
+		});
+	});
+
+	it('counts a 404 as accepted only after a lost answer', async () => {
+		await browser.signIn(VERIFIED_EMAIL);
+		await acceptClubInvite(KEY, [], browser);
+		await expect(acceptClubInvite(KEY, [], browser)).rejects.toMatchObject({ status: 404 });
+		const club = await acceptClubInvite(KEY, [], { api: browser.api, retry: true });
+		expect(club.club).toBe(TARNWICK_CLUB);
+	});
+
+	it('gives the failed read when a 404 after a lost answer can not be settled', async () => {
+		await browser.signIn(VERIFIED_EMAIL);
+		await acceptClubInvite(KEY, [], browser);
+		server.use(CLUBS_READ);
+		await expect(
+			acceptClubInvite(KEY, [], { api: browser.api, retry: true })
+		).rejects.toMatchObject({ kind: 'server' });
+	});
+
+	it('reads the clubs again on a 409 already_admin', async () => {
+		await browser.signIn(VERIFIED_EMAIL);
+		server.use(
+			http.post('*/api/v1/clubs/invites/accept', () =>
+				HttpResponse.json({ code: 'already_admin', message: 'No.', errors: [] }, { status: 409 })
+			)
+		);
+		await expect(acceptClubInvite(KEY, [], browser)).rejects.toMatchObject({
+			code: 'already_admin'
+		});
+		expect(browser.calls).toContain(CLUBS);
+	});
+
+	it('drops an answer for another account, and never puts the key in an error', async () => {
+		await browser.signIn(VERIFIED_EMAIL);
+		browser.otherAccountSignsIn();
+		const failure = await acceptClubInvite(KEY, [], browser).catch((error: unknown) => error);
+		expect(failure).toBeInstanceOf(AccountChanged);
+		expect(session.clubs).toBeNull();
+		await browser.signIn(WARDEN_EMAIL);
+		const refused = await acceptClubInvite(KEY, [], browser).catch((error: unknown) => error);
+		expect(`${refused} ${JSON.stringify(refused)} ${(refused as Error).stack}`).not.toContain(KEY);
 	});
 });

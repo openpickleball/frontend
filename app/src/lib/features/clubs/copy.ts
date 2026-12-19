@@ -182,3 +182,19 @@ export const removeNotAllowed = (admin: string, club: string) =>
 	`You can't remove ${admin} right now. You may not be an admin of ${club} any more.`;
 export const leaveNotAllowed = (club: string) =>
 	`You can't leave ${club} right now. You may not be an admin any more.`;
+
+// The page a club's invite email links to.
+
+export const ACCEPT_CLUB_TITLE = 'Club invite';
+/** True for every club: which one it is, the page learns only from the accept. */
+export const ACCEPT_CLUB_MEANS =
+	'If you accept, you become an admin of the club on OPEN. You can then edit it, manage its admins and choose which organizers can use its name.';
+export const ACCEPT_CLUB_REFUSED: string[] = [
+	'It works once, for 7 days, and only for the address it was sent to.',
+	'Sign in with that address, and verify it if you have not. If that is done, ask the club for a new invite.'
+];
+export const ALREADY_ADMIN = 'You are an admin of this club already.';
+export const nowClubAdmin = (club: string) => `You are now an admin of ${club}.`;
+export const clubNeedsTwoFactor = (club: string) =>
+	`You need two-factor sign-in to manage ${club}.`;
+export const GO_TO_CLUB = 'Go to the club';

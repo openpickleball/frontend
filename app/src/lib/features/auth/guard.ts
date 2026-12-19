@@ -31,7 +31,9 @@ function under(pathname: string, base: string): boolean {
 	return pathname === base || pathname.startsWith(`${base}/`);
 }
 
-const INVITE_PATHS = [ROUTES.organizerInvite.replace('[key]', ''), `${CLUBS_PATH}/invites/`];
+const INVITE_PATHS = [ROUTES.organizerInvite, ROUTES.clubInvite].map((path) =>
+	path.replace('[key]', '')
+);
 
 /**
  * The address of an invite, an organizer's or a club's, from its email. It holds the invite's key, a
