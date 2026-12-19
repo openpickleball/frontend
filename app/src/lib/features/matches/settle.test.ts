@@ -4,9 +4,13 @@ import * as copy from './settle.js';
 import {
 	CANT_SETTLE,
 	CANT_SETTLE_CORRECTION,
+	CONFIRMED_TOAST,
+	CORRECTED_TOAST,
+	CORRECT_SUBMIT_NOTE,
+	CORRECT_TEXT,
 	NO_LONGER_DISPUTED,
+	OUTCOME_MEANS,
 	REASON_NOTE,
-	SETTLED_TOAST,
 	settleProblem
 } from './settle.js';
 
@@ -20,11 +24,27 @@ describe('settle copy', () => {
 		);
 	});
 
-	it('says how each outcome settled the match', () => {
-		expect(SETTLED_TOAST).toEqual({
-			confirmed: 'Dispute settled. The match counts.',
-			voided: 'Dispute settled. The match was voided.'
+	it('says that the match counts only for one that is not held', () => {
+		expect(CONFIRMED_TOAST).toEqual({
+			counts: 'Dispute settled. The match counts.',
+			held: "Dispute settled. The match is on hold, so it doesn't count yet. See Held matches.",
+			unknown: 'Dispute settled. The score is confirmed.'
 		});
+		expect(CORRECTED_TOAST).toEqual({
+			counts: 'Correction saved. The corrected match counts.',
+			held: "Correction saved. The corrected match is on hold, so it doesn't count yet. See Held matches.",
+			unknown: 'Correction saved.'
+		});
+	});
+
+	it("doesn't promise before settling that the match counts", () => {
+		expect(OUTCOME_MEANS.confirmed).toBe("The match counts, unless it's on hold.");
+		expect(CORRECT_TEXT).toBe(
+			"Fix the date, the scoring or the games. The corrected match replaces this one, and counts unless it's on hold."
+		);
+		expect(CORRECT_SUBMIT_NOTE).toBe(
+			"This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed, and counts unless it's on hold."
+		);
 	});
 
 	it('never says moderator or OPEN rating, and uses no em dash', () => {

@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import type { Match, PlayerCode } from '#lib/domain/index.js';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import type { HoldState } from '../cache.svelte.js';
 	import {
 		matchSubtitle,
 		matchTag,
@@ -22,15 +23,18 @@
 	 */
 	let {
 		match,
-		you
+		you,
+		hold
 	}: {
 		match: Match;
 		/** The signed-in player's code. The row reads the match from their team's side. */
 		you: PlayerCode;
+		/** The match's hold, for a member who did not play: the match itself doesn't say it is held. */
+		hold?: HoldState;
 	} = $props();
 
-	// One tag, from the backend's `viewer_state`.
-	const tags = $derived([matchTag(match)]);
+	// One tag, from the backend's `viewer_state`, or from the hold for a member who did not play.
+	const tags = $derived([matchTag(match, hold)]);
 	const result = $derived(resultWord(match));
 </script>
 
@@ -41,7 +45,7 @@
 	data-status={match.status}
 >
 	<!-- The link's name is this sentence. The drawn row below repeats it for the eye. -->
-	<span class="sr-only">{rowLabel(match, you)}</span>
+	<span class="sr-only">{rowLabel(match, you, hold)}</span>
 	<div class="min-w-0 flex-1" aria-hidden="true">
 		<div class="flex items-start justify-between gap-4">
 			<div class="min-w-0">

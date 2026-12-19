@@ -15,6 +15,7 @@ import {
 	type Side,
 	type Team
 } from '#lib/domain/index.js';
+import type { HoldState } from './cache.svelte.js';
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const MONTHS = [
@@ -140,13 +141,13 @@ export const STATUS_LABELS: Record<MatchStatus, string> = {
 	voided: 'Voided'
 };
 
-/** The tag of a held match the player's side has vouched for, or that they can't vouch for. */
+/** The tag of a held match the viewer's side has vouched for, or that they can't vouch for. */
 export const ON_HOLD_LABEL = 'On hold';
 
 /** The tag that asks the player to confirm or dispute. */
 export const NEEDS_CONFIRMATION_LABEL = 'Needs your confirmation';
 
-/** The tag that asks the player to vouch for a held match. */
+/** The tag that asks the player, or the organizer's member, to vouch for a held match. */
 export const NEEDS_VOUCH_LABEL = 'Needs your vouch';
 
 /** The tag of a pending match the player's team confirmed and the other team has not. */
@@ -165,9 +166,11 @@ export type MatchTag = { label: string; tone: MatchStatus | 'held' | 'waiting' |
  * "Needs your confirmation" while the match waits for the player's team to confirm it
  * (`needsViewerConfirmation`), which a confirmed report can too, else "Needs your vouch". That is a
  * lookup on the match, not a second state. For someone who did not play (`viewerState` null), the
- * match's own status.
+ * match's own status, or where the hold stands when the app knows that the match is held (`hold`,
+ * from the holds list): "Needs your vouch" until the organizer vouched, then "On hold". A disputed
+ * or voided match says that first, as the backend's own order of states does.
  */
-export function matchTag(match: Match): MatchTag {
+export function matchTag(match: Match, hold?: HoldState): MatchTag {
 	switch (match.viewerState) {
 		case 'needs-you':
 			return needsViewerConfirmation(match)
@@ -182,6 +185,11 @@ export function matchTag(match: Match): MatchTag {
 		case 'voided':
 			return { label: STATUS_LABELS[match.viewerState], tone: match.viewerState };
 		case null:
+			if (hold && (match.status === 'pending' || match.status === 'confirmed')) {
+				return hold.vouched
+					? { label: ON_HOLD_LABEL, tone: 'held' }
+					: { label: NEEDS_VOUCH_LABEL, tone: 'action' };
+			}
 			return { label: STATUS_LABELS[match.status], tone: match.status };
 	}
 }
@@ -239,13 +247,13 @@ export function matchHeadline(match: Match, you: PlayerCode | null): string {
  * One sentence for a screen reader: who played, the score and the tag, as the row shows them
  * (`matchTag`).
  */
-export function rowLabel(match: Match, you: PlayerCode | null): string {
+export function rowLabel(match: Match, you: PlayerCode | null, hold?: HoldState): string {
 	const from = viewpoint(match);
 	const mine = from === 'a' ? match.teamA : match.teamB;
 	const theirs = from === 'a' ? match.teamB : match.teamA;
 	const won = winner(match);
 	const verb = won === null ? 'played' : won === from ? 'beat' : 'lost to';
-	return `${formatDate(match.playedOn)}, ${matchTitle(match)}. ${teamNames(mine, you)} ${verb} ${teamNames(theirs, you)}, ${scoreLine(match, from)}. ${matchTag(match).label}.`;
+	return `${formatDate(match.playedOn)}, ${matchTitle(match)}. ${teamNames(mine, you)} ${verb} ${teamNames(theirs, you)}, ${scoreLine(match, from)}. ${matchTag(match, hold).label}.`;
 }
 
 /** "1–20 of 47" for the page that starts at `offset` and shows `shown` matches. */

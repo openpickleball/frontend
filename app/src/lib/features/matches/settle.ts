@@ -19,7 +19,7 @@ import {
 	SETTLE_SUBMIT_NOTE,
 	SETTLE_VOID_CONFLICT_MESSAGE
 } from '#lib/features/record-match/index.js';
-import type { DisputeOutcome, VoidDisputeOutcome } from './services.js';
+import type { DisputeOutcome, SettledStanding, VoidDisputeOutcome } from './services.js';
 
 export const SETTLE_TITLE = 'Settle this dispute';
 export const SETTLE_TEXT = "As this event's organizer, you can settle this dispute.";
@@ -47,7 +47,7 @@ export const OUTCOME_LABELS: Record<SettleOutcome, string> = {
 };
 /** What each outcome means for the match, said under its label. */
 export const OUTCOME_MEANS: Record<SettleOutcome, string> = {
-	confirmed: 'The match counts.',
+	confirmed: "The match counts, unless it's on hold.",
 	voided: "It doesn't count.",
 	upheld: "The match stays voided and doesn't count.",
 	restored: "It's recorded again as a new match with a new code."
@@ -63,16 +63,24 @@ export const REASON_NOTE = SETTLE_REASON_NOTE;
 export const SEND_SETTLE = 'Settle the dispute';
 export const SENDING = 'Sending…';
 
-export const SETTLED_TOAST: Record<DisputeOutcome, string> = {
-	confirmed: 'Dispute settled. The match counts.',
-	voided: 'Dispute settled. The match was voided.'
+/** After a dispute is settled as confirmed, by where the match stands then (`toastStanding`). */
+export const CONFIRMED_TOAST: Record<SettledStanding, string> = {
+	counts: 'Dispute settled. The match counts.',
+	held: "Dispute settled. The match is on hold, so it doesn't count yet. See Held matches.",
+	unknown: 'Dispute settled. The score is confirmed.'
 };
+export const VOIDED_TOAST = 'Dispute settled. The match was voided.';
 /** A restored match can be put on hold as a near copy, so its words don't say that it counts. */
 export const VOID_SETTLED_TOAST: Record<VoidDisputeOutcome, string> = {
 	upheld: 'Dispute settled. The match stays voided.',
 	restored: 'Dispute settled. The match was recorded again with a new code.'
 };
-export const CORRECTED_TOAST = 'Correction saved. The corrected match counts.';
+/** After a correction, by where the corrected match stands then: it can land on hold as well. */
+export const CORRECTED_TOAST: Record<SettledStanding, string> = {
+	counts: 'Correction saved. The corrected match counts.',
+	held: "Correction saved. The corrected match is on hold, so it doesn't count yet. See Held matches.",
+	unknown: 'Correction saved.'
+};
 export const VOID_CORRECTED_TOAST =
 	'Dispute settled. The right result was recorded as a new match.';
 
@@ -102,7 +110,7 @@ export const VOID_PRIVATE_PLAYER_NOTE =
 	"A player in this match has a private account, so the app can't name them in a correction. You can still keep the void or restore the match.";
 /** The correction page's intro. */
 export const CORRECT_TEXT =
-	"Fix the date, the scoring or the games. Once it's saved, the corrected match counts.";
+	"Fix the date, the scoring or the games. The corrected match replaces this one, and counts unless it's on hold.";
 export const CORRECT_VOID_TEXT =
 	'Fix the date, the scoring or the games. Saving records the right result as a new match.';
 
@@ -113,6 +121,16 @@ export const DISPUTES_LABEL = 'Disputes to settle';
 export const VOID_DISPUTES_TITLE = 'Disputed voids to settle';
 export const VOID_DISPUTES_TEXT =
 	'A player disputed the void of these matches. They stay voided while you settle the dispute.';
+/** For both lists of disputed voids: this one, and the player's on Matches. */
+export const VOID_DISPUTES_LOADING = 'Loading disputed voids…';
+export const VOID_DISPUTES_PAGES = 'Disputed void pages';
+/** Its list of held matches: to vouch for, vouched for, or disputed. The line has to fit each. */
+export const HOLDS_TITLE = 'Held matches';
+export const HOLDS_TEXT =
+	'Each of these has the same teams and date as another match, but other scores. None of them counts before both matches are vouched for. Open a match to see what it needs.';
+export const HOLDS_LOADING = 'Loading held matches…';
+export const HOLDS_PAGES = 'Held match pages';
+export const HOLDS_PAST_THE_END = 'There are no held matches on this page';
 export const DISPUTES_EMPTY_TITLE = 'No disputes to settle';
 export const DISPUTES_EMPTY_TEXT = "Disputes on your Events' matches show here.";
 export const DISPUTES_NEED_TWO_FACTOR = 'You need two-factor sign-in to see and settle disputes.';

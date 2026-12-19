@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { MatchStatus } from '#lib/domain/index.js';
 import {
 	STATUS_LABELS,
 	formatDate,
@@ -228,6 +229,26 @@ describe('matchTag', () => {
 		const { label, tone } = matchTag(sampleMatch({ viewerSide: 'a', ...overrides }));
 		return `${label}:${tone}`;
 	};
+
+	it('says where a held match stands for a member who did not play', () => {
+		const held = (status: MatchStatus, vouched: boolean) => {
+			const match = sampleMatch({ status });
+			expect(rowLabel(match, null, { vouched })).toContain(matchTag(match, { vouched }).label);
+			return matchTag(match, { vouched });
+		};
+		for (const status of ['confirmed', 'pending'] as const) {
+			expect(held(status, false)).toEqual({ label: 'Needs your vouch', tone: 'action' });
+			expect(held(status, true)).toEqual({ label: 'On hold', tone: 'held' });
+		}
+		// Disputed and Voided come before a hold, as in the backend's order of states.
+		expect(held('disputed', false)).toEqual({ label: 'Disputed', tone: 'disputed' });
+		expect(held('voided', false)).toEqual({ label: 'Voided', tone: 'voided' });
+	});
+
+	it("reads a player's own state, whatever the app knows of the hold", () => {
+		const match = viewerMatch({ a: true, b: true }, { status: 'confirmed' });
+		expect(matchTag(match, { vouched: false })).toEqual(matchTag(match));
+	});
 
 	it('asks for a confirmation on a pending match that needs the player', () => {
 		expect(tag({ viewerState: 'needs-you', confirmedBySide: { a: false, b: true } })).toBe(

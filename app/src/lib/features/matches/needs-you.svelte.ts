@@ -45,7 +45,9 @@ async function readAll<T>(
  * is short by nature, so `load()` reads it in full, page by page.
  *
  * An organizer member's holds on matches they did not play are not in it: they are not the
- * member's own matches (frontend#472).
+ * member's own matches. They are in "Held matches" on Events (`listOrganizerHolds`). Nor is a held
+ * Event match they played in, unless it is from a trial: they can't vouch for it, so it is On hold,
+ * or Disputed.
  *
  * A finished read puts its matches in the cache, unless a newer one replaced it. `matches` reads
  * them back from it, keeping those whose `viewerState` is still `needs-you`. A confirm or vouch on

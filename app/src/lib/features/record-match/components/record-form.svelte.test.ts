@@ -795,7 +795,7 @@ describe('RecordForm settling a dispute', () => {
 		await expect
 			.element(screen.getByRole('button', { name: 'Save the correction' }))
 			.toHaveAccessibleDescription(
-				'This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed and counts.'
+				"This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed, and counts unless it's on hold."
 			);
 	});
 

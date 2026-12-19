@@ -624,7 +624,7 @@
 		<h1 id="match-title" tabindex="-1" class="page-title outline-none">
 			{formatName(match.format)} · {formatShortDate(match.playedOn)}
 		</h1>
-		<MatchTags tags={[matchTag(match)]} />
+		<MatchTags tags={[matchTag(match, hold)]} />
 	</div>
 
 	<!-- The status panel always comes first, so it is in the same place for every state and viewer.
@@ -656,7 +656,8 @@
 
 	<!-- An Event's organizer settles its disputes and may be the party at fault, so a player can
 	     report it to OPEN Moderators. A Club-only match has no organizer. A member who may settle
-	     the match is that organizer, so it gets the settle section instead. -->
+	     the match is that organizer, so it gets the settle section instead. A member who did not play
+	     gets neither on a match with no dispute to settle, such as a held one. -->
 	{#if match.event}
 		<!-- A member waits for the answer: the report section would offer to report its own
 		     organizer for a moment. -->
@@ -664,7 +665,7 @@
 			{#key match.code}
 				<SettleSection code={match.code} voided={result.ofVoid} onconflict={settleConflict} />
 			{/key}
-		{:else if listed === false || (session.organizers !== null && !session.isMemberOf(match.event.organizer))}
+		{:else if match.viewerSide && (listed === false || (session.organizers !== null && !session.isMemberOf(match.event.organizer)))}
 			<ReportOrganizer event={match.event} matchCode={match.code} />
 		{/if}
 	{/if}

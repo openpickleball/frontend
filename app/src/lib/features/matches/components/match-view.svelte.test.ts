@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
 import { toast } from 'svelte-sonner';
 import { AppError, type AppErrorFields } from '#lib/api/index.js';
-import { buildCode, type Match, type MatchCode } from '#lib/domain/index.js';
+import { buildCode, type Match, type MatchCode, type MatchStatus } from '#lib/domain/index.js';
 import { session } from '#lib/features/auth/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import { matchCache } from '../cache.svelte.js';
@@ -1236,6 +1236,9 @@ describe('MatchView settle', () => {
 	const EVENT = { code: 'E-TEST-0001', name: 'Test Winter League', organizer: ORGANIZER };
 	// What the disputes list and the match read give a member who did not play.
 	const disputed = () => sampleMatch({ status: 'disputed', event: EVENT });
+	// What the match read gives a player of the match.
+	const played = (status: MatchStatus = 'disputed') =>
+		sampleMatch({ status, event: EVENT, viewerSide: 'a' });
 
 	const settleSection = () => page.getByRole('region', { name: 'Settle this dispute' });
 	const reportSection = () => page.getByRole('region', { name: 'Event organizer' });
@@ -1292,8 +1295,8 @@ describe('MatchView settle', () => {
 
 	it('shows the report section and no settle controls to a member whose list lacks the match', async () => {
 		member();
-		mocked.getMatch.mockResolvedValue(disputed());
-		matchCache.remember(disputed());
+		mocked.getMatch.mockResolvedValue(played());
+		matchCache.remember(played());
 		await render(MatchView, { code: code() });
 		await expect.element(reportSection()).toBeVisible();
 		await vi.waitFor(() => expect(mocked.findOrganizerDispute).toHaveBeenCalled());
@@ -1305,8 +1308,8 @@ describe('MatchView settle', () => {
 		['once the memberships read fails', true]
 	])('shows a plain player the report section %s', async (_name, failed) => {
 		session.organizers = null;
-		mocked.getMatch.mockResolvedValue(disputed());
-		matchCache.remember(disputed());
+		mocked.getMatch.mockResolvedValue(played());
+		matchCache.remember(played());
 		await render(MatchView, { code: code() });
 		await vi.waitFor(() => expect(mocked.getMatch).toHaveBeenCalled());
 		await expect.element(page.getByRole('region', { name: 'Details' })).toBeVisible();
@@ -1320,8 +1323,8 @@ describe('MatchView settle', () => {
 	});
 
 	it('never reads the disputes list for a player who is no member', async () => {
-		mocked.getMatch.mockResolvedValue(disputed());
-		matchCache.remember(disputed());
+		mocked.getMatch.mockResolvedValue(played());
+		matchCache.remember(played());
 		await render(MatchView, { code: code() });
 		await expect.element(reportSection()).toBeVisible();
 		await expect.element(settleSection()).not.toBeInTheDocument();
@@ -1330,7 +1333,7 @@ describe('MatchView settle', () => {
 
 	it('never reads the disputes list for a match that is not disputed, or has no Event', async () => {
 		member();
-		const confirmed = sampleMatch({ status: 'confirmed', event: EVENT });
+		const confirmed = played('confirmed');
 		matchCache.remember(confirmed);
 		mocked.getMatch.mockResolvedValue(confirmed);
 		const first = await render(MatchView, { code: code() });

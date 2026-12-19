@@ -179,11 +179,11 @@ export async function listMyHolds(
 	return page;
 }
 
-/** The largest page the holds list gives, so `findHold` needs few requests. */
+/** The largest page the holds list gives, so a full read needs few requests. */
 const HOLDS_PAGE = 100;
 
 /**
- * The most pages `findHold` reads. The loop trusts the list's `count`, so a wrong count must not
+ * The most pages a full read asks for. The loop trusts the list's `count`, so a wrong count must not
  * keep it asking forever. 1,000 holds is far more than any player or organizer has.
  */
 const HOLDS_MAX_PAGES = 10;
@@ -197,8 +197,16 @@ const HOLDS_MAX_PAGES = 10;
  */
 export async function findHold(
 	code: MatchCode,
-	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption = {}
+	options: { cache?: MatchCache } & ApiOption = {}
 ): Promise<Hold | null> {
+	return (await searchHolds(code, options)) ?? null;
+}
+
+/** As `findHold`, but undefined when the list goes on past the last page it reads. */
+async function searchHolds(
+	code: MatchCode,
+	{ cache = matchCache, api = appApi }: { cache?: MatchCache } & ApiOption
+): Promise<Hold | null | undefined> {
 	// A page that lands after the account changed says nothing about the new account's holds.
 	const remember = whileSameAccount();
 	for (let pages = 0; pages < HOLDS_MAX_PAGES; pages++) {
@@ -212,11 +220,36 @@ export async function findHold(
 		}
 	}
 	// Past the cap. The match may still be held further on, so the cache keeps what it knew.
-	return null;
+	return undefined;
 }
 
 /**
- * Whether the app may read the organizer's two lists, its disputes and its disputed voids: the
+ * Where a match stands once its dispute is settled as confirmed, or once it replaced the disputed
+ * one: it counts, it is on hold and so doesn't count yet, or the app couldn't find out.
+ */
+export type SettledStanding = 'counts' | 'held' | 'unknown';
+
+/**
+ * Whether a match a member just settled counts. The settle's answer doesn't say that a match is
+ * held, so this reads the holds list (`searchHolds`), which has every held match the member may
+ * settle. Call it after the settle. Never throws: a read that fails, or that stops before the end of
+ * the list, is `unknown`.
+ */
+export async function standingAfterSettle(
+	code: MatchCode,
+	options: { cache?: MatchCache } & ApiOption = {}
+): Promise<SettledStanding> {
+	try {
+		const hold = await searchHolds(code, options);
+		if (hold === undefined) return 'unknown';
+		return hold ? 'held' : 'counts';
+	} catch {
+		return 'unknown';
+	}
+}
+
+/**
+ * Whether the app may read the organizer's lists, its disputes, disputed voids and held matches: the
  * account is an organizer member, and two-factor is not known to be off. Without two-factor the
  * backend leaves the organizer's matches out and refuses to settle, so the app asks nothing then
  * (backend ADR 0043). Display only: the backend decides what the lists hold.
@@ -328,11 +361,45 @@ export async function findOrganizerVoidDispute(
 	return findInOrganizerList(listOrganizerVoidDisputes, code, options);
 }
 
+/**
+ * One page of the held Event matches the account may vouch for as a member of the organizer, newest
+ * first: those on the holds list its player did not play in. The others on it are the matches they
+ * may vouch for as a player, which are in their Matches. The backend has one list for both, so this
+ * reads that list in full (at most 10 pages of 100) and pages what is left, and `count` covers only
+ * that. The matches and their holds go into the cache (`holdOf`). Gives an empty page when another
+ * account signs in meanwhile, and, asking nothing, when `mayListOrganizerDisputes` says no. Throws
+ * an `AppError` when a page fails.
+ */
+export async function listOrganizerHolds(
+	offset = 0,
+	{
+		limit = PAGE_SIZE,
+		cache = matchCache,
+		api = appApi
+	}: { limit?: number; cache?: MatchCache } & ApiOption = {}
+): Promise<MatchPage> {
+	const none: MatchPage = { items: [], count: 0 };
+	if (!mayListOrganizerDisputes()) return none;
+	const sentBy = session.email;
+	// By code, so a match that moved to the next page during the read is listed once.
+	const kept = new Map<MatchCode, Match>();
+	for (let pages = 0; pages < HOLDS_MAX_PAGES; pages++) {
+		const from = pages * HOLDS_PAGE;
+		const page = await listMyHolds(from, { limit: HOLDS_PAGE, cache, api });
+		if (session.email !== sentBy) return none;
+		for (const { match } of page.items) {
+			if (match.event && !match.viewerSide) kept.set(match.code, match);
+		}
+		if (page.items.length === 0 || from + page.items.length >= page.count) break;
+	}
+	return { items: [...kept.values()].slice(offset, offset + limit), count: kept.size };
+}
+
 /** How an organizer settles a dispute without changing the score. */
 export type DisputeOutcome = 'confirmed' | 'voided';
 
 /**
- * Settle a dispute on an Event match as its organizer: confirm it (it counts again) or void it
+ * Settle a dispute on an Event match as its organizer: confirm it (it counts, unless it is held) or void it
  * (`POST matches/{code}/resolve-dispute`). `reason` is kept in the match's record, which can't be
  * erased. Resolves to the match as the API now has it, and remembers it. Throws an `AppError`: a
  * 409 `conflict` when the match is no longer disputed, a 404 `not_found` for anyone the backend
