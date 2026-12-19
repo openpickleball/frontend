@@ -7,6 +7,9 @@ import { ROUTES } from '#lib/domain/index.js';
 
 export const LOGIN_PATH = ROUTES.login;
 
+/** The club pages. There is no page at this address itself: Organize lists a player's clubs. */
+const CLUBS_PATH = '/clubs';
+
 const GUARDED_BASES: readonly string[] = [
 	ROUTES.record,
 	ROUTES.matches,
@@ -14,6 +17,7 @@ const GUARDED_BASES: readonly string[] = [
 	ROUTES.profile,
 	ROUTES.settings,
 	ROUTES.organizer,
+	CLUBS_PATH,
 	// The data export link from the email. It is under /account/ because that is the path the
 	// backend sends, but only a signed-in player can download with it.
 	ROUTES.dataExport,
@@ -27,11 +31,14 @@ function under(pathname: string, base: string): boolean {
 	return pathname === base || pathname.startsWith(`${base}/`);
 }
 
-const INVITES_PATH = ROUTES.organizerInvite.replace('[key]', '');
+const INVITE_PATHS = [ROUTES.organizerInvite.replace('[key]', ''), `${CLUBS_PATH}/invites/`];
 
-/** The address of an organizer's invite, from its email. It holds the invite's key, a secret. */
+/**
+ * The address of an invite, an organizer's or a club's, from its email. It holds the invite's key, a
+ * secret.
+ */
 function isInvitePath(pathname: string): boolean {
-	return pathname.startsWith(INVITES_PATH) && pathname.length > INVITES_PATH.length;
+	return INVITE_PATHS.some((base) => pathname.startsWith(base) && pathname.length > base.length);
 }
 
 /**
@@ -46,7 +53,8 @@ export function isAccountPath(pathname: string): boolean {
 
 /**
  * Pages with no nav: the account pages, and the pages a player passes through: the two that link
- * their account to a platform (Log in with OPEN), and an organizer's invite.
+ * their account to a platform (Log in with OPEN), and an organizer's or a club's
+ * invite.
  */
 export function isBarePath(pathname: string): boolean {
 	return (
@@ -69,7 +77,7 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 
 /**
  * Does this page need a signed-in player? Home, record, matches, ratings, profile, settings, organizer, the
- * data export link, the signed-in devices page and the link pages do.
+ * clubs, the data export link, the signed-in devices page and the link pages do.
  */
 export function isGuardedPath(pathname: string): boolean {
 	return pathname === ROUTES.home || GUARDED_BASES.some((base) => under(pathname, base));
@@ -128,7 +136,7 @@ export function authorizeNext(raw: string | null | undefined): string | null {
 	return safe !== null && safe.split(/[?#]/, 1)[0] === AUTHORIZE_PATH ? safe : null;
 }
 
-/** `next`, only if it is an organizer's invite. Null for everything else. */
+/** `next`, only if it is an organizer's or a club's invite. Null for everything else. */
 export function inviteNext(raw: string | null | undefined): string | null {
 	const safe = safeNext(raw);
 	return safe !== null && isInvitePath(safe.split(/[?#]/, 1)[0]) ? safe : null;
@@ -136,7 +144,7 @@ export function inviteNext(raw: string | null | undefined): string | null {
 
 /**
  * A link from one account page to another, with `next` kept when it is the authorize address or an
- * organizer's invite, so a player who signs up first still gets back to it. Any other `next` is
+ * invite, so a player who signs up first still gets back to it. Any other `next` is
  * left off.
  */
 export function keepAuthorizeNext(path: string, search: Pick<URLSearchParams, 'get'>): string {
@@ -154,7 +162,7 @@ function withNext(path: string, next: string | null): string {
 
 /**
  * Does `next` lead to linking an account (the authorize address or one of the two link pages), or to
- * an organizer's invite? An address with one must not stay in the history, where the next player on
+ * an invite? An address with one must not stay in the history, where the next player on
  * this device finds it.
  */
 export function leadsToLink(raw: string | null | undefined): boolean {
@@ -169,7 +177,7 @@ export function leadsToLink(raw: string | null | undefined): boolean {
 }
 
 /**
- * Does this address hold a link request, the authorize address or an organizer's invite, itself or
+ * Does this address hold a link request, the authorize address or an invite, itself or
  * in `next`? Leaving such a page replaces its history entry.
  */
 export function holdsLinkAddress(url: Pick<URL, 'pathname' | 'search'>): boolean {
@@ -205,7 +213,7 @@ function isSignOutPath(pathname: string): boolean {
 }
 
 /**
- * Where the next sign in goes on to after a sign out on `url`: an organizer's invite, as the page
+ * Where the next sign in goes on to after a sign out on `url`: an invite, as the page
  * itself or in `next`, or the authorize address in `next`. Null for anything else: a link request
  * belongs to the account that opened it, so it is dropped.
  */
@@ -261,7 +269,7 @@ export type SignOutState = {
  * - Signed in on the sign-in, sign-up or reset-request page: home. With `next` at the authorize
  *   address, the continue page: the backend sends a signed-in player to sign in when they have
  *   something to do first, and going straight back could go round forever. With `next` at an
- *   organizer's invite, the invite.
+ *   invite, the invite.
  */
 export function redirectFor(
 	url: Pick<URL, 'pathname' | 'search'>,

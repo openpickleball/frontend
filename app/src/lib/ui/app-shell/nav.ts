@@ -1,4 +1,4 @@
-export type NavIconName = 'home' | 'record' | 'players' | 'events';
+export type NavIconName = 'home' | 'record' | 'players' | 'organize';
 
 export interface NavItem {
 	icon: NavIconName;
@@ -27,17 +27,20 @@ export const NAV_ITEMS: readonly NavItem[] = [
 	{ icon: 'players', label: 'Players', sideLabel: 'Players', href: '/players' }
 ];
 
-/** The organizer area. Only an organizer member sees it (display only: the backend decides). */
-export const ORGANIZER_ITEM: NavItem = {
-	icon: 'events',
-	label: 'Events',
-	sideLabel: 'Events',
+/**
+ * Organize: the Events of an organizer member and the clubs of a club admin. Only they see it
+ * (display only: the backend decides).
+ */
+export const ORGANIZE_ITEM: NavItem = {
+	icon: 'organize',
+	label: 'Organize',
+	sideLabel: 'Organize',
 	href: '/organizer'
 };
 
-/** The side nav's and the tab bar's entries: `NAV_ITEMS`, with Events last for an organizer member. */
-export function navItems(organizer: boolean): readonly NavItem[] {
-	return organizer ? [...NAV_ITEMS, ORGANIZER_ITEM] : NAV_ITEMS;
+/** The side nav's and the tab bar's entries: `NAV_ITEMS`, with Organize last for who has it. */
+export function navItems(organize: boolean): readonly NavItem[] {
+	return organize ? [...NAV_ITEMS, ORGANIZE_ITEM] : NAV_ITEMS;
 }
 
 /** The page the bell opens. It is not a nav item: the bell is in the top bar and on the side nav's logo row. */
@@ -58,8 +61,8 @@ export function bellName(needsYou: number, unread: boolean): string {
 /**
  * Pages that belong to Settings although their path is not under /settings: the settings pages
  * that stayed under /profile (Profile details among them, which Settings > Account opens), the
- * signed-in devices page at /account/sessions (the new sign-in email links there), and "Become an
- * organizer" at /organizer/new.
+ * signed-in devices page at /account/sessions (the new sign-in email links there), "Become an
+ * organizer" at /organizer/new, and "Create a club" at /clubs/new.
  */
 const SETTINGS_PAGES: readonly string[] = [
 	'/profile/details',
@@ -70,7 +73,8 @@ const SETTINGS_PAGES: readonly string[] = [
 	'/profile/connected-apps',
 	'/profile/data',
 	'/account/sessions',
-	'/organizer/new'
+	'/organizer/new',
+	'/clubs/new'
 ];
 
 const under = (pathname: string, base: string) =>
@@ -103,7 +107,7 @@ const HOME_PAGES: readonly string[] = ['/profile/ratings'];
  * addresses, which redirect to it. Notifications (the bell's page) marks no nav item, only the bell.
  * Home also marks the player's own Insights page (pass `ownCode`), and Players the Insights page of
  * any other player, and the preview of your own, where the caller passes no `ownCode`.
- * Settings also matches its pages that live elsewhere. Matches, Ratings and Rating history have no
+ * Settings also matches its pages that live elsewhere, and Organize the pages of a club. Matches, Ratings and Rating history have no
  * item, so they mark none.
  */
 export function isCurrent(
@@ -124,6 +128,7 @@ export function isCurrent(
 	if (item.href === '/settings') return inSettings || under(pathname, item.href);
 	if (inSettings) return false;
 	if (item.href === '/players' && ownRatings) return false;
+	if (item.href === ORGANIZE_ITEM.href && under(pathname, '/clubs')) return true;
 	return under(pathname, item.href);
 }
 

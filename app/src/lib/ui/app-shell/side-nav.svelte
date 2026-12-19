@@ -13,7 +13,7 @@
 		account = null,
 		needsYou = 0,
 		unread = false,
-		organizer = false,
+		organize = false,
 		ownCode = null
 	}: {
 		pathname: string;
@@ -21,12 +21,12 @@
 		needsYou?: number;
 		/** A notification is unread: the bell shows a dot, when nothing needs the player. */
 		unread?: boolean;
-		organizer?: boolean;
+		organize?: boolean;
 		/** The player's own code, so their Insights page marks Home. */
 		ownCode?: string | null;
 	} = $props();
 
-	const items = $derived(navItems(organizer));
+	const items = $derived(navItems(organize));
 </script>
 
 <!-- From 1024px. Below that, the top bar and the tab bar take over. The banner landmark from 1024px. -->

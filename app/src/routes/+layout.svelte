@@ -144,8 +144,8 @@
 	// Say when queued matches reach the backend, and hand new ones to the match cache.
 	onDestroy(offlineQueue.onSent(announceSent));
 
-	// Leaving a page whose address holds a link request (frontend#520) or an organizer's invite
-	// (frontend#517) takes its place in the history.
+	// Leaving a page whose address holds a link request (frontend#520) or an invite
+	// (frontend#517, frontend#518) takes its place in the history.
 	const inPlace = $derived(holdsLinkAddress(page.url));
 
 	/** Open a page of the app from a toast, which is outside the links that `inPlace` covers. */
@@ -231,11 +231,12 @@
 	const BACKGROUND_READS = [
 		'/api/v1/me/notifications',
 		'/api/v1/me/matches?show=needs-you',
-		'/api/v1/organizer/organizers'
+		'/api/v1/organizer/organizers',
+		'/api/v1/clubs'
 	];
 	function readAgain() {
 		void invalidateAll();
-		// The organizer list the hold refused, so a new organizer or a verified one shows.
+		// The organizers and clubs the hold refused, so a new one or a verified one shows.
 		void loadAccountState();
 		if (myCode.status !== 'idle') void myCode.load();
 		void needsYou.load();
@@ -313,7 +314,7 @@
 />
 
 <!-- The account pages have no nav: most are for a player who isn't signed in yet, and the data
-	export link, the two link pages and an organizer's invite keep the same bare page. -->
+	export link, the two link pages and an invite keep the same bare page. -->
 <!-- Every link inside takes this: no link request or invite stays behind in the history (`inPlace`). -->
 <div class="contents" data-sveltekit-replacestate={inPlace ? 'true' : undefined}>
 	<!-- The preview of your own Insights pages is marked as any player's page (frontend#467). -->
@@ -323,7 +324,7 @@
 		account={session.isSignedIn ? accountInfo : null}
 		needsYou={session.isSignedIn ? needsYou.count : 0}
 		unread={session.isSignedIn && notifications.unread}
-		organizer={session.isSignedIn && session.isOrganizer}
+		organize={session.isSignedIn && session.canOrganize}
 		ownCode={session.isSignedIn && !isPreview(page.url) ? myCode.code : null}
 	>
 		{#if session.isSignedIn && page.url.pathname !== resolve(ROUTES.signOut)}

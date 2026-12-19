@@ -69,7 +69,7 @@
  *   from the server.
  * - `loadPage(address)`: leave the app for an address its router can't open, in place of this page.
  * - `authorizeNext(next)`: `next` when it is the authorize address, otherwise null.
- *   `inviteNext(next)`: the same for an organizer's invite.
+ *   `inviteNext(next)`: the same for an organizer's or a club's invite.
  *   `keepAuthorizeNext(path, search)` carries either to an account page, the sign-out page too.
  *   `holdsLinkAddress(url)`: the address holds a link request, the authorize address or an
  *   organizer's invite, so leaving the page must replace its history entry.
@@ -103,13 +103,17 @@
  * - `failedOnHold(kind)`: did a screen's failure come from the hold? It then shows
  *   `AGREEMENTS_REQUIRED_MESSAGE`, never a server or connection problem.
  * - `session.isMemberOf(code)`: is the account a member of that organizer? Display only.
+ * - `session.clubs`, `session.isAdminOfClub(code)` and `session.canOrganize`: the clubs the account is
+ *   an admin of, and whether it has Organize (an organizer member or a club admin). Display only.
  * - `organizerMemberships(url)`: for a `load` that depends on the memberships. Like
- *   `requireSession`, then waits until the memberships are known. Empty for a non-member.
- * - `loadAccountState()`: read the memberships and two-factor state again, such as after the
+ *   `requireSession`, then waits until the memberships and the clubs are known. Empty for a
+ *   non-member.
+ * - `loadAccountState()`: read the memberships, the clubs and two-factor state again, such as after the
  *   backend refused an organizer action.
  * - `takeMembership(membership)`: put a membership that a change answered with into the list.
  * - `dropMembershipsRead()`: a memberships read that is out no longer changes the list, for a
  *   removal that may be your own.
+ * - `takeClub(club)` and `dropClubsRead()`: the same two for the clubs.
  * - `refreshSession()`: ask the backend who is signed in now, and update `session`. Another tab
  *   can sign out or change the account. It says `signed_out` for an answer that a sign out here made
  *   worthless too, so before a change that must not reach another account use `stillSameAccount()`.
@@ -133,15 +137,18 @@ import { bootstrap, settledMemberships } from './services.js';
 export {
 	session,
 	type AccountDeleted,
+	type ClubProfile,
 	type MfaType,
 	type OrganizerMembership,
 	type SessionStatus
 } from './session.svelte.js';
 export {
 	checkMfaEnrolled,
+	dropClubsRead,
 	dropMembershipsRead,
 	loadAccountState,
 	refreshSession,
+	takeClub,
 	takeMembership,
 	watchMfaRequired,
 	watchSessionExpiry,
@@ -246,12 +253,14 @@ export async function requireSession(
 }
 
 /**
- * For a members-only page that found no memberships. While the agreements hold kept them from
- * being read, a 403 whose message points to the notice: the error page shows it, and the accept
+ * For a page that found none of the roles it is for. While the agreements hold kept the
+ * memberships or the clubs from being read, a 403 whose message points to the notice: the error page shows it, and the accept
  * runs the load again. Otherwise the same 404 as an unknown address.
  */
 export function noMembership(): never {
-	if (session.organizers === null && session.organizersHeld) {
+	const organizersHeld = session.organizers === null && session.organizersHeld;
+	const clubsHeld = session.clubs === null && session.clubsHeld;
+	if (organizersHeld || clubsHeld) {
 		error(403, AGREEMENTS_REQUIRED_MESSAGE);
 	}
 	error(404, 'Not Found');

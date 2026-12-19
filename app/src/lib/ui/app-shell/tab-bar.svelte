@@ -7,16 +7,16 @@
 	let {
 		pathname,
 		account = null,
-		organizer = false,
+		organize = false,
 		ownCode = null
 	}: {
 		pathname: string;
 		account?: AccountInfo | null;
-		organizer?: boolean;
+		organize?: boolean;
 		ownCode?: string | null;
 	} = $props();
 
-	const items = $derived(navItems(organizer));
+	const items = $derived(navItems(organize));
 	// One column per tab: the nav's pages, then Account. Written out so Tailwind sees each class.
 	const columns = $derived(
 		{ 3: 'grid-cols-3', 4: 'grid-cols-4', 5: 'grid-cols-5' }[items.length + (account ? 1 : 0)]
@@ -24,7 +24,7 @@
 </script>
 
 <!-- Mobile only: from 1024px the side nav takes over. The nav's pages (Home, Record, Players, and
-     Events for an organizer member), then the Account tab: the initials, opening a sheet with the
+     Organize for an organizer member or a club admin), then the Account tab: the initials, opening a sheet with the
      account menu's items. Five tabs are 64px each at 320px, so a label fits on one line.
      The current tab is semibold and drops the letter spacing. -->
 <nav

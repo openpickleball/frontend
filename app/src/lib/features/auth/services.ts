@@ -36,7 +36,9 @@ export {
 	loadAccountState,
 	setMfaMethods,
 	settledMemberships,
+	takeClub,
 	takeMembership,
+	dropClubsRead,
 	dropMembershipsRead,
 	checkMfaEnrolled
 } from './account-state.js';

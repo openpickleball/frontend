@@ -130,12 +130,12 @@ test("an organizer member's five tabs fit a 320px phone with each one current in
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	const tabBar = page.getByRole('navigation', { name: 'Main' }).filter({ visible: true });
 	const account = tabBar.getByRole('button', { name: 'Account' });
-	await expect(tabBar.getByRole('link')).toHaveText(['Home', 'Record', 'Players', 'Events']);
+	await expect(tabBar.getByRole('link')).toHaveText(['Home', 'Record', 'Players', 'Organize']);
 	await expect(tabBar.locator(':scope > a, :scope > button')).toHaveCount(5);
 
 	async function fits(path: string) {
 		for (const tab of await measureTabs(tabBar)) {
-			expect(tab.width, `${tab.label} on ${path}`).toBeGreaterThanOrEqual(44);
+			expect(tab.width, `${tab.label} on ${path}`).toBeGreaterThanOrEqual(64);
 			expect(tab.height, `${tab.label} on ${path}`).toBeGreaterThanOrEqual(44);
 			expect(tab.lines, `${tab.label} on ${path}`).toBeLessThanOrEqual(1);
 			expect(tab.overflow, `${tab.label} on ${path}`).toBe(false);
@@ -145,7 +145,7 @@ test("an organizer member's five tabs fit a 320px phone with each one current in
 		);
 	}
 
-	for (const { name, path } of [...TABS, { name: 'Events', path: '/organizer' }]) {
+	for (const { name, path } of [...TABS, { name: 'Organize', path: '/organizer' }]) {
 		const link = tabBar.getByRole('link', { name, exact: true });
 		await link.click();
 		await expect(page).toHaveURL(path);

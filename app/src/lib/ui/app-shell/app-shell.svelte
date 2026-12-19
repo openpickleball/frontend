@@ -13,7 +13,7 @@
 		account = null,
 		needsYou = 0,
 		unread = false,
-		organizer = false,
+		organize = false,
 		ownCode = null
 	}: {
 		pathname: string;
@@ -26,8 +26,8 @@
 		needsYou?: number;
 		/** A notification is unread: the bell shows a dot, when nothing needs the player. */
 		unread?: boolean;
-		/** An organizer member: the navs add the Events entry. Display only. */
-		organizer?: boolean;
+		/** The player has Organize: the navs add its entry. Display only. */
+		organize?: boolean;
 		/** The player's own code, so their Insights page marks Home. Display only. */
 		ownCode?: string | null;
 	} = $props();
@@ -54,7 +54,7 @@
 
 <!--
 	The skip link replaces this page's history entry. A second entry would stay behind when a link page
-	(features/linking) or an organizer's invite replaces its own, with the link request or the invite's
+	(features/linking) or an invite replaces its own, with the link request or the invite's
 	key still in its address.
 -->
 <a
@@ -68,7 +68,7 @@
 
 <!-- eslint-disable-next-line local/no-arbitrary-tailwind-values -- side nav column beside the page, no default template -->
 <div class={['min-h-svh', !bare && 'lg:grid lg:grid-cols-[auto_1fr]']}>
-	{#if !bare}<SideNav {pathname} {account} {needsYou} {unread} {organizer} {ownCode} />{/if}
+	{#if !bare}<SideNav {pathname} {account} {needsYou} {unread} {organize} {ownCode} />{/if}
 	<div>
 		<TopBar always={bare} {pathname} {needsYou} {unread} />
 		<!-- One column, 672px wide, with the site gutter. Room below for the tab bar on mobile. -->
@@ -84,5 +84,5 @@
 		</main>
 		<SiteFooter {bare} />
 	</div>
-	{#if !bare}<TabBar {pathname} {account} {organizer} {ownCode} />{/if}
+	{#if !bare}<TabBar {pathname} {account} {organize} {ownCode} />{/if}
 </div>

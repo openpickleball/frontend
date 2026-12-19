@@ -1,5 +1,5 @@
 /**
- * An invited player (frontend#517) may have to sign up first. The account pages keep the invite in
+ * An invited player (frontend#517, frontend#518) may have to sign up first. The account pages keep the invite in
  * `next`, and say that its email opens it again: the link that verifies an email may be opened on
  * another device. Made-up addresses and keys only.
  */
@@ -17,26 +17,25 @@ vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/account/lo
 const LoginPage = Login as Component;
 const SignupPage = Signup as Component;
 
-const INVITE = `/organizer/invites/${'made-up_key'.padEnd(43, '0')}`;
-const KEPT = `?next=${encodeURIComponent(INVITE)}`;
+const KEY = 'made-up_key'.padEnd(43, '0');
 const AGAIN =
-	'Your organizer invite is not lost: once you are signed in, you can open it again from its email.';
+	'Your invite is not lost: once you are signed in, you can open it again from its email.';
 
 const arriveWith = (next: string) => {
 	(appPage.url as URL).search = `?${new URLSearchParams({ next })}`;
 };
 const pending = () => session.apply({ status: 'pending_verification' }, 'new.player@example.com');
 
-beforeEach(() => {
-	session.apply({ status: 'signed_out' });
-	arriveWith(INVITE);
-});
+beforeEach(() => session.apply({ status: 'signed_out' }));
 afterEach(() => {
 	session.reset();
 	(appPage.url as URL).search = '';
 });
 
-describe('an invite in next', () => {
+describe.each([`/organizer/invites/${KEY}`, `/clubs/invites/${KEY}`])('%s in next', (invite) => {
+	const KEPT = `?next=${encodeURIComponent(invite)}`;
+	beforeEach(() => arriveWith(invite));
+
 	it.each([
 		['Sign in to Create account', LoginPage, 'Create account', '/account/signup'],
 		['Create account to Sign in', SignupPage, 'Sign in', '/account/login']

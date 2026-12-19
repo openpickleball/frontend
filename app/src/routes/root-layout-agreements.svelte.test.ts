@@ -25,14 +25,18 @@ vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 }));
 // Keep the real store. Catch what the layout runs after an accept.
 let accepted: (() => void) | null = null;
+let background: readonly string[] = [];
 vi.mock('#lib/features/auth/agreements.svelte.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
-	watchAgreementsRequired: vi.fn((onAccepted: () => void) => {
-		accepted = onAccepted;
-		return () => {
-			accepted = null;
-		};
-	})
+	watchAgreementsRequired: vi.fn(
+		(onAccepted: () => void, options: { background: readonly string[] }) => {
+			accepted = onAccepted;
+			background = options.background;
+			return () => {
+				accepted = null;
+			};
+		}
+	)
 }));
 vi.mock('#lib/features/offline/send.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
@@ -104,6 +108,14 @@ describe('root layout agreements notice', () => {
 		expect(loadNeedsYou).toHaveBeenCalled();
 		expect(loadNotifications).toHaveBeenCalled();
 		expect(flush).toHaveBeenCalled();
+	});
+
+	it('counts its own reads of the memberships and the clubs as background reads', async () => {
+		session.apply({ status: 'signed_in', email: 'held@example.com' });
+		await render(RootLayout, props);
+		expect(background).toEqual(
+			expect.arrayContaining(['/api/v1/organizer/organizers', '/api/v1/clubs'])
+		);
 	});
 
 	it('forgets the hold when the account changes', async () => {

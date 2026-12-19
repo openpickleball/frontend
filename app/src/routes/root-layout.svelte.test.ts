@@ -204,14 +204,14 @@ describe('root layout mfa_required notice', () => {
 	});
 });
 
-describe('root layout organizer entry', () => {
-	const events = () => document.querySelectorAll('a[href="/organizer"]');
+describe('root layout Organize entry', () => {
+	const organize = () => document.querySelectorAll('a[href="/organizer"]');
 
-	it('shows Events in the side nav only once the memberships say member, and drops it after', async () => {
+	it('shows in both navs only once the memberships say member, and goes after', async () => {
 		session.apply({ status: 'signed_in', email: 'organizer@example.com' });
 		await render(RootLayout, props);
 		// Unknown while the memberships load: no entry.
-		expect(events()).toHaveLength(0);
+		expect(organize()).toHaveLength(0);
 		session.organizers = [
 			{
 				organizer: 'G-K7MQ-2RD4',
@@ -224,9 +224,21 @@ describe('root layout organizer entry', () => {
 			}
 		];
 		// The side nav and the tab bar each have the entry.
-		await vi.waitFor(() => expect(events()).toHaveLength(2));
+		await vi.waitFor(() => expect(organize()).toHaveLength(2));
 		session.organizers = [];
-		await vi.waitFor(() => expect(events()).toHaveLength(0));
+		await vi.waitFor(() => expect(organize()).toHaveLength(0));
+	});
+
+	it('shows for a club admin who is no organizer member', async () => {
+		session.apply({ status: 'signed_in', email: 'warden@example.com' });
+		await render(RootLayout, props);
+		session.organizers = [];
+		session.clubs = [];
+		expect(organize()).toHaveLength(0);
+		session.clubs = [{ club: 'C-TEST-0001', name: 'Osier Lane Club', city: '', region: '' }];
+		await vi.waitFor(() => expect(organize()).toHaveLength(2));
+		session.clubs = [];
+		await vi.waitFor(() => expect(organize()).toHaveLength(0));
 	});
 });
 

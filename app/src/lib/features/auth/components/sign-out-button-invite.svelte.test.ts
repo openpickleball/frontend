@@ -1,5 +1,5 @@
 /**
- * Sign out in the updated terms notice, above an organizer's invite (frontend#517): the invite may
+ * Sign out in the updated terms notice, above an organizer's or a club's invite (frontend#517, frontend#518): the invite may
  * be for another account of the same person, so it goes along to Sign in. A link request still does
  * not, because it belongs to the account that opened it. Made-up values only.
  */
@@ -27,6 +27,11 @@ it.each([
 		'an invite, and keeps it',
 		'/organizer/invites/made-up-key',
 		`/account/login?next=${encodeURIComponent('/organizer/invites/made-up-key')}`
+	],
+	[
+		"a club's invite, and keeps it",
+		'/clubs/invites/made-up-key',
+		`/account/login?next=${encodeURIComponent('/clubs/invites/made-up-key')}`
 	],
 	['a link request, and drops it', '/link/consent?request=made-up', '/account/login']
 ])('goes to Sign in from %s, in place of the page', async (_, path, to) => {

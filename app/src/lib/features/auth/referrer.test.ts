@@ -18,21 +18,28 @@ function opened(address: string) {
 }
 
 const INVITE = '/organizer/invites/made-up-key';
+const CLUB_INVITE = '/clubs/invites/made-up-key';
 
 describe('hideAddress', () => {
 	it.each([
 		INVITE,
 		`/account/login?next=${encodeURIComponent(INVITE)}`,
 		`/account/signup?next=${encodeURIComponent(INVITE)}`,
+		CLUB_INVITE,
+		`/account/login?next=${encodeURIComponent(CLUB_INVITE)}`,
+		`/account/signup?next=${encodeURIComponent(CLUB_INVITE)}`,
 		'/link/consent?request=made-up'
 	])('stops every Referer for the app opened at %s', (address) => {
 		expect(opened(address)).toEqual([{ name: 'referrer', content: 'no-referrer' }]);
 	});
 
-	it.each(['/', '/organizer', '/account/login?next=%2Fmatches', '/account/export/made-up-key'])(
-		'leaves %s alone',
-		(address) => {
-			expect(opened(address)).toEqual([]);
-		}
-	);
+	it.each([
+		'/',
+		'/organizer',
+		'/clubs/C-TEST-0001',
+		'/account/login?next=%2Fmatches',
+		'/account/export/made-up-key'
+	])('leaves %s alone', (address) => {
+		expect(opened(address)).toEqual([]);
+	});
 });

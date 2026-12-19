@@ -2,7 +2,7 @@ export { default as AppShell } from './app-shell.svelte';
 export {
 	NAV_ITEMS,
 	NOTIFICATIONS_HREF,
-	ORGANIZER_ITEM,
+	ORGANIZE_ITEM,
 	isCurrent,
 	accountCurrent,
 	focusAccountTrigger,
