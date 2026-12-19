@@ -6,7 +6,7 @@ Static text only, but the page makes legal promises to players. The steward sign
 
 ## Goal
 
-The section "Improving the rating engine" lists the scoring type and no longer promises more about deleted players than the method gives.
+The section "Improving the rating engine" lists the scoring type and no longer promises more about deleted players than the method gives. "Emails OPEN sends" no longer rules out a setting that is on its way.
 
 ## Why version 22
 
@@ -18,6 +18,7 @@ Checked on 2026-12-19.
 
 - A match records its scoring type, `side_out` or `rally`, and the engine rates the two differently. The project owner decided to add it to the policy before any copy holds it (backend#485). The export itself is backend#704, not merged. No copy has been made.
 - In that export a deleted player gets a new random code in every match. In a test with made-up data, one could still be followed through 20 of 25 matches by way of a regular partner. The project owner asked to remove "nobody can follow them".
+- Backend `main` lets a player turn off the email about a match recorded for them: `recorded_match_emails`, on by default, at any age (backend#303, backend#693, ADR 0041). It covers that one email. The in-app notice and its push are always made, and every other email is always sent. It isn't in v0.2.0, the newest release, or in the live API, and the app has no control for it (#584). So the text uses "will".
 
 ## The text
 
@@ -29,6 +30,10 @@ Improving the rating engine, What it will hold: "the scores, the format (singles
 
 Improving the rating engine, Deleted accounts: "A deleted player gets a new random code in every match, so nobody can follow them from one match to the next." → "A deleted player gets a new random code in every match."
 
+Emails OPEN sends: "These emails are part of how accounts and matches work, so there is no setting to turn them off. When they mention a match," → "These emails are part of how accounts and matches work, so today there is no setting in the app to turn them off. You will be able to turn off one of them: the notice that an organizer or a partner app recorded a match you played in. The app will still show you a notice about that match. When these emails mention a match,"
+
+The project owner has not approved this one. It has its own commit, so it can be dropped.
+
 ## Files that change
 
 - `site/public/privacy/index.html`: the text above.
@@ -38,6 +43,7 @@ Improving the rating engine, Deleted accounts: "A deleted player gets a new rand
 ## Risks
 
 - Players asked to accept a version they can't read. The backend must ask for 22 only once the text is live on openpb.org, which needs a deploy of the sites app after the merge.
+- The email line goes out of date when the app gets its control (#584). That PR changes it to the present tense.
 
 ## Proof
 
