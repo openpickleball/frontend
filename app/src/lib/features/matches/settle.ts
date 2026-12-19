@@ -121,6 +121,16 @@ export const DISPUTES_LABEL = 'Disputes to settle';
 export const VOID_DISPUTES_TITLE = 'Disputed voids to settle';
 export const VOID_DISPUTES_TEXT =
 	'A player disputed the void of these matches. They stay voided while you settle the dispute.';
+/** For both lists of disputed voids: this one, and the player's on Matches. */
+export const VOID_DISPUTES_LOADING = 'Loading disputed voids…';
+export const VOID_DISPUTES_PAGES = 'Disputed void pages';
+/** Its list of held matches. The match page has the vouch, so the line says to open a match. */
+export const HOLDS_TITLE = 'Held matches';
+export const HOLDS_TEXT =
+	"Each of these has the same teams and date as another match, but other scores. It doesn't count until both matches are vouched for. Open a match to vouch for it.";
+export const HOLDS_LOADING = 'Loading held matches…';
+export const HOLDS_PAGES = 'Held match pages';
+export const HOLDS_PAST_THE_END = 'There are no held matches on this page';
 export const DISPUTES_EMPTY_TITLE = 'No disputes to settle';
 export const DISPUTES_EMPTY_TEXT = "Disputes on your Events' matches show here.";
 export const DISPUTES_NEED_TWO_FACTOR = 'You need two-factor sign-in to see and settle disputes.';

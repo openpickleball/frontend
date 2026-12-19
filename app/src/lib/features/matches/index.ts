@@ -35,7 +35,7 @@
  *   dispute" (`withdrawVoidDispute`) only with an open dispute of theirs. No text says who disputed.
  *   A restored or corrected match is a new match with a new code, and the API doesn't say which, so
  *   the panel links to Matches (`leadsToMatches`). Matches lists the disputed voids in their own
- *   section (`disputed-voids.svelte`, `listMyVoidDisputes`) while the Disputed pill is on and not
+ *   section (`match-list-section.svelte`, `listMyVoidDisputes`) while the Disputed pill is on and not
  *   every pill, since they are not in the Disputed list. It hides when there are none.
  * - A possible duplicate hold keeps a match from counting when another match has the same teams
  *   and date with other scores. `MatchOut` has no hold field, only the viewer's one state
@@ -46,7 +46,9 @@
  *   list on a 404, for an organizer who came from a hold email. `POST matches/{code}/vouch`
  *   can't be undone, and its answer doesn't say whether the hold ended, so the page reads the
  *   holds list again. The cache keeps each known hold (`holdOf`) for the match page's status
- *   panel. The tags never read it: they come from `viewer_state`.
+ *   panel. A player's tags never read it: they come from `viewer_state`. A member who did not play
+ *   has none, so their tag reads the hold (`matchTag`). `OrganizerDisputes` lists those matches
+ *   under "Held matches" (`listOrganizerHolds`), since they are not in Needs you.
  * - A player corrects a pending or disputed match with no Event and no Club, that no app sent, on
  *   its own page, `/matches/{code}/correct`, which the route builds from the record-match form (backend#267).
  *   The backend voids the old match and returns the correction, a new match with a new code.

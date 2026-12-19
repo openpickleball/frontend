@@ -35,12 +35,13 @@
 	import { MatchListView } from '../list-view.svelte.js';
 	import { needsYou } from '../needs-you.svelte.js';
 	import { PAGE_SIZE, listMyVoidDisputes } from '../services.js';
+	import { VOID_DISPUTES_LOADING, VOID_DISPUTES_PAGES } from '../settle.js';
 	import { MY_DISPUTED_VOIDS_TEXT, MY_DISPUTED_VOIDS_TITLE } from '../status.js';
 	import CodeGate from './code-gate.svelte';
-	import DisputedVoids from './disputed-voids.svelte';
 	import EmptyMatches from './empty-matches.svelte';
 	import LoadError from './load-error.svelte';
 	import MatchList from './match-list.svelte';
+	import MatchListSection from './match-list-section.svelte';
 
 	/**
 	 * `page` is 1 for the newest matches, 2 for the next 20, and so on. `states` are the pills that
@@ -318,10 +319,12 @@
 		</Section>
 		{#if !listsEveryMatch(states) && states.includes('disputed')}
 			<!-- A match whose void is disputed stays voided, so the list above hasn't got it. -->
-			<DisputedVoids
+			<MatchListSection
 				{you}
 				title={MY_DISPUTED_VOIDS_TITLE}
 				text={MY_DISPUTED_VOIDS_TEXT}
+				loading={VOID_DISPUTES_LOADING}
+				pages={VOID_DISPUTES_PAGES}
 				fetch={listMyVoidDisputes}
 			/>
 		{/if}

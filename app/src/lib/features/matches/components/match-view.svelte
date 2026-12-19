@@ -624,7 +624,7 @@
 		<h1 id="match-title" tabindex="-1" class="page-title outline-none">
 			{formatName(match.format)} · {formatShortDate(match.playedOn)}
 		</h1>
-		<MatchTags tags={[matchTag(match)]} />
+		<MatchTags tags={[matchTag(match, hold)]} />
 	</div>
 
 	<!-- The status panel always comes first, so it is in the same place for every state and viewer.
