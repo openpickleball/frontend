@@ -75,7 +75,7 @@ All under `app/src/` unless said.
 
 **Routes.** `routes/clubs/new`, `routes/clubs/[code]`, `routes/clubs/[code]/admins`, `routes/clubs/[code]/organizers`, `routes/clubs/invites/[key]` with its layout. `routes/settings/+page.svelte`: the row.
 
-**Copying the code.** `features/players/code-strip.svelte` is typed for a player's code. Reuse it if it only needs a wider type and an optional test id, and otherwise share the copy button.
+**Copying the code.** `features/players/code-strip.svelte` is typed for a player's code. It only needed a wider type and an optional test id, so a club's page uses it.
 
 **Mocks.** `mocks/clubs.ts` and `mocks/handlers/clubs.ts` (new), fixtures, validation, store: clubs with admins, grants and invites, kept until a reset. Use new made-up accounts for club admins, so no existing account changes its nav, with at least: an admin of two clubs with two-factor and a player, a second admin of one of them with no two-factor, and an account that is both an organizer member and a club admin. One invite to `player@example.com` from the start (`MOCK_KEYS.clubInvite`). `clubGrants` of `mocks/events.ts` and `get_club` read the same clubs and grants.
 
@@ -88,7 +88,7 @@ All under `app/src/` unless said.
 3. The Organize page and the OPEN Code on Your organizers.
 4. The create page and the Settings row.
 5. The club's page with the edit.
-6. Admins, then organizers.
+6. Admins, then organizers. (4 to 6 are one commit: the club's page links to the pages under it.)
 7. The shared invite card, then the club's invite.
 8. e2e (`e2e/clubs.spec.ts`, `e2e/club-invite.spec.ts`, `e2e/breadcrumbs.spec.ts`), then the docs.
 
@@ -99,7 +99,7 @@ All under `app/src/` unless said.
 - Settings row: **Create a club**, "Choose which organizers can use its name".
 - Create page, before the form: "A club is a place or a group that plays together. You create it here and become its admin." and "As an admin, you choose which organizers can run Events and record matches under the club's name. Being a club admin doesn't let you record matches yourself." Fields: "Club name" (hint: "Every signed-in player can see a club's name, city and region."), "City (optional)", "State or region (optional)". Button: "Create club". Toast: "Club created".
 - Clubs section, empty: "No clubs yet" and "Clubs you are an admin of show here."
-- Club page: sections "Details" (with Edit), "Organizers" and "Admins". Under the OPEN Code: "An organizer needs this code to name the club on an Event." Check this against the Event form before using it: an organizer admin picks from a list, a match manager types the code.
+- Club page: sections "Details" (with Edit), "Organizers" and "Admins". Under the OPEN Code: "An organizer you allow may need this code to name the club on an Event. Its admins pick the club from a list, and its match managers enter the code." That is what the Event form does. An account with no two-factor sees the details, the notice and no way to the rest.
 - Locked name: "This club's name is in use on OPEN, so it can't be changed here. Only OPEN can change it. You can still change the city and region."
 - Two-factor: "Turn on two-factor sign-in to manage this club." and "Club admins need it, because they decide who can use the club's name."
 - Organizers page: "Organizers on this list can run Events and record matches under {club}'s name." and "This doesn't verify an organizer. OPEN does that separately, and it decides whether their matches count." Form: "Organizer's OPEN Code", hint "It starts with G. The organizer finds it on their Organize page.", button "Allow organizer". Done: "{code} can now use {club}'s name." Unknown: "We couldn't find an organizer with this code. Check it with the organizer." Already: "This organizer is on the list already."
@@ -125,16 +125,16 @@ No new storage, cookie or third party. The Privacy Policy has the invites, the r
 
 ## Proof
 
-| Criterion | Test |
-| --- | --- |
-| 1, 2 | `app-shell` unit and component tests (both navs, both roles, 320px), `routes.test.ts`, `trail.test.ts`, `e2e/shell` and `e2e/breadcrumbs` |
-| 3, 4, 5 | component and route tests of `/organizer` for: member only, club admin only, both, neither, one list failed, held, role lost; a check that no Event call goes out for a club admin |
-| 6 to 11 | component tests per page with each refusal, and `e2e/clubs.spec.ts` from Settings to a grant with a made-up account |
-| 12 | the organizer's guard, referrer, history and route tests for the club's address too, component tests, `e2e/club-invite.spec.ts` signed in and signed out |
-| 13 | `copy.ts` tests where a text depends on a state, and the review |
-| 14 | service and component tests with an account change and a late answer |
-| 15 | mock tests per operation, in the backend's order of refusals |
-| 16 | axe and 320px checks in the e2e specs, a live drive in both themes |
+| Criterion | Test                                                                                                                                                                               |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1, 2      | `app-shell` unit and component tests (both navs, both roles, 320px), `routes.test.ts`, `trail.test.ts`, `e2e/shell` and `e2e/breadcrumbs`                                          |
+| 3, 4, 5   | component and route tests of `/organizer` for: member only, club admin only, both, neither, one list failed, held, role lost; a check that no Event call goes out for a club admin |
+| 6 to 11   | component tests per page with each refusal, and `e2e/clubs.spec.ts` from Settings to a grant with a made-up account                                                                |
+| 12        | the organizer's guard, referrer, history and route tests for the club's address too, component tests, `e2e/club-invite.spec.ts` signed in and signed out                           |
+| 13        | `copy.ts` tests where a text depends on a state, and the review                                                                                                                    |
+| 14        | service and component tests with an account change and a late answer                                                                                                               |
+| 15        | mock tests per operation, in the backend's order of refusals                                                                                                                       |
+| 16        | axe and 320px checks in the e2e specs, a live drive in both themes                                                                                                                 |
 
 Measured on the default branch: no planned test asserts that two existing inputs behave alike, or that a phrase that exists today is absent. Baseline: `pnpm check` clean, `pnpm test` 712 files and 7010 tests passed.
 

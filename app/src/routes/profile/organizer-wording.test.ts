@@ -26,14 +26,14 @@ afterEach(() => session.reset());
 
 describe('organizer wording on the settings, security and two-factor pages', () => {
 	it.each(pages)(
-		'says nothing about organizers on %s to a non-member, but the Become an organizer row',
+		'says nothing about organizers on %s to a non-member, but the two rows for every player',
 		(_, page) => {
 			session.apply({ status: 'signed_in', email: 'player@example.com' });
 			session.organizers = [];
 			session.mfaEnrolled = false;
 			const { body } = render(page);
-			// Settings has the one way in for every player (#424). Nothing else names organizers.
-			const rest = body.replace(/<a href="\/organizer\/new"[^>]*>.*?<\/a>/s, '');
+			// Settings has the two ways in for every player (#424, #518). Nothing else names organizers.
+			const rest = body.replace(/<a href="\/(?:organizer|clubs)\/new"[^>]*>.*?<\/a>/gs, '');
 			expect(rest).not.toMatch(/organizer/i);
 		}
 	);

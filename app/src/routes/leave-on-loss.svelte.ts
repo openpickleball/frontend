@@ -44,6 +44,15 @@ function leaveOnLoss({ has, known, failed }: Role): void {
 	});
 }
 
+/** For the pages about one club: `club` gives its code. */
+export function leaveOnClubLoss(club: () => string): void {
+	leaveOnLoss({
+		has: () => session.isAdminOfClub(club()),
+		known: () => session.clubs !== null,
+		failed: () => session.clubsFailed
+	});
+}
+
 /**
  * For the pages about one Event or one organizer. `organizer` gives the code of the page's
  * organizer: then only that membership counts.

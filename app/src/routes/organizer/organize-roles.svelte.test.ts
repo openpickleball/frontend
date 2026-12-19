@@ -73,6 +73,8 @@ describe('Organize', () => {
 			.poll(() => headings().map((h) => h.textContent))
 			.toEqual(expect.arrayContaining(['Events', 'Disputes to settle', 'Your organizers']));
 		expect(headings()[0].textContent).toBe('Events');
+		const titles = headings().map((h) => h.textContent);
+		expect(titles.indexOf('Clubs')).toBeGreaterThan(titles.indexOf('Your organizers'));
 		await expect
 			.element(
 				screen.getByRole('region', { name: 'Events' }).getByRole('button', { name: 'New Event' })
@@ -92,6 +94,20 @@ describe('Organize', () => {
 		}
 		expect(reads()).toEqual([0, 0, 0, 0]);
 		expect(invalidateAll).not.toHaveBeenCalled();
+		await expect
+			.element(screen.getByRole('link', { name: /^Osier Lane Club/ }))
+			.toHaveAttribute('href', '/clubs/C-TEST-0001');
+	});
+
+	it('keeps the Events part when only the clubs could not be read', async () => {
+		session.organizers = [MEMBERSHIP];
+		session.clubs = [];
+		session.clubsFailed = true;
+		const screen = await show();
+		await expect.element(screen.getByRole('button', { name: 'New Event' })).toBeVisible();
+		const clubs = screen.getByRole('region', { name: 'Clubs' });
+		await expect.element(clubs.getByText("We couldn't load your clubs.")).toBeVisible();
+		expect(clubs.getByText('No clubs yet').elements()).toHaveLength(0);
 	});
 });
 

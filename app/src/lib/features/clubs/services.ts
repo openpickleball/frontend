@@ -1,0 +1,193 @@
+/**
+ * A club's own operations (`/api/v1/clubs`, backend ADR 0021): a new club, its profile, its
+ * admins and invites, and the organizers it allows. Each throws an `AppError` when it fails, and
+ * `AccountChanged` when another account signed in before the answer came back.
+ *
+ * Display only: the backend decides who may manage a club. A 404 may mean that the account is no
+ * admin any more, so it reads the account's roles again (`loadAccountState`) before it throws.
+ */
+import { api as appApi, unwrap, type ApiOption, type OpenComponents } from '#lib/api/index.js';
+import {
+	dropClubsRead,
+	loadAccountState,
+	session,
+	takeClub,
+	withReauth,
+	type ClubProfile
+} from '#lib/features/auth/index.js';
+import { forThisAccount, looseCode, readOrRefresh, stepUp } from '#lib/features/organizer/index.js';
+
+export type { ClubProfile };
+/** The fields a change may send: only those that changed. */
+export type ClubChanges = Partial<Pick<ClubProfile, 'name' | 'city' | 'region'>>;
+export type ClubAdmin = OpenComponents['schemas']['ClubAdminOut'];
+/** An organizer the club allows: its OPEN Code and since when. The backend gives no name. */
+export type ClubOrganizer = OpenComponents['schemas']['ClubOrganizerGrantOut'];
+
+const lastKnownClub = new Map<string, ClubProfile>();
+// Only a page that stayed signed in may fall back, so a sign out or another account clears it.
+session.onLeaveSignedIn(() => lastKnownClub.clear());
+
+/**
+ * The account's club with this code, or null when it is no admin there. As `membershipFor`: a failed
+ * read of the clubs leaves none, which is not the admin leaving, so this keeps the club it last saw.
+ */
+export function clubShown(code: string): ClubProfile | null {
+	const key = `${session.email ?? ''}|${looseCode(code)}`;
+	const found = session.clubFor(code);
+	if (found) lastKnownClub.set(key, found);
+	return found ?? (session.clubsFailed ? (lastKnownClub.get(key) ?? null) : null);
+}
+
+/** A new club of the account: the app has it from now on, with the others. */
+export async function learnClub(club: ClubProfile, options: ApiOption): Promise<void> {
+	if (session.clubs === null || session.clubsFailed) await loadAccountState(options);
+	// A read that failed again has no club, and this one is sure.
+	if (!session.isAdminOfClub(club.club)) takeClub(club);
+}
+
+/**
+ * `create_club`: the account becomes its only admin. The backend decides who may create one (a
+ * verified email, and a limit per account). It needs no two-factor.
+ */
+export async function createClub(
+	profile: Required<ClubChanges>,
+	options: ApiOption = {}
+): Promise<ClubProfile> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		const made = await unwrap(api.open.POST('/api/v1/clubs', { body: profile }));
+		if (!changed()) await learnClub(made, options);
+		return made;
+	});
+}
+
+/** `update_club`. It needs two-factor, but no recent step. */
+export async function updateClub(
+	club: string,
+	changes: ClubChanges,
+	options: ApiOption = {}
+): Promise<void> {
+	const { api = appApi } = options;
+	return forThisAccount((changed) =>
+		readOrRefresh(
+			async () => {
+				const updated = await unwrap(
+					api.open.PATCH('/api/v1/clubs/{code}', {
+						params: { path: { code: club } },
+						body: changes
+					})
+				);
+				if (!changed()) takeClub(updated);
+			},
+			changed,
+			options
+		)
+	);
+}
+
+/** The account's clubs as they are now, without changing the ones the app shows. */
+export async function readClubs({ api = appApi }: ApiOption = {}): Promise<ClubProfile[]> {
+	return forThisAccount(() => unwrap(api.open.GET('/api/v1/clubs')));
+}
+
+/** A call only an admin with two-factor may make, such as a read of one of the club's lists. */
+const asAdmin = <T>(read: () => Promise<T>, options: ApiOption): Promise<T> =>
+	forThisAccount((changed) => readOrRefresh(read, changed, options));
+
+/** A change that needs a recent two-factor step. Throws `ReauthCancelled` on Cancel. */
+const changeAsAdmin = <T>(send: () => Promise<T>, options: ApiOption): Promise<T> =>
+	asAdmin(() => withReauth(send, { only: stepUp() }), options);
+
+export async function listClubAdmins(club: string, options: ApiOption = {}): Promise<ClubAdmin[]> {
+	const { api = appApi } = options;
+	const params = { path: { code: club } };
+	return asAdmin(() => unwrap(api.open.GET('/api/v1/clubs/{code}/admins', { params })), options);
+}
+
+/**
+ * `invite_club_admin`. The backend answers the same for every address, so this gives nothing back:
+ * nothing may say whether the address has an account, is an admin or was invited before.
+ */
+export async function inviteClubAdmin(
+	club: string,
+	email: string,
+	options: ApiOption = {}
+): Promise<void> {
+	const { api = appApi } = options;
+	const params = { path: { code: club } };
+	await changeAsAdmin(
+		() => unwrap(api.open.POST('/api/v1/clubs/{code}/invites', { params, body: { email } })),
+		options
+	);
+}
+
+/**
+ * `remove_club_admin`. It never reads the clubs, not even after you removed yourself, and drops a
+ * read that is out: the page would show as not found before the caller could leave it. A 404 can mean
+ * that the admin is gone or that the account may not remove one: read the list to tell.
+ */
+export async function removeClubAdmin(
+	club: string,
+	player: string,
+	{ api = appApi }: ApiOption = {}
+): Promise<void> {
+	const params = { path: { code: club, player } };
+	await forThisAccount(() =>
+		withReauth(
+			() => {
+				// A code that was just confirmed started such a read. It can see the removal first.
+				dropClubsRead();
+				return unwrap(api.open.DELETE('/api/v1/clubs/{code}/admins/{player}', { params }));
+			},
+			{ only: stepUp() }
+		)
+	);
+}
+
+export async function listClubOrganizers(
+	club: string,
+	options: ApiOption = {}
+): Promise<ClubOrganizer[]> {
+	const { api = appApi } = options;
+	const params = { path: { code: club } };
+	return asAdmin(
+		() => unwrap(api.open.GET('/api/v1/clubs/{code}/organizer-grants', { params })),
+		options
+	);
+}
+
+/**
+ * `grant_club_organizer`: the organizer may use the club's name at once. Gives its row. An unknown
+ * code is a 404, the same as a club the account is no admin of any more: the clubs, read again
+ * before this throws, tell which.
+ */
+export async function allowOrganizer(
+	club: string,
+	organizer: string,
+	options: ApiOption = {}
+): Promise<ClubOrganizer> {
+	const { api = appApi } = options;
+	const params = { path: { code: club } };
+	return changeAsAdmin(
+		() =>
+			unwrap(
+				api.open.POST('/api/v1/clubs/{code}/organizer-grants', { params, body: { organizer } })
+			),
+		options
+	);
+}
+
+/** `remove_club_organizer_grant`. After a 404, read the list to tell if it was gone already. */
+export async function stopOrganizer(
+	club: string,
+	organizer: string,
+	options: ApiOption = {}
+): Promise<void> {
+	const { api = appApi } = options;
+	const params = { path: { code: club, organizer } };
+	await changeAsAdmin(
+		() => unwrap(api.open.DELETE('/api/v1/clubs/{code}/organizer-grants/{organizer}', { params })),
+		options
+	);
+}

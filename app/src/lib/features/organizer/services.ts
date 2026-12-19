@@ -71,7 +71,7 @@ async function refreshOn(status: number, error: unknown, options: ApiOption): Pr
  * `statusFor` gives), then throws it. An account that is gone gets the error as it is, with no read:
  * its memberships are not worth reading. Each caller decides what its own error means.
  */
-async function readOrRefresh<T>(
+export async function readOrRefresh<T>(
 	work: () => Promise<T>,
 	changed: () => boolean,
 	options: ApiOption,
@@ -167,7 +167,7 @@ export class AccountChanged extends Error {
  * Runs `call` for the account signed in now, and drops its outcome if that changed meanwhile.
  * `call` gets the same check, to skip work for an account that is gone.
  */
-async function forThisAccount<T>(call: (changed: () => boolean) => Promise<T>): Promise<T> {
+export async function forThisAccount<T>(call: (changed: () => boolean) => Promise<T>): Promise<T> {
 	const sentBy = session.email;
 	const changed = () => session.status !== 'signed_in' || session.email !== sentBy;
 	try {
@@ -280,8 +280,8 @@ export async function checkVerificationRequest(
 	);
 }
 
-/** An organizer admin sends or answers with a recent two-factor step: `withReauth` asks for it. */
-function stepUp(): ReauthMethod[] {
+/** An organizer's or a club's admin sends or answers with a recent two-factor step: `withReauth` asks for it. */
+export function stepUp(): ReauthMethod[] {
 	return session.mfaEnrolled === false ? ['password'] : ['code'];
 }
 

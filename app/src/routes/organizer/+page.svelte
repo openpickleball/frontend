@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
 	import { session } from '#lib/features/auth/index.js';
+	import { ClubsSection } from '#lib/features/clubs/index.js';
 	import { OrganizerDisputes } from '#lib/features/matches/index.js';
 	import {
 		EVENTS_TITLE,
@@ -65,3 +66,5 @@
 		</Section>
 	{/if}
 </div>
+
+<ClubsSection />

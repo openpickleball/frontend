@@ -30,6 +30,10 @@
  * - `ResultsFilePage`: the `/organizer/results-files/{code}` page body, the upload's report. It
  *   reads the file again while the backend checks it, and stops when the account leaves.
  *
+ * Club admins have the same kind of pages (`features/clubs`), so this also gives them `ListPage` with
+ * its `DoneNotice` and `TwoFactorNeeded`, the trail, and the helpers that keep a call to the account
+ * that sent it (`forThisAccount`, `readOrRefresh`, `stepUp`).
+ *
  * Display only: the backend decides who may manage an Event, and answers 403 or 404 otherwise.
  */
 export { default as OrganizerEvents } from './components/organizer-events.svelte';
@@ -53,4 +57,25 @@ export {
 	ORGANIZERS_ERROR,
 	PAGE_TITLE
 } from './copy.js';
+export { ListPage } from './list-page.svelte.js';
+export { default as DoneNotice } from './components/done-notice.svelte';
+export { default as TwoFactorNeeded } from './components/two-factor-needed.svelte';
+export { organizerTrail } from './trail.js';
+export {
+	EMAIL,
+	EMAIL_REFUSED,
+	ENTER_EMAIL,
+	INVITED_TEXT,
+	INVITED_TITLE,
+	INVITE_MEANS,
+	INVITE_TITLE,
+	LEAVE,
+	NO_NAME,
+	NO_PLAYER,
+	REMOVE,
+	SEND_INVITE,
+	YOU
+} from './members-copy.js';
+export { formatDay } from './verification-format.js';
+export { AccountChanged, forThisAccount, looseCode, readOrRefresh, stepUp } from './services.js';
 export { pageFromSearch } from '#lib/features/matches/index.js';
