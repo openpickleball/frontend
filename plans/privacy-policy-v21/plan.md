@@ -1,6 +1,6 @@
 # Plan: Privacy Policy version 21 (issues #643, #653, #710)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: Medium. Static text only, but the page makes legal promises to players and changes what it says today. The steward signs off on the wording before merging.
 
@@ -93,7 +93,7 @@ Services we use, DigitalOcean, before its privacy policy link:
 
 > It delivers this website, the app and OPEN's servers through Cloudflare, which receives your IP address and browser details and sets the cookie described in "Cookies and browser storage" below.
 
-and a second link, to https://www.cloudflare.com/privacypolicy/, after DigitalOcean's.
+and, after DigitalOcean's link, "and" with a second link, "Cloudflare's privacy policy", to https://www.cloudflare.com/privacypolicy/. It names Cloudflare so that two links in a row don't both read "Privacy policy".
 
 Cookies and browser storage, On openpb.org: "**No cookies.** OPEN sets no cookies on this website." →
 
