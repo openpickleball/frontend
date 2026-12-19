@@ -26,8 +26,8 @@
 	/**
 	 * The match page's "Settle this dispute" section, for a member of the Event's organizer whose
 	 * disputes list, or its list of disputed voids, has the match. It never names the organizer. A
-	 * settled match leaves its list, and a member who did not play can't read it then, so a settle
-	 * goes to the organizer area.
+	 * settled match leaves its list, and a member who did not play can't read it then, unless it is
+	 * held (the holds list has it), so a settle goes to the organizer area.
 	 * Display only: the backend decides who may settle.
 	 */
 	let {
