@@ -19,15 +19,15 @@ A player can report a match with no Event. When an organizer or an app then send
 
 - Such a match has `status` `confirmed` and `viewer_state` `needs-you` for a player whose team has no confirmation. It is in `GET me/matches?show=needs-you` and in `GET me/matches/awaiting-confirmation`.
 - Only a self-reported match is like this. `MatchOut` says that `event`, `club` and `sent_by_app` are all null only for a match the players reported themselves.
-- `POST matches/{code}/confirm` records the confirmation. The status stays `confirmed`, and `viewer_state` becomes `confirmed` (or stays `needs-you` while the match is held and the team has not vouched). The confirmation that completes both teams gets the match rated.
-- For the team that did confirm, `viewer_state` is `confirmed`. Nothing changes for them.
+- `POST matches/{code}/confirm` records the confirmation. The status stays `confirmed`, and `viewer_state` becomes `confirmed`. While the match is held it is `needs-you` until the team vouches, then `on-hold`. The confirmation that completes both teams gets the match rated.
+- For the team that did confirm, `viewer_state` is `confirmed` when the match is not held. Nothing changes for them.
 - The fields exist in today's schema snapshot. backend#664 changed descriptions only, so the snapshot and the generated types stay as they are.
 
 ## Acceptance criteria
 
 1. A match in `show=needs-you` with status `confirmed` appears under Needs you, tagged "Needs your confirmation" (today it says "Needs your vouch"), and opening it offers a working Confirm score button.
 2. Its match page explains, in the status panel, that the match is rated once each team confirms it.
-3. After the player confirms, the page shows the match as Confirmed with no panel, and it leaves Needs you and the bell count at once.
+3. After the player confirms a match that is not held, the page shows the match as Confirmed with no panel, and it leaves Needs you and the bell count at once.
 4. The app follows the backend's state: a confirmed match whose `viewer_state` is not `needs-you` looks as it does today. A backend older than backend#664 sends `needs-you` for a confirmed match only when it is held and waits for a vouch. If that is a self-reported match the team has not confirmed, the app now asks for the confirmation too, which the rating does need. Nothing else changes with such a backend. A confirmed Event, Club or app match held for a vouch still says "Needs your vouch" and offers no Confirm.
 5. After a confirm, a vouch or a withdrawn dispute, the match page's toast doesn't say that the match counts while a self-reported match still lacks a team's confirmation, or while the match is held.
 6. The "A match was recorded" notification, which the backend also sends for such a report, no longer says that the match counts without the players confirming it.
