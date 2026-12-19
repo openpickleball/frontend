@@ -49,7 +49,7 @@ All under `app/src/lib/` unless said.
 
 ## Order of work
 
-- [ ] Mock: keep the hold on settle (failing test first), hold a correction, list and vouch for an Event's holds.
+- [x] Mock: keep the hold on settle (failing test first), hold a correction, list and vouch for an Event's holds.
 - [ ] Toasts and texts of criteria 5 to 7 (failing tests first).
 - [ ] `listOrganizerHolds`, the tag, the shared section and the section on Events.
 - [ ] `ReportOrganizer` only for players (failing test first).

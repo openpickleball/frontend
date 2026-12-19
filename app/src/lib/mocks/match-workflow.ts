@@ -17,7 +17,7 @@ import {
 } from './match-rules';
 import { hasMfa } from './mfa';
 import { membershipOf, onHold } from './organizers';
-import { matchByCode, openDisputes } from './player-matches';
+import { matchByCode, openDisputes, vouchSide } from './player-matches';
 import type {
 	ChangeResult,
 	CorrectResult,
@@ -52,7 +52,9 @@ export function clubConsented(match: MockMatch): boolean {
  * either order (404), the score rules (422) and the duplicate check (409). The old match is
  * voided. A player's correction (`settled` false) is pending with `corrector`'s confirmation.
  * An organizer's (`settled` true) is confirmed, with no player's decision, and keeps the old
- * match's Event and Club. A scoring type or game target left out is the old match's.
+ * match's Event and Club. A scoring type or game target left out is the old match's. A correction
+ * that keeps the date of a held match is held too, with no vouch yet: the other match of the hold
+ * has the same teams and date (`insert_draft`).
  */
 export function replaceMatch(
 	store: MockStore,
@@ -84,6 +86,7 @@ export function replaceMatch(
 	const duplicate = repeatedMatch(store, checked.fields, old);
 	if (duplicate) return { ok: false, kind: 'duplicate', existing: duplicate.code };
 
+	const held = old.hold !== undefined && checked.fields.playedOn === old.playedOn;
 	voidStored(old);
 	const match: MockMatch = {
 		...checked.fields,
@@ -96,7 +99,8 @@ export function replaceMatch(
 		corrects: old.code,
 		// An organizer's correction keeps the disputed match's Event and Club.
 		...(settled && old.event ? { event: { ...old.event } } : {}),
-		...(settled && old.club ? { club: { ...old.club } } : {})
+		...(settled && old.club ? { club: { ...old.club } } : {}),
+		...(held ? { hold: { vouched: [], otherVouched: false } } : {})
 	};
 	store.state.matches.push(match);
 	return { ok: true, match };
@@ -262,27 +266,20 @@ export function bothTeamsConfirmed(match: MockMatch): boolean {
 }
 
 /**
- * `workflow.vouch_for_match` for a player of a match with no Event and no Club. Anyone who
- * did not play, and a player of a match with an Event or a Club, gets the unknown-code 404.
- * A voided match, and a match no hold keeps, are a 409. A repeat changes nothing. The hold
- * ends once a player of each team vouched and the other match was vouched for.
+ * `workflow.vouch_for_match`. An Event match is vouched for by a member of its organizer who may
+ * settle it (`maySettle`), and a match with no Event and no Club by its players. Anyone else gets
+ * the unknown-code 404. A voided match, and a match no hold keeps, are a 409. A repeat changes
+ * nothing. The hold ends once this match is vouched for, by the organizer or by a player of each
+ * team, and the other match was too.
  */
 export function vouch(store: MockStore, email: string, code: string): ChangeResult {
 	const match = matchByCode(store, code);
-	const own = store.playerOfAccount(email);
-	if (
-		!match ||
-		!own ||
-		match.event ||
-		match.club ||
-		![...match.teamA, ...match.teamB].includes(own.code)
-	) {
-		return { ok: false, kind: 'not_found' };
-	}
+	const side = match && vouchSide(store, email, match);
+	if (!match || !side) return { ok: false, kind: 'not_found' };
 	if (match.status === 'voided' || !match.hold) return { ok: false, kind: 'conflict' };
-	const team = match.teamA.includes(own.code) ? 'A' : 'B';
-	if (!match.hold.vouched.includes(team)) match.hold.vouched.push(team);
-	if (match.hold.vouched.length === 2 && match.hold.otherVouched) delete match.hold;
+	const { vouched, otherVouched } = match.hold;
+	if (!vouched.includes(side)) vouched.push(side);
+	if ((side === 'organizer' || vouched.length === 2) && otherVouched) delete match.hold;
 	return { ok: true, match };
 }
 
@@ -316,7 +313,8 @@ export function listOrganizerDisputes(
 
 /**
  * `resolve_match_dispute` after the body passed schema validation. Anyone who may not settle
- * the match gets the unknown-code 404, then a match that is not disputed is a 409.
+ * the match gets the unknown-code 404, then a match that is not disputed is a 409. A match
+ * settled as confirmed keeps its hold, and a voided one has none.
  */
 export function resolveDispute(
 	store: MockStore,
@@ -330,7 +328,7 @@ export function resolveDispute(
 	match.status = outcome;
 	match.settledDispute = true;
 	endDisputedPeriod(match);
-	delete match.hold;
+	if (outcome === 'voided') delete match.hold;
 	return { ok: true, match };
 }
 

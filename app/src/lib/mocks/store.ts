@@ -422,12 +422,13 @@ export type MockMatch = {
 };
 
 /**
- * A possible duplicate hold on a match with no Event (ADR 0034). The backend links two matches;
- * the mock keeps only this one, since no screen may name the other. `vouched` lists the teams of
- * this match with a player who vouched, and `otherVouched` says whether the other match was
- * vouched for. The hold ends once both teams and the other match have vouched.
+ * A possible duplicate hold on a match (ADR 0034). The backend links two matches; the mock keeps
+ * only this one, since no screen may name the other. `vouched` lists who vouched for this match:
+ * the teams with a player who did, or, for an Event match, its organizer. `otherVouched` says
+ * whether the other match was vouched for. The hold ends once both teams, or the organizer, and
+ * the other match have vouched.
  */
-export type MockHold = { vouched: ('A' | 'B')[]; otherVouched: boolean };
+export type MockHold = { vouched: ('A' | 'B' | 'organizer')[]; otherVouched: boolean };
 
 export type MockToken = { key: string; kind: 'verify_email' | 'reset_password'; email: string };
 
