@@ -26,13 +26,14 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - `app/src/lib/domain/routes.ts`: `signOut: '/account/sign-out'`.
 - `app/src/lib/features/auth/session.svelte.ts`: `signOutUnconfirmed` (memory only), set by `markSignOutUnconfirmed()`, which applies `signed_out` first. `apply()` and `reset()` clear it.
 - `app/src/lib/features/auth/sign-out.ts`: listeners may return a promise. `runSignOutListeners` returns a promise that settles when all have, or after 3 seconds, and never rejects. It still calls every listener at once, before it returns. `logout()` starts them before the call and awaits both, then applies the answer, or calls `markSignOutUnconfirmed()` and throws.
+- `app/src/lib/features/auth/bootstrap.ts`: reads nothing while a sign out is not confirmed. After a reload whose first read failed, the next page would read the session again, and an answer that says signed in would show the account without a try.
 - `app/src/lib/features/auth/guard.ts`: `signOutUrl(url)` and the new rules in `redirectFor` (below).
 - `app/src/lib/features/auth/index.ts`: `enforceGuard` passes the session's state. The header comment says what changed.
 - `app/src/lib/features/auth/components/sign-out-button.svelte`: without `onsignedout`, a sign out that was not confirmed goes to the sign-out page, not to Sign in.
 - `app/src/lib/features/auth/components/sign-out-unsure.svelte`: says "You're still signed in." when the session is signed in.
 - `app/src/routes/account/sign-out/+page.svelte`: new. One card with `SignOutUnsure`.
 - `app/src/routes/+layout.svelte`: the sign-out listener returns its promises. No terms notice on the sign-out page, which has one job.
-- Tests next to each, and `app/e2e/sign-out-unconfirmed.spec.ts`.
+- Tests next to each, and two e2e specs: `app/e2e/sign-out-unconfirmed.spec.ts` has the bug itself, from each place a player signs out, and `app/e2e/sign-out-unconfirmed-after.spec.ts` has what comes after it. The helper that loses the call moved from `link-sign-out.spec.ts` to `app/e2e/helpers.ts`.
 - `app/AGENTS.md`: the rule, in the paragraph on the account pages or the shell.
 
 ## Guard rules
@@ -45,7 +46,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 
 ## Order of work
 
-- [ ] Session state and `logout()`, with unit tests.
+- [x] Session state and `logout()`, with unit tests.
 - [ ] Guard rules, with unit tests.
 - [ ] Sign-out button, notice and page, with component tests.
 - [ ] Layout listener and e2e tests.

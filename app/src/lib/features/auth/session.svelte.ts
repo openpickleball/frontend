@@ -59,6 +59,12 @@ class Session {
 	 * have been). Null otherwise.
 	 */
 	accountDeleted = $state<AccountDeleted | null>(null);
+	/**
+	 * True after a sign out here that the backend did not confirm: this device forgot the account, but
+	 * the session may still be there. The guard then keeps every page at the sign-out page. Memory
+	 * only, so a reload forgets it and asks the backend again.
+	 */
+	signOutUnconfirmed = $state(false);
 	/** True when a login's two-factor step ran out, so sign-in can say why the password is back. */
 	mfaTimedOut = $state(false);
 	/** With `pending_mfa`: what the backend accepts. Empty otherwise. */
@@ -143,6 +149,7 @@ class Session {
 		this.status = state.status;
 		this.expired = false;
 		this.accountDeleted = null;
+		this.signOutUnconfirmed = false;
 		this.mfaTimedOut = false;
 		this.mfaTypes = state.status === 'pending_mfa' ? state.types : [];
 		if (!sameAccount) {
@@ -176,6 +183,15 @@ class Session {
 		this.accountDeleted = state;
 	}
 
+	/**
+	 * The player signed out here, and the backend did not confirm it. This device forgets the account,
+	 * and `signOutUnconfirmed` stays until the backend says what the session is.
+	 */
+	markSignOutUnconfirmed(): void {
+		this.apply({ status: 'signed_out' });
+		this.signOutUnconfirmed = true;
+	}
+
 	/** Forget a pending verification on this device, such as "Use a different email". */
 	clearPending(): void {
 		if (this.status === 'pending_verification') this.apply({ status: 'signed_out' });
@@ -187,6 +203,7 @@ class Session {
 		this.email = null;
 		this.expired = false;
 		this.accountDeleted = null;
+		this.signOutUnconfirmed = false;
 		this.mfaTimedOut = false;
 		this.mfaTypes = [];
 		this.organizers = null;

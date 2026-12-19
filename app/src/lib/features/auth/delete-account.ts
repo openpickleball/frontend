@@ -159,6 +159,7 @@ export function endDeletedAccount(
 	email: string | null = session.email,
 	state: AccountDeleted = 'deleted'
 ): void {
-	runSignOutListeners(email);
+	// Nothing waits for the clean-up: the account is gone, and this never rejects.
+	void runSignOutListeners(email);
 	session.markDeleted(state);
 }
