@@ -6,7 +6,7 @@ import {
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
-import { signIn } from './helpers';
+import { loseSignOut, signIn } from './helpers';
 
 // Signing out on the link pages (frontend#520), and who may link. Made-up players and platforms only.
 
@@ -17,20 +17,6 @@ const UNSURE = "We couldn't confirm that you're signed out.";
 
 const signOut = (page: Page) => page.getByRole('button', { name: 'Sign out', exact: true });
 const again = (page: Page) => page.getByRole('button', { name: 'Try signing out again' });
-
-/** Lose the sign-out call, until `back` is called. The mock's service worker answers the rest. */
-async function loseSignOut(page: Page) {
-	await page.evaluate(() => {
-		const real = window.fetch;
-		window.fetch = async (input, init) => {
-			const method = input instanceof Request ? input.method : init?.method;
-			if (method === 'DELETE') throw new TypeError('made-up lost connection');
-			return real(input, init);
-		};
-		addEventListener('made-up-online', () => (window.fetch = real), { once: true });
-	});
-	return () => page.evaluate(() => dispatchEvent(new Event('made-up-online')));
-}
 
 test('a lost sign-out on the consent page does not say it worked', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
