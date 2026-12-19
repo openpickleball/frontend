@@ -72,7 +72,7 @@ Each step: failing tests, committed red, then the code.
 ## Not in this change
 
 - Seeing and removing connected apps (#277, `plans/connected-apps/`). The consent page doesn't say that a player can remove an app.
-- The Privacy Policy. It describes linking "once there are partner apps", but it doesn't yet say that OPEN remembers which app a player allowed, for what and when, and that the page is then skipped. That text has its own issue, #643, and no app may link players before it is published (see Decisions).
+- The Privacy Policy. It describes linking "once there are partner apps", but it doesn't yet say that OPEN remembers which app a player allowed, for what and when, and that the page is then skipped. That text has its own issue, #643, and no app may link players before it is published (see Decisions). `plans/privacy-policy-v21/plan.md` adds it, in Version 21.
 - A session that ends on `/link/continue` with an address over 2048 characters. Signing in again then leads Home, and the player starts again from the platform.
 - Password reset and the links in emails, which lose `next`, as for every page.
 

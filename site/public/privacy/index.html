@@ -79,7 +79,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 20 · Effective December 15, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 21 · Effective December 19, 2026</p>
 
       <div class="legal">
         <h2>The short version</h2>
@@ -104,14 +104,18 @@
         <ul>
           <li>
             <strong>Hosting.</strong> DigitalOcean hosts openpb.org. When you visit, DigitalOcean receives your IP address
-            and details about your browser, as any web server does.
+            and details about your browser, as any web server does. DigitalOcean delivers the site through Cloudflare, so
+            Cloudflare receives them too.
             <a href="https://www.digitalocean.com/legal/privacy-policy" target="_blank" rel="noopener">DigitalOcean's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
-            covers that.
+            and
+            <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
+            cover that.
           </li>
           <li><strong>Fonts.</strong> The fonts come from openpb.org itself, so no font service learns about your visit.</li>
           <li>
-            <strong>Cookies and analytics.</strong> OPEN sets no cookies on this website and adds no analytics of its own. If
-            you pick the black or the ivory theme, your browser saves that choice. See
+            <strong>Cookies and analytics.</strong> OPEN sets no cookies of its own on this website and adds no analytics
+            of its own. Cloudflare sets one cookie, to tell people from bots. If you pick the black or the ivory theme,
+            your browser saves that choice. See
             <a href="#cookies">Cookies and browser storage</a>.
           </li>
           <li>
@@ -604,8 +608,9 @@
             <strong>An organizer's name:</strong> the people who act for it, and staff. Its OPEN Code: the same people,
             everyone who can see a match from one of its events, and the admins of each club that has allowed it to name the
             club. Its admins see the other people who act for it by display name, OPEN Code and role, never by email
-            address. Once the organizer listing is built, anyone will see the name and OPEN Code of an organizer that an
-            admin has listed.
+            address. Once there are partner apps, if an organizer runs one, any player who is asked to link that app, or
+            has linked it, will see the organizer's name and OPEN Code. Once the organizer listing is built, anyone will
+            see the name and OPEN Code of an organizer that an admin has listed.
           </li>
           <li>
             <strong>Which agreements you accepted:</strong> you, in your copy of your data, and staff whose role needs it.
@@ -684,6 +689,22 @@
             made.
           </li>
           <li>
+            <strong>Apps you allow:</strong> when an app asks to link to your OPEN account and you allow it, OPEN will
+            remember which app it is, what you allowed it to see, and when you first and last allowed it. The next time
+            the app sends you to OPEN, you may need to sign in, but you won't be asked to allow it again. OPEN will ask
+            you again if the app wants to see something new, or if OPEN's moderators have approved its linking again
+            since. Each time an app links to you this way, asked or not, the audit record will note the app and what you
+            allowed it to see. Other players won't see which apps you allowed. Staff whose role needs it can.
+          </li>
+          <li>
+            <strong>Removing an app:</strong> you will be able to see the apps you linked, and remove one, in the app
+            under Settings, then Connected apps. Removing one will stop that link at once, and the app will have to ask
+            you before you can be linked that way again. It won't erase what the app has already read. The app can still
+            look up your ratings with your OPEN Code, as any partner app can. If an organizer linked the app's ID to
+            you, that link isn't in Connected apps, and it stays until the organizer removes it or you delete your
+            account.
+          </li>
+          <li>
             <strong>Your display name:</strong> apps won't get it at first. If that changes, they will see the same
             display name other players see, which is your first name and last initial if you are 13 to 17. They won't
             get your first and last name in any other way.
@@ -760,8 +781,12 @@
           </li>
           <li>
             <strong>DigitalOcean</strong> hosts this website, runs the servers and the database behind player accounts, and
-            stores profile pictures.
+            stores profile pictures. It delivers this website, the app and OPEN's servers through Cloudflare, which
+            receives your IP address and browser details and sets the cookie described in "Cookies and browser storage"
+            below.
             <a href="https://www.digitalocean.com/legal/privacy-policy" target="_blank" rel="noopener">Privacy policy<span class="sr-only"> (DigitalOcean, opens in a new tab)</span></a>
+            and
+            <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">Cloudflare's privacy policy<span class="sr-only"> (opens in a new tab)</span></a>
           </li>
           <li>
             <strong>Resend</strong> sends account email. It keeps a copy of each message for up to 30 days. We keep its
@@ -797,7 +822,13 @@
 
         <h3>On openpb.org</h3>
         <ul>
-          <li><strong>No cookies.</strong> OPEN sets no cookies on this website.</li>
+          <li>
+            <strong>Cloudflare's cookie</strong>, named <code>__cf_bm</code>. OPEN sets no cookies of its own on this
+            website. Cloudflare, which DigitalOcean uses to deliver the site, sets this one to tell people from bots.
+            What it holds is encrypted, and only Cloudflare can read it. OPEN doesn't use it and can't turn it off.
+            Cloudflare says it ends after 30 minutes without use and doesn't follow you from one website to another. The
+            address www.openpb.org, which sends you on to openpb.org, sets one too.
+          </li>
           <li>
             <strong>Theme</strong>, named <code>theme</code>, in local storage. If you pick the black or the ivory theme, your
             browser remembers it. If you never pick one, nothing is saved. It stays on your device until you clear your
@@ -807,6 +838,10 @@
             <strong>Tally's script.</strong> The home page loads a script from Tally for the form that
             "Get involved" and "Get in touch" open. It sets no cookies and saves nothing in your browser until you open
             the form. See "Forms from Tally" below.
+          </li>
+          <li>
+            <strong>Cloudflare's script.</strong> Cloudflare hides the email addresses on our pages from bots, and adds a
+            small script that shows them to you. The script saves nothing in your browser.
           </li>
         </ul>
 
@@ -830,6 +865,10 @@
             lasts 365 days after your last sign-in on that browser.
           </li>
         </ul>
+        <p>
+          Cloudflare also sets its <code>__cf_bm</code> cookie in the app, as on openpb.org, with a separate one for
+          app.openpb.org. The server that sends the logo in OPEN's emails, api.openpb.org, sends one too.
+        </p>
         <p>
           OPEN has no app in an app store yet. When it does, that app will send the same session and device marker as tokens
           in its requests, instead of cookies.
@@ -970,6 +1009,14 @@
             or within a day after 30 days from signup.
           </li>
           <li>
+            Once there are partner apps, OPEN will remember that you allowed an app until you remove the app, you delete
+            your account, or OPEN's moderators end the app's access. When you remove an app, or moderators end its
+            access, its keys to your account will stop working at once. OPEN will keep a record of those keys for about
+            a month, to notice if someone tries an old one. If an app asks to link and you don't answer, the request
+            will stop working after 10 minutes and be deleted within about a day. The audit record of each time you
+            linked or removed an app will stay, like the rest of the audit record, even after you delete your account.
+          </li>
+          <li>
             An entry in your session list is deleted within 15 minutes after its session ends. The sign-in limits keep
             their entries for an hour at most.
           </li>
@@ -1005,9 +1052,10 @@
             <strong>What goes:</strong> your email addresses, password, sessions, two-factor methods and passkeys, the
             record of which agreements you accepted, organizer reports you filed, invites sent to you or by you, emails
             waiting to be sent to you, the admin history entries tied to you, your organizer memberships and club roles,
-            any IDs partner apps have for you, any copy of your data waiting to be downloaded, signup details still
-            waiting for your player profile, your profile picture and the picture reports you filed, your notices in
-            the app, and the push addresses of devices where you allowed notifications.
+            any IDs partner apps have for you, any apps you linked and what you allowed them to see, any copy of your
+            data waiting to be downloaded, signup details still waiting for your player profile, your profile picture
+            and the picture reports you filed, your notices in the app, and the push addresses of devices where you
+            allowed notifications.
           </li>
           <li>
             <strong>Your player profile:</strong> if nothing depends on it (no match, confirmation or rating), it is deleted
@@ -1023,11 +1071,11 @@
           <li>
             <strong>What stays:</strong> the Ledger, OPEN's permanent record of matches, as it is. That means matches,
             who played, scores, confirmations and disputes, and ratings with their history. The link to matches you
-            submitted and the audit record of changes stay too. What OPEN itself writes in the audit record never holds
-            your name, email address or age. A reason that a person typed, such as for voiding a match, stays as they typed
-            it. The rating engine's working copy keeps your entries under your OPEN Code, so ratings come out the same
-            when OPEN calculates them again. Matches that stay can also be used to improve the rating engine (see
-            "Improving the rating engine" above).
+            submitted and the audit record of changes stay too, including its entries about apps you linked. What OPEN
+            itself writes in the audit record never holds your name, email address or age. A reason that a person typed,
+            such as for voiding a match, stays as they typed it. The rating engine's working copy keeps your entries
+            under your OPEN Code, so ratings come out the same when OPEN calculates them again. Matches that stay can
+            also be used to improve the rating engine (see "Improving the rating engine" above).
           </li>
           <li>
             <strong>Your account itself:</strong> deleted outright if nothing depends on it. For most players something
@@ -1075,9 +1123,10 @@
             privacy settings, any signup details still waiting for your player profile, your matches, confirmations and
             disputes, your demonstration ratings and their history, your organizer memberships and club roles, the
             organizer reports, verification requests, vouches, matches and results files you sent in, partner apps you
-            own, any IDs partner apps have for you, which agreements you accepted, the audit records about you,
-            your profile picture and the picture reports you filed, your notices in the app, and for each device where
-            you allowed notifications, its push service and when it was added and last used.
+            own, any IDs partner apps have for you, any apps you linked, with what you allowed each one to see and when,
+            which agreements you accepted, the audit records about you, your profile picture and the picture reports
+            you filed, your notices in the app, and for each device where you allowed notifications, its push service
+            and when it was added and last used.
           </li>
           <li>
             <strong>What it leaves out:</strong> your password hash, your two-factor secrets and recovery codes, session keys,
@@ -1167,6 +1216,10 @@
           <li>
             In the app, under Settings, then Password and security, you can see and end your sessions, and add two-factor
             sign-in or passkeys.
+          </li>
+          <li>
+            In the app, under Settings, then Connected apps, you can see the apps you linked to your account and remove
+            any of them. OPEN has no partner apps yet, so there is nothing to link today (see "Partner apps" above).
           </li>
           <li>Ask us anything about your data at <a href="mailto:info@openpb.org">info@openpb.org</a>.</li>
         </ul>

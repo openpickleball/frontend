@@ -30,6 +30,7 @@ The Privacy Policy has one section, "Cookies and browser storage" at `/privacy/#
 - Review round 2 retires three round 1 proof checks as superseded, not edited to pass: present "the first time it opens more than 30 days after you recorded it", "a random ID for you and one for each visit" and "kept under tally.so and google.com". Round 2 showed that wording was wrong (one `FORM_SESSION` key per form, not per visit; browsers partition framed storage under the top-level site), so it replaced the wording on purpose. They are scratchpad proof checks, not repo tests.
 - Review round 2 makes the absent "you clear it there" check whitespace-tolerant (`tr -s ' \n' ' '` on the page before `grep`). A plain `grep` passed on 16f1b15 because the phrase wrapped across lines. The flattened check fails on 16f1b15's page and passes now.
 - Humanizer pass on the review round 2 sentences: no change was kept.
+- 2026-12-19: the "No cookies" line for openpb.org is superseded. Cloudflare, which DigitalOcean uses to deliver the site, sets `__cf_bm` on openpb.org and in the app, and Version 21 lists it (#710, `plans/privacy-policy-v21/plan.md`).
 
 ## Acceptance criteria
 
