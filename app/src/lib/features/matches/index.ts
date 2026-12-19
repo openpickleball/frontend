@@ -9,9 +9,10 @@
  *   Everyone else gets the same 404 as an unknown code, so a 404 means "not yours or not there".
  * - Every `MatchOut` says which side the signed-in player is on, their latest decision and which
  *   teams have confirmed (`viewerSide`, `viewerDecision`, `confirmedBySide`). The screens read
- *   those, not the codes. `GET me/matches/awaiting-confirmation` lists the pending matches where
- *   no one on the player's team has confirmed yet. A confirmed match can show both teams false
- *   (an organizer confirmed it), so read `status` for whether a match is confirmed.
+ *   those, not the codes. `GET me/matches/awaiting-confirmation` lists the matches where no one on
+ *   the player's team has confirmed yet: the pending ones, and the players' own reports that an
+ *   organizer or an app confirmed (backend#647). A confirmed match can show both teams false (an
+ *   organizer confirmed it), so read `status` for whether a match is confirmed.
  * - Dispute takes no body and stores no reason, so the dialog asks for none.
  * - `GET me/matches/disputes` lists the disputed matches the player played in, whoever disputed
  *   them. A player withdraws their own open dispute with `POST matches/{code}/withdraw-dispute`.
@@ -138,10 +139,11 @@
  *   builds it, with `?format=` for the Format pick (`formatFromSearch`, frontend#649), so Home's "See all" opens the Needs you pill and old `?show=needs-you`,
  *   `?show=disputed` and `?show=on-hold` links turn on one pill.
  * - Each match shows one tag (`matchTag`), in its row and at the top of its page, from the
- *   backend's `viewer_state`: "Needs your confirmation" (pending, her team has not confirmed) or
- *   "Needs your vouch" for `needs-you`, "Waiting for the other team", "On hold", "Disputed",
- *   "Confirmed" and "Voided", and the match's own status when the viewer did not play. The
- *   status panel on the match page keeps the full status and hold details. backend#445 makes
+ *   backend's `viewer_state`: "Needs your confirmation" (her team has not confirmed a pending
+ *   match, or a report an organizer or an app confirmed) or "Needs your vouch" for `needs-you`,
+ *   "Waiting for the other team", "On hold", "Disputed", "Confirmed" and "Voided", and the match's
+ *   own status when the viewer did not play. The status panel on the match page keeps the full
+ *   status and hold details. backend#445 makes
  *   `show` filter on the same one state, so each pill lists exactly the matches with its tag.
  *   Until it merges, the live backend tests each state on its own, so a held confirmed match is
  *   listed under both On hold and Confirmed there. The mocks already follow backend#445.

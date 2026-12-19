@@ -252,7 +252,9 @@ export function isSelfReported(match: Pick<Match, 'event' | 'club' | 'sentByApp'
  * True when the match waits for the signed-in player's team to confirm it: they played in it, no
  * one on their team has confirmed, and it is pending, or it is a self-reported match an organizer
  * or an app confirmed. Such a match is rated only once each team confirmed it (backend#647). For
- * that one `viewerState` has to be `needs-you` too, so a backend that does not ask changes nothing.
+ * that one `viewerState` has to be `needs-you` too. A backend older than backend#664 says that only
+ * for a held report that waits for a vouch. If the team has not confirmed it, this is true there as
+ * well, and the rating does need the confirmation.
  */
 export function needsViewerConfirmation(
 	match: Pick<

@@ -163,8 +163,9 @@ export type MatchTag = { label: string; tone: MatchStatus | 'held' | 'waiting' |
  * `viewerState`, which already picked one state when the match is in several, so a held confirmed
  * match is "Needs your vouch" or "On hold", never "Confirmed" as well. Needs you has two words:
  * "Needs your confirmation" while the match waits for the player's team to confirm it
- * (`needsViewerConfirmation`), which a confirmed report can too, else "Needs your vouch". That is a lookup on the match, not a
- * second state. For someone who did not play (`viewerState` null), the match's own status.
+ * (`needsViewerConfirmation`), which a confirmed report can too, else "Needs your vouch". That is a
+ * lookup on the match, not a second state. For someone who did not play (`viewerState` null), the
+ * match's own status.
  */
 export function matchTag(match: Match): MatchTag {
 	switch (match.viewerState) {
