@@ -216,6 +216,28 @@ export async function findHold(
 }
 
 /**
+ * Where a match stands once its dispute is settled as confirmed, or once it replaced the disputed
+ * one: it counts, it is on hold and so doesn't count yet, or the app couldn't find out.
+ */
+export type SettledStanding = 'counts' | 'held' | 'unknown';
+
+/**
+ * Whether a match a member just settled counts. The settle's answer doesn't say that a match is
+ * held, so this reads the holds list (`findHold`), which has every held match the member may
+ * settle. Call it after the settle. Never throws: a failed read is `unknown`.
+ */
+export async function standingAfterSettle(
+	code: MatchCode,
+	options: { cache?: MatchCache } & ApiOption = {}
+): Promise<SettledStanding> {
+	try {
+		return (await findHold(code, options)) ? 'held' : 'counts';
+	} catch {
+		return 'unknown';
+	}
+}
+
+/**
  * Whether the app may read the organizer's two lists, its disputes and its disputed voids: the
  * account is an organizer member, and two-factor is not known to be off. Without two-factor the
  * backend leaves the organizer's matches out and refuses to settle, so the app asks nothing then
@@ -332,7 +354,7 @@ export async function findOrganizerVoidDispute(
 export type DisputeOutcome = 'confirmed' | 'voided';
 
 /**
- * Settle a dispute on an Event match as its organizer: confirm it (it counts again) or void it
+ * Settle a dispute on an Event match as its organizer: confirm it (it counts, unless it is held) or void it
  * (`POST matches/{code}/resolve-dispute`). `reason` is kept in the match's record, which can't be
  * erased. Resolves to the match as the API now has it, and remembers it. Throws an `AppError`: a
  * 409 `conflict` when the match is no longer disputed, a 404 `not_found` for anyone the backend

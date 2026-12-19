@@ -21,7 +21,8 @@ import SettleView from './settle-view.svelte';
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	findOrganizerDispute: vi.fn(),
-	findOrganizerVoidDispute: vi.fn()
+	findOrganizerVoidDispute: vi.fn(),
+	standingAfterSettle: vi.fn()
 }));
 const find = vi.mocked(services.findOrganizerDispute);
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
@@ -37,6 +38,7 @@ const CORRECTED = sampleMatch({
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	vi.mocked(services.standingAfterSettle).mockResolvedValue('counts');
 	matchCache.reset();
 	myCode.reset();
 	matchCache.setOwnerSource(() => myCode.code);

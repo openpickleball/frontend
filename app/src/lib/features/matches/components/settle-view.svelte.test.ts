@@ -12,7 +12,8 @@ import SettleView from './settle-view.svelte';
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	findOrganizerDispute: vi.fn(),
-	findOrganizerVoidDispute: vi.fn()
+	findOrganizerVoidDispute: vi.fn(),
+	standingAfterSettle: vi.fn()
 }));
 const find = vi.mocked(services.findOrganizerDispute);
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
@@ -38,6 +39,7 @@ const save = () => page.getByRole('button', { name: 'Save the correction' });
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	vi.mocked(services.standingAfterSettle).mockResolvedValue('counts');
 	// The route's load waits for the memberships, so they are known when the page opens.
 	session.apply({ status: 'signed_in', email: 'manager@example.com' });
 	session.organizers = [
@@ -70,7 +72,7 @@ describe('SettleView', () => {
 		await expect
 			.element(save())
 			.toHaveAccessibleDescription(
-				'This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed and counts.'
+				"This voids the disputed match and records the corrected one with a new match code. The corrected match is confirmed, and counts unless it's on hold."
 			);
 		expect(find).toHaveBeenCalledWith(CODE);
 		expect(screen.container.textContent).not.toMatch(/Your team|Opponents|Your OPEN code/);

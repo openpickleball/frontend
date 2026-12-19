@@ -26,13 +26,13 @@ A held match of an organizer's Event, in which a member did not play, is reachab
 
 All under `app/src/lib/` unless said.
 
-- `features/matches/services.ts`: `listOrganizerHolds(offset)`. It asks nothing and is empty when `mayListOrganizerDisputes()` says no. Otherwise it reads the holds list in full (pages of `HOLDS_PAGE`, at most `HOLDS_MAX_PAGES`, like `findHold`), keeps the matches of criterion 2 once each, and gives the asked page of `PAGE_SIZE` with the count of what it kept. Filtering one backend page at a time would leave short or empty pages and a wrong count. Also `standingAfterSettle(match)`: `'counts' | 'held' | 'unknown'`, from `findHold`, never throws.
+- `features/matches/services.ts`: `listOrganizerHolds(offset)`. It asks nothing and is empty when `mayListOrganizerDisputes()` says no. Otherwise it reads the holds list in full (pages of `HOLDS_PAGE`, at most `HOLDS_MAX_PAGES`, like `findHold`), keeps the matches of criterion 2 once each, and gives the asked page of `PAGE_SIZE` with the count of what it kept. Filtering one backend page at a time would leave short or empty pages and a wrong count. Also `standingAfterSettle(code)`: `'counts' | 'held' | 'unknown'`, from `findHold`, never throws.
 - `features/matches/format.ts`: `matchTag(match, hold?)` and `rowLabel(match, you, hold?)`. The hold matters only when `viewerState` is null and the status is pending or confirmed.
 - `features/matches/components/match-row.svelte`: an optional `hold`. `match-view.svelte`: passes its hold to `matchTag`, and shows `ReportOrganizer` only to a player of the match.
 - `features/matches/components/disputed-voids.svelte`: becomes `match-list-section.svelte` (`MatchListSection`), the same section for any list that hides when empty, with `loading`, `pages` and `pastTheEnd` texts and an optional `row` snippet. Its three uses and its test follow the name. `paged-match-list.svelte` takes `pastTheEnd` (default `DISPUTES_PAST_THE_END`) and `row`, and passes `row` to `MatchList`, which already takes it.
 - `features/matches/components/organizer-disputes.svelte`: the new section, under Disputed voids. Each row gets its hold from `matchCache.holdOf`.
 - `features/matches/settle.ts`: the section's texts, the toasts by standing, `OUTCOME_MEANS.confirmed`, `CORRECT_TEXT`. `features/record-match/form.svelte.ts`: `SETTLE_SUBMIT_NOTE`.
-- `features/matches/components/settle-section.svelte` and `settle-view.svelte`: the toast after the read.
+- `features/matches/settle-toast.ts` (new): `toastStanding(code, words)`, the toast after the read, which both pages share. `components/settle-section.svelte` and `settle-view.svelte` call it.
 - `features/matches/needs-you.svelte.ts`: its comment that points to this issue.
 - `mocks/match-workflow.ts`, `mocks/player-matches.ts`, `mocks/store.ts`: criterion 8. `MockHold.vouched` also takes `'organizer'`, the one level an Event match has.
 - `app/e2e/organizer-held-matches.spec.ts` (new), and `app/AGENTS.md` for what becomes untrue.
@@ -50,7 +50,7 @@ All under `app/src/lib/` unless said.
 ## Order of work
 
 - [x] Mock: keep the hold on settle (failing test first), hold a correction, list and vouch for an Event's holds.
-- [ ] Toasts and texts of criteria 5 to 7 (failing tests first).
+- [x] Toasts and texts of criteria 5 to 7 (failing tests first).
 - [ ] `listOrganizerHolds`, the tag, the shared section and the section on Events.
 - [ ] `ReportOrganizer` only for players (failing test first).
 - [ ] e2e, then `app/AGENTS.md`.
@@ -70,15 +70,15 @@ All under `app/src/lib/` unless said.
 
 ## Proof
 
-| Criterion | Test |
-| --- | --- |
-| 1, 3, 4 | `organizer-held-matches.svelte.test.ts`, and the e2e spec: keyboard only from the row to the vouch, 320px and axe in both themes |
-| 2, 4 | `organizer-holds.test.ts` for `listOrganizerHolds`: the filter, the count, a second backend page, two-factor off, an account change |
-| 3 | `format.test.ts`, a match page component test |
-| 5, 6 | component tests for each standing, an account change during the read, and the mock's e2e path for a held dispute |
-| 7 | `settle.test.ts` and the existing dialog and form tests, with the new texts |
-| 8 | `mocks/organizer-disputes.test.ts` or a new mock test beside it |
-| 9 | a match page component test: a member who did not play, and a player who is a member |
+| Criterion | Test                                                                                                                                |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1, 3, 4   | `organizer-held-matches.svelte.test.ts`, and the e2e spec: keyboard only from the row to the vouch, 320px and axe in both themes    |
+| 2, 4      | `organizer-holds.test.ts` for `listOrganizerHolds`: the filter, the count, a second backend page, two-factor off, an account change |
+| 3         | `format.test.ts`, a match page component test                                                                                       |
+| 5, 6      | component tests for each standing, an account change during the read, and the mock's e2e path for a held dispute                    |
+| 7         | `settle.test.ts` and the existing dialog and form tests, with the new texts                                                         |
+| 8         | `mocks/organizer-disputes.test.ts` or a new mock test beside it                                                                     |
+| 9         | a match page component test: a member who did not play, and a player who is a member                                                |
 
 The live drive must show the section with a match, the vouch from the row to its toast, the tag after it, a settle of a held dispute, and a page with no held match.
 

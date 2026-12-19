@@ -7,18 +7,20 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import {
+		CONFIRMED_TOAST,
 		CONFIRM_OR_VOID,
 		CORRECT_SCORE,
 		KEEP_OR_RESTORE,
 		RECORD_RIGHT_RESULT,
-		SETTLED_TOAST,
 		SETTLE_TEXT,
 		SETTLE_TITLE,
 		SETTLE_VOID_TEXT,
+		VOIDED_TOAST,
 		VOID_SETTLED_TOAST,
 		type SettleOutcome,
 		type SettleProblem
 	} from '../settle.js';
+	import { toastStanding } from '../settle-toast.js';
 	import SettleDialog from './settle-dialog.svelte';
 
 	/**
@@ -47,8 +49,11 @@
 	/** Why the controls are gone: the backend refused this member (404). */
 	let refused = $state<string | null>(null);
 
-	async function settled(_match: Match, outcome: SettleOutcome) {
-		toast({ ...SETTLED_TOAST, ...VOID_SETTLED_TOAST }[outcome]);
+	async function settled(match: Match, outcome: SettleOutcome) {
+		// A confirmed match can be on hold. The page leaves without waiting to find out.
+		if (outcome === 'confirmed') void toastStanding(match.code, CONFIRMED_TOAST);
+		else if (outcome === 'voided') toast(VOIDED_TOAST);
+		else toast(VOID_SETTLED_TOAST[outcome]);
 		await goto(resolve(ROUTES.organizer));
 	}
 
