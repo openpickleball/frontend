@@ -17,14 +17,16 @@
  *   with OPEN) show it, and the account menu opens its warning. One sign out
  *   runs at a time (`sign-out-flow.svelte.ts`): the press decides where it goes, Sign in or, not
  *   confirmed, the sign-out page, and it goes there wherever the player is by then. Pass `from`,
- *   the page, for a page's own sign out. No page is told how it ended: read `session`.
+ *   the page, for a page's own sign out. The consent page's own ends on that page with no request,
+ *   confirmed or not, and it says which. No page is told how it ended: read `session`.
  * - `leaveWhenSignedOut(from)`: for a page with nothing to show once nobody is signed in, when the
  *   session ends by itself.
  * - `session.signOutUnconfirmed`: the last sign out here was not confirmed. The session may still be
  *   there, so never show a page as signed out then. The guard keeps every page at the sign-out page
- *   (`/account/sign-out`) until a try works. In memory only: a reload asks the backend again, and
- *   no answer on a page that says it sets it again. Until then the guard also keeps an organizer's
- *   invite or the authorize address for the next sign in (`session.signOutNext`).
+ *   (`/account/sign-out`) until a try works, except the consent page with no request, which says it
+ *   itself. In memory only: a reload asks the backend again, and no answer on a page that says it
+ *   sets it again. Until then the guard also keeps an organizer's invite or the authorize address
+ *   for the next sign in (`session.signOutNext`).
  * - `session.signingOut`: a sign out is under way, and every `SignOutButton` shows it. The player
  *   still looks signed in, so start no background read and keep nothing on this device then.
  *   `session.signOutPending` is also true after one that was not confirmed.
@@ -56,11 +58,12 @@
  *   signed out (allauth is asked once), or a 401 after an earlier try for the same email had no
  *   answer or a 5xx. That earlier try counts for 10 minutes, until a sign-in with that email, or
  *   until a 204 or a 409. Any other 401 is a plain expiry: it throws, deletes nothing on this
- *   device (the unsent matches stay), and sign-in says the player was signed out.
+ *   device (the unsent matches stay), and sign-in says the player was signed out. While a sign out
+ *   is under way or not confirmed, an unclear answer or that second 401 throws too.
  * - `DeleteAccountDialog`: the "Delete your account" confirm dialog. It asks for the word
- *   `delete`, runs `deleteAccount()` through `withReauth`, then goes to sign in. Profile renders
- *   its row as the `trigger`, and Profile details renders the "delete your account" words in its
- *   lines as inline link triggers.
+ *   `delete`, runs `deleteAccount()` through `withReauth`, then goes to sign in, unless
+ *   another account signed in here meanwhile. Profile renders its row as the `trigger`, and Profile
+ *   details renders the "delete your account" words in its lines as inline link triggers.
  * - `goAfterSignIn(searchParams)`: go to `next`, or home, once signed in. The sign-in and
  *   sign-up pages call it. `next` at the backend's authorize address (Log in with OPEN) is loaded
  *   from the server.
@@ -91,9 +94,10 @@
  *   `mfa_required` in one toast.
  * - `watchAgreementsRequired(onAccepted)`: the root layout calls it once. Every 403
  *   `agreements_required` (backend ADR 0082) reads which agreements changed, once per hold, into
- *   `agreements`, and `AgreementsNotice` (above every page, the account pages too) asks the player
- *   to accept them. After the accept it calls `onAccepted`, so the layout runs the loads again and
- *   sends queued matches. Call `agreements.reset()` when the account changes. Nothing is stored.
+ *   `agreements`, and `AgreementsNotice` (above every page but the sign-out page, the account pages
+ *   too) asks the player to accept them. After the accept it calls `onAccepted`, so the layout runs
+ *   the loads again and sends queued matches. Call `agreements.reset()` when the account changes.
+ *   Nothing is stored.
  *   `agreements.revision` moves when a hold that refused a read ends: the layout mounts the page
  *   again under it, so screens that load their own data load it again.
  * - `failedOnHold(kind)`: did a screen's failure come from the hold? It then shows
@@ -107,8 +111,8 @@
  * - `dropMembershipsRead()`: a memberships read that is out no longer changes the list, for a
  *   removal that may be your own.
  * - `refreshSession()`: ask the backend who is signed in now, and update `session`. Another tab
- *   can sign out or change the account, so ask before a change that must not reach another one.
- *   It says `signed_out` for an answer that a sign out here made worthless too.
+ *   can sign out or change the account. It says `signed_out` for an answer that a sign out here made
+ *   worthless too, so before a change that must not reach another account use `stillSameAccount()`.
  * - `OrganizerMfaPrompt`: tells an organizer member without two-factor that organizer actions
  *   need it. Display only.
  * - `ChangePasswordForm`: the change password form on Password and security
@@ -210,7 +214,8 @@ export {
  * a signed-out player on a signed-in page (including the data export link) goes to sign in,
  * and a signed-in player on the sign-in, sign-up or reset-request page goes home, or to the
  * continue page on the way to linking. After a sign out the backend did not confirm, every page goes
- * to the sign-out page. Called by the root layout's `load`.
+ * to the sign-out page, except the consent page with no request, which says it itself. Called by the
+ * root layout's `load`.
  */
 export async function enforceGuard(url: Pick<URL, 'pathname' | 'search'>): Promise<void> {
 	await bootstrap();
