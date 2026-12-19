@@ -23,7 +23,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 9. One sign out runs at a time. Its press decides where it ends, and it ends there wherever the player is by then: no page rests on "Loading…", and the invite or authorize address is kept. Its result never reaches another account.
 10. No new cookie, local storage, session storage or database name.
 11. Deleting the account and signing out hold each other, on every page, and the held button looks held. If both are out all the same, an unclear deletion never ends the session or hides that a sign out is not confirmed. A deletion that worked wins, and neither result reaches a later account.
-12. When a lost try turned push off on this device, "Stay signed in" comes with a sentence that says so.
+12. When a lost try turned push off on this device, "Stay signed in" comes with a sentence that says so, as long as push is off.
 
 ## Files that change
 
@@ -35,7 +35,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - `app/src/lib/features/auth/session.svelte.ts`, `session-read.ts`, `session-watch.ts` and `same-account.ts`: `signingOut` is true for all of `logout()`, and a counter of where sign outs began and ended tells a session read that it is old. `expire()` changes nothing during a sign out or after one that is not confirmed.
 - `app/src/lib/features/auth/session-read.ts`: `readSession` says `dropped` for an answer that a sign out made worthless. `delete-account.ts`, `sign-in.ts` and `mfa-login.ts` decide from it. `refreshSession` still says `signed_out` then, for callers that don't decide from the answer or check the sign out themselves.
 - `app/src/lib/features/auth/delete-account.ts` and `components/delete-account-dialog.svelte`: criterion 11. `session.deleting` holds every Sign out, the account menu's too (`signOutHeld` in `app/src/lib/ui/app-shell/`), and `session.signingOut` holds Delete.
-- `app/src/lib/features/players/own-code-gate.svelte`, `continue-linking.svelte` and `consent-request.svelte` in `app/src/lib/features/linking/components/`, the root layout and `app/src/lib/features/record-match/components/record-form.svelte`: no read of the player's code and no kept draft while `signingOut`. The code is not read after a sign out that is not confirmed either (`session.signOutPending`). A page that waited reads it once the player turns out to be signed in.
+- `app/src/lib/features/players/page-owner.svelte.ts`, `own-code-gate.svelte`, and `continue-linking.svelte` and `consent-request.svelte` in `app/src/lib/features/linking/components/`, the root layout and `app/src/lib/features/record-match/components/record-form.svelte`: no read of the player's code and no kept draft while `signingOut`. The code is not read after a sign out that is not confirmed either (`session.signOutPending`). A page that waited reads it once the player turns out to be signed in.
 - `app/src/lib/features/organizer/components/accept-invite.svelte` and `app/src/lib/features/linking/components/continue-linking.svelte`: they tell their button the page it belongs to (`from`), and the owner does the rest. Their own notice is gone, because a reload there named the account. The invite's Accept is held for the card's own sign out (`signingOutFrom`). For another one, such as the terms notice's, it is not: `stillSameAccount()` refuses it then, so nothing is sent.
 - `app/src/lib/features/auth/guard.ts`: `afterSignOut(url)`, `signOutNext(url)`, `saysUnconfirmed(url)` and the new rules in `redirectFor` (below).
 - `app/src/lib/features/auth/index.ts`: `enforceGuard` passes the session's state. When the session could not be read on a page that says a sign out is not confirmed, it marks it so. The header comment says what changed.
@@ -45,7 +45,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - `app/src/routes/account/sign-out/+page.svelte`: new. One card with `SignOutUnsure`. After the back button SvelteKit shows this page under the address of the page before, so the page puts its own address back. Otherwise a reload there would show the account. It goes to Sign in by itself when the session ends.
 - `app/src/routes/+layout.svelte`: the sign-out listener returns its promises. No terms notice on the sign-out page, which has one job.
 - `app/src/routes/+layout.ts`: loads the code of the sign-out page once a player is signed in. With no connection at all the page could not open, and the player saw "Something went wrong".
-- Tests next to each, and seven e2e specs: `app/e2e/sign-out-unconfirmed.spec.ts` has the bug itself, from each place a player signs out, `app/e2e/sign-out-unconfirmed-after.spec.ts` has what comes after it, `app/e2e/sign-out-offline.spec.ts` has a sign out with no connection at all, `app/e2e/sign-out-left.spec.ts` has the ways round it that a review found, `app/e2e/sign-out-retry.spec.ts` has what happens between two tries, `app/e2e/sign-out-leaving.spec.ts` has leaving while a try that is then lost is under way, and `app/e2e/sign-out-owner.spec.ts` has the same for a try that works. The helper that loses the call moved from `link-sign-out.spec.ts` to `app/e2e/helpers.ts`.
+- Tests next to each, and nine e2e specs: `app/e2e/sign-out-unconfirmed.spec.ts` has the bug itself, from each place a player signs out, `app/e2e/sign-out-unconfirmed-after.spec.ts` has what comes after it, `app/e2e/sign-out-offline.spec.ts` has a sign out with no connection at all, `app/e2e/sign-out-left.spec.ts` has the ways round it that a review found, `app/e2e/sign-out-retry.spec.ts` has what happens between two tries, `app/e2e/sign-out-leaving.spec.ts` has leaving while a try that is then lost is under way, `app/e2e/sign-out-owner.spec.ts` has the same for a try that works, `app/e2e/sign-out-deletion.spec.ts` has a deletion and a sign out that hold each other, and `app/e2e/sign-out-push.spec.ts` has the sentence about notifications. The helper that loses the call moved from `link-sign-out.spec.ts` to `app/e2e/helpers.ts`.
 - `app/AGENTS.md`: the rule, in the paragraph on the account pages or the shell.
 
 ## Guard rules
@@ -89,6 +89,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - [x] After the third review: a page still opening when a try is lost, and a long `next` that the guard could not settle on, with tests first.
 - [x] After the fourth review: one owner of a sign out in place of one per button, with tests first.
 - [x] After the fifth review: a deletion beside a sign out, the last reads of the player's code, the invite's Accept and push after a lost try, with tests first.
+- [x] After the sixth review: a late 401 for a deletion, a second deletion, the notifications sentence when push is on again, and whose player page it is, with tests first.
 
 ## Words
 
@@ -109,6 +110,12 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - No marker in the browser's storage. A new visit to another address of the app while the cookie is alive shows the account, because the player really is still signed in. The notice says so before they leave.
 - No automatic retry. The player presses.
 - Push is not turned on again by itself. The sentence about it comes from `?push=off` in the address, as nothing is stored. After a lost try, the wordmark or the back button makes the guard build the address again without it, so a later reload doesn't show the sentence.
+
+## Known limits
+
+- If another account signs in before a late 204 for the first account's deletion, the first account's unsent matches stay on this device. The clean-up is skipped then, to protect the new account.
+- If the first account's deletion is out, that player signs out, a second account signs in and its own sign out is lost, all before the late 204 (20 seconds at most), the 204 clears the second account's unconfirmed notice.
+- `deleteAccount()` leaves a second account alone on a late 401 for the first one, but `watchSessionExpiry` does not: it ends whatever session is on screen on any 401, as it did before this change. It runs first, so in the app the second account is still signed out on screen then, and Sign in says that the account may have been deleted.
 
 ## Proof
 

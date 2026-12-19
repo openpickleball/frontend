@@ -144,7 +144,8 @@ export class PageOwner {
 
 /**
  * The `PageOwner` of a route's page. Call it while the route component initialises. It looks again
- * when the page, the account or the code the app knows changes.
+ * when the page, the account or the code the app knows changes. During a sign out, and after one that
+ * is not confirmed, it reads nothing, and looks again if the player is still signed in.
  */
 export function pageOwner({ code, asked }: Pick<PageOwnerDeps, 'code' | 'asked'>): PageOwner {
 	const known = () => myCode.code;
@@ -152,6 +153,7 @@ export function pageOwner({ code, asked }: Pick<PageOwnerDeps, 'code' | 'asked'>
 	const owner = new PageOwner({ code, asked, known, account, fetchMyPlayer, isOwnPlayer });
 	$effect(() => {
 		void [code(), asked(), known(), account()];
+		if (session.signOutPending) return;
 		untrack(() => {
 			if (owner.status === 'loading') void owner.find();
 		});

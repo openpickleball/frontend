@@ -52,8 +52,8 @@
 	let busy = $state(false);
 	let problem = $state<Problem | null>(null);
 	let unsent = $state(0);
-	/** A sign out is out: its answer comes first. */
-	const held = $derived(session.signingOut);
+	/** A sign out is out, or an earlier deletion after the back button: its answer comes first. */
+	const held = $derived(session.signingOut || session.deleting);
 	const matches = $derived(typed.trim().toLowerCase() === WORD);
 
 	// Each time it opens: an empty field, no error, and the unsent count as it is now. The count's

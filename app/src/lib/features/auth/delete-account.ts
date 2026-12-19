@@ -81,7 +81,8 @@ async function sendDelete(api: Api, email: string | null): Promise<AccountDelete
 	try {
 		const result = await settle(api.open.DELETE('/api/v1/accounts/me'));
 		const status = result.response.status;
-		if (status === 401 && hadUnclearTry(email) && !session.signOutPending) return endUnclear(email);
+		const stillTheirs = !session.signOutPending && !isAnotherAccount(email);
+		if (status === 401 && hadUnclearTry(email) && stillTheirs) return endUnclear(email);
 		if (status !== 204) fail(result);
 	} catch (cause) {
 		if (!unclearAnswer(cause)) {

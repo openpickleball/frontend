@@ -30,7 +30,13 @@ export function setPushSource(source: () => boolean): () => void {
 }
 
 /** In the address after a lost try that turned push off here, for the notice. */
-export const PUSH_OFF = 'push=off';
+const PUSH_OFF = 'push=off';
+const saysPushOff = (url: Address) => url.search.slice(1).split('&').includes(PUSH_OFF);
+
+/** Did a lost try turn push off here, and is it still off? Stays reactive if the source is. */
+export function pushLeftOff(url: Address): boolean {
+	return saysPushOff(url) && !pushIsOn();
+}
 
 /** Must the next page take the place of this one in the history? */
 const inPlace = (url: Address) => holdsLinkAddress(url) || saysUnconfirmed(url);
@@ -48,7 +54,7 @@ export async function signOut(from?: Address): Promise<void> {
 	const pressedOn = from ?? window.location;
 	const to = afterSignOut(pressedOn, from !== undefined);
 	const replace = inPlace(pressedOn);
-	const pushOff = pushIsOn() || pressedOn.search.includes(PUSH_OFF);
+	const pushOff = pushIsOn() || saysPushOff(pressedOn);
 	const pressedAt = window.location.href;
 	let worked = true;
 	try {

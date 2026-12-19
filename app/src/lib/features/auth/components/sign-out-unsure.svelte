@@ -7,7 +7,7 @@
 	import { Button } from '#lib/ui/button/index.js';
 	import { CardContent, CardFooter } from '#lib/ui/card/index.js';
 	import { session } from '../session.svelte.js';
-	import { PUSH_OFF } from '../sign-out-flow.svelte.js';
+	import { pushLeftOff } from '../sign-out-flow.svelte.js';
 	import SignOutButton from './sign-out-button.svelte';
 
 	/**
@@ -49,7 +49,7 @@
 	/>
 	{#if session.isSignedIn}
 		<Button variant="link" href={resolve(ROUTES.home)} class="min-h-11">Stay signed in</Button>
-		{#if page.url.search.includes(PUSH_OFF)}
+		{#if pushLeftOff(page.url)}
 			<p class="text-center text-sm text-muted">
 				Notifications are now off on this device. You can allow them again in Settings.
 			</p>
