@@ -200,4 +200,11 @@ describe('a sign out that may not have worked', () => {
 			expect(document.activeElement?.textContent).toContain("You're signed out.")
 		);
 	});
+
+	it('still says so when the player comes back to the page (frontend#652)', async () => {
+		session.markSignOutUnconfirmed();
+		const screen = await render(LinkConsent, { request: null });
+		await expect.element(screen.getByText(UNSURE)).toBeVisible();
+		expect(screen.getByText("You're signed out.", { exact: true }).elements()).toHaveLength(0);
+	});
 });

@@ -31,6 +31,7 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 - `app/src/lib/features/auth/index.ts`: `enforceGuard` passes the session's state. The header comment says what changed.
 - `app/src/lib/features/auth/components/sign-out-button.svelte`: without `onsignedout`, a sign out that was not confirmed goes to the sign-out page, not to Sign in.
 - `app/src/lib/features/auth/components/sign-out-unsure.svelte`: says "You're still signed in." when the session is signed in.
+- `app/src/lib/features/linking/components/link-consent.svelte`: the ended consent page reads `signOutUnconfirmed` too. Back and then Forward opens it again, and it would have said "You're signed out."
 - `app/src/routes/account/sign-out/+page.svelte`: new. One card with `SignOutUnsure`.
 - `app/src/routes/+layout.svelte`: the sign-out listener returns its promises. No terms notice on the sign-out page, which has one job.
 - Tests next to each, and two e2e specs: `app/e2e/sign-out-unconfirmed.spec.ts` has the bug itself, from each place a player signs out, and `app/e2e/sign-out-unconfirmed-after.spec.ts` has what comes after it. The helper that loses the call moved from `link-sign-out.spec.ts` to `app/e2e/helpers.ts`.
@@ -47,8 +48,8 @@ The app can clear its own state. It can't clear the session cookie, which is Htt
 ## Order of work
 
 - [x] Session state and `logout()`, with unit tests.
-- [ ] Guard rules, with unit tests.
-- [ ] Sign-out button, notice and page, with component tests.
+- [x] Guard rules, with unit tests.
+- [x] Sign-out button, notice and page, with component tests.
 - [ ] Layout listener and e2e tests.
 - [ ] Docs.
 

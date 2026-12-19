@@ -20,7 +20,10 @@
 		request: string | null;
 	} = $props();
 
-	/** "Sign out" was pressed here, and the backend never confirmed it. */
+	/**
+	 * "Sign out" was pressed here, and the backend never confirmed it. The session remembers it too,
+	 * for a player who leaves this page and comes back.
+	 */
 	let unsure = $state(false);
 	let notice = $state<HTMLDivElement | null>(null);
 
@@ -41,7 +44,7 @@
 	<CardHeader>
 		<CardTitle level="h1" id="consent-title">Link your account</CardTitle>
 	</CardHeader>
-	{#if unsure && !request}
+	{#if (unsure || session.signOutUnconfirmed) && !request}
 		<SignOutUnsure onsignedout={signedOutAfterAll} />
 	{:else if session.isSignedIn && request}
 		{#key `${session.email} ${request}`}

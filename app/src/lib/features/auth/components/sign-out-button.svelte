@@ -14,7 +14,7 @@
 	} from '#lib/ui/alert-dialog/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import { holdsLinkAddress, inviteNext, loginUrl } from '../guard.js';
+	import { holdsLinkAddress, inviteNext, loginUrl, signOutUrl } from '../guard.js';
 	import { logout, signOutWarning } from '../services.js';
 
 	let {
@@ -36,8 +36,8 @@
 		/** What the button says. */
 		label?: string;
 		/**
-		 * Goes on from here, instead of to Sign in. `worked` is false when the backend didn't confirm
-		 * it: this device is signed out, but the session may still be there.
+		 * Goes on from here, instead of to Sign in or the sign-out page. `worked` is false when the
+		 * backend didn't confirm it: this device forgot the account, but the session may still be there.
 		 */
 		onsignedout?: (worked: boolean) => unknown;
 		/** Where focus goes when the warning closes without signing out, when `button` is false. */
@@ -69,16 +69,23 @@
 		return holdsLinkAddress(window.location) ? goto(login, { replaceState: true }) : goto(login);
 	}
 
+	/** Not confirmed: the page that says so and offers to try again. The guard would end there too. */
+	function toSignOutPage() {
+		const to = signOutUrl(window.location);
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- signOutUrl() gives a path of the app
+		return holdsLinkAddress(window.location) ? goto(to, { replaceState: true }) : goto(to);
+	}
+
 	async function signOut() {
 		if (busy || held) return;
 		busy = true;
 		let worked = true;
 		// Read now: signing out can take this button off the page.
-		const goOn = onsignedout ?? toSignIn;
+		const goOn = onsignedout ?? ((ok: boolean) => (ok ? toSignIn() : toSignOutPage()));
 		try {
 			await logout();
 		} catch {
-			// logout() has already cleared the session here, so leave either way.
+			// logout() has already cleared the account here, so leave either way.
 			worked = false;
 		} finally {
 			busy = false;

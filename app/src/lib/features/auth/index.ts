@@ -14,10 +14,15 @@
  *   Layout and page loads run in parallel, so call it first in a page load that calls
  *   the API: the layout's own guard may not have redirected yet.
  * - `SignOutButton`: a sign out button. Settings, the agreements notice and the link pages (Log in
- *   with OPEN) show it, and the account menu opens its warning. It goes to Sign in, unless
- *   `onsignedout` says where to go. That is told whether the backend confirmed the sign out.
+ *   with OPEN) show it, and the account menu opens its warning. It goes to Sign in, or to the
+ *   sign-out page when the backend didn't confirm it, unless `onsignedout` says where to go. That is
+ *   told whether the backend confirmed the sign out.
+ * - `session.signOutUnconfirmed`: the last sign out here was not confirmed. The session may still be
+ *   there, so never show a page as signed out then. The guard keeps every page at the sign-out page
+ *   (`/account/sign-out`) until a try works. In memory only: a reload asks the backend again.
  * - `SignOutUnsure`: a card's content after a sign out the backend didn't confirm, with a way to
- *   try again. The link pages and an organizer's invite use it.
+ *   try again. The sign-out page, the link pages and an organizer's invite use it. When the player
+ *   turns out to be still signed in, it says that.
  * - `SignedInAs`: "Signed in as ... Not you? Sign out", for pages that must not run for the wrong
  *   account. Pass `player` (`myCode`) to name the player and their code, or leave it out to name
  *   only the address. Its children go between the two lines. Auth never imports the players
@@ -26,7 +31,8 @@
  *   `current()` (the same account is still signed in here and the component is mounted, for late
  *   answers) and `stillSameAccount()` (asks the backend first, and follows another account).
  * - `onSignOut(listener)`: the root layout calls it once, so the player's code is cleared as soon
- *   as the player signs out on purpose or deletes their account.
+ *   as the player signs out on purpose or deletes their account. A sign out waits for the promise
+ *   it returns, up to 3 seconds, before the player looks signed out.
  * - `setSignOutWarning(source)`: what a sign out would delete from this device, such as unsent
  *   matches. Every `SignOutButton` asks first when `source` returns a warning.
  * - `setUnsentMatchesSource(source)` and `unsentMatches()`: how many matches on this device are
@@ -189,11 +195,15 @@ export {
  * Read the session once (and set up CSRF), then redirect if this visit isn't allowed:
  * a signed-out player on a signed-in page (including the data export link) goes to sign in,
  * and a signed-in player on the sign-in, sign-up or reset-request page goes home, or to the
- * continue page on the way to linking. Called by the root layout's `load`.
+ * continue page on the way to linking. After a sign out the backend did not confirm, every page goes
+ * to the sign-out page. Called by the root layout's `load`.
  */
 export async function enforceGuard(url: Pick<URL, 'pathname' | 'search'>): Promise<void> {
 	await bootstrap();
-	const to = redirectFor(url, session.isSignedIn);
+	const to = redirectFor(url, session.isSignedIn, {
+		unconfirmed: session.signOutUnconfirmed,
+		read: session.status !== 'unknown'
+	});
 	if (to) redirect(307, to);
 }
 

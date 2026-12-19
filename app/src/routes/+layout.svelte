@@ -118,7 +118,7 @@
 
 	// Signing out on purpose, or deleting the account, clears the code and name at once, before
 	// the backend answers. It also deletes that account's unsent matches and kept record form from the device, after the
-	// Sign out button or the delete dialog warned. A deletion passes the deleted account's email,
+	// Sign out button or the delete dialog warned. A sign out waits for what it returns. A deletion passes the deleted account's email,
 	// which a 401 that raced it may already have signed out of the queue.
 	onDestroy(
 		onSignOut((email) => {
@@ -126,10 +126,11 @@
 			needsYou.reset();
 			notifications.reset();
 			// The backend removes this device's subscription on a sign out. The browser drops it too.
-			void devicePush.forget();
-			void (email ? offlineQueue.forgetEmail(email) : offlineQueue.forget());
+			const push = devicePush.forget();
+			const matches = email ? offlineQueue.forgetEmail(email) : offlineQueue.forget();
 			// The kept record form holds other players' codes and names, so it goes too.
 			clearAllDrafts();
+			return Promise.allSettled([push, matches]);
 		})
 	);
 	onDestroy(setSignOutWarning(() => signOutWarning(offlineQueue.unsent)));
@@ -309,8 +310,9 @@
 		organizer={session.isSignedIn && session.isOrganizer}
 		ownCode={session.isSignedIn && !isPreview(page.url) ? myCode.code : null}
 	>
-		{#if session.isSignedIn}
-			<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082). -->
+		{#if session.isSignedIn && page.url.pathname !== resolve(ROUTES.signOut)}
+			<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082).
+				Not on the sign-out page, which has one job. -->
 			<AgreementsNotice focusOnHold={inUse} />
 		{/if}
 		{#if session.isSignedIn && !isBarePath(page.url.pathname)}

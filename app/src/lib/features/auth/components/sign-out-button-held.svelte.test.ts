@@ -29,13 +29,6 @@ describe('SignOutButton', () => {
 		expect(goto).not.toHaveBeenCalled();
 	});
 
-	it('still goes to Sign in after a failure when nothing else is asked', async () => {
-		logout.mockRejectedValue(new Error('made-up'));
-		const screen = await render(SignOutButton);
-		await screen.getByRole('button', { name: 'Sign out' }).click();
-		await vi.waitFor(() => expect(vi.mocked(goto).mock.calls).toEqual([['/account/login']]));
-	});
-
 	it('does nothing while it is held, and works once it is not', async () => {
 		const screen = await render(SignOutButton, { held: true });
 		const button = screen.getByRole('button', { name: 'Sign out' });
