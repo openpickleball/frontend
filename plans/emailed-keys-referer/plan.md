@@ -1,6 +1,6 @@
 # Keep emailed keys out of the Referer (frontend#651)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. The change is small, but it protects single-use secrets in the auth feature.
 
@@ -73,4 +73,8 @@ The backend emails five links with a key, and they are the five in this table. T
 
 - [x] Failing tests
 - [x] Fix
-- [ ] Gate and live drive
+- [x] Gate and live drive
+
+## Live drive
+
+A real server got the key in the Referer of 2 of 4 calls at the verify link, 2 of 4 at the reset link, 5 of 8 at the data export link signed in and 2 of 2 signed out, before the fix. After it, none did, also with an encoded key, a refused key, and the app's service worker in control. Each POST (verify, reset, sign in, download) still arrived with its `Origin`. `/account/login` still sends its ordinary Referer.
