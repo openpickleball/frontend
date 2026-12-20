@@ -15,7 +15,7 @@
 </script>
 
 <!-- A Simple view page (frontend#758): the large body text, then the title, then the page. -->
-<div class="grid gap-8 pt-4 text-simple">
+<div class="grid min-w-0 gap-8 pt-4 text-simple wrap-anywhere">
 	<h1 bind:this={heading} tabindex="-1" class="text-3xl font-semibold outline-none">{title}</h1>
 	{@render children?.()}
 </div>

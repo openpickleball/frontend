@@ -32,7 +32,7 @@
 </script>
 
 <!-- Native radio buttons in a fieldset: the browser gives the arrow keys and the group's name. -->
-<fieldset class="grid gap-4">
+<fieldset class="grid min-w-0 gap-4 wrap-anywhere">
 	<legend class="mb-4 font-semibold">{legend}</legend>
 	{#if error}<SimpleError id={errorId} text={error} />{/if}
 	{#each options as option (option.value)}
@@ -47,7 +47,7 @@
 				aria-describedby={error ? errorId : undefined}
 				class="size-7 shrink-0 accent-secondary outline-none"
 			/>
-			<span>
+			<span class="min-w-0">
 				{option.label}
 				{#if option.hint}<span class="block font-normal text-muted">{option.hint}</span>{/if}
 			</span>

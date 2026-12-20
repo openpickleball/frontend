@@ -18,11 +18,11 @@
 -->
 <div
 	class={[
-		'flex items-start gap-3 border-l-6 border-danger bg-danger-wash px-4 py-3 font-semibold text-secondary',
+		'flex items-start gap-3 wrap-anywhere border-l-6 border-danger bg-danger-wash px-4 py-3 font-semibold text-secondary',
 		className
 	]}
 	{...restProps}
 >
 	<CircleAlertIcon class="mt-0.5 size-7 shrink-0 text-danger" aria-hidden="true" />
-	<p>{text}</p>
+	<p class="min-w-0">{text}</p>
 </div>

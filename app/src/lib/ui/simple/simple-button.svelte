@@ -33,5 +33,5 @@
 	{...restProps}
 >
 	{#if Icon}<Icon aria-hidden="true" />{/if}
-	<span>{@render children()}</span>
+	<span class="min-w-0">{@render children()}</span>
 </Button>

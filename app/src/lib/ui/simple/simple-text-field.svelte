@@ -26,7 +26,7 @@
 	);
 </script>
 
-<div class="grid gap-2">
+<div class="grid min-w-0 gap-2 wrap-anywhere">
 	<label for={uid} class="font-semibold">{label}</label>
 	{#if hint}<p id="{uid}-hint" class="text-muted">{hint}</p>{/if}
 	{#if error}<SimpleError id="{uid}-error" text={error} />{/if}

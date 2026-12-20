@@ -28,7 +28,7 @@
 					// Simple view's large button (frontend#758): full width, 64px or more at the default
 					// text size, the label left-aligned and wrapping. Every size is in rem.
 					large:
-						"min-h-16 w-full justify-start gap-3 rounded-2xl border-3 px-5 py-3 text-left text-simple whitespace-normal [&_svg:not([class*='size-'])]:size-7"
+						"min-h-16 w-full justify-start gap-3 rounded-2xl border-3 px-5 py-3 text-left text-simple whitespace-normal wrap-anywhere [&_svg:not([class*='size-'])]:size-7"
 				}
 			},
 			compoundVariants: [
