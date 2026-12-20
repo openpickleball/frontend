@@ -18,7 +18,7 @@
 -->
 <div
 	class={[
-		'flex min-w-0 flex-wrap items-start gap-3 wrap-break-word border-l-6 border-danger bg-danger-wash px-4 py-3 font-semibold text-secondary',
+		'flex min-w-0 flex-wrap items-start gap-3 wrap-break-word border-l-6 border-danger bg-danger-wash px-simple-inline py-3 font-semibold text-secondary',
 		className
 	]}
 	{...restProps}
