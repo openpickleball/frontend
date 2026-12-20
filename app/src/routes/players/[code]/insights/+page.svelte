@@ -10,7 +10,6 @@
 		PlayerRatingHistory,
 		PlayerStatsView,
 		RatingHistorySeries,
-		combineSections,
 		fetchPartnerStats,
 		fetchPlayerStats,
 		fetchRatingHistory,
@@ -36,7 +35,8 @@
 
 	// The rating history, the stats and the partners, each loaded with the profile and waited for,
 	// so the page never shows one and then a 404 takes it away. The partners feed the "Partner
-	// stats" link.
+	// stats" link. PlayerProfile loads the stats and the partners itself, so the history is the
+	// only `section`.
 	const series = new RatingHistorySeries((code, offset, limit) =>
 		fetchRatingHistory(code, offset, { limit, viewAs: owner.viewAs })
 	);
@@ -44,7 +44,6 @@
 	const partners = new PartnerStatsView((code) =>
 		fetchPartnerStats(code, { viewAs: owner.viewAs })
 	);
-	const section = combineSections(series, stats, partners);
 	// The chart's time range (frontend#566), kept in the address after the format. It follows the
 	// address after any navigation (a reload, Back, Forward). A pick on the page changes the
 	// address to match, so this only moves the range when a navigation brings another one.
@@ -64,7 +63,7 @@
 
 <PlayerProfile
 	{code}
-	{section}
+	section={series}
 	{pick}
 	{stats}
 	{partners}

@@ -7,7 +7,6 @@
 		PartnerRecords,
 		PartnerStatsView,
 		PlayerProfile,
-		combineSections,
 		fetchPartnerStats,
 		pageOwner,
 		playerTrail
@@ -25,7 +24,6 @@
 	const partners = new PartnerStatsView((code) =>
 		fetchPartnerStats(code, { viewAs: owner.viewAs })
 	);
-	const section = combineSections(partners);
 	// Partners are doubles only: the switcher shows Doubles with Singles off, and the pick is not
 	// read from the address, so a stray ?format=singles changes nothing (frontend#620).
 	const pick = new FormatPick({ format: 'doubles' });
@@ -33,7 +31,6 @@
 
 <PlayerProfile
 	{code}
-	{section}
 	{partners}
 	{pick}
 	fixedPick

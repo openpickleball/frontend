@@ -58,7 +58,8 @@
 		/**
 		 * A section another feature fills, such as the rating history and the match feed, shown in
 		 * `history` and `children`. The page loads it with the ratings and waits for it, and Try
-		 * again loads it again.
+		 * again loads it again. The page already loads `stats`, `headToHead` and `partners`, so
+		 * leave them out of it, or each is read twice.
 		 */
 		section?: ProfileSection;
 		/**
