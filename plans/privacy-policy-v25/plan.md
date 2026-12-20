@@ -21,7 +21,7 @@ On 2026-12-20 openpb.org showed Privacy Policy version 24 and Terms version 7. B
 3. Both say that when the board is seated, control of OPEN's services and accounts, and the data in them, passes to the board or a legal entity it controls, with a link to `GOVERNANCE.md`.
 4. Both say that everything recorded before one reset, which comes before the pilot opens, is erased, accounts included, with a link to the pilot notice. Every line that calls the Ledger permanent, or says match results stay after a player leaves, agrees with that.
 5. The Privacy Policy shows version 25 and the Terms version 8, each with the date of the pull request.
-6. `site/AGENTS.md` says to change the reset wording on both pages when the pilot opens. `plans/legal-pages/plan.md` records both versions.
+6. `site/AGENTS.md` says to change the reset wording on both pages when the reset is done, which is before the pilot opens. `plans/legal-pages/plan.md` records both versions.
 7. No em dash, no emoji, no competing system named, nothing called an OPEN rating in the present. New links to GitHub open in a new tab, with the hidden "(opens in a new tab)".
 
 ## What is true today
@@ -41,7 +41,7 @@ Checked on 2026-12-20.
 
 Version line: "Version 25 · Effective December 20, 2026".
 
-The short version, a new last item: "Before OPEN's pilot opens, we will erase all accounts and matches. See [One reset before the pilot opens](#pilot-reset)."
+The short version, a new last item: "We will reset OPEN once before its pilot opens. The reset erases all accounts and matches. See [One reset before the pilot opens](#pilot-reset)."
 
 Who we are, three new paragraphs after the first:
 
@@ -57,7 +57,7 @@ How long we keep it, a new `h3` with `id="pilot-reset"`, "One reset before the p
 >
 > The reset also erases what the rest of this policy says we keep, such as the Ledger, OPEN's record of matches. From the day the pilot opens, matches in the Ledger are permanent. [The pilot notice](PILOT) explains the pilot and says where we will post the opening date.
 >
-> If you want to keep your data, [get a copy](#data-copy) now. The reset will be finished before we post the opening date. Copies in our backups, server logs, error reports and sent email age out within 30 days after the reset. The reset doesn't cover what you sent through a form run by Tally.
+> If you want to keep your data, [get a copy](#data-copy) now. The reset will be finished before we post the opening date. Copies in our backups and in sent email age out within 30 days after the reset, and server logs and error reports from before it do too. The reset doesn't cover what you sent through a form run by Tally.
 
 The "Getting a copy of your data" heading gets `id="data-copy"`.
 
@@ -88,7 +88,7 @@ Ending your use, after "The Privacy Policy explains what stays.": "The [reset be
 ## Files that change
 
 - `site/public/privacy/index.html`, `site/public/terms/index.html`: the text above.
-- `site/AGENTS.md`: the sentence "When the pilot opens, change every line on the home page and on the app's signup screen 1 ..." also names both legal pages, with a new version of each.
+- `site/AGENTS.md`: the sentence "When the pilot opens, change every line on the home page and on the app's signup screen 1 ..." is followed by one that says to change the reset wording on both legal pages earlier, when the reset is done, with a new version of each.
 - `plans/legal-pages/plan.md`: a "Privacy Policy Version 25 and Terms Version 8" line after version 24.
 - `plans/privacy-policy-v25/plan.md`: this plan.
 
@@ -103,6 +103,7 @@ Ending your use, after "The Privacy Policy explains what stays.": "The [reset be
 - Players could be asked to accept versions they can't read. Merging doesn't publish the site. By the owner's decision, this merges only after the backend release that asks for 25 and 8 is in production, so `open-sites` has to be deployed right after the merge.
 - The effective date follows the day the text goes live. The reviewer updates it if that is later than 2026-12-20.
 - Both pages promise an email before a change that matters to a player takes effect, and nothing sends one. As of 2026-12-12 OPEN had no real players. The steward confirms that at sign-off, or emails the players first.
+- A player who signs up after the reset would read that their account will be erased. So the reset wording changes when the reset is done, not at the opening. Issue #778 says once the pilot opens, which is later.
 - Not done: no change to the rest of the policies, no promise about who owns the forms' answers after the handover, and no governing law clause (still waiting for a legal entity).
 
 ## Proof
