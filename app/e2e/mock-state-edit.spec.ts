@@ -10,16 +10,19 @@ const kit = PLAYERS.find((player) => player.key === 'kit')!;
 
 test('an edit of the mock state stays when an answer comes after it', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
-	const status = await page.evaluate(
+	const { saved, status } = await page.evaluate(
 		async ({ code, name }) => {
 			const late = fetch('/api/v1/status/ratings');
 			window.__openMock!.edit((state) => {
 				state.players.find((player) => player.code === code)!.displayName = name;
 			});
-			return (await late).status;
+			// Read before any answer can come, because an answer saves the state too.
+			const saved = sessionStorage.getItem('open-mock-state-v5')?.includes(name);
+			return { saved, status: (await late).status };
 		},
 		{ code: kit.code, name: 'Kit Edited' }
 	);
+	expect(saved).toBe(true);
 	expect(status).toBe(200);
 
 	await page.goto(`/players/${kit.code}`);

@@ -53,7 +53,7 @@ The plan first chose 6. With the other causes fixed, 4 of 6 full runs with 6 pag
 | 4             | 3    | 189 to 201 s | 3.2 s, 3.2 s and 3.2 s           |
 | 3             | 1    | 215 s        | 2.7 s                            |
 
-So 4 costs little under load, and about 15 seconds more on an idle machine.
+So 4 costs little under load. On an idle machine a full run takes 77 seconds with 4 pages, 59 with 6, and 39 on main.
 
 ## Acceptance criteria
 
@@ -66,7 +66,7 @@ So 4 costs little under load, and about 15 seconds more on an idle machine.
 
 ## Files that change
 
-- `app/vite.config.ts`: the page cap (never more than Vitest's own default on a small machine), the project order and the provider.
+- `app/vite.config.ts`: the page cap (never more than Vitest's own default for `vitest run`, which matters on a small machine; watch mode's default is half the cores), the project order and the provider.
 - `app/src/browser-provider.ts`, `browser-provider.test.ts` and `browser-provider-known-frame.test.ts`: new.
 - The 13 files under `app/src/routes/` with a `beforeAll(..., 30_000)` import.
 - `app/src/lib/mocks/rankings.test.ts` (cause 8).
@@ -88,7 +88,7 @@ So 4 costs little under load, and about 15 seconds more on an idle machine.
 
 ## Risks
 
-- The cap costs about 35 seconds on an idle 24-core machine. It saves the reruns, and CI has too few cores to reach it.
+- The cap, with the browser project after the node one, makes a full run on an idle 24-core machine about 38 seconds longer than on main (77, not 39). It saves the reruns, and CI has too few cores to reach it.
 - The provider extends a Vitest class, so an upgrade can break it. Its types and its test show that.
 - Editing the live mock state could skip something a reload did. Each spec still loads the page again after its edit.
 
@@ -110,6 +110,6 @@ Before and after, each made to happen every time:
 - **Cause 3.** 6 real clicks for each width, not 24. The tests fail when the plus stays beside the check, and when a hovered pill grows.
 - **Cause 5.** With every click made 1 second slower, the old test fails and the new one passes. It fails when the field no longer drops its search. The other 18 browser test files with a fake clock were read: none depends on a short timer not firing during a command.
 - **Cause 6.** With Playwright's frame events 1 second late and 2 pages, the auth component tests failed 209 of 426. They all pass with the provider.
-- **Cause 7.** Editing the saved copy while an answer is on its way lost the edit 5 of 5 times. `mock-state-edit.spec.ts` covers the new way. The specs fail when `edit` changes nothing.
+- **Cause 7.** Editing the saved copy while an answer is on its way lost the edit 5 of 5 times. `mock-state-edit.spec.ts` covers the new way, and fails when `edit` does not save. The specs fail when `edit` changes nothing.
 
 Not fixed here: Chromium drops its open requests when a network interface changes (`ERR_NETWORK_CHANGED`). Starting or stopping a Docker network on the same machine does that, and a test file then fails with "Failed to fetch dynamically imported module". Chromium has no setting for it, and a retry is ruled out. The runs above had their own network namespace, so another program's containers could not disturb them.

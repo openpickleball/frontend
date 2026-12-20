@@ -79,7 +79,8 @@ function appVersion(): Plugin {
  * The most browser pages that run tests at once. Vitest opens up to 12, and each asks for the whole
  * module graph again for each test file. On a busy machine Chromium fell behind on those requests,
  * and a click waited behind them for up to 15 seconds, even with 6 pages (frontend#629). The other
- * half is Vitest's own default, for a small machine.
+ * half is Vitest's own default for `vitest run`, for a small machine. Watch mode would use half the
+ * cores.
  */
 const browserPages = Math.min(4, Math.max(availableParallelism() - 1, 1));
 

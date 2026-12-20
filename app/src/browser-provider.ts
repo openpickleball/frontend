@@ -7,6 +7,9 @@ import { PlaywrightBrowserProvider, playwright } from '@vitest/browser-playwrigh
  * file's frame, or none, and fail with "Frame was detached". This one goes by the test file in the
  * frame's address, or asks the iframe in the page for its frame, as vitest-dev/vitest#11876 and
  * #11928 suggest. Drop this file once Vitest does that itself.
+ *
+ * In watch mode, a rerun of the same file can still get its own old frame on a busy machine, as with
+ * Vitest's own lookup.
  */
 class FrameFromIframeProvider extends PlaywrightBrowserProvider {
 	override getCommandsContext(sessionId: string) {

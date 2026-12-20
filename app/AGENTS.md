@@ -28,7 +28,7 @@ Several checkouts often run tests at once, so a test must pass when each step is
 - While a click, a fill or a poll such as `expect.element` waits, Vitest moves a fake clock forward. So a short fake timer can fire during a slow click. If a test says a timer has not fired, make its delay longer than any test may take, then move the clock past it.
 - A real click is several round trips to the browser. In a long loop, press in the page (`element().click()`) where the pointer doesn't matter.
 - In e2e, change the mock state with `window.__openMock.edit((state) => { ... })`, then load the page again. Never write `sessionStorage` yourself: the mocks save their own copy over it after every answer.
-- `vite.config.ts` runs at most 4 browser pages, after the node project. `src/browser-provider.ts` finds a test's frame from the iframe in the page, until Vitest does (vitest-dev/vitest#11876).
+- `vite.config.ts` runs at most 4 browser pages, after the node project. `src/browser-provider.ts` finds a test's frame by the test file in the frame's address, and asks the iframe in the page when that doesn't give exactly one. Drop it once Vitest fixes its own lookup (vitest-dev/vitest#11876).
 
 ## Content security policy
 
