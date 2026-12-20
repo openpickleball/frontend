@@ -194,7 +194,7 @@ export type EventMatch = Match & { resultsFile: string | null };
 
 /**
  * A held match the signed-in account may vouch for (`HoldOut`). A possible duplicate hold keeps
- * a match from counting when another match has the same teams and date with other scores. The
+ * a match from counting when another match has the same teams and date. The
  * API never names that other match. `MatchOut` has no hold field, so only the holds list says a
  * match is held. `vouched` is true when the account's own side has vouched on every open hold of
  * the match: a player on their team for a match with no event, or the event's organizer.

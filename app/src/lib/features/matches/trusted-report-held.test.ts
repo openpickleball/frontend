@@ -15,7 +15,7 @@ describe('a held report the other team alone confirmed', () => {
 	it('says what the rating waits for while her team has not vouched', () => {
 		expect(matchStatusCopy(report, { vouched: false })).toEqual({
 			title: 'On hold',
-			text: `Another match has the same teams and date but other scores, so this one doesn't count yet. ${RATED}`,
+			text: `Another match has the same teams and date, so this one doesn't count yet. ${RATED}`,
 			actions: ['confirm', 'vouch']
 		});
 	});

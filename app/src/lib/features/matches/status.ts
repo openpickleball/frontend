@@ -56,7 +56,7 @@ export const VOIDED_CORRECTED =
  * backend's hold email says the same.
  */
 export const HOLD_WHY =
-	"Another match on OPEN has the same teams and date as this one, but other scores. Both matches are on hold and don't count until each one is vouched for.";
+	"Another match on OPEN has the same teams and date as this one. Both matches are on hold and don't count until each one is vouched for.";
 
 /**
  * How a hold ends when no one settles it. The API gives no end date (the period is a backend
@@ -141,7 +141,7 @@ function vouchAction(hold: HoldState): PanelAction[] {
 /** The one sentence for a held match that is not disputed, from who has vouched. */
 function holdLine(match: Match, hold: HoldState): string {
 	if (!hold.vouched) {
-		return "Another match has the same teams and date but other scores, so this one doesn't count yet.";
+		return "Another match has the same teams and date, so this one doesn't count yet.";
 	}
 	return match.viewerSide === null
 		? 'Your organizer vouched for this match, and the hold ends once the other match is vouched for too.'
