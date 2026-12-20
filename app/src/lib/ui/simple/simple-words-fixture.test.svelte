@@ -5,8 +5,13 @@
 	let format = $state('doubles');
 </script>
 
-<!-- A 320px phone with the layout's 20px gutters, and the labels Simple pages use. -->
-<div data-testid="frame" style="box-sizing: border-box; width: 320px; padding-inline: 20px">
+<!-- A 320px phone with the layout's 20px gutters, in the app's body font (app.html sets it on
+	the body), and the labels Simple pages use. -->
+<div
+	data-testid="frame"
+	class="font-body"
+	style="box-sizing: border-box; width: 320px; padding-inline: 20px"
+>
 	<SimpleButton href="/" icon={HouseIcon}>Back to Home</SimpleButton>
 	<SimpleButton>Use the standard view</SimpleButton>
 	<SimpleChoices

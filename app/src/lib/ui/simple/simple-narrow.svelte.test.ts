@@ -13,6 +13,14 @@ describe('the large parts at 200% text on a 320px phone', () => {
 		document.documentElement.style.fontSize = '200%';
 		await render(Fixture);
 		await expect.element(page.getByRole('radio', { name: 'Doubles' })).toBeVisible();
+		// Measure the app's font, not the fallback: Instrument Sans swaps in when it loads.
+		await document.fonts.load('400 1em "Instrument Sans"');
+		await document.fonts.load('600 1em "Instrument Sans"');
+		await document.fonts.ready;
+		expect(document.fonts.check('600 1em "Instrument Sans"')).toBe(true);
+		expect(getComputedStyle(page.getByTestId('frame').element()).fontFamily).toMatch(
+			/^"?Instrument Sans/
+		);
 		const frame = page.getByTestId('frame').element();
 		const wide = [...frame.querySelectorAll('*')].filter(
 			(element) => element.getBoundingClientRect().right > frame.getBoundingClientRect().right + 1

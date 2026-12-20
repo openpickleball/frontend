@@ -5,8 +5,8 @@
 	let format = $state('doubles');
 </script>
 
-<!-- A 320px phone. -->
-<div data-testid="frame" style="width: 320px">
+<!-- A 320px phone, in the app's body font (app.html sets it on the body). -->
+<div data-testid="frame" class="font-body" style="width: 320px">
 	<SimpleChoices
 		legend="What did you play?"
 		name="format"
