@@ -206,6 +206,7 @@ for (const scheme of ['dark', 'light'] as const) {
 		expect((await axe()).violations).toEqual([]);
 		await page.goto('/settings');
 		await expect(page.getByRole('switch', { name: 'Simple view' })).toBeChecked();
+		await emailsLoaded(page);
 		expect((await axe()).violations).toEqual([]);
 	});
 }
