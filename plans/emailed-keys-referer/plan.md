@@ -43,7 +43,8 @@ The backend emails five links with a key, and they are the five in this table. T
 - `app/src/lib/features/auth/referrer.test.ts`: the three addresses, and sign in with the export link in `next`, are hidden. `/account/export/made-up-key` moves out of the "leaves alone" list: that line recorded the defect. The bases without a key (`/account/export`, `/account/verify-email`, `/account/password/reset`, `/account/password/reset/key`) and `/account/sessions` are left alone.
 - `app/src/lib/features/auth/link-address.test.ts`: `holdsLinkAddress` stays false for the three addresses.
 - `app/e2e/emailed-keys.spec.ts` (new): one test for each row of the table above. It also checks that the load made at least one API call, so an empty list can't pass.
-- `app/e2e/data-export.spec.ts`: its check of the policy on the download page reads the first `meta`. The page now has two once it renders, as the invite pages do: the one from the app's start and its own. The old check needed exactly one, so it passed only when it ran before the page rendered.
+- `app/e2e/data-export.spec.ts`: its check of the policy on the download page expects two `meta` tags. The page now has two once it renders, as the invite pages do: the one from the app's start and its own. The old check needed exactly one, so it passed only when it ran before the page rendered.
+- `app/AGENTS.md`: what `hideAddress` does for these links, and why their check is its own function.
 - This plan.
 
 ## Order of work
