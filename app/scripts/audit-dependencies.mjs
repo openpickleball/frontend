@@ -379,32 +379,37 @@ function packageManager(project) {
 	return typeof value === 'string' && PACKAGE_MANAGER.test(value) ? value : undefined;
 }
 
+/** @param {unknown} error */
+const reason = (error) => (error instanceof Error ? error.message : 'unknown');
+
 /**
- * Runs `pnpm audit` on one lockfile, in a temporary folder that holds nothing else but the pnpm
- * version to use. In the project's folder, pnpm would follow its settings to another lockfile
- * and run its .pnpmfile.cjs. The folder is outside the repository, because pnpm also looks for
- * settings in the folders above.
+ * Runs `pnpm audit` on one lockfile, in a temporary folder that holds nothing else but a request
+ * for the project's pnpm version. pnpm warns and runs the installed version when it cannot verify
+ * that one. In the project's folder, pnpm would follow its settings to another lockfile and run
+ * its .pnpmfile.cjs. The folder is outside the repository, because pnpm also looks for settings in
+ * the folders above.
+ * @param {string} project
  * @param {string} manager
  * @param {string} lock
  * @returns {Finished & { stderr?: string | null }}
  */
-function audit(manager, lock) {
+function audit(project, manager, lock) {
 	let folder;
 	try {
 		const parent = realpathSync(tmpdir());
 		if (`${parent}${sep}`.startsWith(`${ROOT}${sep}`)) throw new Error('it is in the repository');
 		folder = mkdtempSync(join(parent, 'audit-dependencies-'));
 	} catch (error) {
-		throw new Unreadable(
-			`no temporary folder (${error instanceof Error ? error.message : 'unknown'})`
-		);
+		throw new Unreadable(`no temporary folder (${reason(error)})`);
 	}
 	try {
-		writeFileSync(
-			join(folder, 'package.json'),
-			JSON.stringify({ private: true, packageManager: manager })
-		);
-		writeFileSync(join(folder, LOCK_FILE), lock);
+		try {
+			const manifest = JSON.stringify({ private: true, packageManager: manager });
+			writeFileSync(join(folder, 'package.json'), manifest);
+			writeFileSync(join(folder, LOCK_FILE), lock);
+		} catch (error) {
+			throw new Unreadable(`could not write the temporary folder (${reason(error)})`);
+		}
 		return spawnSync('pnpm', AUDIT, {
 			cwd: folder,
 			encoding: 'utf8',
@@ -412,7 +417,12 @@ function audit(manager, lock) {
 			timeout: TIMEOUT
 		});
 	} finally {
-		rmSync(folder, { recursive: true, force: true });
+		// Only a warning: an error here would replace the result, or the error, of the audit.
+		try {
+			rmSync(folder, { recursive: true, force: true });
+		} catch (error) {
+			warn(`${project}: could not remove the temporary folder ${folder} (${reason(error)})`);
+		}
 	}
 }
 
@@ -431,7 +441,7 @@ function checkProject(project) {
 	const manager = packageManager(project);
 	if (!manager) return { foreign, problem: 'package.json names no exact pnpm version' };
 	try {
-		const finished = audit(manager, lock);
+		const finished = audit(project, manager, lock);
 		return { foreign, ...readAudit(finished), said: finished.stderr };
 	} catch (error) {
 		if (!(error instanceof Unreadable)) throw error;
