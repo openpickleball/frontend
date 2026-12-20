@@ -38,7 +38,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 `node app/scripts/audit-dependencies.mjs` from the repository root, resolving paths from the script's own location. For each of `app` and `site`:
 
 1. Run `pnpm audit --json` in the project, with no `--audit-level`, so the script decides on severity itself. pnpm exits 1 both for advisories and for a registry error, so the exit code alone says nothing. Valid output has an `advisories` object and `metadata.vulnerabilities`. Anything else, or a signal, is a failed check. Exit 0 with advisories, or exit 1 with none, is also a failed check.
-2. When the metadata counts a high or critical vulnerability but no high or critical advisory is listed, the check failed.
+2. When the metadata's count of high, or of critical, differs from the advisories listed at that severity, the check failed. pnpm 12.18.0 counts each listed advisory once. Its own `auditConfig.ignoreGhsas` and `auditLevel` settings drop advisories from the list but not from the counts, so this also stops an exception made there, with no reason or expiry date.
 3. Keep `high` and `critical`. Treat a severity that is not one of `info`, `low`, `moderate`, `high`, `critical` as high, so a new word never passes silently.
 4. An exception covers one `github_advisory_id` in one `module_name` in one project.
 
