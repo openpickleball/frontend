@@ -32,13 +32,14 @@
 </script>
 
 <!-- Native radio buttons in a fieldset: the browser gives the arrow keys and the group's name. -->
-<!-- `wrap-break-word`: a label moves under its radio before a word breaks (see SimpleButton). -->
-<fieldset class="grid min-w-0 gap-4 wrap-break-word">
-	<legend class="mb-4 font-semibold">{legend}</legend>
+<!-- The legend sizes to its words, so it may break one anywhere. Each option is `wrap-break-word`:
+	its label moves under its radio before a word breaks (see SimpleButton). -->
+<fieldset class="grid min-w-0 gap-4">
+	<legend class="mb-4 max-w-full font-semibold wrap-anywhere">{legend}</legend>
 	{#if error}<SimpleError id={errorId} text={error} />{/if}
 	{#each options as option (option.value)}
 		<label
-			class="flex min-h-16 min-w-0 cursor-pointer flex-wrap items-center gap-4 rounded-2xl border-3 border-field bg-primary px-simple-inline py-3 font-semibold has-checked:border-secondary has-checked:bg-surface has-focus-visible:focus-ring"
+			class="flex min-h-16 min-w-0 cursor-pointer flex-wrap items-center gap-4 rounded-2xl wrap-break-word border-3 border-field bg-primary px-simple-inline py-3 font-semibold has-checked:border-secondary has-checked:bg-surface has-focus-visible:focus-ring"
 		>
 			<input
 				type="radio"
