@@ -36,7 +36,11 @@ test('asks for a copy with the password, downloads it once, then the link is use
 
 	// The link from the email. Opening it sends nothing; the button downloads the file.
 	await page.goto(LINK);
-	await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
+	// One from the app's start, and the page's own once it renders.
+	await expect(page.locator('meta[name="referrer"]').first()).toHaveAttribute(
+		'content',
+		'no-referrer'
+	);
 	await expect(page.getByRole('heading', { level: 1, name: 'Download your data' })).toBeVisible();
 	await expect(page).toHaveTitle('Download your data · OPEN Pickleball');
 	// Keyboard only here too: Tab to Download, Enter.

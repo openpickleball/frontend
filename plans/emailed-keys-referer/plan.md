@@ -14,17 +14,17 @@ The pages that open from an emailed link hold a single-use key in their address.
 
 A throwaway Playwright spec opened each address in the mock build (Pixel 7) and read the Referer of every request. "Signed out" on a guarded page ends on the sign-in page, with the address in `next`.
 
-| Address                                      | API calls with the key in the Referer                                  |
-| -------------------------------------------- | ---------------------------------------------------------------------- |
-| `/account/verify-email/{key}`                | 2 of 4: `config`, `auth/session`                                       |
-| `/account/password/reset/key/{key}`          | 2 of 3: `config`, `auth/session`                                       |
-| `/account/export/{key}`, signed in           | 4 of 6: `auth/session`, clubs, organizers, `account/authenticators`    |
-| `/account/export/{key}`, signed out          | 2 of 2: `config`, `auth/session`                                       |
-| `/account/login?next=/account/export/{key}`  | 2 of 2: `config`, `auth/session`                                       |
-| `/organizer/invites/{key}`, in and out       | 0                                                                      |
-| `/clubs/invites/{key}`, in and out           | 0                                                                      |
-| `/account/sign-out?next=/clubs/invites/{key}` | 0                                                                      |
-| `/link/consent?request={handle}`, in and out | 0                                                                      |
+| Address                                       | API calls with the key in the Referer                               |
+| --------------------------------------------- | ------------------------------------------------------------------- |
+| `/account/verify-email/{key}`                 | 2 of 4: `config`, `auth/session`                                    |
+| `/account/password/reset/key/{key}`           | 2 of 3: `config`, `auth/session`                                    |
+| `/account/export/{key}`, signed in            | 4 of 6: `auth/session`, clubs, organizers, `account/authenticators` |
+| `/account/export/{key}`, signed out           | 2 of 2: `config`, `auth/session`                                    |
+| `/account/login?next=/account/export/{key}`   | 2 of 2: `config`, `auth/session`                                    |
+| `/organizer/invites/{key}`, in and out        | 0                                                                   |
+| `/clubs/invites/{key}`, in and out            | 0                                                                   |
+| `/account/sign-out?next=/clubs/invites/{key}` | 0                                                                   |
+| `/link/consent?request={handle}`, in and out  | 0                                                                   |
 
 The backend emails five links with a key, and they are the five in this table. The new sign-in email links to `/account/sessions`, with no key.
 
@@ -43,6 +43,7 @@ The backend emails five links with a key, and they are the five in this table. T
 - `app/src/lib/features/auth/referrer.test.ts`: the three addresses, and sign in with the export link in `next`, are hidden. `/account/export/made-up-key` moves out of the "leaves alone" list: that line recorded the defect. The bases without a key (`/account/export`, `/account/verify-email`, `/account/password/reset`, `/account/password/reset/key`) and `/account/sessions` are left alone.
 - `app/src/lib/features/auth/link-address.test.ts`: `holdsLinkAddress` stays false for the three addresses.
 - `app/e2e/emailed-keys.spec.ts` (new): one test for each row of the table above. It also checks that the load made at least one API call, so an empty list can't pass.
+- `app/e2e/data-export.spec.ts`: its check of the policy on the download page reads the first `meta`. The page now has two once it renders, as the invite pages do: the one from the app's start and its own. The old check needed exactly one, so it passed only when it ran before the page rendered.
 - This plan.
 
 ## Order of work
@@ -70,6 +71,6 @@ The backend emails five links with a key, and they are the five in this table. T
 
 ## Steps
 
-- [ ] Failing tests
-- [ ] Fix
+- [x] Failing tests
+- [x] Fix
 - [ ] Gate and live drive

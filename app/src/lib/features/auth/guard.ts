@@ -31,16 +31,28 @@ function under(pathname: string, base: string): boolean {
 	return pathname === base || pathname.startsWith(`${base}/`);
 }
 
+/** Is this one of these addresses with a key after it? Each base ends with a slash. */
+function holdsKey(pathname: string, bases: readonly string[]): boolean {
+	return bases.some((base) => pathname.startsWith(base) && pathname.length > base.length);
+}
+
 const INVITE_PATHS = [ROUTES.organizerInvite, ROUTES.clubInvite].map((path) =>
 	path.replace('[key]', '')
 );
+
+/** The other addresses the backend emails with a single-use key: verify, reset and data export. */
+const ACCOUNT_KEY_PATHS = [
+	ROUTES.verifyEmail.replace('[key]', ''),
+	ROUTES.passwordResetKey.replace('[key]', ''),
+	`${ROUTES.dataExport}/`
+];
 
 /**
  * The address of an invite, an organizer's or a club's, from its email. It holds the invite's key, a
  * secret.
  */
 function isInvitePath(pathname: string): boolean {
-	return INVITE_PATHS.some((base) => pathname.startsWith(base) && pathname.length > base.length);
+	return holdsKey(pathname, INVITE_PATHS);
 }
 
 /**
@@ -188,6 +200,19 @@ export function holdsLinkAddress(url: Pick<URL, 'pathname' | 'search'>): boolean
 		(under(url.pathname, ROUTES.linkConsent) && search.has('request')) ||
 		isInvitePath(url.pathname) ||
 		leadsToLink(search.get('next'))
+	);
+}
+
+/**
+ * Does this address hold the key of a verify, reset or data export link, itself or in `next`? Such
+ * an address is kept out of the Referer, but unlike those in `holdsLinkAddress` its history entry
+ * stays.
+ */
+export function holdsAccountKey(url: Pick<URL, 'pathname' | 'search'>): boolean {
+	const next = safeNext(new URLSearchParams(url.search).get('next'));
+	return (
+		holdsKey(url.pathname, ACCOUNT_KEY_PATHS) ||
+		(next !== null && holdsKey(next.split(/[?#]/, 1)[0], ACCOUNT_KEY_PATHS))
 	);
 }
 
