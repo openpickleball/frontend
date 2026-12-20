@@ -8,7 +8,6 @@
 		HeadToHeadView,
 		PartnerStatsView,
 		PlayerProfile,
-		combineSections,
 		myCode,
 		playerTrail,
 		ownPlayerCode,
@@ -28,7 +27,6 @@
 	// the page never shows one and then a 404 takes it away. A failed read shows with Try again.
 	const partners = new PartnerStatsView();
 	const headToHead = new HeadToHeadView({ viewer: () => ownPlayerCode(myCode.code) });
-	const section = combineSections(partners, headToHead);
 	// Singles or Doubles, kept in the address like the Insights pages (frontend#408).
 	const pick = addressPick(
 		() => resolve(ROUTES.playerCompare, { code }),
@@ -55,16 +53,7 @@
 	});
 </script>
 
-<PlayerProfile
-	{code}
-	{section}
-	{pick}
-	{partners}
-	{headToHead}
-	detail
-	pageName="Compare"
-	loadingDelay={250}
->
+<PlayerProfile {code} {pick} {partners} {headToHead} detail pageName="Compare" loadingDelay={250}>
 	{#snippet trail(profile)}
 		<Trail
 			items={playerTrail({
