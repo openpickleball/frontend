@@ -79,7 +79,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 22 · Effective December 19, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 23 · Effective December 19, 2026</p>
 
       <div class="legal">
         <h2>The short version</h2>
@@ -112,6 +112,12 @@
             cover that.
           </li>
           <li><strong>Fonts.</strong> The fonts come from openpb.org itself, so no font service learns about your visit.</li>
+          <li>
+            <strong>The organizer listing.</strong> When you open openpb.org/organizers, your browser gets the list from
+            OPEN's server, api.openpb.org. The server receives your IP address and details about your browser, as any
+            web server does. To stop abuse, OPEN counts the requests from each IP address. It keeps the address for that
+            only in short-term memory, for about a day at most. For an IPv6 address, it keeps only the first half.
+          </li>
           <li>
             <strong>Cookies and analytics.</strong> OPEN sets no cookies of its own on this website and adds no analytics
             of its own. Cloudflare sets one cookie, to tell people from bots. If you pick the black or the ivory theme,
@@ -313,17 +319,21 @@
         <h3>If you run events or act for a club</h3>
         <ul>
           <li>An organizer's name. It may be a person's name.</li>
+          <li>
+            A club's name, and its city and region if an admin gives them. The name may be a person's name.
+          </li>
           <li>Which accounts act for an organizer or a club, and in which role, such as admin or match manager.</li>
           <li>The events an organizer ran, and when.</li>
           <li>Whether an organizer is verified, when, and which staff or moderator account verified it.</li>
           <li>
-            <strong>The organizer listing.</strong> OPEN will list organizers on openpb.org. The listing isn't built yet. An
-            organizer will be listed only if one of its admins aged 18 or older turns the listing on in the app, and any of
-            its admins will be able to turn it off there. The listing will show the organizer's name and OPEN Code to anyone
-            who visits openpb.org. Anyone who sees the organizer's OPEN Code on a match will then be able to find its name.
-            If the organizer is one person, that will name the person. OPEN will store whether the listing is on. An
-            organizer's entry will come off openpb.org within 7 days after the listing is turned off, the organizer is
-            deleted, or its only member deletes their account.
+            <strong>The organizer listing.</strong> OPEN lists organizers at openpb.org/organizers. An organizer is
+            listed only while it is verified, and only if one of its admins aged 18 or older turned the listing on in
+            the app. Any of its admins can turn it off there. The listing shows the organizer's name and OPEN Code to
+            anyone who visits openpb.org. Anyone who sees the organizer's OPEN Code on a match can then find its name.
+            If the organizer is one person, that names the person. OPEN stores whether the listing is on. An organizer's
+            entry comes off openpb.org within 7 days, and usually within minutes, after the listing is turned off, the
+            organizer is no longer verified, the organizer is deleted, or its last admin deletes their account. We ask
+            search engines not to show the list, but we can't take back a copy that someone else made.
           </li>
           <li>For a partner app, the account that registered it.</li>
           <li>
@@ -610,8 +620,13 @@
             everyone who can see a match from one of its events, and the admins of each club that has allowed it to name the
             club. Its admins see the other people who act for it by display name, OPEN Code and role, never by email
             address. Once there are partner apps, if an organizer runs one, any player who is asked to link that app, or
-            has linked it, will see the organizer's name and OPEN Code. Once the organizer listing is built, anyone will
-            see the name and OPEN Code of an organizer that an admin has listed.
+            has linked it, will see the organizer's name and OPEN Code. Anyone can see the name and OPEN Code of an
+            organizer that is listed on openpb.org.
+          </li>
+          <li>
+            <strong>A club's name, city, region and OPEN Code:</strong> every signed-in player. Once there are partner
+            apps, an app that a club allows will see the club's name and OPEN Code. A club's admins see the other admins
+            by display name and OPEN Code, never by email address.
           </li>
           <li>
             <strong>Which agreements you accepted:</strong> you, in your copy of your data, and staff whose role needs it.
@@ -843,6 +858,10 @@
             <strong>Cloudflare's script.</strong> Cloudflare hides the email addresses on our pages from bots, and adds a
             small script that shows them to you. The script saves nothing in your browser.
           </li>
+          <li>
+            <strong>The organizer listing.</strong> The page openpb.org/organizers gets the list from OPEN's server,
+            api.openpb.org, each time you open it. It saves nothing in your browser.
+          </li>
         </ul>
 
         <h3>In the OPEN app</h3>
@@ -1018,15 +1037,17 @@
           </li>
           <li>
             An entry in your session list is deleted within 15 minutes after its session ends. The sign-in limits keep
-            their entries for an hour at most.
+            their entries for an hour at most. The limit on reading the organizer listing keeps an IP address for about a
+            day at most.
           </li>
           <li>
             OPEN's server logs and error reports are kept for 30 days. We keep personal data, such as your name or email
             address, out of them.
           </li>
           <li>
-            An organizer's entry in the listing on openpb.org, once the listing is built, will come off within 7 days after
-            the listing is turned off, the organizer is deleted, or its only member deletes their account.
+            An organizer's entry in the listing on openpb.org comes off within 7 days, and usually within minutes, after
+            the listing is turned off, the organizer is no longer verified, the organizer is deleted, or its last admin
+            deletes their account.
           </li>
           <li>
             A notice in the app is deleted 90 days after it was made, or sooner if you have more than 500 newer ones.
@@ -1085,8 +1106,12 @@
           <li>
             <strong>Organizers:</strong> if you are the only person who acts for an organizer, it is renamed "Removed
             organizer" and the text and links in its verification requests, and moderators' questions about them, are
-            blanked. If it is listed on openpb.org, once the listing is built, its entry will come off within 7 days. Its
-            events stay as they are. An organizer that other people act for keeps its name.
+            blanked. If it is listed on openpb.org, its entry comes off within 7 days. Its events stay as they are. An
+            organizer that other people act for keeps its name, but its entry comes off openpb.org too if you were its
+            last admin.
+          </li>
+          <li>
+            <strong>Clubs:</strong> a club stays, with its name, city and region, even if you are its only admin.
           </li>
           <li>
             <strong>Signing up again:</strong> you can sign up again with the same email address, as a new player. Your old
@@ -1209,8 +1234,8 @@
             which is every signed-in player, can still work out your wins and losses from it.
           </li>
           <li>
-            If you are an admin of an organizer, you will be able to turn off its listing on openpb.org in the app, and turn
-            it on from age 18, once the listing is built.
+            If you are an admin of an organizer, you can turn off its listing on openpb.org in the app. If you are 18 or
+            older and the organizer is verified, you can also turn it on.
           </li>
           <li>Change your details in your profile.</li>
           <li>
