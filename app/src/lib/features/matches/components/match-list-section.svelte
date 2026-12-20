@@ -20,7 +20,8 @@
 		pages,
 		pastTheEnd,
 		row,
-		fetch
+		fetch,
+		list
 	}: {
 		you: PlayerCode;
 		title: string;
@@ -36,6 +37,8 @@
 		row?: Snippet<[Match]>;
 		/** One page of the list. */
 		fetch: (offset: number) => Promise<MatchPage>;
+		/** Names the list when it didn't load (see `LoadError`). Left out, "Your matches". */
+		list?: string;
 	} = $props();
 
 	const view = new MatchListView(matchCache, (_, offset) => fetch(offset));
@@ -52,10 +55,10 @@
 </script>
 
 {#if shown}
-	<Section {title}>
+	<Section {title} tabindex={-1} class="outline-none">
 		{#if introduced}
 			<p class="mb-4 max-w-md text-base text-muted">{text}</p>
 		{/if}
-		<PagedMatchList {view} {you} label={title} {loading} {pages} {pastTheEnd} {row} />
+		<PagedMatchList {view} {you} label={title} {loading} {pages} {pastTheEnd} {row} {list} />
 	</Section>
 {/if}

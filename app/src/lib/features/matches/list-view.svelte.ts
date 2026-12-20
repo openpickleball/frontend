@@ -48,23 +48,25 @@ export class MatchListView {
 		return this.items.map((match) => this.#cache.get(match.code) ?? match);
 	}
 
-	async load(player: PlayerCode, offset = 0, limit = PAGE_SIZE): Promise<void> {
+	/** Resolves `true` when the answer was kept, and `false` when a later call dropped it. */
+	async load(player: PlayerCode, offset = 0, limit = PAGE_SIZE): Promise<boolean> {
 		const run = ++this.#run;
 		this.status = 'loading';
 		try {
 			const page = await this.#fetch(player, offset, { limit, cache: this.#cache });
-			if (run !== this.#run) return;
+			if (run !== this.#run) return false;
 			this.items = page.items;
 			this.count = page.count;
 			this.offset = offset;
 			this.errorKind = null;
 			this.status = 'ready';
 		} catch (error) {
-			if (run !== this.#run) return;
+			if (run !== this.#run) return false;
 			// Anything that is not an AppError (such as a response we could not read) is on our side.
 			this.errorKind = isAppError(error) ? error.kind : 'server';
 			this.status = 'error';
 		}
+		return true;
 	}
 
 	/** Drop a load that is still in flight, such as when the screen goes away. */

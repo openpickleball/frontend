@@ -17,6 +17,7 @@
 		DISPUTES_EMPTY_TEXT,
 		DISPUTES_EMPTY_TITLE,
 		DISPUTES_LABEL,
+		DISPUTES_LIST,
 		DISPUTES_NEED_TWO_FACTOR,
 		DISPUTES_TITLE,
 		DISPUTES_TRIAL_NOTE,
@@ -25,6 +26,7 @@
 		HOLDS_PAST_THE_END,
 		HOLDS_TEXT,
 		HOLDS_TITLE,
+		VOID_DISPUTES_LIST,
 		VOID_DISPUTES_LOADING,
 		VOID_DISPUTES_PAGES,
 		VOID_DISPUTES_TEXT,
@@ -59,7 +61,7 @@
 </script>
 
 {#if session.isOrganizer}
-	<Section title={DISPUTES_TITLE}>
+	<Section title={DISPUTES_TITLE} tabindex={-1} class="outline-none">
 		{#if session.organizers?.some((m) => m.in_trial)}
 			<p class="mb-4 max-w-md text-base text-muted">{DISPUTES_TRIAL_NOTE}</p>
 		{/if}
@@ -74,6 +76,7 @@
 						label={DISPUTES_LABEL}
 						loading="Loading disputes…"
 						pages="Dispute pages"
+						list={DISPUTES_LIST}
 					>
 						{#snippet empty()}
 							<Empty>
@@ -97,6 +100,7 @@
 			loading={VOID_DISPUTES_LOADING}
 			pages={VOID_DISPUTES_PAGES}
 			fetch={listOrganizerVoidDisputes}
+			list={VOID_DISPUTES_LIST}
 		/>
 		<MatchListSection
 			{you}
@@ -106,6 +110,7 @@
 			pages={HOLDS_PAGES}
 			pastTheEnd={HOLDS_PAST_THE_END}
 			fetch={listOrganizerHolds}
+			list={HOLDS_TITLE}
 		>
 			<!-- The match itself doesn't say that it is held, so the row gets its hold for the tag. -->
 			{#snippet row(match: Match)}

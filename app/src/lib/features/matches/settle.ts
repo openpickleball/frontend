@@ -117,6 +117,9 @@ export const CORRECT_VOID_TEXT =
 // The organizer area's list.
 export const DISPUTES_TITLE = 'Disputes to settle';
 export const DISPUTES_LABEL = 'Disputes to settle';
+/** Names each of the organizer area's lists when it didn't load. Held matches uses its title. */
+export const DISPUTES_LIST = 'Disputes';
+export const VOID_DISPUTES_LIST = 'Disputed voids';
 /** Its list of matches whose void is disputed. */
 export const VOID_DISPUTES_TITLE = 'Disputed voids to settle';
 export const VOID_DISPUTES_TEXT =
