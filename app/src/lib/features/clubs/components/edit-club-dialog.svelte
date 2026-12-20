@@ -48,6 +48,8 @@
 	const form = new ClubForm();
 	/** The backend said so. It stays true while the page is open. */
 	let nameLocked = $state(false);
+	/** The club as the dialog opened with it. It can change here while the dialog is open. */
+	let opened: Required<ClubChanges> = { name: '', city: '', region: '' };
 	let needsTwoFactor = $state(false);
 	let message = $state<HTMLDivElement | null>(null);
 	let destroyed = false;
@@ -57,14 +59,16 @@
 	$effect.pre(() => {
 		if (!open) return;
 		untrack(() => {
-			form.reset({ name: club.name, city: club.city, region: club.region });
+			opened = { name: club.name, city: club.city, region: club.region };
+			form.reset(opened);
 			needsTwoFactor = false;
 		});
 	});
 
+	/** What the player changed, so a value another admin changed meanwhile is never sent back. */
 	const changesOf = (values: Required<ClubChanges>): ClubChanges =>
 		Object.fromEntries(
-			CLUB_FIELDS.filter((field) => values[field] !== club[field]).map((f) => [f, values[f]])
+			CLUB_FIELDS.filter((field) => values[field] !== opened[field]).map((f) => [f, values[f]])
 		);
 
 	function explain(error: AppError): string {
@@ -74,7 +78,7 @@
 		}
 		if (error.code === 'name_locked') {
 			nameLocked = true;
-			form.values.name = club.name;
+			form.values.name = opened.name;
 			return NAME_LOCKED;
 		}
 		return clubProblem(error, editNotAllowed(club.name));
