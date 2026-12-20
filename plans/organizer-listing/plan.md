@@ -69,7 +69,8 @@ Plans: this plan, `plans/legal-pages/plan.md` (a Version 23 line), `plans/expand
 
 - Intro: "These organizers run events with OPEN and chose to be listed here. OPEN has verified each one. The list is in order of name. A listing is free, and nobody can pay for a better place."
 - Loading: "Loading the list…". Empty: "No organizers are listed yet." and "Organizers choose whether to be listed here." Failed: "We can't load the list right now. Check your connection and try again."
-- "List your organizer": "If you're an admin of an organizer that OPEN has verified, and you're 18 or older, you can list it in the app. Any admin can take it off again at any time."
+- No JavaScript: "The list needs JavaScript. Turn it on in your browser, then load this page again." No answer in 15 seconds is a failure.
+- "List your organizer": "If you're an admin of an organizer that OPEN has verified, and you're 18 or older, you can list it in the app. Any admin can take it off again at any time." Then: "The Privacy Policy says what a listing shows, and to whom."
 - Home: "A free listing on openpb.org for each verified organizer that wants one. See the list", with the last sentence as the link, same tab.
 
 ## Policy text, version 23
