@@ -1,12 +1,12 @@
 import tailwindcss from '@tailwindcss/vite';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { playwright } from '@vitest/browser-playwright';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { browserProvider } from './src/browser-provider.ts';
 import { directives } from './src/csp.ts';
 
 /**
@@ -151,7 +151,7 @@ export default defineConfig(({ command, mode }) => ({
 					browser: {
 						enabled: true,
 						headless: true,
-						provider: playwright(),
+						provider: browserProvider(),
 						instances: [{ browser: 'chromium' }]
 					}
 				}
