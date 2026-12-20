@@ -39,7 +39,12 @@ describe('holdsLinkAddress', () => {
 		{ pathname: '/matches', search: '?request=abc' },
 		at('/account/login', '/matches'),
 		at('/account/login', '/link/consentx?request=abc'),
-		at('/account/login', 'https://evil.example/link/consent?request=abc')
+		at('/account/login', 'https://evil.example/link/consent?request=abc'),
+		// They hold a key too, but their history entries are kept (frontend#651).
+		{ pathname: '/account/verify-email/made-up-key', search: '' },
+		{ pathname: '/account/password/reset/key/made-up-key', search: '' },
+		{ pathname: '/account/export/made-up-key', search: '' },
+		at('/account/login', '/account/export/made-up-key')
 	])('is false for %j', (url) => {
 		expect(holdsLinkAddress(url)).toBe(false);
 	});
