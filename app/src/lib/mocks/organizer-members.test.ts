@@ -217,7 +217,7 @@ describe('an invite', () => {
 			});
 		}
 		const role = await invite(api, OREN, 'owner' as Role);
-		expect(role.error).toMatchObject({ errors: [{ field: 'body.role', code: 'enum' }] });
+		expect(role.error).toMatchObject({ errors: [{ field: 'body.role', code: 'invalid_choice' }] });
 		expect((await invite(api, OREN)).error).toMatchObject({ code: 'mfa_required' });
 	});
 

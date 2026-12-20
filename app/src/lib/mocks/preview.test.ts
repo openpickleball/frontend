@@ -157,7 +157,7 @@ describe.each(EVERY_READ)('the %s read with view_as', (read) => {
 		const answer = await get(`${TAMSIN}${READS[read]}?view_as=${value}`);
 		expect(answer).toMatchObject({
 			status: 422,
-			body: { errors: [{ field: 'query.view_as', code: 'enum' }] }
+			body: { errors: [{ field: 'query.view_as', code: 'invalid_choice' }] }
 		});
 	});
 
