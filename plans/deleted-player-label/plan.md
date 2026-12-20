@@ -1,6 +1,6 @@
 # Show a deleted player as "Deleted player" (issue #711)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. It changes text the app already shows and the mapper every match goes through, across many files. No API, storage or permission changes.
 
@@ -61,3 +61,5 @@ The API snapshot and the generated types already have the backend's new descript
 
 - 2026-12-18 (issue #711): two names, and the app shows the one it gets.
 - The Privacy Policy and the Terms say "Private player" too. Their new wording is in pull request #779, so players accept one new policy version instead of two. This change is merged once openpb.org shows that wording.
+- The Terms go from version 6 to version 7 for this, also in #779. The backend's `TERMS_OF_SERVICE_VERSION` has to move to 7 together with `PRIVACY_POLICY_VERSION` to 23, once the text is live (openpickleball/backend#690).
+- The order at release: deploy openpb.org with #779, merge this change, then release the app and deploy openpb.org again for the home page line.
