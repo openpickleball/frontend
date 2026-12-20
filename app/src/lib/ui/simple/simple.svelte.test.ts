@@ -105,6 +105,27 @@ describe('SimpleTextField', () => {
 	});
 });
 
+describe("SimpleTextField with the caller's own attributes", () => {
+	it("keeps its size and border next to a caller's class", async () => {
+		await render(Fixture, { part: 'text-field', fieldClass: 'text-center' });
+		const field = page.getByRole('textbox', { name: 'Your score' });
+		await expect.element(field).toHaveClass('text-center');
+		await expect.element(field).toHaveClass('min-h-16');
+		await expect.element(field).toHaveClass('border-field');
+	});
+
+	it("reads a caller's description after its own hint and error", async () => {
+		await render(Fixture, {
+			part: 'text-field',
+			error: 'Enter a number.',
+			fieldDescribedBy: 'made-up-note'
+		});
+		await expect
+			.element(page.getByRole('textbox', { name: 'Your score' }))
+			.toHaveAccessibleDescription('Points in game 1 Enter a number. Ask the other team first.');
+	});
+});
+
 describe('SimpleError', () => {
 	it('shows its text with a hidden icon, and no live role unless asked', async () => {
 		const screen = await render(SimpleError, { id: 'made-up-error', text: 'That did not work.' });

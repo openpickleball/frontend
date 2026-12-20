@@ -15,13 +15,17 @@
 		variant = 'outline',
 		href,
 		error,
-		onclick
+		onclick,
+		fieldClass,
+		fieldDescribedBy
 	}: {
 		part: 'button' | 'choices' | 'text-field' | 'page' | 'page-busy' | 'done';
 		variant?: 'filled' | 'outline';
 		href?: string;
 		error?: string;
 		onclick?: () => void;
+		fieldClass?: string;
+		fieldDescribedBy?: string;
 	} = $props();
 
 	const options: SimpleChoice[] = [
@@ -48,8 +52,11 @@
 		hint="Points in game 1"
 		{error}
 		inputmode="numeric"
+		class={fieldClass}
+		aria-describedby={fieldDescribedBy}
 		bind:value={score}
 	/>
+	<p id="made-up-note">Ask the other team first.</p>
 	<output data-testid="value">{score}</output>
 {:else if part === 'page'}
 	<SimplePage title="Check a score"><p>Body text</p></SimplePage>

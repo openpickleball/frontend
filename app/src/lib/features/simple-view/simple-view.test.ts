@@ -56,6 +56,15 @@ describe('the Simple view choice', () => {
 		expect(view.active).toBe(false);
 	});
 
+	it('does not turn on where it is not offered, and stores nothing', async () => {
+		const { deps, items, open } = device();
+		const view = new SimpleView({ ...deps, offered: false });
+		await view.turnOn();
+		expect(view.chosen).toBe(false);
+		expect(items.has(SIMPLE_VIEW_STORAGE_KEY)).toBe(false);
+		expect(open).not.toHaveBeenCalled();
+	});
+
 	it('turns on: stores on and opens the Simple view is on page', async () => {
 		const { deps, items, open } = device();
 		const view = new SimpleView(deps);

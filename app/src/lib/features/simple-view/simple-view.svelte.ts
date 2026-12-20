@@ -53,8 +53,9 @@ export class SimpleView {
 		return this.#device.offered && this.chosen;
 	}
 
-	/** Stores the choice and opens the "Simple view is on" page. */
+	/** Stores the choice and opens the "Simple view is on" page. Nothing where it is not offered. */
 	async turnOn(): Promise<void> {
+		if (!this.#device.offered) return;
 		this.#write((storage) => storage.setItem(SIMPLE_VIEW_STORAGE_KEY, 'on'));
 		this.chosen = true;
 		this.offNote = false;
