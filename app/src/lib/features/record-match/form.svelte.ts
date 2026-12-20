@@ -73,6 +73,10 @@ type FormView = {
 /** An entry in the error summary. `target` is the id of the field to focus, if there is one. */
 export type SummaryEntry = { key: string; message: string; target: string | null };
 
+/** An edit while the match was checked, when the same teams already have one that day. */
+const CHANGED_MESSAGE =
+	"You changed it while we were checking it, so it wasn't recorded. Record it again.";
+
 /** What went wrong when sending, other than a field error. */
 export type Failure =
 	| { kind: 'offline'; message: string }
@@ -775,7 +779,9 @@ export class RecordForm {
 			const answer = await (isNew ? submit(input, own, { separateFrom }) : submit(input, own));
 			if ('stopped' in answer) return null;
 			if (!('ask' in answer)) return answer;
-			question = answer.ask;
+			// The question is about what was sent. After an edit meanwhile, say that nothing was recorded.
+			if (sent.input === JSON.stringify(this.input)) question = answer.ask;
+			else this.failure = { kind: 'other', message: CHANGED_MESSAGE };
 			return null;
 		} catch (cause) {
 			if (queue && isNew && isAppError(cause) && cause.kind === 'network') {
