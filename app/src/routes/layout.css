@@ -57,10 +57,13 @@
 }
 
 /* Simple view's body text (frontend#758). Tailwind has no 1.375rem step. In rem, so it follows
-   the browser's text size. */
+   the browser's text size. The large parts' side padding grows with the text up to 20px only, as
+   the prototype's page padding does, so at 200% text on a 320px phone a word like "standard"
+   still fits on one line. */
 @theme {
 	--text-simple: 1.375rem;
 	--text-simple--line-height: 1.5;
+	--spacing-simple-inline: min(1.25rem, 20px);
 }
 
 /* The side nav (src/lib/ui/sidebar) keeps shadcn's sidebar color names. Each one is an existing

@@ -33,5 +33,6 @@
 	{...restProps}
 >
 	{#if Icon}<Icon aria-hidden="true" />{/if}
-	<span class="min-w-0">{@render children()}</span>
+	<!-- At least its longest word wide, so it moves under the icon before a word breaks. -->
+	<span class="max-w-full grow basis-0">{@render children()}</span>
 </Button>

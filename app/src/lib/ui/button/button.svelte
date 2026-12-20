@@ -26,9 +26,12 @@
 					// A link inside a sentence: wraps with the text and takes its size.
 					inline: 'inline min-h-0 p-0 text-base whitespace-normal',
 					// Simple view's large button (frontend#758): full width, 64px or more at the default
-					// text size, the label left-aligned and wrapping. Every size is in rem.
+					// text size, the label left-aligned and wrapping. Every size is in rem. The icon and
+					// label wrap onto two lines before a word breaks, and a word breaks only when it alone
+					// is wider than the button (`wrap-break-word`, not `wrap-anywhere`, so the label keeps
+					// its longest word's width). The side padding stops growing at 20px.
 					large:
-						"min-h-16 w-full justify-start gap-3 rounded-2xl border-3 px-5 py-3 text-left text-simple whitespace-normal wrap-anywhere [&_svg:not([class*='size-'])]:size-7"
+						"min-h-16 w-full min-w-0 flex-wrap justify-start gap-3 rounded-2xl border-3 px-simple-inline py-3 text-left text-simple whitespace-normal wrap-break-word [&_svg:not([class*='size-'])]:size-7"
 				}
 			},
 			compoundVariants: [
