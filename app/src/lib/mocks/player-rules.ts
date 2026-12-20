@@ -229,7 +229,9 @@ export const PRIVACY_SETTINGS: readonly (keyof PrivacyOut)[] = [
 ];
 
 const CREATE_KEYS = new Set([...STRING_FIELDS, ...BIRTH_FIELDS]);
-const UPDATE_KEYS = new Set(['city', 'region', 'privacy']);
+/** The emails a player can turn off (backend#303, backend#58), each a `StrictBool`. */
+const EMAIL_KEYS = ['recorded_match_emails', 'rating_change_emails'] as const;
+const UPDATE_KEYS = new Set<string>(['city', 'region', ...EMAIL_KEYS, 'privacy']);
 /**
  * The backend's `SET_ONCE_MESSAGES`. The display name is built from the names given at signup
  * (ADR 0062), so it is refused like the others. There is no legal name (ADR 0119): it is an
@@ -306,6 +308,13 @@ export function updateSchemaIssues(body: unknown): FieldIssue[] {
 		Object.entries(body).filter(([key]) => !Object.hasOwn(SET_ONCE, key))
 	);
 	issues.push(...typeIssues(rest));
+	for (const key of EMAIL_KEYS) {
+		const value = Object.hasOwn(body, key) ? body[key] : null;
+		// Null passes the schema, and the model refuses it (`emailNullIssues`).
+		if (value !== null && typeof value !== 'boolean') {
+			issues.push(issue(`body.${key}`, 'bool_type', 'Input should be a valid boolean'));
+		}
+	}
 	const privacy = body.privacy;
 	if (privacy !== undefined && privacy !== null) {
 		if (!isObject(privacy)) issues.push(notObject('body.privacy'));
@@ -380,6 +389,13 @@ export function privacyNullIssues(privacy: unknown): FieldIssue[] {
 	return Object.entries(privacy)
 		.filter(([, value]) => value === null)
 		.map(([key]) => issue(`body.privacy.${key}`, 'null', 'This field cannot be null.'));
+}
+
+/** The player model's check: an email setting is on or off, never null. */
+export function emailNullIssues(body: PlayerUpdateIn): FieldIssue[] {
+	return EMAIL_KEYS.filter((key) => body[key] === null).map((key) =>
+		issue(`body.${key}`, 'null', 'Choose on or off.')
+	);
 }
 
 /** The create's missing details (left out or null), in the backend's order. */
