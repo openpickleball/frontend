@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CloudUploadIcon from '@lucide/svelte/icons/cloud-upload';
 	import { resolve } from '$app/paths';
@@ -102,7 +102,14 @@
 		return true;
 	}
 
-	/** The pressed button is gone. Focus never falls to the page. */
+	// The last match can leave by itself, once it is sent. Focus inside the notice moves on first.
+	let notice = $state<HTMLElement | null>(null);
+	$effect.pre(() => {
+		if (queue.unsent > 0) return;
+		if (untrack(() => notice)?.contains(document.activeElement)) void moveFocus();
+	});
+
+	/** The control that had focus is gone. Focus never falls to the page. */
 	async function moveFocus() {
 		await tick();
 		if (heading) {
@@ -146,7 +153,7 @@
 {/if}
 
 {#if queue.unsent > 0}
-	<section aria-labelledby="queue-heading" class="grid gap-4 pt-4 pb-4">
+	<section aria-labelledby="queue-heading" class="grid gap-4 pt-4 pb-4" bind:this={notice}>
 		<h2 id="queue-heading" class="sr-only outline-none" tabindex="-1" bind:this={heading}>
 			Matches not sent yet
 		</h2>
