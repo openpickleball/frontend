@@ -89,6 +89,10 @@ Plans: this plan, `plans/legal-pages/plan.md` (a Version 23 line), `plans/expand
 7. Deleting your account, Organizers: "If it is listed on openpb.org, once the listing is built, its entry will come off within 7 days." → "If it is listed on openpb.org, its entry comes off within 7 days." and "An organizer that other people act for keeps its name." → "An organizer that other people act for keeps its name, but its entry comes off openpb.org too if you were its last admin."
 8. Deleting your account, new item after Organizers: "**Clubs:** a club stays, with its name, city and region, even if you are its only admin."
 9. Your choices → "If you are an admin of an organizer, you can turn off its listing on openpb.org in the app. If you are 18 or older and the organizer is verified, you can also turn it on."
+10. This website, openpb.org, new item after Fonts: "**The organizer listing.** When you open openpb.org/organizers, your browser gets the list from OPEN's server, api.openpb.org. The server receives your IP address and details about your browser, as any web server does. To stop abuse, OPEN counts the requests from each IP address. It keeps the address for that only in short-term memory, for about a day at most. For an IPv6 address, it keeps only the first half."
+11. How long we keep it, after "The sign-in limits keep their entries for an hour at most.": "The limit on reading the organizer listing keeps an IP address for about a day at most."
+
+Items 10 and 11 come from the backend's `ClientIPThrottle` (`config/throttling.py`): a limit per minute and one per day, counted in the cache by IP address, with an IPv6 address cut to its /64.
 
 The club items hold with or without frontend#776: the backend has clubs today.
 
