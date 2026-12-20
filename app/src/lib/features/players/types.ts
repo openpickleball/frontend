@@ -298,7 +298,7 @@ export type WinLossRecord = {
 	losses: number;
 };
 
-/** A player in a record, as sent. `code` is null for the "Private player" item. */
+/** A player in a record, as sent. `code` is null for the item of hidden players. */
 export type RecordPlayer = {
 	code: string | null;
 	displayName: string;
@@ -309,8 +309,9 @@ export type PartnerRecord = WinLossRecord & { partner: RecordPlayer };
 
 /**
  * A player's partners, from `GET players/{code}/stats/partners`, in the order the backend sent
- * them: most matches first, then most wins, then code, and every inactive partner merged into one
- * "Private player" item with a null code, last. Empty when no doubles match has counted.
+ * them: most matches first, then most wins, then code, and every hidden partner merged into one
+ * "Deleted player" or "Inactive player" item with a null code, last. Empty when no doubles
+ * match has counted.
  */
 export type PartnerStats = {
 	partners: PartnerRecord[];

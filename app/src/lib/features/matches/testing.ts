@@ -26,7 +26,7 @@ export const tamsin = player(TAMSIN, 'Tamsin Vale');
 export const oren = player(OREN, 'Oren Quill');
 export const bea = player(BEA, 'Bea Marlowe');
 export const kit = player(KIT, 'Kit Ashdown');
-export const privatePlayer = player(null, 'Private player');
+export const deletedPlayer = player(null, 'Deleted player');
 
 export const team = (side: 'a' | 'b', ...players: Player[]): Team => ({ side, players });
 

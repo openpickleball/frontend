@@ -1,5 +1,4 @@
 import type { components } from '../api/generated/open';
-import { PRIVATE_PLAYER_NAME } from '../domain/mappers';
 import { PLAYERS, RATING_HISTORY } from './fixtures';
 import { newestFirst } from './match-rules';
 import type { ListResult, MockHold, MockMatch, MockPlayer, MockStore } from './store';
@@ -11,6 +10,10 @@ type MyMatchOut = Schemas['MyMatchOut'];
 type MyMatchState = Schemas['MyMatchState'];
 type PagedRatingHistoryItemOut = Schemas['PagedRatingHistoryItemOut'];
 type RatingHistoryItemOut = Schemas['RatingHistoryItemOut'];
+
+/** What the backend calls a hidden player (ADR 0139): the account was deleted, or is turned off. */
+export const DELETED_PLAYER_NAME = 'Deleted player';
+export const INACTIVE_PLAYER_NAME = 'Inactive player';
 
 /**
  * What a player and a viewer read of matches (backend `apps/matches/api.py` and
@@ -178,14 +181,23 @@ export function showsMatchTo(
 
 // Matches
 
-/** A match as the viewer sees it. A player with an inactive account is private to everyone else. */
+/**
+ * The name for a hidden player. `deleteAccount` sets the player's `accountEmail` to null, so that
+ * is the sign of a deleted account. A code with no player gets the neutral "Inactive player".
+ */
+export function hiddenPlayerName(player: MockPlayer | undefined): string {
+	return player?.accountEmail === null ? DELETED_PLAYER_NAME : INACTIVE_PLAYER_NAME;
+}
+
+/** A match as the viewer sees it. A player with no active account is hidden from everyone else. */
 export function matchOut(store: MockStore, match: MockMatch, viewerEmail: string | null): MatchOut {
 	const participant = (code: string) => {
 		const player = store.playerByCode(code);
-		if (!player) return { code: null, display_name: PRIVATE_PLAYER_NAME };
+		const hidden = { code: null, display_name: hiddenPlayerName(player) };
+		if (!player) return hidden;
 		const account = player.accountEmail ? store.accountByEmail(player.accountEmail) : undefined;
 		const isViewer = viewerEmail !== null && player.accountEmail === viewerEmail;
-		if (!account?.active && !isViewer) return { code: null, display_name: PRIVATE_PLAYER_NAME };
+		if (!account?.active && !isViewer) return hidden;
 		return { code: player.code, display_name: player.displayName };
 	};
 	const own = viewerEmail ? store.playerOfAccount(viewerEmail) : undefined;

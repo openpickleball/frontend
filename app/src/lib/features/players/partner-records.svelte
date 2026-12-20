@@ -8,7 +8,7 @@
 
 	/**
 	 * A player's partners on their profile: a row per partner the backend sent, in its order, with
-	 * the name (linked to their profile, or plain for the "Private player" item) and Wins, Losses
+	 * the name (linked to their profile, or plain for the item of hidden players) and Wins, Losses
 	 * and Played, as sent. Nothing is added up. The first 5 show, and Show all partners shows the
 	 * rest. On a 404 the section is left out, with no word about why.
 	 */
@@ -79,7 +79,7 @@
 				<p class="mb-4 max-w-md text-muted">{intro}</p>
 			{/if}
 			<ul class="grid" aria-label="Partners of {name}">
-				{#each shown as item, index (item.partner.code ?? `private-${index}`)}
+				{#each shown as item, index (item.partner.code ?? `hidden-${index}`)}
 					<PlayerRow
 						id="{rowId}-{index}"
 						code={item.partner.code}

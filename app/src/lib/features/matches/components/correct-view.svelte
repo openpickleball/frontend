@@ -94,7 +94,7 @@
 		}
 		if (match.status === 'voided') return 'This match was voided, so there is nothing to correct.';
 		// The backend answers 404 for a match with an Event or a Club, or one an app sent. Checked
-		// before the private player, since `canCorrect` refuses these too and that reason would be
+		// before the hidden player, since `canCorrect` refuses these too and that reason would be
 		// false here.
 		if (match.event) return CORRECT_EVENT_NOTE;
 		if (match.sentByApp) return withDisputeAdvice(match, CORRECT_APP_NOTE);
@@ -102,7 +102,7 @@
 		if (!canCorrect(match)) {
 			return withDisputeAdvice(
 				match,
-				"A player in this match has a private account, so the app can't name them in a correction."
+				"A player in this match has a deleted or inactive account, so the app can't name them in a correction."
 			);
 		}
 		return null;

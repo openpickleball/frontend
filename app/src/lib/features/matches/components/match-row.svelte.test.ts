@@ -4,16 +4,7 @@ import { page } from 'vitest/browser';
 import type { Match } from '#lib/domain/index.js';
 import { matchCache } from '../cache.svelte.js';
 import { rowLabel } from '../format.js';
-import {
-	BEA,
-	TAMSIN,
-	bea,
-	privatePlayer,
-	sampleMatch,
-	tamsin,
-	team,
-	viewerMatch
-} from '../testing.js';
+import { BEA, TAMSIN, bea, sampleMatch, tamsin, team, viewerMatch } from '../testing.js';
 import MatchRow from './match-row.svelte';
 
 beforeEach(() => {
@@ -87,11 +78,12 @@ describe('MatchRow', () => {
 		expect(tags()).toEqual(['Needs your vouch:action']);
 	});
 
-	it('says "Private player" for a private player', async () => {
-		await renderRow(viewerMatch({ b: true }, { teamB: team('b', privatePlayer) }));
+	it.each(['Deleted player', 'Inactive player'])('shows "%s" as the API sent it', async (name) => {
+		const hidden = { code: null, displayName: name };
+		await renderRow(viewerMatch({ b: true }, { teamB: team('b', hidden) }));
 		await expect
 			.element(page.getByTestId('row-players'))
-			.toHaveTextContent('With Oren Quill vs Private player');
+			.toHaveTextContent(`With Oren Quill vs ${name}`);
 	});
 });
 

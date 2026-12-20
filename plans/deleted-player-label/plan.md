@@ -33,7 +33,7 @@ The app shows the name the API sends.
 - Copy: `delete-account-dialog.svelte`, `event-match-copy.ts`, `settle.ts`, `correct-view.svelte`. Rename `PRIVATE_PLAYER_NOTE` to `HIDDEN_PLAYER_NOTE` and `VOID_PRIVATE_PLAYER_NOTE` to `VOID_HIDDEN_PLAYER_NOTE`, with their imports.
 - Comments in `features/matches/` (`format.ts`, `status.ts`, `scoreboard.svelte`), `features/players/` (`index.ts`, `types.ts`, `player-row.svelte`, `partner-records.svelte`) and `features/record-match/` (`draft.ts`, `index.ts`). Say "hidden player" for either kind.
 - Tests that assert the old text. The helper `privatePlayer` in `features/matches/testing.ts` becomes `deletedPlayer`.
-- `app/e2e/players.spec.ts`: three checks allowed "private player" through a lookahead. They become plain `private`, which is stricter. `app/e2e/matches.spec.ts`: comments and a test title.
+- `app/e2e/players.spec.ts`: five checks allowed "private player" through a lookahead. They become plain `private`, which is stricter. `app/e2e/matches.spec.ts`: comments and a test title.
 - `app/AGENTS.md`: the two lines that name the private player.
 - `site/public/index.html`, and the same line in `plans/expanded-home-page/plan.md`. Older plans stay as they were written.
 

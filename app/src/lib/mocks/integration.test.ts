@@ -327,7 +327,7 @@ describe('the backend rules', () => {
 		});
 	});
 
-	it('shows others only confirmed matches, of every active player, and masks the private player', async () => {
+	it('shows others only confirmed matches, of every active player, and masks the inactive player', async () => {
 		const { api } = browser();
 		await login(api);
 		const oren = await unwrap(
@@ -364,7 +364,7 @@ describe('the backend rules', () => {
 		const names = mine.items.flatMap((m) => [...m.teamA.players, ...m.teamB.players]);
 		expect(names.some((p) => p.displayName === 'Saul Pemberly')).toBe(false);
 		expect(
-			names.filter((p) => p.code === null).every((p) => p.displayName === 'Private player')
+			names.filter((p) => p.code === null).every((p) => p.displayName === 'Inactive player')
 		).toBe(true);
 		expect(names.some((p) => p.code === null)).toBe(true);
 	});
@@ -1866,7 +1866,7 @@ describe('correct_match (backend#267)', () => {
 	const fixture = (random: string) => buildCode('match', random);
 	// Tamsin and Rosa, singles, pending and waiting on Tamsin.
 	const PENDING = fixture('3FTB8ZRMK6P');
-	// Tamsin and Kit against Bea and the private player Saul, disputed.
+	// Tamsin and Kit against Bea and the inactive player Saul, disputed.
 	const DISPUTED = fixture('R5GK9WBD2XF');
 	// Tamsin and Nell against Idris and Saul, confirmed.
 	const CONFIRMED = fixture('D9PW5KXE7RM');

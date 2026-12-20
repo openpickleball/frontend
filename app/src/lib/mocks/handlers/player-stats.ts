@@ -1,6 +1,7 @@
 import { normalizeCode } from '../../domain/codes';
 import type { components } from '../../api/generated/open';
 import { openHttp as http } from '../http';
+import { DELETED_PLAYER_NAME, INACTIVE_PLAYER_NAME, hiddenPlayerName } from '../player-matches';
 import { notFound, unauthorized, validationError } from '../responses';
 import type { MockMatch, MockPlayer, MockStore } from '../store';
 
@@ -68,8 +69,8 @@ export function createPlayerStatsHandlers(store: MockStore) {
 
 	/**
 	 * The player's partners in counted doubles matches, most matches first, then most wins, then
-	 * code. Every partner whose account is inactive is merged into one "Private player" item with no
-	 * code, last.
+	 * code. Every hidden partner is merged into one item with no code, last: "Deleted player" when
+	 * every one of their accounts was deleted, else "Inactive player".
 	 */
 	function partnersOf(player: MockPlayer): PartnerRecordOut[] {
 		const byCode = new Map<string, RecordOut>();
@@ -90,11 +91,13 @@ export function createPlayerStatsHandlers(store: MockStore) {
 		}
 		const items: PartnerRecordOut[] = [];
 		const hidden = empty();
+		let allDeleted = true;
 		for (const [code, record] of byCode) {
 			const partner = store.playerByCode(code);
 			if (partner && store.isListed(partner)) {
 				items.push({ partner: { code, display_name: partner.displayName }, ...record });
 			} else {
+				allDeleted &&= hiddenPlayerName(partner) === DELETED_PLAYER_NAME;
 				hidden.matches_played += record.matches_played;
 				hidden.wins += record.wins;
 				hidden.losses += record.losses;
@@ -107,7 +110,8 @@ export function createPlayerStatsHandlers(store: MockStore) {
 				(a.partner.code ?? '').localeCompare(b.partner.code ?? '')
 		);
 		if (hidden.matches_played > 0) {
-			items.push({ partner: { code: null, display_name: 'Private player' }, ...hidden });
+			const name = allDeleted ? DELETED_PLAYER_NAME : INACTIVE_PLAYER_NAME;
+			items.push({ partner: { code: null, display_name: name }, ...hidden });
 		}
 		return items;
 	}

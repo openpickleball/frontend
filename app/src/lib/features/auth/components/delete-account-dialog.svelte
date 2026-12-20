@@ -151,7 +151,7 @@
 				<h3 class="text-base font-semibold text-secondary">What stays</h3>
 				<p class="text-muted">
 					If you played matches, they stay, so other players' ratings don't change. In those matches
-					you show as "Private player", and your player keeps its OPEN Code.
+					you show as "Deleted player", and your player keeps its OPEN Code.
 				</p>
 			</div>
 			<p class="text-muted">

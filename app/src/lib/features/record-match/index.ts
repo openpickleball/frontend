@@ -15,7 +15,7 @@
  *   stray tap does not lose it. See `draft.ts`.
  * - Pass `correcting={{ code, draft }}` to correct a pending or disputed match instead
  *   (backend#267). `correctionDraft(match, own)` gives the starting values, or null when the
- *   match can't be corrected from the app (the player is not in it, or a player is private). The
+ *   match can't be corrected from the app (the player is not in it, or a player is hidden). The
  *   players and format stay fixed, nothing is kept in `sessionStorage`, and the backend's 404 and
  *   409 read as a correction's: a 404 is, in practice, a match played at an event, which only its
  *   organizer can change. `onrecorded` gets the correction, a new match with a new code.
@@ -30,7 +30,7 @@
  * - Pass `organizer` (`OrganizerForm`) for an Event's organizer adding or correcting one of its
  *   matches, with no `own`: the first player is a slot like the others, so every player and the
  *   format can change, and nothing says "you". It starts from `organizerDraft(match)`, where a
- *   private player's slot is empty, or `blankOrganizerDraft(date)`. The page sends the match and
+ *   hidden player's slot is empty, or `blankOrganizerDraft(date)`. The page sends the match and
  *   words what went wrong. Nothing is kept or queued, and once sending again would fail the same
  *   way the button goes.
  * - `correctDisputedMatch(code, draft, reason, options?)`: the organizer's correction. The

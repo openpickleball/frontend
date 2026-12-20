@@ -124,7 +124,7 @@ describe('DELETE /api/v1/accounts/me', () => {
 		expect(mockStore.resetPassword(MOCK_KEYS.resetPassword, 'new-long-pass-5555')).toBe(false);
 	});
 
-	it('leaves its player in place, shown as a private player', async () => {
+	it('leaves its player in place, shown to others as "Deleted player"', async () => {
 		const player = mockStore.playerOfAccount(VERIFIED_EMAIL);
 		const api = cookieJarApi();
 		await login(api, VERIFIED_EMAIL);
@@ -132,5 +132,21 @@ describe('DELETE /api/v1/accounts/me', () => {
 		await api.open.DELETE('/api/v1/accounts/me');
 		expect(mockStore.playerByCode(player?.code ?? '')).toBeDefined();
 		expect(mockStore.isListed(player as NonNullable<typeof player>)).toBe(false);
+
+		// Another player's own matches, as they read them after the delete.
+		const other = cookieJarApi();
+		await login(other, 'oren@example.com');
+		const mine = await other.open.GET('/api/v1/me/matches', { params: { query: { limit: 100 } } });
+		const withDeleted = mockStore.state.matches
+			.filter((m) => [...m.teamA, ...m.teamB].includes(player?.code ?? ''))
+			.map((m) => m.code);
+		const shared = (mine.data?.items ?? []).filter((m) => withDeleted.includes(m.code));
+		expect(shared.length).toBeGreaterThan(0);
+		for (const match of shared) {
+			expect([...match.team_a, ...match.team_b]).toContainEqual({
+				code: null,
+				display_name: 'Deleted player'
+			});
+		}
 	});
 });

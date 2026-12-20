@@ -200,8 +200,8 @@ const settingsOf = (match: Match) => ({
 /**
  * The form's starting values for correcting `match`, from `own`'s side: their partner on their
  * team, the other team as opponents, and each game's points with their team's first. Null when
- * `own` did not play in the match, or a player in it is private: the API gives no code for a
- * private player, and a correction must name the same players.
+ * `own` did not play in the match, or a player in it is hidden: the API gives no code for a
+ * hidden player, and a correction must name the same players.
  */
 export function correctionDraft(match: Match, own: PlayerCode): Draft | null {
 	const mine = [match.teamA, match.teamB].find((team) =>
@@ -226,7 +226,7 @@ export function correctionDraft(match: Match, own: PlayerCode): Draft | null {
 
 /**
  * The form's starting values for an organizer's correction of an Event's `match`, from team A
- * whoever reads it. A private player has no code, so their slot is empty: the organizer may change
+ * whoever reads it. A hidden player has no code, so their slot is empty: the organizer may change
  * the players, and can fill it in.
  */
 export function organizerDraft(match: Match): OrganizerDraft {

@@ -55,8 +55,8 @@ export const MAYBE_SAVED =
 export const CORRECT_MATCH = 'Correct this match';
 export const ADD_MATCH = 'Add a match';
 export const LEFT_OUT_NOTE = 'A player left out is told the match no longer counts for them.';
-export const PRIVATE_PLAYER_NOTE =
-	"This match has a private player, so the app can't fill in their place. Enter their OPEN code if you have it, or go back and void the match instead.";
+export const HIDDEN_PLAYER_NOTE =
+	"This match has a deleted or inactive player, so the app can't fill in their place. Enter their OPEN code if you have it, or go back and void the match instead.";
 export const dateOutside = (start: string, end: string) =>
 	start === end
 		? `Choose the Event's date, ${start}.`

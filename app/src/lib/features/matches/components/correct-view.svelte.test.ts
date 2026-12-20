@@ -14,7 +14,7 @@ import {
 	TAMSIN,
 	kit,
 	oren,
-	privatePlayer,
+	deletedPlayer,
 	sampleMatch,
 	tamsin,
 	team,
@@ -113,7 +113,7 @@ describe('CorrectView', () => {
 				'it has a club',
 				viewerMatch({}, { club: { code: 'C-TEST-0001', name: 'Test Court Club' } })
 			],
-			['it has a private player', viewerMatch({}, { teamB: team('b', privatePlayer, kit) })]
+			['it has a hidden player', viewerMatch({}, { teamB: team('b', deletedPlayer, kit) })]
 		] as const) {
 			it(`gives no dispute advice when ${label}`, async () => {
 				mocked.getMatch.mockResolvedValue({ ...match, status: 'confirmed' });
@@ -124,23 +124,24 @@ describe('CorrectView', () => {
 		}
 	});
 
-	it('explains a match with a private player, whom a correction cannot name', async () => {
-		mocked.getMatch.mockResolvedValue(viewerMatch({}, { teamB: team('b', privatePlayer, kit) }));
+	it('explains a match with a hidden player, whom a correction cannot name', async () => {
+		mocked.getMatch.mockResolvedValue(viewerMatch({}, { teamB: team('b', deletedPlayer, kit) }));
 		await render(CorrectView, { code: code() });
-		await expect.element(page.getByText(/has a private account/)).toBeVisible();
+		await expect.element(page.getByText(/has a deleted or inactive account/)).toBeVisible();
 	});
 
-	describe('a match with a private player', () => {
-		const reason = () => page.getByTestId('cannot-correct').getByText(/has a private account/);
-		const PRIVATE =
-			"A player in this match has a private account, so the app can't name them in a correction.";
+	describe('a match with a hidden player', () => {
+		const reason = () =>
+			page.getByTestId('cannot-correct').getByText(/has a deleted or inactive account/);
+		const HIDDEN =
+			"A player in this match has a deleted or inactive account, so the app can't name them in a correction.";
 		const ADVICE = 'If the score is wrong, dispute the match instead.';
-		const overrides = { teamB: team('b', privatePlayer, kit) };
+		const overrides = { teamB: team('b', deletedPlayer, kit) };
 
 		it('says to dispute it instead when the match page offers Dispute', async () => {
 			mocked.getMatch.mockResolvedValue(viewerMatch({}, overrides));
 			await render(CorrectView, { code: code() });
-			await expect.element(reason()).toHaveTextContent(`${PRIVATE} ${ADVICE}`);
+			await expect.element(reason()).toHaveTextContent(`${HIDDEN} ${ADVICE}`);
 		});
 
 		for (const [label, match] of [
@@ -172,8 +173,8 @@ describe('CorrectView', () => {
 			],
 			['no more when it is disputed', viewerMatch({}, { sentByApp, status: 'disputed' }), NOTE],
 			[
-				'the same before the private player',
-				viewerMatch({}, { sentByApp, teamB: team('b', privatePlayer, kit) }),
+				'the same before the hidden player',
+				viewerMatch({}, { sentByApp, teamB: team('b', deletedPlayer, kit) }),
 				`${NOTE} ${ADVICE}`
 			],
 			[
@@ -217,7 +218,9 @@ describe('CorrectView', () => {
 				await expect
 					.element(page.getByRole('button', { name: 'Save the correction' }))
 					.not.toBeInTheDocument();
-				await expect.element(page.getByText(/has a private account/)).not.toBeInTheDocument();
+				await expect
+					.element(page.getByText(/has a deleted or inactive account/))
+					.not.toBeInTheDocument();
 				expect(screen.container.textContent).not.toContain('O-TEST-0001');
 			});
 		}
@@ -261,13 +264,15 @@ describe('CorrectView', () => {
 				.not.toBeInTheDocument();
 		});
 
-		it('gives the event reason before the private-player one', async () => {
+		it('gives the event reason before the hidden-player one', async () => {
 			mocked.getMatch.mockResolvedValue(
-				viewerMatch({}, { event: EVENT, teamB: team('b', privatePlayer, kit) })
+				viewerMatch({}, { event: EVENT, teamB: team('b', deletedPlayer, kit) })
 			);
 			await render(CorrectView, { code: code() });
 			await expect.element(page.getByText(CORRECT_EVENT_NOTE)).toBeVisible();
-			await expect.element(page.getByText(/has a private account/)).not.toBeInTheDocument();
+			await expect
+				.element(page.getByText(/has a deleted or inactive account/))
+				.not.toBeInTheDocument();
 		});
 
 		it('names no organizer in either reason', () => {

@@ -30,7 +30,7 @@
 		you = false,
 		id
 	}: {
-		/** The player's code. Null for the "Private player" item, which has no profile: no link. */
+		/** The player's code. Null for a "Deleted player" or "Inactive player" item, which has no profile: no link. */
 		code: string | null;
 		name: string;
 		/** Played, won and lost with this player, as the backend sent them. */

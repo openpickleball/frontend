@@ -316,7 +316,7 @@ export type FixtureAccount = {
 	email: string;
 	password: string;
 	verified: boolean;
-	/** An inactive account's player shows as "Private player" to everyone else. */
+	/** An inactive account's player shows as "Inactive player" to everyone else. */
 	active: boolean;
 	/** Two-factor (TOTP) is on, with recovery codes. */
 	twoFactor?: boolean;
@@ -479,7 +479,8 @@ export const PLAYERS: readonly FixturePlayer[] = [
 		{ born: [1983, 5], division: 'womens', place: ['Brindlequay', ''] },
 		{ ...signedIn, stats_visibility: 'private', gender_division_visibility: 'private' }
 	),
-	// The one private player: an inactive account, so everyone else sees "Private player".
+	// The one hidden player: an inactive account, not a deleted one, so everyone else sees
+	// "Inactive player".
 	player('saul', 'W8KN4FT', 'Saul Pemberly', { born: [1972, 12], division: 'mens' })
 ];
 
@@ -1424,7 +1425,7 @@ export const MATCHES: readonly FixtureMatch[] = [
 		event: 'E-SEED-0001'
 	},
 	{
-		// Disputed, with the private player on the other side. Tamsin disputed and then withdrew,
+		// Disputed, with the inactive player on the other side. Tamsin disputed and then withdrew,
 		// so her decision is withdraw while Bea's dispute keeps the match disputed.
 		random: 'R5GK9WBD2XF',
 		status: 'disputed',

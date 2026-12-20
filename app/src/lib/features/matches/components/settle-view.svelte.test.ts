@@ -6,7 +6,7 @@ import { toast } from 'svelte-sonner';
 import { AppError, type AppErrorFields } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
-import { kit, oren, privatePlayer, sampleMatch, tamsin, team } from '../testing.js';
+import { kit, oren, deletedPlayer, sampleMatch, tamsin, team } from '../testing.js';
 import SettleView from './settle-view.svelte';
 
 vi.mock('../services.js', async (importOriginal) => ({
@@ -117,18 +117,22 @@ describe('SettleView', () => {
 		await expect.element(reason()).not.toBeInTheDocument();
 	});
 
-	it('offers no form for a match with a private player, and links back to the match', async () => {
+	it('offers no form for a match with a hidden player, and links back to the match', async () => {
 		find.mockResolvedValue(
 			sampleMatch({
 				status: 'disputed',
 				event: EVENT,
 				teamA: team('a', tamsin, oren),
-				teamB: team('b', privatePlayer, kit)
+				teamB: team('b', deletedPlayer, kit)
 			})
 		);
 		await render(SettleView, { code: CODE, settle });
 		await expect
-			.element(page.getByText(/so the app can't name them in a correction/))
+			.element(
+				page.getByText(
+					/has a deleted or inactive account, so the app can't name them in a correction/
+				)
+			)
 			.toBeVisible();
 		await expect
 			.element(page.getByRole('link', { name: 'See the match' }))

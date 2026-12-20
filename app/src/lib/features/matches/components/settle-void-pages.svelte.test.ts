@@ -15,7 +15,7 @@ import {
 	KIT,
 	kit,
 	oren,
-	privatePlayer,
+	deletedPlayer,
 	sampleMatch,
 	tamsin,
 	team,
@@ -201,13 +201,17 @@ describe('the correction page, for a disputed void', () => {
 			.not.toBeInTheDocument();
 	});
 
-	it('offers to keep or restore for a match with a private player', async () => {
+	it('offers to keep or restore for a match with a hidden player', async () => {
 		mocked.findOrganizerVoidDispute.mockResolvedValue(
-			toSettle({ teamA: team('a', tamsin, oren), teamB: team('b', privatePlayer, kit) })
+			toSettle({ teamA: team('a', tamsin, oren), teamB: team('b', deletedPlayer, kit) })
 		);
 		await render(SettleView, { code: CODE });
 		await expect
-			.element(page.getByText(/You can still keep the void or restore the match\./))
+			.element(
+				page.getByText(
+					"A player in this match has a deleted or inactive account, so the app can't name them in a correction. You can still keep the void or restore the match."
+				)
+			)
 			.toBeVisible();
 		await expect.element(save).not.toBeInTheDocument();
 	});

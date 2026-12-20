@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { OREN, TAMSIN, games, kit, privatePlayer, sampleMatch, team } from '../testing.js';
+import { OREN, TAMSIN, games, kit, deletedPlayer, sampleMatch, team } from '../testing.js';
 import '../../../../routes/layout.css'; // eslint-disable-line boundaries/dependencies -- a layout test needs the app styles
 import Scoreboard from './scoreboard.svelte';
 
@@ -43,8 +43,8 @@ describe('Scoreboard', () => {
 		expect(hidden.map((one) => one.textContent)).toEqual(['G1', 'G2', 'G3']);
 	});
 
-	it('links each named player to their profile, and not a private player', async () => {
-		const match = sampleMatch({ teamB: team('b', privatePlayer, kit) });
+	it('links each named player to their profile, and not a hidden player', async () => {
+		const match = sampleMatch({ teamB: team('b', deletedPlayer, kit) });
 		const screen = await render(Scoreboard, { match, you: TAMSIN });
 		const links = [...screen.container.querySelectorAll('a')].map((link) => [
 			link.textContent?.trim(),
@@ -55,7 +55,7 @@ describe('Scoreboard', () => {
 			['Oren Quill', expect.stringMatching(/^\/players\/P-/)],
 			['Kit Ashdown', expect.stringMatching(/^\/players\/P-/)]
 		]);
-		await expect.element(screen.getByText('Private player')).toBeVisible();
+		await expect.element(screen.getByText('Deleted player')).toBeVisible();
 		await expect
 			.element(screen.getByRole('link', { name: 'Oren Quill' }))
 			.toHaveAttribute('href', expect.stringContaining(OREN));
@@ -82,9 +82,10 @@ describe('Scoreboard', () => {
 		await expect.element(screen.getByText(/^Won /)).not.toBeInTheDocument();
 	});
 
-	it('shows a private player without a code', async () => {
-		const match = sampleMatch({ teamB: team('b', privatePlayer, kit) });
+	it('shows "Inactive player" as the API sent it', async () => {
+		const inactive = { code: null, displayName: 'Inactive player' };
+		const match = sampleMatch({ teamB: team('b', inactive, kit) });
 		const screen = await render(Scoreboard, { match, you: TAMSIN });
-		await expect.element(screen.getByText('Private player')).toBeVisible();
+		await expect.element(screen.getByText('Inactive player')).toBeVisible();
 	});
 });

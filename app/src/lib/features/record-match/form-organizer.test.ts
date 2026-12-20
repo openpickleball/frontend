@@ -92,9 +92,9 @@ describe('organizerDraft', () => {
 		});
 	});
 
-	it('leaves the slot of a private player empty', () => {
+	it('leaves the slot of a hidden player empty', () => {
 		const { teamA } = match();
-		const hidden = { code: null, displayName: 'Private player' };
+		const hidden = { code: null, displayName: 'Deleted player' };
 		const draft = organizerDraft(
 			match({ teamA: { ...teamA, players: [hidden, teamA.players[1]] } })
 		);

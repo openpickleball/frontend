@@ -23,12 +23,12 @@ export function partner(
 	return { partner: { code, displayName }, ...record };
 }
 
-/** Three partners: two players, then the "Private player" item, as the backend orders them. */
+/** Three partners: two players, then the "Inactive player" item, as the backend orders them. */
 export const PARTNERS: PartnerStats = {
 	partners: [
 		partner(buildCode('player', 'T6BZ0NQ'), 'Kit Ashdown', winLoss(24, 14, 38)),
 		partner(VIEWER_CODE, 'Tamsin Vale', winLoss(5, 3, 8)),
-		partner(null, 'Private player', winLoss(1, 1, 2))
+		partner(null, 'Inactive player', winLoss(1, 1, 2))
 	]
 };
 

@@ -186,7 +186,8 @@
  * - Partners and head-to-head (`partner-stats.ts`, backend#416, #368). `fetchPartnerStats(code)`
  *   reads `GET players/{code}/stats/partners` (`list_player_partner_stats`): a record per
  *   partner in counted doubles matches of every format, in the backend's order, with every
- *   inactive partner merged into one "Private player" item with a null code, last.
+ *   hidden partner merged into one "Deleted player" or "Inactive player" item with a null
+ *   code, last.
  *   `fetchHeadToHead(code, opponent)` reads `GET players/{code}/stats/head-to-head/{opponent_code}`
  *   (`get_player_head_to_head`): `code`'s overall, singles and doubles record against `opponent`.
  *   Both return `null` on their 404, which the backend sends alike for an unknown code, an
@@ -202,8 +203,8 @@
  *   (`PartnerRecords`) on its own page. Your record's partner group needs `partners`.
  *   `HeadToHead` shows "You against {name}" (a Singles and a Doubles row, no Overall) and, once
  *   the partner list has loaded, "You with {name} as partner": your item in that list, looked up
- *   by your code. `PartnerRecords` links each partner to their profile (the private item is plain
- *   text) and shows the first 5, then Show all partners, which moves focus to the 6th. Both use
+ *   by your code. `PartnerRecords` links each partner to their profile (the item with no code is
+ *   plain text) and shows the first 5, then Show all partners, which moves focus to the 6th. Both use
  *   `RecordFigures` (Wins, Losses, Played, which the stats use too) and fail with
  *   `StatsAlert` and Try again, which puts focus on the section, or on the page title when the
  *   retry comes back hidden. Neither carries a rating, so neither has a Demonstration label or a

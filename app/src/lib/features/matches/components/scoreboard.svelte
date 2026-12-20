@@ -55,7 +55,7 @@
 			>
 				<div role="rowheader" class="grid min-w-0 gap-1.5">
 					{#each row.team.players as player, index (index)}
-						<!-- Names only: player codes don't help on a match you played. A private player
+						<!-- Names only: player codes don't help on a match you played. A hidden player
 						     has no code, so no link. -->
 						<span class="text-lg wrap-anywhere {row.won ? 'font-semibold' : ''}">
 							{#if player.code}

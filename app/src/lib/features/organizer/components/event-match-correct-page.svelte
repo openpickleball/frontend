@@ -21,7 +21,7 @@
 		CORRECTED_TOAST,
 		CORRECT_MATCH,
 		LEFT_OUT_NOTE,
-		PRIVATE_PLAYER_NOTE,
+		HIDDEN_PLAYER_NOTE,
 		VOIDED_NOTE,
 		correctNote
 	} from '../event-match-copy.js';
@@ -66,7 +66,7 @@
 			asksReason: true,
 			dates: formDates(event),
 			draft: organizerDraft(match),
-			playerNotes: hidden ? [PRIVATE_PLAYER_NOTE, LEFT_OUT_NOTE] : [LEFT_OUT_NOTE],
+			playerNotes: hidden ? [HIDDEN_PLAYER_NOTE, LEFT_OUT_NOTE] : [LEFT_OUT_NOTE],
 			submitNote: match.status === 'voided' ? '' : correctNote(match.status),
 			send: async (input: MatchInput, reason: string) => ({
 				match: await correctEventMatch(match.code, input, reason)

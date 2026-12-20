@@ -71,8 +71,8 @@ export function checkLogin(store: MockStore, email: string, password: string): L
 
 /**
  * `DELETE accounts/me`: the account goes, its session ends and its organizer memberships and club roles
- * go with it. Its player stays, unlinked, so it shows as a private player like one of an
- * inactive account, and the same address can sign up again.
+ * go with it. Its player stays, unlinked, so others see "Deleted player", and the same
+ * address can sign up again.
  */
 export function deleteAccount(store: MockStore, email: string): void {
 	const state = store.state;
