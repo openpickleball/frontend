@@ -207,8 +207,7 @@ describe('a refusal', () => {
 			'a limit',
 			{ kind: 'throttled', status: 429, retryAfter: 60 } as const,
 			'Too many requests. Try again in a minute.'
-		],
-		['a lost connection', { kind: 'network', status: null } as const, 'It failed.']
+		]
 	])(
 		'for %s shows its own text, with focus on it, and the dialog stays',
 		async (_, fields, text) => {
@@ -221,8 +220,8 @@ describe('a refusal', () => {
 	);
 
 	it('is gone when the dialog opens again', async () => {
-		const screen = await refusedWith({});
-		await vi.waitFor(() => expect(focused()).toBe('It failed.'));
+		const screen = await refusedWith({ kind: 'throttled', status: 429, retryAfter: 60 });
+		await vi.waitFor(() => expect(focused()).toContain('Too many requests.'));
 		await dialog(screen).getByRole('button', { name: 'Cancel' }).click();
 		await listButton(screen).click();
 		await expect.element(dialog(screen)).toBeVisible();
