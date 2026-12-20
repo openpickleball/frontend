@@ -89,7 +89,7 @@ The maintainer approved these on 2026-12-19:
 
 | Criterion | Proof |
 | --- | --- |
-| 1 to 3 | `audit-dependencies.test.ts` and `audit-dependencies-review.test.ts`, with a stub `pnpm` on `PATH` and made-up advisories; a live run on both projects; a live run against a vulnerable lockfile; a live run with an unreachable registry |
+| 1 to 3 | The `app/src/audit-dependencies*.test.ts` files, with a stub `pnpm` on `PATH` and made-up advisories; a live run on both projects; a live run against a vulnerable lockfile; a live run with an unreachable registry |
 | 4, 6 | Reading the workflow files; the pull request's own runs |
 | 5 | The workflow's scan command run locally: clean with `.gitleaksignore`, 8 findings without it, and a planted made-up key in a scratch clone fails |
 | 7, 8 | `gh api` output of the settings |
@@ -173,3 +173,5 @@ The same step after the second review, 2026-12-19, run the same way. "Before" is
 | A parent commit deleted from `.git/objects`, so `git rev-list` fails | exit 3, "gitleaks reported an error" | exit 3, "git could not list the merge commits" |
 
 The third row shows that a file added by hand in a merge has no `b/` before its path. Only a file that had a conflict does.
+
+The repair step in `CONTRIBUTING.md`, 2026-12-19, in a scratch clone. A comment line was added to `site/pnpm-lock.yaml`, and the audit exited 3, naming the line. `pnpm install` exited 0 and left the line there, so the audit still exited 3. With a new dev dependency as well, restoring the file from the base commit and then running `pnpm install` gave a lockfile that has the dependency, and the audit exited 0.
