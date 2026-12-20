@@ -1,11 +1,16 @@
 /**
  * Pure helpers for the rating history chart: which formats to offer, one format's changes
- * oldest first, where the line breaks, the y axis, and the colors of a change and its key.
+ * oldest first, where the line breaks, and the colors of a change and its key.
  * Nothing here works out a rating: the chart plots each change's `value` and shows its `delta`
  * as the backend sent them, colored by its sign only.
  */
+import { CHART_TONES, type ChartTone } from '#lib/ui/chart/colors.js';
+import type { ChartKeyEntry } from '#lib/ui/chart/chart-key.svelte';
 import { CHANGE_KINDS, FORMAT_ORDER, MAIN_FORMATS } from './ratings.js';
 import type { RatingChange, RatingFormat } from './types.js';
+
+// The scales moved to the shared chart parts (frontend#786). Kept here for this chart's callers.
+export { scaleLinear, valueAxis, type ValueAxis } from '#lib/ui/chart/scale.js';
 
 const ORDER = FORMAT_ORDER;
 
@@ -92,48 +97,6 @@ export function chartSeries(changes: readonly RatingChange[], format: RatingForm
 	return { rows, segments };
 }
 
-export type ValueAxis = { min: number; max: number; ticks: number[] };
-
-const STEPS = [0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5];
-const MAX_INTERVALS = 4;
-/** Room for floating point error, such as 3.35 / 0.05 coming out just under 67. */
-const EPSILON = 1e-9;
-
-const round = (value: number) => Math.round(value * 100) / 100;
-
-/**
- * The y axis for the plotted values: the smallest clean step that spans them in four intervals
- * or fewer, ends on that step, and is never a single line. A scale for drawing, not a rating.
- */
-export function valueAxis(values: readonly number[]): ValueAxis {
-	const low = Math.min(...values);
-	const high = Math.max(...values);
-	let step = STEPS[0];
-	let min = low;
-	let max = high;
-	for (step of STEPS) {
-		min = Math.floor(low / step + EPSILON) * step;
-		max = Math.ceil(high / step - EPSILON) * step;
-		if (max - min < step / 2) {
-			min -= step;
-			max += step;
-		}
-		if ((max - min) / step <= MAX_INTERVALS + EPSILON) break;
-	}
-	const count = Math.round((max - min) / step);
-	const ticks = Array.from({ length: count + 1 }, (_, i) => round(min + i * step));
-	return { min: round(min), max: round(max), ticks };
-}
-
-/** A linear map from `domain` onto `range`. An empty domain maps to the middle of the range. */
-export function scaleLinear(
-	[d0, d1]: readonly [number, number],
-	[r0, r1]: readonly [number, number]
-): (value: number) => number {
-	if (d0 === d1) return () => (r0 + r1) / 2;
-	return (value) => r0 + ((value - d0) / (d1 - d0)) * (r1 - r0);
-}
-
 /** A change as sent, to two decimals, signed: "+0.04", "−0.05" (a real minus sign) or "0.00". */
 export function formatDelta(delta: number): string {
 	const text = Math.abs(delta).toFixed(2);
@@ -161,17 +124,22 @@ function deltaSign(delta: number | null | undefined): -1 | 0 | 1 {
  * color for none. Same rule as `deltaClass`, and it reads the sign only.
  */
 export function pointClass(delta: number | null | undefined): string {
+	return CHART_TONES[pointTone(delta)].fill;
+}
+
+/** A chart point's tone: `rise`, `fall`, or the line's own `neutral` for no change. */
+export function pointTone(delta: number | null | undefined): ChartTone {
 	const sign = deltaSign(delta);
-	return sign === 0 ? 'fill-secondary' : sign > 0 ? 'fill-success' : 'fill-danger';
+	return sign === 0 ? 'neutral' : sign > 0 ? 'rise' : 'fall';
 }
 
 /**
  * The key under the chart: one swatch and word per point color. A point with no change takes the
  * line's color, so it needs no entry.
  */
-export const CHART_KEY: readonly { readonly label: string; readonly swatch: string }[] = [
-	{ label: 'Rise', swatch: 'bg-success' },
-	{ label: 'Fall', swatch: 'bg-danger' }
+export const CHART_KEY: readonly ChartKeyEntry[] = [
+	{ label: 'Rise', swatch: CHART_TONES.rise.swatch },
+	{ label: 'Fall', swatch: CHART_TONES.fall.swatch }
 ];
 
 /** The change a row made, or the kind's title when the backend sent no change ("Recounted"). */
