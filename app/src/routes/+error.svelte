@@ -13,7 +13,12 @@
 	} from '#lib/ui/empty/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { NotFound } from '#lib/ui/not-found/index.js';
-	import { AGREEMENTS_REQUIRED_MESSAGE, CLUBS_UNREAD } from '#lib/features/auth/index.js';
+	import {
+		AGREEMENTS_REQUIRED_MESSAGE,
+		CLUBS_UNREAD,
+		isBarePath
+	} from '#lib/features/auth/index.js';
+	import { simpleView } from '#lib/features/simple-view/index.js';
 
 	const notFound = $derived(page.status === 404);
 	// A members-only page the agreements hold kept from loading: the notice above says what to do.
@@ -28,6 +33,12 @@
 			: clubsUnread
 				? CLUBS_UNREAD
 				: "This page didn't load. Wait a moment and try again, or go back home."
+	);
+
+	// The Simple layout shows its own "Back to Home" on this page (as `+layout.svelte` and the
+	// app shell decide it), so the page leaves its link out.
+	const layoutHome = $derived(
+		simpleView.active && !isBarePath(page.url.pathname) && page.url.pathname !== resolve('/')
 	);
 
 	let reading = $state(false);
@@ -47,7 +58,7 @@
 </svelte:head>
 
 {#if notFound}
-	<NotFound />
+	<NotFound homeLink={!layoutHome} />
 {:else}
 	<Empty class="mt-4">
 		<EmptyHeader>
@@ -59,16 +70,20 @@
 				<p>{text}</p>
 			</EmptyDescription>
 		</EmptyHeader>
-		<EmptyContent>
-			{#if clubsUnread}
-				<Button aria-disabled={reading} aria-busy={reading} onclick={() => void again()}>
-					{#if reading}<Spinner />{/if}
-					Try again
-				</Button>
-			{/if}
-			<Button variant={clubsUnread ? 'outline' : 'default'} href={resolve('/')}>
-				Back to home
-			</Button>
-		</EmptyContent>
+		{#if clubsUnread || !layoutHome}
+			<EmptyContent>
+				{#if clubsUnread}
+					<Button aria-disabled={reading} aria-busy={reading} onclick={() => void again()}>
+						{#if reading}<Spinner />{/if}
+						Try again
+					</Button>
+				{/if}
+				{#if !layoutHome}
+					<Button variant={clubsUnread ? 'outline' : 'default'} href={resolve('/')}>
+						Back to home
+					</Button>
+				{/if}
+			</EmptyContent>
+		{/if}
 	</Empty>
 {/if}

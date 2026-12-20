@@ -3,9 +3,12 @@ import { render } from 'svelte/server';
 
 const state = vi.hoisted(() => ({
 	status: 404,
-	error: null as null | { message: string }
+	error: null as null | { message: string },
+	url: new URL('http://localhost/no-such-page')
 }));
 vi.mock('$app/state', () => ({ page: state }));
+const simple = vi.hoisted(() => ({ active: false }));
+vi.mock('#lib/features/simple-view/index.js', () => ({ simpleView: simple }));
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
 	invalidateAll: vi.fn(),
@@ -48,6 +51,34 @@ describe('+error.svelte', () => {
 		expect(body).toMatch(/<a[^>]*href="\/"[^>]*>Back to home/);
 		state.error = null;
 		expect(renderPage().body).not.toContain('Try again');
+	});
+
+	it('leaves its link home to the Simple layout, which shows Back to Home', () => {
+		simple.active = true;
+		try {
+			for (const status of [404, 500]) {
+				state.status = status;
+				const { body } = renderPage();
+				expect(body).not.toContain('Back to home');
+				expect(body).toMatch(/<h1[^>]*>(We couldn't find this page|Something went wrong)<\/h1>/);
+			}
+			state.status = 503;
+			state.error = { message: CLUBS_UNREAD };
+			const { body } = renderPage();
+			expect(body).toMatch(/<button[^>]*>\s*Try again/);
+			expect(body).not.toContain('Back to home');
+			// A sign-in page and Home keep the standard layout's chrome, so the link stays there.
+			state.status = 404;
+			state.error = null;
+			for (const path of ['/account/login', '/']) {
+				state.url = new URL(`http://localhost${path}`);
+				expect(renderPage().body).toMatch(/<a[^>]*href="\/"[^>]*>Back to home/);
+			}
+		} finally {
+			simple.active = false;
+			state.error = null;
+			state.url = new URL('http://localhost/no-such-page');
+		}
 	});
 
 	it('never shows the raw status text or mentions ratings', () => {

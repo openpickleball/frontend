@@ -15,6 +15,12 @@ describe('NotFound', () => {
 		expect(document.title).toBe("We couldn't find this page · OPEN Pickleball");
 	});
 
+	it('leaves the link home out when asked, for a layout that has its own', async () => {
+		const screen = await render(NotFound, { homeLink: false });
+		await expect.element(screen.getByRole('heading', { level: 1 })).toBeVisible();
+		expect(screen.container.querySelector('a')).toBeNull();
+	});
+
 	it('lets the title take focus when given a heading id', async () => {
 		const screen = await render(NotFound, { headingId: 'page-title' });
 		const heading = screen.getByRole('heading', { level: 1 });
