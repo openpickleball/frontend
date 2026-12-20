@@ -27,7 +27,13 @@ import {
 import { mockStore } from '#lib/mocks/store.js';
 import { session } from '#lib/features/auth/index.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
-import { correctDisputedMatch, correctMatch, duplicateMatchCode, submitMatch } from './service';
+import {
+	correctDisputedMatch,
+	correctMatch,
+	duplicateMatchCode,
+	submitMatch,
+	type SubmitAnswer
+} from './service';
 
 useMockApi();
 
@@ -93,9 +99,15 @@ async function failure(promise: Promise<unknown>): Promise<AppError> {
 	throw new Error('expected the call to fail');
 }
 
+/** The match of an answer that recorded one. */
+function recordedMatch(answer: SubmitAnswer) {
+	if ('ask' in answer) throw new Error('expected the match to be recorded');
+	return answer.match;
+}
+
 describe('submitMatch', () => {
 	it('creates the match with the submitter team confirmed', async () => {
-		const { match } = await submitMatch(singles, tamsin, { api });
+		const match = recordedMatch(await submitMatch(singles, tamsin, { api }));
 		expect(match.code).toMatch(/^M-/);
 		expect(match.format).toBe('singles');
 		expect(match.playedOn).toBe('2026-11-16');
@@ -108,22 +120,31 @@ describe('submitMatch', () => {
 		expect(mine?.displayName).toBe('Tamsin Vale');
 	});
 
-	it('sends only the create request', async () => {
+	it('reads the matches of that day, then creates the match, and nothing else', async () => {
 		const sent: string[] = [];
 		server.events.on('request:start', ({ request }) => {
 			const path = new URL(request.url).pathname;
-			if (path.startsWith('/api/v1/matches')) sent.push(`${request.method} ${path}`);
+			if (path.startsWith('/api/v1/')) sent.push(`${request.method} ${path}`);
 		});
 		const result = await submitMatch(singles, tamsin, { api });
-		expect(sent).toEqual(['POST /api/v1/matches/']);
+		expect(sent).toEqual(['GET /api/v1/me/matches', 'POST /api/v1/matches/']);
 		expect(Object.keys(result)).toEqual(['match']);
+	});
+
+	it('gives the earlier match to ask about, and records the match once it is named', async () => {
+		const first = recordedMatch(await submitMatch(singles, tamsin, { api }));
+		const asked = await submitMatch(singles, tamsin, { api });
+		expect('ask' in asked && asked.ask.map((match) => match.code)).toEqual([first.code]);
+		const separateFrom = [first.code];
+		const second = recordedMatch(await submitMatch(singles, tamsin, { api, separateFrom }));
+		expect(second.anotherMatch).toBe(true);
+		expect(second.code).not.toBe(first.code);
 	});
 
 	it('works when the submitter is on team B', async () => {
 		const input: MatchInput = { ...singles, teamA: [codeOf('kit')], teamB: [tamsin] };
-		const { match } = await submitMatch({ ...input, games: [{ teamA: 6, teamB: 11 }] }, tamsin, {
-			api
-		});
+		const games = [{ teamA: 6, teamB: 11 }];
+		const match = recordedMatch(await submitMatch({ ...input, games }, tamsin, { api }));
 		expect(match.teamB.players[0].code).toBe(tamsin);
 	});
 
@@ -134,22 +155,24 @@ describe('submitMatch', () => {
 				body = (await request.clone().json()) as Record<string, unknown>;
 			}
 		});
-		const { match } = await submitMatch(
-			{
-				format: 'doubles',
-				playedOn: '2026-11-16',
-				teamA: [tamsin, codeOf('oren')],
-				teamB: [codeOf('kit'), codeOf('bea')],
-				games: [
-					{ teamA: 15, teamB: 9 },
-					{ teamA: 12, teamB: 15 },
-					{ teamA: 15, teamB: 10 }
-				],
-				gameTarget: 15,
-				scoringType: 'rally'
-			},
-			tamsin,
-			{ api }
+		const match = recordedMatch(
+			await submitMatch(
+				{
+					format: 'doubles',
+					playedOn: '2026-11-16',
+					teamA: [tamsin, codeOf('oren')],
+					teamB: [codeOf('kit'), codeOf('bea')],
+					games: [
+						{ teamA: 15, teamB: 9 },
+						{ teamA: 12, teamB: 15 },
+						{ teamA: 15, teamB: 10 }
+					],
+					gameTarget: 15,
+					scoringType: 'rally'
+				},
+				tamsin,
+				{ api }
+			)
 		);
 		expect(match.bestOf).toBe(3);
 		expect(match.gameTarget).toBe(15);
@@ -217,8 +240,13 @@ describe('submitMatch', () => {
 		expect(error.code).toBe('not_a_player');
 	});
 
-	it('reports a duplicate with the earlier match code', async () => {
-		const first = await submitMatch(singles, tamsin, { api });
+	it('reports a duplicate of a match an organizer recorded, with its code', async () => {
+		const first = { match: recordedMatch(await submitMatch(singles, tamsin, { api })) };
+		mockStore.matchByCode(first.match.code)!.event = {
+			code: 'E-MADE-UP01',
+			name: 'Made-up League',
+			organizer: 'O-MADE-UP01'
+		};
 		const error = await failure(submitMatch(singles, tamsin, { api }));
 		expect(error.kind).toBe('duplicate');
 		expect(error.status).toBe(409);
@@ -261,6 +289,18 @@ describe('correctMatch', () => {
 		gameTarget: 11,
 		scoringType: 'side_out'
 	};
+
+	it('never names an earlier report, which only a new match can', async () => {
+		let body: Record<string, unknown> | undefined;
+		server.events.on('request:start', async ({ request }) => {
+			if (request.method === 'POST' && request.url.endsWith('/correction')) {
+				body = (await request.clone().json()) as Record<string, unknown>;
+			}
+		});
+		await correctMatch(pending, fixed, tamsin, { api });
+		expect(body).toMatchObject({ format: 'singles' });
+		expect(body).not.toHaveProperty('separate_from');
+	});
 
 	it('sends the correction and resolves to the new match, pending on the other team', async () => {
 		const sent: string[] = [];

@@ -9,7 +9,11 @@
  *   profiles from players. So read `lookupPlayer` only when called, never as a module loads.
  *   It validates inline, maps the server's 422 errors onto its fields, and shows the duplicate
  *   notices itself. With no connection it keeps the match on the device instead
- *   (`queueMatch`, `features/offline`, frontend#33) and calls `onqueued`. A correction is never
+ *   (`queueMatch`, `features/offline`, frontend#33) and calls `onqueued`. When players already
+ *   reported a match of these teams on that day, it asks whether this is another one
+ *   (`features/same-teams`, frontend#783), and calls `onsame` with that match when the player says it
+ *   is the same. Without its markup, use `RecordForm`: `question`, `answerAgain(...)` for Yes and
+ *   `sameMatchCode` for No. A correction never asks. A correction is never
  *   queued: it shows the offline notice. Pass `fixing` to start from a queued match the backend
  *   refused, with its field errors shown. It keeps what the player entered in `sessionStorage` (per own code) until the match is recorded, so a reload or a
  *   stray tap does not lose it. See `draft.ts`.
@@ -39,9 +43,10 @@
  *   memberships again first.
  * - `correctDisputedVoid(code, draft, reason, options?)`: the same for a match the organizer voided
  *   and a player disputes. The match stays voided, and the correction is a new match.
- * - `submitMatch(draft, myCode)`: create the match. The backend records the submitter's team
- *   confirmation with it (Q4). Resolves to `{ match }`, the domain `Match` as the create call
- *   returned it, ready to put in a match cache. Rejects with an `AppError`.
+ * - `submitMatch(draft, myCode, { separateFrom })`: create the match. The backend records the
+ *   submitter's team confirmation with it (Q4). Resolves to `{ match }`, the domain `Match` as the
+ *   create call returned it, ready to put in a match cache, or to `{ ask }`, the earlier matches to
+ *   ask the player about, when nothing was created. Rejects with an `AppError`.
  * - `correctMatch(code, draft, myCode)`: correct the match. The backend voids it and resolves to
  *   the correction, pending with `myCode`'s team confirmation.
  * - `matchBody(draft)`: the body a match is sent with, checked against the score rules, with no
@@ -58,7 +63,7 @@ export {
 	submitMatch,
 	duplicateMatchCode
 } from './service.js';
-export type { SubmitResult, SubmitOptions } from './service.js';
+export type { SubmitAnswer, SubmitFn, SubmitOptions, SubmitResult } from './service.js';
 export {
 	REASON_MISSING_MESSAGE,
 	RecordForm,

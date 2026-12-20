@@ -15,8 +15,11 @@ import {
 	parsePlayerCode,
 	todayLocal,
 	validateMatch,
+	withNamed,
 	type FieldErrors,
 	type GameTarget,
+	type Match,
+	type MatchCode,
 	type MatchFormat,
 	type MatchInput,
 	type PlayerCode,
@@ -26,10 +29,18 @@ import {
 import { CodeNames, type LookupFn } from './code-names.js';
 import type { Draft, OrganizerDraft } from './draft.js';
 import { looksLikeCode } from '#lib/features/find-players/index.js';
-import { duplicateMatchCode, submitMatch, type SubmitResult } from './service.js';
+import { duplicateMatchCode, submitMatch, type SubmitFn, type SubmitResult } from './service.js';
 
-/** Keeps a match on the device to send later. Rejects when it can't. */
-export type QueueFn = (input: MatchInput, own: PlayerCode, form: Draft) => Promise<void>;
+/**
+ * Keeps a match on the device to send later, with the earlier reports the player said it is not.
+ * Rejects when it can't.
+ */
+export type QueueFn = (
+	input: MatchInput,
+	own: PlayerCode,
+	form: Draft,
+	separateFrom?: readonly MatchCode[]
+) => Promise<void>;
 
 /** One place for a player's OPEN code: a chip once it checks out, a text box until then. */
 export type Slot = {
@@ -220,6 +231,10 @@ export class RecordForm {
 	sending = $state(false);
 	failure = $state<Failure | null>(null);
 	#touched = $state<Record<string, boolean>>({});
+	/** The earlier matches to ask about, and the values in the form when they were found. */
+	#question = $state<{ earlier: readonly Match[]; input: string } | null>(null);
+	/** The earlier reports the player said this match is not, and the teams and date they said it of. */
+	#named = $state<{ codes: readonly MatchCode[]; lineup: string } | null>(null);
 	/**
 	 * The backend's field errors. Each one is kept with the value of its own field when the server
 	 * answered, and is dropped once that field changes. A game's error is also dropped when the game
@@ -368,6 +383,32 @@ export class RecordForm {
 			winBy: this.winBy,
 			scoreCap: capOf(this.scoreCap)
 		};
+	}
+
+	/** Who plays and when: what an answer about another match belongs to. */
+	get #lineup(): string {
+		const { teamA, teamB, playedOn } = this.input;
+		return JSON.stringify([playedOn, teamA, teamB]);
+	}
+
+	/**
+	 * The matches players already reported for these teams on this day, for the player to say whether
+	 * this is another one (frontend#783). Null when there is nothing to ask, and once anything in the
+	 * form changes: the next send looks again. The one that No opens comes first.
+	 */
+	get question(): readonly Match[] | null {
+		const asked = this.#question;
+		return asked && asked.input === JSON.stringify(this.input) ? asked.earlier : null;
+	}
+
+	/** The match to open when the player says it is the same one. Null with no question. */
+	get sameMatchCode(): MatchCode | null {
+		return this.question?.[0]?.code ?? null;
+	}
+
+	/** The earlier reports the player said this match is not. Only for these teams and this date. */
+	get named(): readonly MatchCode[] {
+		return this.#named?.lineup === this.#lineup ? this.#named.codes : [];
 	}
 
 	/** Players still to add. These only show once the player has tried to submit. */
@@ -685,13 +726,29 @@ export class RecordForm {
 	}
 
 	/**
+	 * The player pressed "Yes, we played again": name the matches they were shown, and send. Nothing
+	 * else ever names one. The names stay for a retry. Returns as `send` does, which may ask again.
+	 */
+	async answerAgain(submit?: SubmitFn, queue?: QueueFn): Promise<SubmitResult | 'queued' | null> {
+		const { question } = this;
+		if (!question || this.sending) return null;
+		const codes = withNamed(
+			this.named,
+			question.map((match) => match.code)
+		);
+		this.#named = { codes, lineup: this.#lineup };
+		return this.send(submit, queue);
+	}
+
+	/**
 	 * Check, then send. Returns the result when the match was recorded, or `'queued'` when there
 	 * was no connection and `queue` kept it on the device (never for a correction). Otherwise the
-	 * reason is on the form: `errors` for fields, `failure` for the rest. The form stays filled.
+	 * reason is on the form: `errors` for fields, `question` when the same teams already have a match
+	 * that day, `failure` for the rest. The form stays filled.
 	 * An organizer's change is never queued, and `explain` words what a field can't show.
 	 */
 	async send(
-		submit: typeof submitMatch = submitMatch,
+		submit: SubmitFn = submitMatch,
 		queue?: QueueFn,
 		explain?: Explain
 	): Promise<SubmitResult | 'queued' | null> {
@@ -709,18 +766,20 @@ export class RecordForm {
 		const draft = this.draft;
 		// Every form has its first player by now: a missing one is in the summary above.
 		const own = this.firstCode as PlayerCode;
+		// Only a player's own new match can be another one than an earlier report.
+		const isNew = !this.correcting && !this.organizer;
+		const separateFrom = this.named;
+		// The question stays until there is an answer, so focus stays on the button that was pressed.
+		let question: RecordForm['question'] = null;
 		try {
-			return await submit(input, own);
+			const answer = await (isNew ? submit(input, own, { separateFrom }) : submit(input, own));
+			if (!('ask' in answer)) return answer;
+			question = answer.ask;
+			return null;
 		} catch (cause) {
-			if (
-				queue &&
-				!this.correcting &&
-				!this.organizer &&
-				isAppError(cause) &&
-				cause.kind === 'network'
-			) {
+			if (queue && isNew && isAppError(cause) && cause.kind === 'network') {
 				try {
-					await queue(input, own, draft);
+					await queue(input, own, draft, separateFrom);
 					return 'queued';
 				} catch {
 					// Not kept on the device: say the connection was lost, as without a queue.
@@ -729,6 +788,7 @@ export class RecordForm {
 			this.#fail(cause, sent, explain);
 			return null;
 		} finally {
+			this.#question = question && { earlier: question, input: sent.input };
 			this.sending = false;
 		}
 	}

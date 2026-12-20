@@ -48,8 +48,10 @@
 		correctMatch,
 		queueMatch,
 		submitMatch,
+		type SubmitFn,
 		type SubmitResult
 	} from '../service.js';
+	import { SameTeamsQuestion } from '#lib/features/same-teams/index.js';
 	import type { OrganizerForm } from '../organizer-form.js';
 	import PlayerSlot from './player-slot.svelte';
 
@@ -57,6 +59,7 @@
 		own = null,
 		onrecorded,
 		onqueued,
+		onsame,
 		fixing,
 		correcting,
 		settling,
@@ -86,6 +89,11 @@
 		 */
 		onqueued?: () => void;
 		/**
+		 * Called with the match already on OPEN when the player says theirs is the same one
+		 * (frontend#783). Nothing was sent.
+		 */
+		onsame?: (code: MatchCode) => void;
+		/**
 		 * Start from a queued match the backend refused: `form` as it was kept, and the backend's
 		 * field errors, shown on their fields.
 		 */
@@ -112,7 +120,7 @@
 		/** A settle got 409 (`conflict`) or 404 (`organizer`), so the page can react. */
 		onrefused?: (kind: 'conflict' | 'organizer') => void;
 		/** The service that sends the match. Tests pass a stand-in. */
-		submit?: typeof submitMatch;
+		submit?: SubmitFn;
 		/** The service that sends an organizer's correction. Tests pass a stand-in. */
 		settle?: typeof correctDisputedMatch;
 		/** What keeps a match on the device when there is no connection. Tests pass a stand-in. */
@@ -137,7 +145,7 @@
 	const asksReason = settles !== undefined || organizes?.asksReason === true;
 	// svelte-ignore state_referenced_locally
 	const drafts = target || organizes ? noDrafts : (keptDrafts ?? createDraftStore());
-	const send: typeof submitMatch = (input, player, options) =>
+	const send: SubmitFn = (input, player, options) =>
 		organizes
 			? organizes.send(input, form.reason.trim())
 			: settles
@@ -191,6 +199,7 @@
 	});
 
 	let summaryBox = $state<HTMLDivElement | null>(null);
+	let questionBox = $state<HTMLDivElement | null>(null);
 	let failureBox = $state<HTMLDivElement | null>(null);
 
 	const errors = $derived(form.errors);
@@ -217,7 +226,22 @@
 		// The button is aria-disabled while sending, so Enter in a field can still land here.
 		if (form.sending || over) return;
 		maxDate = lastDate();
-		const result = await form.send(send, keep, organizes?.explain);
+		await finish(await form.send(send, keep, organizes?.explain));
+	}
+
+	/** "Yes, we played again": sends it with the earlier matches named. */
+	const playedAgain = async () => finish(await form.answerAgain(send, keep));
+
+	/** "No, it's the same match": nothing is sent, so the draft is done too. */
+	function sameMatch() {
+		const code = form.sameMatchCode;
+		if (!code) return;
+		form.stopLookups();
+		drafts.clear(draftOwner);
+		onsame?.(code);
+	}
+
+	async function finish(result: Awaited<ReturnType<RecordForm['send']>>) {
 		// An organizer's correction that answers after the member left sends them nowhere. The page's
 		// `settle` keeps what the answer says (the cache, the toast) before this point.
 		if ((settles || organizes) && destroyed) return;
@@ -236,8 +260,8 @@
 			return;
 		}
 		await tick();
-		// Field errors take focus first. Otherwise it is the offline or duplicate notice.
-		(summaryBox ?? failureBox)?.focus();
+		// Field errors take focus first. Otherwise it is the question, or the notice of what failed.
+		(summaryBox ?? questionBox ?? failureBox)?.focus();
 		const refused = form.failure?.kind;
 		if (settles && (refused === 'conflict' || refused === 'organizer')) onrefused?.(refused);
 	}
@@ -385,6 +409,19 @@
 					{/if}
 				</AlertDescription>
 			</Alert>
+		</div>
+	{/if}
+
+	{#if own && form.question}
+		<div class="mt-8">
+			<SameTeamsQuestion
+				bind:ref={questionBox}
+				earlier={form.question}
+				{own}
+				busy={form.sending}
+				onyes={() => void playedAgain()}
+				onno={sameMatch}
+			/>
 		</div>
 	{/if}
 
