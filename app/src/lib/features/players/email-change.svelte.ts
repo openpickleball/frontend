@@ -14,7 +14,8 @@ import {
 	requestEmailChange,
 	resendEmailChange,
 	session,
-	withReauth
+	withReauth,
+	type AccountMark
 } from '#lib/features/auth/index.js';
 
 /** The id of the Change email button, so focus can return to it. */
@@ -32,8 +33,12 @@ export type EmailChangeDeps = {
 	reauth: <T>(call: () => Promise<T>, options?: { only?: readonly ReauthMethod[] }) => Promise<T>;
 	/** The account signed in now, or `null` when nobody is. */
 	account: () => string | null;
-	/** This session has ended: send the player to sign in. */
-	onEnded: () => void;
+	/**
+	 * The session the call was sent from has ended: send the player to sign in. `sent` is
+	 * `session.mark()` from when it was sent, so the session signed in now is ended only if it is
+	 * that one.
+	 */
+	onEnded: (sent: AccountMark) => void;
 };
 
 /**
@@ -96,21 +101,26 @@ export class EmailChangeStore {
 		};
 	}
 
-	#changed(sentBy: string | null): boolean {
+	/**
+	 * Has the account changed since the call was sent? `mark` also catches the same player signing
+	 * out and in again, whose new session an old answer must not touch either (frontend#609).
+	 */
+	#changed(sentBy: string | null, mark: AccountMark): boolean {
 		const now = this.#deps.account();
-		return now === null || now !== sentBy;
+		return now === null || now !== sentBy || !session.isCurrent(mark);
 	}
 
 	/** Read the pending address. A failed read leaves it unknown and says nothing. */
 	async load(): Promise<void> {
 		const run = ++this.#run;
 		const sentBy = this.#deps.account();
+		const mark = session.mark();
 		try {
 			const pending = await this.#deps.fetchPending();
-			if (run !== this.#run || this.#changed(sentBy)) return;
+			if (run !== this.#run || this.#changed(sentBy, mark)) return;
 			this.pending = pending;
 		} catch {
-			if (run !== this.#run || this.#changed(sentBy)) return;
+			if (run !== this.#run || this.#changed(sentBy, mark)) return;
 		}
 		this.loaded = true;
 	}
@@ -132,10 +142,10 @@ export class EmailChangeStore {
 	}
 
 	/** Say what a refused call means. `field` is true when the address field is the one asked. */
-	#explain(cause: unknown, field: boolean): void {
+	#explain(cause: unknown, field: boolean, sent: AccountMark): void {
 		const error: AppError = toAppError(cause);
 		if (error.status === 401 && error.code !== REAUTH_FAILED_CODE && !reauthFlowsOf(error)) {
-			this.#deps.onEnded();
+			this.#deps.onEnded(sent);
 			return;
 		}
 		if (error.code === BLOCKED_CODE || error.fieldCodes?.email?.includes(BLOCKED_CODE)) {
@@ -153,6 +163,7 @@ export class EmailChangeStore {
 	async send(raw: string): Promise<boolean> {
 		if (this.busy) return false;
 		const sentBy = this.#deps.account();
+		const mark = session.mark();
 		if (sentBy === null) return false;
 		this.clearMessages();
 		this.notice = '';
@@ -170,13 +181,13 @@ export class EmailChangeStore {
 			const pending = await this.#deps.reauth(() => this.#deps.request(parsed.data), {
 				only: SEND_WITH
 			});
-			if (this.#changed(sentBy)) return false;
+			if (this.#changed(sentBy, mark)) return false;
 			this.pending = pending;
 			this.open = false;
 			return true;
 		} catch (cause) {
-			if (this.#changed(sentBy) || cause instanceof ReauthCancelled) return false;
-			this.#explain(cause, true);
+			if (this.#changed(sentBy, mark) || cause instanceof ReauthCancelled) return false;
+			this.#explain(cause, true, mark);
 			return false;
 		} finally {
 			this.busy = null;
@@ -187,13 +198,14 @@ export class EmailChangeStore {
 	async resend(): Promise<boolean> {
 		const address = this.pending;
 		const sentBy = this.#deps.account();
+		const mark = session.mark();
 		if (this.busy || !address || sentBy === null) return false;
 		this.clearMessages();
 		this.notice = '';
 		this.busy = 'resend';
 		try {
 			const sent = await this.#deps.resend(address);
-			if (this.#changed(sentBy)) return false;
+			if (this.#changed(sentBy, mark)) return false;
 			if (sent) {
 				this.notice = `We sent the link again to ${address}.`;
 			} else {
@@ -201,7 +213,7 @@ export class EmailChangeStore {
 			}
 			return sent;
 		} catch (cause) {
-			if (!this.#changed(sentBy)) this.#explain(cause, false);
+			if (!this.#changed(sentBy, mark)) this.#explain(cause, false, mark);
 			return false;
 		} finally {
 			this.busy = null;
@@ -212,19 +224,20 @@ export class EmailChangeStore {
 	async cancel(): Promise<boolean> {
 		const address = this.pending;
 		const sentBy = this.#deps.account();
+		const mark = session.mark();
 		if (this.busy || !address || sentBy === null) return false;
 		this.clearMessages();
 		this.notice = '';
 		this.busy = 'cancel';
 		try {
 			await this.#deps.reauth(() => this.#deps.cancel(address));
-			if (this.#changed(sentBy)) return false;
+			if (this.#changed(sentBy, mark)) return false;
 			this.pending = null;
 			this.notice = 'Change cancelled. You still sign in with the same address.';
 			return true;
 		} catch (cause) {
-			if (this.#changed(sentBy) || cause instanceof ReauthCancelled) return false;
-			this.#explain(cause, false);
+			if (this.#changed(sentBy, mark) || cause instanceof ReauthCancelled) return false;
+			this.#explain(cause, false, mark);
 			return false;
 		} finally {
 			this.busy = null;

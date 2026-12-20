@@ -101,7 +101,7 @@ describe('POST /api/v1/organizers/{code}/reports', () => {
 		expect(result.response.status).toBe(422);
 		expect(result.error).toMatchObject({
 			code: 'validation_error',
-			errors: [expect.objectContaining({ field: 'body.reason', code: 'enum' })]
+			errors: [expect.objectContaining({ field: 'body.reason', code: 'invalid_choice' })]
 		});
 	});
 

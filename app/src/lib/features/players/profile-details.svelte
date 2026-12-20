@@ -51,10 +51,12 @@
 	const emailChange = untrack(
 		() =>
 			new EmailChangeStore({
-				// A 401 that is not a request to reauthenticate: this session has ended. Mark this device
-				// signed out and run the guard again, which sends the player to sign in.
-				onEnded: () => {
-					if (session.isSignedIn) session.expire();
+				// A 401 that is not a request to reauthenticate: the session the call was sent from has
+				// ended. While it is still the one here, mark this device signed out and run the guard
+				// again, which sends the player to sign in. A late answer for another changes nothing.
+				onEnded: (sent) => {
+					if (!session.isCurrent(sent)) return;
+					if (session.isSignedIn) session.expire(sent);
 					void invalidateAll();
 				},
 				...emailDeps

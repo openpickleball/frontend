@@ -185,7 +185,7 @@ print(Player.objects.get(account__email='your.email@example.com').public_code)
 
 ## Hosting on App Platform
 
-The app is live at `https://app.openpb.org/`. It is the `app` static site in the backend's App Platform app `open-backend-production`. The backend's `.do/production.yaml` is the source of truth for the spec: the backend repository owns it and checks it with its `config/tests/test_app_spec.py` and `doctl apps spec validate`. The spec block below is the addition as this repository proposed it, kept for its comments. When the two differ, the backend's file is right.
+The app is live at `https://app.openpb.org/`. It is the `app` static site in the backend's App Platform app `open-backend-production`. The backend's `.do/production.yaml` is the source of truth for the spec: the backend repository owns it and checks it with its `config/tests/test_app_spec.py` and `doctl apps spec validate`.
 
 ### Releases
 
@@ -234,80 +234,15 @@ Things to know:
 
 App Platform routes paths only between components of one app. The app calls `/api/` and `/_allauth/` on its own origin, and the backend keeps `CORS_ALLOW_CREDENTIALS` off, so sign-in only works when the backend and the app share a host. `/oauth/` goes to Django on the same host too, and the service worker leaves it alone. It holds the partner token endpoints (`token/` and `revoke_token/`), which only partners call, and `authorize/`, where Log in with OPEN starts. The app never fetches any of them, but after a sign-in it can send the browser to `/oauth/authorize/`. The app is therefore a `static_sites` component in the backend's spec, `.do/production.yaml` in `openpickleball/backend` (app `open-backend-production`), next to its `web` service.
 
-### The addition to `.do/production.yaml`
+### What the spec sets for the app
 
-```yaml
-# The web app (openpickleball/frontend, app/). A static build: the shell, its
-# files and the service worker.
-static_sites:
-  - name: app
-    github:
-      repo: openpickleball/frontend
-      branch: main
-      # Off on purpose. A deployment is app-wide: it restarts web, worker and
-      # beat and runs the PRE_DEPLOY migrate job. Frontend changes go live
-      # with a release (app/README.md, "Releases").
-      deploy_on_push: false
-    source_dir: app
-    environment_slug: node-js
-    # Builds with the mocks off, then fails the deploy if the build ships mock
-    # code or a broken content security policy.
-    build_command: pnpm build && pnpm check:build
-    envs:
-      - key: PUBLIC_API_MOCK
-        value: 'off'
-        scope: BUILD_TIME
-    output_dir: build
-    # Every path the app does not have a file for gets the SPA shell.
-    catchall_document: index.html
+This is the shape of it. Read the values in the backend's `.do/production.yaml`.
 
-domains:
-  - domain: app.openpb.org
-    type: ALIAS
-
-ingress:
-  rules:
-    # Django on the app's host. preserve_path_prefix keeps /api/ and the
-    # others in the path; by default App Platform strips the matched prefix.
-    - match:
-        authority:
-          exact: app.openpb.org
-        path:
-          prefix: /api/
-      component:
-        name: web
-        preserve_path_prefix: true
-    - match:
-        authority:
-          exact: app.openpb.org
-        path:
-          prefix: /_allauth/
-      component:
-        name: web
-        preserve_path_prefix: true
-    - match:
-        authority:
-          exact: app.openpb.org
-        path:
-          prefix: /oauth/
-      component:
-        name: web
-        preserve_path_prefix: true
-    # Everything else on app.openpb.org is the app.
-    - match:
-        authority:
-          exact: app.openpb.org
-        path:
-          prefix: /
-      component:
-        name: app
-    # Any other host keeps going to Django, as it does today.
-    - match:
-        path:
-          prefix: /
-      component:
-        name: web
-```
+- A `static_sites` component named `app`, built from `app/` on `main` of this repository. Its `git` source takes a clone URL, so a merge here does not deploy it (see [Releases](#releases)).
+- The build command is `pnpm build && pnpm check:build`, so a build that ships mock code or a broken content security policy fails the deploy.
+- `PUBLIC_API_MOCK` is `off` and `APP_COMMIT` is the commit App Platform built, both at build time.
+- `catchall_document` is `index.html`, so every path without a file gets the app's shell.
+- `app.openpb.org` is a domain of the app. On it, `/api/`, `/_allauth/` and `/oauth/` go to the `web` service with the prefix kept, and every other path goes to `app`. Every path on `api.openpb.org` goes to `web`.
 
 ### Backend steps for the first deploy
 

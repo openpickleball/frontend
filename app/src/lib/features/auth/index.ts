@@ -51,6 +51,12 @@
  *   matches. Every `SignOutButton` asks first when `source` returns a warning.
  * - `setUnsentMatchesSource(source)` and `unsentMatches()`: how many matches on this device are
  *   unsent. The root layout sets the source once, and deleting the account warns with it.
+ * - `setForgetDeletedAccount(forget)`: how to delete a deleted account's unsent matches when its
+ *   late 204 comes after another account signed in here. The root layout sets it once.
+ * - `session.mark()` and `session.isCurrent(mark)`: take a mark when a request is sent, and check
+ *   it with the answer. An answer for an account that left since, also the same player signed in
+ *   again, must not end or change the session here (frontend#609). `session.expire(mark)` does
+ *   nothing for such an answer, and `withReauth` and the session watcher use the same marks.
  * - `deleteAccount()`: delete the signed-in account. Run it through `withReauth`. On 204 it calls
  *   `endDeletedAccount()`, which runs the `onSignOut` listeners, signs out and sets
  *   `session.accountDeleted` to `deleted`, so sign-in can say the account was deleted. It does
@@ -141,6 +147,7 @@ import { bootstrap, settledMemberships } from './services.js';
 export {
 	session,
 	type AccountDeleted,
+	type AccountMark,
 	type ClubProfile,
 	type MfaType,
 	type OrganizerMembership,
@@ -167,6 +174,7 @@ export {
 	requestEmailChange,
 	resendEmailChange,
 	endDeletedAccount,
+	setForgetDeletedAccount,
 	setUnsentMatchesSource,
 	unsentMatches
 } from './services.js';

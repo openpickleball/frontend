@@ -70,18 +70,14 @@ test('an admin applies for a new organizer, and reads the request and its checks
 
 	// Organize now says the request is open, with a way back to it.
 	await page.goto('/organizer');
-	await page
-		.getByRole('link', { name: 'See the verification request for Saltmarsh Open Play' })
-		.click();
+	await page.getByRole('link', { name: 'See request for Saltmarsh Open Play' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Verification request' })).toBeVisible();
 });
 
 test('Check again starts the checks and reads them again; a fourth run waits', async ({ page }) => {
 	await signInWithCode(page, MANAGER_EMAIL);
 	await page.goto('/organizer');
-	await page
-		.getByRole('link', { name: 'See the verification request for Thistle Bay Social' })
-		.click();
+	await page.getByRole('link', { name: 'See request for Thistle Bay Social' }).click();
 	await expect(page).toHaveURL(new RegExp(`${THISTLE}$`));
 	const checks = page.getByRole('list', { name: 'Checks' });
 	await expect(checks.getByText('Last checked', { exact: false })).toHaveCount(2);
@@ -127,6 +123,17 @@ test("an admin answers a moderator's question by sending the whole form again", 
 	await expect(page.getByText('A moderator asked a question')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Answer by updating the form' })).toHaveCount(0);
 });
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`an open question fits 320px (${colorScheme})`, async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 640 });
+		await page.emulateMedia({ colorScheme });
+		await signInWithCode(page, MANAGER_EMAIL);
+		await page.goto(THISTLE);
+		await expect(page.getByRole('button', { name: 'Answer by updating the form' })).toBeVisible();
+		await expectNoSidewaysScroll(page, { against: 'viewport' });
+	});
+}
 
 test('an old two-factor step asks for a code before the form is sent', async ({ page }) => {
 	await signInWithCode(page, TWO_FACTOR_EMAIL);

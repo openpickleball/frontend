@@ -231,7 +231,7 @@ export function toRatingHistoryPage(dto: PagedRatingHistoryItemOut): RatingHisto
 export const CHANGE_KINDS: Readonly<Record<RatingChangeKind, { title: string; text: string }>> = {
 	live_update: {
 		title: 'After a match',
-		text: 'A confirmed match updated this rating.'
+		text: 'A match that counts updated this rating.'
 	},
 	replay: {
 		title: 'Recounted',

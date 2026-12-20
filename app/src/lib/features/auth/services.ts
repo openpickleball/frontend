@@ -65,6 +65,7 @@ export {
 export { reauthenticate, reauthenticateMfa } from './reauthenticate.js';
 export { onSignOut, setSignOutWarning, signOutWarning, logout } from './sign-out.js';
 export {
+	setForgetDeletedAccount,
 	setUnsentMatchesSource,
 	unsentMatches,
 	deleteAccount,

@@ -82,7 +82,7 @@ describe('the mock backend with a win-by and a cap', () => {
 		expect(await refusal({ ...capped, games: [{ team_a: 11, team_b: 5 }], score_cap: 11 })).toEqual(
 			[422, 'body.score_cap:invalid']
 		);
-		expect(await refusal({ ...capped, win_by: 3 })).toEqual([422, 'body.win_by:enum']);
+		expect(await refusal({ ...capped, win_by: 3 })).toEqual([422, 'body.win_by:invalid_choice']);
 		expect((await refusal({ ...capped, score_cap: 'x' }))[0]).toBe(422);
 	});
 

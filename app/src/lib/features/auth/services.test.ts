@@ -586,7 +586,7 @@ describe('watchSessionExpiry', () => {
 
 	it('forgets that the session expired once the player signs in again', async () => {
 		session.apply({ status: 'signed_in', email: VERIFIED_EMAIL });
-		session.expire();
+		session.expire(session.mark());
 		expect(session.expired).toBe(true);
 		await login({ email: VERIFIED_EMAIL, password: MOCK_PASSWORD }, { api });
 		expect(session.expired).toBe(false);
@@ -734,7 +734,7 @@ describe('account state after sign-in', () => {
 		expect(session.mfaEnrolled).toBeNull();
 		await login({ email: ORGANIZER_EMAIL, password: MOCK_PASSWORD }, { api });
 		await settled();
-		session.expire();
+		session.expire(session.mark());
 		expect(session.organizers).toBeNull();
 		expect(session.isOrganizer).toBe(false);
 	});

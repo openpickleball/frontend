@@ -9,7 +9,7 @@ export const SEE_REQUEST = 'See request';
 export const notVerifiedYet = (name: string) =>
 	`${name} isn't verified yet. You can create Events once OPEN verifies it.`;
 export const applyLabel = (name: string) => `Apply for verification for ${name}`;
-export const seeRequestLabel = (name: string) => `See the verification request for ${name}`;
+export const seeRequestLabel = (name: string) => `${SEE_REQUEST} for ${name}`;
 
 export const APPLY_TITLE = 'Apply for verification';
 export const REQUEST_TITLE = 'Verification request';
