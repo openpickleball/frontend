@@ -83,12 +83,8 @@ class ReauthPromptStore {
 
 export const reauthPrompt = new ReauthPromptStore();
 
-/** Goes up each time the signed-in account leaves, also when the same player signs in again. */
-let timesLeft = 0;
-
 // A prompt for an account that is no longer signed in here has nothing left to confirm.
 session.onLeaveSignedIn(() => {
-	timesLeft += 1;
 	if (reauthPrompt.request) reauthPrompt.settle(false);
 });
 
@@ -151,13 +147,13 @@ export async function withReauth<T>(
 	call: () => Promise<T>,
 	{ only }: { only?: readonly ReauthMethod[] } = {}
 ): Promise<T> {
-	const startedAt = timesLeft;
+	const sent = session.mark();
 	try {
 		return await call();
 	} catch (error) {
 		const offered = isAppError(error) ? reauthFlowsOf(error) : null;
 		if (!offered) throw error;
-		if (timesLeft !== startedAt) throw new ReauthCancelled();
+		if (!session.isCurrent(sent)) throw new ReauthCancelled();
 		const narrowed = only ? offered.filter((method) => only.includes(method)) : offered;
 		const methods = narrowed.length > 0 ? narrowed : offered;
 		// allauth's 401 lists the ways and code types the account has now; OPEN's 403 does not.
@@ -166,7 +162,7 @@ export async function withReauth<T>(
 			throw new ReauthCancelled();
 		}
 		// It can also leave between the confirmation and this line.
-		if (timesLeft !== startedAt) throw new ReauthCancelled();
+		if (!session.isCurrent(sent)) throw new ReauthCancelled();
 	}
 	try {
 		return await call();

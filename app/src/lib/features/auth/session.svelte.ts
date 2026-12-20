@@ -34,6 +34,13 @@ export type SessionState =
  */
 export type AccountDeleted = 'deleted' | 'maybe';
 
+/**
+ * Who was signed in here when a request was sent, from `session.mark()`. Pass it back to
+ * `session.isCurrent()` or `session.expire()` with the answer, so a late
+ * answer can't end or change the session of whoever is signed in now.
+ */
+export type AccountMark = { readonly turn: number };
+
 type MembershipOut = OpenComponents['schemas']['OrganizerMembershipOut'];
 
 /**
@@ -190,6 +197,33 @@ class Session {
 	#leaveListeners = new Set<() => void>();
 
 	/**
+	 * Goes up each time the account signed in here changes: it leaves (a sign out, an expiry or a
+	 * deletion), or one signs in, also when it is the same player again.
+	 */
+	#turn = 0;
+
+	/** The address of the last account signed in here, even after it left. Null before any. */
+	#lastAccount: string | null = null;
+
+	/**
+	 * Mark who is signed in here now, or that nobody is. Take it when a request is sent, and hand it
+	 * back with the answer: `isCurrent` then says whether the answer still belongs here.
+	 */
+	mark(): AccountMark {
+		return { turn: this.#turn };
+	}
+
+	/** Has the account here stayed the same since `mark` was taken? False after any change. */
+	isCurrent(mark: AccountMark): boolean {
+		return mark.turn === this.#turn;
+	}
+
+	/** Is `email` the last account signed in here, though it may have left since? */
+	wasLastSignedIn(email: string | null): boolean {
+		return email !== null && this.#lastAccount === email;
+	}
+
+	/**
 	 * Run `listener` whenever this account stops being signed in here (a sign out, an expiry, or
 	 * another account). Returns a function that removes it.
 	 */
@@ -208,6 +242,9 @@ class Session {
 			this.status === 'signed_in' && !(state.status === 'signed_in' && this.email === state.email);
 		const sameAccount =
 			this.status === 'signed_in' && state.status === 'signed_in' && this.email === state.email;
+		const entered = state.status === 'signed_in' && !sameAccount;
+		if (left || entered) this.#turn++;
+		if (state.status === 'signed_in') this.#lastAccount = state.email;
 		this.status = state.status;
 		this.expired = false;
 		this.accountDeleted = null;
@@ -235,14 +272,16 @@ class Session {
 	}
 
 	/**
-	 * The backend refused a call because the session ended. This device is signed out now. It changes
-	 * nothing during a sign out, or after one that is not confirmed: only a sign out's own answer
-	 * ends those.
+	 * The backend refused a call because the session ended. This device is signed out now, and this
+	 * returns true. `sent` is the `mark()` taken when the call was sent: when the account here changed
+	 * since, the answer was for another session and this changes nothing. It changes nothing during a
+	 * sign out either, or after one that is not confirmed: only a sign out's own answer ends those.
 	 */
-	expire(): void {
-		if (this.signOutPending) return;
+	expire(sent: AccountMark): boolean {
+		if (this.signOutPending || !this.isCurrent(sent)) return false;
 		this.apply({ status: 'signed_out' });
 		this.expired = true;
+		return true;
 	}
 
 	/**
@@ -284,6 +323,8 @@ class Session {
 
 	/** Back to the start. For tests. */
 	reset(): void {
+		this.#turn++;
+		this.#lastAccount = null;
 		this.signingOut = false;
 		this.deleting = false;
 		this.status = 'unknown';

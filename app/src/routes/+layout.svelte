@@ -20,6 +20,7 @@
 		session,
 		setPushSource,
 		setSignOutWarning,
+		setForgetDeletedAccount,
 		setUnsentMatchesSource,
 		watchAgreementsRequired,
 		watchMfaRequired,
@@ -140,6 +141,8 @@
 	onDestroy(setPushSource(() => devicePush.status === 'on'));
 	onDestroy(setSignOutWarning(() => signOutWarning(offlineQueue.unsent)));
 	onDestroy(setUnsentMatchesSource(() => offlineQueue.unsent));
+	// A deletion whose answer came after another account signed in here deletes only its own queue.
+	onDestroy(setForgetDeletedAccount((email) => offlineQueue.forgetEmail(email)));
 
 	// Say when queued matches reach the backend, and hand new ones to the match cache.
 	onDestroy(offlineQueue.onSent(announceSent));

@@ -2,24 +2,29 @@
  * Watch the API for a session that ended, and for a 403 `mfa_required`.
  */
 import { api as appApi, type ApiOption } from '#lib/api/index.js';
-import { session } from './session.svelte.js';
+import { session, type AccountMark } from './session.svelte.js';
 import { accountStateRead, checkMfaEnrolled } from './account-state.js';
 
 /**
  * Notice when the session ends while the app is open (it expired, or the player signed out on
  * another tab or device): the first 401 from the API marks this device signed out, then calls
  * `onExpired` once so the caller can send the player to sign in. A 401 while already signed
- * out, or during a sign out, changes nothing. Returns a function that stops watching.
+ * out, or during a sign out, changes nothing. Neither does a 401 for a request sent before the
+ * account here changed (frontend#609): it was the last session's answer, and the next player's
+ * session goes on. Returns a function that stops watching.
  */
 export function watchSessionExpiry(
 	onExpired: () => void,
 	{ api = appApi }: ApiOption = {}
 ): () => void {
-	return api.onUnauthenticated(() => {
-		if (!session.isSignedIn || session.signingOut) return;
-		session.expire();
-		onExpired();
-	});
+	return api.onUnauthenticated<AccountMark>(
+		(sent) => {
+			if (!session.isSignedIn || session.signingOut) return;
+			// A request sent before this watch began has no mark: it counts as this session's.
+			if (session.expire(sent ?? session.mark())) onExpired();
+		},
+		() => session.mark()
+	);
 }
 
 /**

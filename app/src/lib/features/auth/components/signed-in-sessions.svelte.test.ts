@@ -341,6 +341,45 @@ describe('SignedInSessions', () => {
 		});
 	}
 
+	for (const when of ['the list is read', 'a sign out is sent'] as const) {
+		it(`leaves the next account signed in after a late 401 when ${when} (frontend#609)`, async () => {
+			let answer = () => {};
+			const late = <T>() =>
+				new Promise<T>((_resolve, reject) => {
+					answer = () =>
+						reject(
+							allauthError(401, {
+								status: 401,
+								data: { flows: [{ id: 'login' }] },
+								meta: { is_authenticated: false }
+							})
+						);
+				});
+			const listSessions = vi.fn(
+				when === 'the list is read'
+					? () => late<SignedInSession[]>()
+					: async () => [current, iphone]
+			);
+			const endSessions = vi.fn<End>(() => late<SignedInSession[]>());
+			const screen = await render(SignedInSessions, {
+				deps: { listSessions, endSessions, invalidateAll: navigation.invalidateAll }
+			});
+			if (when === 'a sign out is sent') {
+				await screen.getByRole('button', signOutIphone).click();
+				await vi.waitFor(() => expect(endSessions).toHaveBeenCalled());
+			} else {
+				await vi.waitFor(() => expect(listSessions).toHaveBeenCalled());
+			}
+			session.apply({ status: 'signed_out' });
+			session.apply({ status: 'signed_in', email: 'next@example.com' });
+			answer();
+			await new Promise((resolve) => setTimeout(resolve, 50));
+			expect(session.email).toBe('next@example.com');
+			expect(session.expired).toBe(false);
+			expect(navigation.invalidateAll).not.toHaveBeenCalled();
+		});
+	}
+
 	it('keeps the player signed in when a reauthentication is refused again', async () => {
 		const reauth = () =>
 			allauthError(401, {

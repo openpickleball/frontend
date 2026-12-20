@@ -67,7 +67,7 @@ it("deletes the deleted account's queue when a 401 had already signed it out", a
 	expect(offlineQueue.unsent).toBe(1);
 
 	// A request that raced the delete got its 401 first.
-	session.expire();
+	session.expire(session.mark());
 	await vi.waitFor(() => expect(offlineQueue.unsent).toBe(0));
 	expect((await readAgain()).unsent).toBe(1);
 

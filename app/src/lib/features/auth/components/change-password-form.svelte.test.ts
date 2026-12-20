@@ -234,6 +234,40 @@ describe('ChangePasswordForm', () => {
 		expect(screen.getByRole('alert').elements()).toHaveLength(0);
 	});
 
+	it.each([
+		['another account', 'next@example.com'],
+		['the same player again', 'player@example.com']
+	])('leaves %s signed in after a late 401 (frontend#609)', async (_, email) => {
+		let answer = () => {};
+		const change = vi.fn<Change>(
+			() =>
+				new Promise<void>((_resolve, reject) => {
+					answer = () =>
+						reject(
+							allauthError(401, {
+								status: 401,
+								data: { flows: [{ id: 'login' }] },
+								meta: { is_authenticated: false }
+							})
+						);
+				})
+		);
+		const { screen, fill, submit } = await setup(change);
+		await fill();
+		await submit();
+		await vi.waitFor(() => expect(change).toHaveBeenCalled());
+		session.apply({ status: 'signed_out' });
+		session.apply({ status: 'signed_in', email });
+		answer();
+		await vi.waitFor(() =>
+			expect(screen.getByRole('button', SUBMIT).element()).not.toHaveAttribute('aria-busy', 'true')
+		);
+		await new Promise((resolve) => setTimeout(resolve, 20));
+		expect(session.email).toBe(email);
+		expect(session.expired).toBe(false);
+		expect(navigation.invalidateAll).not.toHaveBeenCalled();
+	});
+
 	it('asks to reauthenticate when the backend does, and Cancel leaves the form as it was', async () => {
 		const change = vi.fn<Change>(async () => {
 			throw reauthRequired();

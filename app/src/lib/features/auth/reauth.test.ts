@@ -422,7 +422,7 @@ describe('the session ending', () => {
 		it('closes and answers false when the session expires', async () => {
 			session.apply({ status: 'signed_in', email: 'player@example.com' });
 			const asked = requestReauth(['code']);
-			session.expire();
+			session.expire(session.mark());
 			expect(await asked).toBe(false);
 			expect(reauthPrompt.request).toBeNull();
 		});

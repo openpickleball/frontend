@@ -48,7 +48,7 @@ afterEach(() => {
 
 describe('goes to Sign in with the invite, once', () => {
 	it('when it opens signed out', async () => {
-		session.expire();
+		session.expire(session.mark());
 		await open();
 		await pause();
 		expect(went()).toEqual([TO_SIGN_IN]);
@@ -57,13 +57,13 @@ describe('goes to Sign in with the invite, once', () => {
 	it('each time the session ends here', async () => {
 		session.apply({ status: 'signed_in', email: EMAIL });
 		const screen = await open();
-		session.expire();
+		session.expire(session.mark());
 		await pause();
 		expect(went()).toEqual([TO_SIGN_IN]);
 		session.apply({ status: 'signed_in', email: EMAIL });
 		await expect.element(screen.getByRole('button', { name: 'Accept invite' })).toBeVisible();
 		expect(went()).toHaveLength(1);
-		session.expire();
+		session.expire(session.mark());
 		await pause();
 		expect(went()).toEqual([TO_SIGN_IN, TO_SIGN_IN]);
 	});

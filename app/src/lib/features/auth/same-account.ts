@@ -35,8 +35,12 @@ export function watchSameAccount(): SameAccount {
 			// on by itself.
 			if (session.signOutPending || session.signOutRevision !== revision) return false;
 			if (state.status === 'signed_in') return state.email === email;
-			// The guard goes to Sign in and back. Only an ended session says that it ended.
-			if (state.status === 'signed_out') session.expire();
+			// The guard goes to Sign in and back. Only an ended session says that it ended. The read put
+			// its answer in the store, unless another account began to sign in here meanwhile
+			// (frontend#609): then the answer was dropped, and that account's session stays as it is.
+			if (state.status === 'signed_out' && session.status === 'signed_out') {
+				session.expire(session.mark());
+			}
 			void invalidateAll();
 			return false;
 		}
