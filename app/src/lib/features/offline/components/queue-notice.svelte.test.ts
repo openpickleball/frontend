@@ -303,6 +303,19 @@ describe('QueueNotice: the same teams again', () => {
 		await expect.element(yes).toBeVisible();
 	});
 
+	it('shows only the answered question as busy', async () => {
+		const { store, send, queue, screen, yes } = await setupAsking();
+		send.mockResolvedValueOnce({ kind: 'ask', earlier: [earlier(FIRST)] });
+		await queue.add({ own: OWN, body: body('2026-11-12'), form: {} });
+		await expect.poll(() => yes.elements().length).toBe(2);
+		const stored = Promise.withResolvers<void>();
+		vi.spyOn(store, 'update').mockReturnValue(stored.promise);
+		await yes.first().click();
+		await expect.element(screen.getByRole('button', { name: 'Sending…' })).toBeVisible();
+		expect(yes.elements()).toHaveLength(1);
+		stored.resolve();
+	});
+
 	it('links to a match that is already recorded, with Delete and no Yes', async () => {
 		const { queue, screen, goOnline } = await setup(1, {
 			kind: 'refused',

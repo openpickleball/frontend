@@ -57,8 +57,8 @@
 	let heading = $state<HTMLElement | null>(null);
 	/** What to say on a match whose delete or answer could not be stored, by id. */
 	let failed = $state<Record<string, string>>({});
-	/** The match whose answer is being stored. */
-	let answering = $state<string | null>(null);
+	/** The matches whose answer is being stored, by id. */
+	let answering = $state<Record<string, boolean>>({});
 
 	function sendNow() {
 		if (!queue.sending) void queue.flush();
@@ -71,16 +71,16 @@
 
 	/** "Yes, we played again": the queue names the matches shown and sends it. */
 	async function playedAgain(id: string, shown: MatchCode[]) {
-		answering = id;
+		answering[id] = true;
 		const done = await stored(id, () => queue.playedAgain(id, shown), answerNotSavedText);
-		answering = null;
+		delete answering[id];
 		if (done) await moveFocus();
 	}
 
 	/** "No, it's the same match": delete the waiting one, then open the one already there. */
 	async function sameMatch(id: string, shown: MatchCode[]) {
 		let deleted = false;
-		answering = id;
+		answering[id] = true;
 		const done = await stored(
 			id,
 			async () => {
@@ -88,7 +88,7 @@
 			},
 			deleteFailedText
 		);
-		answering = null;
+		delete answering[id];
 		if (!done) return;
 		await moveFocus();
 		// Nothing was deleted when another tab changed the match: the notice shows where it stands now.
@@ -195,7 +195,7 @@
 			<QueueQuestion
 				{item}
 				online={queue.online}
-				busy={answering !== null}
+				busy={answering[item.id] ?? false}
 				failed={failed[item.id]}
 				onyes={(shown) => void playedAgain(item.id, shown)}
 				onno={(shown) => void sameMatch(item.id, shown)}
