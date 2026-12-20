@@ -157,7 +157,7 @@ export default defineConfig(({ command, mode }) => ({
 				test: {
 					name: 'browser',
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
-					setupFiles: ['vitest-browser-svelte'],
+					setupFiles: ['vitest-browser-svelte', './src/browser-test-env.ts'],
 					maxWorkers: browserPages,
 					// After the node project, not beside it.
 					sequence: { groupOrder: 1 },

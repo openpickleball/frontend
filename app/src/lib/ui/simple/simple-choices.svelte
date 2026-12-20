@@ -44,7 +44,6 @@
 				{name}
 				value={option.value}
 				bind:group={value}
-				aria-invalid={error ? 'true' : undefined}
 				aria-describedby={error ? errorId : undefined}
 				class="size-7 shrink-0 accent-secondary outline-none"
 			/>

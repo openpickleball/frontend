@@ -15,6 +15,7 @@
 	import { CREATE_CLUB, CREATE_CLUB_HINT } from '#lib/features/clubs/index.js';
 	import { DevicePushSetting } from '#lib/features/notifications/index.js';
 	import { BECOME_ORGANIZER, BECOME_ORGANIZER_HINT } from '#lib/features/organizer/index.js';
+	import { SimpleViewSetting } from '#lib/features/simple-view/index.js';
 	import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
 	import { FeedbackButton } from '#lib/ui/feedback/index.js';
 	import { HELP_EMAIL, HELP_LINKS, type HelpLink } from '#lib/ui/help.js';
@@ -96,13 +97,16 @@
 	</li>
 {/snippet}
 
-<!-- Settings: Account, Notifications (where the device has web push), Privacy, Your data, Help and about, Sign out. The code and your public profile are on Home. -->
+<!-- Settings: Display (where Simple view is offered), Account, Notifications (where the device has web push), Privacy, Your data, Help and about, Sign out. The code and your public profile are on Home. -->
 <div class="pt-4">
 	<h1 class="page-title">Settings</h1>
 </div>
 
 <div>
 	{#if session.isSignedIn}
+		<!-- First, so the note after turning Simple view off shows at the top. -->
+		<SimpleViewSetting />
+
 		<Section title="Account">
 			<!-- The organizer callout sits above the rows. Password and security has the two-factor row. -->
 			<OrganizerMfaPrompt class="mb-8" />

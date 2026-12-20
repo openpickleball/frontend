@@ -37,7 +37,7 @@
 		aria-invalid={error ? 'true' : undefined}
 		aria-describedby={describedBy}
 		class={[
-			'min-h-16 w-full rounded-xl border-3 bg-surface px-4 py-2 text-secondary outline-none focus-visible:border-secondary',
+			'min-h-16 w-full rounded-xl border-3 bg-surface px-4 py-2 text-secondary',
 			error ? 'border-danger' : 'border-field'
 		]}
 		{...restProps}

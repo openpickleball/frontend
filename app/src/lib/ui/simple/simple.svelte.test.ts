@@ -79,7 +79,6 @@ describe('SimpleChoices', () => {
 		await render(Fixture, { part: 'choices', error: 'Pick singles or doubles.' });
 		const doubles = page.getByRole('radio', { name: 'Doubles' });
 		await expect.element(doubles).toHaveAccessibleDescription('Pick singles or doubles.');
-		await expect.element(doubles).toHaveAttribute('aria-invalid', 'true');
 		const error = page.getByText('Pick singles or doubles.').element();
 		const first = page.getByRole('radio', { name: /Singles/ }).element();
 		expect(error.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
