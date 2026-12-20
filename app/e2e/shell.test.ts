@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import {
 	accountButton,
+	emailsLeftOut,
 	expectNavCurrent,
 	openAccountMenu,
 	openFromNav,
@@ -161,6 +162,7 @@ test("an organizer member's five tabs fit a 320px phone with each one current in
 		await expect(page).toHaveURL(path);
 		await expect(account).toHaveAttribute('data-current', 'true');
 		await expect(tabBar.locator('[aria-current="page"]')).toHaveCount(0);
+		await emailsLeftOut(page);
 		await fits(path);
 	}
 });

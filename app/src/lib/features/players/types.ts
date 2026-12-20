@@ -200,6 +200,11 @@ export type MySettingsChange = {
 	privacy?: Partial<Privacy>;
 };
 
+/** Which emails the player gets, by the backend's own names, from `GET me/player`. */
+export type EmailChoices = { recorded_match_emails: boolean; rating_change_emails: boolean };
+
+export type EmailKey = keyof EmailChoices;
+
 /** A player's current ratings, one per format they have one in, in the profile's format order. */
 export type PlayerRatings = {
 	ratings: Rating[];
