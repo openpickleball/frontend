@@ -170,7 +170,7 @@ test('the account button looks current on every Settings page, and the row says 
 	}
 });
 
-test('Record a match and Events are tabs, current on their own pages', async ({ page }) => {
+test('Record a match and Organize are tabs, current on their own pages', async ({ page }) => {
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	await page.goto('/record');
 	await expectNavCurrent(page, 'Record a match');

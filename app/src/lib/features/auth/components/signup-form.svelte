@@ -23,7 +23,7 @@
 		onsuccess: () => void;
 		/** Where Sign in goes. The page adds `next` for a player on the way to linking or an invite. */
 		loginHref?: string;
-		/** The player is on the way to an organizer's invite. */
+		/** The player is on the way to an organizer's or a club's invite. */
 		invited?: boolean;
 		/** City suggestions. Tests pass one with a stand-in search. */
 		places?: PlaceSearch;

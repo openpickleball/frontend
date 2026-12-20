@@ -19,7 +19,7 @@
 	}: {
 		/** Where Go to sign in goes. */
 		loginHref: string;
-		/** The player is on the way to an organizer's invite. */
+		/** The player is on the way to an organizer's or a club's invite. */
 		invited?: boolean;
 	} = $props();
 

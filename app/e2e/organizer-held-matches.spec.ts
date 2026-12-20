@@ -108,7 +108,7 @@ test('a match leaves the list once its hold ends', async ({ page }) => {
 	await expect(section(page)).toHaveCount(0);
 });
 
-test('settling a held dispute says that the match is on hold, and Events lists it', async ({
+test('settling a held dispute says that the match is on hold, and Organize lists it', async ({
 	page
 }) => {
 	await signInAsMember(page);

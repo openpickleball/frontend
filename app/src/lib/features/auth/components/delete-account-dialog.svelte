@@ -143,7 +143,8 @@
 				<h3 class="text-base font-semibold text-secondary">What goes</h3>
 				<p class="text-muted">
 					Your email address, password, names, birth month and year, gender, city and region,
-					privacy settings, sign-in sessions, two-factor methods and organizer memberships.
+					privacy settings, sign-in sessions, two-factor methods, organizer memberships and club
+					admin roles.
 				</p>
 			</div>
 			<div class="grid gap-1">
