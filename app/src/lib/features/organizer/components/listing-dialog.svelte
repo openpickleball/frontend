@@ -59,6 +59,12 @@
 
 	/** The dialog belongs to this account. Another tab shares the cookie and can change it. */
 	const { stillSameAccount } = watchSameAccount();
+	const account = untrack(() => session.email);
+
+	/** Says it in a toast, which stays when the page has dropped this dialog. Never to another account. */
+	function say(reason: string) {
+		if (session.isSignedIn && session.email === account) toast(reason);
+	}
 
 	const text = $derived.by(() => {
 		if (!membership) return null;
@@ -92,13 +98,15 @@
 		} finally {
 			if (!destroyed) checking = null;
 		}
-		if (destroyed) return false;
-		if (now?.role !== 'admin') {
-			toast(listingNotAllowed(known.name));
+		// A club admin with no membership left keeps the page without this dialog, so say it first.
+		if (!now) say(listingNotAllowed(known.name));
+		if (destroyed || !now) return false;
+		if (now.role !== 'admin') {
+			say(listingNotAllowed(known.name));
 			return false;
 		}
 		if (!now.verified && !now.listed) {
-			toast(listingUnverified(now.name));
+			say(listingUnverified(now.name));
 			return false;
 		}
 		// Never over another dialog, such as Rename, that opened meanwhile.
@@ -125,13 +133,18 @@
 			open = false;
 			toast(done, { description: doneMeans });
 		} catch (cause) {
-			if (destroyed || cause instanceof AccountChanged) return;
+			if (cause instanceof AccountChanged) return;
 			const error = toAppError(cause);
+			// The failure can have brought a new name: another press must be about that one.
+			const now = session.organizers?.find((m) => m.organizer === target.organizer) ?? target;
+			membership = now;
+			const reason = sent && isUnclear(error) ? LISTING_UNCLEAR : listingProblem(error, now.name);
 			if (error.code === MFA_REQUIRED) needsTwoFactor = true;
-			else if (sent && isUnclear(error)) problem = LISTING_UNCLEAR;
-			else problem = listingProblem(error, target.name);
+			else problem = reason;
+			// It can also have taken the membership, and the page this dialog with it.
 			await tick();
-			message?.focus();
+			if (!destroyed) message?.focus();
+			else if (sent) say(reason);
 		} finally {
 			busy = false;
 		}
