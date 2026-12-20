@@ -188,6 +188,7 @@ describe('correctionDraft with a win-by and a cap', () => {
 		event: null,
 		club: null,
 		sentByApp: null,
+		anotherMatch: false,
 		voidDispute: null,
 		viewerState: 'disputed'
 	};

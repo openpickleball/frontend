@@ -129,13 +129,23 @@ export function repeatedMatch(
 	fields: CheckedFields,
 	except?: MockMatch
 ): MockMatch | undefined {
-	const wanted = fingerprint(fields.teamA, fields.teamB, fields.playedOn, fields.games);
 	return store.state.matches.find(
-		(m) =>
-			m !== except &&
-			m.status !== 'voided' &&
-			fingerprint(m.teamA, m.teamB, m.playedOn, m.games) === wanted
+		(m) => m !== except && m.status !== 'voided' && repeats(m, fields)
 	);
+}
+
+/** Same teams, date and scores. */
+export const repeats = (match: MockMatch, fields: CheckedFields): boolean =>
+	fingerprint(match.teamA, match.teamB, match.playedOn, match.games) ===
+	fingerprint(fields.teamA, fields.teamB, fields.playedOn, fields.games);
+
+/** The matches that are not voided with the same two teams and date, oldest first. */
+export function sameDayMatches(store: MatchRulesStore, fields: CheckedFields): MockMatch[] {
+	const lineup = (m: Pick<MockMatch, 'teamA' | 'teamB' | 'playedOn'>) =>
+		fingerprint(m.teamA, m.teamB, m.playedOn, []);
+	return store.state.matches
+		.filter((m) => m.status !== 'voided' && lineup(m) === lineup(fields))
+		.sort((a, b) => a.seq - b.seq);
 }
 
 export const nextSeq = (store: MatchRulesStore): number =>

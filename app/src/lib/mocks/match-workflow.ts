@@ -2,7 +2,7 @@ import type { components } from '../api/generated/open';
 import { buildCode } from '../domain/codes';
 import { earliestPlayedOn } from '../domain/scores';
 import { clubAllows } from './clubs';
-import { counterCode } from './codes';
+import { counterCode, looseCode } from './codes';
 import {
 	checkMatch,
 	earliestCorrection,
@@ -12,12 +12,14 @@ import {
 	normalizePlayer,
 	playsInVersions,
 	repeatedMatch,
+	repeats,
+	sameDayMatches,
 	unknownPlayers,
 	voidStored
 } from './match-rules';
 import { hasMfa } from './mfa';
 import { membershipOf, onHold } from './organizers';
-import { matchByCode, openDisputes, vouchSide } from './player-matches';
+import { isSelfReported, matchByCode, openDisputes, vouchSide } from './player-matches';
 import type {
 	ChangeResult,
 	CorrectResult,
@@ -28,6 +30,8 @@ import type {
 } from './store';
 
 type MatchCreateIn = components['schemas']['MatchCreateIn'];
+/** `separate_from` has a default, so a body may leave it out. */
+type MatchSubmitIn = Partial<components['schemas']['MatchSubmitIn']> & MatchCreateIn;
 
 /**
  * The match workflow (backend `apps/matches/api.py` and `workflow.py`): submit, correct, confirm,
@@ -108,8 +112,12 @@ export function replaceMatch(
  * `apps/matches/api.py`: the submitter must play in it (403), every code must belong to
  * a player (422), the score rules (422), then the duplicate check (409). The new match
  * stays pending with the submitter's confirmation, so it waits on the other team.
+ *
+ * `separate_from` names earlier reports this match is not (backend ADR 0148, `plan_repeat`). An
+ * equal match that is not a named report refuses it. A report with other scores that is not named,
+ * or a named one that is disputed, is held with it. A code that fits no report has no effect.
  */
-export function submitMatch(store: MockStore, email: string, body: MatchCreateIn): SubmitResult {
+export function submitMatch(store: MockStore, email: string, body: MatchSubmitIn): SubmitResult {
 	const own = store.playerOfAccount(email);
 	const submitted = new Set(
 		[...body.team_a, ...body.team_b].map(normalizePlayer).filter((c): c is string => c !== null)
@@ -121,11 +129,20 @@ export function submitMatch(store: MockStore, email: string, body: MatchCreateIn
 
 	const checked = checkMatch(body, earliestPlayedOn());
 	if (!checked.ok) return { ok: false, kind: 'validation', issues: checked.issues };
-	const duplicate = repeatedMatch(store, checked.fields);
+	const typed = (body.separate_from ?? []).map(looseCode);
+	const isNamed = (m: MockMatch) => isSelfReported(m) && typed.includes(looseCode(m.code));
+	const earlier = sameDayMatches(store, checked.fields);
+	const duplicate = earlier.find((m) => repeats(m, checked.fields) && !isNamed(m));
 	if (duplicate) return { ok: false, kind: 'duplicate', existing: duplicate.code };
+	const held = earlier.filter((m) =>
+		isNamed(m) ? m.status === 'disputed' : isSelfReported(m) && !repeats(m, checked.fields)
+	);
+	for (const other of held) other.hold ??= { vouched: [], otherVouched: false };
 
 	const match: MockMatch = {
 		...checked.fields,
+		...(earlier.some(isNamed) ? { anotherMatch: true } : {}),
+		...(held.length > 0 ? { hold: { vouched: [], otherVouched: false } } : {}),
 		code: buildCode('match', counterCode(store.nextCounter(), 11, 'NEW')),
 		status: 'pending',
 		submittedBy: email,

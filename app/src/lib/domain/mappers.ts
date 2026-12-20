@@ -137,6 +137,8 @@ export function toMatch(dto: MatchDto | MyMatchDto): Match {
 		club: dto.club === null ? null : { code: dto.club.code, name: dto.club.name },
 		// An older backend doesn't send it, so it can be undefined here.
 		sentByApp: dto.sent_by_app ? { name: dto.sent_by_app.name } : null,
+		// A backend from before ADR 0148 doesn't send it.
+		anotherMatch: dto.another_match ?? false,
 		// A backend of v0.1.3 or older doesn't send it. The app then shows a voided match as before.
 		voidDispute: dto.void_dispute ? toVoidDispute(dto.void_dispute) : null,
 		viewerState: dto.viewer_state,

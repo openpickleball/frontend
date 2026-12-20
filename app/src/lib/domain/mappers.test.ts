@@ -134,6 +134,11 @@ describe('toMatch', () => {
 		expect(toMatch(dto({ my_team: 'A', my_decision: 'withdraw' })).viewerDecision).toBe('withdraw');
 	});
 
+	it('keeps that the reporter called it another match', () => {
+		expect(toMatch(dto({ another_match: true })).anotherMatch).toBe(true);
+		expect(toMatch(dto()).anotherMatch).toBe(false);
+	});
+
 	it("carries the API's two dispute answers through, whatever the latest decision", () => {
 		const settled = toMatch(dto({ my_team: 'A', my_decision: 'dispute', status: 'disputed' }));
 		expect(settled).toMatchObject({ canDispute: false, canWithdrawDispute: false });

@@ -167,6 +167,11 @@ export type Match = {
 	 */
 	sentByApp: { name: string } | null;
 	/**
+	 * Whether the player who reported it said it is another match than one already reported for these
+	 * teams on this day (backend ADR 0148). Always false for a match an organizer or an app sent.
+	 */
+	anotherMatch: boolean;
+	/**
 	 * The dispute of the organizer's void, or null: the match is not voided, anything else voided it,
 	 * or the signed-in account neither played in it nor may settle the dispute.
 	 */
