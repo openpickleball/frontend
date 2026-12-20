@@ -108,6 +108,8 @@ export class OfflineQueue {
 	/** Set when the last try found another tab holding the send lock. */
 	#lockBusy = false;
 	#retryTimer: ReturnType<typeof setTimeout> | null = null;
+	/** The questions whose matches were all gone, so each is sent again for that only once. */
+	#lookedAgain: string[] = [];
 	#listeners: ((sent: SentMatch[]) => void)[] = [];
 
 	constructor(deps: QueueDeps) {
@@ -330,6 +332,32 @@ export class OfflineQueue {
 	 */
 	sameMatch(id: string, shown: readonly MatchCode[]): Promise<boolean> {
 		return this.#answer(id, shown, () => 'remove');
+	}
+
+	/**
+	 * A question was about the matches `shown`, and of those only `there` still stand: a voided one is
+	 * nothing to ask about. Ask about the ones that are left. With none left the match waits again,
+	 * and the next send decides, once for each question: when that send asks the same again, the read
+	 * was behind, and the question stays.
+	 */
+	async stillThere(
+		id: string,
+		shown: readonly MatchCode[],
+		there: readonly MatchCode[]
+	): Promise<void> {
+		const left = shown.filter((code) => there.includes(code));
+		if (left.length === shown.length) return;
+		if (left.length > 0) {
+			await this.#answer(id, shown, (stored) => ({
+				...stored,
+				problem: stored.problem && { ...stored.problem, earlier: left }
+			}));
+			return;
+		}
+		const question = [id, ...shown].join(' ');
+		if (this.#lookedAgain.includes(question)) return;
+		this.#lookedAgain.push(question);
+		if (await this.#answer(id, shown, (stored) => ({ ...stored, problem: null }))) this.#sendSoon();
 	}
 
 	/** Change a match only while it still asks about exactly the matches that were shown. */

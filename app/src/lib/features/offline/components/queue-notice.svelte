@@ -95,6 +95,11 @@
 		if (deleted) onopen?.(shown[0]);
 	}
 
+	/** Follow what OPEN still has. When the device can't store that, the question stays as it was. */
+	async function stillThere(id: string, shown: MatchCode[], there: MatchCode[]) {
+		await queue.stillThere(id, shown, there).catch(() => {});
+	}
+
 	/** Change the device's copy. When that fails, say `message` on the match, with focus on it. */
 	async function stored(id: string, change: () => Promise<unknown>, message: string) {
 		try {
@@ -194,6 +199,7 @@
 				failed={failed[item.id]}
 				onyes={(shown) => void playedAgain(item.id, shown)}
 				onno={(shown) => void sameMatch(item.id, shown)}
+				onread={(shown, there) => void stillThere(item.id, shown, there)}
 				{readEarlier}
 			/>
 		{/each}

@@ -17,6 +17,7 @@
 		failed,
 		onyes,
 		onno,
+		onread,
 		readEarlier = findEarlierReports
 	}: {
 		item: QueuedMatch;
@@ -28,6 +29,8 @@
 		/** Both answers carry the matches the question showed, so a newer question is never answered. */
 		onyes: (shown: MatchCode[]) => void;
 		onno: (shown: MatchCode[]) => void;
+		/** The earlier matches were read: of those `shown`, `there` are the ones that still stand. */
+		onread: (shown: MatchCode[], there: MatchCode[]) => void;
 		/** Reads the earlier matches, for their scores. Tests pass their own. */
 		readEarlier?: typeof findEarlierReports;
 	} = $props();
@@ -45,9 +48,15 @@
 		if (!online) return;
 		let current = true;
 		const { body } = untrack(() => item);
+		const shown = untrack(() => codes);
 		readEarlier({ ...reportOfBody(body), format: body.format }).then(
 			(matches) => {
-				if (current) found = matches;
+				if (!current) return;
+				found = matches;
+				onread(
+					shown,
+					matches.map((match) => match.code)
+				);
 			},
 			() => {
 				// The links alone are enough to answer.
