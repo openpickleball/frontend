@@ -7,6 +7,7 @@ import {
 	AGE_REFUSAL,
 	ageGroup,
 	displayNameFor,
+	emailNullIssues,
 	isFutureMonth,
 	isMinor,
 	isNameFormatLocked,
@@ -184,7 +185,8 @@ export function myPlayerOut(store: MockStore, player: MockPlayer): MyPlayerOut {
 		privacy: { ...player.privacy },
 		name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
 		home_club: null,
-		recorded_match_emails: true,
+		recorded_match_emails: player.recordedMatchEmails ?? true,
+		rating_change_emails: player.ratingChangeEmails ?? true,
 		// The player always sees their own picture.
 		picture: pictureOut(player),
 		picture_upload_allowed: pictureUploadAllowed(player)
@@ -323,8 +325,14 @@ export function updateMyPlayer(
 	player: MockPlayer,
 	body: PlayerUpdateIn
 ): FieldIssue[] {
-	const { privacy, ...profile } = body;
+	const {
+		privacy,
+		recorded_match_emails: recordedMatchEmails,
+		rating_change_emails: ratingChangeEmails,
+		...profile
+	} = body;
 	const { issues, clean } = profileIssues(profile);
+	issues.push(...emailNullIssues(body));
 	if (issues.length > 0) return issues;
 	const formatIssues = nameFormatIssues(
 		player.privacy.name_format,
@@ -342,6 +350,8 @@ export function updateMyPlayer(
 	if (privacyIssues.length > 0) return privacyIssues;
 	if (clean.city != null) player.city = clean.city;
 	if (clean.region != null) player.region = clean.region;
+	if (recordedMatchEmails != null) player.recordedMatchEmails = recordedMatchEmails;
+	if (ratingChangeEmails != null) player.ratingChangeEmails = ratingChangeEmails;
 	if (privacy) Object.assign(player.privacy, privacy);
 	// `_rebuild_display_name`: a player with no stored names keeps the display name.
 	if (privacy?.name_format && player.firstName && player.lastName) {

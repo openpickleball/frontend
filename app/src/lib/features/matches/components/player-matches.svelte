@@ -52,15 +52,6 @@
 
 	let section = $state<HTMLElement | null>(null);
 
-	// Try again is gone while the page loads again, so put focus on the section once it settles. A
-	// 404 this time leaves the section out, so focus goes to the page's title instead of the body.
-	// A retry that was dropped (the player left the page) moves no focus.
-	async function retry() {
-		if (!(await feed.retry())) return;
-		await tick();
-		(section ?? document.querySelector<HTMLElement>('h1[tabindex]'))?.focus();
-	}
-
 	// Focus moves to the first new row, so a keyboard or screen reader player reads on from there.
 	async function more() {
 		const first = await feed.more();
@@ -121,7 +112,7 @@
 		data-testid="player-matches"
 	>
 		{#if feed.status === 'error'}
-			<LoadError kind={feed.errorKind} onretry={retry} own={false} />
+			<LoadError kind={feed.errorKind} onretry={() => feed.retry()} own={false} />
 		{:else if feed.status === 'loading'}
 			<LoadingState label="Loading matches…" variant="list" />
 		{:else if feed.count === 0 || feed.items.length === 0}

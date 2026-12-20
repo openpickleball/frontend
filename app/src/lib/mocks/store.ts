@@ -362,6 +362,12 @@ export type MockPlayer = {
 	 * upload. Left out or null for none. Older snapshots have none.
 	 */
 	picture?: { version: string } | null;
+	/**
+	 * Whether OPEN emails the player when a match is recorded for them, and when their rating
+	 * changes. Left out for on. Older snapshots have neither.
+	 */
+	recordedMatchEmails?: boolean;
+	ratingChangeEmails?: boolean;
 };
 
 export type MockDecision = { player: string; decision: 'confirm' | 'dispute' | 'withdraw' };

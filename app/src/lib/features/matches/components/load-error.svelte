@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import WifiOffIcon from '@lucide/svelte/icons/wifi-off';
@@ -12,25 +13,40 @@
 	 * Why a list of matches did not load, in words that fit the cause. Only a lost connection asks
 	 * the player to check it (a request that took too long counts as one). Too many requests asks
 	 * the player to wait. A sign-in problem links to sign in, because trying again won't help.
+	 *
+	 * Try again is gone while the list loads again, so this puts focus on the `<section>` around it
+	 * once the retry settles, or on the page title when the section went away with it. Give that
+	 * section `tabindex={-1}`.
 	 */
 	let {
 		kind,
 		onretry,
-		own = true
+		own = true,
+		list
 	}: {
 		kind: AppErrorKind | null;
-		onretry: () => void;
+		/** Loads the list again. Resolves `false` when the answer was dropped, so focus stays. */
+		onretry: () => Promise<boolean>;
 		/** The signed-in player's own matches. False for another player's, on their profile. */
 		own?: boolean;
+		/** Names a list that isn't a player's matches, such as "Held matches". */
+		list?: string;
 	} = $props();
 
-	const matches = $derived(own ? 'Your matches' : 'These matches');
-	const lower = $derived(own ? 'your matches' : 'these matches');
+	const matches = $derived(list ?? (own ? 'Your matches' : 'These matches'));
+	const lower = $derived(matches.charAt(0).toLowerCase() + matches.slice(1));
+
+	async function retryAndKeepFocus(event: MouseEvent) {
+		const section = (event.currentTarget as HTMLElement).closest('section');
+		if (!(await onretry())) return;
+		await tick();
+		(section?.isConnected ? section : document.querySelector<HTMLElement>('h1[tabindex]'))?.focus();
+	}
 </script>
 
 {#snippet retry()}
 	<AlertAction>
-		<Button variant="outline" size="sm" onclick={onretry}>Try again</Button>
+		<Button variant="outline" size="sm" onclick={retryAndKeepFocus}>Try again</Button>
 	</AlertAction>
 {/snippet}
 

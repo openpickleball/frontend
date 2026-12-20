@@ -15,6 +15,7 @@
 	import { CREATE_CLUB, CREATE_CLUB_HINT } from '#lib/features/clubs/index.js';
 	import { DevicePushSetting } from '#lib/features/notifications/index.js';
 	import { BECOME_ORGANIZER, BECOME_ORGANIZER_HINT } from '#lib/features/organizer/index.js';
+	import { EmailSettings } from '#lib/features/players/index.js';
 	import { SimpleViewSetting, simpleView } from '#lib/features/simple-view/index.js';
 	import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
 	import { FeedbackButton } from '#lib/ui/feedback/index.js';
@@ -97,7 +98,7 @@
 	</li>
 {/snippet}
 
-<!-- Settings: Display (where Simple view is offered), Account, Notifications (where the device has web push), Privacy, Your data, Help and about, Sign out. The code and your public profile are on Home. -->
+<!-- Settings: Display (where Simple view is offered), Account, Notifications (where the device has web push), Emails (for an account with a player), Privacy, Your data, Help and about, Sign out. The code and your public profile are on Home. -->
 <div class="pt-4">
 	<h1 class="page-title">Settings</h1>
 </div>
@@ -121,6 +122,11 @@
 		</Section>
 
 		<DevicePushSetting />
+
+		<!-- Another account gets its own, so a late answer for the one that left never shows. -->
+		{#key session.email}
+			<EmailSettings />
+		{/key}
 
 		<Section title="Privacy">
 			<ItemGroup>

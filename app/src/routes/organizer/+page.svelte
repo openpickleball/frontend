@@ -47,7 +47,7 @@
 	<title>{PAGE_TITLE} · OPEN Pickleball</title>
 </svelte:head>
 
-<h1 class="page-title">{PAGE_TITLE}</h1>
+<h1 class="page-title outline-none" tabindex="-1">{PAGE_TITLE}</h1>
 
 <div bind:this={content} tabindex="-1" class="outline-none">
 	{#if session.isOrganizer}

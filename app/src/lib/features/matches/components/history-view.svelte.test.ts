@@ -767,3 +767,20 @@ describe('HistoryView pills', () => {
 		});
 	}
 });
+
+describe('HistoryView Try again', () => {
+	it.each([
+		['loads', () => Promise.resolve({ items: [viewerMatch()], count: 1 })],
+		['is empty', () => Promise.resolve({ items: [], count: 0 })],
+		['fails again', () => Promise.reject(new Error('still down'))]
+	])('keeps focus in the section by keyboard when the list %s', async (_, next) => {
+		mocked.listMyMatches.mockRejectedValueOnce(new Error('down')).mockImplementationOnce(next);
+		await renderView({ page: 1 });
+		const button = page.getByRole('button', { name: 'Try again' });
+		await expect.element(button).toBeVisible();
+		(button.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByRole('region', { name: 'Your matches' })).toHaveFocus();
+		expect(mocked.listMyMatches).toHaveBeenCalledTimes(2);
+	});
+});

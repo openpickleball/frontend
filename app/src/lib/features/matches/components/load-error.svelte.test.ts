@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import LoadError from './load-error.svelte';
@@ -54,6 +54,24 @@ describe('LoadError', () => {
 	] as const)('says %s about these matches', async (kind, text) => {
 		await render(LoadError, { kind, onretry: vi.fn(), own: false });
 		await expect.element(page.getByText(text)).toBeVisible();
+	});
+
+	it('names another list in the title and the sentences', async () => {
+		await render(LoadError, { kind: 'network', onretry: vi.fn(), list: 'Held matches' });
+		await expect
+			.element(page.getByText('Held matches need a connection. Check it, then try again.'))
+			.toBeVisible();
+	});
+
+	it('moves no focus when the retry was dropped', async () => {
+		const title = document.body.appendChild(document.createElement('h1'));
+		title.tabIndex = -1;
+		onTestFinished(() => title.remove());
+		const onretry = vi.fn(async () => false);
+		await render(LoadError, { kind: 'server', onretry });
+		await page.getByRole('button', { name: 'Try again' }).click();
+		await vi.waitFor(() => expect(onretry).toHaveBeenCalledOnce());
+		expect(document.activeElement).not.toBe(title);
 	});
 
 	it('"Try again" retries once', async () => {

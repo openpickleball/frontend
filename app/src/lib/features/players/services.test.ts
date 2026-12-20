@@ -10,6 +10,7 @@ import { createMyCode } from './my-code.svelte.js';
 import {
 	AGE_REFUSAL_MESSAGE,
 	createMyPlayer,
+	fetchMyEmails,
 	fetchMyPlayer,
 	fetchMyProfile,
 	fetchMySettings,
@@ -17,6 +18,7 @@ import {
 	fetchPlayerProfile,
 	fetchRatingHistory,
 	fetchRatings,
+	updateMyEmail,
 	updateMyPlace,
 	updateMySettings
 } from './services.js';
@@ -250,6 +252,67 @@ describe('fetchMySettings', () => {
 			)
 		);
 		await expect(fetchMySettings({ api })).rejects.toBeInstanceOf(AppError);
+	});
+});
+
+describe('fetchMyEmails', () => {
+	it('gives the two email choices from me/player, and nothing else', async () => {
+		await signIn(VERIFIED_EMAIL);
+		const player = mockStore.playerByCode(tamsin.code);
+		if (player) player.ratingChangeEmails = false;
+		expect(await fetchMyEmails({ api })).toEqual({
+			recorded_match_emails: true,
+			rating_change_emails: false
+		});
+		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
+	});
+
+	it.each([404, 405])('is null on a %i, with no player to read', async (status) => {
+		await signIn(VERIFIED_EMAIL);
+		server.use(
+			http.get('*/api/v1/me/player', () => new HttpResponse(null, { status }), { once: true })
+		);
+		expect(await fetchMyEmails({ api })).toBeNull();
+	});
+
+	it('throws other failures', async () => {
+		await signIn(VERIFIED_EMAIL);
+		server.use(
+			http.get('*/api/v1/me/player', () => new HttpResponse(null, { status: 500 }), { once: true })
+		);
+		await expect(fetchMyEmails({ api })).rejects.toBeInstanceOf(AppError);
+	});
+});
+
+describe('updateMyEmail', () => {
+	beforeEach(() => signIn(VERIFIED_EMAIL));
+
+	it('sends only the one choice, as a top-level boolean, and gives back what is held', async () => {
+		expect(await updateMyEmail('recorded_match_emails', false, { api })).toEqual({
+			recorded_match_emails: false,
+			rating_change_emails: true
+		});
+		expect(await updateMyEmail('rating_change_emails', false, { api })).toEqual({
+			recorded_match_emails: false,
+			rating_change_emails: false
+		});
+		await updateMyEmail('recorded_match_emails', true, { api });
+		expect(calls).toEqual([
+			{ call: 'PATCH /api/v1/me/player', body: { recorded_match_emails: false } },
+			{ call: 'PATCH /api/v1/me/player', body: { rating_change_emails: false } },
+			{ call: 'PATCH /api/v1/me/player', body: { recorded_match_emails: true } }
+		]);
+	});
+
+	it('throws a failed save', async () => {
+		server.use(
+			http.patch('*/api/v1/me/player', () => new HttpResponse(null, { status: 500 }), {
+				once: true
+			})
+		);
+		await expect(updateMyEmail('recorded_match_emails', false, { api })).rejects.toBeInstanceOf(
+			AppError
+		);
 	});
 });
 

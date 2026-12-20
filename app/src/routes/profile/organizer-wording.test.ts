@@ -32,7 +32,9 @@ describe('organizer wording on the settings, security and two-factor pages', () 
 			session.organizers = [];
 			session.mfaEnrolled = false;
 			const { body } = render(page);
-			// Settings has the two ways in for every player (#424, #518). Nothing else names organizers.
+			// Settings has the two ways in for every player (#424, #518). Its Emails section is still
+			// loading in this render. Loaded, it says who records a match (#784):
+			// e2e/help-links.spec.ts and e2e/two-factor.spec.ts cover the loaded page.
 			const rest = body.replace(/<a href="\/(?:organizer|clubs)\/new"[^>]*>.*?<\/a>/gs, '');
 			expect(rest).not.toMatch(/organizer/i);
 		}
