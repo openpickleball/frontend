@@ -61,7 +61,7 @@ How long we keep it, a new `h3` with `id="pilot-reset"`, "One reset before the p
 
 The "Getting a copy of your data" heading gets `id="data-copy"`.
 
-Deleting your account, What stays: "the Ledger, OPEN's permanent record of matches, as it is." → "the Ledger, OPEN's record of matches, as it is. It is permanent from the day the pilot opens (see "One reset before the pilot opens" above)."
+Deleting your account, What stays: "the Ledger, OPEN's permanent record of matches, as it is." → "the Ledger, OPEN's record of matches, as it is." After the next sentence ("That means matches, who played, ... and ratings with their history."), a new one: "The Ledger is permanent from the day the pilot opens (see "One reset before the pilot opens" above)." It goes there so that "That means" still explains what stays.
 
 ### Terms of Service
 
