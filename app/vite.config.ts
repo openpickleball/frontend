@@ -4,6 +4,7 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { availableParallelism } from 'node:os';
 import { loadEnv, type Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { browserProvider } from './src/browser-provider.ts';
@@ -73,6 +74,13 @@ function appVersion(): Plugin {
 		})
 	};
 }
+
+/**
+ * The most browser pages that run tests at once. Vitest opens up to 12, and each asks for the whole
+ * module graph again for each test file, so on a busy machine every page stopped answering for 5 to
+ * 20 seconds at a time (frontend#629). The other half is Vitest's own default, for a small machine.
+ */
+const browserPages = Math.min(6, Math.max(availableParallelism() - 1, 1));
 
 export default defineConfig(({ command, mode }) => ({
 	plugins: [
@@ -148,6 +156,9 @@ export default defineConfig(({ command, mode }) => ({
 					name: 'browser',
 					include: ['src/**/*.svelte.{test,spec}.{js,ts}'],
 					setupFiles: ['vitest-browser-svelte'],
+					maxWorkers: browserPages,
+					// After the node project, not beside it.
+					sequence: { groupOrder: 1 },
 					browser: {
 						enabled: true,
 						headless: true,
