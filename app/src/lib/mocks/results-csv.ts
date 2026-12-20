@@ -2,8 +2,8 @@
  * A minimal stand-in for the backend's results file processing (`apps/matches/csv_format.py`
  * and `results_files.py`), for the mocks only. It checks the header, counts the rows, and per
  * row checks the date and its age, looks up each player ID among the mock players, compares each name
- * with the player's display name, and finds exact repeats of a recorded match. It does not check
- * scores. Like the backend, the report holds column names, codes and fixed messages, never a cell.
+ * with the player's display name, and tells a repeat of a recorded match from another match of the
+ * same teams that day by its `matchNumber` (backend ADR 0148). It does not check scores. Like the backend, the report holds column names, codes and fixed messages, never a cell.
  */
 import type { components } from '../api/generated/open';
 import { normalizeCode } from '../domain/codes';
@@ -40,6 +40,11 @@ const COLUMNS = [
 	'teamBGame5'
 ] as const;
 
+/** The organizer's own number for a match, in a last column the file may leave out. */
+const MATCH_NUMBER = 'matchNumber';
+const MATCH_NUMBER_AT = COLUMNS.length;
+const MATCH_NUMBER_PATTERN = /^0*([1-9][0-9]{0,5})$/;
+
 /** Each player slot: its name column and its ID column, by index. */
 const SLOTS = [
 	{ team: 'a', name: 4, id: 5 },
@@ -54,6 +59,13 @@ const ID_HEADER = /^player[ab][12]\w*id$/i;
 const UNKNOWN_PLAYER = 'No player has this OPEN player ID.';
 const NAME_MISMATCH = "This name does not match the player's display name.";
 const INVALID_DATE = 'Enter the date as YYYY-MM-DD.';
+const INVALID_MATCH_NUMBER = 'Enter a whole number from 1 to 999999, or leave the cell empty.';
+const MATCH_NUMBER_USED =
+	'This matchNumber belongs to another match of these teams on this date. To change that match, correct it on OPEN. If this is another match, give it a new number.';
+const ADD_NUMBERS =
+	'If these teams played more than one match with these scores, give each its own matchNumber and upload the file again.';
+const LIST_ALL =
+	'If this is another match, upload a file that lists every match of these teams with these scores, each with its own matchNumber.';
 
 type MatchBody = components['schemas']['MatchCreateIn'];
 
@@ -63,15 +75,18 @@ export type CsvMatch = Pick<
 	'format' | 'played_on' | 'team_a' | 'team_b' | 'games' | 'scoring_type'
 >;
 
+/** The match a row recorded. `number` is its `matchNumber`, when it has one. */
+export type CsvRecorded = { key: string; match: string; number?: number };
+
 export type CsvOutcome =
 	| { ok: false; error: 'not_utf8' | 'bad_header' | 'no_rows' | 'too_many_rows' }
-	| { ok: true; rows: ResultsRowOut[]; recorded: { key: string; match: string; body: CsvMatch }[] };
+	| { ok: true; rows: ResultsRowOut[]; recorded: (CsvRecorded & { body: CsvMatch })[] };
 
 export type CsvLookup = {
 	/** The display name of the active player with this stored code, or undefined. */
 	playerName(code: string): string | undefined;
-	/** The match an earlier upload recorded with this key, or undefined. */
-	recordedMatch(key: string): string | undefined;
+	/** The matches that earlier uploads recorded and that stand, oldest first. */
+	recordedMatches(): (CsvRecorded & { own: boolean })[];
 	/** A new made-up match code. */
 	nextMatchCode(): string;
 };
@@ -79,8 +94,10 @@ export type CsvLookup = {
 function headerOk(record: readonly string[]): boolean {
 	const cells = record.map((cell) => cell.trim());
 	while (cells.length > 0 && !cells[cells.length - 1]) cells.pop();
-	if (cells.length !== COLUMNS.length) return false;
-	return cells.every((cell, index) => {
+	const last = cells[MATCH_NUMBER_AT];
+	if (last !== undefined && last.toLowerCase() !== MATCH_NUMBER.toLowerCase()) return false;
+	if (cells.length !== COLUMNS.length + (last === undefined ? 0 : 1)) return false;
+	return cells.slice(0, COLUMNS.length).every((cell, index) => {
 		if (!/^[\x20-\x7e]*$/.test(cell)) return false;
 		if (COLUMNS[index].endsWith('Id')) return ID_HEADER.test(cell);
 		return cell.toLowerCase() === COLUMNS[index].toLowerCase();
@@ -98,6 +115,38 @@ function matchKey(teamA: string[], teamB: string[], date: string, games: string[
 		pairs.push(swapped ? `${games[i + 1]}-${games[i]}` : `${games[i]}-${games[i + 1]}`);
 	}
 	return [swapped ? second : first, swapped ? first : second, date, pairs.join(' ')].join('|');
+}
+
+/** The teams and date of a `matchKey`, which ends with the scores. */
+const lineupOf = (key: string) => key.slice(0, key.lastIndexOf('|'));
+
+/**
+ * Whether a row is one of the matches already there, as the backend's `_organizer_refusal`. With no
+ * number, any match with these scores is. With one, the numbers the file lists with these scores pair
+ * up with the matches already there, oldest first, and only what is left over is new.
+ */
+function repeatOf(
+	row: { key: string; number?: number },
+	there: readonly (CsvRecorded & { own: boolean })[],
+	listed: readonly number[]
+): { match: string; used?: boolean; hint?: string } | null {
+	const same = there.filter((earlier) => earlier.key === row.key);
+	if (row.number === undefined) {
+		return same[0] ? { match: same[0].match, hint: ADD_NUMBERS } : null;
+	}
+	const sent = there.filter(
+		(earlier) => earlier.own && earlier.number && lineupOf(earlier.key) === lineupOf(row.key)
+	);
+	const used = sent.find((earlier) => earlier.number === row.number);
+	if (used) return { match: used.match, used: used.key !== row.key };
+	const fresh = [...new Set(listed)]
+		.filter((number) => !sent.some((earlier) => earlier.number === number))
+		.sort((a, b) => a - b);
+	const unpaired = same.filter(
+		(earlier) => !(earlier.own && earlier.number && listed.includes(earlier.number))
+	);
+	const paired = unpaired[fresh.indexOf(row.number)];
+	return paired ? { match: paired.match, hint: LIST_ALL } : null;
 }
 
 export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutcome {
@@ -119,8 +168,9 @@ export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutc
 	// The file is processed as it is uploaded, so today is the day of the upload.
 	const earliest = earliestPlayedOn();
 	const rows: ResultsRowOut[] = [];
-	const recorded: { key: string; match: string; body: CsvMatch }[] = [];
-	matchRows.forEach(({ record, row }, index) => {
+	const recorded: (CsvRecorded & { body: CsvMatch })[] = [];
+	const earlier = lookup.recordedMatches();
+	const parsed = matchRows.map(({ record, row }, index) => {
 		const cell = (at: number) => (record[at] ?? '').trim();
 		const issues: ResultsIssueOut[] = [];
 		const warnings: ResultsIssueOut[] = [];
@@ -154,30 +204,61 @@ export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutc
 				});
 			}
 		}
-		const base = { row, sequence: index + 1 };
-		if (issues.length > 0) {
-			rows.push({ ...base, result: 'failed', match: null, issues, warnings: [] });
-			return;
+		const typed = cell(MATCH_NUMBER_AT);
+		const number = MATCH_NUMBER_PATTERN.exec(typed);
+		if (typed && !number) {
+			issues.push({
+				columns: [MATCH_NUMBER],
+				code: 'invalid_match_number',
+				message: INVALID_MATCH_NUMBER
+			});
 		}
+		const base = { row, sequence: index + 1 };
 		const games = Array.from({ length: 10 }, (_, i) => cell(12 + i));
 		const key = matchKey(teams.a, teams.b, date, games);
-		const earlier = lookup.recordedMatch(key) ?? recorded.find((r) => r.key === key)?.match;
-		if (earlier) {
-			const message = `This match was already submitted as ${earlier}.`;
+		const scoring_type: CsvMatch['scoring_type'] =
+			cell(1).toUpperCase() === 'RALLY' ? 'rally' : 'side_out';
+		return {
+			...{ base, issues, warnings, teams, date, games, key, scoring_type },
+			...(number ? { number: Number(number[1]) } : {})
+		};
+	});
+	// A row is read with every other one, since the file lists every match with the same scores.
+	for (const row of parsed) {
+		const { base, issues, warnings, teams, date, games, key, number } = row;
+		if (issues.length > 0) {
+			rows.push({ ...base, result: 'failed', match: null, issues, warnings: [] });
+			continue;
+		}
+		const there = [...earlier, ...recorded.map((r) => ({ ...r, own: true }))];
+		const listed = parsed.flatMap((other) =>
+			other.issues.length === 0 && other.key === key && other.number ? [other.number] : []
+		);
+		const repeat = repeatOf(row, there, listed);
+		if (repeat) {
+			const already = `This match was already submitted as ${repeat.match}.`;
+			const issue = repeat.used
+				? { columns: [MATCH_NUMBER], code: 'match_number_used', message: MATCH_NUMBER_USED }
+				: {
+						columns: [],
+						code: 'duplicate_match',
+						message: repeat.hint ? `${already} ${repeat.hint}` : already
+					};
 			rows.push({
 				...base,
 				result: 'duplicate',
-				match: earlier,
-				issues: [{ columns: [], code: 'duplicate_match', message }],
+				match: repeat.match,
+				issues: [issue],
 				warnings
 			});
-			return;
+			continue;
 		}
 		const match = lookup.nextMatchCode();
 		const points = Array.from({ length: 5 }, (_, i) => [games[i * 2], games[i * 2 + 1]]);
 		recorded.push({
 			key,
 			match,
+			...(number ? { number } : {}),
 			body: {
 				format: teams.a.length > 1 ? 'doubles' : 'singles',
 				played_on: date,
@@ -186,10 +267,10 @@ export function processResultsCsv(bytes: Uint8Array, lookup: CsvLookup): CsvOutc
 				games: points
 					.filter(([a, b]) => a !== '' || b !== '')
 					.map(([a, b]) => ({ team_a: Number(a), team_b: Number(b) })),
-				scoring_type: cell(1).toUpperCase() === 'RALLY' ? 'rally' : 'side_out'
+				scoring_type: row.scoring_type
 			}
 		});
 		rows.push({ ...base, result: 'recorded', match, issues: [], warnings });
-	});
+	}
 	return { ok: true, rows, recorded };
 }

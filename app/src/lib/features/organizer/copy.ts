@@ -141,6 +141,22 @@ export const UPLOAD_NOTES = [
 	`So you can upload a fixed file again: the rows already recorded show as duplicates, or as too old after ${MATCH_MAX_AGE_DAYS} days.`,
 	"If you corrected or voided a row's match here, take that row out first, or it will be recorded again."
 ] as const;
+/** Two matches of the same teams on one day (frontend#783, backend ADR 0148), under its own title. */
+export const SAME_DAY_TITLE = 'Two matches of the same teams on one day';
+export const SAME_DAY_NOTES = [
+	'List every match the two teams played that day, each in its own row.',
+	"When two of them have the same scores, OPEN can't tell them from one match listed twice. Give each its own matchNumber. Matches with different scores don't need one.",
+	"matchNumber is an optional last column, after teamBGame5. It's a whole number from 1 to 999999 that you choose, different for each match of the same two teams that day.",
+	'Uploading the same file again adds nothing, unless you corrected or voided one of its matches since.',
+	"If a score is wrong, correct the match on OPEN. Don't give it a new number, or it's recorded as another match."
+] as const;
+/** What the report's messages about `matchNumber` ask for. */
+export const SAME_DAY_REPORT_INTRO = 'What the report may tell you:';
+export const SAME_DAY_REPORT_NOTES = [
+	"The number isn't a whole number from 1 to 999999: fix that cell, or leave it empty.",
+	'The number belongs to another match: you already used it for these teams that day, with other scores. Correct that match on OPEN, or give this one a new number.',
+	'The match was already submitted, and the message mentions matchNumber: if it is another match, upload a file that lists every match of these teams with these scores, each with its own number.'
+] as const;
 export const CSV_FORMAT_URL = 'https://partner.openpb.org/match-results-csv/';
 export const CSV_TEMPLATE_URL = 'https://partner.openpb.org/match-results-template.csv';
 export const CSV_FORMAT_LINK = 'The CSV format';

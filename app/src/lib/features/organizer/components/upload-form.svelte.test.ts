@@ -10,6 +10,7 @@ import {
 	CSV_TEMPLATE_URL,
 	FILE_TOO_LARGE,
 	NETWORK_PROBLEM,
+	SAME_DAY_NOTES,
 	UPLOAD_GONE,
 	UPLOAD_NOTES
 } from '../copy.js';
@@ -50,6 +51,15 @@ describe('UploadFormView before the upload', () => {
 		const note =
 			'So you can upload a fixed file again: the rows already recorded show as duplicates, or as too old after 30 days.';
 		await expect.element(page.getByText(note, { exact: true })).toBeVisible();
+	});
+
+	it('explains two matches of the same teams on one day', async () => {
+		await render(UploadFormView, { event: EVENT });
+		const summary = page.getByText('Two matches of the same teams on one day');
+		await expect.element(summary).toBeVisible();
+		await expect.element(page.getByText(SAME_DAY_NOTES[0])).not.toBeVisible();
+		await summary.click();
+		for (const note of SAME_DAY_NOTES) await expect.element(page.getByText(note)).toBeVisible();
 	});
 
 	it('says what is recorded and links the format and template, in new tabs', async () => {

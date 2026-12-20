@@ -4,8 +4,8 @@ import type { GameTarget } from '../domain/models';
 import { RESULTS_FILE_MAX_BYTES } from '../domain/results-file';
 import { counterCode, looseCode } from './codes';
 import { eventPlace, managedEvent, type MockEvent } from './events';
-import { checkMatch, nextSeq, repeatedMatch } from './match-rules';
-import { processResultsCsv, type CsvMatch } from './results-csv';
+import { checkMatch, nextSeq, repeats } from './match-rules';
+import { processResultsCsv, type CsvMatch, type CsvRecorded } from './results-csv';
 import type { MockStore } from './store';
 
 type Schemas = components['schemas'];
@@ -37,7 +37,7 @@ export type MockResultsFile = {
 	error: string | null;
 	rows: ResultsRowOut[];
 	/** `body` is the row as `create_match` takes a match. Older snapshots have none. */
-	recorded: { key: string; match: string; body?: CsvMatch }[];
+	recorded: (CsvRecorded & { body?: CsvMatch })[];
 };
 
 /** A results upload's refusal after the form checks: the step-up (403), 404 and 413. */
@@ -115,10 +115,12 @@ export function createResultsFile(
 			return player && account?.active !== false ? player.displayName : undefined;
 		},
 		// As the backend's duplicate check, it skips a match that was voided or corrected since.
-		recordedMatch: (key) =>
-			files
-				.flatMap((f) => f.recorded)
-				.find((r) => r.key === key && store.matchByCode(r.match)?.status !== 'voided')?.match,
+		recordedMatches: () =>
+			files.flatMap((f) =>
+				f.recorded
+					.filter((r) => store.matchByCode(r.match)?.status !== 'voided')
+					.map((r) => ({ ...r, own: f.event === event.code }))
+			),
 		nextMatchCode: () => buildCode('match', counterCode(next(), 11, 'RF'))
 	});
 	const at = new Date().toISOString();
@@ -152,11 +154,16 @@ export function recordFileMatches(store: MockStore, file: MockResultsFile, event
 	const trial = store
 		.accountByEmail(file.uploader)
 		?.organizers?.some((m) => m.organizer === event.organizer && m.in_trial);
-	for (const { match: code, body } of file.recorded) {
+	for (const { match: code, body, number } of file.recorded) {
 		if (!body) continue;
 		// The report already judged the row's age, by the day of the upload.
 		const checked = checkMatch({ ...body, game_target: file.gameTarget as GameTarget }, undefined);
-		if (!checked.ok || repeatedMatch(store, checked.fields)) continue;
+		if (!checked.ok) continue;
+		// A numbered row the report recorded is another match than the uploaded ones like it.
+		const isThere = store.state.matches.some(
+			(m) => m.status !== 'voided' && repeats(m, checked.fields) && !(number && m.resultsFile)
+		);
+		if (isThere) continue;
 		store.state.matches.push({
 			...checked.fields,
 			...eventPlace(store, event),
