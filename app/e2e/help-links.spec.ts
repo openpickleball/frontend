@@ -65,7 +65,7 @@ test.describe('Help links in Settings for a player', () => {
 		await expectHelpLinks(page, [PLAYERS, PARTNERS]);
 	});
 
-	test('has no organizer help, and no organizer wording but in the two rows to start one', async ({
+	test('has no organizer help, and no organizer wording but in the two rows to start one and who records a match', async ({
 		page
 	}) => {
 		await expect(page.getByRole('link', { name: ORGANIZERS[0] })).toHaveCount(0);
@@ -74,6 +74,7 @@ test.describe('Help links in Settings for a player', () => {
 			const copy = main.cloneNode(true) as HTMLElement;
 			copy.querySelector('a[href="/organizer/new"]')?.remove();
 			copy.querySelector('a[href="/clubs/new"]')?.remove();
+			copy.querySelector('#recorded_match_emails-description')?.remove();
 			return copy.textContent ?? '';
 		});
 		expect(rest).not.toMatch(/organizer/i);
