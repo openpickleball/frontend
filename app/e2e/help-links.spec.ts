@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { signIn } from './helpers';
+import { emailsLeftOut, emailsLoaded, signIn } from './helpers';
 
 // The help rows are mailto links. These tests check where they point and how the keyboard
 // reaches them, and never click one, so no mail app opens.
@@ -59,7 +59,10 @@ async function expectTabOrder(page: Page, links: readonly (readonly [string, str
 }
 
 test.describe('Help links in Settings for a player', () => {
-	test.beforeEach(async ({ page }) => openSettings(page, VERIFIED_EMAIL));
+	test.beforeEach(async ({ page }) => {
+		await openSettings(page, VERIFIED_EMAIL);
+		await emailsLoaded(page);
+	});
 
 	test('fit a 320px screen and each writes an email in the same tab', async ({ page }) => {
 		await expectHelpLinks(page, [PLAYERS, PARTNERS]);
@@ -95,6 +98,7 @@ test.describe('Help links in Settings for a player', () => {
 test.describe('Help links in Settings for an organizer member', () => {
 	test.beforeEach(async ({ page }) => {
 		await openSettings(page, ORGANIZER_EMAIL);
+		await emailsLeftOut(page);
 		// The memberships load after sign-in. The prompt shows once they have.
 		await expect(page.getByText('Organizer actions need two-factor authentication.')).toBeVisible();
 	});

@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { expectNoAxeViolations, openFromNav, savePlayer, submitSignIn } from './helpers';
+import {
+	emailsLoaded,
+	expectNoAxeViolations,
+	openFromNav,
+	savePlayer,
+	submitSignIn
+} from './helpers';
 import {
 	MOCK_KEYS,
 	MOCK_PASSWORD,
@@ -52,6 +58,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.goto('/settings');
 		await expect(page).toHaveTitle('Settings · OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+		await emailsLoaded(page);
 		// Notifications shows because Chromium has web push and the mocks say push is on.
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
 			'Account',
@@ -422,8 +429,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto('/settings');
 			await expect(page.getByTestId('app-version')).toBeVisible();
-			// The Emails section has loaded.
-			await expect(page.getByRole('switch', { name: /^Email me when/ })).toHaveCount(2);
+			await emailsLoaded(page);
 			await expectNoAxeViolations(page);
 		});
 

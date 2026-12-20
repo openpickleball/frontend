@@ -4,6 +4,7 @@ import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import {
 	accountButton,
 	accountRow,
+	emailsLoaded,
 	expectNoAxeViolations,
 	openAccountMenu,
 	signIn
@@ -156,6 +157,7 @@ test.describe('Send feedback', () => {
 			await standInForTally(page);
 			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 			await page.goto('/settings');
+			await emailsLoaded(page);
 			await expect(page.getByRole('heading', { level: 2, name: 'Help and about' })).toBeVisible();
 			await context.setOffline(true);
 			await page.getByRole('button', { name: 'Send feedback' }).click();
@@ -169,6 +171,7 @@ test.describe('Send feedback', () => {
 			await standInForTally(page);
 			await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 			await page.goto('/settings');
+			await emailsLoaded(page);
 			await page.getByRole('button', { name: 'Send feedback' }).click();
 			await expect(
 				page.frameLocator('iframe[title="Feedback form"]').getByLabel('Feedback')

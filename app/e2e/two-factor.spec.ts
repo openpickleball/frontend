@@ -9,7 +9,7 @@ import {
 	TWO_FACTOR_EMAIL,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { signIn, signInWithCode, submitSignIn } from './helpers';
+import { emailsLoaded, signIn, signInWithCode, submitSignIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all. The mock accepts MOCK_TOTP_CODE as the current code from any
 // authenticator app, and each recovery code once (src/lib/mocks/store.ts).
@@ -219,6 +219,7 @@ test('says nothing about organizers to a player who is not a member', async ({ p
 				.or(page.getByRole('button', { name: 'Turn on' }))
 				.first()
 		).toBeVisible();
+		if (path === '/settings') await emailsLoaded(page);
 		// Settings has the two ways in for every player, "Become an organizer" (#424) and "Create a
 		// club" (#518), and says who records a match that OPEN emails about (#784). Nothing else on
 		// these pages names organizers.
