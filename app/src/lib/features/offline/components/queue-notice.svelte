@@ -70,26 +70,33 @@
 	}
 
 	/** "Yes, we played again": the queue names the matches shown and sends it. */
-	async function playedAgain(id: string) {
+	async function playedAgain(id: string, shown: MatchCode[]) {
 		answering = id;
-		const done = await stored(id, () => queue.playedAgain(id), answerNotSavedText);
+		const done = await stored(id, () => queue.playedAgain(id, shown), answerNotSavedText);
 		answering = null;
 		if (done) await moveFocus();
 	}
 
 	/** "No, it's the same match": delete the waiting one, then open the one already there. */
-	async function sameMatch(item: QueuedMatch) {
-		const code = item.problem?.earlier?.[0];
-		answering = item.id;
-		const done = await stored(item.id, () => queue.remove(item.id), deleteFailedText);
+	async function sameMatch(id: string, shown: MatchCode[]) {
+		let deleted = false;
+		answering = id;
+		const done = await stored(
+			id,
+			async () => {
+				deleted = await queue.sameMatch(id, shown);
+			},
+			deleteFailedText
+		);
 		answering = null;
 		if (!done) return;
 		await moveFocus();
-		if (code) onopen?.(code);
+		// Nothing was deleted when another tab changed the match: the notice shows where it stands now.
+		if (deleted) onopen?.(shown[0]);
 	}
 
 	/** Change the device's copy. When that fails, say `message` on the match, with focus on it. */
-	async function stored(id: string, change: () => Promise<void>, message: string) {
+	async function stored(id: string, change: () => Promise<unknown>, message: string) {
 		try {
 			await change();
 		} catch {
@@ -185,8 +192,8 @@
 				online={queue.online}
 				busy={answering !== null}
 				failed={failed[item.id]}
-				onyes={() => void playedAgain(item.id)}
-				onno={() => void sameMatch(item)}
+				onyes={(shown) => void playedAgain(item.id, shown)}
+				onno={(shown) => void sameMatch(item.id, shown)}
 				{readEarlier}
 			/>
 		{/each}

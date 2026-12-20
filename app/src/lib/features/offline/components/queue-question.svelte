@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import type { Match } from '#lib/domain/index.js';
+	import type { Match, MatchCode } from '#lib/domain/index.js';
 	import {
 		SameTeamsQuestion,
 		findEarlierReports,
@@ -25,8 +25,9 @@
 		busy: boolean;
 		/** Why the last answer could not be stored. */
 		failed?: string;
-		onyes: () => void;
-		onno: () => void;
+		/** Both answers carry the matches the question showed, so a newer question is never answered. */
+		onyes: (shown: MatchCode[]) => void;
+		onno: (shown: MatchCode[]) => void;
 		/** Reads the earlier matches, for their scores. Tests pass their own. */
 		readEarlier?: typeof findEarlierReports;
 	} = $props();
@@ -58,7 +59,13 @@
 	});
 </script>
 
-<SameTeamsQuestion {earlier} own={item.own} {busy} {onyes} {onno}>
+<SameTeamsQuestion
+	{earlier}
+	own={item.own}
+	{busy}
+	onyes={() => onyes(codes)}
+	onno={() => onno(codes)}
+>
 	<p class="text-secondary">{matchSummary(item)}</p>
 	{#if failed}
 		<!-- Focused by script after a failed answer. It is not a control, so no focus ring. -->

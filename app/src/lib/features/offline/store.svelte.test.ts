@@ -60,6 +60,29 @@ describe('indexedDbStore', () => {
 		expect((await store.list('v1:two')).map((i) => i.id)).toEqual(['c']);
 	});
 
+	it('changes a match from what is stored now, deletes it, or leaves it', async () => {
+		const store = indexedDbStore();
+		const a = item('a', 'v1:one', '2026-11-14T10:00:01Z');
+		await store.put(a);
+		const seen: unknown[] = [];
+		await store.update('a', (stored) => {
+			seen.push(stored);
+			return { ...a, own: 'P-EEEE-FFFF' };
+		});
+		await store.update('a', (stored) => {
+			seen.push(stored?.own);
+			return null;
+		});
+		await store.update('b', (stored) => {
+			seen.push(stored);
+			return null;
+		});
+		expect(seen).toEqual([a, 'P-EEEE-FFFF', null]);
+		expect((await store.list('v1:one')).map((i) => i.own)).toEqual(['P-EEEE-FFFF']);
+		await store.update('a', () => 'remove');
+		expect(await store.list('v1:one')).toEqual([]);
+	});
+
 	it('keeps that a match was refused as too old, across connections', async () => {
 		const problem = {
 			kind: 'invalid' as const,

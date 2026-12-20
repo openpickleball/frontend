@@ -17,7 +17,9 @@
  *   screen, on the `online` event and on "Send now". Each answer: a 2xx leaves the queue
  *   (`onSent` hears about it). A 401 or no answer, a 5xx or a 429 keeps it waiting. When the same
  *   teams already have a match that day, it moves to `asking` until the player answers
- *   (`features/same-teams`, frontend#783): `playedAgain(id)` for Yes, `remove(id)` for No. Anything
+ *   (`features/same-teams`, frontend#783): `playedAgain(id, shown)` for Yes and `sameMatch(id,
+ *   shown)` for No, with the codes the question showed. They change nothing and give false when the
+ *   match asks about others by now, as after an answer in another tab. Anything
  *   else moves it to `refused`, with the backend's messages, until the player fixes it or deletes it
  *   (`remove`). Nothing leaves silently.
  * - `QueueNotice` shows "2 matches waiting to send", each question and each refused match. Its

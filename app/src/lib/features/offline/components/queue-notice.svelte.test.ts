@@ -280,7 +280,7 @@ describe('QueueNotice: the same teams again', () => {
 
 	it('says when an answer could not be stored, and still asks', async () => {
 		const { store, yes, no, screen, onopen } = await setupAsking();
-		vi.spyOn(store, 'put').mockRejectedValueOnce(new Error('IndexedDB failed'));
+		vi.spyOn(store, 'update').mockRejectedValueOnce(new Error('IndexedDB failed'));
 		await yes.click();
 		await expect
 			.element(
@@ -290,7 +290,7 @@ describe('QueueNotice: the same teams again', () => {
 			)
 			.toHaveFocus();
 
-		vi.spyOn(store, 'remove').mockRejectedValueOnce(new Error('IndexedDB failed'));
+		vi.spyOn(store, 'update').mockRejectedValueOnce(new Error('IndexedDB failed'));
 		await no.click();
 		await expect
 			.element(

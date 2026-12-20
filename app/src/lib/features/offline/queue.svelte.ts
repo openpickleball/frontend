@@ -1,4 +1,4 @@
-import { withNamed, type Match, type MatchCode } from '#lib/domain/index.js';
+import { MAX_SEPARATE_FROM, withNamed, type Match, type MatchCode } from '#lib/domain/index.js';
 import { accountKey } from './account.js';
 import { AGAIN_MESSAGE } from './copy.js';
 import { sendQueued, type SendOutcome } from './send.js';
@@ -64,6 +64,10 @@ async function webLock(work: () => Promise<void>): Promise<boolean> {
 	});
 }
 
+/** Are these the same codes, in the same order? No list is an empty one. */
+const sameCodes = (a: readonly string[] = [], b: readonly string[] = []) =>
+	a.length === b.length && a.every((code, index) => code === b[index]);
+
 /** A copy without Svelte's state proxy, safe to hand to IndexedDB. */
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
@@ -103,8 +107,6 @@ export class OfflineQueue {
 	/** Set when the last try found another tab holding the send lock. */
 	#lockBusy = false;
 	#retryTimer: ReturnType<typeof setTimeout> | null = null;
-	/** Ids of matches whose answer is being stored, so a double press answers once. */
-	#answering: string[] = [];
 	#listeners: ((sent: SentMatch[]) => void)[] = [];
 
 	constructor(deps: QueueDeps) {
@@ -175,8 +177,7 @@ export class OfflineQueue {
 		if (account === this.#account) this.items = [...this.items, item];
 		this.online = this.#deps.online();
 		if (!this.online) this.reason = 'offline';
-		if (this.#flushing) this.#again = true;
-		else void this.flush();
+		this.#sendSoon();
 		return item;
 	}
 
@@ -272,11 +273,19 @@ export class OfflineQueue {
 								kind: 'again',
 								message: AGAIN_MESSAGE,
 								fields: {},
-								earlier: outcome.earlier.map((match) => match.code)
+								earlier: outcome.earlier.map((match) => match.code).slice(0, MAX_SEPARATE_FROM)
 							};
-				const kept = { ...plain(item), problem };
-				await this.#deps.store.put(kept);
-				this.items = this.items.map((i) => (i.id === item.id ? kept : i));
+				// The answer is about the match as it was sent. Another tab may have deleted it, or
+				// answered for it, since.
+				await this.#deps.store.update(item.id, (stored) =>
+					stored &&
+					stored.account === item.account &&
+					stored.problem === null &&
+					sameCodes(stored.body.separate_from, item.body.separate_from)
+						? { ...stored, problem }
+						: null
+				);
+				await this.#reload(run);
 				return null;
 			}
 			case 'signin':
@@ -295,29 +304,49 @@ export class OfflineQueue {
 	}
 
 	/**
-	 * The player said the same teams played again: name the matches this one was asked about, and
-	 * send it. The longer list is stored before it is sent, so every later send has the same one.
-	 * Does nothing when the match no longer asks, such as after an answer in another tab. Rejects
-	 * when the device can't store the answer: the match still asks then.
+	 * The player said the same teams played again: name the matches they were `shown`, and send it.
+	 * The longer list is stored before it is sent, so every later send has the same one. Resolves to
+	 * false, with nothing changed, when the match doesn't ask about those any more, such as after an
+	 * answer in another tab. Rejects when the device can't store the answer: the match still asks then.
 	 */
-	async playedAgain(id: string): Promise<void> {
+	async playedAgain(id: string, shown: readonly MatchCode[]): Promise<boolean> {
+		const answered = await this.#answer(id, shown, (stored) => {
+			const named = (stored.body.separate_from ?? []) as MatchCode[];
+			const body = { ...stored.body, separate_from: withNamed(named, shown) };
+			return { ...stored, body, problem: null };
+		});
+		if (answered) this.#sendSoon();
+		return answered;
+	}
+
+	/**
+	 * The player said it is one of the matches they were `shown`: delete it from this device.
+	 * Resolves to false, and rejects, as `playedAgain` does.
+	 */
+	sameMatch(id: string, shown: readonly MatchCode[]): Promise<boolean> {
+		return this.#answer(id, shown, () => 'remove');
+	}
+
+	/** Change a match only while it still asks about exactly the matches that were shown. */
+	async #answer(
+		id: string,
+		shown: readonly MatchCode[],
+		change: (stored: QueuedMatch) => QueuedMatch | 'remove'
+	): Promise<boolean> {
 		const run = this.#run;
 		const account = this.#account;
-		if (!account || this.#answering.includes(id)) return;
-		this.#answering.push(id);
-		try {
-			const stored = (await this.#deps.store.list(account)).find((item) => item.id === id);
-			const earlier = stored?.problem?.kind === 'again' ? stored.problem.earlier : undefined;
-			if (run !== this.#run) return;
-			if (stored && earlier) {
-				const named = (stored.body.separate_from ?? []) as MatchCode[];
-				const body = { ...stored.body, separate_from: withNamed(named, earlier) };
-				await this.#deps.store.put({ ...stored, body, problem: null });
-			}
-			await this.#reload(run);
-		} finally {
-			this.#answering = this.#answering.filter((other) => other !== id);
-		}
+		let changed = false;
+		await this.#deps.store.update(id, (stored) => {
+			if (!stored || stored.account !== account || stored.problem?.kind !== 'again') return null;
+			if (!sameCodes(stored.problem.earlier, shown)) return null;
+			changed = true;
+			return change(stored);
+		});
+		await this.#reload(run);
+		return changed;
+	}
+
+	#sendSoon(): void {
 		if (this.#flushing) this.#again = true;
 		else void this.flush();
 	}

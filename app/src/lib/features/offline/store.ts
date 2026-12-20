@@ -1,6 +1,9 @@
 import { MAX_SEPARATE_FROM, parseMatchCode, type MatchCode } from '#lib/domain/index.js';
 import type { MatchBody, Problem, QueuedMatch } from './types.js';
 
+/** What `update` does with a stored match. */
+export type StoredChange = QueuedMatch | 'remove' | null;
+
 /** Where queued matches are kept. Every method rejects when the storage can't be used. */
 export type QueueStore = {
 	/** This account's matches, oldest first. */
@@ -8,6 +11,12 @@ export type QueueStore = {
 	/** Add a match, or replace it by id. */
 	put(item: QueuedMatch): Promise<void>;
 	remove(id: string): Promise<void>;
+	/**
+	 * Change one match from what is stored now, in one step, so another tab can't change it in
+	 * between. `change` gets the stored match, or null when there is none, and gives the match to
+	 * store, `remove` to delete it, or null to leave it as it is.
+	 */
+	update(id: string, change: (stored: QueuedMatch | null) => StoredChange): Promise<void>;
 	/** Delete every match of one account. */
 	removeAccount(account: string): Promise<void>;
 	/** Every account's matches, for the age cleanup. */
@@ -114,6 +123,12 @@ export function memoryStore(): QueueStore & {
 		},
 		async remove(id) {
 			items.delete(id);
+		},
+		async update(id, change) {
+			const stored = items.get(id);
+			const next = change(stored ? plain(stored) : null);
+			if (next === 'remove') items.delete(id);
+			else if (next) items.set(id, plain(next));
 		},
 		async removeAccount(account) {
 			for (const [id, item] of items) if (item.account === account) items.delete(id);
@@ -243,6 +258,16 @@ export function indexedDbStore(
 		},
 		put: (item) => write((store) => store.put(plain(item))),
 		remove: (id) => write((store) => store.delete(id)),
+		update: (id, change) =>
+			write((store) => {
+				// The write is made in the callback, so it belongs to the read's transaction.
+				const read = store.get(id);
+				read.onsuccess = () => {
+					const next = change(parseQueued(read.result));
+					if (next === 'remove') store.delete(id);
+					else if (next) store.put(plain(next));
+				};
+			}),
 		async removeAccount(account) {
 			const tx = (await open()).transaction([STORE, EXPIRED], 'readwrite');
 			const done = finished(tx);

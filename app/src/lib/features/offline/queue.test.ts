@@ -247,7 +247,7 @@ describe('OfflineQueue: the same teams again', () => {
 			stored.push(store.all()[0].body.separate_from);
 			return { kind: 'retry', offline: false };
 		});
-		await queue.playedAgain(queue.asking[0].id);
+		await queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!);
 		await queue.flush();
 		await queue.flush();
 		expect(stored.length).toBeGreaterThan(1);
@@ -262,10 +262,10 @@ describe('OfflineQueue: the same teams again', () => {
 		const other = buildCode('match', '3FTB8ZRMK6P') as MatchCode;
 		const { queue, send, store } = await asked();
 		send.mockResolvedValueOnce(ask(other));
-		await queue.playedAgain(queue.asking[0].id);
+		await queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!);
 		await queue.flush();
 		expect(queue.asking[0].problem?.earlier).toEqual([other]);
-		await queue.playedAgain(queue.asking[0].id);
+		await queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!);
 		await queue.flush();
 		expect(send.mock.calls.at(-1)![0].separate_from).toEqual([CODE, other]);
 		expect(store.all()).toEqual([]);
@@ -274,7 +274,7 @@ describe('OfflineQueue: the same teams again', () => {
 	it('sends once for a double press', async () => {
 		const { queue, send } = await asked();
 		const { id } = queue.asking[0];
-		await Promise.all([queue.playedAgain(id), queue.playedAgain(id)]);
+		await Promise.all([queue.playedAgain(id, [CODE]), queue.playedAgain(id, [CODE])]);
 		await queue.flush();
 		expect(send).toHaveBeenCalledTimes(2);
 	});
@@ -283,7 +283,7 @@ describe('OfflineQueue: the same teams again', () => {
 		const { queue, store, send } = await asked();
 		const { id } = queue.asking[0];
 		await store.remove(id);
-		await queue.playedAgain(id);
+		await queue.playedAgain(id, [CODE]);
 		await queue.flush();
 		expect(store.all()).toEqual([]);
 		expect(queue.items).toEqual([]);
@@ -292,8 +292,10 @@ describe('OfflineQueue: the same teams again', () => {
 
 	it('rejects and still asks when the answer can not be stored', async () => {
 		const { queue, store, send } = await asked();
-		vi.spyOn(store, 'put').mockRejectedValueOnce(new Error('QuotaExceededError'));
-		await expect(queue.playedAgain(queue.asking[0].id)).rejects.toThrow();
+		vi.spyOn(store, 'update').mockRejectedValueOnce(new Error('QuotaExceededError'));
+		await expect(
+			queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!)
+		).rejects.toThrow();
 		expect(queue.asking).toHaveLength(1);
 		expect(send).toHaveBeenCalledOnce();
 	});
@@ -304,7 +306,7 @@ describe('OfflineQueue: the same teams again', () => {
 		send.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
 		await queue.add({ own: OWN, body: body('2026-11-15'), form });
 		await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
-		await queue.playedAgain(queue.asking[0].id);
+		await queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!);
 		finish({ kind: 'sent', match: null });
 		await queue.flush();
 		expect(send).toHaveBeenCalledTimes(3);
@@ -477,6 +479,7 @@ describe('OfflineQueue: nothing is dropped silently', () => {
 			list: async () => [],
 			put: async () => Promise.reject(new Error('QuotaExceededError')),
 			remove: async () => {},
+			update: async () => {},
 			removeAccount: async () => {},
 			listAll: async () => [],
 			expire: async () => {},
