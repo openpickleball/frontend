@@ -19,6 +19,8 @@ This fits in one PR.
 - [x] Unit, component and e2e tests.
 - [x] Delete queued matches after an age limit, and tell the player (frontend#251).
 
+**Changed on 2026-12-20 (frontend#783, `plans/same-teams-again/`):** a 409 that names a match no longer counts as sent. Two teams can play twice in one day, and only the player knows whether a resend is the same match. The queue now asks, or says the match is already recorded, and keeps the match until the player answers or deletes it. `features/offline` also imports `features/same-teams`. The parts below that say otherwise describe the queue before that.
+
 ## What the backend does (backend `f4090e5`)
 
 - `POST /api/v1/matches/` calls `record_match` (`apps/matches/services.py`). A player who records a match must be one of its players, or the backend answers 403 `forbidden` before it checks anything else.

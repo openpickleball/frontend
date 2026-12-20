@@ -2,10 +2,15 @@
 	import { tick } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CloudUploadIcon from '@lucide/svelte/icons/cloud-upload';
+	import { resolve } from '$app/paths';
+	import type { MatchCode } from '#lib/domain/index.js';
+	import type { findEarlierReports } from '#lib/features/same-teams/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
+	import QueueQuestion from './queue-question.svelte';
 	import {
+		answerNotSavedText,
 		deleteFailedText,
 		expiredText,
 		matchSummary,
@@ -18,12 +23,21 @@
 
 	let {
 		queue = offlineQueue,
-		onfix
+		onfix,
+		onopen,
+		readEarlier
 	}: {
 		/** The queue to show. Tests pass their own. */
 		queue?: OfflineQueue;
 		/** Open the record form with this refused match, so the player can fix it. */
 		onfix: (item: QueuedMatch) => void;
+		/**
+		 * Open the match already there, once the player said a waiting one is the same match and it is
+		 * deleted from the device.
+		 */
+		onopen?: (code: MatchCode) => void;
+		/** How a question reads the earlier matches. Tests pass their own. */
+		readEarlier?: typeof findEarlierReports;
 	} = $props();
 
 	const expired = $derived(expiredText(queue.expired, MAX_QUEUE_AGE_DAYS));
@@ -41,24 +55,55 @@
 	);
 
 	let heading = $state<HTMLElement | null>(null);
-	/** Ids of refused matches whose delete failed. */
-	let deleteFailed = $state<Record<string, boolean>>({});
+	/** What to say on a match whose delete or answer could not be stored, by id. */
+	let failed = $state<Record<string, string>>({});
+	/** The match whose answer is being stored. */
+	let answering = $state<string | null>(null);
 
 	function sendNow() {
 		if (!queue.sending) void queue.flush();
 	}
 
-	/** Delete a refused match. Focus never falls to the page: it goes to the notice that says why. */
+	/** Delete a refused match. */
 	async function remove(id: string) {
+		if (await stored(id, () => queue.remove(id), deleteFailedText)) await moveFocus();
+	}
+
+	/** "Yes, we played again": the queue names the matches shown and sends it. */
+	async function playedAgain(id: string) {
+		answering = id;
+		const done = await stored(id, () => queue.playedAgain(id), answerNotSavedText);
+		answering = null;
+		if (done) await moveFocus();
+	}
+
+	/** "No, it's the same match": delete the waiting one, then open the one already there. */
+	async function sameMatch(item: QueuedMatch) {
+		const code = item.problem?.earlier?.[0];
+		answering = item.id;
+		const done = await stored(item.id, () => queue.remove(item.id), deleteFailedText);
+		answering = null;
+		if (!done) return;
+		await moveFocus();
+		if (code) onopen?.(code);
+	}
+
+	/** Change the device's copy. When that fails, say `message` on the match, with focus on it. */
+	async function stored(id: string, change: () => Promise<void>, message: string) {
 		try {
-			await queue.remove(id);
+			await change();
 		} catch {
-			deleteFailed[id] = true;
+			failed[id] = message;
 			await tick();
 			document.getElementById(`queued-failed-${id}`)?.focus();
-			return;
+			return false;
 		}
-		delete deleteFailed[id];
+		delete failed[id];
+		return true;
+	}
+
+	/** The pressed button is gone. Focus never falls to the page. */
+	async function moveFocus() {
 		await tick();
 		if (heading) {
 			heading.focus();
@@ -127,11 +172,27 @@
 				</AlertDescription>
 			</Alert>
 		{/if}
+		{#each queue.asking as item (item.id)}
+			<QueueQuestion
+				{item}
+				online={queue.online}
+				busy={answering !== null}
+				failed={failed[item.id]}
+				onyes={() => void playedAgain(item.id)}
+				onno={() => void sameMatch(item)}
+				{readEarlier}
+			/>
+		{/each}
 		{#each queue.refused as item (item.id)}
+			{@const existing = item.problem?.code}
 			{@const summaryId = `queued-${item.id}`}
 			<Alert variant="destructive" data-testid="queue-refused">
 				<CircleAlertIcon aria-hidden="true" />
-				<AlertTitle>This match wasn't recorded</AlertTitle>
+				<AlertTitle>
+					{item.problem?.kind === 'duplicate'
+						? 'This match is already recorded'
+						: "This match wasn't recorded"}
+				</AlertTitle>
 				<AlertDescription class="grid gap-2">
 					<p id={summaryId} class="text-secondary">{matchSummary(item)}</p>
 					<ul class="grid gap-1">
@@ -139,14 +200,25 @@
 							<li>{line}</li>
 						{/each}
 					</ul>
-					{#if deleteFailed[item.id]}
+					{#if existing}
+						<p>
+							<Button
+								variant="link"
+								size="inline"
+								href={resolve('/matches/[code]', { code: existing })}
+							>
+								See the match
+							</Button>
+						</p>
+					{/if}
+					{#if failed[item.id]}
 						<!-- Focused by script after a failed delete. It is not a control, so no focus ring. -->
 						<p
 							id={`queued-failed-${item.id}`}
 							tabindex="-1"
 							class="border-l-4 border-danger pl-3 font-semibold text-danger outline-none"
 						>
-							{deleteFailedText}
+							{failed[item.id]}
 						</p>
 					{/if}
 					<div class="flex flex-wrap gap-3">

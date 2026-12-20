@@ -54,8 +54,10 @@
 	<CircleQuestionMarkIcon aria-hidden="true" />
 	<AlertTitle id="{id}-title">{QUESTION}</AlertTitle>
 	<AlertDescription class="grid gap-2">
-		{@render children?.()}
-		{#if known}<p class="text-secondary">{whoPlayed(known, own)}</p>{/if}
+		<div id="{id}-about" class="grid gap-2">
+			{@render children?.()}
+			{#if known}<p class="text-secondary">{whoPlayed(known, own)}</p>{/if}
+		</div>
 		<p>{alreadyThere(earlier.length)}</p>
 		<ul class="grid gap-1">
 			{#each earlier as item (typeof item === 'string' ? item : item.code)}
@@ -77,7 +79,7 @@
 				size="sm"
 				class="min-h-11"
 				aria-disabled={busy || undefined}
-				aria-describedby="{id}-title"
+				aria-describedby="{id}-title {id}-about"
 				onclick={() => !busy && onyes()}
 			>
 				{#if busy}<Spinner /> Sending…{:else}{YES}{/if}
@@ -87,7 +89,7 @@
 				size="sm"
 				class="min-h-11"
 				aria-disabled={busy || undefined}
-				aria-describedby="{id}-title"
+				aria-describedby="{id}-title {id}-about"
 				onclick={() => !busy && onno()}
 			>
 				{NO}

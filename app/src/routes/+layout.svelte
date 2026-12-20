@@ -27,6 +27,7 @@
 	} from '#lib/features/auth/index.js';
 	import { matchCache, needsYou, ownerKey, rememberMatch } from '#lib/features/matches/index.js';
 	import { devicePush, notifications } from '#lib/features/notifications/index.js';
+	import { EARLIER_READ } from '#lib/features/same-teams/index.js';
 	import {
 		QueueNotice,
 		offlineQueue,
@@ -148,7 +149,7 @@
 	// (frontend#517, frontend#518) takes its place in the history.
 	const inPlace = $derived(holdsLinkAddress(page.url));
 
-	/** Open a page of the app from a toast, which is outside the links that `inPlace` covers. */
+	/** Open a page of the app from a toast or a button, which are outside the links that `inPlace` covers. */
 	function open(href: string) {
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- every caller resolves the path
 		void (inPlace ? goto(href, { replaceState: true }) : goto(href));
@@ -159,7 +160,7 @@
 		const [only] = sent;
 		if (sent.length === 1 && only.code) {
 			const code = only.code;
-			toast(only.duplicate ? 'Your match was already recorded' : 'Your match was sent', {
+			toast('Your match was sent', {
 				action: {
 					label: 'View',
 					onClick: () => open(resolve('/matches/[code]', { code }))
@@ -227,10 +228,12 @@
 	// The reads this layout runs in the background and runs again itself after the accept. Only
 	// another refused read, the page's own, mounts the page again. Needs you reads
 	// `me/matches?show=needs-you`, and the Matches pills read the same path with other states, so
-	// its entry names the query too.
+	// its entry names the query too, as does the read of one day's matches before a match is sent.
+	// The queue sends again after the accept, and a form stays as the player filled it.
 	const BACKGROUND_READS = [
 		'/api/v1/me/notifications',
 		'/api/v1/me/matches?show=needs-you',
+		EARLIER_READ,
 		'/api/v1/organizer/organizers',
 		'/api/v1/clubs'
 	];
@@ -333,7 +336,7 @@
 			<AgreementsNotice focusOnHold={inUse} />
 		{/if}
 		{#if session.isSignedIn && !isBarePath(page.url.pathname)}
-			<QueueNotice onfix={fix} />
+			<QueueNotice onfix={fix} onopen={(code) => open(resolve('/matches/[code]', { code }))} />
 		{/if}
 		<!-- A new key after an accept that ended a hold on the page's own read, so it loads again. -->
 		{#key pageKey}{@render children()}{/key}

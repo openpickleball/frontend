@@ -79,14 +79,17 @@ async function readMatch(code: MatchCode, { api = appApi }: ApiOption): Promise<
 	);
 }
 
-/** A match to send in the shape the rules compare. */
+/**
+ * A match to send in the shape the rules compare. A queued match comes from the device's storage, so
+ * a part may be missing: it then matches no report, and the API refuses the match.
+ */
 export function reportOfBody(
-	body: Pick<NewReport, 'team_a' | 'team_b' | 'played_on' | 'games'>
+	body: Partial<Pick<NewReport, 'team_a' | 'team_b' | 'played_on' | 'games'>>
 ): Report {
 	return {
-		teamA: body.team_a,
-		teamB: body.team_b,
-		playedOn: body.played_on,
-		games: body.games.map((game) => ({ teamA: game.team_a, teamB: game.team_b }))
+		teamA: body.team_a ?? [],
+		teamB: body.team_b ?? [],
+		playedOn: body.played_on ?? '',
+		games: (body.games ?? []).map((game) => ({ teamA: game.team_a, teamB: game.team_b }))
 	};
 }

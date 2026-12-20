@@ -1,7 +1,10 @@
 // Runs in the browser project (the `.svelte.test.ts` name), for a real IndexedDB.
 import { afterEach, describe, expect, it } from 'vitest';
+import { buildCode } from '#lib/domain/index.js';
 import { DB_NAME, indexedDbStore, parseQueued } from './store.js';
 import type { QueuedMatch } from './types.js';
+
+const CODE = 'M-9QF6-RD2K-X3BP';
 
 // Made-up players. The account keys stand in for hashed emails.
 const item = (id: string, account: string, queuedAt: string): QueuedMatch => ({
@@ -109,6 +112,46 @@ describe('parseQueued', () => {
 		expect(parseQueued({ id: 'a' })).toBeNull();
 		expect(parseQueued({ ...item('a', 'v1:one', 'x'), problem: { kind: 'other' } })).toBeNull();
 		expect(parseQueued(item('a', 'v1:one', 'x'))).toEqual(item('a', 'v1:one', 'x'));
+	});
+
+	const withProblem = (fields: object) =>
+		parseQueued({
+			...item('a', 'v1:one', 'x'),
+			problem: { message: 'No.', fields: {}, ...fields }
+		});
+
+	it('reads back a question with its codes, and drops what is not a code', () => {
+		expect(withProblem({ kind: 'again', earlier: [CODE, 'x', 7] })?.problem).toStrictEqual({
+			kind: 'again',
+			message: 'No.',
+			fields: {},
+			earlier: [CODE]
+		});
+	});
+
+	it.each([{}, { earlier: [] }, { earlier: ['x'] }, { earlier: 'x' }])(
+		'a question about no match waits to be sent again: %o',
+		(fields) => {
+			const read = withProblem({ kind: 'again', ...fields });
+			expect(read).not.toBeNull();
+			expect(read?.problem).toBeNull();
+		}
+	);
+
+	it('keeps the code of a match already there only when it is one', () => {
+		expect(withProblem({ kind: 'duplicate', code: CODE })?.problem?.code).toBe(CODE);
+		expect(withProblem({ kind: 'duplicate', code: '/away' })?.problem).not.toHaveProperty('code');
+	});
+
+	it('keeps at most 10 named codes, and only codes', () => {
+		const stored = (separate_from: unknown) => {
+			const queued = item('a', 'v1:one', 'x');
+			return parseQueued({ ...queued, body: { ...queued.body, separate_from } })?.body;
+		};
+		expect(stored([CODE, 'x', null])?.separate_from).toEqual([CODE]);
+		expect(stored('x')?.separate_from).toEqual([]);
+		const many = [...'ABCDEFGHJKM'].map((c) => buildCode('match', `MAT1111AAA${c}`));
+		expect(stored(many)?.separate_from).toEqual(many.slice(0, 10));
 	});
 
 	const problem = { kind: 'invalid', message: 'No.', fields: { played_on: ['Too old.'] } };

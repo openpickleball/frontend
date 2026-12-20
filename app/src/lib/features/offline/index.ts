@@ -14,11 +14,14 @@
  *   `POST matches/` body, `form` what the record form needs to put the match back. It rejects when
  *   nobody is signed in or the device can't store it: say then that the match was not saved.
  * - The queue sends when the account is set (app open, sign-in), when the app comes back to the
- *   screen, on the `online` event and on "Send now". Each answer: 2xx, or a 409 that names the
- *   match, leaves the queue (`onSent` hears about it). A 401 or no answer, a 5xx or a 429 keeps it
- *   waiting. Anything else moves it to `refused`, with the backend's messages, until the player
- *   fixes it or deletes it (`remove`). Nothing leaves silently.
- * - `QueueNotice` shows "2 matches waiting to send" and each refused match. Its `onfix` opens the
+ *   screen, on the `online` event and on "Send now". Each answer: a 2xx leaves the queue
+ *   (`onSent` hears about it). A 401 or no answer, a 5xx or a 429 keeps it waiting. When the same
+ *   teams already have a match that day, it moves to `asking` until the player answers
+ *   (`features/same-teams`, frontend#783): `playedAgain(id)` for Yes, `remove(id)` for No. Anything
+ *   else moves it to `refused`, with the backend's messages, until the player fixes it or deletes it
+ *   (`remove`). Nothing leaves silently.
+ * - `QueueNotice` shows "2 matches waiting to send", each question and each refused match. Its
+ *   `onopen` opens the match already there after a No. Its `onfix` opens the
  *   record form with the match: pass `item.form` and `item.problem.fields` to the form, and
  *   `remove(item.id)` once the match is recorded or queued again.
  * - `purgeExpired()` runs on app open and deletes every account's matches queued over

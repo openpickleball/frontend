@@ -32,6 +32,13 @@ export function waitingText(
 	return `We're sending ${it} now.`;
 }
 
+/** What a match that needs an answer asks. The notice shows the whole question. */
+export const AGAIN_MESSAGE = 'Did you play these teams again?';
+
+/** Shown on a match that needs an answer when the answer could not be stored. */
+export const answerNotSavedText =
+	"Couldn't save your answer on this device. Reload the page, then try again.";
+
 /** Shown on a refused match when deleting it from the device failed. */
 export const deleteFailedText =
 	"Couldn't delete this match from this device. Reload the page, then try again.";
