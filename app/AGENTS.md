@@ -20,6 +20,16 @@ The full frontend, built with SvelteKit and Tailwind. It is live at app.openpb.o
 
 CI runs a check that the generated API types match the schema snapshots (`pnpm api:gen`, then no diff in `src/lib/api/generated`), `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage`, `pnpm build` and `pnpm check:build` (job `app-checks`) and `pnpm e2e` and `pnpm e2e:pwa` (job `app-e2e`) on every PR, and on pushes to `main` that change `app/`. Both jobs install Chromium, from a cached Playwright browser directory.
 
+## Tests on a busy machine
+
+Several checkouts often run tests at once, so a test must pass when each step is slow (frontend#629). Fix the cause of a timeout. Don't raise it, and don't add a retry.
+
+- Load heavy things at the top of the file, not in a hook or a test, which have timers: `await import('./+page')` in a route test, or a first lint with ESLint.
+- While a click, a fill or a poll such as `expect.element` waits, Vitest moves a fake clock forward. So a short fake timer can fire during a slow click. If a test says a timer has not fired, make its delay longer than any test may take, then move the clock past it.
+- A real click is several round trips to the browser. In a long loop, press in the page (`element().click()`) where the pointer doesn't matter.
+- In e2e, change the mock state with `window.__openMock.edit((state) => { ... })`, then load the page again. Never write `sessionStorage` yourself: the mocks save their own copy over it after every answer.
+- `vite.config.ts` runs at most 6 browser pages, after the node project. `src/browser-provider.ts` finds a test's frame from the iframe in the page, until Vitest does (vitest-dev/vitest#11876).
+
 ## Content security policy
 
 The app's policy is `src/csp.ts`. SvelteKit writes it into `build/index.html` as a meta tag, because App Platform cannot send headers for a static site (see "Hosting on App Platform" in [README.md](README.md)).
