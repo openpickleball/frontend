@@ -40,6 +40,19 @@ const report = (advisories: Advisory[], counts: Record<string, unknown> = {}) =>
 	});
 };
 
+/** A lockfile with one package from the npm registry. */
+const LOCK = `lockfileVersion: '9.0'
+
+packages:
+
+  made-up-package@1.0.0:
+    resolution: {integrity: sha512-bWFkZSB1cA==}
+
+snapshots:
+
+  made-up-package@1.0.0: {}
+`;
+
 const exception = (overrides: Record<string, unknown> = {}) => ({
 	id: ID,
 	package: 'made-up-package',
@@ -265,13 +278,16 @@ describe('the command', () => {
 		await copyFile(script, join(repo, 'app/scripts/audit-dependencies.mjs'));
 		const stub = [
 			'#!/bin/sh',
-			'[ "$*" = "audit --json" ] || exit 64',
+			'[ "$1 $2" = "audit --json" ] || exit 64',
 			'cat audit.json',
 			'echo "made-up pnpm message" >&2',
 			'exit "$(cat audit.status)"'
 		];
 		await writeFile(join(repo, 'bin/pnpm'), `${stub.join('\n')}\n`);
 		await chmod(join(repo, 'bin/pnpm'), 0o755);
+		for (const project of ['app', 'site']) {
+			await writeFile(join(repo, project, 'pnpm-lock.yaml'), LOCK);
+		}
 		await except([]);
 		await audited('app', []);
 		await audited('site', []);
