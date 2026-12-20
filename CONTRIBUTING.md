@@ -88,7 +88,7 @@ Both rewrite your branch, so push with `git push --force-with-lease`. Only do th
 
 Both checks run on every pull request and every push to `main`. The audit also runs every Monday, because an advisory can appear after a package was locked.
 
-**`audit`** runs `pnpm audit` on both lockfiles and fails on a high or critical advisory. Run it from the repository root:
+**`audit`** runs `pnpm audit` on both lockfiles and fails on a high or critical advisory. It also fails on a package that does not come from the npm registry, such as one from git, a tarball URL or a local folder, because `pnpm audit` cannot check it. Run it from the repository root:
 
 ```bash
 node app/scripts/audit-dependencies.mjs
@@ -99,14 +99,15 @@ When it fails:
 1. Upgrade the package to a fixed version and run the tests. Dependabot may already have opened a pull request. If another package pulls in the old version, add an override in that project's `pnpm-workspace.yaml`.
 2. If no fix exists, or it cannot land yet, and the vulnerability does not affect OPEN, a maintainer may accept it in `.github/audit-exceptions.json`. An entry needs the advisory `id`, the `package`, the `project` (`app` or `site`), a `reason` and an `expires` date. It covers that advisory in that package and project only. The audit fails once the date has passed or the entry matches no current advisory. Do not use pnpm's own ignore settings: the audit fails when they hide a high or critical advisory.
 3. A vulnerability that does affect OPEN is a security problem. Report it privately, as the [security policy](https://github.com/openpickleball/.github/blob/main/SECURITY.md) describes, not in a public issue or pull request.
-4. "could not check" means there was no readable answer, for example because the npm registry was down. Run the job again.
+4. "does not come from the npm registry" has no exception. Use a published version of the package.
+5. "could not check" means there was no readable answer, for example because the npm registry was down. Run the job again. If it names a line of `pnpm-lock.yaml`, run `pnpm install` in that project to write the file again. If pnpm now writes a new form, update the script.
 
 **`gitleaks`** scans the branch's whole history with the default rules of [gitleaks](https://github.com/gitleaks/gitleaks). Inline `gitleaks:allow` comments are ignored. When it fails:
 
 1. Treat a real secret as leaked: revoke it and tell the maintainers privately. Then remove it from your branch's commits. Never list a real secret as an exception.
 2. If the finding is not a secret, such as a made-up test value, add its fingerprint to `.gitleaksignore` with a comment that says why. A fingerprint names a commit, so it goes stale when you rebase. Add it once your history is final.
 
-gitleaks skips some paths, such as lockfiles and `.svg` files, and files git treats as binary. Reviewers check those by eye, with every change to `.gitleaksignore`, `.gitattributes` and `.github/audit-exceptions.json`.
+gitleaks skips some paths, such as lockfiles and `.svg` files, and files git treats as binary. Reviewers check those by eye, with every change to `.gitleaksignore`, `.gitattributes`, `.github/audit-exceptions.json`, `.npmrc` and `pnpm-workspace.yaml`. A lockfile does not always name the registry a package came from, so a `registry` setting in those last two files needs a reason.
 
 ## Code style
 

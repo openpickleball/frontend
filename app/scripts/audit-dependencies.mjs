@@ -3,7 +3,8 @@
 // files, so it runs with no install. Tested in src/audit-dependencies.test.ts.
 //
 //   node app/scripts/audit-dependencies.mjs
-//     0 when neither project has a high or critical advisory, apart from accepted exceptions.
+//     0 when every locked package comes from the npm registry and none has a high or critical
+//       advisory, apart from accepted exceptions.
 //     1 with each finding and each problem in the exceptions file on stderr.
 //     3 when a project or the exceptions file could not be checked, whatever else was found.
 //
@@ -29,6 +30,11 @@ import { pathToFileURL } from 'node:url';
 const ROOT = resolve(import.meta.dirname, '../..');
 const EXCEPTIONS_FILE = '.github/audit-exceptions.json';
 const PROJECTS = ['app', 'site'];
+const LOCK_FILE = 'pnpm-lock.yaml';
+const REGISTRY = 'https://registry.npmjs.org/';
+// Both flags win over .npmrc and pnpm-workspace.yaml. Without them a project could set
+// `optional: false`, which hides optional dependencies, or a registry that answers with nothing.
+const AUDIT = ['audit', '--json', '--optional', `--registry=${REGISTRY}`];
 const FIELDS = /** @type {const} */ (['id', 'package', 'project', 'reason', 'expires']);
 // Severities that do not fail the audit. Any other word does, so a new one never passes silently.
 const ALLOWED = ['info', 'low', 'moderate'];
@@ -147,6 +153,81 @@ export function readAudit({ status, signal, error, stdout }) {
 }
 
 /**
+ * Whether a lockfile entry is a version from the npm registry. Anything else is not, also a form
+ * that pnpm may add later: pnpm audit asks the registry about a name and a version, so it says
+ * nothing about a package from git, another host or a folder.
+ * @param {string} key Such as `@scope/name@1.0.0`.
+ * @param {string} resolution What stands between the braces of its resolution.
+ */
+function fromRegistry(key, resolution) {
+	const [, name, base, version] =
+		/^((?:@[\w.-]+\/)?([\w.-]+))@(\d+\.\d+\.\d+[\w.+-]*)$/.exec(key) ?? [];
+	const [, tarball] = /^integrity: sha\d+-[\w+/=]+(?:, tarball: (\S+))?$/.exec(resolution) ?? [
+		undefined,
+		null
+	];
+	if (!name || tarball === null) return false;
+	return tarball === undefined || tarball === `${REGISTRY}${name}/-/${base}-${version}.tgz`;
+}
+
+/**
+ * The packages of a lockfile that do not come from the npm registry, or the problem that makes it
+ * unreadable. Node has no YAML parser, so this reads only the exact layout pnpm writes, and any
+ * line of another shape is a problem.
+ * @param {string} text
+ * @returns {{ foreign?: string[], problem?: string }}
+ */
+export function checkLockfile(text) {
+	// Other characters that YAML may read as a line break.
+	if (/[\r\u0085\u2028\u2029]/.test(text)) {
+		return { problem: `${LOCK_FILE} has an unknown line break` };
+	}
+	/** @type {Set<string>} */
+	const foreign = new Set();
+	let section = '';
+	let packages = 0;
+	let versions = 0;
+	/** The package whose resolution has not come yet. */
+	let open = '';
+
+	for (const [index, content] of text.split('\n').entries()) {
+		if (!content) continue;
+		const problem = `${LOCK_FILE} line ${index + 1} has a form this audit does not know`;
+		const inPackages = section === 'packages';
+		const key = inPackages ? /^ {2}(?:'([^']+)'|([^\s'"?][^\s'"]*)):$/.exec(content) : null;
+		// Every package has one resolution, before the next package or section.
+		if (open && !content.startsWith('    ')) return { problem };
+
+		if (!content.startsWith(' ')) {
+			if (content === '---') section = '';
+			else if (content === "lockfileVersion: '9.0'") versions += 1;
+			else if (/^[a-zA-Z]+:$/.test(content)) section = content.slice(0, -1);
+			else return { problem };
+		} else if (key) {
+			open = key[1] ?? key[2];
+			packages += 1;
+		} else if (inPackages) {
+			const resolution = /^ {4}resolution: \{(.*)\}$/.exec(content);
+			if (resolution) {
+				if (!open) return { problem };
+				if (!fromRegistry(open, resolution[1])) foreign.add(open);
+				open = '';
+			} else if (!/^( {4}[a-zA-Z]+:| {6})/.test(content) || /^ {4}resolution:/.test(content)) {
+				return { problem };
+			}
+		} else {
+			// A linked folder has no entry under packages, only a place where it is used.
+			const link = /^ +(?:'[^']+'|[^\s:]+): '?(link:[^']*)'?$/.exec(content);
+			if (link && !content.trimStart().startsWith('specifier:')) foreign.add(link[1]);
+		}
+	}
+	if (open || !versions || !packages) {
+		return { problem: `${LOCK_FILE} is not a whole version 9.0 lockfile` };
+	}
+	return { foreign: [...foreign] };
+}
+
+/**
  * Whether a text is a real calendar date, YYYY-MM-DD.
  * @param {string} text
  */
@@ -248,14 +329,29 @@ export function applyExceptions(project, advisories, accepted) {
 
 class Unreadable extends Error {}
 
+/**
+ * A file of the repository, or undefined when it cannot be read.
+ * @param {string} path
+ */
+function read(path) {
+	try {
+		return readFileSync(resolve(ROOT, path), 'utf8');
+	} catch {
+		return undefined;
+	}
+}
+
+// Each message is one line, whatever an exception, a lockfile or pnpm put in it. A line of its own
+// could be a command to the workflow.
+/** @param {string} message */
+const print = (message) => console.log(line(message));
+/** @param {string} message */
+const warn = (message) => console.error(line(message));
+
 /** @returns {unknown} */
 function readExceptions() {
-	let text;
-	try {
-		text = readFileSync(resolve(ROOT, EXCEPTIONS_FILE), 'utf8');
-	} catch {
-		throw new Unreadable(`could not read ${EXCEPTIONS_FILE}`);
-	}
+	const text = read(EXCEPTIONS_FILE);
+	if (text === undefined) throw new Unreadable(`could not read ${EXCEPTIONS_FILE}`);
 	try {
 		return JSON.parse(text);
 	} catch {
@@ -270,12 +366,26 @@ function readExceptions() {
 function main() {
 	const today = new Date().toISOString().slice(0, 10);
 	const { accepted, problems } = checkExceptions(readExceptions(), today);
-	for (const problem of problems) console.error(`${EXCEPTIONS_FILE}: ${problem}`);
+	for (const problem of problems) warn(`${EXCEPTIONS_FILE}: ${problem}`);
 	let failed = problems.length > 0;
 	let unchecked = false;
 
 	for (const project of PROJECTS) {
-		const finished = spawnSync('pnpm', ['audit', '--json'], {
+		const lock = read(`${project}/${LOCK_FILE}`);
+		const { foreign, problem: unread } =
+			lock === undefined ? { problem: `could not read ${LOCK_FILE}` } : checkLockfile(lock);
+		if (!foreign) {
+			unchecked = true;
+			warn(`${project}: could not check: ${unread}`);
+			continue;
+		}
+		for (const name of foreign) {
+			warn(
+				`${project}: ${name} does not come from the npm registry, so it cannot be checked. Use a published version`
+			);
+		}
+
+		const finished = spawnSync('pnpm', AUDIT, {
 			cwd: resolve(ROOT, project),
 			encoding: 'utf8',
 			maxBuffer: 64 * 1024 * 1024,
@@ -284,32 +394,32 @@ function main() {
 		const { advisories, problem } = readAudit(finished);
 		if (!advisories) {
 			unchecked = true;
-			console.error(`${project}: could not check: ${problem}`);
-			if (finished.stderr?.trim()) console.error(finished.stderr.trim());
+			warn(`${project}: could not check: ${problem}`);
+			if (finished.stderr?.trim()) warn(`${project}: pnpm said: ${finished.stderr}`);
 			continue;
 		}
 		const { findings, unused } = applyExceptions(project, advisories, accepted);
 		for (const found of findings) {
-			console.error(
+			warn(
 				`${project}: ${found.package} ${found.versions}: ${found.severity} ${found.id}, patched in ${found.patched}, ${found.url}`
 			);
 		}
 		for (const exception of unused) {
-			console.error(
+			warn(
 				`${project}: the exception for ${exception.package} ${exception.id} matches no current advisory. Remove it.`
 			);
 		}
 		for (const exception of accepted) {
 			if (exception.project === project && !unused.includes(exception)) {
-				console.log(
+				print(
 					`${project}: ${exception.package} ${exception.id} is accepted until ${exception.expires}: ${line(exception.reason)}`
 				);
 			}
 		}
-		if (findings.length || unused.length) failed = true;
-		if (!findings.length) {
+		if (foreign.length || findings.length || unused.length) failed = true;
+		if (!foreign.length && !findings.length) {
 			const other = advisories.some((advisory) => advisory.blocking) ? ' other' : '';
-			console.log(`${project}: no${other} high or critical vulnerability`);
+			print(`${project}: no${other} high or critical vulnerability`);
 		}
 	}
 	if (unchecked) return 3;
@@ -334,7 +444,7 @@ if (isMain(process.argv[1])) {
 		process.exitCode = main();
 	} catch (error) {
 		if (!(error instanceof Unreadable)) throw error;
-		console.error(error.message);
+		warn(error.message);
 		process.exitCode = 3;
 	}
 }

@@ -14,7 +14,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 
 1. The `audit` job fails on a high or critical advisory in `app/pnpm-lock.yaml` or `site/pnpm-lock.yaml` that the exceptions list does not cover.
 2. An exception needs an advisory id, a package, a project, a reason, and an expiry date. The audit fails on a missing or malformed field, an expired exception, a duplicate, and an exception that matches no current advisory.
-3. The audit fails, and never passes, when it cannot check: the registry is down, pnpm prints something unreadable, or the exceptions file is missing or unreadable.
+3. The audit fails, and never passes, when it cannot check: the registry is down, pnpm prints something unreadable, or the exceptions file or a lockfile is missing or unreadable. It fails on a locked package that does not come from the npm registry, because pnpm cannot check it, and no project setting can leave packages out or choose who answers.
 4. `audit` runs on every pull request, every push to `main`, weekly, and by hand.
 5. The `gitleaks` job scans the checked-out commit's full history on every pull request and push to `main`, with a pinned and checksummed binary and only the default rules. The eight known findings, none a secret, are in `.gitleaksignore` with reasons.
 6. Both workflows have no paths filter, read-only top-level permissions, and actions pinned by SHA.
@@ -26,7 +26,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 ## Files that change
 
 - `app/scripts/audit-dependencies.mjs` (new): the audit. Node built-ins only, in the style of `deploy-app.mjs`: exported pure functions, JSDoc types, `isMain`.
-- `app/src/audit-dependencies.test.ts` (new): its tests, in the node project.
+- `app/src/audit-dependencies.test.ts` and `app/src/audit-dependencies-review.test.ts` (new): its tests, in the node project. The second holds the defects the review found.
 - `.github/audit-exceptions.json` (new): `{ "exceptions": [] }`.
 - `.github/workflows/audit.yml` (new), job `audit`.
 - `.github/workflows/secrets.yml` (new), job `gitleaks`, copied from the backend's, with gitleaks 8.30.1 and its sha256.
@@ -37,12 +37,13 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 
 `node app/scripts/audit-dependencies.mjs` from the repository root, resolving paths from the script's own location. For each of `app` and `site`:
 
-1. Run `pnpm audit --json` in the project, with no `--audit-level`, so the script decides on severity itself. pnpm exits 1 both for advisories and for a registry error, so the exit code alone says nothing. Valid output has an `advisories` object and `metadata.vulnerabilities`. Anything else, or a signal, is a failed check. Exit 0 with advisories, or exit 1 with none, is also a failed check.
-2. When the metadata's count of high, or of critical, differs from the advisories listed at that severity, the check failed. pnpm 12.18.0 counts each listed advisory once. Its own `auditConfig.ignoreGhsas` and `auditLevel` settings drop advisories from the list but not from the counts, so this also stops an exception made there, with no reason or expiry date.
-3. Keep `high` and `critical`. Treat a severity that is not one of `info`, `low`, `moderate`, `high`, `critical` as high, so a new word never passes silently.
-4. An exception covers one `github_advisory_id` in one `module_name` in one project.
+1. Read the project's `pnpm-lock.yaml`. Every package must be a plain version with an integrity hash, and its tarball, when named, must be the npm registry's own for that name and version. A package from git, another host, a local file or folder, or a resolution of an unknown form is a finding no exception covers. Node has no YAML parser, so the script reads only the layout pnpm writes, and any other shape is a failed check.
+2. Run `pnpm audit --json --optional --registry=https://registry.npmjs.org/` in the project. Both flags win over `.npmrc` and `pnpm-workspace.yaml`: `optional: false` there would leave optional dependencies out of the list and the counts, and `registry` there could name a server that answers with no advisories. There is no `--audit-level`, so the script decides on severity itself. pnpm exits 1 both for advisories and for a registry error, so the exit code alone says nothing. Valid output has an `advisories` object and `metadata.vulnerabilities`. Anything else, or a signal, is a failed check. Exit 0 with advisories, or exit 1 with none, is also a failed check.
+3. When the metadata's count of high, or of critical, differs from the advisories listed at that severity, the check failed. pnpm 12.18.0 counts each listed advisory once. Its own `auditConfig.ignoreGhsas` and `auditLevel` settings drop advisories from the list but not from the counts, so this also stops an exception made there, with no reason or expiry date.
+4. Keep `high` and `critical`. Treat a severity that is not one of `info`, `low`, `moderate`, `high`, `critical` as high, so a new word never passes silently.
+5. An exception covers one `github_advisory_id` in one `module_name` in one project.
 
-Exit 0 when clean, 1 for findings or exception problems, 3 when the check could not run. Print each finding with project, package, versions, severity, id, patched versions and URL. Audit both projects before exiting. `expires` is a real calendar date, `YYYY-MM-DD`, valid through that day in UTC. `--help` is not needed.
+Exit 0 when clean, 1 for findings or exception problems, 3 when the check could not run. Print each finding with project, package, versions, severity, id, patched versions and URL. Every message is forced onto one line, so text from an exception, a lockfile or pnpm cannot start a line of its own, which could be a workflow command. Audit both projects before exiting. `expires` is a real calendar date, `YYYY-MM-DD`, valid through that day in UTC. `--help` is not needed.
 
 The workflow installs pnpm from `app/package.json` and Node from `.nvmrc`. It needs no `pnpm install`: the audit reads the lockfiles.
 
@@ -70,6 +71,12 @@ The maintainer approved these on 2026-12-19:
 - A new advisory can turn an unrelated pull request red. That is the purpose, and the exceptions list is the way out.
 - `.gitleaksignore` fingerprints name commits, so a history rewrite would break them. `main` forbids that.
 
+- Known limit: a lockfile entry with only an integrity hash does not name its registry. A pull request that sets another registry for installs, in `.npmrc` or `pnpm-workspace.yaml`, could lock a package from there and still pass. Reviewers check those two files, and `CONTRIBUTING.md` says so.
+
+## Decisions
+
+- 2026-12-19: the maintainer approved one change to a frozen test, line 288 of `app/src/audit-dependencies-review.test.ts`, from exit 0 to exit 1. The test's exception covers only `app`, but its stub pnpm reports the same vulnerability in `site`, so the audit is right to fail. Nothing else in the file changed.
+
 ## Not doing
 
 - Ignoring advisories through pnpm's own settings: they hold no reason or expiry date.
@@ -79,7 +86,7 @@ The maintainer approved these on 2026-12-19:
 
 | Criterion | Proof |
 | --- | --- |
-| 1 to 3 | `audit-dependencies.test.ts`, with a stub `pnpm` on `PATH` and made-up advisories; a live run on both projects; a live run against a vulnerable lockfile; a live run with an unreachable registry |
+| 1 to 3 | `audit-dependencies.test.ts` and `audit-dependencies-review.test.ts`, with a stub `pnpm` on `PATH` and made-up advisories; a live run on both projects; a live run against a vulnerable lockfile; a live run with an unreachable registry |
 | 4, 6 | Reading the workflow files; the pull request's own runs |
 | 5 | The workflow's scan command run locally: clean with `.gitleaksignore`, 8 findings without it, and a planted made-up key in a scratch clone fails |
 | 7, 8 | `gh api` output of the settings |
@@ -94,3 +101,26 @@ Measured on `main` at c6558835, 2026-12-19:
   - `74cc67991ae68e818cea382b8d617c756975fee3:app/src/lib/mocks/fixtures.ts:generic-api-key:146`, a made-up domain token in the API mocks.
   - `59982a13365a21e566fe2c624659854a7c554ea6:app/src/dev-stack-env.test.ts:generic-api-key:14`, a made-up Fernet key that decodes to "made-up-key-for-dev-stack-tests!".
   - `c461f7fc24825b803830af0ecea3c198ebfb5d3f:app/src/lib/api/schema/allauth.json:generic-api-key:` lines 732, 733, 751, 752, 773 and 774, the example tokens in django-allauth's published API schema.
+
+The review's defects in the audit script, 2026-12-19. `node app/scripts/audit-dependencies.mjs` ran in a scratch clone with pnpm 12.18.0 and changed `site/` files, with the script before and after the fix. Both lockfiles of this repository pass before and after.
+
+| Change in `site/` | Before | After |
+| --- | --- | --- |
+| `minimist` 1.2.0 in `optionalDependencies`, `optional: false` in `pnpm-workspace.yaml` | exit 0, clean | exit 1, GHSA-xvch-5gv4-984h |
+| `minimist` from `github:minimistjs/minimist#v1.2.5` | exit 0, clean | exit 1, not from the npm registry |
+| `minimist` from a github.com `.tar.gz` | exit 0, clean | exit 1, not from the npm registry |
+| A package from `file:../local`, and one from `link:../local` | exit 0, clean | exit 1, not from the npm registry |
+| The vulnerable lockfile, and a local server that answers `{}` as `registry` in `.npmrc`, then in `pnpm-workspace.yaml` | exit 0, clean | exit 1, 4 findings |
+| The vulnerable lockfile, and `registry=http://127.0.0.1:9/` in `.npmrc` | exit 3 | exit 1, 4 findings from the real registry |
+| `https-proxy=http://127.0.0.1:9/` in both `.npmrc` files, so the registry cannot be reached | not run | exit 3 after 2 minutes 20 seconds |
+
+The frozen tests failed before the fix: 26 of the 31 in `audit-dependencies-review.test.ts`, each because the audit passed or printed a second line.
+
+The corrected test, "keeps the reason of an accepted exception on one line", is a regression guard and not a proof. It passes on the script from before the fix (86cb002b), which already put the reason on one line:
+
+```
+$ pnpm exec vitest run --project node src/audit-dependencies-review.test.ts -t 'keeps the reason'
+ Test Files  1 passed (1)
+```
+
+The defect was in the message for an unused exception and in pnpm's own message. Two other tests, "keeps an unused exception on one line" and "keeps pnpm's own message on one line", failed before the fix and prove it.
