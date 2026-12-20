@@ -1642,7 +1642,8 @@ export interface paths {
 		 *     takes a Club OPEN Code, or null to remove it; an unknown or malformed
 		 *     code gets a 422. ``recorded_match_emails`` takes only true or false, at
 		 *     any age, and turns off one email, never an in-app notification (issue
-		 *     #303). Both kinds of change
+		 *     #303). ``rating_change_emails`` works the same way for the daily rating
+		 *     change email (issue #58). Both kinds of change
 		 *     apply together or not at all: a 422 on either changes nothing. Each kind
 		 *     that changes records one Audit Event (profile changes by field name
 		 *     only). 404 when the Account has no Player.
@@ -2452,7 +2453,8 @@ export interface paths {
 		 *     on ``clubs``. A moderator decides; nothing is verified automatically.
 		 *     To be verified, the Organizer needs a grant from at least one Club it
 		 *     names. 409 when the Organizer is already verified or already has an
-		 *     open request.
+		 *     open request. Limited per Organizer to a few requests a day, shared by
+		 *     its admins; past that the answer is 429 with a Retry-After header.
 		 *
 		 *     A two-factor step older than a few minutes gets 403
 		 *     `reauthentication_required`: confirm your two-factor method again
@@ -2460,7 +2462,24 @@ export interface paths {
 		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
 		 */
 		post: operations['request_organizer_verification'];
-		delete?: never;
+		/**
+		 * Withdraw Organizer Verification Request
+		 * @description Withdraw the open verification request. For any admin member with
+		 *     MFA, not only the one who sent it.
+		 *
+		 *     The request is closed and kept; moderators no longer act on it, and a
+		 *     question they asked needs no answer. Nothing about the Organizer's
+		 *     verification changes. A new request can then be sent with
+		 *     `request_organizer_verification`, within its daily limit; it has a new
+		 *     `expected_value` to publish for the domain check. 404 when no request
+		 *     is open.
+		 *
+		 *     A two-factor step older than a few minutes gets 403
+		 *     `reauthentication_required`: confirm your two-factor method again
+		 *     (`auth/2fa/reauthenticate` with a code, or
+		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
+		 */
+		delete: operations['withdraw_organizer_verification_request'];
 		options?: never;
 		head?: never;
 		/**
@@ -6136,6 +6155,11 @@ export interface components {
 			picture_upload_allowed: boolean;
 			privacy: components['schemas']['PrivacyOut'];
 			/**
+			 * Rating Change Emails
+			 * @description Whether OPEN emails the player when their singles or doubles rating changes after a match. The email is a summary, sent at most once a day. On for every player until they turn it off, at any age. It covers this one email. OPEN starts sending it only after its Privacy Policy lists it. Only true or false is accepted. No other player and no partner application sees it.
+			 */
+			rating_change_emails: boolean;
+			/**
 			 * Recorded Match Emails
 			 * @description Whether OPEN emails the player about a match recorded for them that counts without their confirmation. On for every player until they turn it off, at any age. It covers this one email: the in-app notification is always made, and every other email about a match is always sent. Only true or false is accepted. No other player and no partner application sees it.
 			 */
@@ -7756,6 +7780,11 @@ export interface components {
 			 */
 			home_club?: string | null;
 			privacy?: components['schemas']['PrivacyIn'] | null;
+			/**
+			 * Rating Change Emails
+			 * @description Whether OPEN emails the player when their singles or doubles rating changes after a match. The email is a summary, sent at most once a day. On for every player until they turn it off, at any age. It covers this one email. OPEN starts sending it only after its Privacy Policy lists it. Only true or false is accepted. No other player and no partner application sees it.
+			 */
+			rating_change_emails?: boolean | null;
 			/**
 			 * Recorded Match Emails
 			 * @description Whether OPEN emails the player about a match recorded for them that counts without their confirmation. On for every player until they turn it off, at any age. It covers this one email: the in-app notification is always made, and every other email about a match is always sent. Only true or false is accepted. No other player and no partner application sees it.
@@ -15502,6 +15531,74 @@ export interface operations {
 			};
 			/** @description Conflict. Code `already_verified`: the Organizer is already verified. Code `request_open`: the Organizer already has an open request. */
 			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	withdraw_organizer_verification_request: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a organizer. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
 				headers: {
 					[name: string]: unknown;
 				};

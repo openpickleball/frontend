@@ -834,7 +834,8 @@ describe('player profile endpoints', () => {
 			picture: null,
 			// An adult with a known birth date may upload a picture.
 			picture_upload_allowed: true,
-			recorded_match_emails: true
+			recorded_match_emails: true,
+			rating_change_emails: true
 		});
 	});
 

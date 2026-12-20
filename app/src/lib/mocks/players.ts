@@ -185,6 +185,7 @@ export function myPlayerOut(store: MockStore, player: MockPlayer): MyPlayerOut {
 		name_format_locked: isNameFormatLocked(player.birthYear, player.birthMonth),
 		home_club: null,
 		recorded_match_emails: true,
+		rating_change_emails: true,
 		// The player always sees their own picture.
 		picture: pictureOut(player),
 		picture_upload_allowed: pictureUploadAllowed(player)
