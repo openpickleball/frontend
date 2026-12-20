@@ -3,7 +3,7 @@
  * read after it, got a not found page at `/organizer`, though the club may exist (frontend#518).
  */
 import { HttpResponse, http } from 'msw';
-import { beforeAll, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
@@ -16,10 +16,8 @@ vi.mock('#lib/api/index.js', async (importOriginal) => ({
 
 useMockApi();
 
-// The first import transforms the page's whole module graph, which can be slow on a busy run.
-beforeAll(async () => {
-	await import('./+page');
-}, 30_000);
+// The first import transforms the whole module graph. Up here no hook or test timer runs on it.
+await import('./+page');
 
 async function visit(): Promise<unknown> {
 	const { load } = await import('./+page');

@@ -185,7 +185,8 @@ describe('GET /api/v1/rankings', () => {
 				expect(entries.length).toBeGreaterThan(0);
 				// The made-up players, with imported reliability and provisional ones among them.
 				expect(entries.some((entry) => entry.code.startsWith('P-RK'))).toBe(true);
-				for (const entry of entries) {
+				// Over 200 answers, asked for together so each does not wait for the last (frontend#629).
+				const check = async (entry: (typeof entries)[number]) => {
 					const profile = await api.open.GET('/api/v1/players/{code}', {
 						params: { path: { code: entry.code } }
 					});
@@ -203,7 +204,8 @@ describe('GET /api/v1/rankings', () => {
 						established: true,
 						demonstration: true
 					});
-				}
+				};
+				await Promise.all(entries.map(check));
 				if (format === 'doubles') {
 					expect(entries.some((entry) => entry.imported_reliability !== null)).toBe(true);
 					expect(entries.some((entry) => entry.provisional)).toBe(true);

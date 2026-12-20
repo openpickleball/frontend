@@ -14,14 +14,15 @@
  * accepts it. `confirmReport(code)` confirms a pending match as an organizer or an app that sends
  * the same result does, and tells its players. `failNext(method, path, status)` answers the next
  * such call with that status, once, because the worker answers before Playwright's `page.route`
- * could. Kept in memory only.
+ * could. Kept in memory only. `edit(change)` gives the live state to `change` and saves it. Don't
+ * edit the copy in sessionStorage: the mocks save their own over it after every answer.
  */
 import { HttpResponse, http } from 'msw';
 import { setupWorker } from 'msw/browser';
 import { createHandlers, createMissingHandlers } from './handlers';
 import type { MockMode } from './mode';
 import type { AgreementName } from './fixtures';
-import { mockStore } from './store';
+import { mockStore, type MockState } from './store';
 
 /** Bump the suffix when the shape of the mock state changes. */
 const STORAGE_KEY = 'open-mock-state-v5';
@@ -38,6 +39,7 @@ declare global {
 			moveAgreementVersion: (agreement: AgreementName) => void;
 			confirmReport: (code: string) => void;
 			failNext: (method: string, path: string, status: number) => void;
+			edit: (change: (state: MockState) => void) => void;
 		};
 	}
 }
@@ -126,6 +128,10 @@ export async function startMocks(
 		},
 		failNext: (method, path, status) => {
 			failures.push({ method: method.toUpperCase(), path, status });
+		},
+		edit: (change) => {
+			change(mockStore.state);
+			save();
 		}
 	};
 	await worker.start({

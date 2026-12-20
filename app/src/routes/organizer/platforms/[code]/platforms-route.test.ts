@@ -4,7 +4,7 @@
  * the organizer's platforms.
  */
 import { isHttpError, isRedirect } from '@sveltejs/kit';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	LARKSPUR,
 	MANAGER_EMAIL,
@@ -41,9 +41,8 @@ async function outcome(code: string) {
 	);
 }
 
-beforeAll(async () => {
-	await import('./+page');
-}, 30_000);
+// The first import transforms the whole module graph. Up here no hook or test timer runs on it.
+await import('./+page');
 beforeEach(() => {
 	paths = [];
 });

@@ -13,6 +13,9 @@ async function zodErrors(file: string, code: string): Promise<string[]> {
 		.map((m) => m.message);
 }
 
+// The first lint loads the config, the parser and the plugins. Up here no test timer runs on it.
+await zodErrors('src/lib/domain/schemas.ts', '');
+
 describe("dynamic and other imports of 'zod'", () => {
 	it.each(["'zod'", "'zod/v4'", '`zod`'])(
 		'rejects import(%s) outside the zod module',

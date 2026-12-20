@@ -12,6 +12,9 @@ async function zodErrors(file: string, code: string): Promise<string[]> {
 	return result.messages.filter((m) => m.ruleId === 'no-restricted-imports').map((m) => m.message);
 }
 
+// The first lint loads the config, the parser and the plugins. Up here no test timer runs on it.
+await zodErrors('src/lib/domain/schemas.ts', '');
+
 describe("imports of 'zod'", () => {
 	it('rejects a direct import outside the zod module, and says where to import from', async () => {
 		const errors = await zodErrors(

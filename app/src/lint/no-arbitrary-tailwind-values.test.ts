@@ -48,32 +48,34 @@ describe('findArbitraryValues', () => {
 	});
 });
 
-function makeEslint() {
-	return new ESLint({
-		overrideConfigFile: true,
-		overrideConfig: [
-			...svelte.configs['flat/base'],
-			{
-				files: ['**/*.svelte'],
-				languageOptions: { parserOptions: { parser: ts.parser } }
-			},
-			{
-				files: ['**/*.ts'],
-				languageOptions: { parser: ts.parser }
-			},
-			{
-				files: ['**/*.svelte', '**/*.ts'],
-				plugins: { local },
-				rules: { [RULE]: 'error' }
-			}
-		]
-	});
-}
+const eslint = new ESLint({
+	overrideConfigFile: true,
+	overrideConfig: [
+		...svelte.configs['flat/base'],
+		{
+			files: ['**/*.svelte'],
+			languageOptions: { parserOptions: { parser: ts.parser } }
+		},
+		{
+			files: ['**/*.ts'],
+			languageOptions: { parser: ts.parser }
+		},
+		{
+			files: ['**/*.svelte', '**/*.ts'],
+			plugins: { local },
+			rules: { [RULE]: 'error' }
+		}
+	]
+});
 
 async function lint(code: string, filePath: string) {
-	const [result] = await makeEslint().lintText(code, { filePath });
+	const [result] = await eslint.lintText(code, { filePath });
 	return result.messages.filter((m) => m.ruleId === RULE);
 }
+
+// The first lint loads the config, the parser and the plugins. Up here no test timer runs on it.
+await lint('<p></p>', 'a.svelte');
+await lint('', 'a.ts');
 
 describe('local/no-arbitrary-tailwind-values', () => {
 	it('reports a class attribute in a Svelte template', async () => {

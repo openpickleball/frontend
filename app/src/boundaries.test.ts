@@ -33,6 +33,10 @@ const eslint = new ESLint({
 	overrideConfig: config as Linter.Config[]
 });
 
+// The config as it is, for the #lib alias: that comes from package.json "imports", so it needs the
+// app's own project root.
+const real = new ESLint({ cwd: appRoot });
+
 /** The boundary violations for `code`, written as if it were the file `file` (under src/). */
 async function violations(file: string, code: string): Promise<string[]> {
 	const [result] = await eslint.lintText(code, { filePath: `${fixtureRoot}/${file}` });
@@ -56,6 +60,10 @@ const authInside = 'lib/features/auth/session.js';
 async function count(file: string, target: string): Promise<number> {
 	return (await violations(file, importOf(file, target))).length;
 }
+
+// The first lint loads the config, the parser and the plugins. Up here no test timer runs on it.
+await count('src/lib/ui/a.ts', ui);
+await real.lintText('', { filePath: `${appRoot}/src/lib/domain/a.ts` });
 
 describe('import boundaries', () => {
 	it('lets ui import ui, and nothing else in lib', async () => {
@@ -109,8 +117,6 @@ describe('import boundaries', () => {
 	});
 
 	it('resolves the #lib alias, so real imports are checked too', async () => {
-		// The alias comes from package.json "imports", so it needs the app's own project root.
-		const real = new ESLint({ cwd: appRoot });
 		const [result] = await real.lintText("import { cn } from '#lib/ui/utils.js'; export { cn };", {
 			filePath: `${appRoot}/src/lib/domain/a.ts`
 		});

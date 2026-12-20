@@ -4,7 +4,7 @@
  * file request.
  */
 import { isHttpError, isRedirect } from '@sveltejs/kit';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
@@ -34,9 +34,8 @@ async function outcome() {
 	);
 }
 
-beforeAll(async () => {
-	await import('./+page');
-}, 30_000);
+// The first import transforms the whole module graph. Up here no hook or test timer runs on it.
+await import('./+page');
 
 beforeEach(() => {
 	paths = [];

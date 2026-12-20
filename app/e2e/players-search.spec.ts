@@ -71,23 +71,20 @@ test('fits a 320px phone with no sideways scroll', async ({ page }) => {
 });
 
 test('works with the keyboard alone, through each result', async ({ page }) => {
-	// Two more made-up players named Kit, so "kit" finds three. The mock keeps its state in
-	// sessionStorage across a reload, so the test adds them there, once the page has stopped
-	// asking the mock for anything (each answer saves the state again).
+	// Two more made-up players named Kit, so "kit" finds three. The mock keeps its state
+	// across a reload.
 	await page.goto('/players');
 	await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
-	await page.waitForLoadState('networkidle');
-	await page.evaluate((extra) => {
-		const key = Object.keys(sessionStorage).find((k) => k.startsWith('open-mock-state'))!;
-		const state = JSON.parse(sessionStorage.getItem(key)!);
-		const base = state.players.find(
-			(p: { displayName: string }) => p.displayName === 'Kit Ashdown'
-		);
-		for (const { code, name } of extra) {
-			state.players.push({ ...base, code, displayName: name });
-		}
-		sessionStorage.setItem(key, JSON.stringify(state));
-	}, EXTRA_KITS);
+	await page.evaluate(
+		(extra) =>
+			window.__openMock!.edit((state) => {
+				const base = state.players.find((p) => p.displayName === 'Kit Ashdown')!;
+				for (const { code, name } of extra) {
+					state.players.push({ ...base, code, displayName: name });
+				}
+			}),
+		EXTRA_KITS
+	);
 	await page.reload();
 	await expect(page.getByRole('heading', { level: 1, name: 'Players' })).toBeVisible();
 	const box = page.getByRole('searchbox', { name: 'Name or OPEN code' });

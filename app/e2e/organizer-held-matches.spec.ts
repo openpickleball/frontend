@@ -11,12 +11,11 @@ import { expectNoAxeViolations, expectNoSidewaysScroll, signInWithCode, tabTo } 
 
 // An organizer's held matches (plan `organizer-held-matches`). Runs against PUBLIC_API_MOCK=all, on
 // a phone. The mock manager (two-factor on, a Larkspur member) plays in none of these matches. No
-// made-up Event match is held, so a test holds one by editing the mock state in sessionStorage,
-// which stands for the backend. Every player is made up.
+// made-up Event match is held, so a test holds one by editing the mock state, which stands
+// for the backend. Every player is made up.
 
 const COUNTED = buildCode('match', COUNTED_EVENT_MATCH);
 const DISPUTED = buildCode('match', EVENT_MATCH);
-const STATE_KEY = 'open-mock-state-v5';
 
 type MockControls = { __openMock: { turnOnTwoFactor: (email: string) => void } };
 
@@ -42,20 +41,17 @@ async function signInAsMember(page: Page, email = MANAGER_EMAIL) {
 	await page.getByLabel('Last name').fill('Mock');
 	await page.getByRole('button', { name: 'Save and show my code' }).click();
 	await expect(page.getByRole('heading', { name: 'Finish your player profile' })).toHaveCount(0);
-	// The mocks save their state as they answer, so nothing may be out when a test edits it.
-	await page.waitForLoadState('networkidle');
 }
 
 /** Put a match on hold. `otherVouched`: the other match of the hold is vouched for already. */
 async function seedHold(page: Page, code: string, { otherVouched = false } = {}) {
 	await page.evaluate(
-		([key, held, other]) => {
-			const state = JSON.parse(sessionStorage.getItem(key)!);
-			const match = state.matches.find((one: { code: string }) => one.code === held);
-			match.hold = { vouched: [], otherVouched: other };
-			sessionStorage.setItem(key, JSON.stringify(state));
-		},
-		[STATE_KEY, code, otherVouched] as const
+		([held, other]) =>
+			window.__openMock!.edit((state) => {
+				const match = state.matches.find((one) => one.code === held)!;
+				match.hold = { vouched: [], otherVouched: other };
+			}),
+		[code, otherVouched] as const
 	);
 }
 

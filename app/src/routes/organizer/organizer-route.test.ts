@@ -4,7 +4,7 @@
  * page with no request to the Event operations.
  */
 import { isHttpError, isRedirect } from '@sveltejs/kit';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	CARETAKER_EMAIL,
 	GRANTED_CLUB,
@@ -42,11 +42,8 @@ async function outcome(search = '') {
 	return freshLoad(search).catch((thrown: unknown) => thrown);
 }
 
-// The first import transforms the page's whole module graph, which can be slow on a busy run.
-// Later fresh imports run the cached modules again.
-beforeAll(async () => {
-	await import('./+page');
-}, 30_000);
+// The first import transforms the whole module graph. Up here no hook or test timer runs on it.
+await import('./+page');
 
 beforeEach(() => {
 	paths = [];

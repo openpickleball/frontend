@@ -13,24 +13,16 @@ import { expectNoAxeViolations, expectNoSidewaysScroll, submitSignIn } from './h
 
 // Disputing an organizer's void, and settling that dispute (plan `void-disputes`). Runs against
 // PUBLIC_API_MOCK=all, on a phone. Larkspur's made-up admin is not in its trial and plays in no
-// match. The mock state in sessionStorage stands for the backend, so a test starts from a voided
-// match by editing it. Every player is made up.
+// match. The mock state stands for the backend, so a test starts from a voided match by editing
+// it. Every player is made up.
 
 const CODE = buildCode('match', COUNTED_EVENT_MATCH);
 const MATCH = `/matches/${CODE}`;
 const TAMSIN = PLAYERS.find((one) => one.key === 'tamsin')!.code;
-const STATE_KEY = 'open-mock-state-v5';
 
 type MockControls = { __openMock: { turnOnTwoFactor: (email: string) => void } };
 
 async function signIn(page: Page, email: string) {
-	// Home reads the engine version once it shows a rating: Tamsin has one, the new admin has none.
-	// The mocks save their state as they answer, so this waits for that answer before a test edits
-	// the state (MSW tells the page, which saves, before it answers the request).
-	const versionRead =
-		email === ORGANIZER_EMAIL
-			? null
-			: page.waitForResponse((r) => new URL(r.url()).pathname === '/api/v1/status/ratings');
 	await page.goto('/account/login');
 	await submitSignIn(page, email, MOCK_PASSWORD);
 	if (email === ORGANIZER_EMAIL) {
@@ -40,7 +32,6 @@ async function signIn(page: Page, email: string) {
 	await expect(page).toHaveURL(/\/$/);
 	if (email === ORGANIZER_EMAIL) await finishProfile(page);
 	await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
-	await versionRead;
 }
 
 /** The admin has no player yet, so the app asks for the details once (made-up ones). */
@@ -56,18 +47,17 @@ async function finishProfile(page: Page) {
 /** The organizer voided the match two days ago. `disputed`: Tamsin disputed the void since. */
 async function seedVoid(page: Page, { disputed = false, playedOn = '2026-11-18' } = {}) {
 	await page.evaluate(
-		([key, code, player, day]) => {
-			const state = JSON.parse(sessionStorage.getItem(key!)!);
-			const match = state.matches.find((one: { code: string }) => one.code === code);
-			match.status = 'voided';
-			match.playedOn = day;
-			match.organizerVoidedAt = '2026-12-10T12:00:00Z';
-			match.voidDisputes = player
-				? [{ player, openedAt: '2026-12-11T12:00:00Z', outcome: null }]
-				: [];
-			sessionStorage.setItem(key!, JSON.stringify(state));
-		},
-		[STATE_KEY, CODE, disputed ? TAMSIN : null, playedOn] as const
+		([code, player, day]) =>
+			window.__openMock!.edit((state) => {
+				const match = state.matches.find((one) => one.code === code)!;
+				match.status = 'voided';
+				match.playedOn = day;
+				match.organizerVoidedAt = '2026-12-10T12:00:00Z';
+				match.voidDisputes = player
+					? [{ player, openedAt: '2026-12-11T12:00:00Z', outcome: null }]
+					: [];
+			}),
+		[CODE, disputed ? TAMSIN : null, playedOn] as const
 	);
 }
 
@@ -218,10 +208,11 @@ for (const scheme of ['dark', 'light'] as const) {
 		await check();
 
 		await page.context().clearCookies();
-		await page.evaluate((key) => {
-			const state = JSON.parse(sessionStorage.getItem(key)!);
-			sessionStorage.setItem(key, JSON.stringify({ ...state, session: null }));
-		}, STATE_KEY);
+		await page.evaluate(() =>
+			window.__openMock!.edit((state) => {
+				state.session = null;
+			})
+		);
 		await signIn(page, ORGANIZER_EMAIL);
 		await seedVoid(page, { disputed: true, playedOn: '2026-10-25' });
 		await page.goto('/organizer');

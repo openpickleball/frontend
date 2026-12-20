@@ -17,6 +17,12 @@ vi.mocked(signup);
 type SearchFn = (text: string, options?: { signal?: AbortSignal }) => Promise<Place[]>;
 type Screen = Awaited<ReturnType<typeof render>>;
 
+/**
+ * Longer than any test may take. Vitest moves a fake clock on in real time while a click or a fill
+ * is under way, so with a short delay a slow click runs the search before the fields lock again.
+ */
+const SEARCH_DELAY = 60_000;
+
 const REFUSED = "We can't create an account with these details.";
 
 beforeEach(() => {
@@ -77,15 +83,16 @@ describe('SignupForm age lock fixes', () => {
 
 	it('drops a city search still waiting when the fields relock', async () => {
 		const search = vi.fn<SearchFn>(async () => []);
-		const screen = await open(search, 300);
+		const screen = await open(search, SEARCH_DELAY);
 		await screen.getByRole('button', { name: 'Continue' }).click();
-		// The search waits on a timer. Fake it from here, so the test moves the clock itself and
-		// does not depend on how long the clicks take.
+		// The search waits on a timer. Fake it from here, so the test moves the clock past it once the
+		// fields are locked again.
 		vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
 		try {
 			await screen.getByRole('combobox', { name: 'City (optional)' }).fill('Ri');
 			await screen.getByRole('button', { name: 'Change' }).click();
-			await vi.advanceTimersByTimeAsync(1000);
+			await expect.element(screen.getByLabelText('Month')).toBeEnabled();
+			await vi.advanceTimersByTimeAsync(SEARCH_DELAY);
 			expect(search).not.toHaveBeenCalled();
 		} finally {
 			vi.useRealTimers();

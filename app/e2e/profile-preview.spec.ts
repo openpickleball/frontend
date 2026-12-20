@@ -45,9 +45,8 @@ test.beforeEach(async ({ page }) => {
 			return real(input, init);
 		};
 	}, KEY);
-	// Home reads the engine version once it shows Tamsin's rating. The mocks save their state as
-	// they answer, so the tests wait for that answer before they clear or read that state (MSW
-	// tells the page, which saves, before it answers the request).
+	// Home reads the engine version once it shows Tamsin's rating. The tests count the reads of her
+	// profile, so they wait until Home has made its own.
 	const versionRead = page.waitForResponse(
 		(r) => new URL(r.url()).pathname === '/api/v1/status/ratings'
 	);
@@ -120,7 +119,7 @@ test.describe('what the page asks for', () => {
 	test('Show more stays in the preview', async ({ page }) => {
 		// Every match of hers is confirmed, so others see all 25.
 		await page.context().clearCookies();
-		await page.evaluate(() => sessionStorage.clear());
+		await page.evaluate(() => window.__openMock!.reset());
 		await signIn(page, MANY_MATCHES_PLAYER.accountEmail, MOCK_PASSWORD);
 		const reads = playerReads(page, MANY_MATCHES_PLAYER.code);
 		await page.goto(`/players/${MANY_MATCHES_PLAYER.code}`);

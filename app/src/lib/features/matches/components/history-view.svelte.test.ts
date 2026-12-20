@@ -741,22 +741,29 @@ describe('HistoryView pills', () => {
 				.toBeVisible();
 			expect(boxes()).toEqual(before);
 
-			// Each pill on, then off, then all on, with nothing else moving.
+			const pill = (i: number) => group.getByRole('button').nth(i);
+			// A real click is several round trips to the browser, so the test makes one only where the
+			// pointer matters. The rest press the pill in the page.
+			const press = (i: number) => (pill(i).element() as HTMLElement).click();
+			const pressed = (i: number, on: boolean) =>
+				expect.element(pill(i)).toHaveAttribute('aria-pressed', String(on));
+
+			// Each pill on, with the pointer on it, then off, with nothing else moving.
 			for (let i = 0; i < names; i++) {
-				const control = group.getByRole('button').nth(i);
-				await control.click();
-				await expect.element(control).toHaveAttribute('aria-pressed', 'true');
+				await pill(i).click();
+				await pressed(i, true);
 				expect(boxes()).toEqual(before);
-				await control.click();
-				await expect.element(control).toHaveAttribute('aria-pressed', 'false');
+				press(i);
+				await pressed(i, false);
 				expect(boxes()).toEqual(before);
 			}
 
 			// Every pill on, then every pill off again.
-			for (let i = 0; i < names; i++) await group.getByRole('button').nth(i).click();
-			expect(boxes()).toEqual(before);
-			for (let i = 0; i < names; i++) await group.getByRole('button').nth(i).click();
-			expect(boxes()).toEqual(before);
+			for (const on of [true, false]) {
+				for (let i = 0; i < names; i++) press(i);
+				for (let i = 0; i < names; i++) await pressed(i, on);
+				expect(boxes()).toEqual(before);
+			}
 		});
 	}
 });

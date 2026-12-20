@@ -281,16 +281,12 @@ test('Enter picks the only result without the arrow keys', async ({ page }) => {
 test('a long picked name wraps and keeps the code on one line', async ({ page }) => {
 	await openRecord(page);
 	const long = 'Bartholomew Fitzgerald-Montgomery Abernathy-Whitcombe of Lower Puddleton on Sea';
-	// Give a mock player a made-up long name in the saved mock state, then reload. Wait for the
-	// page's own requests first: each mocked answer saves the state again.
-	await page.waitForLoadState('networkidle');
+	// Give a mock player a made-up long name, then reload.
 	await page.evaluate(
-		({ code, name }) => {
-			const key = 'open-mock-state-v5';
-			const state = JSON.parse(sessionStorage.getItem(key)!);
-			state.players.find((p: { code: string }) => p.code === code).displayName = name;
-			sessionStorage.setItem(key, JSON.stringify(state));
-		},
+		({ code, name }) =>
+			window.__openMock!.edit((state) => {
+				state.players.find((p) => p.code === code)!.displayName = name;
+			}),
 		{ code: codeOf('oren'), name: long }
 	);
 	await page.reload();
