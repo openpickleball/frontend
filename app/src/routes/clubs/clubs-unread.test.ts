@@ -4,7 +4,7 @@
  */
 import { HttpResponse, http } from 'msw';
 import { isHttpError } from '@sveltejs/kit';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	CARETAKER_EMAIL,
 	GRANTED_CLUB,
@@ -29,10 +29,8 @@ const PAGES = {
 const failingRead = () =>
 	server.use(http.get('*/api/v1/clubs', () => HttpResponse.json({}, { status: 500 })));
 
-// The first import transforms the module graph, which can be slow on a busy run.
-beforeAll(async () => {
-	await Promise.all(Object.values(PAGES).map((page) => page()));
-}, 30_000);
+// The first import transforms the whole module graph. Up here no hook or test timer runs on it.
+await Promise.all(Object.values(PAGES).map((page) => page()));
 
 async function visit(page: keyof typeof PAGES, code: string): Promise<unknown> {
 	const { load } = await PAGES[page]();

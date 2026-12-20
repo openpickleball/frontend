@@ -4,7 +4,7 @@
  */
 import { HttpResponse, delay, http } from 'msw';
 import { isHttpError } from '@sveltejs/kit';
-import { beforeAll, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
 	CARETAKER_EMAIL,
 	MOCK_PASSWORD,
@@ -24,10 +24,8 @@ useMockApi();
 
 const CLUBS = '*/api/v1/clubs';
 
-// The first import transforms the page's whole module graph, which can be slow on a busy run.
-beforeAll(async () => {
-	await import('./+page');
-}, 30_000);
+// The first import transforms the whole module graph. Up here no hook or test timer runs on it.
+await import('./+page');
 
 /** What a fresh app answers, as after a page load. */
 async function outcome(): Promise<unknown> {

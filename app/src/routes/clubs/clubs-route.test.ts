@@ -4,7 +4,7 @@
  * about the club.
  */
 import { isHttpError, isRedirect } from '@sveltejs/kit';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
 	CARETAKER_EMAIL,
 	GRANTED_CLUB,
@@ -34,10 +34,8 @@ const PAGES = {
 	'its organizers': () => import('./[code]/organizers/+page.js')
 };
 
-// The first import transforms the module graph, which can be slow on a busy run.
-beforeAll(async () => {
-	await Promise.all(Object.values(PAGES).map((page) => page()));
-}, 30_000);
+// The first import transforms the whole module graph. Up here no hook or test timer runs on it.
+await Promise.all(Object.values(PAGES).map((page) => page()));
 
 beforeEach(() => {
 	paths = [];
