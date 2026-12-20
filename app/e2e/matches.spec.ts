@@ -1107,6 +1107,48 @@ test.describe('disputes', () => {
 	});
 });
 
+test.describe('a match reported as another one of the same teams', () => {
+	test('says so above Confirm, with a link to the earlier match, and not once she confirmed', async ({
+		page
+	}) => {
+		const earlier = await page.evaluate((code) => {
+			let copy = '';
+			window.__openMock!.edit((state) => {
+				const match = state.matches.find((m) => m.code === code)!;
+				const other = state.matches.find((m) => m !== match && m.status === 'voided')!;
+				// The voided one becomes an earlier report of the same teams on that day.
+				const { teamA, teamB, playedOn, format, gameTarget, scoringType } = match;
+				Object.assign(other, { teamA, teamB, playedOn, format, gameTarget, scoringType });
+				Object.assign(other, { status: 'pending', games: [{ a: 11, b: 3 }], decisions: [] });
+				delete other.event;
+				delete other.club;
+				other.createdAt = `${playedOn}T08:00:00Z`;
+				match.createdAt = `${playedOn}T09:00:00Z`;
+				match.anotherMatch = true;
+				copy = other.code;
+			});
+			return copy;
+		}, WAITING_ON_ME);
+		await page.setViewportSize({ width: 320, height: 700 });
+		await page.goto(`/matches/${WAITING_ON_ME}`);
+		const panel = page.getByTestId('status-panel');
+		const note = panel.getByText(
+			'Reported as another match between these teams on this day, not the same one sent twice.'
+		);
+		await expect(note).toBeVisible();
+		await expect(panel.getByRole('link', { name: /^Earlier match: \d+-\d+$/ })).toHaveAttribute(
+			'href',
+			`/matches/${earlier}`
+		);
+		for (const scheme of ['dark', 'light'] as const) {
+			await page.emulateMedia({ colorScheme: scheme });
+			await expectNoAxeViolations(page, { settle: 'running' });
+		}
+		await panel.getByRole('button', { name: 'Confirm score' }).click();
+		await expect(note).toHaveCount(0);
+	});
+});
+
 test.describe('a report an organizer or an app confirmed', () => {
 	test('asks her team to confirm it, then shows it as Confirmed and lowers the bell count', async ({
 		page

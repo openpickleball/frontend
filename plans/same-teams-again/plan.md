@@ -50,6 +50,8 @@ Plan approval: given by the owner in advance for this run. Merge hold: until pro
 
 **Match page.** `Match.anotherMatch` from `another_match`. `StatusPanel` takes the note; `MatchView` reads the earlier ones with `findEarlierReports`, leaving out the match itself and any created after it, and drops a late answer for another match or account.
 
+**Upload form.** The help is a closed row under the template link, "Two matches of the same teams on one day", so an organizer who doesn't need it still reaches the file field at once. It doesn't say that the template has the column, which is true only once partner-docs publishes it, and says that the same file adds nothing unless a match was corrected or voided since.
+
 **Mocks** follow backend ADR 0148 for a player's report: `separate_from` is validated (list of text, at most 10), a code that does not fit has no effect, an exact report that is not named is a 409, an unnamed report with other scores holds both, `another_match` is true when a fitting report was named. The CSV mock takes the optional 23rd column and answers with the backend's exact messages (`apps/matches/results_files.py`, `csv_format.py` at backend `origin/main`).
 
 ## Files that change
