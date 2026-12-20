@@ -9,9 +9,16 @@ import * as services from '../services.js';
 import YourOrganizers from './your-organizers.svelte';
 
 vi.mock('svelte-sonner', () => ({ toast: vi.fn() }));
+// The account that is signed in here is the one the backend knows, unless a test says otherwise.
+const { refreshSession, fresh } = vi.hoisted(() => ({ refreshSession: vi.fn(), fresh: vi.fn() }));
+vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
+	...(await importOriginal<Record<string, unknown>>()),
+	refreshSession
+}));
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
-	setOrganizerListing: vi.fn()
+	setOrganizerListing: vi.fn(),
+	freshMembership: fresh
 }));
 const setListing = vi.mocked(services.setOrganizerListing);
 
@@ -66,6 +73,10 @@ async function refusedWith(fields: Partial<AppErrorFields>) {
 
 beforeEach(() => {
 	vi.resetAllMocks();
+	refreshSession.mockImplementation(async () => ({ status: 'signed_in', email: session.email }));
+	fresh.mockImplementation(
+		async (code: string) => session.organizers!.find((m) => m.organizer === code) ?? null
+	);
 	setListing.mockImplementation(async (code, listed) => {
 		session.organizers = session.organizers!.map((m) =>
 			m.organizer === code ? { ...m, listed } : m
