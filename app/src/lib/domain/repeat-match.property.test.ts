@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import { ALPHABET, buildCode, type MatchCode } from './codes';
-import type { Match } from './models';
 import { MAX_SEPARATE_FROM, sameScores, sameTeams, withNamed, type Report } from './repeat-match';
 
 /** Four made-up players, so teams often share some. */
@@ -60,18 +59,8 @@ describe('withNamed', () => {
 			fc.property(
 				fc.uniqueArray(matchCode, { maxLength: MAX_SEPARATE_FROM }),
 				fc.array(matchCode, { maxLength: 30 }),
-				report,
-				(named, earlier, own) => {
-					const matches = earlier.map(
-						(code) =>
-							({
-								code,
-								teamA: { side: 'a', players: [] },
-								teamB: { side: 'b', players: [] },
-								games: []
-							}) as unknown as Match
-					);
-					const codes = withNamed(named, matches, own);
+				(named, earlier) => {
+					const codes = withNamed(named, earlier);
 					expect(codes.slice(0, named.length)).toEqual(named);
 					expect(new Set(codes).size).toBe(codes.length);
 					expect(codes).toHaveLength(

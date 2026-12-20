@@ -77,25 +77,17 @@ export function isEarlierReport(match: Match, own: Omit<Report, 'games'>): boole
 	);
 }
 
-/**
- * The codes to name once the player says they played again: those already named, then the matches
- * they were shown, up to the limit. The ones with the same scores come first, because the backend
- * refuses the new match until each of those is named.
- */
-export function withNamed(
-	named: readonly MatchCode[],
-	earlier: readonly Match[],
-	own: Report
-): MatchCode[] {
-	const exact = (match: Match) => sameScores(reportOf(match), own);
-	const shown = [...earlier.filter(exact), ...earlier.filter((match) => !exact(match))];
-	return [...new Set([...named, ...shown.map((match) => match.code)])].slice(0, MAX_SEPARATE_FROM);
+/** Earlier reports in the order to show and name them: the same scores first, then the newest. */
+export function orderEarlier(earlier: readonly Match[], own: Report): Match[] {
+	const rank = (match: Match) => (sameScores(reportOf(match), own) ? 0 : 1);
+	return [...earlier].sort((a, b) => rank(a) - rank(b) || b.createdAt.localeCompare(a.createdAt));
 }
 
-/** The match that is already there when the player says it is the same one: same scores, else the newest. */
-export function sameMatch(earlier: readonly Match[], own: Report): Match | undefined {
-	return (
-		earlier.find((match) => sameScores(reportOf(match), own)) ??
-		[...earlier].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
-	);
+/**
+ * The codes to name once the player says they played again: those already named, then those they
+ * were shown, up to the limit. Give the shown ones in the order of `orderEarlier`: the backend
+ * refuses the new match until each one with the same scores is named.
+ */
+export function withNamed(named: readonly MatchCode[], shown: readonly MatchCode[]): MatchCode[] {
+	return [...new Set([...named, ...shown])].slice(0, MAX_SEPARATE_FROM);
 }

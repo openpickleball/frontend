@@ -4,8 +4,8 @@ import type { Match } from './models';
 import {
 	MAX_SEPARATE_FROM,
 	isEarlierReport,
+	orderEarlier,
 	reportOf,
-	sameMatch,
 	sameScores,
 	sameTeams,
 	withNamed,
@@ -17,7 +17,7 @@ const [a1, a2, b1, b2, other] = ['SAM1111', 'AJX1111', 'RBN1111', 'KEN1111', 'WN
 	(random) => buildCode('player', random) as PlayerCode
 );
 const matchCode = (n: number) =>
-	buildCode('match', `MAT1111${String(n).padStart(4, '1').replaceAll('0', 'A')}`) as MatchCode;
+	buildCode('match', `MAT1111${String(n).padStart(4, 'A').replaceAll('0', 'A')}`) as MatchCode;
 
 const own: Report = {
 	teamA: [a1, a2],
@@ -132,7 +132,7 @@ const near = (n: number, createdAt = '2026-12-18T12:00:00Z') =>
 
 describe('withNamed', () => {
 	it('adds the codes to the ones already named, which stay first', () => {
-		expect(withNamed([matchCode(9)], [near(1), near(2)], own)).toEqual([
+		expect(withNamed([matchCode(9)], [matchCode(1), matchCode(2)])).toEqual([
 			matchCode(9),
 			matchCode(1),
 			matchCode(2)
@@ -140,34 +140,28 @@ describe('withNamed', () => {
 	});
 
 	it('never lists a code twice', () => {
-		expect(withNamed([matchCode(1)], [near(1), near(2)], own)).toEqual([
+		expect(withNamed([matchCode(1)], [matchCode(1), matchCode(2)])).toEqual([
 			matchCode(1),
 			matchCode(2)
 		]);
 	});
 
-	it('takes the ones with the same scores first when there are more than fit', () => {
-		const earlier = Array.from({ length: 11 }, (_, n) => near(n + 11));
-		const codes = withNamed([], [...earlier, exact(31)], own);
-		expect(codes).toHaveLength(MAX_SEPARATE_FROM);
-		expect(codes[0]).toBe(matchCode(31));
-		expect(codes).not.toContain(matchCode(21));
+	it('stops at the limit', () => {
+		const codes = Array.from({ length: 12 }, (_, n) => matchCode(n + 11));
+		expect(withNamed([matchCode(1)], codes)).toEqual([matchCode(1), ...codes.slice(0, 9)]);
+		expect(MAX_SEPARATE_FROM).toBe(10);
 	});
 });
 
-describe('sameMatch', () => {
-	it('is the one with the same scores, though another is newer', () => {
-		const earlier = [near(1, '2026-12-18T20:00:00Z'), exact(2, '2026-12-18T10:00:00Z')];
-		expect(sameMatch(earlier, own)?.code).toBe(matchCode(2));
-	});
-
-	it('is the newest when none has the same scores', () => {
-		const earlier = [near(1, '2026-12-18T10:00:00Z'), near(2, '2026-12-18T20:00:00Z')];
-		expect(sameMatch(earlier, own)?.code).toBe(matchCode(2));
-	});
-
-	it('is nothing when there is no match', () => {
-		expect(sameMatch([], own)).toBeUndefined();
+describe('orderEarlier', () => {
+	it('puts the ones with the same scores first, then the newest', () => {
+		const earlier = [
+			near(1, '2026-12-18T10:00:00Z'),
+			near(2, '2026-12-18T20:00:00Z'),
+			exact(3, '2026-12-18T09:00:00Z'),
+			exact(4, '2026-12-18T11:00:00Z')
+		];
+		expect(orderEarlier(earlier, own).map((m) => m.code)).toEqual([4, 3, 2, 1].map(matchCode));
 	});
 });
 
