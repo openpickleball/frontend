@@ -153,6 +153,18 @@ describe('SignupForm, screen 1', () => {
 		expect(document.title).toBe('Create account · OPEN Pickleball');
 	});
 
+	it('says that accounts and matches will be erased before the pilot opens', async () => {
+		const screen = await open();
+		await expect
+			.element(
+				screen.getByText(
+					"We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then.",
+					{ exact: true }
+				)
+			)
+			.toBeVisible();
+	});
+
 	it('checks empty fields on the client and sends nothing', async () => {
 		const screen = await open();
 		await screen.getByRole('button', { name: 'Continue' }).click();

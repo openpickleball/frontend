@@ -79,7 +79,7 @@ Link: Read the charter (to `CHARTER.md` on GitHub, new tab).
 
 `h2`: **How it works**
 
-1. **You play.** You record the match in the app and both teams confirm the score. Or your organizer uploads the results, and you're told about each match. Partner apps will be able to send results too.
+1. **You play.** You record the match in the app and both teams confirm the score. Once our pilot opens, organizers and approved apps will be able to send results too, and you'll be told about each match.
 2. **The open code rates each match that counts.** The same public code runs for every player, every time.
 3. **You see your rating, free.** Check it, follow it and download it. If you want to know how it was worked out, the code is public.
 
@@ -109,11 +109,15 @@ You don't have to pick one rating. Send your matches to OPEN and to every other 
 - **Your OPEN rating will build from new matches.** Each match that counts will add to it.
 - **Use as many as you like.** OPEN will never ask you to leave anything.
 
+Ready to start? Sign up in the app (link, same tab) and record your matches. We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then. Read the pilot notice (to `PILOT.md` on GitHub, new tab).
+
 Right column (`#partners`), `h2`: **For organizers and apps**
 
 **Send your matches. Pay nothing.**
 
-OPEN asks organizers and apps for match results, never money. Organizers can upload results in the app today. A public results API for apps will follow. Already reporting somewhere else? Keep doing it, and send results to OPEN too. No fees, no exclusivity and no contracts that lock you in.
+OPEN asks organizers and apps for match results, never money. We'll start with a small pilot of a few leagues and apps. Get in touch now, but wait until the pilot opens to create an organizer, register an app or ask players to sign up. Anything set up earlier will be erased. Read the pilot notice (to `PILOT.md` on GitHub, new tab).
+
+Already reporting somewhere else? Keep doing it, and send results to OPEN too once the pilot opens. No fees, no exclusivity and no contracts that lock you in.
 
 What you get:
 
@@ -168,7 +172,7 @@ OPEN is just getting started, and we'd rather say so.
 Done:
 
 - Rating engine built, and running with demonstration ratings
-- App open to players. Ratings in it are demonstrations, and matches may be reset before launch
+- App open to players. Ratings in it are demonstrations, and all accounts and matches will be erased before the pilot opens
 - Code published on GitHub
 - Charter, Terms of Service and Privacy Policy published
 
@@ -181,7 +185,7 @@ Next:
 - A results API for apps
 - A ratings and stats API, so any app can show ratings and stats for free
 - Organizer tools to confirm starting ratings
-- First organizers sending real results
+- Open the pilot, with the first leagues and apps sending real results
 
 Check both lists against `ROADMAP.md` and the app before every PR that touches the page, and move items as they finish.
 
@@ -191,7 +195,7 @@ Check both lists against `ROADMAP.md` and the app before every PR that touches t
 
 Intro, in place of "OPEN is being built right now, by players, for players...": OPEN is being built right now. The people who join early will shape what it becomes.
 
-- **Run events or an app?** Send us your match results.
+- **Run events or an app?** Get in touch now about sending match results once our pilot opens.
 - **Write code or work with data?** Help on GitHub, with a See the code link (new tab).
 - **Want to help run OPEN?** We're looking for people to serve on OPEN's first board: players, club and event organizers, developers, and people who know ratings or statistics. It will be nominated in public, with 30 days for anyone to comment.
 - **Just love the game?** Get updates as OPEN grows.
@@ -248,7 +252,7 @@ This plan (PR 0) was checked on December 6, 2026 against `CHARTER.md`, `GOVERNAN
 1. **No comparisons.** The page does not compare OPEN with other rating systems, even without names. The `plans/site-content-v2/` decision stands. The draft's comparison lines and the "without the paywall" headline are out. "Nothing to give up" says a player doesn't have to pick one rating, which names nothing and ranks nothing. Two more lines are cut because they compare on price and ownership: "and this one is free" after "Your matches count in one more place", and "Less dependence on any one company for your ratings". "Keep your current rating" and "Already reporting somewhere else?" stay, because they rank nothing. PR 4 replaced the "Works alongside" intro (Decision 20).
 2. **Charter's five terms.** What we promise explains `CHARTER.md`'s five terms in plain words, in its order. "No one can buy influence" goes to Who runs OPEN, backed by `GOVERNANCE.md` ("Donors, grant makers, and sponsors get no seat or say because of their support").
 3. **Fiscal host.** Open Source Collective declined and OPEN is reapplying. The Open Collective links and claims came off the site and `funding.json` in #493. The funding part says a home for donations is being set up. `GOVERNANCE.md` described Open Source Collective as holding the funds, and the first version of `.github` PR #46 kept "Every dollar in and out is published on OPEN's Open Collective page", so it was revised. `.github` #7, still open, describes Open Source Collective as the fiscal host. PR 5 (#501) waited until `GOVERNANCE.md` said OPEN holds no funds and made no Open Collective ledger claim, because PR 5 links to `GOVERNANCE.md` next to "We're setting up a home for donations". The gate was met when the revised `.github` PR #46 merged on December 7, 2026: `GOVERNANCE.md`'s Funds section now says OPEN has no fiscal host yet, holds no funds and accepts none, and that every dollar in and out will be published once it has one.
-4. **Link to the app (reversed in #613; it was "No link to the app").** The app is open to players. A Sign in text link to app.openpb.org sits at the top right from the first screen, beside the theme toggle, in the same tab. Nothing to give up ends with an invitation to sign up in the app, and says recorded matches may be reset before launch. Where we are says the app is open, its ratings are demonstrations and matches may be reset before launch. "I'm a player" still scrolls to What we promise. For organizers still points to the Tally form, not the app's `/organizer/new`. Drop the reset note once OPEN commits to keeping recorded matches.
+4. **Link to the app (reversed in #613; it was "No link to the app").** The app is open to players. A Sign in text link to app.openpb.org sits at the top right from the first screen, beside the theme toggle, in the same tab. Nothing to give up ends with an invitation to sign up in the app, and says all accounts and matches will be erased before OPEN's pilot opens (Decision 23). Where we are says the app is open, its ratings are demonstrations and all accounts and matches will be erased before the pilot opens. "I'm a player" still scrolls to What we promise. For organizers still points to the Tally form, not the app's `/organizer/new`. Drop the erase lines once the pilot opens.
 5. **Partner promises.** The page promises a listing on openpb.org, worded with "will", and an issue for building it opens with PR 4. The review criteria line is cut until criteria are published. The industry working group is cut because none exists. The listing shows only organizers that opt in. It would show organizer names, which the Privacy Policy limits to the people who act for the organizer and staff, and a name may be a person's. So the listing needs a Privacy Policy update, in its own issue, before it ships. PR 4 opened both: #512 builds the listing, and #513 updates the policy first. #513 updated the policy (Version 12), worded with "will" because the backend opt-in wasn't built. #512 built the list at `/organizers/` and its opt-in in the app, so the page's line and the policy (Version 23) are in the present tense. See `plans/organizer-listing/`.
 6. **Audience.** Players and organizers or apps get equal weight, starting with the hero's two links, which share one style. This reverses the players-first audience decision of `plans/open-story/` (frontend#309) and the "Audience (frontend#309)" decision in `plans/site-content-v2/`. "The 99%" stays off the page.
 7. **About becomes What we promise.** Reverses the `plans/site-content-v2/` and `plans/open-story/` About decisions. The "A rating that belongs to the players" headline, the vision line, the About intro and the four pillars (Free, Transparent, Community-driven, Proven first) come off the page in PR 2. Where each line goes:
@@ -313,3 +317,4 @@ This plan (PR 0) was checked on December 6, 2026 against `CHARTER.md`, `GOVERNAN
 20. **Players and organizers (PR 4).** Two maintainer wording changes, recorded in `pr-4-players-and-organizers.md` (Decisions 1 and 10). "Every match that's confirmed will count toward it" had the defect PR 3 fixed in How it works, because a held match, or one from an organizer that isn't verified, is confirmed but doesn't count. It is now "Each match that counts will add to it". The intro "OPEN works alongside the ratings you already have. Your matches count in one more place." and "Use both." become "You don't have to pick one rating. Send your matches to OPEN and to every other rating you use." and "Use as many as you like.", because players can send matches to as many rating systems as they like, "count in one more place" was present tense while no OPEN rating is live, and "Use both" assumed one other rating. Wording such as "monopolies" stays off the page (Decision 1). The section is two columns from `md`, and `#partners` is the right column, a named group with `tabindex="-1"`, so the hero's organizer link glides to organizer copy on phones too. Get in touch is an outline pill, and `site/DESIGN.md`'s One Button Rule now allows one outline button. The Privacy Policy calls Tally form `Kp50eD` "the Get involved form". Get in touch opens the same form, and the maintainer folded naming both buttons into #513, so accounts accept one new policy version, not two. #512 builds the listing and #513 updates the policy first. Details in `pr-4-players-and-organizers.md`, and the Privacy Policy choice in a maintainer comment on #513.
 21. **Your data and who runs OPEN (PR 5).** The copy shipped as planned, with no wording change. Your data is yours puts its title beside its list from `md`, and Who runs OPEN puts its two parts side by side in unequal columns under one title, so neither repeats the columns around it. No donate or ledger link, no Open Collective link and no Tally button. Details, the live drive's judgment that both sections add something, and the copy check on the day are in `pr-5-data-and-who-runs-open.md`.
 22. **Where we are and get involved (PR 6).** The copy shipped as planned, with no wording change. Where we are puts Done and Next side by side from `md` in 5 and 7 of 12 columns, each a ruled list under an `h3` that names the state, and each row opens with a status mark hidden from screen readers (a filled dot for Done, an open ring for Next), so the state never rests on color and Done does not look like Free's checklist. Get involved keeps its one filled button, with See the code as a text link inside the GitHub ask. `site/AGENTS.md` now allows Where we are and adds the rule on time-bound lines. The copy check on the day found the backend's partner match and ratings endpoints deployed on api.openpb.org but not open to apps (no partner docs site, production access by moderator approval), so both API items stay under Next. The Tally form still has no match-results option, so this plan and `plans/open-story/` stay `active`. Details, the live drive and the judgment that Where we are adds something are in `pr-6-where-we-are-and-get-involved.md`.
+23. **The pilot notice (#778).** `PILOT.md` in the organization's `.github` repository, merged December 19, 2026, is the source for what the page says about the pilot. It says OPEN will erase everything recorded before the pilot opens, accounts included, and that organizers and apps should get in touch now but set nothing up until it opens. So "may be reset before launch" is gone, no line says organizers or apps send results today, and Nothing to give up and For organizers and apps link the notice. "Already reporting somewhere else?" now says to send results to OPEN "once the pilot opens". Two lines stay, by the maintainer's decision: the tagline "Send your matches. Pay nothing.", a slogan that the next paragraph qualifies, and "Your matches stay, shown as 'Private player'" in Your data is yours, which describes how account deletion works. This replaces the last Next item in Decisions 9 and 16, and Decision 13's wording of How it works step 1. The Done items for organizer tools and APIs stay, because they say what is built. The app's signup screen carries the same erase line. `site/AGENTS.md` says which lines to change when the pilot opens. Details in `issue-778-pilot-notice.md`.

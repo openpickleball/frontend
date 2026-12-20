@@ -40,6 +40,10 @@
 		</CardTitle>
 	</div>
 	<CardDescription>It's free. We'll send you a link to verify your email.</CardDescription>
+	<CardDescription>
+		We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again
+		then.
+	</CardDescription>
 </CardHeader>
 <form method="post" onsubmit={oncontinue} novalidate class="grid gap-8">
 	<CardContent>
