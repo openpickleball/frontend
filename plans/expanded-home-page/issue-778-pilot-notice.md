@@ -24,12 +24,14 @@ Source: `PILOT.md` on `openpickleball/.github` main, merged December 19, 2026 (o
 
 - How it works, step 1: "You record the match in the app and both teams confirm the score. Once our pilot opens, organizers and approved apps will be able to send results too, and you'll be told about each match."
 - Nothing to give up, last paragraph: "Ready to start? [Sign up in the app] and record your matches. We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then. [Read the pilot notice]"
-- For organizers and apps, paragraph: "OPEN asks organizers and apps for match results, never money. We'll start with a small pilot of a few leagues and apps. Get in touch now, but wait until the pilot opens to create an organizer, register an app or ask players to sign up. Anything set up earlier will be erased. [Read the pilot notice]" Then a second paragraph, unchanged in wording: "Already reporting somewhere else? Keep doing it, and send results to OPEN too. No fees, no exclusivity and no contracts that lock you in."
+- For organizers and apps, paragraph: "OPEN asks organizers and apps for match results, never money. We'll start with a small pilot of a few leagues and apps. Get in touch now, but wait until the pilot opens to create an organizer, register an app or ask players to sign up. Anything set up earlier will be erased. [Read the pilot notice]" Then a second paragraph, which adds "once the pilot opens": "Already reporting somewhere else? Keep doing it, and send results to OPEN too once the pilot opens. No fees, no exclusivity and no contracts that lock you in."
 - Where we are, Done: "App open to players. Ratings in it are demonstrations, and all accounts and matches will be erased before the pilot opens"
 - Where we are, Next, last item: "Open the pilot, with the first leagues and apps sending real results"
 - Be part of it, first ask: "**Run events or an app?** Get in touch now about sending match results once our pilot opens."
 
 The Done items "Organizer tools to run events, upload results and settle disputes" and "APIs for approved apps..." stay: they say what is built, as `ROADMAP.md` does. The screenshots' captions stay for the same reason.
+
+Two more lines stay, by the user's decision after review. The tagline "Send your matches. Pay nothing." is a slogan that the next paragraph qualifies. "Your matches stay, shown as "Private player"" in Your data is yours describes how account deletion works, and the page already says everything is erased before the pilot. Part 2 covers the policies.
 
 `app/src/lib/features/auth/components/signup-account-step.svelte`, a second `CardDescription` under the first: "We'll erase all accounts and matches before OPEN's pilot opens, so you'll need to sign up again then."
 
