@@ -7,6 +7,7 @@
  * admin any more, so it reads the account's clubs again (`loadClubs`) before it throws.
  */
 import {
+	AppError,
 	api as appApi,
 	isAppError,
 	unwrap,
@@ -50,10 +51,23 @@ async function learnClub(
 	if (!changed() && !session.isAdminOfClub(club.club)) takeClub(club);
 }
 
+/** What the clubs read after a create with no clear answer found: a new club, none, or it failed. */
+export type CreateFound = 'new' | 'none' | 'unread';
+
+/** A create with no clear answer, so the club may exist. `found` says what the clubs say about it. */
+export class UnclearCreate extends AppError {
+	constructor(
+		error: AppError,
+		readonly found: CreateFound
+	) {
+		super(error);
+	}
+}
+
 /**
  * `create_club`: the account becomes its only admin. The backend decides who may create one (a
  * verified email, and a limit per account). It needs no two-factor. With no clear answer it reads
- * the clubs again before it throws, because the club may have been created.
+ * the clubs again, because the club may have been created, and throws an `UnclearCreate`.
  */
 export async function createClub(
 	profile: Required<ClubChanges>,
@@ -62,12 +76,16 @@ export async function createClub(
 	const { api = appApi } = options;
 	return forThisAccount(async (changed) => {
 		let made: ClubProfile;
+		const before = session.clubs;
 		try {
 			made = await unwrap(api.open.POST('/api/v1/clubs', { body: profile }));
 		} catch (error) {
-			// The club may exist. Then Organize has it, also for a player who had no club.
-			if (!changed() && isAppError(error) && isUnclear(error)) await loadClubs(options);
-			throw error;
+			if (changed() || !isAppError(error) || !isUnclear(error)) throw error;
+			const now = await loadClubs(options);
+			if (now === null) throw new UnclearCreate(error, 'unread');
+			// With the clubs from before unknown, any club may be the new one.
+			const isNew = now.some((c) => !before?.some((known) => known.club === c.club));
+			throw new UnclearCreate(error, isNew ? 'new' : 'none');
 		}
 		if (!changed()) await learnClub(made, changed, options);
 		return made;

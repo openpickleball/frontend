@@ -57,7 +57,7 @@ export type EventChanges = OpenComponents['schemas']['EventUpdateIn'];
 export type ClubGrant = { club: string; name: string; city: string; region: string };
 
 /** Reads a list of the account's roles again: the memberships, or the clubs for a club's call. */
-type Refresh = (options: ApiOption) => Promise<void>;
+type Refresh = (options: ApiOption) => Promise<unknown>;
 
 /**
  * Reads the memberships (or what `refresh` reads) again when `error` is `status`, then throws it.
@@ -78,8 +78,9 @@ type ReadAgain = { statusFor?: (error: unknown) => number; refresh?: Refresh };
 
 /**
  * Runs `work`, and when it fails reads the memberships again if the error is a 404 (or the status
- * `statusFor` gives), then throws it. A club's call passes its own `refresh`. An account that is gone gets the error as it is, with no read:
- * its memberships are not worth reading. Each caller decides what its own error means.
+ * `statusFor` gives), then throws it. A club's call passes its own `refresh`. An account that is gone
+ * gets the error as it is, with no read: its memberships are not worth reading. Each caller decides
+ * what its own error means.
  */
 export async function readOrRefresh<T>(
 	work: () => Promise<T>,

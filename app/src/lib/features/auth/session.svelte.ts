@@ -110,8 +110,8 @@ class Session {
 	 */
 	clubs = $state<ClubProfile[] | null>(null);
 	/**
-	 * True when the last read of the clubs failed. `clubs` keeps what it had, so null means unknown
-	 * and an empty list always means no clubs.
+	 * True when the last read of the clubs failed. `clubs` keeps the clubs it had, and an empty list
+	 * becomes null. So null means unknown, and an empty list always means no clubs.
 	 */
 	clubsFailed = $state(false);
 	/** As `organizersHeld`, for `clubs`. */

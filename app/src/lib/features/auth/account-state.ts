@@ -84,11 +84,12 @@ export async function settledMemberships(options: ApiOption = {}): Promise<Organ
 
 /**
  * Read the clubs the signed-in account is an admin of (`GET clubs`). Their own read: nothing that
- * needs only the memberships waits for it. One that fails keeps the list the app had, or null, and
- * sets `session.clubsFailed`, so an empty list always means no clubs. It never throws, and drops an
- * answer for an account that is no longer signed in.
+ * needs only the memberships waits for it. One that fails sets `session.clubsFailed` and keeps the clubs
+ * the app had, but not an empty list: there may be a club by now, so that becomes null, unknown. An
+ * empty list therefore always means no clubs. It gives the clubs it found, or null when it failed, was
+ * held, or is out of date (a newer read, or another account). It never throws.
  */
-export function loadClubs(options: ApiOption = {}): Promise<void> {
+export function loadClubs(options: ApiOption = {}): Promise<ClubProfile[] | null> {
 	const loading = readClubs(options);
 	clubsLoading = loading;
 	void loading.finally(() => {
@@ -98,7 +99,7 @@ export function loadClubs(options: ApiOption = {}): Promise<void> {
 }
 
 /** The clubs read in flight. */
-let clubsLoading: Promise<void> | null = null;
+let clubsLoading: Promise<unknown> | null = null;
 
 /**
  * Waits for the signed-in account's clubs, as `settledMemberships` does for the memberships: for any
@@ -208,16 +209,18 @@ async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void>
 }
 
 /** Only the newest read writes the clubs. One the agreements hold refused keeps them too. */
-async function readClubs({ api = appApi }: ApiOption): Promise<void> {
+async function readClubs({ api = appApi }: ApiOption): Promise<ClubProfile[] | null> {
 	const email = session.isSignedIn ? session.email : null;
-	if (!email) return;
+	if (!email) return null;
 	const read = ++clubReads;
 	const clubs = await readList<ClubProfile>(() => api.open.GET('/api/v1/clubs'));
-	if (!session.isSignedIn || session.email !== email || read !== clubReads) return;
+	if (!session.isSignedIn || session.email !== email || read !== clubReads) return null;
 	session.clubsHeld = clubs === 'held';
-	if (clubs === 'held') return;
+	if (clubs === 'held') return null;
 	session.clubsFailed = clubs === null;
 	if (clubs) session.clubs = clubs;
+	else if (session.clubs?.length === 0) session.clubs = null;
+	return clubs;
 }
 
 /**

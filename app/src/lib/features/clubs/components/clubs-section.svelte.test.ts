@@ -64,6 +64,7 @@ it('says that they could not be read, never that there are none, and tries again
 	vi.mocked(loadClubs).mockImplementation(async () => {
 		session.clubs = [OSIER];
 		session.clubsFailed = false;
+		return [OSIER];
 	});
 	const { section } = await open();
 	await expect.element(section.getByText(CLUBS_ERROR)).toBeVisible();

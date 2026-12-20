@@ -256,7 +256,10 @@ describe('leaving', () => {
 		session.clubs = clubs;
 		const order: string[] = [];
 		vi.mocked(goto).mockImplementation(async () => void order.push('goto'));
-		vi.mocked(loadClubs).mockImplementation(async () => void order.push('read'));
+		vi.mocked(loadClubs).mockImplementation(async () => {
+			order.push('read');
+			return null;
+		});
 		await confirmed('Leave, Isolde Fernhollow');
 		await vi.waitFor(() => expect(order).toEqual(['goto', 'read']));
 		expect(goto).toHaveBeenCalledWith(to, { replaceState: true });

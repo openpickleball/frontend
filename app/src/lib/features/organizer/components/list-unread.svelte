@@ -22,7 +22,7 @@
 		/** The updated terms keep the list from being read. */
 		held: boolean;
 		/** Reads the list again, for Try again. */
-		read: () => Promise<void>;
+		read: () => Promise<unknown>;
 		/** It was read, and this is gone: put focus on what took its place. */
 		onretried: () => void;
 	} = $props();
