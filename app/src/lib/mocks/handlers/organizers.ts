@@ -17,6 +17,7 @@ import {
 	renameOrganizer,
 	reportOrganizer,
 	runVerificationChecks,
+	setOrganizerListing,
 	verificationAdmin,
 	verificationChecksOut,
 	verificationRequestOf
@@ -39,6 +40,7 @@ import {
 	organizerCreateIssues,
 	organizerInviteAcceptIssues,
 	organizerInviteIssues,
+	organizerListingIssues,
 	organizerMemberRoleIssues,
 	organizerReportIssues
 } from '../validation';
@@ -50,6 +52,7 @@ type OrganizerVerificationRequestIn = components['schemas']['OrganizerVerificati
 type OrganizerCreateIn = components['schemas']['OrganizerCreateIn'];
 type OrganizerInviteIn = components['schemas']['OrganizerInviteIn'];
 type OrganizerInviteAcceptIn = components['schemas']['OrganizerInviteAcceptIn'];
+type OrganizerListingIn = components['schemas']['OrganizerListingIn'];
 type OrganizerMemberRoleIn = components['schemas']['OrganizerMemberRoleIn'];
 type OrganizerUpdateIn = components['schemas']['OrganizerUpdateIn'];
 
@@ -59,9 +62,11 @@ const ORGANIZER_CREATE_LIMIT_REACHED =
 	'This account is already an admin of as many organizers as it may create.';
 
 const INVITE_SENT = 'If the address can be invited, an invite email is on its way.';
-/** The 409s of an organizer's name, invites and members, by code. */
+/** The 409s of an organizer's name, listing, invites and members, by code. */
 const MEMBER_CONFLICTS = {
 	name_locked: 'A verified organizer cannot be renamed here. Ask a moderator to unverify it first.',
+	listing_unverified: 'Only a verified organizer can be listed on openpb.org.',
+	listing_age: 'Only an admin aged 18 or older can list the organizer on openpb.org.',
 	open_invites_limit:
 		'This organizer has too many open invites. Wait until some are accepted or expire.',
 	last_admin: 'An organizer must keep at least one admin with two-factor authentication.',
@@ -69,7 +74,7 @@ const MEMBER_CONFLICTS = {
 	already_member: 'You are already a member of this organizer.'
 } as const;
 
-/** A refused change of an organizer's name, invites or members: a 404, or a 409 with its text. */
+/** A refused change of an organizer's name, listing, invites or members: a 404, or a 409 with its text. */
 function memberRefusal(kind: 'not_found' | keyof typeof MEMBER_CONFLICTS): Response {
 	return kind === 'not_found' ? notFound() : ninjaError(409, kind, MEMBER_CONFLICTS[kind]);
 }
@@ -104,8 +109,9 @@ function verificationRefusal(
 }
 
 /**
- * The organizer operations (backend ADR 0054, 0057, 0064 and 0118, and `report_organizer`): the
- * organizer list and creation, verification requests, platforms, the name, members and invites,
+ * The organizer operations (backend ADR 0054, 0057, 0064, 0118 and 0124, and `report_organizer`): the
+ * organizer list and creation, verification requests, platforms, the name, the public listing, members and
+ * invites,
  * and reports. Placed after the OPEN handlers in `createHandlers`, so the `mfa_required` and
  * agreements gates in `open.ts` run first. Their paths overlap with no handler left in `open.ts`
  * (Events, club grants, results files and an Event's matches), so the order changes no answer.
@@ -306,6 +312,26 @@ export function createOrganizerHandlers(store: MockStore) {
 				}
 				const { name } = body as OrganizerUpdateIn;
 				const result = renameOrganizer(store, email, params.code, name);
+				if (!result.ok) return response.untyped(memberRefusal(result.kind));
+				return response(200).json(result.membership);
+			}
+		),
+
+		// `set_organizer_listing`: the body (422), two-factor, who may (404), then for turning it on a
+		// verified organizer and an adult admin (409). No recent two-factor step needed.
+		http.put(
+			'/api/v1/organizer/organizers/{code}/listing',
+			async ({ request, cookies, params, response }) => {
+				const email = guard(request, cookies);
+				if (typeof email !== 'string') return response.untyped(email);
+				const body = await readJson(request);
+				const shape = organizerListingIssues(body);
+				if (shape.length > 0) return response.untyped(validationError(shape));
+				if (!enrolledIn(store, email)) {
+					return response.untyped(verificationRefusal('mfa_required'));
+				}
+				const { listed } = body as OrganizerListingIn;
+				const result = setOrganizerListing(store, email, params.code, listed);
 				if (!result.ok) return response.untyped(memberRefusal(result.kind));
 				return response(200).json(result.membership);
 			}

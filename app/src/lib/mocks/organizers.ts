@@ -10,6 +10,7 @@ import {
 	type FixtureVerificationRequest
 } from './fixtures';
 import { hasMfa } from './mfa';
+import { shownAge } from './player-rules';
 import type { MockAccount, MockStore } from './store';
 
 type Schemas = components['schemas'];
@@ -20,7 +21,7 @@ type OrganizerApplicationOut = Schemas['OrganizerApplicationOut'];
 /**
  * The organizer rules of the mock (backend `apps/clubs/self_service.py`, `apps/clubs/reports.py`,
  * `apps/partners/organizer_api.py`): reports, creating an organizer, verification requests,
- * platforms, the name, members and invites. They take the shared store, as `passkeys.ts` does.
+ * platforms, the name, the public listing, members and invites. They take the shared store, as `passkeys.ts` does.
  * Events, club grants and an Event's matches are in `events.ts` and `event-matches.ts`, and
  * results files in `results-files.ts`. The handlers are in `handlers/organizers.ts`.
  */
@@ -107,6 +108,9 @@ export type PlatformGrantResult =
 /** A rename, an invite or a change of a member, or why not (`apps/clubs/self_service.py`). */
 export type OrganizerRenameResult =
 	{ ok: true; membership: FixtureMembership } | { ok: false; kind: 'not_found' | 'name_locked' };
+export type OrganizerListingResult =
+	| { ok: true; membership: FixtureMembership }
+	| { ok: false; kind: 'not_found' | 'listing_unverified' | 'listing_age' };
 export type OrganizerInviteResult =
 	{ ok: true } | { ok: false; kind: 'not_found' | 'open_invites_limit' };
 export type OrganizerMemberResult =
@@ -534,12 +538,45 @@ export function renameOrganizer(
 	if (!admin.ok) return { ok: false, kind: 'not_found' };
 	const { organizer: code, verified } = admin.value;
 	if (verified) return { ok: false, kind: 'name_locked' };
+	return { ok: true, membership: changeOrganizer(store, email, code, { name: name.trim() }) };
+}
+
+/** A change of the organizer itself, so each member's membership shows it. Gives the account's own. */
+function changeOrganizer(
+	store: MockStore,
+	email: string,
+	code: string,
+	change: Partial<Pick<FixtureMembership, 'name' | 'listed'>>
+): FixtureMembership {
 	for (const account of store.state.accounts) {
 		const membership = membershipOf(account, code);
-		if (membership) membership.name = name.trim();
+		if (membership) Object.assign(membership, change);
 	}
-	const own = membershipOf(store.accountByEmail(email), code) as FixtureMembership;
-	return { ok: true, membership: structuredClone(own) };
+	return structuredClone(membershipOf(store.accountByEmail(email), code) as FixtureMembership);
+}
+
+/** The backend's `_adult`: 18 or older. No player, or no birth year and month, is not. */
+function isAdult(store: MockStore, email: string): boolean {
+	const { birthYear = null, birthMonth = null } = store.playerOfAccount(email) ?? {};
+	return birthYear !== null && birthMonth !== null && shownAge(birthYear, birthMonth) !== null;
+}
+
+/**
+ * `set_organizer_listing` (backend ADR 0124), after the schema and two-factor checks. Only turning
+ * it on needs a verified organizer and an adult admin, checked every time.
+ */
+export function setOrganizerListing(
+	store: MockStore,
+	email: string,
+	organizer: string,
+	listed: boolean
+): OrganizerListingResult {
+	const admin = verificationAdmin(store, email, organizer);
+	if (!admin.ok) return { ok: false, kind: 'not_found' };
+	const { organizer: code, verified } = admin.value;
+	if (listed && !verified) return { ok: false, kind: 'listing_unverified' };
+	if (listed && !isAdult(store, email)) return { ok: false, kind: 'listing_age' };
+	return { ok: true, membership: changeOrganizer(store, email, code, { listed }) };
 }
 
 /** `list_organizer_members`: admins first, then by player code, no player last. Null: 404. */

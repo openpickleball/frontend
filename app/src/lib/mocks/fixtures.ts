@@ -140,7 +140,7 @@ export type FixtureMembership = {
 	verified: boolean;
 	verification_requested: boolean;
 	in_trial: boolean;
-	/** Whether an admin put the organizer on the public listing. The app doesn't use it yet. */
+	/** Whether an admin put the organizer on the public listing. */
 	listed: boolean;
 	trial: { confirmed_matches: number; earliest_end: string; matches_required: number } | null;
 };

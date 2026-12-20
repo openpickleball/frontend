@@ -34,14 +34,15 @@ export type SessionState =
  */
 export type AccountDeleted = 'deleted' | 'maybe';
 
+type MembershipOut = OpenComponents['schemas']['OrganizerMembershipOut'];
+
 /**
- * One of the signed-in account's own organizer memberships. The backend also sends `listed` (the
- * public organizer listing), which the app doesn't use yet.
+ * One of the signed-in account's own organizer memberships. `listed`: an admin put the organizer on
+ * the public list on openpb.org, which shows it only while it is verified. The backend always sends
+ * it. Optional, so a made-up membership that has nothing to do with the list can leave it out.
  */
-export type OrganizerMembership = Omit<
-	OpenComponents['schemas']['OrganizerMembershipOut'],
-	'listed'
->;
+export type OrganizerMembership = Omit<MembershipOut, 'listed'> &
+	Partial<Pick<MembershipOut, 'listed'>>;
 
 /** A club the signed-in account is an admin of, as `list_my_clubs` and `get_club` give it. */
 export type ClubProfile = OpenComponents['schemas']['ClubOut'];

@@ -613,6 +613,15 @@ function closedBody(
 	return [...issuesOf(body), ...extra];
 }
 
+/** `OrganizerListingIn`: `listed`, a JSON boolean and nothing that only looks like one. */
+export const organizerListingIssues = (body: unknown): FieldIssue[] =>
+	closedBody(body, ['listed'], ({ listed }) => {
+		const field = 'body.listed';
+		if (listed === undefined) return [missing(field)];
+		if (typeof listed === 'boolean') return [];
+		return [{ field, code: 'bool_type', message: 'Input should be a valid boolean' }];
+	});
+
 /** An invite's address, by the account email rules. Never the value sent. */
 function inviteEmailIssues(email: unknown): FieldIssue[] {
 	const field = 'body.email';
