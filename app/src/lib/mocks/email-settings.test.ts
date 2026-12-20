@@ -33,6 +33,12 @@ async function signedIn(email: string) {
 	return { read, save };
 }
 
+/** The names the mock state keeps them under. */
+const STORED = {
+	recorded_match_emails: 'recordedMatchEmails',
+	rating_change_emails: 'ratingChangeEmails'
+} as const;
+
 describe.each(KEYS)('%s', (key) => {
 	const other = KEYS.find((k) => k !== key) as (typeof KEYS)[number];
 
@@ -86,9 +92,10 @@ describe.each(KEYS)('%s', (key) => {
 	it('is kept in a saved snapshot, and is on in an older one without it', async () => {
 		const { read, save } = await signedIn(VERIFIED_EMAIL);
 		const older = JSON.stringify(mockStore.state);
-		expect(older).not.toContain(key);
+		for (const stored of Object.values(STORED)) expect(older).not.toContain(stored);
 		await save({ [key]: false });
 		const newer = JSON.stringify(mockStore.state);
+		expect(newer).toContain(`"${STORED[key]}":false`);
 		expect(mockStore.restore(older)).toBe(true);
 		expect(await read()).toMatchObject({ [key]: true });
 		expect(mockStore.restore(newer)).toBe(true);

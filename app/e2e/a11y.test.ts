@@ -183,6 +183,10 @@ for (const scheme of ['dark', 'light'] as const) {
 			if (SIGNED_IN_ROUTES.has(route)) await signInAsPlayer(page);
 			await page.goto(route);
 			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+			// The Emails section has loaded.
+			if (route === '/settings') {
+				await expect(page.getByRole('switch', { name: /^Email me when/ })).toHaveCount(2);
+			}
 
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

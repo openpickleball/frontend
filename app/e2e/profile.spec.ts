@@ -422,6 +422,8 @@ test.describe('an account that has a player (me/player exists)', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto('/settings');
 			await expect(page.getByTestId('app-version')).toBeVisible();
+			// The Emails section has loaded.
+			await expect(page.getByRole('switch', { name: /^Email me when/ })).toHaveCount(2);
 			await expectNoAxeViolations(page);
 		});
 

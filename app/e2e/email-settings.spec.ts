@@ -71,6 +71,8 @@ test('a failed save says so and puts the switch back', async ({ page }) => {
 
 test('a failed read says so, and Try again reads the settings', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	// Home has read the player, so the failure is left for Settings.
+	await expect(page.getByTestId('my-code')).toBeVisible();
 	await page.evaluate(() => window.__openMock!.failNext('GET', '/api/v1/me/player', 500));
 	await openFromNav(page, 'Settings');
 	const section = page.getByRole('region', { name: 'Emails' });
@@ -82,6 +84,8 @@ test('a failed read says so, and Try again reads the settings', async ({ page })
 
 test('an account with no player has no Emails section', async ({ page }) => {
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
+	// Home has read the player, so the read below is made on Settings.
+	await expect(page.getByRole('heading', { name: 'Finish your player profile' })).toBeVisible();
 	const read = page.waitForResponse((response) => response.url().endsWith('/api/v1/me/player'));
 	await openFromNav(page, 'Settings');
 	expect((await read).status()).toBe(404);

@@ -294,6 +294,7 @@ describe('the settings page', () => {
 	});
 
 	it('shows no rows for settings that do not exist yet, and no numbers', () => {
+		// The Emails section is still loading in this render. Loaded, it names matches and ratings.
 		const text = textOf(renderSignedIn());
 		expect(text).not.toMatch(/coming soon|leaderboard/i);
 		expect(text).not.toMatch(/rating|stats|matches/i);
