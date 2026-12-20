@@ -27,13 +27,14 @@ Four full runs under load failed 4 of 4, with 17, 18, 21 and 24 failed files:
 
 ## Causes and fixes
 
-1. **The first import runs inside a hook.** The route tests load their page in `beforeAll(..., 30_000)`, so transforming the page's whole module graph counts against a timer. Import at the top of the file instead. Loading a test file has no timer, and the tests that follow reuse the transformed modules.
+1. **The first import runs inside a hook.** The route tests load their page in `beforeAll(..., 30_000)`, so transforming the page's whole module graph counts against a timer. Import at the top of the file instead. Loading a test file has no timer, and the tests that follow reuse the transformed modules. `clubs-unread.test.ts` also imported the clubs services for the first time inside a test.
 2. **The first lint runs inside a test.** It loads the ESLint config, the parser and every plugin. Do a first lint at the top of each file that lints.
 3. **The pill tests make 24 real clicks each.** Each click is several round trips to the browser. Only the 6 that turn one pill on need a real pointer, which leaves it hovered. The rest press the pill in the page.
-4. **Too many browser pages at once.** Vitest opens up to 12 pages beside the node workers, and each page asks for the whole module graph again for each test file. Every page then stops answering for 5 to 20 seconds at a time, at the start and the end of a run. Cap the pages at 6 and run the browser project after the node one.
+4. **Too many browser pages at once.** Vitest opens up to 12 pages beside the node workers, and each page asks for the whole module graph again for each test file. Every page then stops answering for 5 to 20 seconds at a time, at the start and the end of a run. Cap the pages at 4 and run the browser project after the node one.
 5. **The fake clock runs during a browser command.** While a click is under way, Vitest moves a fake clock forward in real time, so a click slower than 300 ms ran the search. Give that test's search a delay longer than any test may take (60 seconds) and move the clock past it once the fields are locked again.
-6. **Vitest looks up the test's frame by name** (vitest-dev/vitest#11876 and #11928, both open). Every test file's frame has the same name, so a file's first click or key press can get the last file's frame, or none. `src/browser-provider.ts` finds it from the iframe in the page instead, as those issues suggest. Drop it once Vitest does.
+6. **Vitest looks up the test's frame by name** (vitest-dev/vitest#11876 and #11928, both open). Every test file's frame has the same name, so a file's first click or key press can get the last file's frame, or none. `src/browser-provider.ts` picks the frame whose address names the test file, and asks the iframe in the page, as those issues suggest, when Playwright does not know that frame yet. Asking every time cost two more round trips for each click, up to 7 seconds each. Drop it once Vitest does this itself.
 7. **e2e specs edit the mock state in `sessionStorage`.** The mocks save their own copy on every answer, so a late answer undoes the edit. Add `window.__openMock.edit(change)`, which changes the live state and saves it, and use it in every spec that edits that state. The waits that were there only to avoid this go.
+8. **One mock test asks for over 200 answers, one after another.** Found while proving the rest: `rankings.test.ts` took 6.3 seconds in one loaded run, past the 5 second limit. It now asks for them together.
 
 ## Measured for the cap (full runs, same load, no other fix)
 
@@ -43,6 +44,16 @@ Four full runs under load failed 4 of 4, with 17, 18, 21 and 24 failed files:
 | 12, after node                | not run | 185 s, cut short | a test page never loaded, plus causes 2 and 5     |
 | 8, after node                 | 47 s    | 248 s            | 3 tests (causes 2 and 6)                          |
 | 6, after node                 | 59 s    | 266 s            | 1 test (cause 6), and no test took over 8 seconds |
+
+The plan first chose 6. With the other causes fixed, 4 of 6 full runs with 6 pages still lost one test, to a step of one click that was stuck for 12 to 27 seconds. It was always in the last 30 seconds, when the smallest files run and each page loads a new one several times a second. Chromium's browser process is then at its limit, and a click's answer waits behind thousands of module requests. The browser project alone, under the same load, with the slowest steps logged:
+
+| Browser pages | Runs | Duration     | Slowest step of a click, per run |
+| ------------- | ---- | ------------ | -------------------------------- |
+| 6             | 2    | 170 to 195 s | 7.3 s and 12.0 s                 |
+| 4             | 3    | 189 to 201 s | 3.2 s, 3.2 s and 3.2 s           |
+| 3             | 1    | 215 s        | 2.7 s                            |
+
+So 4 costs little under load, and about 15 seconds more on an idle machine.
 
 ## Acceptance criteria
 
@@ -56,12 +67,13 @@ Four full runs under load failed 4 of 4, with 17, 18, 21 and 24 failed files:
 ## Files that change
 
 - `app/vite.config.ts`: the page cap (never more than Vitest's own default on a small machine), the project order and the provider.
-- `app/src/browser-provider.ts` and `app/src/browser-provider.test.ts`: new.
+- `app/src/browser-provider.ts`, `browser-provider.test.ts` and `browser-provider-known-frame.test.ts`: new.
 - The 13 files under `app/src/routes/` with a `beforeAll(..., 30_000)` import.
+- `app/src/lib/mocks/rankings.test.ts` (cause 8).
 - `app/src/zod-import.test.ts`, `zod-import-dynamic.test.ts`, `boundaries.test.ts`, `lint/no-arbitrary-tailwind-values.test.ts`.
 - `app/src/lib/features/matches/components/history-view.svelte.test.ts`.
 - `app/src/lib/features/auth/components/signup-age-lock.svelte.test.ts`, and any other browser test that expects a fake timer not to have fired after a browser command.
-- `app/src/lib/mocks/browser.ts`, and the specs in `app/e2e/` that write the mock state: `void-disputes`, `record`, `organizer-held-matches`, `players-search`, `matches`.
+- `app/src/lib/mocks/browser.ts`, and the specs in `app/e2e/` that write the mock state: `void-disputes`, `record`, `organizer-held-matches`, `players-search`, `matches`. `profile-preview` cleared the saved state, with the same race, so it resets the live one. `mock-state-edit.spec.ts` is new.
 - `app/AGENTS.md`: the new rules for tests, in short.
 
 ## Order of work
@@ -76,7 +88,7 @@ Four full runs under load failed 4 of 4, with 17, 18, 21 and 24 failed files:
 
 ## Risks
 
-- The cap costs about 20 seconds on an idle 24-core machine. It saves the reruns, and CI has too few cores to reach it.
+- The cap costs about 35 seconds on an idle 24-core machine. It saves the reruns, and CI has too few cores to reach it.
 - The provider extends a Vitest class, so an upgrade can break it. Its types and its test show that.
 - Editing the live mock state could skip something a reload did. Each spec still loads the page again after its edit.
 
