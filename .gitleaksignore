@@ -1,0 +1,17 @@
+# gitleaks findings that were checked by hand and are not secrets, one
+# fingerprint per line (commit:file:rule:line), each with the reason.
+# CONTRIBUTING.md "Security checks" says when to add one.
+
+# A made-up domain token in the API mocks.
+74cc67991ae68e818cea382b8d617c756975fee3:app/src/lib/mocks/fixtures.ts:generic-api-key:146
+
+# A made-up Fernet key in a test. It decodes to "made-up-key-for-dev-stack-tests!".
+59982a13365a21e566fe2c624659854a7c554ea6:app/src/dev-stack-env.test.ts:generic-api-key:14
+
+# The example tokens in django-allauth's published API schema.
+c461f7fc24825b803830af0ecea3c198ebfb5d3f:app/src/lib/api/schema/allauth.json:generic-api-key:732
+c461f7fc24825b803830af0ecea3c198ebfb5d3f:app/src/lib/api/schema/allauth.json:generic-api-key:733
+c461f7fc24825b803830af0ecea3c198ebfb5d3f:app/src/lib/api/schema/allauth.json:generic-api-key:751
+c461f7fc24825b803830af0ecea3c198ebfb5d3f:app/src/lib/api/schema/allauth.json:generic-api-key:752
+c461f7fc24825b803830af0ecea3c198ebfb5d3f:app/src/lib/api/schema/allauth.json:generic-api-key:773
+c461f7fc24825b803830af0ecea3c198ebfb5d3f:app/src/lib/api/schema/allauth.json:generic-api-key:774
