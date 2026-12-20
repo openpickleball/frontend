@@ -39,7 +39,8 @@
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { initials, isPreview, myCode } from '#lib/features/players/index.js';
-	import { AppShell, focusAccountTrigger } from '#lib/ui/app-shell/index.js';
+	import { simpleView } from '#lib/features/simple-view/index.js';
+	import { AppShell, SimpleShell, focusAccountTrigger } from '#lib/ui/app-shell/index.js';
 	import { Toaster } from '#lib/ui/sonner/index.js';
 	import type { LayoutProps } from './$types';
 
@@ -316,31 +317,41 @@
 	onchangecapture={markTyped}
 />
 
+<!-- What every page gets, in either layout. -->
+{#snippet content()}
+	{#if session.isSignedIn && page.url.pathname !== resolve(ROUTES.signOut)}
+		<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082).
+			Not on the sign-out page, which has one job. -->
+		<AgreementsNotice focusOnHold={inUse} />
+	{/if}
+	{#if session.isSignedIn && !isBarePath(page.url.pathname)}
+		<QueueNotice onfix={fix} />
+	{/if}
+	<!-- A new key after an accept that ended a hold on the page's own read, so it loads again. -->
+	{#key pageKey}{@render children()}{/key}
+{/snippet}
+
 <!-- The account pages have no nav: most are for a player who isn't signed in yet, and the data
 	export link, the two link pages and an invite keep the same bare page. -->
 <!-- Every link inside takes this: no link request or invite stays behind in the history (`inPlace`). -->
 <div class="contents" data-sveltekit-replacestate={inPlace ? 'true' : undefined}>
-	<!-- The preview of your own Insights pages is marked as any player's page (frontend#467). -->
-	<AppShell
-		pathname={page.url.pathname}
-		bare={isBarePath(page.url.pathname)}
-		account={session.isSignedIn ? accountInfo : null}
-		needsYou={session.isSignedIn ? needsYou.count : 0}
-		unread={session.isSignedIn && notifications.unread}
-		organize={session.isSignedIn && session.canOrganize}
-		ownCode={session.isSignedIn && !isPreview(page.url) ? myCode.code : null}
-	>
-		{#if session.isSignedIn && page.url.pathname !== resolve(ROUTES.signOut)}
-			<!-- Above every page, the bare account pages too: the backend holds them all (ADR 0082).
-				Not on the sign-out page, which has one job. -->
-			<AgreementsNotice focusOnHold={inUse} />
-		{/if}
-		{#if session.isSignedIn && !isBarePath(page.url.pathname)}
-			<QueueNotice onfix={fix} />
-		{/if}
-		<!-- A new key after an accept that ended a hold on the page's own read, so it loads again. -->
-		{#key pageKey}{@render children()}{/key}
-	</AppShell>
+	{#if simpleView.active && !isBarePath(page.url.pathname)}
+		<!-- Simple view (frontend#758): the same content in the Simple layout. -->
+		<SimpleShell pathname={page.url.pathname}>{@render content()}</SimpleShell>
+	{:else}
+		<!-- The preview of your own Insights pages is marked as any player's page (frontend#467). -->
+		<AppShell
+			pathname={page.url.pathname}
+			bare={isBarePath(page.url.pathname)}
+			account={session.isSignedIn ? accountInfo : null}
+			needsYou={session.isSignedIn ? needsYou.count : 0}
+			unread={session.isSignedIn && notifications.unread}
+			organize={session.isSignedIn && session.canOrganize}
+			ownCode={session.isSignedIn && !isPreview(page.url) ? myCode.code : null}
+		>
+			{@render content()}
+		</AppShell>
+	{/if}
 </div>
 <Toaster />
 <!-- One prompt for every call that needs a recent password or code (withReauth). -->
