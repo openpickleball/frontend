@@ -10,6 +10,7 @@
 	import {
 		ROUTES,
 		awaitsTeams,
+		needsViewerConfirmation,
 		parseMatchCode,
 		type Match,
 		type MatchCode
@@ -17,6 +18,7 @@
 	import { session } from '#lib/features/auth/index.js';
 	import { ReportOrganizer } from '#lib/features/organizer-reports/index.js';
 	import { myCode } from '#lib/features/players/index.js';
+	import { findEarlierReports, ownScores } from '#lib/features/same-teams/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
 	import {
@@ -352,6 +354,44 @@
 	// The correction the player saved in place of this match, in this visit.
 	const replacedBy = $derived(code ? matchCache.replacementOf(code) : undefined);
 
+	// Reported as another match of the same teams on that day, while the viewer's team has yet to
+	// confirm it. The note links to the matches before it. A failed read leaves out only the links.
+	const noted = $derived(match?.anotherMatch === true && needsViewerConfirmation(match));
+	let earlier = $state.raw<{ of: MatchCode; matches: Match[] } | null>(null);
+	const before = $derived(
+		earlier && earlier.of === code
+			? earlier.matches.map((one) => ({
+					href: resolve('/matches/[code]', { code: one.code }),
+					scores: ownScores(one, myCode.code)
+				}))
+			: []
+	);
+	$effect(() => {
+		// Read once for each match and account, not for every new copy of the match.
+		void [code, myCode.code];
+		if (!noted) return;
+		const shown = untrack(() => match);
+		if (!shown) return;
+		const of = shown.code;
+		let current = true;
+		const { playedOn, format } = shown;
+		const teamA = shown.teamA.players.map((player) => player.code);
+		const teamB = shown.teamB.players.map((player) => player.code);
+		findEarlierReports({ teamA, teamB, playedOn, format }).then(
+			(found) => {
+				const matches = found.filter((one) => one.code !== of && one.createdAt < shown.createdAt);
+				if (current) earlier = { of, matches };
+			},
+			() => {
+				// The note says enough without the links.
+			}
+		);
+		return () => {
+			current = false;
+			earlier = null;
+		};
+	});
+
 	let busy = $state<MatchAction | null>(null);
 	let error = $state<string | null>(null);
 	// The action `error` is about, so the reason shows next to that action's button.
@@ -637,6 +677,7 @@
 			error={panelError}
 			recorded={justRecorded}
 			corrected={justCorrected}
+			another={noted ? before : undefined}
 			correctHref={resolve('/matches/[code]/correct', { code: match.code })}
 			{matchesHref}
 			replacedByHref={replacedBy ? resolve('/matches/[code]', { code: replacedBy }) : undefined}
