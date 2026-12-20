@@ -22,12 +22,13 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		let made: ClubProfile | null = null;
 		const outcome = await form.submit(async (values) => {
-			made = await createClub(values);
+			const made = await createClub(values);
+			// Part of the submit, so the form stays held until the new page is there: one more press
+			// would create one more club, and a club can't be deleted.
+			if (!destroyed) await created(made);
 		}, createProblem);
 		if (destroyed) return;
-		if (outcome === 'done' && made) return created(made);
 		if (outcome !== 'invalid' && outcome !== 'refused') return;
 		// Focus what needs fixing: the first field with a message, or the form's message.
 		await tick();
