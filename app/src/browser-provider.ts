@@ -1,3 +1,4 @@
+import type { Frame } from '@playwright/test';
 import { PlaywrightBrowserProvider, playwright } from '@vitest/browser-playwright';
 
 /**
@@ -11,8 +12,13 @@ class FrameFromIframeProvider extends PlaywrightBrowserProvider {
 	override getCommandsContext(sessionId: string) {
 		const context = super.getCommandsContext(sessionId);
 		const { page } = context;
-		// Changed in place: `iframe` is a getter, which a copy would read once.
-		context.frame = async () => {
+		// Changed in place: `iframe` is a getter, which a copy would read once. Vitest adds the path of
+		// the test file to the same object.
+		context.frame = async function (this: { testPath?: string }) {
+			// Most often Playwright knows the frame already, by the file in its address. Asking the page
+			// takes two round trips, which are slow on a busy machine.
+			const known = this.testPath ? page.frames().filter(isFrameOf(this.testPath)) : [];
+			if (known.length === 1) return known[0];
 			const iframe = await page.locator('[data-vitest="true"]').elementHandle();
 			try {
 				const frame = await iframe?.contentFrame();
@@ -25,6 +31,10 @@ class FrameFromIframeProvider extends PlaywrightBrowserProvider {
 		return context;
 	}
 }
+
+/** Whether a frame runs the test file at `path`. The last file's frame can still be listed. */
+const isFrameOf = (path: string) => (frame: Frame) =>
+	URL.parse(frame.url())?.searchParams.get('iframeId') === path;
 
 /** The provider for the `browser` test project in `vite.config.ts`. */
 export function browserProvider(): ReturnType<typeof playwright> {
