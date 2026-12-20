@@ -34,8 +34,8 @@ Checked on 2026-12-19 against backend `main` and `v0.2.0` (ADR 0124, `apps/clubs
 
 Site:
 
-- `site/public/organizers/index.html` (new): the Terms page's head, header and footer. `noindex`, so not in `sitemap.xml`. In the page: the `h1` "Organizers on OPEN", an intro, a status region, the list, a Try again button, a `noscript` line, and "List your organizer" with a link to the app and one to `/privacy/`.
-- `site/public/assets/js/organizer-listing.js` (new), in the style of `theme-toggle.js`.
+- `site/public/organizers/index.html` (new): the Terms page's head, header and footer. `noindex`, so not in `sitemap.xml`. In the page: the `h1` "Organizers on OPEN", an intro, a status region with a static text for when the script does not load or run, the list, a Try again button, and "List your organizer" with a link to the app and one to `/privacy/`.
+- `site/public/assets/js/organizer-listing.js` (new), in the style of `theme-toggle.js`. One read at a time: a press of Try again while one is out does nothing, and a back-forward restore aborts the earlier one.
 - `site/public/index.html`: the line in "What you get".
 - `site/public/privacy/index.html`: version 23.
 - `site/AGENTS.md`, `site/PRODUCT.md`, `site/DESIGN.md` (and its sidecar if a pattern is new), root `AGENTS.md` (the `site/` row).
@@ -68,9 +68,11 @@ Plans: this plan, `plans/legal-pages/plan.md` (a Version 23 line), `plans/expand
 
 ## Site copy
 
-- Intro: "These organizers run events with OPEN and chose to be listed here. OPEN has verified each one. The list is in order of name. A listing is free, and nobody can pay for a better place."
+- Intro: "These organizers chose to be listed here, and OPEN has verified each one. The list is in order of name. A listing is free, and nobody can pay for a better place."
 - Loading: "Loading the list…". Empty: "No organizers are listed yet." and "Organizers choose whether to be listed here." Failed: "We can't load the list right now. Check your connection and try again."
-- No JavaScript: "The list needs JavaScript. Turn it on in your browser, then load this page again." No answer in 15 seconds is a failure.
+- The script did not load or run: "The list needs JavaScript, and it hasn't loaded." No answer in 15 seconds is a failure.
+- The list, for a screen reader only: "3 organizers are listed.", or "1 organizer is listed."
+- Meta descriptions: "The organizers that chose to be listed on OPEN, each verified by OPEN."
 - "List your organizer": "If you're an admin of an organizer that OPEN has verified, and you're 18 or older, you can list it in the app. Any admin can take it off again at any time." Then: "The Privacy Policy says what a listing shows, and to whom."
 - Home: "A free listing on openpb.org for each verified organizer that wants one. See the list", with the last sentence as the link, same tab.
 

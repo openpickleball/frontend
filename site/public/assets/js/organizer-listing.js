@@ -7,11 +7,12 @@
   var retry = document.getElementById("listing-retry");
   var list = document.getElementById("listing");
   var entry = document.getElementById("listing-entry");
-  // Counts the reads, so only the newest one shows its answer.
-  var reads = 0;
+  // The read that is out, or null. Only the newest one shows its answer.
+  var current = null;
 
   function show(text, isEmpty) {
     message.textContent = text;
+    message.className = "";
     hint.hidden = !isEmpty;
   }
 
@@ -35,8 +36,8 @@
   }
 
   function load() {
-    var read = ++reads;
-    var abort = new AbortController();
+    if (current) current.abort();
+    var abort = (current = new AbortController());
     var timer = setTimeout(function () {
       abort.abort();
     }, TIMEOUT_MS);
@@ -51,12 +52,14 @@
       })
       .then(function (organizers) {
         var rows = checked(organizers).map(row);
-        if (read !== reads) return;
+        if (abort !== current) return;
         // Focus must not be lost with the button that had it.
         var pressed = document.activeElement === retry;
         retry.hidden = true;
         if (rows.length > 0) {
-          show("");
+          // The list says it to the eye. A screen reader hears it.
+          show(rows.length === 1 ? "1 organizer is listed." : rows.length + " organizers are listed.");
+          message.className = "sr-only";
           list.replaceChildren.apply(list, rows);
           list.hidden = false;
           if (pressed) list.focus();
@@ -66,16 +69,20 @@
         }
       })
       .catch(function () {
-        if (read !== reads) return;
+        if (abort !== current) return;
         show("We can't load the list right now. Check your connection and try again.");
         retry.hidden = false;
       })
       .finally(function () {
         clearTimeout(timer);
+        if (abort === current) current = null;
       });
   }
 
-  retry.addEventListener("click", load);
+  // A press while a read is out does nothing. The button stays as it is, so it keeps focus.
+  retry.addEventListener("click", function () {
+    if (!current) load();
+  });
   // A page restored from the back-forward cache shows the list as it was. Read it again.
   window.addEventListener("pageshow", function (event) {
     if (event.persisted) load();
