@@ -16,7 +16,7 @@
 	import { createAuthForm } from '../form.svelte.js';
 	import { passwordRuleMessage } from '../password-rules.js';
 	import { REAUTH_FAILED_CODE, ReauthCancelled, withReauth } from '../reauth.svelte.js';
-	import { session } from '../session.svelte.js';
+	import { session, type AccountMark } from '../session.svelte.js';
 	import { changePassword } from '../services.js';
 
 	/**
@@ -46,14 +46,16 @@
 	/**
 	 * A 401 that is not a request to reauthenticate: this session has ended. As on the signed-in
 	 * devices page, mark this device signed out and re-run the guard, which sends the player to
-	 * sign in and back.
+	 * sign in and back. `sent` is the session's mark from when the change was sent: an answer for an
+	 * account that has left since changes nothing for whoever is signed in now (frontend#609).
 	 */
-	function endedHere(cause: unknown): boolean {
+	function endedHere(cause: unknown, sent: AccountMark): boolean {
 		const error = toAppError(cause);
 		if (error.status !== 401 || error.code === REAUTH_FAILED_CODE || reauthFlowsOf(error)) {
 			return false;
 		}
-		if (session.isSignedIn) session.expire();
+		if (!session.isCurrent(sent)) return true;
+		if (session.isSignedIn) session.expire(sent);
 		void (deps.invalidateAll ?? invalidateAll)();
 		return true;
 	}
@@ -69,12 +71,13 @@
 				}),
 			run: async (data) => {
 				const change = deps.changePassword ?? changePassword;
+				const sent = session.mark();
 				try {
 					await withReauth(() => change(data.current_password, data.new_password));
 				} catch (cause) {
 					// `createAuthForm` would show any throw as an error. A cancelled prompt changed
 					// nothing, and an ended session goes to sign in, so neither shows one.
-					if (cause instanceof ReauthCancelled || endedHere(cause)) return;
+					if (cause instanceof ReauthCancelled || endedHere(cause, sent)) return;
 					throw cause;
 				}
 				currentPassword = '';

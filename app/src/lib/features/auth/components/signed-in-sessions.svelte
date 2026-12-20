@@ -19,7 +19,7 @@
 	import { Section } from '#lib/ui/section/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { REAUTH_FAILED_CODE, ReauthCancelled, withReauth } from '../reauth.svelte.js';
-	import { session } from '../session.svelte.js';
+	import { session, type AccountMark } from '../session.svelte.js';
 	import { approximateTime, endSessions, listSessions, type SignedInSession } from '../sessions.js';
 
 	/**
@@ -66,25 +66,29 @@
 	 * A 401 that is not a request to reauthenticate: this session has ended, here or from another
 	 * device. allauth's answers don't reach `watchSessionExpiry`, which watches the OPEN API, so
 	 * mark this device signed out and re-run the guard, which sends the player to sign in and back.
+	 * `sent` is the session's mark from when the call was sent: an answer for an account that has
+	 * left since changes nothing for whoever is signed in now (frontend#609).
 	 */
-	function endedHere(cause: unknown): boolean {
+	function endedHere(cause: unknown, sent: AccountMark): boolean {
 		const error = toAppError(cause);
 		// A refusal right after the prompt (`reauthentication_failed`) keeps the 401 status but no
 		// flows: the session is still live, so it is an error to show, not an ended session.
 		if (error.status !== 401 || error.code === REAUTH_FAILED_CODE || reauthFlowsOf(error)) {
 			return false;
 		}
-		if (session.isSignedIn) session.expire();
+		if (!session.isCurrent(sent)) return true;
+		if (session.isSignedIn) session.expire(sent);
 		void (deps.invalidateAll ?? invalidateAll)();
 		return true;
 	}
 
 	async function load() {
 		view = { status: 'loading' };
+		const sent = session.mark();
 		try {
 			view = { status: 'ready', sessions: await (deps.listSessions ?? listSessions)() };
 		} catch (cause) {
-			if (endedHere(cause)) return;
+			if (endedHere(cause, sent)) return;
 			view = { status: 'error' };
 		}
 	}
@@ -95,6 +99,7 @@
 		if (pending || ids.length === 0) return;
 		pending = key;
 		const end = deps.endSessions ?? endSessions;
+		const sent = session.mark();
 		try {
 			const sessions = await withReauth(() => end(ids));
 			view = { status: 'ready', sessions };
@@ -105,7 +110,7 @@
 			noticeElement?.focus();
 		} catch (cause) {
 			// Cancelling the prompt changed nothing, so the page stays as it was.
-			if (cause instanceof ReauthCancelled || endedHere(cause)) return;
+			if (cause instanceof ReauthCancelled || endedHere(cause, sent)) return;
 			const error = toAppError(cause);
 			notice = null;
 			problems += 1;

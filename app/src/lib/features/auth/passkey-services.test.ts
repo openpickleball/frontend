@@ -171,7 +171,7 @@ describe('the passkey offer', () => {
 	it('is cleared by an expiry', () => {
 		session.apply({ status: 'signed_in', email: VERIFIED_EMAIL });
 		session.passkeyOffer = true;
-		session.expire();
+		session.expire(session.mark());
 		expect(session.passkeyOffer).toBe(false);
 	});
 });

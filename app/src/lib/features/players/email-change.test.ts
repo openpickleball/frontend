@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AppError } from '#lib/api/index.js';
-import { ReauthCancelled } from '#lib/features/auth/index.js';
+import { ReauthCancelled, session } from '#lib/features/auth/index.js';
 import { EmailChangeStore, SAME_ADDRESS, type EmailChangeDeps } from './email-change.svelte.js';
 
 // Made-up addresses.
@@ -191,6 +191,42 @@ describe('EmailChangeStore send', () => {
 		sent.resolve(NEW);
 		await first;
 		expect(request).toHaveBeenCalledTimes(1);
+	});
+
+	it('ends nothing for the same player signed in again after a late 401 (frontend#609)', async () => {
+		const sent = deferred<string>();
+		const { store, onEnded } = setup({
+			request: () =>
+				sent.promise.then(() => {
+					throw appError({ kind: 'unauthenticated', status: 401 });
+				})
+		});
+		session.reset();
+		session.apply({ status: 'signed_in', email: ME });
+		try {
+			const sending = store.send(NEW);
+			session.apply({ status: 'signed_out' });
+			session.apply({ status: 'signed_in', email: ME });
+			sent.resolve(NEW);
+			expect(await sending).toBe(false);
+			expect(onEnded).not.toHaveBeenCalled();
+			expect(store.problem).toBe('');
+		} finally {
+			session.reset();
+		}
+	});
+
+	it('passes the mark from when the call was sent to onEnded', async () => {
+		const { store, onEnded } = setup({
+			request: async () => {
+				throw appError({ kind: 'unauthenticated', status: 401 });
+			}
+		});
+		const before = session.mark();
+		await store.send(NEW);
+		const [sentMark] = onEnded.mock.calls[0];
+		expect(session.isCurrent(sentMark)).toBe(true);
+		expect(sentMark).toEqual(before);
 	});
 
 	it('drops an answer that lands after sign-out', async () => {

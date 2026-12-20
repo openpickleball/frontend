@@ -52,16 +52,20 @@ export function applyState(state: SessionState, options: ApiOption, typedEmail?:
 /**
  * Ask the backend who is signed in, and update the store. `dropped` means that the answer says
  * nothing: a sign out here is newer than the read, or is not confirmed, and only another try ends
- * that. Use this one to decide something from the answer.
+ * that. The account here changed while the read was out (frontend#609): the answer may be about the
+ * session before, so it is dropped too. Use this one to decide something from the answer.
  */
 export async function readSession({ api = appApi }: ApiOption = {}): Promise<
 	SessionState | { status: 'dropped' }
 > {
 	const revision = session.signOutRevision;
+	const sent = session.mark();
 	const state = stateOf(
 		await settle(api.allauth.GET('/_allauth/{client}/v1/auth/session', { params: allauthParams }))
 	);
-	if (session.signOutPending || session.signOutRevision !== revision) return { status: 'dropped' };
+	if (session.signOutPending || session.signOutRevision !== revision || !session.isCurrent(sent)) {
+		return { status: 'dropped' };
+	}
 	applyState(state, { api });
 	return state;
 }
