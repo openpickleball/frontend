@@ -1215,8 +1215,11 @@ describe('player profile endpoints', () => {
 		[{ display_name: null }, [['body.display_name', 'set_once']]],
 		[{ display_name: 'Fine Name' }, [['body.display_name', 'set_once']]],
 		[{ legal_name: 'Fine Name' }, [['body.legal_name', 'extra_forbidden']]],
-		[{ privacy: { stats_visibility: 'everyone' } }, [['body.privacy.stats_visibility', 'enum']]],
-		[{ privacy: { name_format: 'initials' } }, [['body.privacy.name_format', 'enum']]],
+		[
+			{ privacy: { stats_visibility: 'everyone' } },
+			[['body.privacy.stats_visibility', 'invalid_choice']]
+		],
+		[{ privacy: { name_format: 'initials' } }, [['body.privacy.name_format', 'invalid_choice']]],
 		[{ privacy: { name_format: null } }, [['body.privacy.name_format', 'null']]],
 		[
 			{ privacy: { rating_visibility: 'private', stats_visibility: 'private' } },

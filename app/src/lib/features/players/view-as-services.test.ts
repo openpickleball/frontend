@@ -89,7 +89,7 @@ describe('isOwnPlayer', () => {
 	});
 
 	it('throws for anything else, another 422 included', async () => {
-		answer(422, refusal('enum'));
+		answer(422, refusal('invalid_choice'));
 		await expect(ask()).rejects.toMatchObject({ status: 422 });
 		answer(403, { code: 'agreements_required', message: 'Accept them.' });
 		await expect(ask()).rejects.toMatchObject({ code: 'agreements_required' });

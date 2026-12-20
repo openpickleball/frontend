@@ -104,7 +104,7 @@ export function verificationRequestIssues(body: unknown): FieldIssue[] {
 	else if (!(SUBMISSION_METHODS as readonly unknown[]).includes(method)) {
 		issues.push({
 			field: 'body.submission_method',
-			code: 'enum',
+			code: 'invalid_choice',
 			message: "Input should be 'csv', 'platform' or 'own_integration'"
 		});
 	}
