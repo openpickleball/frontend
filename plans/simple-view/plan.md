@@ -20,7 +20,7 @@ Option A: Home shows the player's rating, then every task as one labeled button.
 
 - [x] #758: the prototype in `design/`, this plan, the release flag, the stored choice, the Display section in Settings, the "Simple view is on" page, the Simple layout and the shared large parts.
 - [ ] #759: Simple Home.
-- [ ] #760: Check a score.
+- [x] #760: Check a score.
 - [ ] #761: Record a match.
 - [ ] #762: Find a player.
 - [ ] #763: Get help.
@@ -53,4 +53,6 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
 - **Simple view records every kind of match** the standard form does, behind "Other rules" (2026-12-19, #761).
 - **Policy wording is batched** (2026-12-20, the maintainer): feature pull requests don't edit the Privacy Policy or the Terms. A new storage name is posted as a comment on frontend#778, and the weekly policy pull request adds it.
 - **Mock builds offer Simple view before the release** (#758). See the flag above. A build players get never does until the flag is on.
+- **A held match opens the standard match page** in the Simple layout (2026-12-20, #760), not a Simple vouch page: the standard page already explains the hold and that a vouch can't be undone. So does every match the Simple page does not check.
+- **The Simple match page names no submitter** (2026-12-20, #760): `MatchOut` has none. Its source line names the event, the club or the app that sent the match, or, for a match its players reported, whether the other team confirmed it already.
 - **Standard pages keep their own sizes** in the Simple layout (#758). Only Simple pages, through the large parts' page wrapper, set the 1.375rem body text, so a standard page opened from a link looks as it always does, under the large "Back to Home".
