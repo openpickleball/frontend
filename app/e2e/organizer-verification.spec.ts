@@ -70,18 +70,14 @@ test('an admin applies for a new organizer, and reads the request and its checks
 
 	// Organize now says the request is open, with a way back to it.
 	await page.goto('/organizer');
-	await page
-		.getByRole('link', { name: 'See the verification request for Saltmarsh Open Play' })
-		.click();
+	await page.getByRole('link', { name: 'See request for Saltmarsh Open Play' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Verification request' })).toBeVisible();
 });
 
 test('Check again starts the checks and reads them again; a fourth run waits', async ({ page }) => {
 	await signInWithCode(page, MANAGER_EMAIL);
 	await page.goto('/organizer');
-	await page
-		.getByRole('link', { name: 'See the verification request for Thistle Bay Social' })
-		.click();
+	await page.getByRole('link', { name: 'See request for Thistle Bay Social' }).click();
 	await expect(page).toHaveURL(new RegExp(`${THISTLE}$`));
 	const checks = page.getByRole('list', { name: 'Checks' });
 	await expect(checks.getByText('Last checked', { exact: false })).toHaveCount(2);
