@@ -285,7 +285,7 @@ describe('what reaches the job log', () => {
 		const { status, stdout } = run();
 		expect(stdout).toContain(`is accepted until 2999-12-31: Made ${COMMAND}`);
 		expect(commands(stdout)).toEqual([]);
-		expect(status).toBe(0);
+		expect(status).toBe(1);
 	});
 
 	it("keeps pnpm's own message on one line", async () => {
