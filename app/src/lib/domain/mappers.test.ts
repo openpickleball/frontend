@@ -24,6 +24,7 @@ function dto(overrides: Partial<MatchDto> = {}): MatchDto {
 		code: matchCode,
 		my_team: null,
 		my_decision: 'none',
+		another_match: false,
 		confirmed_by_team: null,
 		created_at: '2026-11-14T18:00:00Z',
 		status: 'pending',

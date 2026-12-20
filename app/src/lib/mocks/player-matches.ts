@@ -215,6 +215,7 @@ export function matchOut(store: MockStore, match: MockMatch, viewerEmail: string
 		confirmed_by_team:
 			onA || onB ? { a: confirmedBy(match.teamA), b: confirmedBy(match.teamB) } : null,
 		created_at: match.createdAt,
+		another_match: false,
 		status: match.status,
 		format: match.format,
 		played_on: match.playedOn,

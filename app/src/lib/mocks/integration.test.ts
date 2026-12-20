@@ -72,7 +72,8 @@ const newMatch = {
 	played_on: TODAY,
 	team_a: [tamsin],
 	team_b: [code('kit')],
-	games: [{ team_a: 11, team_b: 6 }]
+	games: [{ team_a: 11, team_b: 6 }],
+	separate_from: [] as string[]
 };
 
 describe('login, record a match, see it in the list', () => {
@@ -834,7 +835,8 @@ describe('player profile endpoints', () => {
 			picture: null,
 			// An adult with a known birth date may upload a picture.
 			picture_upload_allowed: true,
-			recorded_match_emails: true
+			recorded_match_emails: true,
+			rating_change_emails: true
 		});
 	});
 

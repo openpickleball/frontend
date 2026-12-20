@@ -86,7 +86,9 @@ export async function sendQueued(body: MatchBody, options: ApiOption = {}): Prom
 	const client = options.api ?? api;
 	let created;
 	try {
-		created = await unwrap(client.open.POST('/api/v1/matches/', { body }));
+		created = await unwrap(
+			client.open.POST('/api/v1/matches/', { body: { ...body, separate_from: [] } })
+		);
 	} catch (error) {
 		return outcomeOf(error);
 	}

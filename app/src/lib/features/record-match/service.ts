@@ -54,7 +54,7 @@ export async function submitMatch(
 	options: SubmitOptions = {}
 ): Promise<SubmitResult> {
 	const client = options.api ?? api;
-	const body = checkedBody(draft, myCode);
+	const body = { ...checkedBody(draft, myCode), separate_from: [] };
 	const created = await unwrap(client.open.POST('/api/v1/matches/', { body }));
 	return { match: toMatch(created) };
 }

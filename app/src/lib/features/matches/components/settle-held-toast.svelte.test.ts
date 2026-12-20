@@ -28,6 +28,7 @@ const HELD: OpenComponents['schemas']['MatchOut'] = {
 	code: MATCH.code,
 	my_team: null,
 	my_decision: 'none',
+	another_match: false,
 	confirmed_by_team: null,
 	created_at: MATCH.createdAt,
 	status: 'confirmed',

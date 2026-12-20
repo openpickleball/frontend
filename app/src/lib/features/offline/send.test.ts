@@ -47,7 +47,7 @@ describe('sendQueued', () => {
 		expect(calls[0].method).toBe('POST');
 		expect(new URL(calls[0].url).pathname).toBe('/api/v1/matches/');
 		expect(calls[0].headers.get('X-CSRFToken')).toBe('made-up-token');
-		expect(await calls[0].json()).toEqual(body);
+		expect(await calls[0].json()).toEqual({ ...body, separate_from: [] });
 	});
 
 	it('2xx that cannot be read still counts as sent', async () => {
