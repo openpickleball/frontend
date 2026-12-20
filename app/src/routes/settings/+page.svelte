@@ -15,7 +15,7 @@
 	import { CREATE_CLUB, CREATE_CLUB_HINT } from '#lib/features/clubs/index.js';
 	import { DevicePushSetting } from '#lib/features/notifications/index.js';
 	import { BECOME_ORGANIZER, BECOME_ORGANIZER_HINT } from '#lib/features/organizer/index.js';
-	import { SimpleViewSetting } from '#lib/features/simple-view/index.js';
+	import { SimpleViewSetting, simpleView } from '#lib/features/simple-view/index.js';
 	import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
 	import { FeedbackButton } from '#lib/ui/feedback/index.js';
 	import { HELP_EMAIL, HELP_LINKS, type HelpLink } from '#lib/ui/help.js';
@@ -203,8 +203,9 @@
 			</ItemGroup>
 		</Section>
 
-		<!-- From 1024px the side nav foot has Sign out, so it is not shown twice. -->
-		<div class={[sectionClass, 'lg:hidden']}>
+		<!-- From 1024px the side nav foot has Sign out, so it is not shown twice. The Simple layout has
+			no side nav, so there it shows at every width. -->
+		<div class={[sectionClass, !simpleView.active && 'lg:hidden']}>
 			<SignOutButton />
 		</div>
 	{/if}
