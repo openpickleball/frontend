@@ -13,7 +13,7 @@ afterEach(() => agreements.reset());
 describe('LoadError during the agreements hold', () => {
 	it('points to the notice', async () => {
 		agreements.status = 'held';
-		const screen = await render(LoadError, { kind: 'forbidden', onretry: () => {} });
+		const screen = await render(LoadError, { kind: 'forbidden', onretry: async () => true });
 		await expect.element(screen.getByText(AGREEMENTS_REQUIRED_MESSAGE)).toBeVisible();
 		expect(screen.container.textContent).not.toMatch(/on our side/);
 	});

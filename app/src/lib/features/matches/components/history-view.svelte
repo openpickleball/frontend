@@ -183,7 +183,7 @@
 			compact
 		/>
 	{:else}
-		<h1 class="page-title">Matches</h1>
+		<h1 class="page-title outline-none" tabindex="-1">Matches</h1>
 	{/if}
 {/if}
 
@@ -197,6 +197,8 @@
 			title={sectionTitle}
 			tag={demonstration ? demoTag : undefined}
 			data-testid="matches-section"
+			tabindex={-1}
+			class="outline-none"
 		>
 			{#snippet aside()}
 				<Popover>

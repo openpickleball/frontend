@@ -1,7 +1,7 @@
 /** The Matches section of the Event page (plan `organizer-event-matches`, criterion 1). */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
 import { session } from '#lib/features/auth/index.js';
 import * as services from '../services.js';
@@ -142,6 +142,21 @@ describe('EventMatches', () => {
 		await expect.element(section().getByText("You're offline.")).toBeVisible();
 		await button('Try again').click();
 		await expect.element(rows().first()).toBeVisible();
+	});
+
+	it.each([
+		['loads', () => list.mockResolvedValueOnce({ items: [eventMatch()], count: 1 })],
+		['is empty', () => list.mockResolvedValueOnce({ items: [], count: 0 })],
+		['fails again', () => list.mockRejectedValueOnce(networkError())]
+	])('keeps focus in the section after Try again by keyboard when the list %s', async (_, next) => {
+		list.mockRejectedValueOnce(networkError());
+		next();
+		await render(EventMatches, { event: LEAGUE });
+		await expect.element(button('Try again')).toBeVisible();
+		(button('Try again').element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(section()).toHaveFocus();
+		expect(list).toHaveBeenCalledTimes(2);
 	});
 
 	it('shows nothing of an answer for an account that is gone', async () => {
