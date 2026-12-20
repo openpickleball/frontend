@@ -1,6 +1,6 @@
 # Plan: Let players turn off recorded match and rating change emails (issue #784)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Low start, raised for stateful UI (switches that move before the save answers, overlapping saves) and for the changed API contract (the schema snapshot). It sends no email itself.
 
@@ -61,7 +61,7 @@ Words:
 4. [x] Types, services, store: red tests, then the code. Commit.
 5. [x] Component and page: red tests, then the code. Commit.
 6. [x] e2e, `app/AGENTS.md`, this plan's status and steps. Commit.
-7. [ ] The full gate, then the live drive.
+7. [x] The full gate, then the live drive.
 
 ## Risks
 
