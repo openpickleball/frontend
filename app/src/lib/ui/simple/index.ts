@@ -8,4 +8,5 @@ export { default as SimpleDone } from './simple-done.svelte';
 export { default as SimpleError } from './simple-error.svelte';
 export { default as SimpleNotice } from './simple-notice.svelte';
 export { default as SimplePage } from './simple-page.svelte';
+export { default as SimpleScoreField } from './simple-score-field.svelte';
 export { default as SimpleTextField } from './simple-text-field.svelte';
