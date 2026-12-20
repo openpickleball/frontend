@@ -3,7 +3,7 @@
 	import { toast } from 'svelte-sonner';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { MFA_REQUIRED, toAppError } from '#lib/api/index.js';
-	import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
+	import { session, watchSameAccount, type OrganizerMembership } from '#lib/features/auth/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
@@ -52,6 +52,9 @@
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
 
+	/** The dialog belongs to this account. Another tab shares the cookie and can change it. */
+	const { stillSameAccount } = watchSameAccount();
+
 	const text = $derived.by(() => {
 		if (!membership) return null;
 		const { name, organizer, listed } = membership;
@@ -74,6 +77,7 @@
 		problem = '';
 		busy = true;
 		try {
+			if (!(await stillSameAccount()) || destroyed) return;
 			await setOrganizerListing(target.organizer, !target.listed);
 			if (destroyed) return;
 			busy = false;
