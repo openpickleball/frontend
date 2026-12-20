@@ -158,7 +158,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 ### Hierarchy
 
 - **Display** (400, `clamp(42px, 5.6vw, 80px)`, line height 1): the OPEN wordmark on the teaser and the 404 page. The header and footer wordmarks use the same face at smaller sizes.
-- **Headline** (500, `clamp(30px, 3.6vw, 48px)`, line height 1, tight tracking): each section title, and the title on the legal pages. Kept to 20 characters wide. The large number over each How it works step uses the same size and weight, in Muted with tabular figures. It is Instrument Sans, never Krona One.
+- **Headline** (500, `clamp(30px, 3.6vw, 48px)`, line height 1, tight tracking): each section title, and the title on the legal pages and the Organizers page. Kept to 20 characters wide. The large number over each How it works step uses the same size and weight, in Muted with tabular figures. It is Instrument Sans, never Krona One.
 - **Hero** (400, `clamp(20px, 1.7vw, 24px)`, line height 1.375): the teaser's `h1` under the wordmark, and the 404 message.
 - **Title** (600, 1.25rem, Tailwind's `text-xl`): the title of each list item that has its title on its own line, including each How it works step and each item in Nothing to give up and Your data is yours, and the number before each promise. The two part titles in Who runs OPEN and the list headings "Done" and "Next" in Where we are (`h3`) use it too.
 - **Lead** (400, `clamp(17px, 1.5vw, 20px)`, line height 1.5): the paragraph that opens What we promise (in Ink), the intro under its title, the intro under Free, all of it, the intro under Nothing to give up, the line "Send your matches. Pay nothing." (semibold, Ink) and the paragraph under it in For organizers and apps, the first paragraph under the Open-source title, the paragraphs in Who runs OPEN, and the intro under Where we are. The second Open-source paragraph is Body size, at most `max-w-xl` wide.
@@ -166,7 +166,7 @@ A near-monochrome palette: a page color, a text color, two greys for quieter tex
 - **Body** (400, 1rem, line height 1.5): list item text and everything else. The group labels "What you get:" and "The same for everyone:" in For organizers and apps are `h3`s at this size, semibold, in Ink.
 - **Label** (400, 11px, 0.14em tracking, uppercase): the small uppercase headings over the footer columns. It is uppercase text, not small caps. It is in the body face, never the display face.
 
-The legal pages style their long text with the `legal` utility: a 42rem measure, line height 1.65, `h2` at 1.375rem and `h3` at 1.0625rem.
+The legal pages and the Organizers page style their text with the `legal` utility: a 42rem measure, line height 1.65, `h2` at 1.375rem and `h3` at 1.0625rem.
 
 ### Named Rules
 

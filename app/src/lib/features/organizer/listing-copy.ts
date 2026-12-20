@@ -1,5 +1,5 @@
 /**
- * Every string about the public list of organizers on openpb.org (frontend#512, backend ADR 0124):
+ * The text about the public list of organizers on openpb.org (frontend#512, backend ADR 0124):
  * the button on "Your organizers" and its dialog. `organizer` is the organizer's name and `code` its
  * OPEN Code.
  *

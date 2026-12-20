@@ -129,8 +129,8 @@
 }
 
 /*
-  Long legal text on /terms/ and /privacy/: styles the headings, paragraphs, lists and links
-  inside it, so each element needs no class of its own.
+  Long legal text on /terms/ and /privacy/, and the text on /organizers/: styles the headings,
+  paragraphs, lists and links inside it, so each element needs no class of its own.
 */
 @utility legal {
   max-width: 42rem;
