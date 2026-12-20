@@ -1,6 +1,6 @@
 <script lang="ts">
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import { onMount } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { beforeNavigate } from '$app/navigation';
 	import { Field, FieldDescription, FieldLabel } from '#lib/ui/field/index.js';
 	import { Section } from '#lib/ui/section/index.js';
@@ -12,15 +12,22 @@
 
 	// A function binding: the switch shows the stored choice, and each change goes through the store.
 	function onchange(on: boolean) {
-		void (on ? simpleView.turnOn() : simpleView.turnOff());
+		void (on ? simpleView.turnOn() : turnOff());
+	}
+
+	// Turned off here: the layout changes around Settings and the content above the switch moves.
+	// Focus goes to the switch once that settles, because a tap in Safari does not focus it.
+	async function turnOff() {
+		await simpleView.turnOff();
+		await tick();
+		switchRef?.focus();
 	}
 
 	// Turned off from another page: Settings opens with the note, and focus on the switch.
 	onMount(() => {
 		if (simpleView.offNote) switchRef?.focus();
 	});
-	// The note is for this visit to Settings only, so leaving clears it. Not an unmount: turning
-	// Simple view off on Settings swaps the layout, which mounts Settings again under the note.
+	// The note is for this visit to Settings only, so leaving clears it.
 	beforeNavigate(() => {
 		simpleView.offNote = false;
 	});
