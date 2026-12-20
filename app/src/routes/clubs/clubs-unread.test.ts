@@ -26,11 +26,17 @@ const PAGES = {
 	'its admins': () => import('./[code]/admins/+page.js'),
 	'its organizers': () => import('./[code]/organizers/+page.js')
 };
+/** The create form's own call, which the feature keeps to itself. */
+const createForm = () =>
+	vi.importActual<{ createClub: (profile: object) => Promise<{ club: string }> }>(
+		'#lib/features/clubs/services.js'
+	);
 const failingRead = () =>
 	server.use(http.get('*/api/v1/clubs', () => HttpResponse.json({}, { status: 500 })));
 
 // The first import transforms the whole module graph. Up here no hook or test timer runs on it.
 await Promise.all(Object.values(PAGES).map((page) => page()));
+await createForm();
 
 async function visit(page: keyof typeof PAGES, code: string): Promise<unknown> {
 	const { load } = await PAGES[page]();
@@ -66,10 +72,7 @@ it('opens a club that was just created while the clubs could not be read', async
 	mockStore.login(VERIFIED_EMAIL, MOCK_PASSWORD);
 	failingRead();
 	await visit('the club', GRANTED_CLUB);
-	// The create form's own call, which the feature keeps to itself.
-	const { createClub } = await vi.importActual<{
-		createClub: (profile: object) => Promise<{ club: string }>;
-	}>('#lib/features/clubs/services.js');
+	const { createClub } = await createForm();
 	const made = await createClub({ name: 'Osier Lane Club', city: '', region: '' });
 	expect(await visit('the club', made.club)).toBeUndefined();
 	// Another club is still unknown: the new one is not the whole list.
