@@ -56,32 +56,42 @@ export type EventChanges = OpenComponents['schemas']['EventUpdateIn'];
 /** A club that allows the organizer to name it, as the club picker shows it. */
 export type ClubGrant = { club: string; name: string; city: string; region: string };
 
+/** Reads a list of the account's roles again: the memberships, or the clubs for a club's call. */
+type Refresh = (options: ApiOption) => Promise<void>;
+
 /**
- * Reads the memberships again when `error` is `status`, then throws it. Not for the agreements
- * hold, which says nothing about memberships.
+ * Reads the memberships (or what `refresh` reads) again when `error` is `status`, then throws it.
+ * Not for the agreements hold, which says nothing about them.
  */
-async function refreshOn(status: number, error: unknown, options: ApiOption): Promise<never> {
+async function refreshOn(
+	status: number,
+	error: unknown,
+	options: ApiOption,
+	refresh: Refresh = loadAccountState
+): Promise<never> {
 	const changed = isAppError(error) && error.status === status && !isAgreementsRequired(error);
-	if (changed) await loadAccountState(options);
+	if (changed) await refresh(options);
 	throw error;
 }
 
+type ReadAgain = { statusFor?: (error: unknown) => number; refresh?: Refresh };
+
 /**
  * Runs `work`, and when it fails reads the memberships again if the error is a 404 (or the status
- * `statusFor` gives), then throws it. An account that is gone gets the error as it is, with no read:
+ * `statusFor` gives), then throws it. A club's call passes its own `refresh`. An account that is gone gets the error as it is, with no read:
  * its memberships are not worth reading. Each caller decides what its own error means.
  */
 export async function readOrRefresh<T>(
 	work: () => Promise<T>,
 	changed: () => boolean,
 	options: ApiOption,
-	statusFor: (error: unknown) => number = () => 404
+	{ statusFor = () => 404, refresh }: ReadAgain = {}
 ): Promise<T> {
 	try {
 		return await work();
 	} catch (error) {
 		if (changed()) throw error;
-		return refreshOn(statusFor(error), error, options);
+		return refreshOn(statusFor(error), error, options, refresh);
 	}
 }
 
@@ -445,7 +455,7 @@ export async function renameOrganizer(
 			},
 			changed,
 			options,
-			(error) => (isAppError(error) && error.code === 'name_locked' ? 409 : 404)
+			{ statusFor: (error) => (isAppError(error) && error.code === 'name_locked' ? 409 : 404) }
 		)
 	);
 }
@@ -565,6 +575,8 @@ type InviteKind<T> = {
 	codeOf: (item: T) => string;
 	/** Gives the app the new one. */
 	learn: (item: T) => Promise<void>;
+	/** Reads all of this kind again after `alreadyCode`. The memberships when left out. */
+	refresh?: Refresh;
 };
 
 /**
@@ -574,7 +586,7 @@ type InviteKind<T> = {
  * try with no clear answer (`retry`): the key works once, so that try can have used it.
  */
 export async function acceptOnce<T>(
-	{ send, alreadyCode, readAll, codeOf, learn }: InviteKind<T>,
+	{ send, alreadyCode, readAll, codeOf, learn, refresh }: InviteKind<T>,
 	known: readonly string[],
 	{ retry = false, ...options }: ApiOption & { retry?: boolean }
 ): Promise<T> {
@@ -584,7 +596,7 @@ export async function acceptOnce<T>(
 			got = await send();
 		} catch (error) {
 			if (changed() || !isAppError(error)) throw error;
-			if (error.code === alreadyCode) return refreshOn(409, error, options);
+			if (error.code === alreadyCode) return refreshOn(409, error, options, refresh);
 			const usedUp = retry && error.kind === 'not_found';
 			if (!usedUp && !isUnclear(error)) throw error;
 			const now = await readAll().catch((cause: unknown) => {

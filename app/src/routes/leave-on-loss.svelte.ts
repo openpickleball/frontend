@@ -6,7 +6,7 @@ import { session } from '#lib/features/auth/index.js';
 type Role = {
 	/** The account has it now. */
 	has: () => boolean;
-	/** The list is known: an empty one after a failed read counts. */
+	/** The list was read, or the read failed. */
 	known: () => boolean;
 	/** The last read of the list failed. */
 	failed: () => boolean;
@@ -48,7 +48,7 @@ function leaveOnLoss({ has, known, failed }: Role): void {
 export function leaveOnClubLoss(club: () => string): void {
 	leaveOnLoss({
 		has: () => session.isAdminOfClub(club()),
-		known: () => session.clubs !== null,
+		known: () => session.clubs !== null || session.clubsFailed,
 		failed: () => session.clubsFailed
 	});
 }

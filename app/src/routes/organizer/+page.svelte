@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { invalidateAll } from '$app/navigation';
-	import { session } from '#lib/features/auth/index.js';
+	import { loadAccountState, session } from '#lib/features/auth/index.js';
 	import { ClubsSection } from '#lib/features/clubs/index.js';
 	import { OrganizerDisputes } from '#lib/features/matches/index.js';
 	import {
@@ -26,8 +26,9 @@
 
 	// A read of the memberships and the clubs (after a refusal, say) that finds neither takes the
 	// page away: the load runs again and answers not found. Once per loss: the load may retry a failed
-	// read, and a retry that fails too writes another empty list, which must not run the load yet
-	// again. A role coming back arms it again. It waits until both lists are known, or held back.
+	// read of the memberships, and a retry that fails too writes another empty list, which must not run
+	// the load yet again. A role coming back arms it again. It waits until both lists are known, or held
+	// back. Clubs that could not be read stay unknown, so they never take the page away.
 	let reloaded = false;
 	$effect(() => {
 		const known =
@@ -61,6 +62,7 @@
 			<ListUnread
 				message={ORGANIZERS_ERROR}
 				held={!session.organizersFailed}
+				read={loadAccountState}
 				onretried={focusContent}
 			/>
 		</Section>

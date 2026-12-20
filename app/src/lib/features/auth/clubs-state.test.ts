@@ -1,6 +1,6 @@
 /**
  * The clubs the signed-in account is an admin of (frontend#518), beside its organizer memberships.
- * Each list has its own read, failure and hold, and a change of one never drops a read of the
+ * Each list has its own read, wait, failure and hold, and a change of one never drops a read of the
  * other. Made-up clubs, organizers and addresses only.
  */
 import { HttpResponse, delay, http } from 'msw';
@@ -8,8 +8,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isHttpError } from '@sveltejs/kit';
 import { createApi } from '#lib/api/index.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
-import { noMembership, organizerMemberships } from './index';
-import { loadAccountState, resetBootstrap } from './services';
+import { noClub } from './index';
+import { loadAccountState, loadClubs, resetBootstrap, settledClubs } from './services';
 import { dropClubsRead, dropMembershipsRead, takeClub, takeMembership } from './services';
 import { session, type ClubProfile, type OrganizerMembership } from './session.svelte';
 
@@ -56,7 +56,11 @@ function answer(lists: { organizers?: Answer; clubs?: Answer }) {
 	);
 }
 const api = createApi({ baseUrl: BASE });
-const load = () => loadAccountState({ api });
+/** Reads both lists, and waits for both. */
+const load = async () => {
+	await loadAccountState({ api });
+	await settledClubs({ api });
+};
 
 beforeEach(() => {
 	reads = { organizers: 0, clubs: 0 };
@@ -103,7 +107,7 @@ describe('one list that fails', () => {
 		await load();
 		expect(session.organizers).toEqual([MEMBERSHIP]);
 		expect([session.organizersFailed, session.clubsFailed]).toEqual([false, true]);
-		expect([session.clubs, session.mfaEnrolled]).toEqual([[], true]);
+		expect([session.clubs, session.mfaEnrolled]).toEqual([null, true]);
 
 		answer({ organizers: () => json({}, 500), clubs: () => json([OSIER]) });
 		await load();
@@ -113,38 +117,22 @@ describe('one list that fails', () => {
 
 	it('is read again on the next visit, and not after that', async () => {
 		let fail = true;
-		answer({
-			organizers: () => json([MEMBERSHIP]),
-			clubs: () => (fail ? HttpResponse.error() : json([OSIER]))
-		});
-		server.use(
-			http.get(`${BASE}/_allauth/browser/v1/auth/session`, () =>
-				json({ status: 200, data: { user: { email: EMAIL } }, meta: { is_authenticated: true } })
-			)
-		);
-		await load();
+		answer({ clubs: () => (fail ? HttpResponse.error() : json([OSIER])) });
+		await loadClubs({ api });
+		expect([session.clubs, session.clubsFailed]).toEqual([null, true]);
 		fail = false;
-		const url = { pathname: '/organizer', search: '' };
-		await organizerMemberships(url, { api });
-		expect(session.clubs).toEqual([OSIER]);
-		const before = reads.clubs;
-		await organizerMemberships(url, { api });
-		expect(reads.clubs).toBe(before);
+		await settledClubs({ api });
+		await settledClubs({ api });
+		expect([session.clubs, session.clubsFailed]).toEqual([[OSIER], false]);
+		expect(reads).toEqual({ organizers: 0, clubs: 2 });
 	});
 
-	it('does not keep the other waiting', async () => {
-		answer({
-			organizers: () => json([MEMBERSHIP]),
-			clubs: async () => {
-				await delay(200);
-				return json([OSIER]);
-			}
-		});
-		const loading = load();
-		await expect.poll(() => session.organizers, { timeout: 150 }).toEqual([MEMBERSHIP]);
-		expect(session.clubs).toBeNull();
-		await loading;
-		expect(session.clubs).toEqual([OSIER]);
+	it('is read once by a visit that waited for it', async () => {
+		answer({ clubs: () => json({}, 500) });
+		void loadClubs({ api });
+		await settledClubs({ api });
+		expect(session.clubsFailed).toBe(true);
+		expect(reads.clubs).toBe(1);
 	});
 });
 
@@ -201,40 +189,41 @@ describe('a change of one list', () => {
 
 	it('for another account is dropped', async () => {
 		answer({ clubs: late([OSIER]) });
-		const loading = load();
+		const loading = loadClubs({ api });
 		session.apply({ status: 'signed_in', email: 'other@example.com' });
 		await loading;
 		expect(session.clubs).toBeNull();
+		expect(session.clubsFailed).toBe(false);
 	});
 });
 
 describe('the agreements hold', () => {
-	const refusal = () => {
-		try {
-			noMembership();
-		} catch (thrown) {
-			return isHttpError(thrown) ? thrown.status : null;
-		}
-	};
-
 	it('keeps the clubs the app had', async () => {
 		session.clubs = [OSIER];
 		answer({ organizers: () => json(HELD, 403), clubs: () => json(HELD, 403) });
 		await load();
 		expect([session.clubs, session.clubsHeld, session.clubsFailed]).toEqual([[OSIER], true, false]);
 	});
+});
 
-	it('answers 403 while either list is unknown because of it, and 404 otherwise', async () => {
+describe('a page for a club that is not among the clubs', () => {
+	const refusal = () => {
+		try {
+			noClub();
+		} catch (thrown) {
+			return isHttpError(thrown) ? thrown.status : null;
+		}
+	};
+
+	it('is not found only when the last read of the clubs worked', async () => {
 		answer({ clubs: () => json(HELD, 403) });
 		await load();
-		expect(session.clubs).toBeNull();
-		expect(refusal()).toBe(403);
-		answer({});
+		expect([session.clubs, refusal()]).toEqual([null, 403]);
+		answer({ clubs: () => json({}, 500) });
+		await load();
+		expect([session.clubs, refusal()]).toEqual([null, 503]);
+		answer({ clubs: () => json([OSIER]) });
 		await load();
 		expect(refusal()).toBe(404);
-		answer({ organizers: () => json(HELD, 403) });
-		session.organizers = null;
-		await load();
-		expect(refusal()).toBe(403);
 	});
 });

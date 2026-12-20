@@ -42,7 +42,6 @@
 	} from '../copy.js';
 	import {
 		allowOrganizer,
-		clubShown,
 		listClubOrganizers,
 		stopOrganizer,
 		type ClubOrganizer
@@ -60,7 +59,7 @@
 
 	const FIELD_ID = 'club-organizer-code';
 
-	const club = $derived(clubShown(code));
+	const club = $derived(session.clubFor(code));
 	const name = $derived(club?.name ?? code);
 	// An account known to have no two-factor gets no read: that is a 403 `mfa_required`.
 	const view = $derived(
@@ -124,8 +123,9 @@
 			return refuseField(ORGANIZER_LISTED);
 		}
 		// The backend answers an unknown code as it does an account that is no admin any more. The
-		// clubs were read again before this, so they tell which.
-		const unknown = error.kind === 'not_found' && session.isAdminOfClub(code);
+		// clubs were read again before this, so they tell which, unless that read failed.
+		const stillAdmin = session.isAdminOfClub(code) && !session.clubsFailed;
+		const unknown = error.kind === 'not_found' && stillAdmin;
 		if (unknown || error.status === 422) return refuseField(ORGANIZER_UNKNOWN);
 		problem = clubProblem(error, allowNotAllowed(name));
 		await tick();

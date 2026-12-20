@@ -4,12 +4,12 @@
  * `AccountChanged` when another account signed in before the answer came back.
  *
  * Display only: the backend decides who may manage a club. A 404 may mean that the account is no
- * admin any more, so it reads the account's roles again (`loadAccountState`) before it throws.
+ * admin any more, so it reads the account's clubs again (`loadClubs`) before it throws.
  */
 import { api as appApi, unwrap, type ApiOption, type OpenComponents } from '#lib/api/index.js';
 import {
 	dropClubsRead,
-	loadAccountState,
+	loadClubs,
 	session,
 	takeClub,
 	withReauth,
@@ -18,7 +18,6 @@ import {
 import {
 	acceptOnce,
 	forThisAccount,
-	looseCode,
 	readOrRefresh,
 	stepUp
 } from '#lib/features/organizer/index.js';
@@ -30,25 +29,12 @@ export type ClubAdmin = OpenComponents['schemas']['ClubAdminOut'];
 /** An organizer the club allows: its OPEN Code and since when. The backend gives no name. */
 export type ClubOrganizer = OpenComponents['schemas']['ClubOrganizerGrantOut'];
 
-const lastKnownClub = new Map<string, ClubProfile>();
-// Only a page that stayed signed in may fall back, so a sign out or another account clears it.
-session.onLeaveSignedIn(() => lastKnownClub.clear());
-
 /**
- * The account's club with this code, or null when it is no admin there. As `membershipFor`: a failed
- * read of the clubs leaves none, which is not the admin leaving, so this keeps the club it last saw.
+ * A new club of the account: the app has it from now on, with the others. When the read of the others
+ * fails, the list has only this one, and `session.clubsFailed` says that there may be more.
  */
-export function clubShown(code: string): ClubProfile | null {
-	const key = `${session.email ?? ''}|${looseCode(code)}`;
-	const found = session.clubFor(code);
-	if (found) lastKnownClub.set(key, found);
-	return found ?? (session.clubsFailed ? (lastKnownClub.get(key) ?? null) : null);
-}
-
-/** A new club of the account: the app has it from now on, with the others. */
-export async function learnClub(club: ClubProfile, options: ApiOption): Promise<void> {
-	if (session.clubs === null || session.clubsFailed) await loadAccountState(options);
-	// A read that failed again has no club, and this one is sure.
+async function learnClub(club: ClubProfile, options: ApiOption): Promise<void> {
+	if (session.clubs === null || session.clubsFailed) await loadClubs(options);
 	if (!session.isAdminOfClub(club.club)) takeClub(club);
 }
 
@@ -87,7 +73,8 @@ export async function updateClub(
 				if (!changed()) takeClub(updated);
 			},
 			changed,
-			options
+			options,
+			{ refresh: loadClubs }
 		)
 	);
 }
@@ -99,7 +86,7 @@ export async function readClubs({ api = appApi }: ApiOption = {}): Promise<ClubP
 
 /** A call only an admin with two-factor may make, such as a read of one of the club's lists. */
 const asAdmin = <T>(read: () => Promise<T>, options: ApiOption): Promise<T> =>
-	forThisAccount((changed) => readOrRefresh(read, changed, options));
+	forThisAccount((changed) => readOrRefresh(read, changed, options, { refresh: loadClubs }));
 
 /** A change that needs a recent two-factor step. Throws `ReauthCancelled` on Cancel. */
 const changeAsAdmin = <T>(send: () => Promise<T>, options: ApiOption): Promise<T> =>
@@ -164,7 +151,8 @@ export async function acceptClubInvite(
 			alreadyCode: 'already_admin',
 			readAll: () => readClubs({ api }),
 			codeOf: (club) => club.club,
-			learn: (club) => learnClub(club, { api })
+			learn: (club) => learnClub(club, { api }),
+			refresh: loadClubs
 		},
 		known,
 		options

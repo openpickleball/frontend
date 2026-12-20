@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-svelte';
 import { toast } from 'svelte-sonner';
 import { goto } from '$app/navigation';
-import { ReauthCancelled, loadAccountState, session } from '#lib/features/auth/index.js';
+import { ReauthCancelled, loadClubs, session } from '#lib/features/auth/index.js';
 import { AccountChanged } from '#lib/features/organizer/index.js';
 import {
 	ADMINS_INTRO,
@@ -42,7 +42,7 @@ vi.mock('../services.js', async (importOriginal) => ({
 }));
 vi.mock('#lib/features/auth/index.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/features/auth/index.js')>()),
-	loadAccountState: vi.fn(async () => {})
+	loadClubs: vi.fn(async () => {})
 }));
 const list = vi.mocked(services.listClubAdmins);
 const invite = vi.mocked(services.inviteClubAdmin);
@@ -251,12 +251,12 @@ describe('leaving', () => {
 		['Home with no other role', [], [OSIER], '/'],
 		['Organize with another club', [], [OSIER, TARNWICK], '/organizer'],
 		['Organize as an organizer member', [MEMBERSHIP], [OSIER], '/organizer']
-	])('goes to %s first, and only then reads the roles again', async (_, organizers, clubs, to) => {
+	])('goes to %s first, and only then reads the clubs again', async (_, organizers, clubs, to) => {
 		session.organizers = organizers;
 		session.clubs = clubs;
 		const order: string[] = [];
 		vi.mocked(goto).mockImplementation(async () => void order.push('goto'));
-		vi.mocked(loadAccountState).mockImplementation(async () => void order.push('read'));
+		vi.mocked(loadClubs).mockImplementation(async () => void order.push('read'));
 		await confirmed('Leave, Isolde Fernhollow');
 		await vi.waitFor(() => expect(order).toEqual(['goto', 'read']));
 		expect(goto).toHaveBeenCalledWith(to, { replaceState: true });

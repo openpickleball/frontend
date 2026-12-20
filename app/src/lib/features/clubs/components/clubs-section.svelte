@@ -3,7 +3,7 @@
 	import ChevronRightIcon from '@lucide/svelte/icons/chevron-right';
 	import PlusIcon from '@lucide/svelte/icons/plus';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { session } from '#lib/features/auth/index.js';
+	import { loadClubs, session } from '#lib/features/auth/index.js';
 	import { ListUnread } from '#lib/features/organizer/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '#lib/ui/empty/index.js';
@@ -43,6 +43,7 @@
 			<ListUnread
 				message={CLUBS_ERROR}
 				held={!session.clubsFailed}
+				read={loadClubs}
 				onretried={() => content?.focus()}
 			/>
 		{:else if clubs === null}

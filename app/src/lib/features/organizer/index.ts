@@ -5,7 +5,7 @@
  * other code imports from this feature.
  *
  * - `OrganizerEvents`: the Events section of `/organizer`, for members. The route's `load` decides
- *   who gets the page (`session.canOrganize`, once `organizerMemberships` read both lists).
+ *   who gets the page (`session.canOrganize`).
  * - `PAGE_TITLE`: the page's title, "Organize". `EVENTS_TITLE` names its Events section.
  * - `ListUnread`: in place of the memberships or the clubs when they could not be read.
  * - `pageFromSearch`: `?page=` from the address, as on the Matches page.

@@ -101,7 +101,6 @@ describe('Organize', () => {
 
 	it('keeps the Events part when only the clubs could not be read', async () => {
 		session.organizers = [MEMBERSHIP];
-		session.clubs = [];
 		session.clubsFailed = true;
 		const screen = await show();
 		await expect.element(screen.getByRole('button', { name: 'New Event' })).toBeVisible();
@@ -190,6 +189,20 @@ describe('when a role goes', () => {
 		await show();
 		await settled();
 		expect(invalidateAll).not.toHaveBeenCalled();
+		session.clubs = [];
+		await vi.waitFor(() => expect(invalidateAll).toHaveBeenCalledOnce());
+	});
+
+	it('stays while the clubs are unknown after a failed read', async () => {
+		session.organizers = [];
+		session.clubsFailed = true;
+		const screen = await show();
+		const clubs = screen.getByRole('region', { name: 'Clubs' });
+		await expect.element(clubs.getByRole('button', { name: 'Try again' })).toBeVisible();
+		await settled();
+		expect(invalidateAll).not.toHaveBeenCalled();
+		// A read that finds none is the loss.
+		session.clubsFailed = false;
 		session.clubs = [];
 		await vi.waitFor(() => expect(invalidateAll).toHaveBeenCalledOnce());
 	});

@@ -187,9 +187,8 @@ describe('allowing one', () => {
 		await expect.element(field(screen)).toHaveValue('G-NONE-0000');
 	});
 
-	it('does not blame the code when the account is no admin any more', async () => {
+	it('does not blame the code when the clubs could not be read again', async () => {
 		allow.mockImplementation(async () => {
-			session.clubs = [];
 			session.clubsFailed = true;
 			throw notFound();
 		});

@@ -25,7 +25,6 @@
 		ORGANIZERS_TITLE,
 		placeOf
 	} from '../copy.js';
-	import { clubShown } from '../services.js';
 	import EditClubDialog from './edit-club-dialog.svelte';
 
 	/**
@@ -35,7 +34,7 @@
 	 */
 	let { code }: { code: string } = $props();
 
-	const club = $derived(clubShown(code));
+	const club = $derived(session.clubFor(code));
 	// Everything below the details needs two-factor, so an account known to have none gets no way there.
 	const needsTwoFactor = $derived(session.mfaEnrolled === false);
 

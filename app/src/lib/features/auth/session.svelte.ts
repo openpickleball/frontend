@@ -109,7 +109,10 @@ class Session {
 	 * as `organizers` is. The two lists are read and changed apart: one never says a thing of the other.
 	 */
 	clubs = $state<ClubProfile[] | null>(null);
-	/** As `organizersFailed`, for `clubs`. */
+	/**
+	 * True when the last read of the clubs failed. `clubs` keeps what it had, so null means unknown
+	 * and an empty list always means no clubs.
+	 */
 	clubsFailed = $state(false);
 	/** As `organizersHeld`, for `clubs`. */
 	clubsHeld = $state(false);

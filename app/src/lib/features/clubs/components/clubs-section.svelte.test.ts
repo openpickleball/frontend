@@ -2,18 +2,18 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { AGREEMENTS_REQUIRED_MESSAGE } from '#lib/api/index.js';
-import { loadAccountState, session } from '#lib/features/auth/index.js';
+import { loadClubs, session } from '#lib/features/auth/index.js';
 import { CLUBS_EMPTY_TEXT, CLUBS_EMPTY_TITLE, CLUBS_ERROR, CLUBS_LOADING } from '../copy.js';
 import { BARE, OSIER, TARNWICK } from './clubs-testing.js';
 import ClubsSection from './clubs-section.svelte';
 
 vi.mock('#lib/features/auth/services.js', async (importOriginal) => ({
 	...(await importOriginal<Record<string, unknown>>()),
-	loadAccountState: vi.fn(async () => {})
+	loadClubs: vi.fn(async () => {})
 }));
 
 beforeEach(() => {
-	vi.mocked(loadAccountState).mockReset();
+	vi.mocked(loadClubs).mockReset();
 	session.apply({ status: 'signed_in', email: 'warden@example.com' });
 });
 afterEach(() => session.reset());
@@ -60,9 +60,8 @@ it('waits for clubs that are not read yet', async () => {
 });
 
 it('says that they could not be read, never that there are none, and tries again', async () => {
-	session.clubs = [];
 	session.clubsFailed = true;
-	vi.mocked(loadAccountState).mockImplementation(async () => {
+	vi.mocked(loadClubs).mockImplementation(async () => {
 		session.clubs = [OSIER];
 		session.clubsFailed = false;
 	});

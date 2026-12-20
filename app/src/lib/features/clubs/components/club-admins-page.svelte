@@ -6,7 +6,7 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { MFA_REQUIRED, toAppError, type AppError } from '#lib/api/index.js';
 	import { ROUTES, emailError, normalizeEmail } from '#lib/domain/index.js';
-	import { ReauthCancelled, loadAccountState, session } from '#lib/features/auth/index.js';
+	import { ReauthCancelled, loadClubs, session } from '#lib/features/auth/index.js';
 	import {
 		AccountChanged,
 		EMAIL,
@@ -52,7 +52,6 @@
 		youLeft
 	} from '../copy.js';
 	import {
-		clubShown,
 		inviteClubAdmin,
 		listClubAdmins,
 		readClubs,
@@ -74,7 +73,7 @@
 
 	const FIELD_ID = 'club-invite-email';
 
-	const club = $derived(clubShown(code));
+	const club = $derived(session.clubFor(code));
 	const name = $derived(club?.name ?? code);
 	// An account known to have no two-factor gets no read: that is a 403 `mfa_required`.
 	const view = $derived(
@@ -180,7 +179,7 @@
 		page.focusContentAfter();
 		await goto(resolve(to), { replaceState: true });
 		toast(text);
-		await loadAccountState();
+		await loadClubs();
 	}
 </script>
 

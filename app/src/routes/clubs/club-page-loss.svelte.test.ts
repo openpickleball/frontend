@@ -35,7 +35,6 @@ it('runs the load once when the club is gone, whatever else the account has', as
 
 it('keeps the page and its club through a read that failed', async () => {
 	const screen = await show();
-	session.clubs = [];
 	session.clubsFailed = true;
 	await settled();
 	expect(invalidateAll).not.toHaveBeenCalled();
@@ -46,7 +45,7 @@ it('shows nothing of the club to another account that signs in here', async () =
 	const screen = await show();
 	session.apply({ status: 'signed_in', email: 'someone-else@example.com' });
 	await expect.element(screen.getByText(OSIER.name)).not.toBeInTheDocument();
-	session.clubs = [];
+	// Their clubs are unknown after a failed read, so the load runs again and says so.
 	session.clubsFailed = true;
 	await vi.waitFor(() => expect(invalidateAll).toHaveBeenCalledOnce());
 });

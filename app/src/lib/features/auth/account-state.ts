@@ -14,9 +14,10 @@ import { settle } from './allauth-call.js';
 
 /**
  * Read what the signed-in account's screens need besides the session: its organizer memberships
- * (`GET organizer/organizers`), the clubs it is an admin of (`GET clubs`) and whether two-factor is
- * on (`GET account/authenticators`), in parallel. A failed call leaves the safe answer: no
- * memberships, no clubs, and two-factor unknown, and changes neither of the others. It never throws. An answer for an account that is no longer signed in is dropped.
+ * (`GET organizer/organizers`) and whether two-factor is on (`GET account/authenticators`), in
+ * parallel. A failed call leaves the safe answer: no memberships, and two-factor unknown. It
+ * never throws. An answer for an account that is no longer signed in is dropped. It starts a read of
+ * the clubs too (`loadClubs`), and does not wait for it.
  */
 export function loadAccountState(options: ApiOption = {}): Promise<void> {
 	const loading = readAccountState(options);
@@ -66,8 +67,7 @@ export function setMfaMethods(methods: Methods): void {
 /**
  * The signed-in account's organizer memberships, once known: it waits for any read in flight
  * (sign-in starts one without waiting), and runs one when the list is still unknown or the last
- * read failed. The clubs are read beside them and are known then too, and a failed read of them is
- * tried again the same way. Empty when the read fails. Call it after the session is read.
+ * read failed. Empty when the read fails. Call it after the session is read.
  */
 export async function settledMemberships(options: ApiOption = {}): Promise<OrganizerMembership[]> {
 	// A read that failed while this call waited for it is not tried again at once, so one visit
@@ -77,17 +77,47 @@ export async function settledMemberships(options: ApiOption = {}): Promise<Organ
 		waited = true;
 		await accountStateLoading;
 	}
-	const retry = (session.organizersFailed || session.clubsFailed) && !waited;
-	const unknown = session.organizers === null || session.clubs === null;
-	if (session.isSignedIn && (unknown || retry)) await loadAccountState(options);
+	const retry = session.organizersFailed && !waited;
+	if (session.isSignedIn && (session.organizers === null || retry)) await loadAccountState(options);
 	return session.organizers ?? [];
 }
 
 /**
- * Count the reads of each list started, so only the newest one writes it. One count for each: a
- * change of a club must not drop a read of the memberships, or the other way round.
+ * Read the clubs the signed-in account is an admin of (`GET clubs`). Their own read: nothing that
+ * needs only the memberships waits for it. One that fails keeps the list the app had, or null, and
+ * sets `session.clubsFailed`, so an empty list always means no clubs. It never throws, and drops an
+ * answer for an account that is no longer signed in.
  */
+export function loadClubs(options: ApiOption = {}): Promise<void> {
+	const loading = readClubs(options);
+	clubsLoading = loading;
+	void loading.finally(() => {
+		if (clubsLoading === loading) clubsLoading = null;
+	});
+	return loading;
+}
+
+/** The clubs read in flight. */
+let clubsLoading: Promise<void> | null = null;
+
+/**
+ * Waits for the signed-in account's clubs, as `settledMemberships` does for the memberships: for any
+ * read in flight, or for a new one when they are unknown or the last read failed. They can still be
+ * unknown then: `session.clubs` is null.
+ */
+export async function settledClubs(options: ApiOption = {}): Promise<void> {
+	let waited = false;
+	while (clubsLoading) {
+		waited = true;
+		await clubsLoading;
+	}
+	const wanted = session.clubsFailed ? !waited : session.clubs === null;
+	if (session.isSignedIn && wanted) await loadClubs(options);
+}
+
+/** Counts the account state reads started, so only the newest one writes the organizer list. */
 let accountReads = 0;
+/** The same for the clubs: a change of one list must not drop a read of the other. */
 let clubReads = 0;
 
 /**
@@ -154,34 +184,13 @@ async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void>
 	const current = () => session.isSignedIn && session.email === email;
 	const revision = session.mfaRevision;
 	const read = ++accountReads;
-	const clubs = readClubs(api, current);
+	void loadClubs({ api });
 	const organizers = readList<OrganizerMembership>(() =>
 		api.open.GET('/api/v1/organizer/organizers')
 	);
 	const enrolled = readMethods(api);
 	const [memberships, mfa] = await Promise.all([organizers, enrolled]);
-	if (current()) takeAnswers(memberships, mfa, read, revision);
-	// The clubs are written once they answer, so a slow read of them holds up nothing above.
-	await clubs;
-}
-
-/** The newest read writes the clubs, with the same rules as the memberships in `takeAnswers`. */
-async function readClubs(api: Api, current: () => boolean): Promise<void> {
-	const read = ++clubReads;
-	const clubs = await readList<ClubProfile>(() => api.open.GET('/api/v1/clubs'));
-	if (!current() || read !== clubReads) return;
-	session.clubsHeld = clubs === 'held';
-	if (clubs === 'held') return;
-	session.clubs = clubs ?? [];
-	session.clubsFailed = clubs === null;
-}
-
-function takeAnswers(
-	memberships: OrganizerMembership[] | null | 'held',
-	mfa: Methods | null,
-	read: number,
-	revision: number
-): void {
+	if (!current()) return;
 	// Only the newest read writes the list: an older one may have been refused before the session
 	// passed two-factor, and would overwrite the real memberships.
 	// A failed read leaves no memberships, the safe answer, and marks them to be read again.
@@ -196,6 +205,19 @@ function takeAnswers(
 	if (session.mfaRevision !== revision) return;
 	if (mfa) setMfaMethods(mfa);
 	else session.mfaEnrolled = null;
+}
+
+/** Only the newest read writes the clubs. One the agreements hold refused keeps them too. */
+async function readClubs({ api = appApi }: ApiOption): Promise<void> {
+	const email = session.isSignedIn ? session.email : null;
+	if (!email) return;
+	const read = ++clubReads;
+	const clubs = await readList<ClubProfile>(() => api.open.GET('/api/v1/clubs'));
+	if (!session.isSignedIn || session.email !== email || read !== clubReads) return;
+	session.clubsHeld = clubs === 'held';
+	if (clubs === 'held') return;
+	session.clubsFailed = clubs === null;
+	if (clubs) session.clubs = clubs;
 }
 
 /**

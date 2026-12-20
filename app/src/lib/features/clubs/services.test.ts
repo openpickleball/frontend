@@ -10,7 +10,8 @@ import {
 	ReauthCancelled,
 	loadAccountState,
 	reauthPrompt,
-	session
+	session,
+	settledClubs
 } from '#lib/features/auth/index.js';
 import { AccountChanged } from '#lib/features/organizer/index.js';
 import { CLUB_CREATE_LIMIT } from '#lib/mocks/clubs.js';
@@ -34,7 +35,6 @@ import { mockStore } from '#lib/mocks/store.js';
 import {
 	acceptClubInvite,
 	allowOrganizer,
-	clubShown,
 	createClub,
 	inviteClubAdmin,
 	listClubAdmins,
@@ -93,6 +93,7 @@ class TestBrowser {
 		}
 		session.apply({ status: 'signed_in', email });
 		await loadAccountState({ api: this.api });
+		await settledClubs({ api: this.api });
 		this.calls.length = 0;
 	}
 
@@ -110,10 +111,14 @@ class TestBrowser {
 
 const CLUBS = 'GET /api/v1/clubs';
 const TARNWICK = `/api/v1/clubs/${TARNWICK_CLUB}`;
+const GRANTED = `/api/v1/clubs/${GRANTED_CLUB}`;
 const codeOf = (email: string) => CLUB_PLAYERS.find((p) => p.accountEmail === email)!.code;
 const WARDEN = codeOf(WARDEN_EMAIL);
 const SECOND = codeOf(SECOND_ADMIN_EMAIL);
 const NEW = { name: 'Osier Lane Club', city: 'Fenwater', region: '' };
+
+/** The clubs the app has now. */
+const clubCodes = () => (session.clubs ?? []).map((c) => c.club).sort();
 
 let browser: TestBrowser;
 const promptOpens = () => vi.waitFor(() => expect(reauthPrompt.request).not.toBeNull());
@@ -142,20 +147,26 @@ describe('createClub', () => {
 	it('has the new club also when the clubs could not be read', async () => {
 		await browser.signIn(VERIFIED_EMAIL);
 		server.use(http.get('*/api/v1/clubs', () => HttpResponse.error()));
-		session.clubs = [];
+		session.clubs = null;
 		session.clubsFailed = true;
 		const made = await createClub(NEW, browser);
-		expect(session.isAdminOfClub(made.club)).toBe(true);
+		expect(session.clubs).toEqual([made]);
+		// There may be others, which the next read brings.
+		expect(session.clubsFailed).toBe(true);
 	});
 
 	it('reads the others first when the clubs had not been read', async () => {
-		session.clubs = [];
+		session.clubs = null;
 		session.clubsFailed = true;
 		const made = await createClub(NEW, browser);
-		expect(session.clubs?.map((c) => c.club).sort()).toEqual(
-			[GRANTED_CLUB, TARNWICK_CLUB, made.club].sort()
-		);
+		expect(clubCodes()).toEqual([GRANTED_CLUB, TARNWICK_CLUB, made.club].sort());
 		expect(session.clubsFailed).toBe(false);
+	});
+
+	it('reads only the clubs then, not the memberships', async () => {
+		session.clubs = null;
+		await createClub(NEW, browser);
+		expect(browser.calls).toEqual(['POST /api/v1/clubs', CLUBS]);
 	});
 
 	it('is refused for an unverified address and past the limit', async () => {
@@ -206,7 +217,7 @@ describe('updateClub', () => {
 		await expect(updateClub(TARNWICK_CLUB, { name: 'Other' }, browser)).rejects.toMatchObject({
 			status: 404
 		});
-		expect(browser.calls).toContain(CLUBS);
+		expect(browser.calls).toEqual([`PATCH ${GRANTED}`, `PATCH ${TARNWICK}`, CLUBS]);
 		expect(session.isAdminOfClub(TARNWICK_CLUB)).toBe(false);
 	});
 });
@@ -323,21 +334,6 @@ describe('with no two-factor', () => {
 		]) {
 			await expect(run()).rejects.toMatchObject({ code: 'mfa_required' });
 		}
-	});
-});
-
-describe('clubShown', () => {
-	it('keeps the club through a failed read of the clubs, for this account only', () => {
-		expect(clubShown(TARNWICK_CLUB.toLowerCase())?.name).toBe('Tarnwick Paddle Club');
-		session.clubs = [];
-		session.clubsFailed = true;
-		expect(clubShown(TARNWICK_CLUB)?.name).toBe('Tarnwick Paddle Club');
-		session.clubsFailed = false;
-		expect(clubShown(TARNWICK_CLUB)).toBeNull();
-		session.apply({ status: 'signed_in', email: 'someone-else@example.com' });
-		session.clubs = [];
-		session.clubsFailed = true;
-		expect(clubShown(TARNWICK_CLUB)).toBeNull();
 	});
 });
 

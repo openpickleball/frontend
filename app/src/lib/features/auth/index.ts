@@ -25,8 +25,8 @@
  *   there, so never show a page as signed out then. The guard keeps every page at the sign-out page
  *   (`/account/sign-out`) until a try works, except the consent page with no request, which says it
  *   itself. In memory only: a reload asks the backend again, and no answer on a page that says it
- *   sets it again. Until then the guard also keeps an organizer's invite or the authorize address
- *   for the next sign in (`session.signOutNext`).
+ *   sets it again. Until then the guard also keeps an invite of either kind or the authorize
+ *   address for the next sign in (`session.signOutNext`).
  * - `session.signingOut`: a sign out is under way, and every `SignOutButton` shows it. The player
  *   still looks signed in, so start no background read and keep nothing on this device then.
  *   `session.signOutPending` is also true after one that was not confirmed.
@@ -72,7 +72,7 @@
  *   `inviteNext(next)`: the same for an organizer's or a club's invite.
  *   `keepAuthorizeNext(path, search)` carries either to an account page, the sign-out page too.
  *   `holdsLinkAddress(url)`: the address holds a link request, the authorize address or an
- *   organizer's invite, so leaving the page must replace its history entry.
+ *   invite of either kind, so leaving the page must replace its history entry.
  * - `loginUrl(next)`: the sign-in page, which goes on to `next`.
  * - `isBarePath(pathname)`: the pages with no nav.
  * - `watchSessionExpiry(onExpired)`: the root layout calls it once. The first 401 from the API
@@ -106,10 +106,14 @@
  * - `session.clubs`, `session.isAdminOfClub(code)` and `session.canOrganize`: the clubs the account is
  *   an admin of, and whether it has Organize (an organizer member or a club admin). Display only.
  * - `organizerMemberships(url)`: for a `load` that depends on the memberships. Like
- *   `requireSession`, then waits until the memberships and the clubs are known. Empty for a
- *   non-member.
- * - `loadAccountState()`: read the memberships, the clubs and two-factor state again, such as after the
- *   backend refused an organizer action.
+ *   `requireSession`, then waits until the memberships are known. Empty for a non-member.
+ * - `settledClubs()`: the same for the clubs, after `requireSession`. Unknown clubs (null) are read,
+ *   and a failed read is tried again. Nothing that needs only the memberships waits for the clubs.
+ * - `noMembership()` and `noClub()`: what a `load` throws for an account without the role. A list that
+ *   could not be read is no reason for not found: `noClub` says so with `CLUBS_UNREAD`.
+ * - `loadAccountState()`: read the memberships and two-factor state again, such as after the
+ *   backend refused an organizer action. It starts a read of the clubs, and does not wait for it.
+ * - `loadClubs()`: read only the clubs again. Await it, not `loadAccountState`, to see fresh ones.
  * - `takeMembership(membership)`: put a membership that a change answered with into the list.
  * - `dropMembershipsRead()`: a memberships read that is out no longer changes the list, for a
  *   removal that may be your own.
@@ -147,7 +151,9 @@ export {
 	dropClubsRead,
 	dropMembershipsRead,
 	loadAccountState,
+	loadClubs,
 	refreshSession,
+	settledClubs,
 	takeClub,
 	takeMembership,
 	watchMfaRequired,
@@ -253,16 +259,27 @@ export async function requireSession(
 }
 
 /**
- * For a page that found none of the roles it is for. While the agreements hold kept the
- * memberships or the clubs from being read, a 403 whose message points to the notice: the error page shows it, and the accept
+ * For a members-only page that found no memberships. While the agreements hold kept them from
+ * being read, a 403 whose message points to the notice: the error page shows it, and the accept
  * runs the load again. Otherwise the same 404 as an unknown address.
  */
 export function noMembership(): never {
-	const organizersHeld = session.organizers === null && session.organizersHeld;
-	const clubsHeld = session.clubs === null && session.clubsHeld;
-	if (organizersHeld || clubsHeld) {
+	if (session.organizers === null && session.organizersHeld) {
 		error(403, AGREEMENTS_REQUIRED_MESSAGE);
 	}
+	error(404, 'Not Found');
+}
+
+/** What the error page says when a club's page can't tell whether the account is its admin. */
+export const CLUBS_UNREAD = "We couldn't load your clubs. Wait a moment and try again.";
+
+/**
+ * As `noMembership`, for a club's page whose club is not among the account's. When the last read of
+ * the clubs failed, the club may only be missing from what the app has: a 503 with `CLUBS_UNREAD`.
+ */
+export function noClub(): never {
+	if (session.clubs === null && session.clubsHeld) error(403, AGREEMENTS_REQUIRED_MESSAGE);
+	if (session.clubsFailed) error(503, CLUBS_UNREAD);
 	error(404, 'Not Found');
 }
 
