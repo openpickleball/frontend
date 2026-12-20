@@ -2,8 +2,9 @@
 	import { onDestroy, tick, untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
-	import { MFA_REQUIRED, type AppError } from '#lib/api/index.js';
-	import { TwoFactorNeeded } from '#lib/features/organizer/index.js';
+	import { MFA_REQUIRED, isAppError, type AppError } from '#lib/api/index.js';
+	import { session } from '#lib/features/auth/index.js';
+	import { TwoFactorNeeded, isUnclear } from '#lib/features/organizer/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import {
@@ -22,7 +23,8 @@
 		CLUB_TWO_FACTOR_TITLE,
 		EDIT_TITLE,
 		clubProblem,
-		editNotAllowed
+		editNotAllowed,
+		type ClubField
 	} from '../copy.js';
 	import { updateClub, type ClubChanges, type ClubProfile } from '../services.js';
 	import ClubFields from './club-fields.svelte';
@@ -49,6 +51,12 @@
 	let nameLocked = $state(false);
 	/** The club as the dialog opened with it. It can change here while the dialog is open. */
 	let opened: Required<ClubChanges> = { name: '', city: '', region: '' };
+	/**
+	 * The fields of saves with no clear answer. The backend may hold those changes, so each next save
+	 * sends these fields too, also when they look unchanged here, until one succeeds.
+	 */
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- only read in the save
+	const unsure = new Set<ClubField>();
 	let needsTwoFactor = $state(false);
 	let message = $state<HTMLDivElement | null>(null);
 	let destroyed = false;
@@ -60,14 +68,18 @@
 		untrack(() => {
 			opened = { name: club.name, city: club.city, region: club.region };
 			form.reset(opened);
+			// The club is the backend's again, once the clubs were read.
+			if (!session.clubsFailed && !session.clubsHeld) unsure.clear();
 			needsTwoFactor = false;
 		});
 	});
 
-	/** What the player changed, so a value another admin changed meanwhile is never sent back. */
+	/** What the player changed, so a value another admin changed meanwhile is not sent back. */
 	const changesOf = (values: Required<ClubChanges>): ClubChanges =>
 		Object.fromEntries(
-			CLUB_FIELDS.filter((field) => values[field] !== opened[field]).map((f) => [f, values[f]])
+			CLUB_FIELDS.filter((field) => unsure.has(field) || values[field] !== opened[field]).map(
+				(field) => [field, values[field]]
+			)
 		);
 
 	function explain(error: AppError): string {
@@ -77,7 +89,8 @@
 		}
 		if (error.code === 'name_locked') {
 			nameLocked = true;
-			form.values.name = opened.name;
+			opened.name = form.values.name = club.name;
+			unsure.delete('name');
 			// The field says why, for as long as it is locked.
 			return '';
 		}
@@ -90,7 +103,16 @@
 		const outcome = await form.submit(async (values) => {
 			const changes = changesOf(values);
 			changed = Object.keys(changes).length > 0;
-			if (changed) await updateClub(club.club, changes);
+			if (!changed) return;
+			try {
+				await updateClub(club.club, changes);
+				unsure.clear();
+			} catch (error) {
+				if (isAppError(error) && isUnclear(error)) {
+					for (const field of CLUB_FIELDS) if (field in changes) unsure.add(field);
+				}
+				throw error;
+			}
 		}, explain);
 		if (destroyed) return;
 		if (outcome === 'done') {

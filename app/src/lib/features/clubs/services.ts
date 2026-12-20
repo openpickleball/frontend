@@ -92,7 +92,10 @@ export async function createClub(
 	});
 }
 
-/** `update_club`. It needs two-factor, but no recent step. */
+/**
+ * `update_club`. It needs two-factor, but no recent step. With no clear answer the change may have
+ * been made, so it reads the clubs again before it throws.
+ */
 export async function updateClub(
 	club: string,
 	changes: ClubChanges,
@@ -102,13 +105,16 @@ export async function updateClub(
 	return forThisAccount((changed) =>
 		readOrRefresh(
 			async () => {
-				const updated = await unwrap(
-					api.open.PATCH('/api/v1/clubs/{code}', {
-						params: { path: { code: club } },
-						body: changes
-					})
-				);
-				if (!changed()) takeClub(updated);
+				const params = { path: { code: club } };
+				try {
+					const updated = await unwrap(
+						api.open.PATCH('/api/v1/clubs/{code}', { params, body: changes })
+					);
+					if (!changed()) takeClub(updated);
+				} catch (error) {
+					if (!changed() && isAppError(error) && isUnclear(error)) await loadClubs(options);
+					throw error;
+				}
 			},
 			changed,
 			options,
