@@ -52,8 +52,10 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.goto('/settings');
 		await expect(page).toHaveTitle('Settings · OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-		// Notifications shows because Chromium has web push and the mocks say push is on.
+		// Notifications shows because Chromium has web push and the mocks say push is on. Display
+		// shows because a mock build offers Simple view before its release (frontend#758).
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+			'Display',
 			'Account',
 			'Notifications',
 			'Privacy',
@@ -89,8 +91,10 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(main.getByTestId('app-version')).toHaveText(/^\d+\.\d+\.\d+( \([0-9a-f]{7}\))?$/);
 		await expect(main.getByRole('button', { name: 'Sign out' })).toBeVisible();
 		await expect(main.getByTestId('my-code')).toHaveCount(0);
-		// The only switch is the device's notifications, off until the player picks it.
-		await expect(page.getByRole('switch')).toHaveCount(1);
+		// The only switches are the device's: Simple view and notifications, off until the player
+		// picks them.
+		await expect(page.getByRole('switch')).toHaveCount(2);
+		await expect(page.getByRole('switch', { name: 'Simple view' })).not.toBeChecked();
 		await expect(
 			page.getByRole('switch', { name: 'Allow notifications on this device' })
 		).not.toBeChecked();
