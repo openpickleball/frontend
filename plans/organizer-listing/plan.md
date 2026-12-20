@@ -42,15 +42,16 @@ Site:
 
 App:
 
-- `features/auth/session.svelte.ts`: `OrganizerMembership` keeps `listed`, as optional (`listed?: boolean`). The API always sends it. Optional keeps the many test memberships, and those in the open frontend#776, valid.
-- `features/organizer/services.ts`: `setOrganizerListing(organizer, listed, options)`: `forThisAccount`, then `takeMembership` with the answer. On a 404 or 409 `listing_unverified`, read the memberships again with `refreshOn`, then throw. With no clear answer, read the membership again (`freshMembership`): if `listed` is what was asked, it worked, else throw. Don't use `readOrRefresh`'s fourth argument: frontend#776 changes its shape.
+- `features/auth/session.svelte.ts`: `OrganizerMembership` keeps `listed`, as optional (`listed?: boolean`). The API always sends it. Optional keeps the many test memberships, and those frontend#776 added, valid.
+- `features/organizer/services.ts`: `setOrganizerListing(organizer, listed, options)`: `forThisAccount`, then `takeMembership` with the answer. On a 404 or 409 `listing_unverified`, read the memberships again with `refreshOn`, then throw. With no clear answer, read the membership again (`freshMembership`): if `listed` is what was asked, it worked, else throw. It calls `refreshOn` itself, so it did not depend on `readOrRefresh`, whose shape frontend#776 changed.
 - `features/organizer/listing-copy.ts` (new): every string.
 - `features/organizer/components/listing-dialog.svelte` (new): after `rename-organizer-dialog.svelte` (busy hold, focus, two-factor state, `AccountChanged`), with no form. It asks the backend who is signed in right before the change (`watchSameAccount`), because another tab can change the account, and sends nothing for another one.
 - `features/organizer/components/your-organizers.svelte`: for an admin, one more link button, "List on openpb.org" when verified and not listed, "Take off openpb.org" when listed, nothing when neither. On the press the app asks who is signed in and reads the membership again (`freshMembership`), because another admin can have listed, renamed or unlisted the organizer. The dialog opens for the organizer as it is now, or as the app knows it when that fails. The button is busy meanwhile. If nothing is left to do, no dialog opens and a toast says why, with the "Not allowed" or the `listing_unverified` text. After a failed change the open dialog takes the name the app has by then, so another press is about that name. Organize drops this component for a club admin with no membership left, so a reason that comes with that loss is a toast. Another account sees neither.
 - `lib/mocks/organizers.ts`, `lib/mocks/handlers/organizers.ts`, `lib/mocks/validation.ts`: the PUT, with the backend's order (body 422, 403, 404, then the 409s) and its fixed texts. A change shows on every member's membership.
 - `app/AGENTS.md`: one new item after "Members".
+- `features/organizer/platforms-copy.ts`: the comment on `openCodeLine`, which the dialog made wrong.
 
-Plans: this plan, `plans/legal-pages/plan.md` (a Version 23 line), `plans/expanded-home-page/plan.md` (Decision 5 and the risk: built).
+Plans: this plan, `plans/clubs/plan.md` (who the policy says sees a club), `plans/legal-pages/plan.md` (a Version 23 line), `plans/expanded-home-page/plan.md` (Decision 5 and the risk: built).
 
 ## App copy
 
@@ -94,7 +95,7 @@ Plans: this plan, `plans/legal-pages/plan.md` (a Version 23 line), `plans/expand
 
 Items 10 and 11 come from the backend's `ClientIPThrottle` (`config/throttling.py`): a limit per minute and one per day, counted in the cache by IP address, with an IPv6 address cut to its /64.
 
-The club items hold with or without frontend#776: the backend has clubs today.
+The club items were held back from frontend#776, which merged on 2026-12-19 with no policy change. They go out here, so players accept one new version and not two.
 
 ## Order of work
 
@@ -113,7 +114,7 @@ The club items hold with or without frontend#776: the backend has clubs today.
 ## Risks
 
 - A site and an app that go live apart: the app's link would be a 404, or the page would describe a control that isn't there. Deploy the site, then release the app the same day, then have the backend ask for version 23.
-- frontend#776 edits `your-organizers.svelte`, `services.ts` and `app/AGENTS.md` near these changes. New strings and the dialog are in their own files. Tests open `/organizer` by address, not by the tab's name.
+- frontend#776 edited `your-organizers.svelte`, `services.ts` and `app/AGENTS.md` near these changes, and merged first. This branch is rebased on it.
 
 ## Proof
 
