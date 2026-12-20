@@ -1,4 +1,5 @@
 import type { components } from '../api/generated/open';
+import { myClubs } from './clubs';
 import { MOCK_KEYS } from './fixtures';
 import type { MockStore } from './store';
 
@@ -57,7 +58,7 @@ export function takeDataExport(store: MockStore, email: string, key: string): Da
 	exports.splice(index, 1);
 	const player = store.playerOfAccount(email);
 	return {
-		format_version: '4',
+		format_version: '5',
 		generated_at: new Date().toISOString(),
 		account: {
 			email: account.email,
@@ -98,7 +99,7 @@ export function takeDataExport(store: MockStore, email: string, key: string): Da
 		email_addresses: [],
 		agreements: [],
 		audit_events: [],
-		club_roles: [],
+		club_roles: myClubs(store, email).map(({ club, name }) => ({ club, name, role: 'admin' })),
 		confirmations: [],
 		matches: [],
 		mfa_methods: [],

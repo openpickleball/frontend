@@ -34,9 +34,13 @@ import type { AppError } from '#lib/api/index.js';
 export { refreshSession } from './session-read.js';
 export {
 	loadAccountState,
+	loadClubs,
 	setMfaMethods,
+	settledClubs,
 	settledMemberships,
+	takeClub,
 	takeMembership,
+	dropClubsRead,
 	dropMembershipsRead,
 	checkMfaEnrolled
 } from './account-state.js';

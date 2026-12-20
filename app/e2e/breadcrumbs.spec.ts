@@ -1,15 +1,17 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import {
+	GRANTED_CLUB,
 	KEEPER_EMAIL,
 	LARKSPUR,
 	MALLOWFEN,
 	MOCK_PASSWORD,
 	ORGANIZER_EMAIL,
 	PLAYERS,
-	VERIFIED_EMAIL
+	VERIFIED_EMAIL,
+	WARDEN_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { signIn, signOut } from './helpers';
+import { signIn, signInWithCode, signOut } from './helpers';
 
 // frontend#428 and #431. Runs against PUBLIC_API_MOCK=all, signed in as player@example.com
 // (Tamsin Vale). Every player here is a made-up fixture player.
@@ -207,22 +209,36 @@ test.describe('breadcrumbs go up the fixed parent tree', () => {
 		}
 	});
 
-	test("an organizer's platforms go to Events", async ({ page }) => {
+	test("an organizer's platforms go to Organize", async ({ page }) => {
 		await signOut(page);
 		await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 		const platforms = `/organizer/platforms/${LARKSPUR}`;
 		await page.goto(platforms);
-		await expectSteps(page, ['Events', 'Platforms']);
+		await expectSteps(page, ['Organize', 'Platforms']);
 		expect(await walkUp(page)).toEqual([platforms, '/organizer']);
 	});
 
-	test("an organizer's members go to Events", async ({ page }) => {
+	test("an organizer's members go to Organize", async ({ page }) => {
 		await signOut(page);
 		await signIn(page, KEEPER_EMAIL, MOCK_PASSWORD);
 		const members = `/organizer/members/${MALLOWFEN}`;
 		await page.goto(members);
-		await expectSteps(page, ['Events', 'Members']);
+		await expectSteps(page, ['Organize', 'Members']);
 		expect(await walkUp(page)).toEqual([members, '/organizer']);
+	});
+
+	test("a club's pages go to the club, then to Organize", async ({ page }) => {
+		await signOut(page);
+		await signInWithCode(page, WARDEN_EMAIL);
+		const club = `/clubs/${GRANTED_CLUB}`;
+		for (const [path, title] of [
+			[`${club}/admins`, 'Admins'],
+			[`${club}/organizers`, 'Organizers']
+		]) {
+			await page.goto(path);
+			await expectSteps(page, ['Organize', 'Club', title]);
+			expect(await walkUp(page)).toEqual([path, club, '/organizer']);
+		}
 	});
 
 	test('a wrapped trail never starts a line with a separator', async ({ page }) => {

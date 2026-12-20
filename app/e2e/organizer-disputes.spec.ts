@@ -26,7 +26,7 @@ test('a manager opens a dispute from the organizer area and confirms it with the
 	await signInWithCode(page, MANAGER_EMAIL);
 	await finishProfile(page);
 	await page.goto('/organizer');
-	await expect(page.getByRole('heading', { level: 1, name: 'Events' })).toBeVisible();
+	await expect(page.getByRole('heading', { level: 1, name: 'Organize' })).toBeVisible();
 
 	const row = disputes(page).getByRole('list', { name: 'Disputes to settle' }).getByRole('link');
 	await expect(row).toHaveCount(1);

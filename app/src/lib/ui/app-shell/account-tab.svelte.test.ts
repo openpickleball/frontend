@@ -38,8 +38,8 @@ describe('AccountTab', () => {
 			.element(sheet().getByRole('link', { name: 'Settings' }))
 			.toHaveAttribute('href', '/settings');
 		expect(sheet().getByRole('link', { name: 'Edit details' }).elements()).toHaveLength(0);
-		// No Record a match, no Events, no help links: those are tabs or in Settings.
-		for (const gone of ['Record a match', 'Events', 'Help for players']) {
+		// No Record a match, no Organize, no help links: those are tabs or in Settings.
+		for (const gone of ['Record a match', 'Organize', 'Help for players']) {
 			expect(sheet().getByText(gone).elements()).toHaveLength(0);
 		}
 	});
@@ -109,12 +109,19 @@ describe('AccountTab', () => {
 });
 
 describe('TabBar at 320px', () => {
-	// Five tabs for an organizer member: Home, Record, Players, Events and Account. Each label stays
+	// Five tabs for an organizer member or a club admin: Home, Record, Players, Organize and Account. Each label stays
 	// on one line and no tab is wider than its column, also when its label is semibold.
 	it('fits five tabs with no wrap and no overflow', async () => {
 		await page.viewport(320, 800);
-		for (const pathname of ['/', '/organizer', '/record', '/players', '/profile/privacy']) {
-			const view = await render(TabBar, { pathname, account, organizer: true });
+		for (const pathname of [
+			'/',
+			'/organizer',
+			'/record',
+			'/players',
+			'/clubs/C-TEST-0001',
+			'/profile/privacy'
+		]) {
+			const view = await render(TabBar, { pathname, account, organize: true });
 			const bar = page.getByRole('navigation', { name: 'Main' }).element() as HTMLElement;
 			expect(bar.scrollWidth, pathname).toBeLessThanOrEqual(bar.clientWidth);
 			const tabs = [...bar.children] as HTMLElement[];

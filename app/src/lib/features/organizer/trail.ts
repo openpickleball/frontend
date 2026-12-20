@@ -4,14 +4,14 @@ import type { TrailItem } from '#lib/ui/breadcrumb/index.js';
 
 /**
  * The breadcrumb trails of the organizer pages (frontend#680). Every organizer page starts at
- * Events, and an Event's pages add the Event, so the steps are written once here, as the player
+ * Organize, and an Event's pages add the Event, so the steps are written once here, as the player
  * trails are in `features/players/profile-trail.ts`. The last step is the page itself, with no
  * `href`.
  */
 
-/** The first step of every organizer page: Events, the organizer area's home. */
-export function eventsStep(): TrailItem {
-	return { label: 'Events', href: resolve(ROUTES.organizer) };
+/** The first step of every organizer page, and of a club's: Organize, where both are listed. */
+export function organizeStep(): TrailItem {
+	return { label: 'Organize', href: resolve(ROUTES.organizer) };
 }
 
 /** The Event's step, `/organizer/events/{code}`. */
@@ -27,12 +27,12 @@ export function eventMatchStep(code: string, match: string): TrailItem {
 	};
 }
 
-/** A trail for an organizer page that is not under an Event: Events › {...steps}. */
+/** A trail for an organizer page that is not under an Event: Organize › {...steps}. */
 export function organizerTrail(...steps: TrailItem[]): TrailItem[] {
-	return [eventsStep(), ...steps];
+	return [organizeStep(), ...steps];
 }
 
-/** A trail for a page under one Event: Events › Event › {...steps}. */
+/** A trail for a page under one Event: Organize › Event › {...steps}. */
 export function eventTrail(code: string, ...steps: TrailItem[]): TrailItem[] {
 	return organizerTrail(eventStep(code), ...steps);
 }

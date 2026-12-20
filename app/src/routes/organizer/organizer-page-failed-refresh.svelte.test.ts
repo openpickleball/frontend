@@ -31,6 +31,8 @@ const fakeFetch: typeof fetch = async (input, init) => {
 		return json({ status: 200, data: { user: { email: 'organizer@example.com' } }, meta: {} });
 	}
 	if (path.endsWith('/account/authenticators')) return json({ status: 200, data: [] });
+	// Known, and none: clubs that are not known would keep the page.
+	if (path === '/api/v1/clubs') return json([]);
 	if (path === '/api/v1/organizer/events') return json({ items: [], count: 0 });
 	return json({ status: 200, data: {} });
 };

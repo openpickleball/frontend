@@ -56,32 +56,43 @@ export type EventChanges = OpenComponents['schemas']['EventUpdateIn'];
 /** A club that allows the organizer to name it, as the club picker shows it. */
 export type ClubGrant = { club: string; name: string; city: string; region: string };
 
+/** Reads a list of the account's roles again: the memberships, or the clubs for a club's call. */
+type Refresh = (options: ApiOption) => Promise<unknown>;
+
 /**
- * Reads the memberships again when `error` is `status`, then throws it. Not for the agreements
- * hold, which says nothing about memberships.
+ * Reads the memberships (or what `refresh` reads) again when `error` is `status`, then throws it.
+ * Not for the agreements hold, which says nothing about them.
  */
-async function refreshOn(status: number, error: unknown, options: ApiOption): Promise<never> {
+async function refreshOn(
+	status: number,
+	error: unknown,
+	options: ApiOption,
+	refresh: Refresh = loadAccountState
+): Promise<never> {
 	const changed = isAppError(error) && error.status === status && !isAgreementsRequired(error);
-	if (changed) await loadAccountState(options);
+	if (changed) await refresh(options);
 	throw error;
 }
 
+type ReadAgain = { statusFor?: (error: unknown) => number; refresh?: Refresh };
+
 /**
  * Runs `work`, and when it fails reads the memberships again if the error is a 404 (or the status
- * `statusFor` gives), then throws it. An account that is gone gets the error as it is, with no read:
- * its memberships are not worth reading. Each caller decides what its own error means.
+ * `statusFor` gives), then throws it. A club's call passes its own `refresh`. An account that is gone
+ * gets the error as it is, with no read: its memberships are not worth reading. Each caller decides
+ * what its own error means.
  */
-async function readOrRefresh<T>(
+export async function readOrRefresh<T>(
 	work: () => Promise<T>,
 	changed: () => boolean,
 	options: ApiOption,
-	statusFor: (error: unknown) => number = () => 404
+	{ statusFor = () => 404, refresh }: ReadAgain = {}
 ): Promise<T> {
 	try {
 		return await work();
 	} catch (error) {
 		if (changed()) throw error;
-		return refreshOn(statusFor(error), error, options);
+		return refreshOn(statusFor(error), error, options, refresh);
 	}
 }
 
@@ -167,7 +178,7 @@ export class AccountChanged extends Error {
  * Runs `call` for the account signed in now, and drops its outcome if that changed meanwhile.
  * `call` gets the same check, to skip work for an account that is gone.
  */
-async function forThisAccount<T>(call: (changed: () => boolean) => Promise<T>): Promise<T> {
+export async function forThisAccount<T>(call: (changed: () => boolean) => Promise<T>): Promise<T> {
 	const sentBy = session.email;
 	const changed = () => session.status !== 'signed_in' || session.email !== sentBy;
 	try {
@@ -186,7 +197,7 @@ export type OrganizerMembershipOut = OpenComponents['schemas']['OrganizerMembers
 /**
  * `create_organizer`: a new, unverified organizer with the signed-in account as its only admin.
  * The backend decides who may create one (a verified email, and a limit per account). On success
- * the memberships are read again, so the nav and the Events page know about it. Throws
+ * the memberships are read again, so the nav and Organize know about it. Throws
  * `AccountChanged` when another account signed in before the answer came back.
  */
 export async function createOrganizer(
@@ -280,8 +291,8 @@ export async function checkVerificationRequest(
 	);
 }
 
-/** An organizer admin sends or answers with a recent two-factor step: `withReauth` asks for it. */
-function stepUp(): ReauthMethod[] {
+/** An organizer's or a club's admin sends or answers with a recent two-factor step: `withReauth` asks for it. */
+export function stepUp(): ReauthMethod[] {
 	return session.mfaEnrolled === false ? ['password'] : ['code'];
 }
 
@@ -289,7 +300,7 @@ function stepUp(): ReauthMethod[] {
  * `request_organizer_verification`. Needs a recent two-factor step, so it runs through
  * `withReauth`. Throws `ReauthCancelled` on Cancel, an `AppError` otherwise and `AccountChanged`
  * when another account signed in meanwhile. On success the memberships are read again, so the
- * Events page knows the request is open.
+ * Organize page knows the request is open.
  */
 export async function requestVerification(
 	organizer: string,
@@ -445,7 +456,7 @@ export async function renameOrganizer(
 			},
 			changed,
 			options,
-			(error) => (isAppError(error) && error.code === 'name_locked' ? 409 : 404)
+			{ statusFor: (error) => (isAppError(error) && error.code === 'name_locked' ? 409 : 404) }
 		)
 	);
 }
@@ -554,41 +565,76 @@ export async function readMemberships({ api = appApi }: ApiOption = {}): Promise
 	return forThisAccount(() => unwrap(api.open.GET('/api/v1/organizer/organizers')));
 }
 
+/** What accepting an invite gives: an organizer's membership, or a club. */
+type InviteKind<T> = {
+	/** Sends the key, in the request's body only. */
+	send: () => Promise<T>;
+	/** The 409 for an account that has it already. */
+	alreadyCode: string;
+	/** All the account has of this kind now. */
+	readAll: () => Promise<T[]>;
+	codeOf: (item: T) => string;
+	/** Gives the app the new one. `changed`: another account signed in, so after a wait it gets nothing. */
+	learn: (item: T, changed: () => boolean) => Promise<void>;
+	/** Reads all of this kind again after `alreadyCode`. The memberships when left out. */
+	refresh?: Refresh;
+};
+
 /**
- * `accept_organizer_invite`: gives the new membership. `known` has the codes of the organizers the
- * account was in right before its first try, read from the backend then. When no clear answer came,
- * the memberships decide: one that is new means the account joined. A 404 is the backend's refusal,
- * except after an earlier try with no clear answer (`retry`): the key works once, so that try can
- * have used it. The key goes nowhere but into this request's body.
+ * Accepts an invite and gives what the account got. `known` has the codes of what it had right before
+ * its first try, read from the backend then. When no clear answer came, what it has now decides: one
+ * that is new means the invite was accepted. A 404 is the backend's refusal, except after an earlier
+ * try with no clear answer (`retry`): the key works once, so that try can have used it.
  */
-export async function acceptInvite(
-	key: string,
+export async function acceptOnce<T>(
+	{ send, alreadyCode, readAll, codeOf, learn, refresh }: InviteKind<T>,
 	known: readonly string[],
-	{ retry = false, ...options }: ApiOption & { retry?: boolean } = {}
-): Promise<OrganizerMembership> {
-	const { api = appApi } = options;
+	{ retry = false, ...options }: ApiOption & { retry?: boolean }
+): Promise<T> {
 	return forThisAccount(async (changed) => {
-		let joined: OrganizerMembership;
+		let got: T;
 		try {
-			joined = await unwrap(api.open.POST('/api/v1/organizer/invites/accept', { body: { key } }));
+			got = await send();
 		} catch (error) {
 			if (changed() || !isAppError(error)) throw error;
-			if (error.code === 'already_member') return refreshOn(409, error, options);
+			if (error.code === alreadyCode) return refreshOn(409, error, options, refresh);
 			const usedUp = retry && error.kind === 'not_found';
 			if (!usedUp && !isUnclear(error)) throw error;
-			const now = await readMemberships(options).catch((cause: unknown) => {
+			const now = await readAll().catch((cause: unknown) => {
 				// A 404 says nothing yet here, so the failed read is the one to try again after.
 				throw usedUp ? cause : error;
 			});
-			const found = now.find((m) => !known.includes(m.organizer));
+			const found = now.find((item) => !known.includes(codeOf(item)));
 			if (!found) throw error;
-			joined = found;
+			got = found;
 		}
-		if (changed()) return joined;
-		if (session.organizers === null || session.organizersFailed) await loadAccountState(options);
-		else takeMembership(joined);
-		return joined;
+		if (!changed()) await learn(got, changed);
+		return got;
 	});
+}
+
+/** `accept_organizer_invite`, as `acceptOnce` says: gives the new membership. */
+export async function acceptInvite(
+	key: string,
+	known: readonly string[],
+	options: ApiOption & { retry?: boolean } = {}
+): Promise<OrganizerMembership> {
+	const { api = appApi } = options;
+	return acceptOnce(
+		{
+			send: () => unwrap(api.open.POST('/api/v1/organizer/invites/accept', { body: { key } })),
+			alreadyCode: 'already_member',
+			readAll: () => readMemberships({ api }),
+			codeOf: (membership) => membership.organizer,
+			learn: async (joined) => {
+				if (session.organizers === null || session.organizersFailed)
+					await loadAccountState({ api });
+				else takeMembership(joined);
+			}
+		},
+		known,
+		options
+	);
 }
 
 /** Did a call fail with no clear answer? Then the backend may have done what it was asked. */

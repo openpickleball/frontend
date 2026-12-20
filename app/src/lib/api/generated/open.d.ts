@@ -28,8 +28,8 @@ export interface paths {
 		 *     email address, name, birth year and month, gender division, city and
 		 *     region, privacy settings, sessions, two-factor methods, and
 		 *     organizer memberships go. Matches you played stay in the ledger, with
-		 *     your player shown as a private player, so other players' ratings do
-		 *     not change. Every session of the Account ends, this one included.
+		 *     your player shown as "Deleted player" with no code, so other players'
+		 *     ratings do not change. Every session of the Account ends, this one included.
 		 *     The same email address can sign up again afterwards. A staff or
 		 *     superuser Account gets 409. An Account that must use two-factor
 		 *     authentication sets up a method first (403 `mfa_required`).
@@ -90,7 +90,17 @@ export interface paths {
 			path?: never;
 			cookie?: never;
 		};
-		get?: never;
+		/**
+		 * List My Clubs
+		 * @description The Clubs you are an admin of.
+		 *
+		 *     Each with what `get_club` returns: its OPEN Code, name, city, and
+		 *     region. Ordered by OPEN Code. Empty when you are an admin of none.
+		 *     No other admin is listed. No MFA is needed to read the list; every
+		 *     admin action on a Club needs MFA. Being a Club admin gives no
+		 *     authority to record matches.
+		 */
+		get: operations['list_my_clubs'];
 		put?: never;
 		/**
 		 * Create Club
@@ -214,6 +224,82 @@ export interface paths {
 		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
 		 */
 		delete: operations['remove_club_admin'];
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/clubs/{code}/application-grants': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Club Application Grants
+		 * @description The Partner Applications the Club lets name it on matches they
+		 *     submit directly, with no Event, by client_id. For a Club admin with
+		 *     two-factor authentication.
+		 *
+		 *     Suspended and revoked applications stay listed, so an admin can still
+		 *     remove their grant.
+		 */
+		get: operations['list_club_application_grants'];
+		put?: never;
+		/**
+		 * Grant Club Application
+		 * @description Let a Partner Application name the Club on matches it submits
+		 *     directly, with no Event, by its client_id. For a Club admin with
+		 *     two-factor authentication.
+		 *
+		 *     The grant is permission to name the Club, nothing more: it does not
+		 *     confirm a match, and it does not cover a match with an Event, which
+		 *     needs the Club's grant to that Event's Organizer. Only an application
+		 *     OPEN approved to submit matches directly can be granted; any other
+		 *     client_id gets the same 422. 409 when the Club already grants it. The
+		 *     Club's other admins are told by email.
+		 *
+		 *     A two-factor step older than a few minutes gets 403
+		 *     `reauthentication_required`: confirm your two-factor method again
+		 *     (`auth/2fa/reauthenticate` with a code, or
+		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
+		 */
+		post: operations['grant_club_application'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/clubs/{code}/application-grants/{application}': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		post?: never;
+		/**
+		 * Remove Club Application Grant
+		 * @description Stop letting a Partner Application name the Club. ``application``
+		 *     is its client_id. For a Club admin with two-factor authentication.
+		 *
+		 *     Matches already recorded keep the Club. The application's next match
+		 *     that names the Club, and its correction of one that does, are
+		 *     refused. It may still void one, but only after its trial period and
+		 *     while OPEN approves it to submit matches directly. The Club's other
+		 *     admins are told by email. An application the Club does not grant
+		 *     gets the same 404 as an unknown one.
+		 *
+		 *     A two-factor step older than a few minutes gets 403
+		 *     `reauthentication_required`: confirm your two-factor method again
+		 *     (`auth/2fa/reauthenticate` with a code, or
+		 *     `auth/webauthn/reauthenticate` with a passkey), then retry.
+		 */
+		delete: operations['remove_club_application_grant'];
 		options?: never;
 		head?: never;
 		patch?: never;
@@ -421,7 +507,9 @@ export interface paths {
 		 * @description Confirm a match you played in.
 		 *
 		 *     A pending match becomes confirmed once a player on each team confirms
-		 *     it. Confirming again changes nothing. A disputed or voided match
+		 *     it. A confirmed self-reported match that your team has not confirmed
+		 *     (an organizer or an app sent the same result) is rated once you
+		 *     confirm it. Confirming again changes nothing. A disputed or voided match
 		 *     cannot be confirmed (409). Anyone who did not play in the match gets
 		 *     404, as for an unknown code.
 		 */
@@ -483,7 +571,10 @@ export interface paths {
 		 *     trial and for a match recorded in it: then only a withdrawal or the
 		 *     dispute period ends it. You can withdraw your dispute
 		 *     (``/withdraw-dispute``), and for a self-reported match you can
-		 *     correct it yourself (``/correction``).
+		 *     correct it yourself (``/correction``). A match an app sent directly,
+		 *     with no Event, can also be voided or corrected by that app once its
+		 *     trial period is over; it can never confirm the disputed result, and
+		 *     a corrected match waits for its players.
 		 *
 		 *     Disputing again changes nothing, also after you withdrew your
 		 *     dispute. A voided match gets 409: when the Event's organizer voided it
@@ -724,7 +815,8 @@ export interface paths {
 		 *     that ran it whose player is in no match of the match's correction
 		 *     chain, once its trial has ended. A match with no Event, and a match
 		 *     recorded during its organizer's trial, are vouched for by one player
-		 *     of each team. A match with a club and no Event that no app sent
+		 *     of each team, or by the app that sent it directly, through the partner
+		 *     API. A match with a club and no Event that no app sent
 		 *     directly has no level: nobody vouches for it, and a hold against it ends
 		 *     only when a match is voided or the hold period ends. Once both
 		 *     matches are vouched for, each counts again once it is confirmed and
@@ -1009,13 +1101,17 @@ export interface paths {
 		 *
 		 *     - voided: the match is voided.
 		 *     - disputed: the match is disputed.
-		 *     - needs-you: you have something to do. The match is pending and
+		 *     - needs-you: you have something to do. The match is pending, or it
+		 *       is a confirmed self-reported match (no Event and no Club) that is
+		 *       rated only once each team has confirmed it, and
 		 *       nobody on your team has confirmed it yet, or it is held as a
-		 *       possible duplicate and nobody on your team has vouched for it. Only
-		 *       a match with no Event and no Club, or one recorded during its
+		 *       possible duplicate and neither your team nor the app that sent it
+		 *       directly has vouched for it. Only a match with no Event and no
+		 *       Club, one an app sent directly, or one recorded during its
 		 *       organizer's trial, is ever held for you to vouch for.
 		 *     - on-hold: a possible duplicate hold keeps the match from counting,
-		 *       and your team has vouched for it or cannot vouch for it.
+		 *       and your team, or the app that sent it directly, has vouched for
+		 *       it, or your team cannot vouch for it.
 		 *     - waiting: the match is pending, your team has confirmed it, and the
 		 *       other team has not yet.
 		 *     - confirmed: the match is confirmed.
@@ -1061,12 +1157,18 @@ export interface paths {
 		};
 		/**
 		 * List Matches Awaiting Confirmation
-		 * @description The pending matches waiting for your confirmation, newest first.
+		 * @description The matches waiting for your confirmation, newest first.
 		 *
 		 *     A match is listed while it is pending, you played in it, and nobody on
 		 *     your team has confirmed it yet. Once you or a teammate confirms it,
 		 *     your team is done and it leaves the list. A match you submitted is not
 		 *     listed, since submitting confirms it for your team.
+		 *
+		 *     A self-reported match (no Event and no Club) is also listed while it
+		 *     is confirmed and nobody on your team has confirmed it. This happens
+		 *     when an organizer or an app sent the same result and so confirmed the
+		 *     other team's report. It is rated only once a player on each team has
+		 *     confirmed it, so confirm it to have it rated.
 		 */
 		get: operations['list_matches_awaiting_confirmation'];
 		put?: never;
@@ -1432,11 +1534,13 @@ export interface paths {
 		 *     optional: no body asks for the Scope Set already requested. Opens a request
 		 *     that moderators review; an application gets tokens only once they
 		 *     approve it, with the requested Scope Set or a narrower one. Give
-		 *     `requested_scope_set` as `submitter` to raise a `read_only` request,
-		 *     which goes back to review (an approved application keeps its current
-		 *     Scope Set meanwhile); a narrower one is a 422. Asking again while
-		 *     the request is open changes nothing. 409 for a revoked or suspended
-		 *     application, for an Organizer-owned one whose owning Organizer you no
+		 *     `requested_scope_set` as `submitter` to raise a `read_only` or
+		 *     `results_only` request, which goes back to review (an approved
+		 *     application keeps its current Scope Set meanwhile). The new set must
+		 *     hold every scope of the one already requested: a narrower one is a
+		 *     422, and so is a move between `read_only` and `results_only`. Asking
+		 *     again while the request is open changes nothing. 409 for a revoked
+		 *     or suspended application, for an Organizer-owned one whose owning Organizer you no
 		 *     longer administer (removed, demoted, or in a New Member Hold), for one
 		 *     whose Organizer changed while you asked (try again), and for an
 		 *     approved one that already holds the Scope Set it asks for. Another
@@ -1536,7 +1640,9 @@ export interface paths {
 		 *     and rebuilds the display name, and ``full`` is refused while the
 		 *     player is 13 to 17 (``name_format_locked``, ADR 0062). ``home_club``
 		 *     takes a Club OPEN Code, or null to remove it; an unknown or malformed
-		 *     code gets a 422. Both kinds of change
+		 *     code gets a 422. ``recorded_match_emails`` takes only true or false, at
+		 *     any age, and turns off one email, never an in-app notification (issue
+		 *     #303). Both kinds of change
 		 *     apply together or not at all: a 422 on either changes nothing. Each kind
 		 *     that changes records one Audit Event (profile changes by field name
 		 *     only). 404 when the Account has no Player.
@@ -2342,7 +2448,7 @@ export interface paths {
 		 *     (`get_organizer_verification_request`), and to the submitting admin
 		 *     in their own data export; nothing of it is repeated in this answer.
 		 *     It needs at least one public event listing
-		 *     and all three attestations. A named Club that does not exist gets 422
+		 *     and both attestations. A named Club that does not exist gets 422
 		 *     on ``clubs``. A moderator decides; nothing is verified automatically.
 		 *     To be verified, the Organizer needs a grant from at least one Club it
 		 *     names. 409 when the Organizer is already verified or already has an
@@ -2485,6 +2591,32 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/partner/clubs': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Partner Clubs
+		 * @description The Clubs that let your application name them on your direct
+		 *     matches, by OPEN Code and name, ordered by OPEN Code.
+		 *
+		 *     A Club's admin grants your application from the Club's side, with
+		 *     your client_id. A grant takes effect only while your application is
+		 *     approved to submit directly; the list shows it either way. The token
+		 *     needs `matches:write` or `matches:read`.
+		 */
+		get: operations['list_partner_clubs'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/partner/matches': {
 		parameters: {
 			query?: never;
@@ -2516,17 +2648,31 @@ export interface paths {
 		 *     A new match answers 201. Its status is `confirmed`, or `pending` while
 		 *     the Event's Organizer is in its trial period. An application approved
 		 *     to submit matches directly may leave out `event` and label the match
-		 *     with `match_type` instead; such a match never names a Club. It is
+		 *     with `match_type` instead. Such a match may name a `club` only while
+		 *     that Club grants your application: a Club admin adds the grant. It is
 		 *     `confirmed`, or, while your application is in its trial period,
 		 *     `pending` until a player on each team confirms it or an OPEN
-		 *     moderator releases it. When your match is
+		 *     moderator releases it. After your trial period it is still `pending`
+		 *     when it repeats a result that its players decide: a match of yours
+		 *     that was recorded `pending` for them, or a match that is disputed now,
+		 *     or was voided, with a dispute that was never withdrawn. The second
+		 *     kind is a match of yours, or one the players reported that your
+		 *     submission confirmed, with or without an Event. A match repeats
+		 *     it with the same players on the same date, or with the same teams and
+		 *     scores at most 30 days apart, also after that match was voided. Only
+		 *     a player on each team can confirm such a match: a moderator releases
+		 *     only matches recorded during your trial period.
+		 *
+		 *     When your match is
 		 *     already in OPEN as a pending match the players reported themselves,
-		 *     with the same players, date, and scores, your submission for an
-		 *     Event confirms that match instead and answers 200 with it as stored: its own
+		 *     with the same players, date, and scores, your submission
+		 *     confirms that match instead and answers 200 with it as stored: its own
 		 *     `external_id` (empty), no Event, and its players' team order. That
 		 *     match is not your application's submission, so the reads do not list
-		 *     it. A submission with no Event never confirms a match: its exact
-		 *     duplicate of any stored match that is not voided answers 409.
+		 *     it. A submission with no Event confirms no match, and gets the 409 of
+		 *     an exact duplicate, while your application is in its trial period,
+		 *     when it repeats a match as above, or when the reported match is
+		 *     disputed now, or replaced a disputed one.
 		 *
 		 *     The checks run in this order: the body, then the Event (an unknown
 		 *     Event is a 422 on `body.event`, and nothing else is checked), then
@@ -2534,11 +2680,13 @@ export interface paths {
 		 *     Club, or platform player ID is looked up), then the players and the
 		 *     Club (422), then the match itself (403, 422, or 409). With no Event,
 		 *     the Event step is skipped, and the authority check is your
-		 *     application's approval to submit directly, with no Club (the same
-		 *     403); a platform player ID then finds only a player who linked it
-		 *     through Log in with OPEN. A repeated `external_id` is a 409 that
-		 *     names the earlier match. A match sent again more than 30 days after
-		 *     it was played (UTC) gets 422 `too_old` instead of a 200 or a 409,
+		 *     application's approval to submit directly and, when the match names
+		 *     a `club`, that Club's grant to your application. Without either, it
+		 *     is the same 403, also for a Club code that does not exist. A
+		 *     platform player ID then finds only a player who linked it through Log
+		 *     in with OPEN. A repeated `external_id` is a 409 that names the earlier
+		 *     match. A match sent again more than 30 days after it was played (UTC)
+		 *     gets 422 `too_old` instead of a 200 or a 409,
 		 *     recorded or not: list your matches by `external_id` to see whether
 		 *     it was recorded. The list leaves out a match the players reported
 		 *     themselves that your submission confirmed (the 200).
@@ -2567,13 +2715,13 @@ export interface paths {
 		 *     Each match is checked and recorded on its own, in request order, with
 		 *     the single endpoint's checks in the same order (the Event, your
 		 *     application's authority for it, or with no Event your approval to
-		 *     submit directly, before any player is looked up, the players and
-		 *     Club, then the match), and each recorded in its own
-		 *     transaction. It is never all or nothing: one invalid match fails only
-		 *     itself, and the others are still recorded. The answer is 200 with a
-		 *     `succeeded` and a `failed` list. An empty list or more than 100
-		 *     matches is a 422 on `body.matches`, and nothing is checked or
-		 *     recorded.
+		 *     submit directly and, for a match that names a Club, that Club's grant
+		 *     to your application, before any player is looked up, the players and
+		 *     Club, then the match), and each recorded in its own transaction. It is
+		 *     never all or nothing: one invalid match fails only itself, and the
+		 *     others are still recorded. The answer is 200 with a `succeeded` and a
+		 *     `failed` list. An empty list or more than 100 matches is a 422 on
+		 *     `body.matches`, and nothing is checked or recorded.
 		 *
 		 *     A repeated `external_id`, from an earlier request or earlier in this
 		 *     one, fails with `duplicate_match` and names the earlier match, so
@@ -2581,7 +2729,8 @@ export interface paths {
 		 *     match as a duplicate. The exception is a match played more than 30
 		 *     days ago (UTC) by then: it fails with `too_old`, recorded or not, so
 		 *     list it by external ID. A bulk request never confirms a pending match
-		 *     the players reported themselves: that match fails as a duplicate.
+		 *     the players reported themselves: that match fails as a duplicate. A
+		 *     match with no Event gets the status the single endpoint gives it.
 		 *     The matches one request records form one batch, and each player gets
 		 *     one notice for the whole batch. The request counts once against your
 		 *     application's rate limit. Rating updates run after the request, not
@@ -2612,7 +2761,8 @@ export interface paths {
 		 *
 		 *     Each match runs the bulk endpoint's checks in the same order (the
 		 *     Event, your application's authority for it, or with no Event your
-		 *     approval to submit directly, before any player is looked up, the
+		 *     approval to submit directly and, for a match that names a Club, that
+		 *     Club's grant to your application, before any player is looked up, the
 		 *     players and Club, the match rules, then the duplicates), and nothing
 		 *     is recorded. The answer is 200 with a
 		 *     `passed` and a `failed` list; each failure has the bulk endpoint's
@@ -2626,9 +2776,10 @@ export interface paths {
 		 *     bulk request records it with a flag for review.
 		 *
 		 *     A pass is advisory. The Ledger, the Organizer's verification and
-		 *     grants, your approval to submit directly, platform player links,
-		 *     Event dates, and players can change between the check and the
-		 *     submission, and another submission can land first, so the submission's own answer is the one that counts.
+		 *     grants, your approval to submit directly, a Club's grant to your
+		 *     application, platform player links, Event dates, and players can
+		 *     change between the check and the submission, and another submission
+		 *     can land first, so the submission's own answer is the one that counts.
 		 *     The check counts once against your application's rate limit, like a
 		 *     submission.
 		 */
@@ -2674,8 +2825,12 @@ export interface paths {
 		 *     kept in the match's audit log and cannot be erased, so do not name a
 		 *     player in it. While the Event's Organizer is in its trial period, or
 		 *     for a match recorded during it, a disputed match gets 409: the players
-		 *     settle it. A disputed match with no Event gets 409 too. Any other
-		 *     match takes no reason (422). A voided match gets 409. Another
+		 *     settle it. While your application is in its trial period, every match
+		 *     with no Event gets 409, whatever its status. Any other
+		 *     match takes no reason (422). A voided match gets 409. Voiding a match
+		 *     its players decide and sending it again does not confirm it: the new
+		 *     one is `pending` until a player on each team confirms it (see
+		 *     `submit_partner_match`). Another
 		 *     application's match, a match for an Event whose Organizer no longer
 		 *     owns or grants your application, or is no longer verified, a match
 		 *     with no Event after your approval to submit directly ends, and an
@@ -2693,9 +2848,11 @@ export interface paths {
 		 *     The old match then names it as its `correction`. The correction keeps
 		 *     the match's `external_id`, Event, and Club, and, for a match with no
 		 *     Event, its `match_type`. The correction of a match with no Event is
-		 *     `pending` when the old match was, when your application is in its trial
-		 *     period, or when the match was recorded during it, and `confirmed`
-		 *     otherwise. Give the date,
+		 *     `pending` when the old match was, when the old match was disputed or
+		 *     recorded for its players to decide, or when the corrected match
+		 *     repeats one its players decide (see `submit_partner_match`), and
+		 *     `confirmed` otherwise. A `pending` correction of a match with no Event
+		 *     counts only once a player on each team confirms it. Give the date,
 		 *     format, and games whole. A team left out keeps the match's players on that
 		 *     team, including a player OPEN no longer shares with you (shown with a
 		 *     null `code`). A location, scoring type, game target, or label left out
@@ -2705,18 +2862,60 @@ export interface paths {
 		 *
 		 *     A disputed match is corrected only with a `reason`, which is kept in
 		 *     the match's audit log and cannot be erased, so do not name a player in
-		 *     it. Its correction is confirmed. While the Event's Organizer is in its
+		 *     it. The correction of a disputed match is confirmed for a match with an
+		 *     Event, and waits for the players for one with no Event. While the
+		 *     Event's Organizer is in its
 		 *     trial period, or for a match recorded during it, a disputed match gets
 		 *     409: the players settle it. Any other match takes no reason (422). A
-		 *     voided match gets 409. A disputed match with no Event gets 409: the
-		 *     players settle it. Another application's match, a match for an
+		 *     voided match gets 409. While your application is in its trial period,
+		 *     every match with no Event gets 409, whatever its status: its players
+		 *     confirm or dispute it. Another application's match, a match for an
 		 *     Event whose Organizer no longer owns or grants your application, or
 		 *     is no longer verified, a match with no Event after your approval to
 		 *     submit directly ends, and an unknown code all get the same 404. So
 		 *     does a correction of a match whose Club, or whose Event's Club, has
-		 *     since removed its grant to the Organizer.
+		 *     since removed its grant to the Organizer, and, for a match with no
+		 *     Event, of a match whose Club has since removed its grant to your
+		 *     application.
 		 */
 		patch: operations['update_partner_match'];
+		trace?: never;
+	};
+	'/api/v1/partner/matches/{code}/vouch': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Vouch For Partner Match
+		 * @description Vouch that a held match your application sent is not a duplicate.
+		 *
+		 *     Only for a match with no Event. A match with the same teams and date
+		 *     as another, with other scores, is `held`: neither counts until each is
+		 *     vouched for. Your vouch covers your match. The other match needs its
+		 *     own, from its players, its organizer, or the application that sent it.
+		 *     Once both have one, each counts again once it is confirmed and nothing
+		 *     else holds it. The response is your match only: the other one is never
+		 *     named. A vouch cannot be undone. Vouching again records nothing new
+		 *     unless another hold has opened on the match since.
+		 *
+		 *     Your players may vouch for the match too. Only they may while your
+		 *     application is in its trial period, and for a match that waited for
+		 *     its players when it was recorded: those get 409. So do a voided match
+		 *     and one nothing holds. A match with an Event, another application's
+		 *     match, a match after your approval to submit directly ends, a match
+		 *     whose Club has since removed its grant to your application (its
+		 *     players still may), and an unknown code all get the same 404.
+		 */
+		post: operations['vouch_for_partner_match'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
 		trace?: never;
 	};
 	'/api/v1/partner/organizers': {
@@ -2926,17 +3125,20 @@ export interface paths {
 		 * Create Webhook Endpoint
 		 * @description Register a URL for events.
 		 *
-		 *     OPEN does not send events yet: you can register now, and nothing
-		 *     arrives until a later release.
+		 *     OPEN sends each event as a signed `POST` with a JSON body. Check the
+		 *     signature with the endpoint's `secret`, and answer with a 2xx. After
+		 *     a 5xx, a 408, 425, or 429, or no answer, OPEN sends it again for about
+		 *     a day, with the same event ID. Any other 4xx and a redirect end it.
 		 *
 		 *     The URL must be https on port 443, with no user name, password, or
-		 *     `#fragment`, and its name must resolve to public addresses only. Any
-		 *     other URL is a 422 with code `webhook_url`, which never says why. The
-		 *     answer holds the signing `secret`, once: store it now, since OPEN
-		 *     never shows it again. If you lose the answer, find the endpoint in the
-		 *     list and rotate its secret. 409 when your application already has as
-		 *     many endpoints as it may keep (5 by default); one that is turned off
-		 *     counts too.
+		 *     `#fragment`, and its name must resolve to public addresses only. Only
+		 *     the partner sandbox also takes `http://host.docker.internal:<port>`,
+		 *     your own machine. Any other URL is a 422 with code `webhook_url`, which
+		 *     never says why. The answer holds the signing `secret`, once: store it
+		 *     now, since OPEN never shows it again. If you lose the answer, find the
+		 *     endpoint in the list and rotate its secret. 409 when your application
+		 *     already has as many endpoints as it may keep (5 by default); one that is
+		 *     turned off counts too.
 		 *
 		 *     OPEN looks up the URL's host name, so creates and URL changes that need a
 		 *     lookup share a lower limit of their own (5 a minute and 50 a day by
@@ -2967,10 +3169,11 @@ export interface paths {
 		post?: never;
 		/**
 		 * Delete Webhook Endpoint
-		 * @description Delete an endpoint with its URL and signing secrets.
+		 * @description Delete an endpoint with its URL, its signing secrets, and all its
+		 *     events, sent or not.
 		 *
 		 *     This cannot be undone. To turn an endpoint off and keep it, set
-		 *     `active` to false instead. OPEN does not send events yet, on or off.
+		 *     `active` to false instead: nothing is sent to it while it is off.
 		 *     Another application's endpoint and an unknown code get the same 404.
 		 */
 		delete: operations['delete_webhook_endpoint'];
@@ -2984,6 +3187,11 @@ export interface paths {
 		 *     is checked and limited as at registration, and keeps the signing
 		 *     secret: rotate the secret too if the old receiver should not have it.
 		 *     Another application's endpoint and an unknown code get the same 404.
+		 *
+		 *     OPEN turns an endpoint off when it took no event for 72 hours and lost
+		 *     several (5 by default) on at least 3 different days, and emails your
+		 *     application's owner. Then `disabled_by_open` is true. Set `active` to
+		 *     true to turn it on again: a new `url` alone does not.
 		 */
 		patch: operations['update_webhook_endpoint'];
 		trace?: never;
@@ -3003,13 +3211,44 @@ export interface paths {
 		 *
 		 *     The answer holds the new `secret`, once: store it now. The old one
 		 *     stays valid until `previous_secret_expires_at` (24 hours by default).
-		 *     Once OPEN sends events, each one during that time is signed with both,
-		 *     so you can switch without dropping any. Rotating again during that
-		 *     time ends the older secret at once: only the secret the latest
-		 *     rotation replaced is kept. Another application's endpoint and an
-		 *     unknown code get the same 404.
+		 *     During that time each event is signed with both, so you can switch
+		 *     without dropping any. Rotating again during that time ends the older
+		 *     secret at once: only the secret the latest rotation replaced is kept.
+		 *     Another application's endpoint and an unknown code get the same 404.
 		 */
 		post: operations['rotate_webhook_secret'];
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/partner/webhooks/{code}/test': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		get?: never;
+		put?: never;
+		/**
+		 * Send Webhook Test Event
+		 * @description Send one of your endpoints a test event. This works only in the
+		 *     partner sandbox that you run yourself: everywhere else, production
+		 *     included, the answer is a 404 for every code.
+		 *
+		 *     OPEN signs the event, sends it, and tries it again like a real one. Its
+		 *     body has the same fields, with made-up values, and also `"test": true`,
+		 *     which no real event has. Its OPEN Codes belong to no record. The answer's
+		 *     `id` is the event's ID. OPEN does not wait for the delivery, so the event
+		 *     can arrive before the answer.
+		 *
+		 *     The endpoint must be on and have asked for the event's type. Otherwise
+		 *     the answer is a 409, and nothing is sent. Another application's endpoint
+		 *     and an unknown code get the same 404.
+		 */
+		post: operations['send_webhook_test_event'];
 		delete?: never;
 		options?: never;
 		head?: never;
@@ -3356,7 +3595,9 @@ export interface paths {
 		 *     Matches played, won, and lost together, with every doubles match
 		 *     counted whatever its rating format. Most matches first, then most
 		 *     wins, then by the partner's OPEN Code. Every partner whose Account is
-		 *     inactive is merged into one Private player item with no code, last.
+		 *     inactive is merged into one item with no code, last. It is named
+		 *     "Deleted player" when all of those accounts were deleted, else
+		 *     "Inactive player".
 		 *
 		 *     The player sees their own, unless they ask for a preview with
 		 *     ``view_as``. Anyone else signed in sees them only
@@ -3460,6 +3701,58 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/status/email': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Status Email
+		 * @description Whether OPEN is sending its emails.
+		 *
+		 *     Public, for the status page. ``delayed`` means an email OPEN queued
+		 *     (a sign-up code, a password reset, a match notice) has waited longer
+		 *     than the threshold to be sent. Nothing waiting is ``ok``.
+		 */
+		get: operations['status_email'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/status/network': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Network Status
+		 * @description How much OPEN is used: matches, rated players, organizers, and partners.
+		 *
+		 *     Public: no sign-in. Every count covers all of OPEN and is rounded down
+		 *     to the nearest 10; a count under 10 is null with ``below_threshold``
+		 *     true, which also covers zero. Show it as "fewer than 10". The last
+		 *     replay's as-of date, config version, and config fingerprint are as
+		 *     stored. OPEN counts about every 15 minutes, and the answer may be
+		 *     cached for five minutes: send its ETag back in ``If-None-Match`` to
+		 *     get 304 until OPEN counts again. 503 before the first count.
+		 */
+		get: operations['get_network_status'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/status/ratings': {
 		parameters: {
 			query?: never;
@@ -3479,6 +3772,33 @@ export interface paths {
 		 *     of the installed rating engine.
 		 */
 		get: operations['status_ratings'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
+	'/api/v1/status/webhooks': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Status Webhooks
+		 * @description Whether OPEN is sending webhook events to partners.
+		 *
+		 *     Public, for the status page. ``delayed`` means an event has been due
+		 *     longer than the threshold and OPEN has not tried its endpoint in that
+		 *     time. A partner's receiver that is slow or failing is not OPEN's
+		 *     delay: its endpoint is being tried, its events wait for their next
+		 *     retry, or the endpoint rests after failures, for up to an hour when
+		 *     the receiver asks with Retry-After. Nothing waiting is ``ok``.
+		 */
+		get: operations['status_webhooks'];
 		put?: never;
 		post?: never;
 		delete?: never;
@@ -3532,7 +3852,7 @@ export interface components {
 		};
 		/**
 		 * ApplicationGrantIn
-		 * @description The application to grant, by its client_id (#231). Any client_id
+		 * @description The application to grant, by its client_id (#231, #556). Any client_id
 		 *     that cannot be granted gets the same 422, which never says why.
 		 */
 		ApplicationGrantIn: {
@@ -3611,6 +3931,31 @@ export interface components {
 			player: string | null;
 			/** You */
 			you: boolean;
+		};
+		/**
+		 * ClubApplicationOut
+		 * @description A Partner Application the Club lets name it on matches submitted
+		 *     directly, with no Event (#556).
+		 *
+		 *     ``application`` is its client_id and ``name`` the name its owner gave
+		 *     it. ``status`` says whether it may act now, and ``granted_at`` is when
+		 *     the grant was made.
+		 */
+		ClubApplicationOut: {
+			/**
+			 * Application
+			 * @description The application's client_id.
+			 */
+			application: string;
+			/**
+			 * Granted At
+			 * Format: date-time
+			 */
+			granted_at: string;
+			/** Name */
+			name: string;
+			/** @description `active`: approved and not suspended or revoked; it names the Club while it is also approved to submit matches directly. `pending`: it may not act: not approved, or still in the sandbox. `suspended`: suspended by a moderator, so it may not act. `revoked`: revoked by a moderator. The grant of one that may not act does nothing, and stays listed until it is removed. */
+			status: components['schemas']['ApplicationStatus'];
 		};
 		/**
 		 * ClubCreateIn
@@ -3772,7 +4117,7 @@ export interface components {
 			 * Format Version
 			 * @constant
 			 */
-			format_version: '4';
+			format_version: '5';
 			/**
 			 * Generated At
 			 * Format: date-time
@@ -3996,7 +4341,7 @@ export interface components {
 			team_a: components['schemas']['ParticipantOut'][];
 			/** Team B */
 			team_b: components['schemas']['ParticipantOut'][];
-			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
+			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending, or a confirmed self-reported match that is rated only once each team has confirmed it, and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team or the app that sent it has vouched, or your team cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
 			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
 			void_dispute: components['schemas']['VoidDisputeOut'] | null;
@@ -4322,7 +4667,7 @@ export interface components {
 			team_a: components['schemas']['ParticipantOut'][];
 			/** Team B */
 			team_b: components['schemas']['ParticipantOut'][];
-			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
+			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending, or a confirmed self-reported match that is rated only once each team has confirmed it, and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team or the app that sent it has vouched, or your team cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
 			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
 			void_dispute: components['schemas']['VoidDisputeOut'] | null;
@@ -4860,8 +5205,6 @@ export interface components {
 		ExportVerificationRequestOut: {
 			/** Attests Honest Results */
 			attests_honest_results: boolean;
-			/** Attests No Players Under 13 */
-			attests_no_players_under_13: boolean;
 			/** Attests Void And Unverify */
 			attests_void_and_unverify: boolean;
 			/** Closed At */
@@ -5097,7 +5440,8 @@ export interface components {
 		 *     possible duplicate flag that holds it is never named. ``vouched`` is
 		 *     true when the Account's own level has vouched for this match on every
 		 *     open flag that holds it: for an Event match, its organizer; for a
-		 *     match with no Event, a player on the Account's team.
+		 *     match with no Event, a player on the Account's team, or the app that
+		 *     sent it.
 		 */
 		HoldOut: {
 			match: components['schemas']['MatchOut'];
@@ -5517,7 +5861,7 @@ export interface components {
 			team_a: components['schemas']['ParticipantOut'][];
 			/** Team B */
 			team_b: components['schemas']['ParticipantOut'][];
-			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
+			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending, or a confirmed self-reported match that is rated only once each team has confirmed it, and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team or the app that sent it has vouched, or your team cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
 			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
 			void_dispute: components['schemas']['VoidDisputeOut'] | null;
@@ -5570,8 +5914,8 @@ export interface components {
 		 *     no Event, and then labels the match with ``match_type``:
 		 *     ``tournament``, ``league``, or ``rec_verified``. With an Event,
 		 *     ``match_type`` is refused and the Event's kind sets it. ``club`` is a
-		 *     Club's OPEN Code. A
-		 *     missing scoring type means side-out, a missing game target 11, a
+		 *     Club's OPEN Code; with no Event, the Club must grant the application
+		 *     (#556). A missing scoring type means side-out, a missing game target 11, a
 		 *     missing win-by 2, a missing score cap none (#564), and a missing
 		 *     best-of is inferred from the games. Each team is a list of
 		 *     player references; each game the points each team won. The field
@@ -5718,7 +6062,7 @@ export interface components {
 			team_a: components['schemas']['ParticipantOut'][];
 			/** Team B */
 			team_b: components['schemas']['ParticipantOut'][];
-			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team has vouched or cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
+			/** @description The match's one state from your side, null when you did not play in it. When the match is in several states, the first of these wins: voided, disputed, needs-you (pending, or a confirmed self-reported match that is rated only once each team has confirmed it, and nobody on your team has confirmed it, or held as a possible duplicate and nobody on your team has vouched for it), on-hold (held, and your team or the app that sent it has vouched, or your team cannot vouch), waiting (pending, your team confirmed it, the other team has not), confirmed. list_my_matches' show filter lists a match only under this value. */
 			viewer_state: components['schemas']['MyMatchState'] | null;
 			/** @description The dispute of the organizer's void, for a match the event's organizer voided itself. Null for any other match, and when you neither played in it nor can settle the dispute. */
 			void_dispute: components['schemas']['VoidDisputeOut'] | null;
@@ -5780,7 +6124,7 @@ export interface components {
 			last_name: string;
 			/**
 			 * Name Format Locked
-			 * @description True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility, privacy.search_visibility, privacy.ranking_visibility, privacy.gender_division_visibility, and privacy.picture_visibility cannot be changed to signed_in. Judged at the time of the request, so the app never works out an age.
+			 * @description True while the player is 13 to 17: privacy.name_format cannot be changed to full, and privacy.city_region_visibility, privacy.search_visibility, privacy.ranking_visibility, privacy.gender_division_visibility, and privacy.picture_visibility cannot be changed to signed_in, and privacy.public_card cannot be turned on. Judged at the time of the request, so the app never works out an age.
 			 */
 			name_format_locked: boolean;
 			/** @description The player's own profile picture; null when they have none or pictures are off. */
@@ -5791,6 +6135,11 @@ export interface components {
 			 */
 			picture_upload_allowed: boolean;
 			privacy: components['schemas']['PrivacyOut'];
+			/**
+			 * Recorded Match Emails
+			 * @description Whether OPEN emails the player about a match recorded for them that counts without their confirmation. On for every player until they turn it off, at any age. It covers this one email: the in-app notification is always made, and every other email about a match is always sent. Only true or false is accepted. No other player and no partner application sees it.
+			 */
+			recorded_match_emails: boolean;
 			/** Region */
 			region: string;
 		};
@@ -5809,6 +6158,71 @@ export interface components {
 		 * @enum {string}
 		 */
 		NameFormat: 'full' | 'first_last_initial';
+		/**
+		 * NetworkCountOut
+		 * @description One count across all of OPEN, never exact.
+		 */
+		NetworkCountOut: {
+			/**
+			 * Below Threshold
+			 * @description true when the count is under 10 and so is null: show "fewer than 10". It does not say whether the count is zero.
+			 */
+			below_threshold: boolean;
+			/**
+			 * Count
+			 * @description The count, rounded down to the nearest 10, so 19 is 10. null when it is under 10, zero included.
+			 */
+			count: number | null;
+		};
+		/**
+		 * NetworkStatusOut
+		 * @description Network stats for all of OPEN.
+		 *
+		 *     No breakdown by region, club, age, or gender division, and no name or
+		 *     OPEN Code.
+		 */
+		NetworkStatusOut: {
+			/**
+			 * Demonstration
+			 * @description true while OPEN ratings are demonstration ratings.
+			 */
+			demonstration: boolean;
+			/** @description Events with a counted match played in the last 30 days. */
+			events_active_last_30_days: components['schemas']['NetworkCountOut'];
+			/**
+			 * Generated At
+			 * Format: date-time
+			 * @description When OPEN counted. It counts about every 15 minutes.
+			 */
+			generated_at: string;
+			/**
+			 * Last Replay As Of
+			 * @description The as-of date of the last replay of the match ledger. null when there has been none.
+			 */
+			last_replay_as_of: string | null;
+			/**
+			 * Last Replay Config Fingerprint
+			 * @description The fingerprint of the last replay's config.
+			 */
+			last_replay_config_fingerprint: string | null;
+			/**
+			 * Last Replay Config Version
+			 * @description The config version of the last replay.
+			 */
+			last_replay_config_version: string | null;
+			/** @description The matches in matches_total played in the last 30 days (UTC dates). */
+			matches_last_30_days: components['schemas']['NetworkCountOut'];
+			/** @description Matches that count toward ratings: confirmed, and not disputed, voided, or held as a possible duplicate. */
+			matches_total: components['schemas']['NetworkCountOut'];
+			/** @description Verified organizers of an event with a counted match played in the last 30 days. */
+			organizers_active_last_30_days: components['schemas']['NetworkCountOut'];
+			/** @description Partner applications approved for production now. */
+			partner_applications_approved: components['schemas']['NetworkCountOut'];
+			/** @description Players with a doubles rating, provisional ones included, whose account is active. */
+			players_rated_doubles: components['schemas']['NetworkCountOut'];
+			/** @description Players with a singles rating, provisional ones included, whose account is active. */
+			players_rated_singles: components['schemas']['NetworkCountOut'];
+		};
 		/**
 		 * NotificationKind
 		 * @description What a notification is about. The app words each one.
@@ -6179,8 +6593,6 @@ export interface components {
 		OrganizerVerificationFormOut: {
 			/** Attests Honest Results */
 			attests_honest_results: boolean;
-			/** Attests No Players Under 13 */
-			attests_no_players_under_13: boolean;
 			/** Attests Void And Unverify */
 			attests_void_and_unverify: boolean;
 			/** Clubs */
@@ -6246,14 +6658,20 @@ export interface components {
 		 *       Organizer is evidence for verification.
 		 *     - ``note``: optional, at most 1000 characters, line breaks and tabs
 		 *       allowed.
-		 *     - ``attests_honest_results``, ``attests_no_players_under_13``,
-		 *       ``attests_void_and_unverify``: each must be ``true``.
+		 *     - ``attests_honest_results``, ``attests_void_and_unverify``: each must
+		 *       be ``true``.
+		 *     - ``attests_no_players_under_13``: deprecated and ignored (#674).
+		 *       Leave it out.
 		 */
 		OrganizerVerificationRequestIn: {
 			/** Attests Honest Results */
 			attests_honest_results: boolean;
-			/** Attests No Players Under 13 */
-			attests_no_players_under_13: boolean;
+			/**
+			 * Attests No Players Under 13
+			 * @deprecated
+			 * @description Deprecated and ignored, whatever its value. Leave it out.
+			 */
+			attests_no_players_under_13?: unknown;
 			/** Attests Void And Unverify */
 			attests_void_and_unverify: boolean;
 			/** Clubs */
@@ -6334,6 +6752,13 @@ export interface components {
 			/** Items */
 			items: components['schemas']['PartnerApplicationOut'][];
 		};
+		/** PagedPartnerClubOut */
+		PagedPartnerClubOut: {
+			/** Count */
+			count: number;
+			/** Items */
+			items: components['schemas']['PartnerClubOut'][];
+		};
 		/** PagedPartnerRatingHistoryItemOut */
 		PagedPartnerRatingHistoryItemOut: {
 			/** Count */
@@ -6357,7 +6782,9 @@ export interface components {
 		};
 		/**
 		 * ParticipantOut
-		 * @description A player in a match. ``code`` is null for a Private player.
+		 * @description A player in a match. ``code`` is null for a player whose account was
+		 *     deleted, shown as "Deleted player", and for one whose account is
+		 *     inactive, shown as "Inactive player".
 		 */
 		ParticipantOut: {
 			/** Code */
@@ -6431,8 +6858,10 @@ export interface components {
 		 *       use a person's name.
 		 *     - ``purpose``: what the application is for, 1 to 1000 characters,
 		 *       line breaks and tabs allowed. Moderators read it.
-		 *     - ``requested_scope_set``: ``read_only`` or ``submitter``. Approval
-		 *       grants it or a narrower one.
+		 *     - ``requested_scope_set``: ``read_only`` (read ratings, manage
+		 *       webhooks), ``results_only`` (submit matches and read them back), or
+		 *       ``submitter`` (both, and more). Approval grants it or a narrower
+		 *       one.
 		 *     - ``security_contact_email``: where OPEN writes about a security
 		 *       problem with the application.
 		 *     - ``redirect_uris``: optional, up to 10 https links with no fragment.
@@ -6556,6 +6985,31 @@ export interface components {
 			client_secret: string;
 			/** Previous Secret Expires At */
 			previous_secret_expires_at: string | null;
+		};
+		/**
+		 * PartnerClubOut
+		 * @description A Club that lets your application name it on your direct matches
+		 *     (#654), by OPEN Code and name. ``granted_at`` is when the Club's admin
+		 *     granted it. The grant works only while your application is approved
+		 *     to submit directly.
+		 */
+		PartnerClubOut: {
+			/**
+			 * Club
+			 * @description The Club's OPEN Code.
+			 */
+			club: string;
+			/**
+			 * Granted At
+			 * Format: date-time
+			 * @description When the Club granted your app.
+			 */
+			granted_at: string;
+			/**
+			 * Name
+			 * @description The Club's name.
+			 */
+			name: string;
 		};
 		/**
 		 * PartnerMatchCorrectionIn
@@ -6812,7 +7266,7 @@ export interface components {
 			 * @description Counted matches played.
 			 */
 			matches_played: number;
-			/** @description The partner. Every partner whose Account is inactive is merged into one Private player item with a null code, listed last. */
+			/** @description The partner. Every partner whose Account is inactive is merged into one item with a null code, listed last. It is named "Deleted player" when all of those accounts were deleted, else "Inactive player". */
 			partner: components['schemas']['ParticipantOut'];
 			/**
 			 * Wins
@@ -7026,7 +7480,7 @@ export interface components {
 			code: string;
 			/**
 			 * Partners
-			 * @description One item per partner, most matches first, then most wins, then by the partner's OPEN Code; the Private player item last. Empty when the player has no counted doubles match.
+			 * @description One item per partner, most matches first, then most wins, then by the partner's OPEN Code; the item with a null code last. Empty when the player has no counted doubles match.
 			 */
 			partners: components['schemas']['PartnerRecordOut'][];
 		};
@@ -7302,6 +7756,11 @@ export interface components {
 			 */
 			home_club?: string | null;
 			privacy?: components['schemas']['PrivacyIn'] | null;
+			/**
+			 * Recorded Match Emails
+			 * @description Whether OPEN emails the player about a match recorded for them that counts without their confirmation. On for every player until they turn it off, at any age. It covers this one email: the in-app notification is always made, and every other email about a match is always sent. Only true or false is accepted. No other player and no partner application sees it.
+			 */
+			recorded_match_emails?: boolean | null;
 			/** Region */
 			region?: string | null;
 		};
@@ -7328,6 +7787,11 @@ export interface components {
 			name_format?: components['schemas']['NameFormat'] | null;
 			/** @description Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			picture_visibility?: components['schemas']['Visibility'] | null;
+			/**
+			 * Public Card
+			 * @description Whether anyone on the internet, with no sign-in, can see the player's rating card, which any website can show: the OPEN Code and the singles and doubles ratings with their reliability, never the name. Off for every player until they turn it on. Only the player can change it, and only from age 18: turning it on before that, or while the birth year and month are not known, gets a 422. Turning it off is always accepted; a browser that already loaded the card may show it for up to five more minutes.
+			 */
+			public_card?: boolean | null;
 			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility?: components['schemas']['Visibility'] | null;
 			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
@@ -7353,6 +7817,11 @@ export interface components {
 			name_format: components['schemas']['NameFormat'];
 			/** @description Who sees the player's profile picture: signed_in for every signed-in player, private for only the player. An adult starts with signed_in, a player aged 13 to 17 with private. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
 			picture_visibility: components['schemas']['Visibility'];
+			/**
+			 * Public Card
+			 * @description Whether anyone on the internet, with no sign-in, can see the player's rating card, which any website can show: the OPEN Code and the singles and doubles ratings with their reliability, never the name. Off for every player until they turn it on. Only the player can change it, and only from age 18: turning it on before that, or while the birth year and month are not known, gets a 422. Turning it off is always accepted; a browser that already loaded the card may show it for up to five more minutes.
+			 */
+			public_card: boolean;
 			/** @description Whether the player appears in any ranking (GET /api/v1/rankings): signed_in to be listed for signed-in players when their rating qualifies, private to be left out of every ranking, whatever area_ranking_visibility says. Rankings exist only for the two official OPEN ratings, singles and doubles. Leaving a ranking changes no rating and hides no match: the ranking just skips the player, and the player's current ratings are still shown to signed-in players. It also decides the rating percentile: while it is private, the player has no percentile and their rating is not counted in anyone else's. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it. Not to signed_in while name_format_locked is true (the player is 13 to 17), so a player aged 13 to 17 is in no ranking. Changing it to private and sending the stored value are always accepted. */
 			ranking_visibility: components['schemas']['Visibility'];
 			/** @description Whether the player appears in player search: signed_in to be found by any signed-in player, private to be left out of every search, the player's own included. It hides nothing else: the display name still shows where it always does, and the player can still be named in a match by OPEN Code. An adult starts with signed_in, a player aged 13 to 17 with private, kept at 18 until they change it. Only the player can change it, and not to signed_in while name_format_locked is true (the player is 13 to 17). Changing it to private and sending the stored value are always accepted. */
@@ -7363,8 +7832,10 @@ export interface components {
 		 * ProductionRequestIn
 		 * @description A request for production access. ``requested_scope_set`` is
 		 *     optional: leave it out to ask for the Scope Set already requested, or
-		 *     give ``submitter`` to raise a ``read_only`` request (which goes back
-		 *     to review). It never narrows the request.
+		 *     give ``submitter`` to raise a ``read_only`` or ``results_only`` request
+		 *     (which goes back to review). The new set must hold every scope of the
+		 *     one already requested, so a request never narrows, or moves between
+		 *     ``read_only`` and ``results_only``.
 		 */
 		ProductionRequestIn: {
 			requested_scope_set?: components['schemas']['ScopeSet'] | null;
@@ -7747,22 +8218,8 @@ export interface components {
 			 */
 			status: 'ok' | 'delayed';
 		};
-		/** ReadyChecks */
-		ReadyChecks: {
-			/**
-			 * Cache
-			 * @enum {string}
-			 */
-			cache: 'ok' | 'fail';
-			/**
-			 * Database
-			 * @enum {string}
-			 */
-			database: 'ok' | 'fail';
-		};
 		/** ReadyOut */
 		ReadyOut: {
-			checks: components['schemas']['ReadyChecks'];
 			/**
 			 * Status
 			 * @enum {string}
@@ -7901,13 +8358,25 @@ export interface components {
 		 * @description The named set of scopes an approved application may hold.
 		 * @enum {string}
 		 */
-		ScopeSet: '' | 'read_only' | 'submitter';
+		ScopeSet: '' | 'read_only' | 'results_only' | 'submitter';
 		/**
 		 * ScoringType
 		 * @description How points are scored. The values are ``open_engine.ScoringType``'s.
 		 * @enum {string}
 		 */
 		ScoringType: 'side_out' | 'rally';
+		/**
+		 * ServiceStatusOut
+		 * @description Whether one OPEN service is keeping up. For the public status page.
+		 */
+		ServiceStatusOut: {
+			/**
+			 * Status
+			 * @description delayed when the service's work has waited longer than its threshold; ok otherwise, including when nothing is waiting.
+			 * @enum {string}
+			 */
+			status: 'ok' | 'delayed';
+		};
 		/**
 		 * SignupDetailsOut
 		 * @description The details given at signup that wait for the player to confirm or
@@ -8126,7 +8595,7 @@ export interface components {
 			/**
 			 * Url
 			 * Format: uri
-			 * @description A public https URL on port 443, with no user name, password, or #fragment, whose name resolves to public addresses only.
+			 * @description A public https URL on port 443, with no user name, password, or #fragment, whose name resolves to public addresses only. Only the partner sandbox also takes `http://host.docker.internal:<port>`, with a port from 1024 to 65535.
 			 * @example https://hooks.example.com/open
 			 */
 			url: string;
@@ -8157,8 +8626,13 @@ export interface components {
 			 * @description When the endpoint was turned off, or null while it is on.
 			 */
 			disabled_at: string | null;
+			/**
+			 * Disabled By Open
+			 * @description True while the endpoint is off because OPEN turned it off, after it kept failing. Turn it on again with `active` true.
+			 */
+			disabled_by_open: boolean;
 			/** Events */
-			events: components['schemas']['WebhookEvent'][];
+			events: components['schemas']['WebhookEventType'][];
 			/**
 			 * Previous Secret Expires At
 			 * @description When the signing secret the latest rotation replaced stops being valid, or null when it already has or there is none.
@@ -8193,8 +8667,13 @@ export interface components {
 			 * @description When the endpoint was turned off, or null while it is on.
 			 */
 			disabled_at: string | null;
+			/**
+			 * Disabled By Open
+			 * @description True while the endpoint is off because OPEN turned it off, after it kept failing. Turn it on again with `active` true.
+			 */
+			disabled_by_open: boolean;
 			/** Events */
-			events: components['schemas']['WebhookEvent'][];
+			events: components['schemas']['WebhookEventType'][];
 			/**
 			 * Previous Secret Expires At
 			 * @description When the signing secret the latest rotation replaced stops being valid, or null when it already has or there is none.
@@ -8227,17 +8706,46 @@ export interface components {
 			/**
 			 * Url
 			 * Format: uri
-			 * @description A public https URL on port 443, with no user name, password, or #fragment, whose name resolves to public addresses only.
+			 * @description A public https URL on port 443, with no user name, password, or #fragment, whose name resolves to public addresses only. Only the partner sandbox also takes `http://host.docker.internal:<port>`, with a port from 1024 to 65535.
 			 * @example https://hooks.example.com/open
 			 */
 			url?: string;
 		};
 		/**
-		 * WebhookEvent
+		 * WebhookEventType
 		 * @description What an endpoint can ask to hear about. Stored in this order.
 		 * @enum {string}
 		 */
-		WebhookEvent: 'rating.updated' | 'match.confirmed' | 'match.updated' | 'match.deleted';
+		WebhookEventType: 'rating.updated' | 'match.confirmed' | 'match.updated' | 'match.deleted';
+		/**
+		 * WebhookTestEventIn
+		 * @description Which test event to send.
+		 */
+		WebhookTestEventIn: {
+			/**
+			 * @description The event to send. The endpoint must have asked for it.
+			 * @enum {string}
+			 */
+			type: 'rating.updated' | 'match.confirmed' | 'match.updated' | 'match.deleted';
+		};
+		/**
+		 * WebhookTestEventOut
+		 * @description The test event OPEN is about to send.
+		 */
+		WebhookTestEventOut: {
+			/**
+			 * Created At
+			 * Format: date-time
+			 */
+			created_at: string;
+			/**
+			 * Id
+			 * Format: uuid
+			 * @description The event's ID: `id` in the body and `webhook-id` in the headers.
+			 */
+			id: string;
+			type: components['schemas']['WebhookEventType'];
+		};
 		/**
 		 * WinBy
 		 * @description The margin a game is won by (#564). The engine's ``GameFormat.win_by``.
@@ -8458,6 +8966,55 @@ export interface operations {
 			};
 			/** @description The request is not valid. */
 			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	list_my_clubs: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ClubOut'][];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -8940,6 +9497,228 @@ export interface operations {
 			};
 		};
 	};
+	list_club_application_grants: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ClubApplicationOut'][];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	grant_club_application: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['ApplicationGrantIn'];
+			};
+		};
+		responses: {
+			/** @description Created */
+			201: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ClubApplicationOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, the Organizer already owns or granted this partner application, or the Club already grants this partner application. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	remove_club_application_grant: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a club. Any case, with or without hyphens and the prefix. */
+				code: string;
+				application: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description No Content */
+			204: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Forbidden. Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	invite_club_admin: {
 		parameters: {
 			query?: never;
@@ -9145,7 +9924,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, or the Organizer already owns or granted this partner application. */
+			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, the Organizer already owns or granted this partner application, or the Club already grants this partner application. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9335,7 +10114,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			/** @description Conflict. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9484,7 +10263,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9567,7 +10346,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9646,7 +10425,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9729,7 +10508,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9812,7 +10591,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9891,7 +10670,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -9974,7 +10753,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -10057,7 +10836,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -10136,7 +10915,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -10215,7 +10994,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -10294,7 +11073,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -13280,7 +14059,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			/** @description Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -13363,7 +14142,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			/** @description Conflict. Code `organizer_trial`: the organizer is in its trial, or the match was recorded during it. Code `change_window_closed`: the Event ended more than 30 days ago, so its matches cannot change. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -13658,7 +14437,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, or the Organizer already owns or granted this partner application. */
+			/** @description Conflict. Code `already_granted`: the Club already allows this Organizer, the Organizer already owns or granted this partner application, or the Club already grants this partner application. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -15089,6 +15868,71 @@ export interface operations {
 			};
 		};
 	};
+	list_partner_clubs: {
+		parameters: {
+			query?: {
+				limit?: number;
+				offset?: number;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['PagedPartnerClubOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	list_partner_matches: {
 		parameters: {
 			query?: {
@@ -15202,7 +16046,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Code `forbidden`: your application may not submit a match for this Event, or with this Club, or, with no Event, is not approved to submit matches directly (a match with no Event may not name a Club). The message never says which rule refused it. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			/** @description Code `forbidden`: your application may not submit a match for this Event, or with this Club, or, with no Event, is not approved to submit matches directly or names a Club that has not granted your application. The message never says which rule refused it. Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
 			403: {
 				headers: {
 					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
@@ -15504,7 +16348,7 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -15591,7 +16435,90 @@ export interface operations {
 					'application/json': components['schemas']['ErrorResponse'];
 				};
 			};
-			/** @description Conflict. Code `conflict`: the match's status does not allow this change. It never says which status. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. Code `duplicate_match`: the match repeats one already recorded, or its external ID does. */
+			409: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	vouch_for_partner_match: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a match. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['SubmittedMatchOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `conflict`: the match does not allow this change now. Its status can be the cause. So can a trial period: an application in one changes no match it sent with no Event. An application's vouch also gets it for a match its players decide. It never says which cause applied. */
 			409: {
 				headers: {
 					[name: string]: unknown;
@@ -16358,6 +17285,93 @@ export interface operations {
 			};
 			/** @description Not Found */
 			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	send_webhook_test_event: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description An OPEN Code for a webhook_endpoint. Any case, with or without hyphens and the prefix. */
+				code: string;
+			};
+			cookie?: never;
+		};
+		requestBody: {
+			content: {
+				'application/json': components['schemas']['WebhookTestEventIn'];
+			};
+		};
+		responses: {
+			/** @description Accepted */
+			202: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['WebhookTestEventOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `insufficient_scope`: the access token is valid but does not hold every scope the operation lists. `WWW-Authenticate` names them. */
+			403: {
+				headers: {
+					/** @description The Bearer challenge (RFC 6750), on a refusal of the access token: `error="invalid_token"` for a token that is unknown, expired, revoked, or not usable, none for a request without one, and `error="insufficient_scope"` with `scope` on a 403. */
+					'WWW-Authenticate'?: string;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Conflict. Code `webhook_endpoint_off`: the webhook endpoint is off, so it gets no event. Code `webhook_event_not_chosen`: the webhook endpoint did not ask for this type of event. */
+			409: {
 				headers: {
 					[name: string]: unknown;
 				};
@@ -17259,6 +18273,84 @@ export interface operations {
 			};
 		};
 	};
+	status_email: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ServiceStatusOut'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_network_status: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['NetworkStatusOut'];
+				};
+			};
+			/** @description Not Modified */
+			304: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content?: never;
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Service Unavailable */
+			503: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
 	status_ratings: {
 		parameters: {
 			query?: never;
@@ -17275,6 +18367,37 @@ export interface operations {
 				};
 				content: {
 					'application/json': components['schemas']['RatingStatusOut'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	status_webhooks: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ServiceStatusOut'];
 				};
 			};
 			/** @description Too many requests. Retry after the seconds in Retry-After. */

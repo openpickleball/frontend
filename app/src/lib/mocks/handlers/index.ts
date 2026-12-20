@@ -1,6 +1,7 @@
 import { mockStore, type MockStore } from '../store';
 import { createAgreementHandlers } from './agreements';
 import { createAllauthHandlers } from './allauth';
+import { createClubHandlers } from './clubs';
 import { createDataExportHandlers } from './data-export';
 import { createEventHandlers } from './events';
 import { createLinkRequestHandlers } from './link-requests';
@@ -17,7 +18,7 @@ import { createPhotonHandlers } from './photon';
 /**
  * Every endpoint the app uses: allauth and the OPEN API (with `me/player`, player profiles and
  * ratings). Search comes before the OPEN handlers, because `/api/v1/players/{code}` would also
- * match `/api/v1/players/search`. The Event, organizer, partner and head-to-head records come after them, so the
+ * match `/api/v1/players/search`. The Event, organizer, club, partner and head-to-head records come after them, so the
  * `mfa_required` gate in `open.ts` runs first.
  */
 export function createHandlers(store: MockStore = mockStore) {
@@ -33,6 +34,7 @@ export function createHandlers(store: MockStore = mockStore) {
 		...createNotificationHandlers(store),
 		...createEventHandlers(store),
 		...createOrganizerHandlers(store),
+		...createClubHandlers(store),
 		...createPictureHandlers(store),
 		...createPlayerStatsHandlers(store),
 		...createPhotonHandlers()

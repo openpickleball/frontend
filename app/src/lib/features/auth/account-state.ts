@@ -1,5 +1,6 @@
 /**
- * What the signed-in account's screens need besides the session: its organizer memberships and its two-factor state.
+ * What the signed-in account's screens need besides the session: its organizer memberships, the clubs it is
+ * an admin of, and its two-factor state.
  */
 import {
 	AGREEMENTS_REQUIRED,
@@ -8,14 +9,15 @@ import {
 	type Api,
 	type ApiOption
 } from '#lib/api/index.js';
-import { session, type OrganizerMembership } from './session.svelte.js';
+import { session, type ClubProfile, type OrganizerMembership } from './session.svelte.js';
 import { settle } from './allauth-call.js';
 
 /**
  * Read what the signed-in account's screens need besides the session: its organizer memberships
  * (`GET organizer/organizers`) and whether two-factor is on (`GET account/authenticators`), in
  * parallel. A failed call leaves the safe answer: no memberships, and two-factor unknown. It
- * never throws. An answer for an account that is no longer signed in is dropped.
+ * never throws. An answer for an account that is no longer signed in is dropped. It starts a read of
+ * the clubs too (`loadClubs`), and does not wait for it.
  */
 export function loadAccountState(options: ApiOption = {}): Promise<void> {
 	const loading = readAccountState(options);
@@ -80,8 +82,44 @@ export async function settledMemberships(options: ApiOption = {}): Promise<Organ
 	return session.organizers ?? [];
 }
 
+/**
+ * Read the clubs the signed-in account is an admin of (`GET clubs`). Their own read: nothing that
+ * needs only the memberships waits for it. One that fails sets `session.clubsFailed` and keeps the clubs
+ * the app had, but not an empty list: there may be a club by now, so that becomes null, unknown. An
+ * empty list therefore always means no clubs. It gives the clubs it found, or null when it failed, was
+ * held, or is out of date (a newer read, or another account). It never throws.
+ */
+export function loadClubs(options: ApiOption = {}): Promise<ClubProfile[] | null> {
+	const loading = readClubs(options);
+	clubsLoading = loading;
+	void loading.finally(() => {
+		if (clubsLoading === loading) clubsLoading = null;
+	});
+	return loading;
+}
+
+/** The clubs read in flight. */
+let clubsLoading: Promise<unknown> | null = null;
+
+/**
+ * Waits for the signed-in account's clubs, as `settledMemberships` does for the memberships: for any
+ * read in flight, or for a new one when they are unknown or the last read failed. They can still be
+ * unknown then: `session.clubs` is null.
+ */
+export async function settledClubs(options: ApiOption = {}): Promise<void> {
+	let waited = false;
+	while (clubsLoading) {
+		waited = true;
+		await clubsLoading;
+	}
+	const wanted = session.clubsFailed ? !waited : session.clubs === null;
+	if (session.isSignedIn && wanted) await loadClubs(options);
+}
+
 /** Counts the account state reads started, so only the newest one writes the organizer list. */
 let accountReads = 0;
+/** The same for the clubs: a change of one list must not drop a read of the other. */
+let clubReads = 0;
 
 /**
  * A membership as a change of it answered (a rename, your own role, an accepted invite), for the
@@ -101,6 +139,21 @@ export function dropMembershipsRead(): void {
 	accountReads++;
 }
 
+/**
+ * A club as a change of it answered (a new one, an edit, an accepted invite), for the account signed
+ * in now. As `takeMembership`: newer than any read of the clubs that is out.
+ */
+export function takeClub(club: ClubProfile): void {
+	clubReads++;
+	const others = (session.clubs ?? []).filter((c) => c.club !== club.club);
+	session.clubs = [...others, club].sort((a, b) => (a.club < b.club ? -1 : 1));
+}
+
+/** As `dropMembershipsRead`, for the clubs: before a removal that may be your own. */
+export function dropClubsRead(): void {
+	clubReads++;
+}
+
 /** The account state read in flight, so a notice can wait until two-factor is known. */
 let accountStateLoading: Promise<void> | null = null;
 
@@ -109,23 +162,33 @@ export function accountStateRead(): Promise<void> | null {
 	return accountStateLoading;
 }
 
+/**
+ * One of the account's two lists. `held`: the agreements hold refused the read, which says nothing
+ * about the list. Null: it failed.
+ */
+async function readList<T>(
+	call: () => Promise<{ data?: T[]; error?: unknown; response: Response }>
+): Promise<T[] | null | 'held'> {
+	try {
+		const result = await settle(call());
+		const code = (result.error as { code?: unknown } | undefined)?.code;
+		if (result.response.status === 403 && code === AGREEMENTS_REQUIRED) return 'held';
+		return result.response.ok && Array.isArray(result.data) ? result.data : null;
+	} catch {
+		return null;
+	}
+}
+
 async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void> {
 	const email = session.isSignedIn ? session.email : null;
 	if (!email) return;
 	const current = () => session.isSignedIn && session.email === email;
 	const revision = session.mfaRevision;
 	const read = ++accountReads;
-	// 'held': the agreements hold refused the read. It says nothing about the memberships.
-	const organizers = (async (): Promise<OrganizerMembership[] | null | 'held'> => {
-		try {
-			const result = await settle(api.open.GET('/api/v1/organizer/organizers'));
-			const code = (result.error as { code?: unknown } | undefined)?.code;
-			if (result.response.status === 403 && code === AGREEMENTS_REQUIRED) return 'held';
-			return result.response.ok && Array.isArray(result.data) ? result.data : null;
-		} catch {
-			return null;
-		}
-	})();
+	void loadClubs({ api });
+	const organizers = readList<OrganizerMembership>(() =>
+		api.open.GET('/api/v1/organizer/organizers')
+	);
 	const enrolled = readMethods(api);
 	const [memberships, mfa] = await Promise.all([organizers, enrolled]);
 	if (!current()) return;
@@ -143,6 +206,21 @@ async function readAccountState({ api = appApi }: ApiOption = {}): Promise<void>
 	if (session.mfaRevision !== revision) return;
 	if (mfa) setMfaMethods(mfa);
 	else session.mfaEnrolled = null;
+}
+
+/** Only the newest read writes the clubs. One the agreements hold refused keeps them too. */
+async function readClubs({ api = appApi }: ApiOption): Promise<ClubProfile[] | null> {
+	const email = session.isSignedIn ? session.email : null;
+	if (!email) return null;
+	const read = ++clubReads;
+	const clubs = await readList<ClubProfile>(() => api.open.GET('/api/v1/clubs'));
+	if (!session.isSignedIn || session.email !== email || read !== clubReads) return null;
+	session.clubsHeld = clubs === 'held';
+	if (clubs === 'held') return null;
+	session.clubsFailed = clubs === null;
+	if (clubs) session.clubs = clubs;
+	else if (session.clubs?.length === 0) session.clubs = null;
+	return clubs;
 }
 
 /**

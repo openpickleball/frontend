@@ -5,12 +5,12 @@ vi.mock('$app/paths', () => ({
 		path.replace(/\[(\w+)\]/g, (_, key: string) => params[key] ?? '')
 }));
 
-const { eventMatchStep, eventStep, eventTrail, eventsStep, organizerTrail } =
+const { eventMatchStep, eventStep, eventTrail, organizeStep, organizerTrail } =
 	await import('./trail.js');
 
 describe('organizer trail steps', () => {
-	it('starts every organizer page at Events', () => {
-		expect(eventsStep()).toEqual({ label: 'Events', href: '/organizer' });
+	it('starts every organizer page at Organize', () => {
+		expect(organizeStep()).toEqual({ label: 'Organize', href: '/organizer' });
 	});
 
 	it('links the Event step to its page', () => {
@@ -26,20 +26,20 @@ describe('organizer trail steps', () => {
 });
 
 describe('organizer trails', () => {
-	it('puts the page after Events', () => {
+	it('puts the page after Organize', () => {
 		expect(organizerTrail({ label: 'Members' })).toEqual([
-			{ label: 'Events', href: '/organizer' },
+			{ label: 'Organize', href: '/organizer' },
 			{ label: 'Members' }
 		]);
 	});
 
-	it('is just Events with no steps', () => {
-		expect(organizerTrail()).toEqual([{ label: 'Events', href: '/organizer' }]);
+	it('is just Organize with no steps', () => {
+		expect(organizerTrail()).toEqual([{ label: 'Organize', href: '/organizer' }]);
 	});
 
-	it('puts an Event page under Events and the Event', () => {
+	it('puts an Event page under Organize and the Event', () => {
 		expect(eventTrail('E-ABCD', { label: 'Add a match' })).toEqual([
-			{ label: 'Events', href: '/organizer' },
+			{ label: 'Organize', href: '/organizer' },
 			{ label: 'Event', href: '/organizer/events/E-ABCD' },
 			{ label: 'Add a match' }
 		]);
@@ -49,7 +49,7 @@ describe('organizer trails', () => {
 		expect(
 			eventTrail('E-ABCD', eventMatchStep('E-ABCD', 'M-WXYZ'), { label: 'Correct this match' })
 		).toEqual([
-			{ label: 'Events', href: '/organizer' },
+			{ label: 'Organize', href: '/organizer' },
 			{ label: 'Event', href: '/organizer/events/E-ABCD' },
 			{ label: 'Match', href: '/organizer/events/E-ABCD/matches/M-WXYZ' },
 			{ label: 'Correct this match' }

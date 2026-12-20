@@ -139,7 +139,7 @@ describe('accepting', () => {
 		expect(text(screen)).not.toContain(TWO_FACTOR);
 		expect(screen.getByRole('button').elements()).toHaveLength(0);
 		await expect
-			.element(screen.getByRole('link', { name: 'Go to Events' }))
+			.element(screen.getByRole('link', { name: 'Go to Organize' }))
 			.toHaveAttribute('href', '/organizer');
 	});
 
@@ -167,7 +167,7 @@ describe('accepting', () => {
 		});
 		const screen = await open();
 		press(button(screen));
-		await expect.element(screen.getByRole('link', { name: 'Go to Events' })).toBeVisible();
+		await expect.element(screen.getByRole('link', { name: 'Go to Organize' })).toBeVisible();
 		expect(text(screen)).toContain(
 			`You wait for a while before you can do anything for ${ORG}. OPEN sets the time.`
 		);
@@ -194,7 +194,7 @@ describe('accepting', () => {
 		const title = 'You are a member of this organizer already.';
 		await expect.element(screen.getByText(title, { exact: true })).toBeVisible();
 		await vi.waitFor(() => expect(document.activeElement?.textContent).toContain(title));
-		await expect.element(screen.getByRole('link', { name: 'Go to Events' })).toBeVisible();
+		await expect.element(screen.getByRole('link', { name: 'Go to Organize' })).toBeVisible();
 		expect(screen.getByRole('button').elements()).toHaveLength(0);
 	});
 });

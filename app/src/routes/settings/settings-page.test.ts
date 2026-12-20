@@ -204,6 +204,7 @@ describe('the settings page', () => {
 		expect(helpAndAbout(body)).toEqual([
 			"Send feedback Tell us what works and what doesn't",
 			'Become an organizer Run events and send their results to OPEN',
+			'Create a club Choose which organizers can use its name',
 			'Help for players Email info@openpb.org',
 			'Help for partners Email info@openpb.org',
 			'Terms of Service (opens in a new tab)',
@@ -223,9 +224,10 @@ describe('the settings page', () => {
 	it('lists the organizer help row between players and partners to a member', () => {
 		session.apply({ status: 'signed_in', email: 'organizer@example.com' });
 		session.organizers = [{ ...MEMBERSHIP }];
-		expect(helpAndAbout(render(SettingsPage).body).slice(0, 6)).toEqual([
+		expect(helpAndAbout(render(SettingsPage).body).slice(0, 7)).toEqual([
 			"Send feedback Tell us what works and what doesn't",
 			'Become an organizer Run events and send their results to OPEN',
+			'Create a club Choose which organizers can use its name',
 			'Help for players Email info@openpb.org',
 			'Help for organizers Email info@openpb.org',
 			'Help for partners Email info@openpb.org',
@@ -250,6 +252,16 @@ describe('the settings page', () => {
 			expect(icon, title).not.toBeNull();
 			expect(icon![0]).toContain('lucide-mail');
 			expect(icon![0]).toContain('aria-hidden="true"');
+		}
+	});
+
+	it('has a Create a club row for every player, linking to /clubs/new', () => {
+		for (const organizers of [null, [], [{ ...MEMBERSHIP }]]) {
+			session.apply({ status: 'signed_in', email: 'organizer@example.com' });
+			session.organizers = organizers;
+			const link = render(SettingsPage).body.match(/<a href="\/clubs\/new"[^>]*>(.*?)<\/a>/s);
+			expect(link).not.toBeNull();
+			expect(textOf(link![1])).toBe('Create a club Choose which organizers can use its name');
 		}
 	});
 

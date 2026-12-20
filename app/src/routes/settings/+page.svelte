@@ -12,6 +12,7 @@
 		SignOutButton,
 		session
 	} from '#lib/features/auth/index.js';
+	import { CREATE_CLUB, CREATE_CLUB_HINT } from '#lib/features/clubs/index.js';
 	import { DevicePushSetting } from '#lib/features/notifications/index.js';
 	import { BECOME_ORGANIZER, BECOME_ORGANIZER_HINT } from '#lib/features/organizer/index.js';
 	import { APP_COMMIT, APP_VERSION, versionLabel } from '#lib/ui/app-version.js';
@@ -35,7 +36,8 @@
 		| 'profilePrivacy'
 		| 'connectedApps'
 		| 'profileData'
-		| 'organizerNew'];
+		| 'organizerNew'
+		| 'clubNew'];
 </script>
 
 <svelte:head>
@@ -174,8 +176,9 @@
 						{/snippet}
 					</FeedbackButton>
 				</li>
-				<!-- For every player, members too: an account may create more than one organizer. -->
+				<!-- For every player, members too: an account may create more than one organizer or club. -->
 				{@render pageRow(ROUTES.organizerNew, BECOME_ORGANIZER, BECOME_ORGANIZER_HINT)}
+				{@render pageRow(ROUTES.clubNew, CREATE_CLUB, CREATE_CLUB_HINT)}
 				<!-- Organizer help shows to members only. It hides a link, it is not a security check. -->
 				{#each HELP_LINKS.filter((link) => session.isOrganizer || !link.organizersOnly) as link (link.href)}
 					{@render helpRow(link)}

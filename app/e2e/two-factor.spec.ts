@@ -219,11 +219,12 @@ test('says nothing about organizers to a player who is not a member', async ({ p
 				.or(page.getByRole('button', { name: 'Turn on' }))
 				.first()
 		).toBeVisible();
-		// Settings has the one way in for every player, "Become an organizer" (#424). Nothing
-		// else on these pages names organizers.
+		// Settings has the two ways in for every player, "Become an organizer" (#424) and "Create a
+		// club" (#518). Nothing else on these pages names organizers.
 		const rest = await page.locator('main').evaluate((main) => {
 			const copy = main.cloneNode(true) as HTMLElement;
 			copy.querySelector('a[href="/organizer/new"]')?.remove();
+			copy.querySelector('a[href="/clubs/new"]')?.remove();
 			return copy.textContent ?? '';
 		});
 		expect(rest).not.toMatch(/organizer/i);

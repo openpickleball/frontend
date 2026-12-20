@@ -1,5 +1,6 @@
 import type { components } from '../api/generated/open';
-import { CLUBS, EVENTS, ORGANIZERS, type FixtureEvent } from './fixtures';
+import { clubAllows, clubGrantsOf, clubsOf, findClub } from './clubs';
+import { CLUBS, EVENTS, type FixtureClub, type FixtureEvent } from './fixtures';
 import { looseCode } from './codes';
 import { hasMfa } from './mfa';
 import { membershipOf, onHold } from './organizers';
@@ -15,7 +16,7 @@ type MatchClubOut = Schemas['MatchClubOut'];
 
 /**
  * The Event and club rules of the mock (backend `apps/events/api.py` and `apps/clubs/api.py`):
- * the organizer's Events, club grants and the club profile. They take the shared store, as
+ * the organizer's Events and the clubs that allow it. A club's own side is in `clubs.ts`. They take the shared store, as
  * `organizers.ts` does. An Event's matches are in `event-matches.ts` and the results upload in
  * `results-files.ts`. The handlers are in `handlers/events.ts`.
  */
@@ -23,9 +24,10 @@ type MatchClubOut = Schemas['MatchClubOut'];
 /** An Event in the store: the fixture's shape, with its creation order for the tie-break. */
 export type MockEvent = FixtureEvent & { seq: number };
 
-function clubOut(code: string): MatchClubOut {
-	const club = CLUBS.find((c) => c.code === code);
-	if (!club) throw new Error(`fixture club ${code} is missing`);
+/** A match's Club. Once a match or an Event names it, its admins can't rename it. */
+function clubOut(clubs: readonly FixtureClub[], code: string): MatchClubOut {
+	const club = clubs.find((c) => c.code === code);
+	if (!club) throw new Error(`club ${code} is missing`);
 	return { code: club.code, name: club.name };
 }
 
@@ -40,16 +42,21 @@ export function matchPlace(
 	if (eventCode) {
 		const event = EVENTS.find((e) => e.code === eventCode);
 		if (!event) throw new Error(`fixture event ${eventCode} is missing`);
-		return eventPlace(event);
+		return placeIn(CLUBS, event);
 	}
-	return clubCode ? { club: clubOut(clubCode) } : {};
+	return clubCode ? { club: clubOut(CLUBS, clubCode) } : {};
 }
 
 /** The Event a match is recorded under, and the Club that comes with it. */
-export function eventPlace(event: FixtureEvent): { event: MatchEventOut; club?: MatchClubOut } {
+export const eventPlace = (store: MockStore, event: FixtureEvent) => placeIn(clubsOf(store), event);
+
+function placeIn(
+	clubs: readonly FixtureClub[],
+	event: FixtureEvent
+): { event: MatchEventOut; club?: MatchClubOut } {
 	return {
 		event: { code: event.code, name: event.name, organizer: event.organizer },
-		...(event.club ? { club: clubOut(event.club) } : {})
+		...(event.club ? { club: clubOut(clubs, event.club) } : {})
 	};
 }
 
@@ -60,7 +67,7 @@ export type EventResult =
 	| { ok: false; kind: 'validation'; issues: FieldIssue[] };
 
 /** Django's `full_clean` of an Event, after the name is stripped: name, dates and club grant. */
-function eventCleanIssues(event: MockEvent): FieldIssue[] {
+function eventCleanIssues(store: MockStore, event: MockEvent): FieldIssue[] {
 	const issues: FieldIssue[] = [];
 	if (event.name === '') {
 		issues.push({ field: 'body.name', code: 'blank', message: 'This field cannot be blank.' });
@@ -78,8 +85,7 @@ function eventCleanIssues(event: MockEvent): FieldIssue[] {
 			message: 'The end date cannot be before the start date.'
 		});
 	}
-	const organizer = ORGANIZERS.find((o) => o.code === event.organizer);
-	if (event.club && !organizer?.clubGrants.some((g) => g.club === event.club)) {
+	if (event.club && !clubAllows(store, event.club, event.organizer)) {
 		issues.push({
 			field: 'body.club',
 			code: 'invalid',
@@ -87,14 +93,6 @@ function eventCleanIssues(event: MockEvent): FieldIssue[] {
 		});
 	}
 	return issues;
-}
-/** Club profile for `get_club`: any signed-in account, 404 for an unknown code. */
-export function club(code: string) {
-	const wanted = looseCode(code);
-	const found = CLUBS.find((c) => looseCode(c.code) === wanted);
-	return found
-		? { club: found.code, name: found.name, city: found.city, region: found.region }
-		: null;
 }
 
 // Organizer Events (`apps/events/api.py`)
@@ -141,7 +139,7 @@ export function createEvent(store: MockStore, email: string, body: EventCreateIn
 	if (!organizer) return { ok: false, kind: 'forbidden' };
 	let club: string | null = null;
 	if (body.club != null) {
-		const found = CLUBS.find((c) => looseCode(c.code) === looseCode(body.club as string));
+		const found = findClub(store, body.club);
 		if (!found) {
 			const message = 'Choose an existing club.';
 			return {
@@ -164,7 +162,7 @@ export function createEvent(store: MockStore, email: string, body: EventCreateIn
 		hasUploads: false,
 		seq: Math.max(0, ...state.events.map((e) => e.seq)) + 1
 	};
-	const issues = eventCleanIssues(event);
+	const issues = eventCleanIssues(store, event);
 	if (issues.length > 0) return { ok: false, kind: 'validation', issues };
 	state.eventCounter += 1;
 	state.events.push(event);
@@ -196,7 +194,7 @@ export function updateEvent(
 		...(body.start_date !== undefined ? { startDate: body.start_date } : {}),
 		...(body.end_date !== undefined ? { endDate: body.end_date } : {})
 	};
-	const issues = eventCleanIssues(next);
+	const issues = eventCleanIssues(store, next);
 	if (issues.length > 0) return { ok: false, kind: 'validation', issues };
 	const changed =
 		next.name !== event.name ||
@@ -229,11 +227,10 @@ export function clubGrants(
 		.accountByEmail(email)
 		?.organizers?.find((m) => looseCode(m.organizer) === looseCode(organizer));
 	if (membership?.role !== 'admin') return null;
-	// An organizer made in this session (`createOrganizer`) has no grants yet, as on the backend.
-	const found = ORGANIZERS.find((o) => o.code === membership.organizer);
-	return (found?.clubGrants ?? [])
+	return clubGrantsOf(store)
+		.filter((grant) => grant.organizer === membership.organizer)
 		.map((grant) => {
-			const club = CLUBS.find((c) => c.code === grant.club);
+			const club = findClub(store, grant.club);
 			return {
 				club: grant.club,
 				name: club?.name ?? '',

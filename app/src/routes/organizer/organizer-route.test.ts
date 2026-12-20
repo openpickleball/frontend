@@ -1,11 +1,18 @@
 /**
- * `/organizer` is for organizer members only. Its load waits for the memberships, so a member
- * who just signed in gets the page, and a player who is not a member gets the app's not found
+ * `/organizer` is for organizer members and club admins only. Its load waits for both lists, so one
+ * who just signed in gets the page, and a player who is neither gets the app's not found
  * page with no request to the Event operations.
  */
 import { isHttpError, isRedirect } from '@sveltejs/kit';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LARKSPUR, MOCK_PASSWORD, ORGANIZER_EMAIL, VERIFIED_EMAIL } from '#lib/mocks/fixtures.js';
+import {
+	CARETAKER_EMAIL,
+	GRANTED_CLUB,
+	LARKSPUR,
+	MOCK_PASSWORD,
+	ORGANIZER_EMAIL,
+	VERIFIED_EMAIL
+} from '#lib/mocks/fixtures.js';
 import { server, useMockApi } from '#lib/mocks/node.js';
 import { mockStore } from '#lib/mocks/store.js';
 
@@ -51,7 +58,7 @@ describe('/organizer load', () => {
 		expect(isRedirect(thrown) && thrown.location).toBe('/account/login?next=%2Forganizer');
 	});
 
-	it('is not found for a signed-in player who is not a member, with no Event request', async () => {
+	it('is not found for a player who is neither, with no Event request', async () => {
 		mockStore.login(VERIFIED_EMAIL, MOCK_PASSWORD);
 		const thrown = await outcome();
 		expect(isHttpError(thrown, 404)).toBe(true);
@@ -63,6 +70,19 @@ describe('/organizer load', () => {
 	it('gives a member the page right after the session is read', async () => {
 		mockStore.login(ORGANIZER_EMAIL, MOCK_PASSWORD);
 		expect(await outcome()).toEqual({ page: 1 });
+	});
+
+	it('gives a club admin who is no organizer member the page, with no Event request', async () => {
+		mockStore.login(CARETAKER_EMAIL, MOCK_PASSWORD);
+		expect(await outcome()).toEqual({ page: 1 });
+		expect(paths.filter((p) => p.startsWith('/api/v1/organizer/events'))).toEqual([]);
+	});
+
+	it('is not found once the last club is gone, on the next page load', async () => {
+		mockStore.login(CARETAKER_EMAIL, MOCK_PASSWORD);
+		expect(await outcome()).toEqual({ page: 1 });
+		mockStore.removeClubAdmin(CARETAKER_EMAIL, GRANTED_CLUB);
+		expect(isHttpError(await outcome(), 404)).toBe(true);
 	});
 
 	it('reads the page number from the address', async () => {

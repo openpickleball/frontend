@@ -1,9 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'svelte/server';
 
-const state = vi.hoisted(() => ({ status: 404 }));
+const state = vi.hoisted(() => ({
+	status: 404,
+	error: null as null | { message: string }
+}));
 vi.mock('$app/state', () => ({ page: state }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(),
+	invalidateAll: vi.fn(),
+	afterNavigate: vi.fn()
+}));
 
+import { CLUBS_UNREAD } from '#lib/features/auth/index.js';
 import ErrorPage from './+error.svelte';
 
 // Server output has hydration comments and escaped apostrophes. Compare plain markup.
@@ -28,6 +37,17 @@ describe('+error.svelte', () => {
 		expect(head).toContain('<title>Something went wrong · OPEN Pickleball</title>');
 		expect(body).toMatch(/<h1[^>]*>Something went wrong<\/h1>/);
 		expect(body).not.toContain('find this page');
+	});
+
+	it('says that the clubs could not be loaded, with a way to try again', () => {
+		state.status = 503;
+		state.error = { message: CLUBS_UNREAD };
+		const { body } = renderPage();
+		expect(body).toContain(CLUBS_UNREAD);
+		expect(body).toMatch(/<button[^>]*>\s*Try again/);
+		expect(body).toMatch(/<a[^>]*href="\/"[^>]*>Back to home/);
+		state.error = null;
+		expect(renderPage().body).not.toContain('Try again');
 	});
 
 	it('never shows the raw status text or mentions ratings', () => {

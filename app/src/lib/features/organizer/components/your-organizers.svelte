@@ -7,11 +7,11 @@
 	import { Item, ItemContent, ItemGroup, ItemTitle } from '#lib/ui/item/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { MEMBERS_TITLE, RENAME } from '../members-copy.js';
-	import { PLATFORMS_TITLE, YOUR_ORGANIZERS_TITLE } from '../platforms-copy.js';
+	import { PLATFORMS_TITLE, YOUR_ORGANIZERS_TITLE, openCodeLine } from '../platforms-copy.js';
 	import RenameOrganizerDialog from './rename-organizer-dialog.svelte';
 
 	/**
-	 * The account's memberships, each with the way to its own pages, and for an admin the members and
+	 * The account's memberships, each with its OPEN Code and the way to its own pages, and for an admin the members and
 	 * the name. Display only.
 	 */
 	const memberships = $derived(session.organizers ?? []);
@@ -50,6 +50,7 @@
 						<Item>
 							<ItemContent>
 								<ItemTitle class="wrap-anywhere">{membership.name}</ItemTitle>
+								<p class="text-sm text-muted">{openCodeLine(membership.organizer)}</p>
 								<div class="flex flex-wrap gap-x-4">
 									<Button
 										variant="link"

@@ -6,6 +6,8 @@
 import { describe, expect, it } from 'vitest';
 import { allauthParams, type Api } from '../api';
 import {
+	CARETAKER_EMAIL,
+	GRANTED_CLUB,
 	MFA_REQUIRED_EMAIL,
 	MOCK_KEYS,
 	MOCK_PASSWORD,
@@ -118,7 +120,7 @@ describe('POST /api/v1/me/export/download', () => {
 		);
 		const body = JSON.parse(first.data ?? '') as Record<string, unknown>;
 		expect(body).toMatchObject({
-			format_version: '4',
+			format_version: '5',
 			account: { email: VERIFIED_EMAIL },
 			profile: { code: mockStore.playerOfAccount(VERIFIED_EMAIL)?.code },
 			profile_picture: null,
@@ -128,6 +130,13 @@ describe('POST /api/v1/me/export/download', () => {
 		});
 		expect((await download(fresh, MOCK_KEYS.dataExport)).response.status).toBe(404);
 		expect((await download(api, MOCK_KEYS.dataExport)).response.status).toBe(404);
+	});
+
+	it('has the clubs the account is an admin of, with the role', async () => {
+		const api = await requested(CARETAKER_EMAIL);
+		const { data } = await download(api, MOCK_KEYS.dataExport);
+		const { club_roles } = JSON.parse(data ?? '') as { club_roles: unknown };
+		expect(club_roles).toEqual([{ club: GRANTED_CLUB, name: 'Juniper Court Club', role: 'admin' }]);
 	});
 
 	it('is a 404 for an unknown key', async () => {

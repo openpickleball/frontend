@@ -131,7 +131,7 @@ export function addEventMatch(
 
 	const match: MockMatch = {
 		...checked.fields,
-		...eventPlace(event),
+		...eventPlace(store, event),
 		code: buildCode('match', counterCode(store.nextCounter(), 11, 'EVT')),
 		status: 'confirmed',
 		submittedBy: email,

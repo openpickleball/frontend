@@ -78,7 +78,7 @@ async function accepted(joined: OrganizerMembership) {
 	vi.mocked(services.acceptInvite).mockResolvedValue(joined);
 	const screen = await render(AcceptInvite, { inviteKey: KEY });
 	await screen.getByRole('button', { name: 'Accept invite' }).click();
-	await expect.element(screen.getByRole('link', { name: 'Go to Events' })).toBeVisible();
+	await expect.element(screen.getByRole('link', { name: 'Go to Organize' })).toBeVisible();
 	return screen;
 }
 

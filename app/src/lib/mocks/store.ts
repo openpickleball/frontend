@@ -44,7 +44,11 @@ import {
 	LINKED_APPS,
 	MANY_MATCHES_PLAYERS,
 	MATCHES,
+	CLUB_PLAYERS,
 	MEMBER_PLAYERS,
+	TARNWICK_CLUB,
+	WARDEN_EMAIL,
+	type FixtureClub,
 	MINOR_PLAYER,
 	MOCK_KEYS,
 	MOCK_PASSWORD,
@@ -125,7 +129,14 @@ import {
 	type MockPasskey,
 	type WebauthnPurpose
 } from './passkeys';
-import { club, managedEvent, managedOrganizer, matchPlace, type MockEvent } from './events';
+import {
+	CLUB_INVITE_MS,
+	club,
+	dropClubAdmin,
+	type MockClubGrant,
+	type MockClubInvite
+} from './clubs';
+import { managedEvent, managedOrganizer, matchPlace, type MockEvent } from './events';
 import type { MockResultsFile } from './results-files';
 import type { MockVoidDispute } from './void-disputes';
 import {
@@ -231,6 +242,8 @@ export type MockAccount = {
 	/** Its passkeys. Older snapshots have none. */
 	passkeys?: MockPasskey[];
 	organizers?: FixtureMembership[];
+	/** The codes of the clubs it is an admin of. Older snapshots have none. */
+	clubs?: string[];
 	/**
 	 * Until when a new member of a verified organizer has no authority there, by organizer code
 	 * (the New Member Hold, backend ADR 0057). No answer says it. Older snapshots have none.
@@ -440,7 +453,8 @@ export type MockMail = {
 		| 'account_exists'
 		| 'data_export'
 		| 'email_changed'
-		| 'organizer_invite';
+		| 'organizer_invite'
+		| 'club_invite';
 	to: string;
 	/** The key in the link, when the mail has one. */
 	key: string | null;
@@ -546,6 +560,15 @@ export type MockState = {
 	organizerInvites?: MockOrganizerInvite[];
 	/** Invite requests each account made, by email. Older snapshots have none. */
 	organizerInviteRequests?: Record<string, number>;
+	/** Every club, and which organizers each allows. Built from the fixtures on first use. */
+	clubs?: FixtureClub[];
+	clubGrants?: MockClubGrant[];
+	/** Counts the clubs created here (`create_club`), for their made-up codes. */
+	clubCounter?: number;
+	/** Invites to be an admin of a club, not yet used. Older snapshots have none. */
+	clubInvites?: MockClubInvite[];
+	/** Club invite requests each account made, by email. Older snapshots have none. */
+	clubInviteRequests?: Record<string, number>;
 };
 
 const CSRF_TOKEN = 'mock-csrf-token-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKL';
@@ -660,9 +683,10 @@ function seed(): MockState {
 	const total = MATCHES.length;
 	return {
 		accounts: [...ACCOUNTS, ...RANKING_ACCOUNTS].map(
-			({ twoFactor, organizers, accepted, signupDetails, ...a }) => ({
+			({ twoFactor, organizers, clubs, accepted, signupDetails, ...a }) => ({
 				...a,
 				...(organizers ? { organizers: structuredClone(organizers) } : {}),
+				...(clubs ? { clubs: [...clubs] } : {}),
 				...(accepted ? { accepted: { ...accepted } } : {}),
 				// Stored under an older password (stamp 0, which no password set here gets), so
 				// they wait for the player to confirm them.
@@ -697,6 +721,7 @@ function seed(): MockState {
 				MINOR_PLAYER,
 				NO_BIRTH_DATE_PLAYER,
 				...MEMBER_PLAYERS,
+				...CLUB_PLAYERS,
 				...MANY_MATCHES_PLAYERS
 			].map((p) => ({
 				code: p.code,
@@ -765,6 +790,15 @@ function seed(): MockState {
 				key: MOCK_KEYS.organizerInvite,
 				invitedBy: CAPTAIN_EMAIL,
 				expiresAt: new Date(Date.now() + ORGANIZER_INVITE_DAYS * 24 * HOUR_MS).toISOString()
+			}
+		],
+		clubInvites: [
+			{
+				club: TARNWICK_CLUB,
+				email: VERIFIED_EMAIL,
+				key: MOCK_KEYS.clubInvite,
+				invitedBy: WARDEN_EMAIL,
+				expiresAt: new Date(Date.now() + CLUB_INVITE_MS).toISOString()
 			}
 		],
 		// Fixtures list newest first; the state keeps them oldest first, as new ones are pushed.
@@ -902,7 +936,7 @@ export function createMockStore() {
 	}
 
 	function sendMail(
-		kind: Exclude<MockMail['kind'], 'data_export' | 'organizer_invite'>,
+		kind: Exclude<MockMail['kind'], 'data_export' | 'organizer_invite' | 'club_invite'>,
 		to: string
 	): string | null {
 		let key: string | null = null;
@@ -997,7 +1031,9 @@ export function createMockStore() {
 		playerOfAccount,
 		nextCounter,
 		isActivePlayer,
-		clubConsented,
+		clubConsented(match: MockMatch): boolean {
+			return clubConsented(this, match);
+		},
 		sendMail,
 
 		/**
@@ -1211,7 +1247,7 @@ export function createMockStore() {
 					if (linked.email === old) linked.email = token.email;
 				}
 				// An invite follows its sender, but stays with the address it was sent to.
-				for (const invite of state.organizerInvites ?? []) {
+				for (const invite of [...(state.organizerInvites ?? []), ...(state.clubInvites ?? [])]) {
 					if (invite.invitedBy === old) invite.invitedBy = token.email;
 				}
 				// The notifications belong to the account, so they follow its new login.
@@ -1511,8 +1547,10 @@ export function createMockStore() {
 
 		// The Event and club rules are in `events.ts`. Tests and other rules call these on the store.
 
-		/** `club` of `events.ts`. */
-		club,
+		/** `club` of `clubs.ts`. */
+		club(code: string) {
+			return club(this, code);
+		},
 
 		/** `managedOrganizer` of `events.ts`. */
 		managedOrganizer(email: string, organizer: string): string | null {
@@ -1578,6 +1616,11 @@ export function createMockStore() {
 			const left = membershipOf(account, organizer)?.organizer;
 			if (left !== undefined) delete account.organizerHolds?.[left];
 			account.organizers = account.organizers.filter((m) => m.organizer !== left);
+		},
+
+		/** Takes an account out of a club, as another admin removing it would. */
+		removeClubAdmin(email: string, club: string): void {
+			dropClubAdmin(this, email, club);
 		}
 	};
 }

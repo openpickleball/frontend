@@ -109,7 +109,7 @@ export function isPhone(page: Page) {
 }
 
 /** The nav pages: tabs below 1024px, side nav entries from 1024px. Settings is in the account menu. */
-type NavPage = 'Record a match' | 'Events' | 'Players';
+type NavPage = 'Record a match' | 'Organize' | 'Players';
 type AccountPage = 'Settings';
 
 /** The account button in the side nav foot (from 1024px) or the Account tab (below). */
@@ -155,7 +155,7 @@ function navLink(page: Page, name: NavPage) {
 }
 
 /**
- * Go to a page: one of the nav's (Record a match, Events, Players), or Settings through the account
+ * Go to a page: one of the nav's (Record a match, Organize, Players), or Settings through the account
  * menu.
  */
 export async function openFromNav(page: Page, name: NavPage | AccountPage) {

@@ -7,6 +7,7 @@ import {
 	SETTINGS_ITEM,
 	accountCurrent,
 	NOTIFICATIONS_HREF,
+	ORGANIZE_ITEM,
 	bellName,
 	isCurrent,
 	navItems
@@ -16,8 +17,8 @@ const children = createRawSnippet(() => ({ render: () => '<h1>Stub</h1>' }));
 
 const ACCOUNT = { name: 'Tamsin Vale', initials: 'TV', signOut: () => {} };
 
-function shell(pathname: string, organizer?: boolean) {
-	return render(AppShell, { props: { pathname, children, organizer, account: ACCOUNT } }).body;
+function shell(pathname: string, organize?: boolean) {
+	return render(AppShell, { props: { pathname, children, organize, account: ACCOUNT } }).body;
 }
 
 /** The phone's top bar: the header hidden from 1024px. */
@@ -137,14 +138,23 @@ describe('isCurrent', () => {
 		expect(accountCurrent('/players')).toBe(false);
 	});
 
-	it('marks Settings, not Events, on "Become an organizer", and Events on its own pages', () => {
-		const events = { href: '/organizer', label: 'Events' } as (typeof NAV_ITEMS)[number];
-		expect(isCurrent(settings, '/organizer/new')).toBe(true);
-		expect(isCurrent(events, '/organizer/new')).toBe(false);
-		expect(isCurrent(events, '/organizer')).toBe(true);
-		expect(isCurrent(events, '/organizer/events/E-SEED-0001')).toBe(true);
-		expect(isCurrent(events, '/organizer/platforms/G-K7MQ-2RD4')).toBe(true);
-		expect(isCurrent(events, '/organizer/members/G-K7MQ-2RD4')).toBe(true);
+	it('marks Settings, not Organize, on "Become an organizer" and "Create a club"', () => {
+		for (const path of ['/organizer/new', '/clubs/new']) {
+			expect(isCurrent(settings, path), path).toBe(true);
+			expect(isCurrent(ORGANIZE_ITEM, path), path).toBe(false);
+		}
+	});
+
+	it('marks Organize on its own pages and on a club and its pages', () => {
+		for (const path of ['/clubs/C-TEST-0001', '/clubs/C-TEST-0001/admins', '/clubs/news']) {
+			expect(isCurrent(ORGANIZE_ITEM, path), path).toBe(true);
+			expect(isCurrent(settings, path), path).toBe(false);
+		}
+		expect(isCurrent(ORGANIZE_ITEM, '/clubsx')).toBe(false);
+		expect(isCurrent(ORGANIZE_ITEM, '/organizer')).toBe(true);
+		expect(isCurrent(ORGANIZE_ITEM, '/organizer/events/E-SEED-0001')).toBe(true);
+		expect(isCurrent(ORGANIZE_ITEM, '/organizer/platforms/G-K7MQ-2RD4')).toBe(true);
+		expect(isCurrent(ORGANIZE_ITEM, '/organizer/members/G-K7MQ-2RD4')).toBe(true);
 		expect(isCurrent(settings, '/organizer')).toBe(false);
 	});
 
@@ -483,32 +493,35 @@ describe('the side nav foot', () => {
 	});
 });
 
-describe('the Events entry, for organizer members only', () => {
+describe('the Organize entry, for organizer members and club admins only', () => {
 	const hrefsOf = (nav: string) => [...nav.matchAll(/href="([^"]*)"/g)].map((m) => m[1]);
 
-	it('is in neither nav by default or for a non-member', () => {
+	it('is in neither nav by default or for anyone else', () => {
 		for (const body of [shell('/'), shell('/', false)]) {
 			for (const nav of navs(body)) expect(hrefsOf(nav)).not.toContain('/organizer');
-			expect(body).not.toContain('Events');
+			expect(body).not.toContain('Organize');
 		}
 	});
 
-	it('is the last entry of the side nav and the last page tab for a member', () => {
+	it('is the last entry of the side nav and the last page tab', () => {
 		const [side, tabs] = navs(shell('/', true));
 		expect(hrefsOf(side)).toEqual(['/', '/record', '/players', '/organizer']);
 		expect(hrefsOf(tabs)).toEqual(['/', '/record', '/players', '/organizer']);
-		expect(tabs).toMatch(/Events\s*<\/a>/);
+		expect(side).toMatch(/Organize\s*<\/a>/);
+		expect(tabs).toMatch(/Organize\s*<\/a>/);
 		expect(tabs).toContain('grid-cols-5');
 		expect(tabs).not.toContain('grid-cols-4');
 	});
 
-	it('marks Events current on the organizer page in both navs', () => {
-		for (const nav of navs(shell('/organizer', true))) {
-			expect(nav).toMatch(/href="\/organizer"[^>]*aria-current="page"/);
+	it('is current on its page and on a club in both navs', () => {
+		for (const path of ['/organizer', '/clubs/C-TEST-0001/organizers']) {
+			for (const nav of navs(shell(path, true))) {
+				expect(nav, path).toMatch(/href="\/organizer"[^>]*aria-current="page"/);
+			}
 		}
 	});
 
-	it('navItems adds Events only for a member', () => {
+	it('navItems adds it only when asked', () => {
 		expect(navItems(false)).toEqual(NAV_ITEMS);
 		expect(navItems(true).map((item) => item.href)).toEqual([
 			'/',
@@ -533,12 +546,14 @@ describe('the Account tab', () => {
 			expect(tab(shell(path)), path).toMatch(current);
 		}
 		expect(tab(shell('/organizer/new', true))).toMatch(current);
+		expect(tab(shell('/clubs/new', true))).toMatch(current);
 	});
 
-	it('does not look current on the pages with a tab, or on Events', () => {
+	it('does not look current on the pages with a tab, or on Organize', () => {
 		for (const path of ['/', '/record', '/players', '/notifications', '/matches']) {
 			expect(tab(shell(path)), path).not.toMatch(current);
 		}
 		expect(tab(shell('/organizer', true))).not.toMatch(current);
+		expect(tab(shell('/clubs/C-TEST-0001', true))).not.toMatch(current);
 	});
 });

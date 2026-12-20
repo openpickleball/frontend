@@ -151,7 +151,7 @@ describe('the page', () => {
 		await expect.element(screen.getByText(ORG, { exact: true })).toBeVisible();
 		const trail = screen.getByRole('navigation', { name: 'Breadcrumb' });
 		await expect
-			.element(trail.getByRole('link', { name: 'Events' }))
+			.element(trail.getByRole('link', { name: 'Organize' }))
 			.toHaveAttribute('href', '/organizer');
 		expect(list.mock.calls.map(([code]) => code)).toEqual([CODE]);
 	});

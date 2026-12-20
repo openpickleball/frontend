@@ -98,13 +98,13 @@ describe('ResultsReport rows', () => {
 		await expect.element(box).toHaveAttribute('tabindex', '0');
 	});
 
-	it('links a fixed upload to the Event page and back to the Events', async () => {
+	it('links a fixed upload to the Event page and back to Organize', async () => {
 		await render(ResultsReport, { file: sampleResultsFile() });
 		await expect
 			.element(page.getByRole('link', { name: 'Upload a fixed file' }))
 			.toHaveAttribute('href', '/organizer/events/E-SEED-0002');
 		await expect
-			.element(page.getByRole('link', { name: 'Back to Events' }))
+			.element(page.getByRole('link', { name: 'Back to Organize' }))
 			.toHaveAttribute('href', '/organizer');
 	});
 });

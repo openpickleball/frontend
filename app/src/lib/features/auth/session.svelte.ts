@@ -43,6 +43,9 @@ export type OrganizerMembership = Omit<
 	'listed'
 >;
 
+/** A club the signed-in account is an admin of, as `list_my_clubs` and `get_club` give it. */
+export type ClubProfile = OpenComponents['schemas']['ClubOut'];
+
 const looseCode = (code: string): string => code.toUpperCase().replaceAll('-', '');
 
 class Session {
@@ -66,7 +69,7 @@ class Session {
 	 */
 	signOutUnconfirmed = $state(false);
 	/**
-	 * While `signOutUnconfirmed`: the organizer's invite or authorize address that the next sign in
+	 * While `signOutUnconfirmed`: the invite or authorize address that the next sign in
 	 * goes on to. The guard sets it, so leaving the sign-out page doesn't lose it. Memory only.
 	 */
 	signOutNext: string | null = null;
@@ -101,6 +104,18 @@ class Session {
 	 * The list stays as it was, unknown (`null`) if it was never read.
 	 */
 	organizersHeld = $state(false);
+	/**
+	 * Signed in: the clubs the account is an admin of, or null while unknown or loading. Display only,
+	 * as `organizers` is. The two lists are read and changed apart: one never says a thing of the other.
+	 */
+	clubs = $state<ClubProfile[] | null>(null);
+	/**
+	 * True when the last read of the clubs failed. `clubs` keeps the clubs it had, and an empty list
+	 * becomes null. So null means unknown, and an empty list always means no clubs.
+	 */
+	clubsFailed = $state(false);
+	/** As `organizersHeld`, for `clubs`. */
+	clubsHeld = $state(false);
 	/** Signed in: how many passkeys the account has, or null while unknown. */
 	passkeys = $state<number | null>(null);
 	/** Signed in: whether the account has an authenticator app (TOTP), or null while unknown. */
@@ -133,6 +148,16 @@ class Session {
 		return (this.organizers?.length ?? 0) > 0;
 	}
 
+	/** An admin of at least one club. False while unknown, loading or after a failure. */
+	get isClubAdmin(): boolean {
+		return (this.clubs?.length ?? 0) > 0;
+	}
+
+	/** Has the Organize page: an organizer member, a club admin, or both. Display only. */
+	get canOrganize(): boolean {
+		return this.isOrganizer || this.isClubAdmin;
+	}
+
 	/**
 	 * Is the account a member of this organizer? Codes compare in any case, with or without
 	 * hyphens, as the backend reads them. False while unknown. Display only.
@@ -140,6 +165,17 @@ class Session {
 	isMemberOf(code: string): boolean {
 		const wanted = looseCode(code);
 		return this.organizers?.some((m) => looseCode(m.organizer) === wanted) ?? false;
+	}
+
+	/** The account's club with this code, compared as `isMemberOf` does. Null for any other. */
+	clubFor(code: string): ClubProfile | null {
+		const wanted = looseCode(code);
+		return this.clubs?.find((c) => looseCode(c.club) === wanted) ?? null;
+	}
+
+	/** Is the account an admin of this club? False while unknown. Display only. */
+	isAdminOfClub(code: string): boolean {
+		return this.clubFor(code) !== null;
 	}
 
 	/**
@@ -182,6 +218,9 @@ class Session {
 			this.organizers = null;
 			this.organizersFailed = false;
 			this.organizersHeld = false;
+			this.clubs = null;
+			this.clubsFailed = false;
+			this.clubsHeld = false;
 			this.mfaEnrolled = null;
 			this.passkeys = null;
 			this.totp = null;
@@ -257,6 +296,9 @@ class Session {
 		this.organizers = null;
 		this.organizersFailed = false;
 		this.organizersHeld = false;
+		this.clubs = null;
+		this.clubsFailed = false;
+		this.clubsHeld = false;
 		this.mfaEnrolled = null;
 		this.passkeys = null;
 		this.totp = null;

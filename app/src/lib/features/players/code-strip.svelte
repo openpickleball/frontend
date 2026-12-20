@@ -1,12 +1,20 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import type { PlayerCode } from '#lib/domain/index.js';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import { Button } from '#lib/ui/button/index.js';
 
-	let { code, class: className = 'mt-4' }: { code: PlayerCode; class?: string } = $props();
+	let {
+		code,
+		class: className = 'mt-4',
+		testid = 'my-code'
+	}: {
+		/** The player's own code, or a club's on its page. */
+		code: string;
+		class?: string;
+		testid?: string;
+	} = $props();
 
-	// The player's code on Home, close under the header: the "OPEN code" caption, the code and a
+	// The player's code on Home, close under the header, and a club's on its page: the "OPEN code" caption, the code and a
 	// Copy icon button, on one row. No line above it. Only the caption and code wrap, never the
 	// button. A toast confirms the copy.
 	async function copy() {
@@ -22,7 +30,7 @@
 <div class={['flex items-center gap-2', className]}>
 	<p class="flex min-w-0 flex-wrap items-baseline gap-x-2">
 		<span class="label">OPEN code</span>
-		<span class="open-code text-xl text-secondary" data-testid="my-code">
+		<span class="open-code text-xl text-secondary" data-testid={testid}>
 			{code}
 		</span>
 	</p>

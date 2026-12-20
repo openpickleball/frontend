@@ -70,8 +70,8 @@ export function checkLogin(store: MockStore, email: string, password: string): L
 }
 
 /**
- * `DELETE accounts/me`: the account goes, its session ends and its organizer memberships go
- * with it. Its player stays, unlinked, so it shows as a private player like one of an
+ * `DELETE accounts/me`: the account goes, its session ends and its organizer memberships and club roles
+ * go with it. Its player stays, unlinked, so it shows as a private player like one of an
  * inactive account, and the same address can sign up again.
  */
 export function deleteAccount(store: MockStore, email: string): void {
@@ -89,6 +89,7 @@ export function deleteAccount(store: MockStore, email: string): void {
 	state.organizerInvites = (state.organizerInvites ?? []).filter(
 		(invite) => invite.invitedBy !== email
 	);
+	state.clubInvites = (state.clubInvites ?? []).filter((invite) => invite.invitedBy !== email);
 	if (state.session?.email === email) state.session = null;
 	if (state.pendingEmail === email) state.pendingEmail = null;
 	if (state.signupHold?.email === email) state.signupHold = null;

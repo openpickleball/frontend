@@ -7,6 +7,7 @@ import { afterSignOut, holdsLinkAddress, isBarePath, redirectFor } from './guard
 
 const SIGN_OUT = '/account/sign-out';
 const INVITE = `/organizer/invites/${'made-up_key'.padEnd(43, '0')}`;
+const CLUB_INVITE = `/clubs/invites/${'made-up_key'.padEnd(43, '0')}`;
 const AUTHORIZE = '/oauth/authorize/?response_type=code&client_id=made-up&state=abc%2B%2F%3D';
 
 const next = (to: string) => `?next=${encodeURIComponent(to)}`;
@@ -27,7 +28,9 @@ describe('afterSignOut', () => {
 		['/settings', ''],
 		['/players?q=quill', ''],
 		[INVITE, next(INVITE)],
+		[CLUB_INVITE, next(CLUB_INVITE)],
 		[`${SIGN_OUT}${next(INVITE)}`, next(INVITE)],
+		[`${SIGN_OUT}${next(CLUB_INVITE)}`, next(CLUB_INVITE)],
 		[`/link/continue${next(AUTHORIZE)}`, next(AUTHORIZE)],
 		['/link/consent?request=made-up', ''],
 		[`${SIGN_OUT}${next('/matches')}`, ''],
@@ -46,6 +49,7 @@ describe('afterSignOut', () => {
 
 	it.each([
 		[INVITE, LOGIN + next(INVITE), SIGN_OUT + next(INVITE)],
+		[CLUB_INVITE, LOGIN + next(CLUB_INVITE), SIGN_OUT + next(CLUB_INVITE)],
 		[`/link/continue${next(AUTHORIZE)}`, LOGIN, SIGN_OUT + next(AUTHORIZE)],
 		['/link/consent', LOGIN, SIGN_OUT]
 	])('takes only an invite along to Sign in from %s, for no page of its own', (from, yes, no) => {
@@ -71,11 +75,14 @@ describe('while a sign out is not confirmed', () => {
 		expect(redirectFor(at(path), false, UNCONFIRMED)).toBe(SIGN_OUT);
 	});
 
-	it('keeps an invite, on its page or on the way to Sign in with it', () => {
-		for (const path of [INVITE, `/account/login${next(INVITE)}`]) {
-			expect(redirectFor(at(path), false, UNCONFIRMED), path).toBe(SIGN_OUT + next(INVITE));
+	it.each([INVITE, CLUB_INVITE])(
+		'keeps %s, on its page or on the way to Sign in with it',
+		(invite) => {
+			for (const path of [invite, `/account/login${next(invite)}`]) {
+				expect(redirectFor(at(path), false, UNCONFIRMED), path).toBe(SIGN_OUT + next(invite));
+			}
 		}
-	});
+	);
 
 	it('leaves the sign-out page and the ended consent page alone: each says it itself', () => {
 		for (const path of [SIGN_OUT, SIGN_OUT + next(INVITE), '/link/consent']) {
@@ -118,6 +125,8 @@ it('ends on one page from every page in every state, with no loop', () => {
 		SIGN_OUT + next(INVITE),
 		SIGN_OUT + next(AUTHORIZE),
 		INVITE,
+		SIGN_OUT + next(CLUB_INVITE),
+		CLUB_INVITE,
 		'/link/consent',
 		'/link/consent?request=made-up',
 		`/link/continue${next(AUTHORIZE)}`

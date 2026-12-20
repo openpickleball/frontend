@@ -83,10 +83,10 @@ test('a signed-out player signs in, accepts by keyboard, and leaves no key behin
 	await expectNoAxeViolations(page);
 	expect(accepts).toEqual(['POST']);
 
-	await link(page, 'Go to Events').click();
+	await link(page, 'Go to Organize').click();
 	await expect(page).toHaveURL('/organizer');
 	await expect(link(page, `Platforms for ${ORG}`)).toBeVisible();
-	await openFromNav(page, 'Events');
+	await openFromNav(page, 'Organize');
 	expect(await left(page)).toEqual([]);
 
 	// Nothing on the device has it, and no request named it.

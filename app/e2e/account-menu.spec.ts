@@ -19,7 +19,7 @@ const ITEMS = ['Settings', 'Send feedback', 'Sign out'];
 
 for (const [who, email, tabs] of [
 	['a player', VERIFIED_EMAIL, ['Home', 'Record', 'Players']],
-	['an organizer member', ORGANIZER_EMAIL, ['Home', 'Record', 'Players', 'Events']]
+	['an organizer member', ORGANIZER_EMAIL, ['Home', 'Record', 'Players', 'Organize']]
 ] as const) {
 	test(`${who} has the right tabs, and the Account tab last, on a phone`, async ({ page }) => {
 		await signIn(page, email, MOCK_PASSWORD);
@@ -35,7 +35,7 @@ for (const [who, email, tabs] of [
 		// No pages and no help links: those are tabs, or in Settings. No Edit details either.
 		await expect(sheet.getByRole('link', { name: 'Edit details' })).toHaveCount(0);
 		await expect(sheet.getByRole('link', { name: /^Help for/ })).toHaveCount(0);
-		await expect(sheet.getByRole('link', { name: 'Events' })).toHaveCount(0);
+		await expect(sheet.getByRole('link', { name: 'Organize' })).toHaveCount(0);
 		await expect(sheet.getByRole('link', { name: 'Public profile' })).toHaveCount(0);
 	});
 }
@@ -170,12 +170,12 @@ test('the account button looks current on every Settings page, and the row says 
 	}
 });
 
-test('Record a match and Events are tabs, current on their own pages', async ({ page }) => {
+test('Record a match and Organize are tabs, current on their own pages', async ({ page }) => {
 	await signIn(page, ORGANIZER_EMAIL, MOCK_PASSWORD);
 	await page.goto('/record');
 	await expectNavCurrent(page, 'Record a match');
 	await page.goto('/organizer');
-	await expectNavCurrent(page, 'Events');
+	await expectNavCurrent(page, 'Organize');
 	await expect(accountButton(page)).not.toHaveAttribute('data-current');
 });
 

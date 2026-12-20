@@ -68,7 +68,7 @@ test('an admin applies for a new organizer, and reads the request and its checks
 	await expect(page.getByText('open-verification=', { exact: false })).toBeVisible();
 	await expectNoSidewaysScroll(page, { against: 'viewport' });
 
-	// Events now says the request is open, with a way back to it.
+	// Organize now says the request is open, with a way back to it.
 	await page.goto('/organizer');
 	await page
 		.getByRole('link', { name: 'See the verification request for Saltmarsh Open Play' })

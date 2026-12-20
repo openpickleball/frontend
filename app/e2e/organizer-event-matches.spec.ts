@@ -66,7 +66,7 @@ test('opens a match from the Event, and voids it with the keyboard only', async 
 	await row.focus();
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(`${EVENT}/matches/${DISPUTED}`);
-	await expectNavCurrent(page, 'Events');
+	await expectNavCurrent(page, 'Organize');
 
 	await page.getByRole('button', { name: 'Void this match' }).focus();
 	await page.keyboard.press('Enter');

@@ -112,7 +112,7 @@ describe.each([
 		}
 	);
 
-	it('goes to the Events page before the holds list answers, and says it after', async () => {
+	it('goes to Organize before the holds list answers, and says it after', async () => {
 		const read = Promise.withResolvers<Standing>();
 		mocked.standingAfterSettle.mockReturnValue(read.promise);
 		await act();

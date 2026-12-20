@@ -291,7 +291,13 @@ describe('acceptInvite', () => {
 		session.organizers = [];
 		session.organizersFailed = true;
 		await acceptInvite(KEY, [], { api });
-		expect(calls).toEqual([ACCEPT, MEMBERSHIPS, expect.stringContaining('authenticators')]);
+		// The read of the account's state, which has its clubs too, in any order.
+		expect(calls[0]).toBe(ACCEPT);
+		expect(calls.slice(1).sort()).toEqual([
+			expect.stringContaining('authenticators'),
+			'GET /api/v1/clubs',
+			MEMBERSHIPS
+		]);
 		expect(own(BRACKENMOOR)).toBeDefined();
 		expect(session.organizersFailed).toBe(false);
 	});

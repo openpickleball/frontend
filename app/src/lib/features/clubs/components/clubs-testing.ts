@@ -1,0 +1,47 @@
+/** Made-up clubs and refusals for the component tests of this feature. */
+import { AppError, type AppErrorFields } from '#lib/api/index.js';
+import type { ClubProfile } from '../services.js';
+
+export const OSIER: ClubProfile = {
+	club: 'C-TEST-0001',
+	name: 'Osier Lane Club',
+	city: 'Fenwater',
+	region: 'North Fen'
+};
+export const TARNWICK: ClubProfile = {
+	club: 'C-TEST-0002',
+	name: 'Tarnwick Paddle Club',
+	city: 'Tarnwick',
+	region: ''
+};
+export const BARE: ClubProfile = {
+	club: 'C-TEST-0003',
+	name: 'Alder Court',
+	city: '',
+	region: ''
+};
+
+export const refusal = (fields: Partial<AppErrorFields> = {}) =>
+	new AppError({
+		kind: 'server',
+		status: 500,
+		code: 'x',
+		message: 'Something went wrong on our side.',
+		fields: {},
+		...fields
+	});
+export const notFound = () =>
+	refusal({ kind: 'not_found', status: 404, code: 'not_found', message: 'x' });
+export const offline = () =>
+	refusal({ kind: 'network', status: null, code: 'network_error', message: "Can't reach OPEN." });
+export const mfaRequired = () => refusal({ kind: 'forbidden', status: 403, code: 'mfa_required' });
+export const conflict = (code: string) => refusal({ kind: 'conflict', status: 409, code });
+export const throttled = () =>
+	refusal({ kind: 'throttled', status: 429, code: 'throttled', message: 'x', retryAfter: 60 });
+
+export function deferred<T>() {
+	let resolve!: (value: T) => void;
+	let reject!: (reason: unknown) => void;
+	const promise = new Promise<T>((yes, no) => ([resolve, reject] = [yes, no]));
+	return { promise, resolve, reject };
+}

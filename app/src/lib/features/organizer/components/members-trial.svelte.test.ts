@@ -112,6 +112,6 @@ it.each(PHASES)('an accepted invite tells what waits for the trial, for %s', asy
 	vi.mocked(services.acceptInvite).mockResolvedValue(joined);
 	const screen = await render(AcceptInvite, { inviteKey: 'made-up_key'.padEnd(43, '0') });
 	await screen.getByRole('button', { name: 'Accept invite' }).click();
-	await expect.element(screen.getByRole('link', { name: 'Go to Events' })).toBeVisible();
+	await expect.element(screen.getByRole('link', { name: 'Go to Organize' })).toBeVisible();
 	expectTrialTold(screen.container);
 });

@@ -40,8 +40,13 @@ const expected: Record<string, string> = {
 	'./players/[code]/insights/+page.svelte': 'Player',
 	'./players/[code]/insights/history/+page.svelte': 'Player',
 	'./players/[code]/insights/partners/+page.svelte': 'Player',
-	'./organizer/+page.svelte': 'Events',
+	'./organizer/+page.svelte': 'Organize',
 	'./organizer/new/+page.svelte': 'Become an organizer',
+	'./clubs/new/+page.svelte': 'Create a club',
+	'./clubs/[code]/+page.svelte': 'Club',
+	'./clubs/invites/[key]/+page.svelte': 'Club invite',
+	'./clubs/[code]/admins/+page.svelte': 'Admins',
+	'./clubs/[code]/organizers/+page.svelte': 'Organizers',
 	'./organizer/events/[code]/+page.svelte': 'Upload results',
 	'./organizer/events/[code]/matches/[match]/+page.svelte': 'Match',
 	'./organizer/events/[code]/matches/[match]/correct/+page.svelte': 'Correct this match',
@@ -113,6 +118,7 @@ const propsFor = (path: string): Record<string, unknown> => {
 	if (path === './organizer/verification/[code]/+page.svelte') {
 		return { params: { code: 'G-WN3P-8TQX' } };
 	}
+	if (path.startsWith('./clubs/[code]/')) return { params: { code: 'C-TEST-0001' } };
 	if (path === './players/[code]/+page.svelte') return { params: { code: PLAYER_CODE } };
 	if (path === './organizer/results-files/[code]/+page.svelte') {
 		return { params: { code: 'F-MOCK-0001' } };
