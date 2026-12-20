@@ -49,9 +49,8 @@ test('signs in, records a singles match and sees it in the list', async ({ page 
 	const field = page.getByLabel("Your opponent's OPEN code");
 	await field.fill(opponent!);
 	await field.blur();
-	// The backend refuses a match that repeats one from the same day. Three games, each won 11 to
-	// 0-9, give 1000 score lines, picked from the time of day, so a line repeats only after
-	// 1000 seconds and runs less than 1000 seconds apart never collide.
+	// Three games, each won 11 to 0-9, give 1000 score lines, picked from the time of day, so each
+	// run's match can be told from the others in the list.
 	const now = new Date();
 	const tick = (now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds()) % 1000;
 	const losers = String(tick).padStart(3, '0').split('');
@@ -63,9 +62,18 @@ test('signs in, records a singles match and sees it in the list', async ({ page 
 	}
 	await page.getByRole('button', { name: 'Record and confirm score' }).click();
 
+	// A second run on one day asks whether the same two played again, about every match of that day
+	// it can name. It can ask again when the backend names another one.
+	const yes = page.getByRole('button', { name: 'Yes, we played again' });
+	const waiting = page.getByRole('heading', { name: 'Waiting for the other team' });
+	await expect(yes.or(waiting)).toBeVisible();
+	while (await yes.isVisible()) {
+		await yes.click();
+		await expect(yes.or(waiting)).toBeVisible();
+	}
 	await expect(page).toHaveURL(MATCH_URL);
 	const code = MATCH_URL.exec(page.url())![1];
-	await expect(page.getByRole('heading', { name: 'Waiting for the other team' })).toBeVisible();
+	await expect(waiting).toBeVisible();
 
 	await page.goto('/matches');
 	await expect(page.locator(`a[href$="/matches/${code}"]`)).toBeVisible();

@@ -59,8 +59,8 @@ Plan approval: given by the owner in advance for this run. Merge hold: until pro
 - `app/src/lib/api/schema/open.json` and `generated/open.d.ts`, from backend `origin/main`. It also brings `rating_change_emails`, Club Events and the withdrawal of a verification request, which nothing here uses: only the mocks' types follow.
 - New: `domain/repeat-match.ts`, `features/same-teams/`, with tests.
 - `domain/models.ts`, `domain/mappers.ts`; `features/record-match/{service,form.svelte,index}.ts`, `components/record-form.svelte`; `features/offline/{send,types,store,queue.svelte,copy,index}.ts`, `components/queue-notice.svelte`; `features/matches/components/{status-panel,match-view}.svelte`; `features/matches/status.ts` (a hold no longer claims other scores: a report named while it is disputed can have the same ones); `features/organizer/copy.ts`, `components/upload-form.svelte`; `routes/record/+page.svelte`, `routes/+layout.svelte`; `mocks/`.
-- e2e: `record.spec.ts`, `offline.spec.ts`, `matches.spec.ts`, `organizer-results-files.spec.ts`.
-- `app/AGENTS.md`, `site/AGENTS.md`, `plans/offline-match-queue/plan.md` (one dated note that a named 409 no longer counts as sent).
+- e2e: `record.spec.ts`, `offline.spec.ts`, `matches.spec.ts`, `organizer-results-files.spec.ts`. `e2e-live/happy-path.spec.ts` answers the question, which a second run on one day gets.
+- `app/README.md`, `app/AGENTS.md`, `site/AGENTS.md`, `plans/offline-match-queue/plan.md` (one dated note that a named 409 no longer counts as sent).
 
 ## Order of work
 
