@@ -102,10 +102,11 @@ When it fails:
 4. "does not come from the npm registry" has no exception. Use a published version of the package.
 5. "could not check" means there was no readable answer, for example because the npm registry was down. Run the job again. If it names a line of `pnpm-lock.yaml`, run `pnpm install` in that project to write the file again. If pnpm now writes a new form, update the script.
 
-**`gitleaks`** scans the branch's whole history with the default rules of [gitleaks](https://github.com/gitleaks/gitleaks). Inline `gitleaks:allow` comments are ignored. When it fails:
+**`gitleaks`** scans the branch's whole history with the default rules of [gitleaks](https://github.com/gitleaks/gitleaks). It includes what a merge commit changed by hand, such as a resolved conflict. Inline `gitleaks:allow` comments are ignored. When it fails:
 
 1. Treat a real secret as leaked: revoke it and tell the maintainers privately. Then remove it from your branch's commits. Never list a real secret as an exception.
-2. If the finding is not a secret, such as a made-up test value, add its fingerprint to `.gitleaksignore` with a comment that says why. A fingerprint names a commit, so it goes stale when you rebase. Add it once your history is final.
+2. If the finding is not a secret, such as a made-up test value, add its fingerprint to `.gitleaksignore` with a comment that says why. A fingerprint names a commit, so it goes stale when you rebase. Add it once your history is final. Copy the fingerprint as the job prints it: for a finding in a merge commit, its path starts with `b/`.
+3. "gitleaks reported an error" or "gitleaks scanned no commits" means the history was not fully scanned. Read the error above it and run the job again.
 
 gitleaks skips some paths, such as lockfiles and `.svg` files, and files git treats as binary. Reviewers check those by eye, with every change to `.gitleaksignore`, `.gitattributes`, `.github/audit-exceptions.json`, `.npmrc` and `pnpm-workspace.yaml`. A lockfile does not always name the registry a package came from, so a `registry` setting in those last two files needs a reason.
 

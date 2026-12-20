@@ -16,7 +16,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 2. An exception needs an advisory id, a package, a project, a reason, and an expiry date. The audit fails on a missing or malformed field, an expired exception, a duplicate, and an exception that matches no current advisory.
 3. The audit fails, and never passes, when it cannot check: the registry is down, pnpm prints something unreadable, or the exceptions file or a lockfile is missing or unreadable. It fails on a locked package that does not come from the npm registry, because pnpm cannot check it, and no project setting can leave packages out or choose who answers.
 4. `audit` runs on every pull request, every push to `main`, weekly, and by hand.
-5. The `gitleaks` job scans the checked-out commit's full history on every pull request and push to `main`, with a pinned and checksummed binary and only the default rules. The eight known findings, none a secret, are in `.gitleaksignore` with reasons.
+5. The `gitleaks` job scans the checked-out commit's full history on every pull request and push to `main`, with a pinned and checksummed binary and only the default rules. It includes what a merge commit changed by hand. It fails when git or gitleaks reports an error, and when no commit was scanned. The eight known findings, none a secret, are in `.gitleaksignore` with reasons.
 6. Both workflows have no paths filter, read-only top-level permissions, and actions pinned by SHA.
 7. CodeQL default setup runs the extended suite, and every open code scanning alert is fixed, or dismissed with a reason, or recorded as accepted (a repository setting, done by or with the approval of an administrator).
 8. After the merge, `audit` and `gitleaks` are required checks on `main` (a repository setting).
@@ -29,7 +29,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 - `app/src/audit-dependencies.test.ts` and `app/src/audit-dependencies-review.test.ts` (new): its tests, in the node project. The second holds the defects the review found.
 - `.github/audit-exceptions.json` (new): `{ "exceptions": [] }`.
 - `.github/workflows/audit.yml` (new), job `audit`.
-- `.github/workflows/secrets.yml` (new), job `gitleaks`, copied from the backend's, with gitleaks 8.30.1 and its sha256.
+- `.github/workflows/secrets.yml` (new), job `gitleaks`, from the backend's, with gitleaks 8.30.1 and its sha256. Two things differ. The scan uses `--remerge-diff HEAD`, because `git log -p` prints nothing for a merge commit. The step reads gitleaks' log, because gitleaks exits 0 when its own `git log` fails.
 - `.gitleaksignore` (new): the eight fingerprints under Proof, with reasons.
 - `CONTRIBUTING.md`: add `audit`, `gitleaks` and the missing `pull-request / check` to the list of checks, and a short "Security checks" section.
 
@@ -69,6 +69,7 @@ The maintainer approved these on 2026-12-19:
 - A silent pass is the riskiest failure, so most tests cover unreadable output.
 - The npm registry being down blocks merges while `audit` is required. Accepted: rerun the job. `--ignore-registry-errors` would turn an outage into a pass.
 - A new advisory can turn an unrelated pull request red. That is the purpose, and the exceptions list is the way out.
+- The scan's error check reads gitleaks' log text. A new gitleaks version may word it differently: without "commits scanned" the step fails, so an upgrade shows it. The count is not compared with `git rev-list --count`, which differs on a good run because of merges.
 - `.gitleaksignore` fingerprints name commits, so a history rewrite would break them. `main` forbids that.
 
 - Known limit: a lockfile entry with only an integrity hash does not name its registry. A pull request that sets another registry for installs, in `.npmrc` or `pnpm-workspace.yaml`, could lock a package from there and still pass. Reviewers check those two files, and `CONTRIBUTING.md` says so.
@@ -124,3 +125,14 @@ $ pnpm exec vitest run --project node src/audit-dependencies-review.test.ts -t '
 ```
 
 The defect was in the message for an unused exception and in pnpm's own message. Two other tests, "keeps an unused exception on one line" and "keeps pnpm's own message on one line", failed before the fix and prove it.
+
+The `Scan the history` step, 2026-12-19. Its `run` text was taken from `secrets.yml` with a YAML parser, before and after the change, and run with `bash -e` and gitleaks 8.30.1 in scratch repositories:
+
+| Repository | Before | After |
+| --- | --- | --- |
+| A clone of this branch | exit 0, 2022 commits scanned | exit 0, 2032 commits scanned |
+| The same, with `HEAD` replaced by `NOSUCH` in the step | exit 0, "0 commits scanned", "no leaks found" | exit 3, "gitleaks reported an error" |
+| Three commits, with the middle one's blob deleted from `.git/objects` | exit 0, "0 commits scanned", "no leaks found" | exit 3, "gitleaks reported an error" |
+| One empty commit | exit 0, "0 commits scanned" | exit 3, "gitleaks scanned no commits" |
+| A made-up key added while resolving a merge conflict in the file `a` | exit 0, "no leaks found" | exit 1, fingerprint `<merge commit>:b/a:generic-api-key:1` |
+| The same, with that fingerprint in `.gitleaksignore` | not run | exit 0 |
