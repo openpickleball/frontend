@@ -266,6 +266,7 @@ describe('applyExceptions', () => {
 });
 
 describe('the command', () => {
+	const VERSIONS = { app: '12.0.1', site: '12.0.2' };
 	let repo: string;
 
 	// A made-up repository with the real script in it, and a stub pnpm that prints what each
@@ -279,14 +280,18 @@ describe('the command', () => {
 		const stub = [
 			'#!/bin/sh',
 			'[ "$1 $2" = "audit --json" ] || exit 64',
+			// Only the pnpm version tells the projects apart, wherever the audit runs pnpm.
+			`case "$(cat package.json)" in *${VERSIONS.app}*) cd '${repo}/app';; *) cd '${repo}/site';; esac`,
 			'cat audit.json',
 			'echo "made-up pnpm message" >&2',
 			'exit "$(cat audit.status)"'
 		];
 		await writeFile(join(repo, 'bin/pnpm'), `${stub.join('\n')}\n`);
 		await chmod(join(repo, 'bin/pnpm'), 0o755);
-		for (const project of ['app', 'site']) {
+		for (const project of ['app', 'site'] as const) {
 			await writeFile(join(repo, project, 'pnpm-lock.yaml'), LOCK);
+			const packageManager = `pnpm@${VERSIONS[project]}`;
+			await writeFile(join(repo, project, 'package.json'), JSON.stringify({ packageManager }));
 		}
 		await except([]);
 		await audited('app', []);

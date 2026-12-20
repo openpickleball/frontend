@@ -40,6 +40,9 @@ beforeEach(async () => {
 	await copyFile(script, join(repo, 'app/scripts/audit-dependencies.mjs'));
 	await writeFile(join(repo, '.github/audit-exceptions.json'), '{ "exceptions": [] }');
 	await writeFile(join(repo, 'site/pnpm-lock.yaml'), lock());
+	for (const project of ['app', 'site']) {
+		await writeFile(join(repo, project, 'package.json'), '{ "packageManager": "pnpm@12.18.0" }');
+	}
 	const vulnerabilities = { info: 0, low: 0, moderate: 0, high: 0, critical: 0 };
 	const clean = JSON.stringify({ advisories: {}, metadata: { vulnerabilities } });
 	await writeFile(join(repo, 'bin/pnpm'), `#!/bin/sh\necho '${clean}'\n`);

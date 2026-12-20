@@ -76,7 +76,8 @@ The maintainer approved these on 2026-12-19:
 
 ## Decisions
 
-- 2026-12-19: the maintainer approved one change to a frozen test, line 288 of `app/src/audit-dependencies-review.test.ts`, from exit 0 to exit 1. The test's exception covers only `app`, but its stub pnpm reports the same vulnerability in `site`, so the audit is right to fail. Nothing else in the file changed.
+- 2026-12-19: the maintainer approved one change to a frozen test, line 288 of `app/src/audit-dependencies-review.test.ts`, from exit 0 to exit 1. The test's exception covers only `app`, but its stub pnpm reports the same vulnerability in `site`, so the audit is right to fail. That was the only line changed then.
+- 2026-12-19: the maintainer chose to fix the cause of the settings that mislead the audit: pnpm no longer runs in the project folder. That needed changes to the setup of two frozen test files, which the maintainer approved in two steps. First, in `app/src/audit-dependencies-review.test.ts`, the stub pnpm's paths to `found.json` and `clean.json` became absolute, with the comment that says where the stub runs. Then that file and `app/src/audit-dependencies-checksums.test.ts` each got a `package.json` in their made-up projects, because the audit now reads the pnpm version from it. No case and no assertion changed.
 
 ## Not doing
 

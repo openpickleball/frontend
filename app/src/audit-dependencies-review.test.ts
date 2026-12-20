@@ -89,13 +89,14 @@ beforeEach(async () => {
 	await writeFile(join(repo, '.github/audit-exceptions.json'), '{ "exceptions": [] }');
 	for (const project of ['app', 'site']) {
 		await writeFile(join(repo, project, 'pnpm-lock.yaml'), clean);
+		await writeFile(join(repo, project, 'package.json'), '{ "packageManager": "pnpm@12.18.0" }');
 	}
-	await pnpm('cat ../clean.json');
+	await pnpm(`cat ${join(repo, 'clean.json')}`);
 });
 
 afterEach(() => rm(repo, { recursive: true, force: true }));
 
-/** Puts a stub pnpm on the PATH. It runs in the project's folder. */
+/** Puts a stub pnpm on the PATH. It runs in a folder the audit chooses. */
 const pnpm = async (...lines: string[]) => {
 	await writeFile(join(repo, 'bin/pnpm'), `#!/bin/sh\n${lines.join('\n')}\n`);
 	await chmod(join(repo, 'bin/pnpm'), 0o755);
@@ -109,7 +110,10 @@ const run = () =>
 
 /** A stub that finds the advisory only when it is given an argument, as pnpm does. */
 const findsOnlyWith = (argument: string) =>
-	pnpm(`case " $* " in *" ${argument} "*) cat ../found.json; exit 1;; esac`, 'cat ../clean.json');
+	pnpm(
+		`case " $* " in *" ${argument} "*) cat ${join(repo, 'found.json')}; exit 1;; esac`,
+		`cat ${join(repo, 'clean.json')}`
+	);
 
 describe('what pnpm is asked', () => {
 	it('includes optional dependencies, which "optional: false" in a project leaves out', async () => {
@@ -280,7 +284,7 @@ describe('what reaches the job log', () => {
 
 	// An accepted exception's package equals the advisory's, which is already on one line.
 	it('keeps the reason of an accepted exception on one line', async () => {
-		await pnpm('cat ../found.json; exit 1');
+		await pnpm(`cat ${join(repo, 'found.json')}; exit 1`);
 		await except({ reason: `Made\r${COMMAND}` });
 		const { status, stdout } = run();
 		expect(stdout).toContain(`is accepted until 2999-12-31: Made ${COMMAND}`);
