@@ -128,6 +128,17 @@ test("an admin answers a moderator's question by sending the whole form again", 
 	await expect(page.getByRole('button', { name: 'Answer by updating the form' })).toHaveCount(0);
 });
 
+for (const colorScheme of ['light', 'dark'] as const) {
+	test(`an open question fits 320px (${colorScheme})`, async ({ page }) => {
+		await page.setViewportSize({ width: 320, height: 640 });
+		await page.emulateMedia({ colorScheme });
+		await signInWithCode(page, MANAGER_EMAIL);
+		await page.goto(THISTLE);
+		await expect(page.getByRole('button', { name: 'Answer by updating the form' })).toBeVisible();
+		await expectNoSidewaysScroll(page, { against: 'viewport' });
+	});
+}
+
 test('an old two-factor step asks for a code before the form is sent', async ({ page }) => {
 	await signInWithCode(page, TWO_FACTOR_EMAIL);
 	await page.goto('/organizer/new');

@@ -159,7 +159,10 @@
 					{QUESTION_CLOSES}
 				</p>
 				<div>
-					<Button onclick={onanswer}>{ANSWER_BY_UPDATING}</Button>
+					<!-- The label wraps: on one line it is wider than the callout on a 320px phone. -->
+					<Button class="text-center whitespace-normal" onclick={onanswer}>
+						{ANSWER_BY_UPDATING}
+					</Button>
 				</div>
 			</AlertDescription>
 		</Alert>
