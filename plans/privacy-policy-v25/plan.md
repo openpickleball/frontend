@@ -1,6 +1,6 @@
 # Plan: Privacy Policy version 25 and Terms version 8 (issue #778, Part 2)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: Medium. Static text only, but both pages make legal promises to players, and `site/` has no automated tests. The steward signs off on the wording before merging.
 
