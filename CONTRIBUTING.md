@@ -53,7 +53,10 @@ A pull request merges only when these checks pass:
 - `app-checks`: a check that the generated API types match the schema snapshots (`pnpm api:gen`, then no diff in `src/lib/api/generated`), `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test:coverage` (the tests with a coverage summary, in the node and browser projects), `pnpm build` and `pnpm check:build` in `app/`.
 - `app-e2e`: `pnpm e2e` in `app/`, the Playwright end-to-end tests at phone size, with axe accessibility checks, then `pnpm e2e:pwa`, the installed app and offline checks.
 - `teaser-build`: `pnpm build` in `site/`.
+- `audit`: no locked package in `app/` or `site/` has a known high or critical vulnerability (see [Security checks](#security-checks)).
+- `gitleaks`: the branch's history holds no secret (see [Security checks](#security-checks)).
 - `sign-off`: every commit carries a DCO sign-off.
+- `pull-request / check`: the commit messages follow the organization's [commit message rules](https://github.com/openpickleball/.github/blob/main/CONTRIBUTING.md#commit-messages), the title has no type prefix, and the description links an issue. It runs again when you edit the title or description.
 
 A maintainer reviews and merges every pull request. A change under `site/` that merges to `main` goes live on openpb.org when the site is next deployed, so check site changes in a browser before you ask for review: both themes (black and ivory), a phone-sized window, and with reduced motion turned on.
 
@@ -80,6 +83,34 @@ git fetch upstream && git rebase --signoff upstream/main
 For a branch in this repository, use `git fetch origin && git rebase --signoff origin/main` instead.
 
 Both rewrite your branch, so push with `git push --force-with-lease`. Only do this on your own branch.
+
+## Security checks
+
+Both checks run on every pull request and every push to `main`. The audit also runs every Monday, because an advisory can appear after a package was locked.
+
+**`audit`** runs `pnpm audit` on both lockfiles and fails on a high or critical advisory. It also fails on a package that does not come from the npm registry, such as one from git, a tarball URL or a local folder, because `pnpm audit` cannot check it. Run it from the repository root:
+
+```bash
+node app/scripts/audit-dependencies.mjs
+```
+
+When it fails:
+
+1. Upgrade the package to a fixed version and run the tests. Dependabot may already have opened a pull request. If another package pulls in the old version, add an override in that project's `pnpm-workspace.yaml`.
+2. If no fix exists, or it cannot land yet, and the vulnerability does not affect OPEN, a maintainer may accept it in `.github/audit-exceptions.json`. An entry needs the advisory `id`, the `package`, the `project` (`app` or `site`), a `reason` and an `expires` date. It covers that advisory in that package and project only. The audit fails once the date has passed or the entry matches no current advisory. pnpm's own ignore settings have no effect: the audit does not read the project's pnpm settings.
+3. A vulnerability that does affect OPEN is a security problem. Report it privately, as the [security policy](https://github.com/openpickleball/.github/blob/main/SECURITY.md) describes, not in a public issue or pull request.
+4. "does not come from the npm registry" has no exception. Use a published version of the package.
+5. "package.json names no exact pnpm version" means the project's `packageManager` is missing or is not a version such as `pnpm@12.18.0`.
+6. "could not check" with another message means there was no readable answer, for example because the npm registry was down. Run the job again. If it is about `pnpm-lock.yaml`, restore that file from `main`, then run `pnpm install` in that project to add your changes again. `pnpm install` alone often leaves the damaged line in place. If pnpm itself writes the form the audit does not know, update the script.
+
+**`gitleaks`** scans the branch's whole history with the default rules of [gitleaks](https://github.com/gitleaks/gitleaks). It includes what a merge commit changed by hand, such as a resolved conflict. Inline `gitleaks:allow` comments are ignored. When it fails:
+
+1. Treat a real secret as leaked: revoke it and tell the maintainers privately. Then remove it from your branch's commits. Never list a real secret as an exception.
+2. If the finding is not a secret, such as a made-up test value, add its fingerprint to `.gitleaksignore` with a comment that says why. A fingerprint names a commit, so it goes stale when you rebase. Add it once your history is final. A squash or rebase merge makes new commits too, so a pull request that adds a fingerprint for one of its own commits needs a merge commit. Copy the fingerprint as the job prints it: for a file that had a conflict in a merge commit, its path starts with `b/`.
+3. "gitleaks reported an error" or "gitleaks scanned no commits" means the history was not fully scanned. Read the error above it and run the job again.
+4. "These commits merge more than one branch at once" means a commit has three or more parents, which the scan cannot read. Replace it with one merge per branch, or rebase, and push again.
+
+gitleaks skips some paths, such as lockfiles and `.svg` files, and files git treats as binary. Reviewers check those by eye, with every change to `.gitleaksignore`, `.gitattributes`, `.github/audit-exceptions.json`, `.npmrc`, `pnpm-workspace.yaml` and `.pnpmfile.cjs`. The audit ignores the last three, but they still decide what an install gets. A lockfile does not always name the registry a package came from, so a `registry` setting needs a reason. A setting that makes pnpm install from another lockfile, such as `lockfileDir` or `gitBranchLockfile`, is refused, because the audit checks only `pnpm-lock.yaml`.
 
 ## Code style
 
