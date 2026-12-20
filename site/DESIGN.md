@@ -106,7 +106,7 @@ components:
 
 # Design System: OPEN Pickleball (openpb.org)
 
-This file records the site in this folder as it is built today. File paths here are relative to this folder. The tokens come from `src/input.css`. The sizes and components come from the classes in `public/index.html`, `public/404.html`, `public/terms/index.html` and `public/privacy/index.html`, and the theme toggle from `public/assets/js/theme-toggle.js`. Values that are Tailwind defaults are marked as such. When the code and this file disagree, the code wins, and this file is updated in the same PR.
+This file records the site in this folder as it is built today. File paths here are relative to this folder. The tokens come from `src/input.css`. The sizes and components come from the classes in `public/index.html`, `public/404.html`, `public/terms/index.html`, `public/privacy/index.html` and `public/organizers/index.html`, and the theme toggle from `public/assets/js/theme-toggle.js`. Values that are Tailwind defaults are marked as such. When the code and this file disagree, the code wins, and this file is updated in the same PR.
 
 ## Overview
 
@@ -199,7 +199,7 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 
 - **Shape:** a full pill (Tailwind's `rounded-full`).
 - **Primary:** the Ink color with Page-colored text, semibold, 0.875rem by 1.75rem of padding, followed by an arrow. It is the "Get involved" button, which opens the interest form.
-- **Outline:** no fill, Ink text and a 1px Line border, with the Primary's type, padding, arrow and focus outline. The border turns Muted on hover. It is "Get in touch" in For organizers and apps, which opens the same form. The Line ring is faint, most of all in ivory, so the label and arrow carry it, as on the footer's GitHub ring.
+- **Outline:** no fill, Ink text and a 1px Line border, with the Primary's type, padding, arrow and focus outline. The border turns Muted on hover. It is "Get in touch" in For organizers and apps, which opens the same form. "Try again" on the Organizers page is the same button with no arrow, because it goes nowhere. The Line ring is faint, most of all in ivory, so the label and arrow carry it, as on the footer's GitHub ring.
 - **Hover / Focus:** the filled button's background turns Muted on hover (the outline button's border does), and the arrow moves 4px right. Focus shows a 2px outline in the Ink color, 4px out.
 - **Icon button:** a 36px circle with a Muted icon that turns Ink on hover (the theme toggle). The footer's GitHub link is a 40px circle with a Line ring that turns Muted on hover.
 
@@ -211,12 +211,12 @@ The site is mostly square. Sections and list items have no box at all, only a 1p
 - **Arrow link:** a link followed by "→" that moves 4px right on hover, used for "Get involved" in the header and on the filled button, and for "Get in touch" on the outline button.
 - **Nav link:** small, with wide tracking. About and For organizers are Muted, turning Ink on hover. Get involved is Ink, turning Muted on hover, with an arrow.
 - **Focus:** the wordmark links (header, teaser and footer), body links, the footer's GitHub link and the theme toggle show a 2px outline in the current color, offset 4px (2px on the toggle). The filled and outline buttons' 2px outline is Ink, offset 4px. The header's nav links and the footer's text links use the browser's own focus ring.
-- **In-page text links:** "Read the charter", "See the code" (in Built in the open and in Get involved), "Licensing and trademark" and "How OPEN is governed" open GitHub in a new tab. "Read the partner docs" (in For organizers and apps) and "read how OPEN is built" (in Get involved) open OPEN's partner and developer sites in a new tab. "Privacy Policy", in Your data is yours, stays in the same tab.
+- **In-page text links:** "Read the charter", "See the code" (in Built in the open and in Get involved), "Licensing and trademark" and "How OPEN is governed" open GitHub in a new tab. "Read the partner docs" (in For organizers and apps) and "read how OPEN is built" (in Get involved) open OPEN's partner and developer sites in a new tab. "Privacy Policy", in Your data is yours, and "See the list", in For organizers and apps, stay in the same tab.
 - **Hero links:** "I'm a player" (to `#promises`) and "I run events or an app" (to `#partners`), under the teaser's `h1`. Two text links of equal weight, side by side, wrapping on a narrow screen. Neither is a button.
 
 ### Ruled list
 
-This is the site's main pattern. Each item has a 1px Line rule on top. Most items then have 1.25rem of space, a Title and Muted body text. The rows in For organizers and apps, in Who runs OPEN and in Where we are, described below, are the exception. The promises list is an ordered list whose titles start with their number in Muted. The How it works steps are an ordered list with the number on its own line above the title, at the Headline size. Both numbers are hidden from screen readers, because the list gives the position. Nothing to give up and Your data is yours are ruled lists of three, each a Title over its body. For organizers and apps has two short ruled lists under group labels, with Body rows (`pt-4`) and no Title, and in "The same for everyone:" each row starts with a bold title inline. Built to stay independent, in Who runs OPEN, has the same Body rows with a bold title inline. The two lists in Where we are have the same Body rows, each opening with an icon (see Status marks below), under an `h3` at Title size that names the state. The promises list, the steps and the lists in Players and organizers, Your data is yours, Who runs OPEN, Where we are and Get involved carry `role="list"`, because Safari drops list semantics from a list with no markers (the checklist below does too). There is no box and no background, and only the Where we are rows have an icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
+This is the site's main pattern. Each item has a 1px Line rule on top. Most items then have 1.25rem of space, a Title and Muted body text. The rows in For organizers and apps, in Who runs OPEN and in Where we are, described below, are the exception. The promises list is an ordered list whose titles start with their number in Muted. The How it works steps are an ordered list with the number on its own line above the title, at the Headline size. Both numbers are hidden from screen readers, because the list gives the position. Nothing to give up and Your data is yours are ruled lists of three, each a Title over its body. For organizers and apps has two short ruled lists under group labels, with Body rows (`pt-4`) and no Title, and in "The same for everyone:" each row starts with a bold title inline. Built to stay independent, in Who runs OPEN, has the same Body rows with a bold title inline. The two lists in Where we are have the same Body rows, each opening with an icon (see Status marks below), under an `h3` at Title size that names the state. The promises list, the steps and the lists in Players and organizers, Your data is yours, Who runs OPEN, Where we are and Get involved carry `role="list"`, because Safari drops list semantics from a list with no markers (the checklist below does too). The Organizers page's list has the same Body rows, each a name in bold Ink over its OPEN Code in small Muted text. There is no box and no background, and only the Where we are rows have an icon. Lists that are part of a paragraph, such as the asks in Get involved, have no rules.
 
 ### Checklist
 
@@ -234,7 +234,7 @@ In the app today shows the app in screenshots. Each one is an image in a simple 
 
 On the home page, a fixed bar with the mark and the OPEN wordmark on the left and the nav links on the right. It sits on the page color at 80% with a backdrop blur. The theme toggle and a Sign in text link (Muted, small, wide tracking, to the app in the same tab) are fixed in the top right corner on their own, so both stay reachable over the teaser while the bar is hidden. Sign in is never filled or outlined, so Get involved stays the page's one filled button.
 
-On the Terms and Privacy pages, the bar is static, with a rule below it. It has the mark and wordmark, linking home, and the theme toggle inside the bar on the right. It has no nav links.
+On the Terms, Privacy and Organizers pages, the bar is static, with a rule below it. It has the mark and wordmark, linking home, and the theme toggle inside the bar on the right. It has no nav links.
 
 ### Theme toggle
 
@@ -246,7 +246,7 @@ A boxed callout on the Terms and Privacy pages: Surface background, Line border,
 
 ### Footer
 
-On the home page: the mark and wordmark with a one-line description, then columns under small uppercase labels (Follow us, Build with OPEN and Contact), then a legal bar in Faint text with a rule above it. On the Terms and Privacy pages, the footer is only the legal bar. It adds a Home link and has no Charter link.
+On the home page: the mark and wordmark with a one-line description, then columns under small uppercase labels (Follow us, Build with OPEN and Contact), then a legal bar in Faint text with a rule above it. On the Terms, Privacy and Organizers pages, the footer is only the legal bar. It adds a Home link and has no Charter link.
 
 ### Horizon (signature)
 

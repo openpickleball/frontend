@@ -35,8 +35,9 @@ No OPEN rating is live yet. The site does not show, label or describe anything a
 ## Capabilities and Constraints
 
 - A static site, served at openpb.org by a DigitalOcean App Platform app. Only `public/` is published, and a change goes live when that app is deployed, not on merge.
-- One home page, plus Terms of Service at `/terms/`, the Privacy Policy at `/privacy/` and a 404 page. `/about/` only redirects to `/#promises`.
+- One home page, plus Terms of Service at `/terms/`, the Privacy Policy at `/privacy/`, the list of organizers at `/organizers/` and a 404 page. `/about/` only redirects to `/#promises`.
 - Only say what is true today. A promise about the future is worded with "will". The site may say how a match reaches a rating, and Where we are may list what is done and what is next, with no dates and no method. Otherwise it adds no copy or graphics about the rating method (its factors, scale or formula), rating data or the roadmap until they are published. The one exception is the app screenshots in In the app today, which show rating data as the app shows it, labeled Demonstration, with made-up players (`../plans/app-screenshots/`).
+- `/organizers/` lists the verified organizers whose admins chose to be listed, by name and OPEN Code, read from OPEN's API in the browser. Nobody can pay for a place or a better one. It lists no apps.
 - A time-bound line, such as an item in Where we are, is checked again when an event makes it false.
 - The site never names a competing rating system and makes no comparison with one. It says "standard external rating system" or "external rating" if it must.
 - No paid tiers, premium features, ads or payment flows (the mission charter).
