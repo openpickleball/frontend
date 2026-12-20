@@ -6,6 +6,7 @@ import { ClubForm } from './club-form.svelte.js';
 import {
 	CREATE_EMAIL_UNVERIFIED,
 	CREATE_LIMIT,
+	CREATE_UNCLEAR,
 	ENTER_CLUB_NAME,
 	NOT_SAVED,
 	createProblem
@@ -97,7 +98,9 @@ describe('ClubForm', () => {
 			'Too many requests. Try again in 2 minutes.'
 		],
 		['a 422 with no field', { status: 422, kind: 'validation' }, 'Backend text.'],
-		['a server error', {}, 'Backend text.']
+		['a server error', {}, CREATE_UNCLEAR],
+		['no answer', { status: null, kind: 'network' }, CREATE_UNCLEAR],
+		['a 404', { status: 404, kind: 'not_found', code: 'not_found' }, NOT_SAVED]
 	] as const)('says what stopped it: %s', async (_, fields, message) => {
 		const form = filled();
 		const send = async () => {

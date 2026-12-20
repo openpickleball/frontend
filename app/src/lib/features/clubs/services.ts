@@ -6,7 +6,13 @@
  * Display only: the backend decides who may manage a club. A 404 may mean that the account is no
  * admin any more, so it reads the account's clubs again (`loadClubs`) before it throws.
  */
-import { api as appApi, unwrap, type ApiOption, type OpenComponents } from '#lib/api/index.js';
+import {
+	api as appApi,
+	isAppError,
+	unwrap,
+	type ApiOption,
+	type OpenComponents
+} from '#lib/api/index.js';
 import {
 	dropClubsRead,
 	loadClubs,
@@ -18,6 +24,7 @@ import {
 import {
 	acceptOnce,
 	forThisAccount,
+	isUnclear,
 	readOrRefresh,
 	stepUp
 } from '#lib/features/organizer/index.js';
@@ -45,7 +52,8 @@ async function learnClub(
 
 /**
  * `create_club`: the account becomes its only admin. The backend decides who may create one (a
- * verified email, and a limit per account). It needs no two-factor.
+ * verified email, and a limit per account). It needs no two-factor. With no clear answer it reads
+ * the clubs again before it throws, because the club may have been created.
  */
 export async function createClub(
 	profile: Required<ClubChanges>,
@@ -53,7 +61,14 @@ export async function createClub(
 ): Promise<ClubProfile> {
 	const { api = appApi } = options;
 	return forThisAccount(async (changed) => {
-		const made = await unwrap(api.open.POST('/api/v1/clubs', { body: profile }));
+		let made: ClubProfile;
+		try {
+			made = await unwrap(api.open.POST('/api/v1/clubs', { body: profile }));
+		} catch (error) {
+			// The club may exist. Then Organize has it, also for a player who had no club.
+			if (!changed() && isAppError(error) && isUnclear(error)) await loadClubs(options);
+			throw error;
+		}
 		if (!changed()) await learnClub(made, changed, options);
 		return made;
 	});

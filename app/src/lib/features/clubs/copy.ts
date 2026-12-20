@@ -10,6 +10,7 @@
  * club admin can record or confirm a match.
  */
 import { AGREEMENTS_REQUIRED, waitText, type AppError } from '#lib/api/index.js';
+import { isUnclear } from '#lib/features/organizer/index.js';
 import type { ClubProfile } from './services.js';
 
 export const TRY_AGAIN = 'Try again';
@@ -56,6 +57,9 @@ export const CLUB_CREATED = 'Club created';
 export const ENTER_CLUB_NAME = 'Enter a name for the club.';
 export const CREATE_EMAIL_UNVERIFIED = 'Verify your email address before you create a club.';
 export const CREATE_LIMIT = "You're already an admin of as many clubs as one account can create.";
+/** No clear answer came. A second club can't be deleted, so this says to look first. */
+export const CREATE_UNCLEAR =
+	"We can't tell if the club was created. Check Organize before you try again.";
 export const NOT_SAVED = 'The club could not be saved. Try again.';
 
 /** The fields of both club forms, in the order they show. */
@@ -66,7 +70,9 @@ export type ClubField = (typeof CLUB_FIELDS)[number];
 export function createProblem(error: AppError): string {
 	if (error.code === AGREEMENTS_REQUIRED) return error.message;
 	if (error.code === 'create_limit') return CREATE_LIMIT;
-	return clubProblem(error, CREATE_EMAIL_UNVERIFIED);
+	if (isUnclear(error)) return CREATE_UNCLEAR;
+	// A plain 403 is about the email address, and a 404 is not.
+	return clubProblem(error, error.kind === 'not_found' ? NOT_SAVED : CREATE_EMAIL_UNVERIFIED);
 }
 
 // A club's page.
