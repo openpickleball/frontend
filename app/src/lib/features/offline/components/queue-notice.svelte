@@ -95,9 +95,17 @@
 		if (deleted) onopen?.(shown[0]);
 	}
 
-	/** Follow what OPEN still has. When the device can't store that, the question stays as it was. */
+	/** True while focus is in the notice, so a part that leaves by itself can pass focus on. */
+	let focusInside = false;
+
+	/**
+	 * Follow what OPEN still has. When the device can't store that, the question stays as it was.
+	 * A match that left the question can take focus with it: focus moves on then, as after a delete.
+	 */
 	async function stillThere(id: string, shown: MatchCode[], there: MatchCode[]) {
 		await queue.stillThere(id, shown, there).catch(() => {});
+		await tick();
+		if (focusInside && !notice?.contains(document.activeElement)) await moveFocus();
 	}
 
 	/** Change the device's copy. When that fails, say `message` on the match, with focus on it. */
@@ -141,6 +149,8 @@
 		}
 	}
 </script>
+
+<svelte:document onfocusin={(event) => (focusInside = !!notice?.contains(event.target as Node))} />
 
 {#if expired}
 	<section aria-label="Matches deleted" class="grid gap-4 pt-4">
