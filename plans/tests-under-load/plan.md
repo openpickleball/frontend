@@ -40,7 +40,7 @@ Four full runs under load failed 4 of 4, with 17, 18, 21 and 24 failed files:
 
 | Browser pages                 | Idle    | Under load       | Failed under load                                 |
 | ----------------------------- | ------- | ---------------- | ------------------------------------------------- |
-| 12, together with node (main) | 39 s    | 242 to 253 s     | 17 to 24 files                                    |
+| 12, together with node (main) | 39 s    | 242 to 262 s     | 17 to 24 files                                    |
 | 12, after node                | not run | 185 s, cut short | a test page never loaded, plus causes 2 and 5     |
 | 8, after node                 | 47 s    | 248 s            | 3 tests (causes 2 and 6)                          |
 | 6, after node                 | 59 s    | 266 s            | 1 test (cause 6), and no test took over 8 seconds |

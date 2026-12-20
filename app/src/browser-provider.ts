@@ -15,8 +15,8 @@ class FrameFromIframeProvider extends PlaywrightBrowserProvider {
 	override getCommandsContext(sessionId: string) {
 		const context = super.getCommandsContext(sessionId);
 		const { page } = context;
-		// Changed in place: `iframe` is a getter, which a copy would read once. Vitest adds the path of
-		// the test file to the same object.
+		// Vitest copies this context into one that also holds the path of the test file, and calls
+		// `frame` on that, so the path is on `this`.
 		context.frame = async function (this: { testPath?: string }) {
 			// Most often Playwright knows the frame already, by the file in its address. Asking the page
 			// takes two round trips, which are slow on a busy machine.
