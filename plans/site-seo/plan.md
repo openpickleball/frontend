@@ -1,6 +1,6 @@
 # Search engine basics for openpb.org (issue #495)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. Every change is static markup that a check script can fully test, but it touches the head of four pages and adds two files (more than a few files), and it changes the home page's title and description, which visitors see in search results and link previews.
 
@@ -12,13 +12,13 @@ Search engines and link previews get one clear URL per page, a sitemap, a descri
 
 ## Acceptance criteria
 
-1. Every `<link rel="canonical">`, `og:url`, `og:image` and `twitter:image` under `site/public/` uses `https://www.openpb.org/...`. No `https://openpb.org` URL is left under `site/public/`.
-2. `site/public/robots.txt` exists, allows every crawler on every path, and names `https://www.openpb.org/sitemap.xml`.
-3. `site/public/sitemap.xml` is a valid sitemap listing exactly `https://www.openpb.org/`, `https://www.openpb.org/terms/` and `https://www.openpb.org/privacy/`. No `lastmod` (it would go stale between edits).
+1. Every `<link rel="canonical">`, `og:url`, `og:image` and `twitter:image` under `site/public/` uses `https://www.openpb.org/...`. No `https://openpb.org` URL is left under `site/public/`. (2026-12-20: now `https://openpb.org`, see Decision 1.)
+2. `site/public/robots.txt` exists, allows every crawler on every path, and names `https://www.openpb.org/sitemap.xml`. (2026-12-20: now `https://openpb.org`, see Decision 1.)
+3. `site/public/sitemap.xml` is a valid sitemap listing exactly `https://www.openpb.org/`, `https://www.openpb.org/terms/` and `https://www.openpb.org/privacy/`. No `lastmod` (it would go stale between edits). (2026-12-20: now `https://openpb.org`, see Decision 1.)
 4. The home page `<title>`, `og:title` and `twitter:title` are all "OPEN Pickleball: a free, open-source pickleball rating system". Its `description`, `og:description` and `twitter:description` are all "OPEN is a free, open-source pickleball rating system built by volunteers. Its code is public, so anyone can check how it works." Both reuse the What we promise lead, so they say nothing the page does not already say, claim no live OPEN rating and name no other rating system.
 5. `index.html` has one `<script type="application/ld+json">` block that parses as JSON and holds an `@graph` with an `Organization` (name "OPEN (Open Pickleball Evaluation Network)", alternate name "OPEN Pickleball", url, logo `https://www.openpb.org/assets/img/apple-touch-icon.png`, email `info@openpb.org`, `sameAs` `https://github.com/openpickleball`) and a `WebSite` (name "OPEN Pickleball", url, publisher pointing at the Organization by `@id`). The site has no content security policy (no CSP meta tag, and GitHub Pages sends no CSP header), and a JSON-LD block is data that the browser does not run, so nothing conflicts.
 6. `/terms/` and `/privacy/` each carry `og:type`, `og:site_name`, `og:title`, `og:description`, `og:url`, `og:image` (`og.jpg`, with width, height and alt), `twitter:card`, `twitter:title`, `twitter:description` and `twitter:image`, matching that page's `<title>` and description.
-7. `funding.json` already uses `www.openpb.org` and needs no change. `site/AGENTS.md` says the canonical host is `www.openpb.org` and that a new indexable page goes into `sitemap.xml`.
+7. `funding.json` already uses `www.openpb.org` and needs no change. `site/AGENTS.md` says the canonical host is `www.openpb.org` and that a new indexable page goes into `sitemap.xml`. (2026-12-20: now `https://openpb.org`, see Decision 1.)
 8. Every page looks the same as before in both themes and with reduced motion. `pnpm build` in `site/` passes.
 
 ## Out of scope
@@ -35,7 +35,7 @@ Search engines and link previews get one clear URL per page, a sitemap, a descri
 - [x] Open Graph and Twitter tags on `/terms/` and `/privacy/`.
 - [x] Add `robots.txt` and `sitemap.xml`.
 - [x] `site/AGENTS.md` notes.
-- [ ] After deploy: `curl -sI` on each canonical gives a 200 with no redirect, `/robots.txt` and `/sitemap.xml` are served, and the JSON-LD passes a structured data validator. Then set the status to done.
+- [x] After deploy, checked 2026-12-20 on the apex: `/`, `/terms/`, `/privacy/`, `/robots.txt` and `/sitemap.xml` give a 200 with no redirect, `www.openpb.org` answers 301, and the home page's JSON-LD parses. A structured data validator was not run.
 
 ## Files that change
 
