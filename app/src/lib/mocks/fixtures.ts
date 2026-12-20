@@ -101,7 +101,7 @@ export const WAITING_EMAIL = 'waiting@example.com';
 /** The agreements a player accepts, as the schema's `Agreement` names them. */
 export type AgreementName = components['schemas']['Agreement'];
 
-/** The current versions on backend `main` (`TERMS_OF_SERVICE_VERSION`, `PRIVACY_POLICY_VERSION`). */
+/** Made-up versions for the mocks. They do not have to match the backend's current ones. */
 export const AGREEMENT_VERSIONS: Readonly<Record<AgreementName, number>> = {
 	terms_of_service: 3,
 	privacy_policy: 8

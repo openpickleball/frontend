@@ -41,7 +41,7 @@ The app's policy is `src/csp.ts`. SvelteKit writes it into `build/index.html` as
 
 ## Pre-commit hook
 
-`pnpm install` enables `.githooks/pre-commit`, which runs Prettier and ESLint on staged `app/` files. It only reports problems: run `pnpm format` or fix the lint errors, then stage the result. Without `node_modules`, as in a fresh worktree, it warns and skips, and CI still runs the same checks.
+`pnpm install` enables `.githooks/pre-commit` at the repository root (not under `app/`), which runs Prettier and ESLint on staged `app/` files. It only reports problems: run `pnpm format` or fix the lint errors, then stage the result. Without `node_modules`, as in a fresh worktree, it warns and skips, and CI still runs the same checks.
 
 ## Reuse before you build
 
