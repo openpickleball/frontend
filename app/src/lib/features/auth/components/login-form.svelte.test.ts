@@ -354,7 +354,7 @@ describe('LoginForm', () => {
 
 	it('says why the player is back on sign in after the session ended', async () => {
 		session.apply({ status: 'signed_in', email: 'player@example.com' });
-		session.expire();
+		session.expire(session.mark());
 		const screen = await render(LoginForm, { onsuccess: vi.fn() });
 		await expect.element(screen.getByText('You were signed out.')).toBeVisible();
 		await expect
@@ -401,7 +401,7 @@ describe('LoginForm', () => {
 
 	it('says the player was signed out, and not that the account was deleted, after expiry', async () => {
 		session.apply({ status: 'signed_in', email: 'player@example.com' });
-		session.expire();
+		session.expire(session.mark());
 		const screen = await render(LoginForm, { onsuccess: vi.fn() });
 		await expect.element(screen.getByText('You were signed out.')).toBeVisible();
 		await expect.element(screen.getByText('Your account was deleted.')).not.toBeInTheDocument();

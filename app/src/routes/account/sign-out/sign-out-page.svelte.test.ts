@@ -63,9 +63,9 @@ it.each(['while it shows', 'before it opened'])(
 	async (when) => {
 		(appPage.url as URL).search = `?next=${encodeURIComponent(INVITE)}`;
 		session.apply({ status: 'signed_in', email: 'quill@example.com' });
-		if (when === 'before it opened') session.expire();
+		if (when === 'before it opened') session.expire(session.mark());
 		await render(SignOutPage);
-		if (when === 'while it shows') session.expire();
+		if (when === 'while it shows') session.expire(session.mark());
 		await vi.waitFor(() => expect(goto).toHaveBeenCalled());
 		expect(vi.mocked(goto).mock.calls).toEqual([
 			[`/account/login?next=${encodeURIComponent(INVITE)}`, { replaceState: true }]

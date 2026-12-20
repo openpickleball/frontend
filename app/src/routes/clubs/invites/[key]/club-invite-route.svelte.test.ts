@@ -95,7 +95,7 @@ it('sends nothing when another tab signed in someone else', async () => {
 
 describe('with nobody signed in, goes in place of this page', () => {
 	it('to Sign in with the invite, once', async () => {
-		session.expire();
+		session.expire(session.mark());
 		const screen = await open();
 		await pause();
 		expect(vi.mocked(goto).mock.calls).toEqual([to('login')]);

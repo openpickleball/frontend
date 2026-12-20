@@ -224,7 +224,7 @@ describe('the service against the mocks', () => {
 
 		it('is not set by an expiry', () => {
 			session.apply({ status: 'signed_in', email: VERIFIED_EMAIL });
-			session.expire();
+			session.expire(session.mark());
 			expect(session.expired).toBe(true);
 			expect(session.accountDeleted).toBeNull();
 		});
@@ -377,7 +377,7 @@ describe('when the answer is lost', () => {
 	describe('session.markDeleted', () => {
 		it('keeps which notice to show, and clears expired', () => {
 			session.apply({ status: 'signed_in', email: VERIFIED_EMAIL });
-			session.expire();
+			session.expire(session.mark());
 			session.markDeleted('maybe');
 			expect(session.accountDeleted).toBe('maybe');
 			expect(session.expired).toBe(false);

@@ -65,11 +65,13 @@ export type Api = {
 	/** Make sure the CSRF cookie exists. Call once at startup. */
 	initCsrf: () => Promise<void>;
 	/**
-	 * Call `listener` whenever `open` answers 401: the session ended while the app was open.
-	 * allauth's 401s are left out, because there they are session state, not a failure.
-	 * Returns a function that stops listening.
+	 * Call `listener` whenever `open` or `upload` answers 401: the session ended while the app was
+	 * open. allauth's 401s are left out, because there they are session state, not a failure.
+	 * `stamp`, when given, runs as each request is sent, and its value for that request goes to
+	 * `listener`, so a late answer can be told from a new one. Returns a function that stops
+	 * listening.
 	 */
-	onUnauthenticated: (listener: () => void) => () => void;
+	onUnauthenticated: <T>(listener: (stamp: T | undefined) => void, stamp?: () => T) => () => void;
 	/**
 	 * Call `listener` whenever `open` answers 403 with code `mfa_required`: the account needs
 	 * two-factor, or this session has not passed it. The caller still gets the response.
@@ -123,14 +125,24 @@ export function createApi(options: CreateApiOptions = {}): Api {
 	// Its own CSRF instance, so a token it has to fetch first waits as long as the upload does.
 	upload.use(createCsrfMiddleware({ getToken, refresh: refreshWith(uploadFetch) }));
 
-	const listeners = new Set<() => void>();
+	type UnauthenticatedEntry = { listener: (stamp: unknown) => void; stamp?: () => unknown };
+	const listeners = new Set<UnauthenticatedEntry>();
+	/** Each request's stamps, taken as it is sent, by listener. */
+	const stamps = new WeakMap<Request, Map<UnauthenticatedEntry, unknown>>();
 	const mfaListeners = new Set<() => void>();
 	const agreementListeners = new Set<(refusal: AgreementsRefusal) => void>();
 	for (const client of [open, upload]) {
 		client.use({
-			onResponse({ response }) {
+			// Registered after the CSRF middleware, so this is the request that goes out.
+			onRequest({ request }) {
+				const taken = new Map<UnauthenticatedEntry, unknown>();
+				for (const entry of listeners) if (entry.stamp) taken.set(entry, entry.stamp());
+				if (taken.size > 0) stamps.set(request, taken);
+			},
+			onResponse({ request, response }) {
 				if (response.status !== 401) return;
-				for (const listener of listeners) listener();
+				const taken = stamps.get(request);
+				for (const entry of listeners) entry.listener(taken?.get(entry));
 			}
 		});
 		client.use({
@@ -147,9 +159,16 @@ export function createApi(options: CreateApiOptions = {}): Api {
 			}
 		});
 	}
-	function onUnauthenticated(listener: () => void): () => void {
-		listeners.add(listener);
-		return () => listeners.delete(listener);
+	function onUnauthenticated<T>(
+		listener: (stamp: T | undefined) => void,
+		stamp?: () => T
+	): () => void {
+		const entry: UnauthenticatedEntry = {
+			listener: listener as (stamp: unknown) => void,
+			stamp
+		};
+		listeners.add(entry);
+		return () => listeners.delete(entry);
 	}
 	function onMfaRequired(listener: () => void): () => void {
 		mfaListeners.add(listener);

@@ -30,6 +30,20 @@ export function unsentMatches(): number {
 	}
 }
 
+let forgetDeleted: (email: string) => unknown = () => {};
+
+/**
+ * Say how to delete what this device keeps for a deleted account while another account is signed in
+ * here, without touching that one: its unsent matches (the offline queue's `forgetEmail`). The root
+ * layout sets it once. Returns a function that removes it.
+ */
+export function setForgetDeletedAccount(forget: (email: string) => unknown): () => void {
+	forgetDeleted = forget;
+	return () => {
+		if (forgetDeleted === forget) forgetDeleted = () => {};
+	};
+}
+
 /**
  * Delete the signed-in account (`DELETE /api/v1/accounts/me`). On 204 the backend has ended every
  * session of the account, so this ends it here too (`endDeletedAccount`) before it resolves, and
@@ -62,7 +76,9 @@ export function unsentMatches(): number {
  *   the sign out says who is signed in. It throws, and the try is remembered.
  * - A 204 wins. It waits until the sign out is over, so Sign in can't open before, and then ends
  *   the account. Nothing is left unconfirmed.
- * - An account that signed in here meanwhile is left alone.
+ * - An account that signed in here meanwhile is left alone (frontend#609), also once it has signed
+ *   out again, even when that sign out was not confirmed. After a 204, only the deleted account's
+ *   unsent matches are deleted then (`setForgetDeletedAccount`).
  *
  * Anything else is an `AppError`, such as 403 `reauthentication_required` (run it through
  * `withReauth`), 403 `mfa_required`, 409 `conflict` for a staff account, or `throttled`.
@@ -94,6 +110,7 @@ async function sendDelete(api: Api, email: string | null): Promise<AccountDelete
 	await signOutOver();
 	forgetUnclear(email);
 	if (!isAnotherAccount(email)) endDeletedAccount(email);
+	else if (email !== null) forgetDeletedAway(email);
 	return 'deleted';
 }
 
@@ -141,9 +158,22 @@ export function forgetUnclearOnSignIn(state: SessionState): void {
 	if (state.status === 'signed_in') forgetUnclear(state.email);
 }
 
-/** Did someone else sign in here, or start to, since the delete for `email` was sent? */
+/**
+ * Did someone else sign in here, or start to, since the delete for `email` was sent? Also after they
+ * signed out again: what is on screen (a sign out not confirmed, say) is theirs, not this account's.
+ */
 function isAnotherAccount(email: string | null): boolean {
-	return session.status !== 'signed_out' && session.email !== email;
+	if (session.status !== 'signed_out' && session.email !== email) return true;
+	return !session.wasLastSignedIn(email);
+}
+
+/** Delete the deleted account's unsent matches, leaving the account here alone. Never throws. */
+function forgetDeletedAway(email: string): void {
+	try {
+		void Promise.resolve(forgetDeleted(email)).catch(() => {});
+	} catch {
+		// Cleaning up must never stop the delete from resolving.
+	}
 }
 
 /** End the account as `maybe` deleted after an unclear answer. */

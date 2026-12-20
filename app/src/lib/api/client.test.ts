@@ -425,6 +425,8 @@ describe('request timeout', () => {
 					const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
 					if (!signal) return;
 					signals.push(signal);
+					// As in fetch, a signal that is already aborted rejects at once.
+					if (signal.aborted) return reject(signal.reason);
 					signal.addEventListener('abort', () => reject(signal.reason), { once: true });
 				})
 		);
