@@ -127,7 +127,7 @@ export const VOID_DISPUTES_PAGES = 'Disputed void pages';
 /** Its list of held matches: to vouch for, vouched for, or disputed. The line has to fit each. */
 export const HOLDS_TITLE = 'Held matches';
 export const HOLDS_TEXT =
-	'Each of these has the same teams and date as another match, but other scores. None of them counts before both matches are vouched for. Open a match to see what it needs.';
+	'Each of these has the same teams and date as another match. None of them counts before both matches are vouched for. Open a match to see what it needs.';
 export const HOLDS_LOADING = 'Loading held matches…';
 export const HOLDS_PAGES = 'Held match pages';
 export const HOLDS_PAST_THE_END = 'There are no held matches on this page';
