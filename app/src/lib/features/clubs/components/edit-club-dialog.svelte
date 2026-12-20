@@ -21,7 +21,6 @@
 		CLUB_TWO_FACTOR_TEXT,
 		CLUB_TWO_FACTOR_TITLE,
 		EDIT_TITLE,
-		NAME_LOCKED,
 		clubProblem,
 		editNotAllowed
 	} from '../copy.js';
@@ -79,7 +78,8 @@
 		if (error.code === 'name_locked') {
 			nameLocked = true;
 			form.values.name = opened.name;
-			return NAME_LOCKED;
+			// The field says why, for as long as it is locked.
+			return '';
 		}
 		return clubProblem(error, editNotAllowed(club.name));
 	}
@@ -100,7 +100,8 @@
 		}
 		if (outcome !== 'invalid' && outcome !== 'refused') return;
 		await tick();
-		const target = form.firstError;
+		const onlyLocked = nameLocked && !needsTwoFactor && form.problem === '';
+		const target = form.firstError ?? (onlyLocked ? 'name' : null);
 		(target ? document.getElementById(`${ID}-${target}`) : message)?.focus();
 	}
 

@@ -1,7 +1,13 @@
 <script lang="ts">
 	import { TextField } from '#lib/ui/field/index.js';
 	import { CLUB_FIELD_MAX, type ClubForm } from '../club-form.svelte.js';
-	import { CITY_LABEL, CLUB_NAME_HINT, CLUB_NAME_LABEL, REGION_LABEL } from '../copy.js';
+	import {
+		CITY_LABEL,
+		CLUB_NAME_HINT,
+		CLUB_NAME_LABEL,
+		NAME_LOCKED,
+		REGION_LABEL
+	} from '../copy.js';
 
 	/** The name, city and region, for a new club and for a change of one. */
 	let {
@@ -12,7 +18,7 @@
 		form: ClubForm;
 		/** Each field's id is this and the field's name, such as `club-name`. */
 		idPrefix: string;
-		/** Only OPEN can change the name. */
+		/** Only OPEN can change the name, and the field's hint says so. */
 		nameLocked?: boolean;
 	} = $props();
 </script>
@@ -28,7 +34,7 @@
 	readonly={form.busy || nameLocked}
 	bind:value={form.values.name}
 	error={form.errors.name}
-	hint={CLUB_NAME_HINT}
+	hint={nameLocked ? NAME_LOCKED : CLUB_NAME_HINT}
 />
 <TextField
 	id={`${idPrefix}-city`}
