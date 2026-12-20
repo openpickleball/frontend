@@ -1,6 +1,7 @@
 <script lang="ts">
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
-	import { onDestroy, onMount } from 'svelte';
+	import { onMount } from 'svelte';
+	import { beforeNavigate } from '$app/navigation';
 	import { Field, FieldDescription, FieldLabel } from '#lib/ui/field/index.js';
 	import { Section } from '#lib/ui/section/index.js';
 	import { Switch } from '#lib/ui/switch/index.js';
@@ -18,8 +19,9 @@
 	onMount(() => {
 		if (simpleView.offNote) switchRef?.focus();
 	});
-	// The note is for this visit to Settings only.
-	onDestroy(() => {
+	// The note is for this visit to Settings only, so leaving clears it. Not an unmount: turning
+	// Simple view off on Settings swaps the layout, which mounts Settings again under the note.
+	beforeNavigate(() => {
 		simpleView.offNote = false;
 	});
 </script>

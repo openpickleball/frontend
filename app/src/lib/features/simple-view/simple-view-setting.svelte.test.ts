@@ -1,13 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page, userEvent } from 'vitest/browser';
-import { goto } from '$app/navigation';
+import { beforeNavigate, goto } from '$app/navigation';
 import { page as appPage } from '$app/state';
 import { simpleView } from './simple-view.svelte.js';
 import SimpleViewSetting from './simple-view-setting.svelte';
 
 vi.mock('./flag.js', () => ({ SIMPLE_VIEW_RELEASED: false, simpleViewOffered: true }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
+vi.mock('$app/navigation', () => ({ beforeNavigate: vi.fn(), goto: vi.fn(async () => {}) }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/settings') } }));
 
 const OFF_NOTE = 'Simple view is off. You can turn it on again here.';
@@ -70,11 +70,24 @@ describe('the Display section', () => {
 		await expect.element(theSwitch()).toHaveFocus();
 	});
 
-	it('forgets the note when the section closes', async () => {
+	it('keeps the note when Settings is mounted again, as the layout swap does', async () => {
 		simpleView.offNote = true;
-		const screen = await render(SimpleViewSetting);
+		const first = await render(SimpleViewSetting);
 		await expect.element(page.getByRole('status')).toBeVisible();
-		screen.unmount();
+		first.unmount();
+		await render(SimpleViewSetting);
+		await expect.element(page.getByRole('status')).toHaveTextContent(OFF_NOTE);
+		await expect.element(theSwitch()).toHaveFocus();
+	});
+
+	it('forgets the note when the player leaves Settings', async () => {
+		vi.mocked(beforeNavigate).mockClear();
+		simpleView.offNote = true;
+		await render(SimpleViewSetting);
+		await expect.element(page.getByRole('status')).toBeVisible();
+		const leave = vi.mocked(beforeNavigate).mock.calls[0][0];
+		leave({} as Parameters<typeof leave>[0]);
+		await expect.element(page.getByRole('status')).not.toBeInTheDocument();
 		expect(simpleView.offNote).toBe(false);
 	});
 });
