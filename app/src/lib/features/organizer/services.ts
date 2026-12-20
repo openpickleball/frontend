@@ -2,7 +2,8 @@
  * The organizer's Event operations (`/api/v1/organizer/events`), the club grants an admin
  * reads for the club picker, and the CSV results files (`create_results_file`,
  * `get_results_file`), the Event's matches (the list, add, correct and void), and the platforms that
- * may act for an organizer, and an organizer's name, members and invites. Each throws an `AppError` when it fails.
+ * may act for an organizer, and an organizer's name, public listing,
+ * members and invites. Each throws an `AppError` when it fails.
  *
  * Display only: the backend decides who may manage an Event. A 403 on create, or a 404 on a
  * change or delete, may mean the account lost its membership or authority, so those read the
@@ -459,6 +460,59 @@ export async function renameOrganizer(
 			{ statusFor: (error) => (isAppError(error) && error.code === 'name_locked' ? 409 : 404) }
 		)
 	);
+}
+
+/**
+ * The account's membership of one organizer as the backend has it now, which the app then shows too.
+ * Another admin can have changed the organizer. Null when the account is no member any more, and then
+ * the account state is read again. A failed read throws and leaves the list as it was.
+ */
+export async function freshMembership(
+	organizer: string,
+	options: ApiOption = {}
+): Promise<OrganizerMembership | null> {
+	return forThisAccount(async (changed) => {
+		const all = await readMemberships(options);
+		const membership = all.find((m) => m.organizer === organizer) ?? null;
+		if (changed()) return membership;
+		if (membership) takeMembership(membership);
+		else await loadAccountState(options);
+		return membership;
+	});
+}
+
+/**
+ * `set_organizer_listing`: puts the organizer on the public list on openpb.org, or takes it off. The
+ * memberships then have the answer everywhere. It needs two-factor, but no recent step. A 404, or a
+ * 409 for an organizer OPEN does not verify any more, reads the memberships again first. With no
+ * clear answer the backend may have made the change, so the membership is read again and decides.
+ */
+export async function setOrganizerListing(
+	organizer: string,
+	listed: boolean,
+	options: ApiOption = {}
+): Promise<void> {
+	const { api = appApi } = options;
+	return forThisAccount(async (changed) => {
+		try {
+			const membership = await unwrap(
+				api.open.PUT('/api/v1/organizer/organizers/{code}/listing', {
+					params: { path: { code: organizer } },
+					body: { listed }
+				})
+			);
+			if (!changed()) takeMembership(membership);
+		} catch (error) {
+			if (changed()) throw error;
+			if (isAppError(error) && isUnclear(error)) {
+				const now = await freshMembership(organizer, options).catch(() => null);
+				if (now?.listed === listed) return;
+				throw error;
+			}
+			const unverified = isAppError(error) && error.code === 'listing_unverified';
+			await refreshOn(unverified ? 409 : 404, error, options);
+		}
+	});
 }
 
 /** The members, in the backend's order. A 404 reads the memberships again first. */
