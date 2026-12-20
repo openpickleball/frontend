@@ -26,7 +26,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 ## Files that change
 
 - `app/scripts/audit-dependencies.mjs` (new): the audit. Node built-ins only, in the style of `deploy-app.mjs`: exported pure functions, JSDoc types, `isMain`.
-- `app/src/audit-dependencies.test.ts` and `app/src/audit-dependencies-review.test.ts` (new): its tests, in the node project. The second holds the defects the review found.
+- `app/src/audit-dependencies.test.ts`, `app/src/audit-dependencies-review.test.ts` and `app/src/audit-dependencies-checksums.test.ts` (new): its tests, in the node project. The last two hold the defects the reviews found.
 - `.github/audit-exceptions.json` (new): `{ "exceptions": [] }`.
 - `.github/workflows/audit.yml` (new), job `audit`.
 - `.github/workflows/secrets.yml` (new), job `gitleaks`, from the backend's, with gitleaks 8.30.1 and its sha256. Two things differ. The scan uses `--remerge-diff HEAD`, because `git log -p` prints nothing for a merge commit. The step reads gitleaks' log, because gitleaks exits 0 when its own `git log` fails.
@@ -37,7 +37,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 
 `node app/scripts/audit-dependencies.mjs` from the repository root, resolving paths from the script's own location. For each of `app` and `site`:
 
-1. Read the project's `pnpm-lock.yaml`. Every package must be a plain version with an integrity hash, and its tarball, when named, must be the npm registry's own for that name and version. A package from git, another host, a local file or folder, or a resolution of an unknown form is a finding no exception covers. Node has no YAML parser, so the script reads only the layout pnpm writes, and any other shape is a failed check.
+1. Read the project's `pnpm-lock.yaml`. Every package must be a plain version with an integrity hash, and its tarball, when named, must be the npm registry's own for that name and version. A package from git, another host, a local file or folder, or a resolution of an unknown form is a finding no exception covers. Node has no YAML parser, so the script reads only the layout pnpm writes, and any other shape is a failed check. That layout includes two top-level checksums, `packageExtensionsChecksum` (from `packageExtensions` in `pnpm-workspace.yaml`) and `pnpmfileChecksum` (from a `.pnpmfile.cjs`), each a `sha256-` value.
 2. Run `pnpm audit --json --optional --registry=https://registry.npmjs.org/` in the project. Both flags win over `.npmrc` and `pnpm-workspace.yaml`: `optional: false` there would leave optional dependencies out of the list and the counts, and `registry` there could name a server that answers with no advisories. There is no `--audit-level`, so the script decides on severity itself. pnpm exits 1 both for advisories and for a registry error, so the exit code alone says nothing. Valid output has an `advisories` object and `metadata.vulnerabilities`. Anything else, or a signal, is a failed check. Exit 0 with advisories, or exit 1 with none, is also a failed check.
 3. When the metadata's count of high, or of critical, differs from the advisories listed at that severity, the check failed. pnpm 12.18.0 counts each listed advisory once. Its own `auditConfig.ignoreGhsas` and `auditLevel` settings drop advisories from the list but not from the counts, so this also stops an exception made there, with no reason or expiry date.
 4. Keep `high` and `critical`. Treat a severity that is not one of `info`, `low`, `moderate`, `high`, `critical` as high, so a new word never passes silently.
@@ -125,6 +125,8 @@ $ pnpm exec vitest run --project node src/audit-dependencies-review.test.ts -t '
 ```
 
 The defect was in the message for an unused exception and in pnpm's own message. Two other tests, "keeps an unused exception on one line" and "keeps pnpm's own message on one line", failed before the fix and prove it.
+
+The second review's defect, the checksums, 2026-12-19. pnpm 12.18.0 wrote a lockfile with both checksums for a project with `packageExtensions` and a `.pnpmfile.cjs`. In `site/` of a scratch clone, the audit exited 3 before the fix ("pnpm-lock.yaml line 165 has a form this audit does not know") and 0 after it. Three of the 13 tests in `audit-dependencies-checksums.test.ts`, the accepted forms, failed before the fix with that message. The other ten guard the forms that must still fail.
 
 The `Scan the history` step, 2026-12-19. Its `run` text was taken from `secrets.yml` with a YAML parser, before and after the change, and run with `bash -e` and gitleaks 8.30.1 in scratch repositories:
 

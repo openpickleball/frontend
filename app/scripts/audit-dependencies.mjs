@@ -38,6 +38,8 @@ const AUDIT = ['audit', '--json', '--optional', `--registry=${REGISTRY}`];
 const FIELDS = /** @type {const} */ (['id', 'package', 'project', 'reason', 'expires']);
 // Severities that do not fail the audit. Any other word does, so a new one never passes silently.
 const ALLOWED = ['info', 'low', 'moderate'];
+// What pnpm writes at the top of a lockfile for `packageExtensions` and for a .pnpmfile.cjs.
+const CHECKSUM = /^(packageExtensions|pnpmfile)Checksum: sha256-[A-Za-z0-9+/]{43}=$/;
 const ADVISORY_ID = /^GHSA(-[0-9a-z]{4}){3}$/;
 // A stalled registry must end as a failed check before the workflow's own time limit.
 const TIMEOUT = 180_000;
@@ -201,6 +203,7 @@ export function checkLockfile(text) {
 		if (!content.startsWith(' ')) {
 			if (content === '---') section = '';
 			else if (content === "lockfileVersion: '9.0'") versions += 1;
+			else if (CHECKSUM.test(content)) continue;
 			else if (/^[a-zA-Z]+:$/.test(content)) section = content.slice(0, -1);
 			else return { problem };
 		} else if (key) {
