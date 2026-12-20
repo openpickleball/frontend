@@ -81,7 +81,7 @@ describe('GET players/{code}/stats/partners', () => {
 			});
 		});
 
-		it('merges an inactive partner into one Private player item, last', async () => {
+		it('merges an inactive partner into one "Inactive player" item, last', async () => {
 			const { data } = await partnersOf(code('idris'));
 			expect(data?.partners).toEqual([
 				// The same matches and wins: by code.
@@ -98,12 +98,35 @@ describe('GET players/{code}/stats/partners', () => {
 					losses: 2
 				},
 				{
-					partner: { code: null, display_name: 'Private player' },
+					partner: { code: null, display_name: 'Inactive player' },
 					matches_played: 1,
 					wins: 1,
 					losses: 0
 				}
 			]);
+		});
+
+		it('calls the merged item "Deleted player" when every merged account was deleted', async () => {
+			mockStore.playerByCode(code('saul'))!.accountEmail = null;
+			mockStore.playerByCode(code('rosa'))!.accountEmail = null;
+			const { data } = await partnersOf(code('idris'));
+			expect(data?.partners.at(-1)).toEqual({
+				partner: { code: null, display_name: 'Deleted player' },
+				matches_played: 3,
+				wins: 1,
+				losses: 2
+			});
+		});
+
+		it('calls the merged item "Inactive player" when one was deleted and one is inactive', async () => {
+			mockStore.playerByCode(code('rosa'))!.accountEmail = null;
+			const { data } = await partnersOf(code('idris'));
+			expect(data?.partners.at(-1)).toEqual({
+				partner: { code: null, display_name: 'Inactive player' },
+				matches_played: 3,
+				wins: 1,
+				losses: 2
+			});
 		});
 
 		it('leaves out a match a possible duplicate hold keeps, until the hold ends', async () => {

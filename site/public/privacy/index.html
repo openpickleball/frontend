@@ -79,7 +79,7 @@
 
     <main id="main" tabindex="-1" class="wrap pt-16 pb-24 outline-none">
       <h1 class="max-w-[20ch] text-[clamp(30px,3.6vw,48px)] leading-none font-medium tracking-tight text-balance">Privacy Policy</h1>
-      <p class="mt-4 text-sm tracking-wide text-faint">Version 23 · Effective December 19, 2026</p>
+      <p class="mt-4 text-sm tracking-wide text-faint">Version 24 · Effective December 19, 2026</p>
 
       <div class="legal">
         <h2>The short version</h2>
@@ -530,7 +530,8 @@
         <ul>
           <li>
             <strong>Display name and OPEN Code:</strong> every signed-in player, including in player search. While an account
-            is inactive, its matches show "Private player" instead, and player search leaves it out.
+            is inactive, its matches show "Inactive player" instead. Once an account is deleted, they show "Deleted
+            player". Player search leaves both out.
           </li>
           <li>
             <strong>Your matches:</strong> you see all of yours. A match names every player in it by display name and
@@ -660,12 +661,13 @@
             <strong>Stats:</strong> you see all of yours, in every format. Other signed-in players see them while your stats
             setting allows it, and only for singles and doubles overall, never for mixed, men's or women's doubles. They
             also see the average partner and opponent ratings. An average leaves out players whose accounts are
-            inactive.
+            inactive or deleted.
           </li>
           <li>
             <strong>Your record with each partner:</strong> you see it. Other signed-in players see it only while your
-            stats setting allows it. Partners whose accounts are inactive show as one "Private player", with their matches
-            counted together.
+            stats setting allows it. Partners whose accounts are inactive or deleted show together as one, with their
+            matches counted together. That one is called "Deleted player" if all of those accounts were deleted, and
+            "Inactive player" if not.
           </li>
           <li>
             <strong>Your record against another player:</strong> the two of you see it, whatever your settings, while the
@@ -1005,9 +1007,9 @@
           <li>
             If we learn that a player with a player profile is under 13, an OPEN Moderator removes their personal data.
             It works the same way as deleting an account (see "Deleting your account" below): the matches stay, the
-            player shows as "Deleted player" in OPEN's records, and the account can't sign in again. One thing is
-            different: we haven't decided yet whether their matches will be used to improve the rating engine (see
-            "Improving the rating engine" above).
+            player shows as "Deleted player", in OPEN's records and to other players, and the account can't sign in
+            again. One thing is different: we haven't decided yet whether their matches will be used to improve the
+            rating engine (see "Improving the rating engine" above).
           </li>
         </ul>
 
@@ -1080,8 +1082,8 @@
           </li>
           <li>
             <strong>Your player profile:</strong> if nothing depends on it (no match, confirmation or rating), it is deleted
-            with its settings. Otherwise it stays with its OPEN Code. It shows as "Deleted player" in OPEN's records and as
-            "Private player" to other players. Your first and last name, gender division, city and region, home
+            with its settings. Otherwise it stays with its OPEN Code. It shows as "Deleted player", in OPEN's records
+            and to other players. Your first and last name, gender division, city and region, home
             club, and birth month and year are emptied, and every privacy setting is set to "only you". No new match can name
             it. If a moderator stopped you from adding pictures, the profile keeps the record of that.
           </li>

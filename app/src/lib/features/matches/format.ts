@@ -101,7 +101,8 @@ export function wonTag(match: Pick<Match, 'games'>, side: Side): string {
 }
 
 /**
- * Player names, such as "Tamsin Vale and Oren Quill". A private player reads "Private player".
+ * Player names, such as "Tamsin Vale and Oren Quill". A hidden player reads as the API names
+ * them, "Deleted player" or "Inactive player".
  * Pass `you` to mark the player's own name.
  */
 export function teamNames(team: Team, you?: PlayerCode | null): string {
@@ -196,8 +197,8 @@ export function matchTag(match: Match, hold?: HoldState): MatchTag {
 
 /**
  * Who played, for a list row, from the player's side: "With Oren Quill vs Bea Marlowe & Kit
- * Ashdown" for doubles and "Vs Rosa Fenwick" for singles. A private player reads "Private player",
- * as everywhere. For someone who did not play, such as an organizer, both teams: "Tamsin Vale &
+ * Ashdown" for doubles and "Vs Rosa Fenwick" for singles. A hidden player reads as in
+ * `teamNames`. For someone who did not play, such as an organizer, both teams: "Tamsin Vale &
  * Oren Quill vs Bea Marlowe & Kit Ashdown".
  */
 export function rowPlayers(match: Match, you: PlayerCode | null): string {

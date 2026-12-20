@@ -103,11 +103,11 @@ export const BACK_TO_DISPUTES = 'Back to disputes';
 /** The correction page, opened for a match the disputes list doesn't have. */
 export const NOT_OPEN_TO_SETTLE =
 	"This dispute isn't open for you to settle. It may have been settled already.";
-/** The correction page, for a match with a private player. */
-export const PRIVATE_PLAYER_NOTE =
-	"A player in this match has a private account, so the app can't name them in a correction. You can still confirm or void the match.";
-export const VOID_PRIVATE_PLAYER_NOTE =
-	"A player in this match has a private account, so the app can't name them in a correction. You can still keep the void or restore the match.";
+/** The correction page, for a match with a hidden player. */
+export const HIDDEN_PLAYER_NOTE =
+	"A player in this match has a deleted or inactive account, so the app can't name them in a correction. You can still confirm or void the match.";
+export const VOID_HIDDEN_PLAYER_NOTE =
+	"A player in this match has a deleted or inactive account, so the app can't name them in a correction. You can still keep the void or restore the match.";
 /** The correction page's intro. */
 export const CORRECT_TEXT =
 	"Fix the date, the scoring or the games. The corrected match replaces this one, and counts unless it's on hold.";

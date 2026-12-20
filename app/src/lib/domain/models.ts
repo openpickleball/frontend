@@ -49,8 +49,8 @@ export const MAX_GAMES = 5;
 export type Side = 'a' | 'b';
 
 /**
- * A player in a match. `code` is null for a private player (an inactive account),
- * whose name the API replaces with "Private player".
+ * A player in a match. `code` is null for a hidden player, whose name the API replaces with
+ * "Deleted player" (the account was deleted) or "Inactive player" (it is turned off).
  */
 export type Player = {
 	code: PlayerCode | null;

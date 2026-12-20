@@ -22,7 +22,7 @@ import {
 	VOUCH_MEANS_ORGANIZER
 } from './status.js';
 import * as statusModule from './status.js';
-import { kit, privatePlayer, sampleMatch, team, viewerMatch } from './testing.js';
+import { kit, deletedPlayer, sampleMatch, team, viewerMatch } from './testing.js';
 
 /** A made-up Event and Club for the tests. */
 const EVENT = { code: 'E-TEST-0001', name: 'Test Winter League', organizer: 'O-TEST-0001' };
@@ -37,7 +37,7 @@ describe('matchStatusCopy', () => {
 		for (const overrides of [
 			{ event: EVENT },
 			{ club: CLUB },
-			{ teamB: team('b', privatePlayer, kit) }
+			{ teamB: team('b', deletedPlayer, kit) }
 		]) {
 			expect(matchStatusCopy(viewerMatch({}, overrides)).actions).toEqual(['confirm', 'dispute']);
 		}
@@ -280,13 +280,13 @@ describe('correcting a match', () => {
 		}
 	});
 
-	it('offers no Correct when a player is private, since a correction must name every player', () => {
+	it('offers no Correct when a player is hidden, since a correction must name every player', () => {
 		const match = viewerMatch();
 		const hidden = {
 			...match,
 			teamB: {
 				...match.teamB,
-				players: [{ code: null, displayName: 'Private player' }, ...match.teamB.players.slice(1)]
+				players: [{ code: null, displayName: 'Deleted player' }, ...match.teamB.players.slice(1)]
 			}
 		};
 		expect(canCorrect(hidden)).toBe(false);
@@ -458,7 +458,7 @@ const DISPUTED_FROM = {
 	correctable: {},
 	club: { club: CLUB },
 	app: { sentByApp: { name: 'Marigold Match Desk' } },
-	private: { teamB: team('b', privatePlayer, kit) }
+	hidden: { teamB: team('b', deletedPlayer, kit) }
 } as const;
 
 describe('canDisputeConfirmed', () => {
@@ -489,7 +489,7 @@ describe('the dispute wording', () => {
 	const confirmed = (kind: keyof typeof DISPUTED_FROM) =>
 		viewerMatch({}, { status: 'confirmed', ...DISPUTED_FROM[kind] });
 	const pending = (kind: keyof typeof DISPUTED_FROM) => viewerMatch({}, DISPUTED_FROM[kind]);
-	const KINDS = ['event', 'correctable', 'club', 'app', 'private'] as const;
+	const KINDS = ['event', 'correctable', 'club', 'app', 'hidden'] as const;
 
 	it("names the event's organizer only on an event match, and only for some matches", () => {
 		for (const kind of KINDS) {
@@ -556,7 +556,7 @@ describe('the dispute wording', () => {
 			title: 'Is this match wrong?',
 			action: 'Dispute match'
 		});
-		for (const kind of ['event', 'club', 'app', 'private'] as const) {
+		for (const kind of ['event', 'club', 'app', 'hidden'] as const) {
 			expect(disputeCopy(pending(kind))).toMatchObject({
 				title: 'Dispute this score?',
 				action: 'Dispute score'
@@ -566,7 +566,7 @@ describe('the dispute wording', () => {
 
 	it('names the button by when to use it on a pending match the player can correct', () => {
 		expect(disputeLabel(pending('correctable'))).toBe("Didn't happen or wrong players");
-		for (const kind of ['event', 'club', 'app', 'private'] as const) {
+		for (const kind of ['event', 'club', 'app', 'hidden'] as const) {
 			expect(disputeLabel(pending(kind))).toBe('Dispute');
 		}
 		for (const kind of KINDS) expect(disputeLabel(confirmed(kind))).toBe('Dispute');

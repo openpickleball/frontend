@@ -23,7 +23,7 @@ const mocked = vi.mocked(services);
 const GOES =
 	'Your email address, password, names, birth month and year, gender, city and region, privacy settings, sign-in sessions, two-factor methods, organizer memberships and club admin roles.';
 const STAYS =
-	'If you played matches, they stay, so other players\' ratings don\'t change. In those matches you show as "Private player", and your player keeps its OPEN Code.';
+	'If you played matches, they stay, so other players\' ratings don\'t change. In those matches you show as "Deleted player", and your player keeps its OPEN Code.';
 const AGAIN =
 	'You can sign up again later with the same email address, as a new player who starts fresh.';
 const ONE_UNSENT =

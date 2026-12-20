@@ -930,7 +930,7 @@ test.describe('match detail', () => {
 test.describe('disputing a confirmed match', () => {
 	const COUNTED_EVENT = matchCode(COUNTED_EVENT_MATCH);
 	const CONFIRMED = matchCode('D9PW5KXE7RM');
-	// No event, no club and no private player, so a correction may follow a dispute.
+	// No event, no club and no hidden player, so a correction may follow a dispute.
 	const CORRECTABLE = matchCode('N3QH7DFR5KZ');
 	const something = (page: Page) => page.getByRole('region', { name: 'Something wrong?' });
 	const open = (page: Page) =>
@@ -1424,7 +1424,7 @@ test.describe('corrections', () => {
 		).toBeFocused();
 	});
 
-	test('offers no correction on a confirmed match, or one with a private player', async ({
+	test('offers no correction on a confirmed match, or one with a hidden player', async ({
 		page
 	}) => {
 		await page.goto(`/matches/${HELD_VOUCHED}`);

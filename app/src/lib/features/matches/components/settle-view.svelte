@@ -31,13 +31,13 @@
 		CORRECT_VOID_TEXT,
 		NOT_OPEN_TO_SETTLE,
 		NO_LONGER_DISPUTED,
-		PRIVATE_PLAYER_NOTE,
+		HIDDEN_PLAYER_NOTE,
 		RECORD_RIGHT_RESULT,
 		SETTLE_NEEDS_TWO_FACTOR,
 		TWO_FACTOR_LINK,
 		VOID_CORRECTED_TOAST,
 		VOID_NO_LONGER_DISPUTED,
-		VOID_PRIVATE_PLAYER_NOTE
+		VOID_HIDDEN_PLAYER_NOTE
 	} from '../settle.js';
 	import { toastStanding } from '../settle-toast.js';
 
@@ -184,7 +184,7 @@
 		document.getElementById('settle-gone')?.focus();
 	}
 
-	/** The first team's first player anchors the form. Null when a player is private. */
+	/** The first team's first player anchors the form. Null when a player is hidden. */
 	function anchorOf(match: Match): { code: PlayerCode; name: string } | null {
 		const first = match.teamA.players[0];
 		return first?.code ? { code: first.code, name: first.displayName } : null;
@@ -264,7 +264,7 @@
 	{:else}
 		<section class="mt-8 grid justify-items-start gap-4" data-testid="cannot-settle">
 			<p class="max-w-md text-muted">
-				{voided ? VOID_PRIVATE_PLAYER_NOTE : PRIVATE_PLAYER_NOTE}
+				{voided ? VOID_HIDDEN_PLAYER_NOTE : HIDDEN_PLAYER_NOTE}
 			</p>
 			<Button href={resolve('/matches/[code]', { code: match.code })} variant="outline">
 				See the match

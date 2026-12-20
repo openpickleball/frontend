@@ -193,7 +193,7 @@ export function matchStatusCopy(match: Match, hold?: HoldState): MatchStatusCopy
  * True when the signed-in player may try to correct the match (backend#267): it is pending or
  * disputed, it has no Event and no Club and no app sent it (the backend answers 404 for each),
  * they played in it, and every player in it has a code, since a correction names the same players and the API gives
- * no code for a private player. The backend decides (rule 6).
+ * no code for a hidden player. The backend decides (rule 6).
  */
 export function canCorrect(match: Match): boolean {
 	return (match.status === 'pending' || match.status === 'disputed') && playersMayCorrect(match);

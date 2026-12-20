@@ -41,11 +41,11 @@ describe('PartnerRecords', () => {
 		expect(rows().elements().map(text)).toEqual([
 			'KA Kit Ashdown Played 38 Won 24 Lost 14',
 			'TV Tamsin Vale Played 8 Won 5 Lost 3',
-			'PP Private player Played 2 Won 1 Lost 1'
+			'IP Inactive player Played 2 Won 1 Lost 1'
 		]);
 	});
 
-	it('links each partner to their profile, and the private item to nothing', async () => {
+	it('links each partner to their profile, and the inactive item to nothing', async () => {
 		await render(PartnerRecords, { view: await loadedPartners(PARTNERS), name: NAME });
 		const kit = section().getByRole('link', { name: /^Kit Ashdown/ });
 		await expect
@@ -53,7 +53,7 @@ describe('PartnerRecords', () => {
 			.toHaveAttribute('href', `/players/${PARTNERS.partners[0].partner.code}`);
 		await expect.element(section().getByRole('link', { name: /^Tamsin Vale/ })).toBeVisible();
 		expect(section().getByRole('link').elements()).toHaveLength(2);
-		await expect.element(section().getByText('Private player')).toBeVisible();
+		await expect.element(section().getByText('Inactive player')).toBeVisible();
 	});
 
 	it('has no visible section title, since the page label already names the page', async () => {

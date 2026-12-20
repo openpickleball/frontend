@@ -33,7 +33,7 @@ import {
 	kit,
 	games,
 	oren,
-	privatePlayer,
+	deletedPlayer,
 	sampleMatch,
 	tamsin,
 	team,
@@ -95,12 +95,12 @@ describe('teamNames', () => {
 		expect(teamNames(team('b', bea))).toBe('Bea Marlowe');
 	});
 
-	it('shows a private player as "Private player"', () => {
-		expect(teamNames(team('b', privatePlayer, bea), TAMSIN)).toBe('Private player and Bea Marlowe');
+	it('shows a hidden player as "Deleted player"', () => {
+		expect(teamNames(team('b', deletedPlayer, bea), TAMSIN)).toBe('Deleted player and Bea Marlowe');
 	});
 
-	it('does not mark a private player as you', () => {
-		expect(teamNames(team('a', privatePlayer), null)).toBe('Private player');
+	it('does not mark a hidden player as you', () => {
+		expect(teamNames(team('a', deletedPlayer), null)).toBe('Deleted player');
 	});
 });
 
@@ -323,11 +323,11 @@ describe('rowPlayers', () => {
 		expect(rowPlayers(singles, TAMSIN)).toBe('Vs Bea Marlowe');
 	});
 
-	it('says "Private player" for a private player', () => {
-		const match = viewerMatch({}, { teamB: team('b', privatePlayer, kit) });
-		expect(rowPlayers(match, TAMSIN)).toBe('With Oren Quill vs Private player & Kit Ashdown');
-		const partner = viewerMatch({}, { teamA: team('a', tamsin, privatePlayer) });
-		expect(rowPlayers(partner, TAMSIN)).toBe('With Private player vs Bea Marlowe & Kit Ashdown');
+	it('says "Deleted player" for a hidden player', () => {
+		const match = viewerMatch({}, { teamB: team('b', deletedPlayer, kit) });
+		expect(rowPlayers(match, TAMSIN)).toBe('With Oren Quill vs Deleted player & Kit Ashdown');
+		const partner = viewerMatch({}, { teamA: team('a', tamsin, deletedPlayer) });
+		expect(rowPlayers(partner, TAMSIN)).toBe('With Deleted player vs Bea Marlowe & Kit Ashdown');
 	});
 
 	it('names both teams for someone who did not play', () => {

@@ -20,7 +20,7 @@ describe('toPartnerStats', () => {
 					losses: 14
 				},
 				{
-					partner: { code: null, display_name: 'Private player' },
+					partner: { code: null, display_name: 'Inactive player' },
 					matches_played: 3,
 					wins: 1,
 					losses: 1
@@ -37,7 +37,7 @@ describe('toPartnerStats', () => {
 				},
 				// A tie: played is more than wins and losses, and stays as sent.
 				{
-					partner: { code: null, displayName: 'Private player' },
+					partner: { code: null, displayName: 'Inactive player' },
 					matchesPlayed: 3,
 					wins: 1,
 					losses: 1

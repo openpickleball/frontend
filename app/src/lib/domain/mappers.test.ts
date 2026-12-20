@@ -3,7 +3,6 @@ import type { components } from '../api/generated/open';
 import { buildCode, parsePlayerCode } from './codes';
 import {
 	MappingError,
-	PRIVATE_PLAYER_NAME,
 	toGame,
 	toHold,
 	toHoldPage,
@@ -41,7 +40,7 @@ function dto(overrides: Partial<MatchDto> = {}): MatchDto {
 		],
 		team_b: [
 			{ code: robinCode, display_name: 'Robin Example' },
-			{ code: null, display_name: 'Private player' }
+			{ code: null, display_name: 'Deleted player' }
 		],
 		games: [
 			{ number: 1, team_a: 11, team_b: 7 },
@@ -68,16 +67,15 @@ describe('toPlayer', () => {
 		});
 	});
 
-	it('shows a player with no code as a private player', () => {
-		const player = toPlayer({ code: null, display_name: 'Private player' });
-		expect(player).toEqual({ code: null, displayName: PRIVATE_PLAYER_NAME });
-	});
-
-	it('never keeps a name that arrives with a null code', () => {
-		const player = toPlayer({ code: null, display_name: 'Someone Real' });
-		expect(player.displayName).toBe('Private player');
-		expect(JSON.stringify(player)).not.toContain('Someone');
-	});
+	it.each(['Deleted player', 'Inactive player'])(
+		'keeps the name "%s" as sent for a player with no code',
+		(name) => {
+			expect(toPlayer({ code: null, display_name: name })).toEqual({
+				code: null,
+				displayName: name
+			});
+		}
+	);
 
 	it('throws a MappingError for a code that is not an OPEN code', () => {
 		expect(() => toPlayer({ code: 'P-AAAA-AAAA', display_name: 'X' })).toThrow(MappingError);
@@ -176,9 +174,9 @@ describe('toMatch', () => {
 		]);
 	});
 
-	it('shows the private player as such', () => {
+	it('shows a hidden player by the name the API sends', () => {
 		const match = toMatch(dto());
-		expect(match.teamB.players[1]).toEqual({ code: null, displayName: 'Private player' });
+		expect(match.teamB.players[1]).toEqual({ code: null, displayName: 'Deleted player' });
 	});
 
 	it('works with the derived helpers', () => {

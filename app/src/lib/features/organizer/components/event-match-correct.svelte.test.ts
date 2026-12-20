@@ -164,17 +164,17 @@ describe('EventMatchCorrectPage', () => {
 		expect(find).not.toHaveBeenCalled();
 	});
 
-	it('opens with an empty slot for a private player, and says why', async () => {
+	it('opens with an empty slot for a hidden player, and says why', async () => {
 		find.mockResolvedValue(
 			eventMatch({
-				teamB: { side: 'b', players: [{ code: null, displayName: 'Private player' }, kit] }
+				teamB: { side: 'b', players: [{ code: null, displayName: 'Deleted player' }, kit] }
 			})
 		);
 		await open();
 		await expect
 			.element(
 				page.getByText(
-					"This match has a private player, so the app can't fill in their place. Enter their OPEN code if you have it, or go back and void the match instead."
+					"This match has a deleted or inactive player, so the app can't fill in their place. Enter their OPEN code if you have it, or go back and void the match instead."
 				)
 			)
 			.toBeVisible();

@@ -7,9 +7,10 @@
  *
  * Only `import type` from `api/generated` is allowed here (proposal.md, section 3).
  *
- * Privacy: the API sends a private player (an inactive account) as `code: null`. The
- * mapper shows such a player as "Private player" whatever name arrives with a null
- * code, so a name can never leak through a missing code.
+ * Privacy: the API sends a hidden player as `code: null`, with "Deleted player" (the account
+ * was deleted) or "Inactive player" (it is turned off) as the name. The backend decides who is
+ * hidden and keeps the real name back. The mapper keeps the name as sent, and the null code,
+ * never the name, tells that a player is hidden.
  *
  * A code the API sends that is not a valid OPEN code is a broken contract, not user
  * input. The mappers throw a `MappingError` for it instead of guessing.
@@ -56,9 +57,6 @@ export type EventDto = Schemas['EventOut'];
 export type PagedEventDto = Schemas['PagedEventOut'];
 export type ResultsFileDto = Schemas['ResultsFileOut'];
 
-/** What a player is called when the API hides them. Matches the backend's `PRIVATE_PLAYER_NAME`. */
-export const PRIVATE_PLAYER_NAME = 'Private player';
-
 /** The API sent something the app cannot read. This is a bug on one side, not a user mistake. */
 export class MappingError extends Error {
 	constructor(message: string) {
@@ -81,7 +79,7 @@ export type HoldPage = {
 
 export function toPlayer(dto: ParticipantDto): Player {
 	if (dto.code === null) {
-		return { code: null, displayName: PRIVATE_PLAYER_NAME };
+		return { code: null, displayName: dto.display_name };
 	}
 	const code = parsePlayerCode(dto.code);
 	if (!code.ok) throw new MappingError('The API sent a player with an invalid OPEN code.');

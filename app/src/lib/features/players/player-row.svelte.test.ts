@@ -55,10 +55,10 @@ describe('PlayerRow', () => {
 	it('is plain text with no link or chevron when the code is null', async () => {
 		const screen = await render(PlayerRowList, {
 			code: null,
-			name: 'Private player',
+			name: 'Inactive player',
 			record: { matchesPlayed: 2, wins: 1, losses: 1 }
 		});
-		await expect.element(screen.getByText('Private player')).toBeVisible();
+		await expect.element(screen.getByText('Inactive player')).toBeVisible();
 		expect(screen.getByRole('link').elements()).toHaveLength(0);
 		await expect.element(screen.getByTestId('record-line')).toBeVisible();
 	});

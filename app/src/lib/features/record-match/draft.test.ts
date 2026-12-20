@@ -194,12 +194,12 @@ describe('correctionDraft', () => {
 		expect(draft?.games[0]).toEqual({ a: '15', b: '9' });
 	});
 
-	it('gives nothing when the player is not in the match, or a player is private', () => {
+	it('gives nothing when the player is not in the match, or a player is hidden', () => {
 		expect(correctionDraft(match(), code('rosa'))).toBeNull();
 		const hidden = match({
 			teamA: {
 				side: 'a',
-				players: [{ code: null, displayName: 'Private player' }, who('kit', 'Kit Ashdown')]
+				players: [{ code: null, displayName: 'Deleted player' }, who('kit', 'Kit Ashdown')]
 			}
 		});
 		expect(correctionDraft(hidden, code('tamsin'))).toBeNull();

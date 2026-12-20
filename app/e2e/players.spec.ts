@@ -141,8 +141,7 @@ test.describe('signed in', () => {
 				"Idris Coldwell doesn't have a rating yet. Ratings come from matches that count."
 			)
 		).toBeVisible();
-		// "Private player" is how the match feed names an inactive account, not a hint about Idris.
-		await expect(page.locator('main')).not.toContainText(/hidden|private(?! player)/i);
+		await expect(page.locator('main')).not.toContainText(/hidden|private/i);
 	});
 
 	for (const width of [320, 1280]) {
@@ -229,8 +228,7 @@ test.describe('signed in', () => {
 		await page.goto(`/players/${nell.code}`);
 		await expect(page.getByRole('heading', { level: 2, name: 'Current ratings' })).toBeVisible();
 		await expect(page.getByRole('region', { name: 'Stats' })).toHaveCount(0);
-		// "Private player" names an inactive account in her match feed, not a hint about Nell.
-		await expect(page.locator('main')).not.toContainText(/private(?! player)|stats/i);
+		await expect(page.locator('main')).not.toContainText(/private|stats/i);
 	});
 
 	test('says when another player has no counted match yet', async ({ page }) => {
@@ -343,7 +341,7 @@ test.describe('signed in', () => {
 		await expect(feed.getByTestId('feed-row').first()).toBeVisible();
 		// Another player sees confirmed matches only.
 		await expect(feed.locator('[data-status="pending"]')).toHaveCount(0);
-		await expect(page.locator('main')).not.toContainText(/private(?! player)/i);
+		await expect(page.locator('main')).not.toContainText(/private/i);
 	});
 
 	// Your own list, with every status, is on Matches (`matches.spec.ts`).
@@ -403,7 +401,7 @@ test.describe('signed in', () => {
 		await page.goto(`/players/${nell.code}/insights`);
 		await expect(page.getByRole('heading', { level: 1, name: 'Nell Brightwater' })).toBeVisible();
 		await expect(page.getByTestId('player-rating-history')).toBeVisible();
-		await expect(page.locator('main')).not.toContainText(/private(?! player)/i);
+		await expect(page.locator('main')).not.toContainText(/private/i);
 	});
 
 	test('says when another player has no rating changes yet', async ({ page }) => {
@@ -498,8 +496,7 @@ test.describe('signed in', () => {
 		expect(await figures(rows.nth(0))).toEqual(['1', '1', '2']);
 		await expect(page.getByRole('region', { name: 'Partners' })).toHaveCount(0);
 		await expect(h2h).not.toContainText(/partner/i);
-		// "Private player" names an inactive account in her match feed, not a hint about Nell.
-		await expect(page.locator('main')).not.toContainText(/private(?! player)|stats/i);
+		await expect(page.locator('main')).not.toContainText(/private|stats/i);
 	});
 
 	test('shows no Partners, no record and no Other changes on your own page', async ({ page }) => {

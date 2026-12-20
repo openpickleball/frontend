@@ -11,7 +11,7 @@ import {
 	games,
 	kit,
 	oren,
-	privatePlayer,
+	deletedPlayer,
 	sampleMatch,
 	tamsin,
 	team
@@ -179,18 +179,18 @@ describe('PlayerMatchRow', () => {
 		expect(page.getByTestId('feed-row').element().tagName).toBe('ARTICLE');
 	});
 
-	it('shows one player a team in singles, and leaves a private player as plain text', async () => {
+	it('shows one player a team in singles, and leaves a hidden player as plain text', async () => {
 		const singles = sampleMatch({
 			status: 'confirmed',
 			format: 'singles',
 			bestOf: 1,
 			teamA: team('a', tamsin),
-			teamB: team('b', privatePlayer),
+			teamB: team('b', deletedPlayer),
 			games: games([11, 5])
 		});
 		await renderRow(singles, TAMSIN);
 		expect(teamNames(0)).toBe('Tamsin Vale');
-		expect(teamNames(1)).toBe('Private player');
+		expect(teamNames(1)).toBe('Deleted player');
 		expect(teamScores(0)).toBe('11');
 		expect(teamScores(1)).toBe('5');
 		expect(page.getByRole('link').elements()).toHaveLength(0);
