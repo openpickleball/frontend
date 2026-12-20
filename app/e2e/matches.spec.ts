@@ -1249,20 +1249,13 @@ test.describe('a match an app sent', () => {
 	const SENT = matchCode(MATCHES.find((m) => m.sentByApp !== undefined)!.random);
 	const rosa = PLAYERS.find((p) => p.key === 'rosa')!;
 
-	/** Give the app another name in the mock store, which a reload keeps. */
+	/** Give the app another name in the mock state, which a reload keeps. */
 	async function renameApp(page: Page, name: string) {
 		await page.evaluate(
-			([code, name]) => {
-				for (const key of Object.keys(sessionStorage)) {
-					const saved = JSON.parse(sessionStorage.getItem(key) ?? 'null') as {
-						matches?: { code: string; sentByApp?: { name: string } }[];
-					} | null;
-					const match = saved?.matches?.find((m) => m.code === code);
-					if (!match) continue;
-					match.sentByApp = { name };
-					sessionStorage.setItem(key, JSON.stringify(saved));
-				}
-			},
+			([code, name]) =>
+				window.__openMock!.edit((state) => {
+					state.matches.find((m) => m.code === code)!.sentByApp = { name };
+				}),
 			[SENT, name] as const
 		);
 		await page.reload();
