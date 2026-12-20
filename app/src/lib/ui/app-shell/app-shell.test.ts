@@ -285,7 +285,8 @@ describe('AppShell', () => {
 		const body = shell('/');
 		expect(body).toContain('href="#main"');
 		expect(body.match(/<main[\s>]/g)).toHaveLength(1);
-		expect(body).toMatch(/<main[^>]*id="main"[^>]*>\s*<h1>Stub<\/h1>/);
+		// Svelte's empty comment markers (the Simple view button's block) may come before the page.
+		expect(body).toMatch(/<main[^>]*id="main"[^>]*>\s*(<!--[^>]*-->\s*)*<h1>Stub<\/h1>/);
 	});
 
 	it('puts the side nav, its sign out and its theme toggle inside a banner landmark', () => {

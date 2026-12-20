@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simple view prototype</title>
+<style>
+@font-face{font-family:'Instrument Sans';src:url(../app/src/lib/assets/fonts/instrument-sans-latin-var.woff2) format('woff2');font-weight:400 700;font-style:normal}
+@font-face{font-family:'Krona One';src:url(../app/src/lib/assets/fonts/krona-one-latin.woff2) format('woff2');font-weight:400;font-style:normal}
+/* The app's color tokens (app/src/routes/layout.css). Each is light-dark(ivory, black).
+   Text uses only secondary and muted, which pass 7:1 in both themes. faint, line, confirmed
+   and danger are used only for borders and icons (3:1 or better), never for text. */
+:root{color-scheme:light dark;
+--primary:light-dark(#f7f3e8,#000000);--secondary:light-dark(#17150f,#ffffff);--muted:light-dark(#4d493f,#bdbdbd);
+--line:light-dark(#d8d1bf,#3d3d3d);--faint:light-dark(#6c6658,#8a8a8a);--surface:light-dark(#fcfaf3,#0d0d0d);
+--confirmed:light-dark(#3b5c12,#bad446);--danger:light-dark(#a3301b,#ff8b73);
+--cwash:light-dark(#e9ecd2,#141a06);--dwash:light-dark(#f6e2d9,#1f0d09)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html.t200{font-size:200%}
+html{scroll-padding-top:160px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--primary);color:var(--secondary);font:16px/1.5 'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
+:focus-visible{outline:3px solid var(--secondary);outline-offset:3px}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:no-preference){.sv .b,.sv .opt{transition:background-color .15s}}
+
+/* Prototype controls. Outside the design, so sized in px: the 200% text control leaves it alone. */
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);font-size:14px}
+.bar-in{max-width:1240px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.bar-t{margin:0;font-weight:700;font-size:15px}
+.seg{display:flex;flex-wrap:wrap;align-items:center;gap:4px;border:0;margin:0;padding:0}
+.seg legend{float:left;margin-right:6px;color:var(--muted);font-weight:600}
+.seg label{position:relative;display:block}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:block;padding:7px 11px;border:1px solid var(--faint);border-radius:999px;font-weight:600;white-space:nowrap}
+.seg input:checked+span{background:var(--secondary);color:var(--primary);border-color:var(--secondary)}
+.seg input:focus-visible+span{outline:3px solid var(--secondary);outline-offset:2px}
+.bar .reset{padding:7px 12px;border:1px solid var(--faint);border-radius:999px;background:none;font-weight:600;cursor:pointer}
+.bar-where{max-width:1240px;margin:0 auto;padding:0 16px 8px;color:var(--muted);font-size:13px}
+
+.stage{padding:24px 12px 48px;background:var(--line)}
+.frame{margin:0 auto;background:var(--primary);box-shadow:0 0 0 1px var(--faint);container-type:inline-size;min-height:700px}
+.frame.w320{width:320px}.frame.w390{width:390px}.frame.wdesk{width:min(100%,1180px)}
+
+/* The Simple view design. Sizes in rem, so they follow the browser text size. */
+.sv{font-size:1.375rem;line-height:1.5;color:var(--secondary);overflow-wrap:anywhere;hyphens:manual}
+.sv .page{padding:1.25rem min(1.25rem,20px) 3rem;max-width:42rem;margin:0 auto}
+.sv h1{font-size:2rem;line-height:1.2;font-weight:600;margin:0 0 1rem;letter-spacing:-.01em}
+.sv h1:focus{outline:none}
+.sv h2{font-size:1.625rem;line-height:1.25;font-weight:600;margin:2.5rem 0 1rem}
+.sv h3{font-size:1.375rem;font-weight:700;margin:1.5rem 0 .5rem}
+.sv p{margin:0 0 1rem}
+.sv .muted{color:var(--muted)}
+.sv .small{font-size:1.25rem}
+.sv ul{margin:0 0 1rem;padding-left:1.25em}
+.sv li{margin-bottom:.5rem}
+.sv a{color:var(--secondary)}
+.sv strong{font-weight:700}
+.sv .stack{display:flex;flex-direction:column;gap:1rem;margin:0 0 1rem}
+.sv hr{border:0;border-top:2px solid var(--line);margin:2.5rem 0}
+
+/* Buttons: at least 64px high, a visible label, one filled main action per screen. */
+.sv .b{display:flex;align-items:center;gap:.75rem;width:100%;min-height:4rem;padding:.75rem 1.25rem;border:3px solid var(--secondary);border-radius:1rem;background:var(--primary);color:var(--secondary);font:inherit;font-weight:600;text-align:left;text-decoration:none;line-height:1.3}
+.sv .b:hover{background:var(--surface)}
+.sv .b:active{background:var(--surface);border-width:4px}
+.sv .b.pri:active{background:var(--muted)}
+.sv .b[data-sending]{cursor:progress}
+.sv .stack.pair{gap:2.5rem}
+.sv .hint{color:var(--muted);font-size:1.25rem;margin:0 0 1rem}
+.sv .score{display:flex;flex-direction:column;gap:1rem}
+.sv .score .in{text-align:center;font-size:1.75rem;font-weight:700}
+.sv .score .lab{margin:0}
+.sv .video{margin:0 0 2rem}
+.sv .vbox{display:grid;place-items:center;aspect-ratio:16/9;border:2px dashed var(--faint);color:var(--muted);font-weight:700;margin-bottom:.5rem}
+.sv .video figcaption{color:var(--muted);font-size:1.25rem}
+.sv .b.pri{background:var(--secondary);color:var(--primary)}
+.sv .b.pri:hover{background:var(--secondary)}
+.sv .b svg{width:1.75rem;height:1.75rem;flex:none}
+.sv .b .grow{flex:1}
+.sv .b.center{justify-content:center;text-align:center}
+
+/* Brand row */
+.sv .brand{display:flex;align-items:center;gap:.6rem;padding:1rem min(1.25rem,20px);border-bottom:2px solid var(--line)}
+.sv .brand .mk{width:2.25rem;height:2.25rem;flex:none}
+.sv .brand .wm{font-family:'Krona One',sans-serif;font-size:1.375rem;letter-spacing:.02em}
+.sv .brand .sp{flex:1}
+
+/* Fields */
+.sv fieldset{border:0;margin:0 0 1.5rem;padding:0}
+.sv legend{padding:0;font-weight:700;margin-bottom:.75rem;font-size:1.375rem}
+.sv legend h1{margin:0}
+.sv .lab{display:block;font-weight:700;margin-bottom:.5rem}
+.sv .in{display:block;width:100%;min-height:4rem;padding:.5rem 1rem;border:3px solid var(--faint);border-radius:.75rem;background:var(--surface);color:var(--secondary);font:inherit}
+.sv .in:focus-visible{border-color:var(--secondary)}
+.sv .in[aria-invalid=true]{border-color:var(--danger);border-width:4px}
+.sv .opt{display:flex;align-items:center;gap:1rem;min-height:4rem;padding:.75rem 1.25rem;border:3px solid var(--faint);border-radius:1rem;background:var(--primary);cursor:pointer;font-weight:600}
+.sv .opt input{width:1.75rem;height:1.75rem;margin:0;flex:none;accent-color:var(--secondary)}
+.sv .opt:has(:checked){border-color:var(--secondary);background:var(--surface)}
+.sv .opt:has(:focus-visible){outline:3px solid var(--secondary);outline-offset:3px}
+.sv .opt input:focus-visible{outline:none}
+.sv .opt .sub{display:block;font-weight:400;color:var(--muted);font-size:1.25rem}
+.sv .games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(6.5em,100%),1fr));gap:1rem}
+.sv .game{border-top:2px solid var(--line);padding:1rem 0 0;margin-bottom:1.5rem}
+.sv .game legend{margin-bottom:.75rem}
+
+/* Errors: text in the body color on the danger wash, with an icon and a thick edge. */
+.sv .err{display:flex;gap:.75rem;align-items:flex-start;margin:0 0 1rem;padding:.75rem 1rem;border-left:.4rem solid var(--danger);background:var(--dwash);font-weight:600}
+.sv .err svg{width:1.75rem;height:1.75rem;flex:none;color:var(--danger);margin-top:.1rem}
+
+/* Cards and notices */
+/* Boxes that are not tappable have no outline: only a rule on the left. Tappable things have a full outline. */
+.sv .card{border-left:.4rem solid var(--line);padding:.25rem 0 .25rem 1.25rem;margin:0 0 1.5rem}
+.sv .card > :last-child{margin-bottom:0}
+.sv .notice{border-left:.4rem solid var(--secondary);padding:.25rem 0 .25rem 1.25rem;margin:0 0 2rem}
+.sv .rate{margin:0 0 1.25rem}
+.sv .rate .fmt{font-weight:700;margin:0}
+.sv .rate .num{font-size:3rem;line-height:1.1;font-weight:600;margin:0 0 .5rem;font-variant-numeric:tabular-nums}
+.sv .lvl{display:flex;align-items:center;gap:.75rem;margin:0 0 .5rem;font-weight:600}
+.sv .lvl svg{width:2rem;height:2rem;flex:none}
+.sv .demo{border-left:.4rem dashed var(--secondary);padding:.25rem 0 .25rem 1.25rem;margin:0 0 1.5rem}
+.sv .demo .tag{font-weight:700}
+.sv .demo p{margin:0}
+.sv .demo p + p{margin-top:.5rem}
+.sv .done-ic{width:4.5rem;height:4.5rem;color:var(--confirmed);margin:1rem 0}
+.sv .big-mail{font-size:1.625rem;font-weight:700;overflow-wrap:anywhere;margin:0 0 1rem}
+.sv dl{margin:0 0 1.5rem}
+.sv .row{border-top:2px solid var(--line);padding:1rem 0}
+.sv .row:last-child{border-bottom:2px solid var(--line)}
+.sv dt{font-weight:700}
+.sv dd{margin:0 0 .75rem}
+.sv .prog{font-weight:600;color:var(--muted);margin:0 0 .5rem}
+.sv .bar2{height:.5rem;border-radius:1rem;background:var(--line);margin:0 0 1.5rem;overflow:hidden}
+.sv .bar2 i{display:block;height:100%;background:var(--secondary)}
+.sv .person{display:flex;flex-direction:column;align-items:flex-start;gap:.1rem}
+.sv .person .sub{font-weight:400;color:var(--muted);font-size:1.25rem}
+.sv .status{display:inline-flex;align-items:center;gap:.5rem;font-weight:700}
+.sv .status svg{width:1.5rem;height:1.5rem;flex:none}
+
+/* Switch */
+.sv .sw{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;width:100%;min-height:4rem;padding:1rem 1.25rem;border:3px solid var(--secondary);border-radius:1rem;background:var(--primary);text-align:left;font:inherit}
+.sv .sw .grow{flex:1 1 10em}
+.sv .sw .t{display:block;font-weight:700}
+.sv .sw .d{display:block;color:var(--muted);font-size:1.25rem}
+.sv .knob{flex:none;width:3.5rem;height:2rem;border-radius:1rem;border:3px solid var(--secondary);position:relative}
+.sv .knob::after{content:'';position:absolute;top:.2rem;left:.2rem;width:1.1rem;height:1.1rem;border-radius:50%;background:var(--secondary)}
+.sv .sw[aria-checked=true] .knob{background:var(--secondary)}
+.sv .sw[aria-checked=true] .knob::after{left:auto;right:.2rem;background:var(--primary)}
+.sv .sw .state{font-weight:700;min-width:2.5em}
+
+/* Option C: the app's top bar and tabs, larger. Four tabs at 20px with 16px gaps do not fit one row
+   on a phone, so they become a menu at the end of the page; from a wide frame, the side nav. */
+.sv .topc{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;padding:.5rem min(1.25rem,20px);border-bottom:2px solid var(--line)}
+.sv .topc .sp{flex:1}
+.sv .bell{display:flex;align-items:center;gap:.5rem;min-height:4rem;padding:.5rem 1rem;border:3px solid var(--secondary);border-radius:999px;background:var(--primary);font-weight:700}
+.sv .bell svg{width:1.6rem;height:1.6rem}
+.sv .bell .count{display:inline-block;min-width:1.6em;text-align:center;border-radius:1em;background:var(--secondary);color:var(--primary);padding:0 .4em}
+.sv .tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(8em,100%),1fr));gap:1rem;border-top:2px solid var(--line);background:var(--primary);margin:0;padding:1.25rem min(1.25rem,20px) 2rem;list-style:none}
+.sv .tabs li{margin:0}
+.sv .tabs button{display:flex;align-items:center;gap:.75rem;width:100%;min-height:4rem;padding:.5rem 1rem;border:3px solid var(--faint);border-radius:1rem;background:var(--primary);font-weight:600;text-align:left}
+.sv .tabs button svg{width:1.75rem;height:1.75rem;flex:none}
+.sv .tabs button[aria-current=page]{border-color:var(--secondary);font-weight:700;text-decoration:underline;text-underline-offset:.25em}
+.sv .crumbs{display:flex;flex-wrap:wrap;gap:1rem;list-style:none;padding:0;margin:0 0 1rem;font-size:1.25rem}
+.sv .crumbs li{margin:0;display:flex;align-items:center;gap:1rem}
+.sv .crumbs a,.sv .crumbs button{display:inline-flex;align-items:center;min-height:4rem;border:0;background:none;padding:0;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+.sv .crumbs li + li::before{content:'›';color:var(--muted)}
+.sv .sect{border-top:2px solid var(--line);padding-top:1rem;margin-top:2.5rem}
+.sv .sect h2{margin-top:0}
+@container (min-width:1000px){
+ .sv .cshell{display:grid;grid-template-columns:18rem minmax(0,1fr);align-items:start}
+ .sv .cshell .tabs{position:sticky;top:0;grid-template-columns:1fr;align-content:start;border-top:0;border-right:2px solid var(--line);min-height:700px;padding:1rem .75rem;gap:1rem}
+  .sv .cshell .cmain{grid-column:2;grid-row:1}
+}
+
+/* Stand-in for the standard app: its normal sizes, only to show where the switch lives. */
+.std{font-size:1rem;line-height:1.5}
+.std .stdtop{display:flex;align-items:center;gap:.5rem;padding:.75rem 16px;border-bottom:1px solid var(--line)}
+.std .mk{width:1.75rem;height:1.75rem}.std .wm{font-family:'Krona One',sans-serif;font-size:1rem}
+.std .stdnote{margin:0;padding:.5rem 16px;background:var(--surface);border-bottom:1px solid var(--line);color:var(--muted);font-size:.875rem}
+.std .page{padding:1.5rem 16px 2rem;max-width:42rem;margin:0 auto}
+.std h1{font-size:1.875rem;font-weight:500;margin:0 0 1.5rem}.std h1:focus{outline:none}
+.std h2{font-size:1.25rem;font-weight:600;margin:2rem 0 .75rem;border-top:1px solid var(--line);padding-top:.75rem}
+.std .srow{display:flex;align-items:center;gap:1rem;width:100%;padding:.75rem 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit}
+.std .srow .grow{flex:1}.std .srow .d{display:block;color:var(--muted);font-size:.9375rem}
+.std .knob{flex:none;width:2.75rem;height:1.5rem;border-radius:1rem;border:2px solid var(--secondary);position:relative}
+.std .knob::after{content:'';position:absolute;top:.15rem;left:.15rem;width:.9rem;height:.9rem;border-radius:50%;background:var(--secondary)}
+.std .ok{display:flex;gap:.5rem;align-items:flex-start;border:1px solid var(--secondary);border-radius:.5rem;padding:.75rem 1rem;margin-bottom:1rem;background:var(--cwash)}
+.std .ok svg{width:1.25rem;height:1.25rem;flex:none;margin-top:.15rem}
+.std .tile{border:1px solid var(--line);border-radius:.75rem;padding:1rem;background:var(--surface)}
+.std .tile b{font-size:1.75rem;font-weight:600}
+.std .stabs{position:sticky;bottom:0;display:flex;list-style:none;margin:0;padding:0;border-top:1px solid var(--line);background:var(--primary)}
+.std .stabs li{flex:1}
+.std .stabs button{display:flex;flex-direction:column;align-items:center;gap:.1rem;width:100%;min-height:64px;border:0;background:none;font-size:.75rem;font-weight:600}
+.std .stabs svg{width:1.25rem;height:1.25rem}
+.std .stabs button[aria-current=page]{text-decoration:underline}
+.std .link{background:none;border:0;padding:0;text-decoration:underline;font:inherit;font-weight:600}
+
+/* Comparison: outside the design, so in px. */
+.cmp{max-width:1180px;margin:0 auto;padding:48px 16px 64px;font-size:17px}
+.cmp h2{font-size:34px;line-height:1.1;margin:0 0 8px;font-weight:600}
+.cmp > p{color:var(--muted);max-width:70ch;margin:0 0 28px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:20px}
+.col{border-top:4px solid var(--secondary);padding-top:14px}
+.col h3{font-size:22px;margin:0 0 4px}
+.col .rec{display:inline-block;border:2px solid var(--secondary);border-radius:999px;padding:0 10px;font-weight:700;font-size:14px;margin-bottom:6px}
+.col h4{font-size:15px;margin:16px 0 4px;color:var(--muted)}
+.col p{margin:0}
+.meter{display:flex;gap:4px;margin-top:6px}.meter i{height:10px;flex:1;border-radius:3px;background:var(--line)}.meter i.on{background:var(--secondary)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+</style>
+</head>
+<body>
+<header class="bar">
+ <div class="bar-in">
+  <p class="bar-t">Simple view prototype</p>
+  <fieldset class="seg"><legend>Option</legend>
+   <label><input type="radio" name="opt" value="a" checked><span>A. Big buttons</span></label>
+   <label><input type="radio" name="opt" value="b"><span>B. One step at a time</span></label>
+   <label><input type="radio" name="opt" value="c"><span>C. Same app, larger</span></label>
+  </fieldset>
+  <fieldset class="seg"><legend>Theme</legend>
+   <label><input type="radio" name="theme" value="light" checked><span>Ivory</span></label>
+   <label><input type="radio" name="theme" value="dark"><span>Black</span></label>
+  </fieldset>
+  <fieldset class="seg"><legend>Width</legend>
+   <label><input type="radio" name="w" value="320"><span>320px</span></label>
+   <label><input type="radio" name="w" value="390" checked><span>390px phone</span></label>
+   <label><input type="radio" name="w" value="desk"><span>Desktop</span></label>
+  </fieldset>
+  <fieldset class="seg"><legend>Text size</legend>
+   <label><input type="radio" name="ts" value="100" checked><span>100%</span></label>
+   <label><input type="radio" name="ts" value="200"><span>200%</span></label>
+  </fieldset>
+  <button type="button" class="reset" id="reset">Start over</button>
+ </div>
+ <p class="bar-where" id="where" aria-live="polite"></p>
+</header>
+<main>
+ <div class="stage"><div class="frame w390" id="frame"><div id="app" class="sv"></div><div id="sr" class="vh" role="status" aria-live="polite"></div></div></div>
+ <section class="cmp" aria-labelledby="cmp-h">
+  <h2 id="cmp-h">How the three options compare</h2>
+  <p>All players and matches here are made up. The 200% text control doubles the root font size, as a browser text setting does. Everything in the design is sized in rem, so it grows with it.</p>
+  <div class="cols">
+   <div class="col">
+    <span class="rec">Recommended</span>
+    <h3>A. Big buttons</h3>
+    <h4>What it does best</h4>
+    <p>Fastest to learn. Home answers "what is my rating" at once, then lists every task as one labelled button. A waiting score is the first thing on Home. Every other screen starts with the same Back to Home button, so nobody gets lost.</p>
+    <h4>Where it could confuse someone</h4>
+    <p>Recording a match is still one long form: a day, three players and up to three games, each score with plus and minus buttons. At 200% text on a phone that is a lot of scrolling. Finding a player who is not in the recent list opens its own screen.</p>
+    <h4>New code in the SvelteKit app</h4>
+    <p>Medium. A Simple layout with no tab bar, a Home, and simple pages for record, check a score, find a player and help. They reuse the API layer, stores, the offline queue and the record form's checks.</p>
+    <div class="meter" role="img" aria-label="New code: medium, 2 of 3"><i class="on"></i><i class="on"></i><i></i></div>
+   </div>
+   <div class="col">
+    <h3>B. One step at a time</h3>
+    <h4>What it does best</h4>
+    <p>Hardest to get wrong. One question per screen, a problem shows on that one question, and the check-your-answers screen catches a wrong player or score before anything is sent.</p>
+    <h4>Where it could confuse someone</h4>
+    <p>Slow for a short task: recording a match takes seven screens. Every step has Next, Back and Go to Home, three large buttons to tell apart. In Check a score, the number of questions changes with the answer.</p>
+    <h4>New code in the SvelteKit app</h4>
+    <p>Most. A step flow (steps, Back, keeping answers, check your answers, Change links) plus every task rewritten as steps, with tests. The record form's checks can be reused, the form cannot.</p>
+    <div class="meter" role="img" aria-label="New code: most, 3 of 3"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+   </div>
+   <div class="col">
+    <h3>C. Same app, larger</h3>
+    <h4>What it does best</h4>
+    <p>Least to relearn. It looks like the app that friends and club organizers use, so their help still fits. Turning it off changes size, not places.</p>
+    <h4>Where it could confuse someone</h4>
+    <p>Still a top bar, a menu and sections, so each screen has several choices, and a score to check hides behind Needs you. Four tabs at this text size do not fit one row on a phone, so the fixed tab bar has to become a menu at the end of each page that no longer stays in view.</p>
+    <h4>New code in the SvelteKit app</h4>
+    <p>Least to write, most to keep up: a root class that raises type and control sizes and hides secondary sections. Fixed px sizes in layout.css must move to rem first, and every new screen needs checking at both sizes.</p>
+    <div class="meter" role="img" aria-label="New code: least, 1 of 3"><i class="on"></i><i></i><i></i></div>
+   </div>
+  </div>
+ </section>
+</main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark" viewBox="-2 -2 104 104"><path fill-rule="evenodd" d="M15 50A35 35 0 1 0 85 50A35 35 0 1 0 15 50ZM50 59.06A9.06 9.06 90 1 0 50 40.94A9.06 9.06 90 1 0 50 59.06ZM73.91 59.06A9.06 6.41 90 1 0 73.91 40.94A9.06 6.41 90 1 0 73.91 59.06ZM69.8 33.83A9.06 6.41 30 1 0 54.11 24.77A9.06 6.41 30 1 0 69.8 33.83ZM45.89 24.77A9.06 6.41 -30 1 0 30.2 33.83A9.06 6.41 -30 1 0 45.89 24.77ZM26.09 40.94A9.06 6.41 -90 1 0 26.09 59.06A9.06 6.41 -90 1 0 26.09 40.94ZM30.2 66.17A9.06 6.41 210 1 0 45.89 75.23A9.06 6.41 210 1 0 30.2 66.17ZM54.11 75.23A9.06 6.41 150 1 0 69.8 66.17A9.06 6.41 150 1 0 54.11 75.23Z"/><path d="M58.21 11.36L58.77 11.49L59.33 11.62L59.89 11.76L60.45 11.91L61 12.06L61.55 12.23L62.1 12.4L62.65 12.58L63.19 12.77L63.73 12.96L64.27 13.17L64.81 13.38L65.34 13.6L65.87 13.83L66.39 14.06L66.91 14.3L67.43 14.55L67.95 14.81L68.46 15.08L68.96 15.35L69.47 15.63L69.97 15.92L70.46 16.21L70.95 16.51L72.78 13.59L72.18 13.37L71.58 13.15L70.98 12.95L70.38 12.76L69.78 12.58L69.17 12.41L68.57 12.25L67.96 12.1L67.35 11.96L66.74 11.83L66.13 11.71L65.52 11.61L64.91 11.51L64.3 11.43L63.69 11.36L63.08 11.3L62.47 11.25L61.86 11.21L61.26 11.19L60.65 11.18L60.04 11.19L59.43 11.21L58.83 11.26L58.21 11.36ZM41.79 88.64L41.23 88.51L40.67 88.38L40.11 88.24L39.55 88.09L39 87.94L38.45 87.77L37.9 87.6L37.35 87.42L36.81 87.23L36.27 87.04L35.73 86.83L35.19 86.62L34.66 86.4L34.13 86.17L33.61 85.94L33.09 85.7L32.57 85.45L32.05 85.19L31.54 84.92L31.04 84.65L30.53 84.37L30.03 84.08L29.54 83.79L29.05 83.49L27.22 86.41L27.82 86.63L28.42 86.85L29.02 87.05L29.62 87.24L30.22 87.42L30.83 87.59L31.43 87.75L32.04 87.9L32.65 88.04L33.26 88.17L33.87 88.29L34.48 88.39L35.09 88.49L35.7 88.57L36.31 88.64L36.92 88.7L37.53 88.75L38.14 88.79L38.74 88.81L39.35 88.82L39.96 88.81L40.57 88.79L41.17 88.74L41.79 88.64ZM73.4 18.17L73.81 18.48L74.22 18.8L74.63 19.12L75.03 19.44L75.43 19.77L75.82 20.11L76.21 20.45L76.6 20.8L76.98 21.15L77.36 21.51L77.73 21.87L78.09 22.23L78.45 22.6L78.81 22.98L79.16 23.36L79.51 23.74L79.85 24.13L80.19 24.53L80.52 24.92L80.85 25.33L81.17 25.73L81.48 26.14L81.79 26.56L82.1 26.98L87.39 23.18L86.96 22.75L86.52 22.33L86.07 21.91L85.62 21.5L85.17 21.1L84.71 20.71L84.25 20.32L83.78 19.94L83.31 19.57L82.84 19.2L82.36 18.85L81.87 18.5L81.39 18.15L80.9 17.82L80.4 17.49L79.9 17.17L79.4 16.86L78.9 16.56L78.39 16.26L77.88 15.97L77.36 15.69L76.85 15.42L76.33 15.15L75.8 14.9ZM26.6 81.83L26.19 81.52L25.78 81.2L25.37 80.88L24.97 80.56L24.57 80.23L24.18 79.89L23.79 79.55L23.4 79.2L23.02 78.85L22.64 78.49L22.27 78.13L21.91 77.77L21.55 77.4L21.19 77.02L20.84 76.64L20.49 76.26L20.15 75.87L19.81 75.47L19.48 75.08L19.15 74.67L18.83 74.27L18.52 73.86L18.21 73.44L17.9 73.02L12.61 76.82L13.04 77.25L13.48 77.67L13.93 78.09L14.38 78.5L14.83 78.9L15.29 79.29L15.75 79.68L16.22 80.06L16.69 80.43L17.16 80.8L17.64 81.15L18.13 81.5L18.61 81.85L19.1 82.18L19.6 82.51L20.1 82.83L20.6 83.14L21.1 83.44L21.61 83.74L22.12 84.03L22.64 84.31L23.15 84.58L23.67 84.85L24.2 85.1ZM83.73 29.44L84.01 29.92L84.29 30.4L84.57 30.88L84.83 31.37L85.09 31.87L85.34 32.36L85.59 32.86L85.83 33.36L86.06 33.87L86.28 34.38L86.5 34.89L86.71 35.41L86.91 35.93L87.1 36.45L87.29 36.97L87.47 37.5L87.64 38.03L87.81 38.56L87.96 39.09L88.11 39.63L88.26 40.16L88.39 40.7L88.52 41.24L88.64 41.79L97.93 39.81L97.68 39.16L97.43 38.51L97.17 37.87L96.9 37.23L96.62 36.6L96.33 35.98L96.03 35.36L95.73 34.74L95.41 34.13L95.09 33.53L94.76 32.93L94.42 32.34L94.07 31.76L93.72 31.18L93.36 30.6L92.99 30.04L92.61 29.48L92.22 28.93L91.83 28.38L91.43 27.84L91.03 27.31L90.61 26.79L90.19 26.27L89.77 25.76ZM16.27 70.56L15.99 70.08L15.71 69.6L15.43 69.12L15.17 68.63L14.91 68.13L14.66 67.64L14.41 67.14L14.17 66.64L13.94 66.13L13.72 65.62L13.5 65.11L13.29 64.59L13.09 64.07L12.9 63.55L12.71 63.03L12.53 62.5L12.36 61.97L12.19 61.44L12.04 60.91L11.89 60.37L11.74 59.84L11.61 59.3L11.48 58.76L11.36 58.21L2.07 60.19L2.32 60.84L2.57 61.49L2.83 62.13L3.1 62.77L3.38 63.4L3.67 64.02L3.97 64.64L4.27 65.26L4.59 65.87L4.91 66.47L5.24 67.07L5.58 67.66L5.93 68.24L6.28 68.82L6.64 69.4L7.01 69.96L7.39 70.52L7.78 71.07L8.17 71.62L8.57 72.16L8.97 72.69L9.39 73.21L9.81 73.73L10.23 74.24Z"/></symbol></svg>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const EMAIL='info@openpb.org';
+
+/* Made-up players and matches. */
+const ME={id:'me',name:'Marian Holt',first:'Marian',place:'Brindlequay',d:[3.51,'building'],s:null};
+const PL=[
+ {id:'walt',name:'Walt Pryor',place:'Brindlequay',d:[3.48,'reliable'],s:null},
+ {id:'ines',name:'Ines Okafor',place:'Oxley Mead',d:[3.62,'building'],s:null},
+ {id:'dale',name:'Dale Brennan',place:'Oxley Mead',d:[3.40,'reliable'],s:[3.22,'new']},
+ {id:'june',name:'June Abara',place:'Larchmere',d:[3.75,'reliable'],s:[3.60,'building']},
+ {id:'juneab',name:'June Abernathy',place:'North Fen',d:[2.80,'new'],s:null},
+ {id:'harold',name:'Harold Lindqvist',place:'Brindlequay',d:[2.95,'new'],s:null},
+ {id:'pat',name:'Pat Moreno',place:'Larchmere',d:[3.10,'building'],s:null},
+ {id:'fern',name:'Fern Calloway',place:'Brindlequay',d:[3.33,'new'],s:null},
+ {id:'gus',name:'Gus Whitcombe',place:'Oxley Mead',d:null,s:null}];
+const RECENT=['walt','ines','dale','june'];
+const who=id=>id==='me'?ME:PL.find(p=>p.id===id);
+const nm=id=>id==='me'?'You':esc(who(id).name);
+const M1={date:'Tuesday, December 15',where:'Juniper Court Club',us:['me','walt'],them:['ines','dale'],g:[['11','7'],['9','11'],['11','8']],by:'dale'};
+const M2={date:'Saturday, December 12',where:'Juniper Court Club',us:['me','june'],them:['pat','harold'],g:[['11','5'],['11','9']],by:'me'};
+const LV={
+ new:['New','OPEN has only a few matches for this rating, so it can still change a lot.'],
+ building:['Building','OPEN has some matches for this rating. It can still move as more are played.'],
+ reliable:['Reliable','OPEN has many matches for this rating, so it changes less from one match to the next.']};
+
+/* Icons: always next to a visible text label, hidden from screen readers. */
+const I={
+ home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/>',
+ plus:'<path d="M12 5v14M5 12h14"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',
+ search:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+ help:'<circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6.3"/>',
+ left:'<path d="M19 12H5M12 19l-7-7 7-7"/>',
+ right:'<path d="M5 12h14M12 5l7 7-7 7"/>',
+ mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+ copy:'<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M4 16V4h12"/>',
+ alert:'<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 17h.01"/>',
+ gauge:'<path d="M12 14l4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>',
+ grid:'<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/>',
+ bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+ x:'<path d="M18 6 6 18M6 6l12 12"/>',
+ pen:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+ clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+ cog:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/>'};
+const ico=n=>`<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+const mark=c=>`<svg class="${c||'mk'}" aria-hidden="true" focusable="false" fill="currentColor"><use href="#mark"/></svg>`;
+const btn=(label,act,arg='',o={})=>`<button type="${o.submit?'submit':'button'}" class="b${o.pri?' pri':''}${o.cls?' '+o.cls:''}"${o.submit?'':` data-act="${act}" data-arg="${esc(arg)}"`}${o.id?` id="${o.id}"`:''}${o.attrs||''}>${o.icon?ico(o.icon):''}<span class="grow">${label}</span>${o.end?ico(o.end):''}</button>`;
+const errBox=(id,msg)=>msg?`<p class="err" id="${id}">${ico('alert')}<span><span class="vh">Problem: </span>${esc(msg)}</span></p>`:'';
+const doneIc=()=>`<svg class="done-ic" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m7.5 12.5 3 3 6-6.5"/></svg>`;
+
+/* Local today, never toISOString. */
+const pad=n=>String(n).padStart(2,'0');
+const isoDay=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const TODAY=isoDay(new Date());
+const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return isoDay(d)};
+const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+/* Reads December 3, Dec 3rd, 3 Dec, 12/3, 12-3-2026 or 2026-12-03. No year means the most recent one. */
+function parseDate(s){
+ const t=s.toLowerCase().replace(/(\d)(st|nd|rd|th)\b/g,'$1').replace(/[,.]/g,' ').trim().replace(/\s+/g,' ');
+ let y=null,m,d,x;
+ if(x=t.match(/^(\d{4}) ?[-\/ ] ?(\d{1,2}) ?[-\/ ] ?(\d{1,2})$/)){y=+x[1];m=+x[2];d=+x[3]}
+ else if(x=t.match(/^(\d{1,2}) ?[-\/] ?(\d{1,2})(?: ?[-\/] ?(\d{2,4}))?$/)){m=+x[1];d=+x[2];if(x[3])y=x[3].length===2?2000+ +x[3]:+x[3]}
+ else if(x=t.match(/^([a-z]+) (\d{1,2})(?: (\d{4}))?$/)){m=MON.indexOf(x[1].slice(0,3))+1;d=+x[2];if(x[3])y=+x[3]}
+ else if(x=t.match(/^(\d{1,2}) ([a-z]+)(?: (\d{4}))?$/)){m=MON.indexOf(x[2].slice(0,3))+1;d=+x[1];if(x[3])y=+x[3]}
+ else return null;
+ if(!m||m>12||!d||d>31)return null;
+ const yr=y??new Date().getFullYear();let dt=new Date(yr,m-1,d);if(dt.getMonth()!==m-1)return null;
+ if(y===null&&isoDay(dt)>TODAY)dt=new Date(yr-1,m-1,d);
+ return isoDay(dt);
+}
+/* Reads 11, " 11 ", "11." or "eleven". Returns '' for empty and null for something that is not a score. */
+const WORDS='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+function num(v){const t=String(v).toLowerCase().replace(/[\s-]/g,'');if(!t)return '';const w=WORDS.indexOf(t);if(w>=0)return String(w);const m=t.match(/^\D*?(\d{1,2})\D*$/);return m?String(+m[1]):null}
+const dayName=iso=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})};
+
+/* State */
+const freshRec=()=>({when:'today',day:'',partner:'',opp1:'',opp2:'',g:[['',''],['',''],['','']]});
+const fresh=()=>({view:'simple',scr:'home',stdScr:'settings',stdNote:false,rec:freshRec(),err:{},slot:'',q:'',
+ pending:true,fix:M1.g.map(x=>[...x]),findQ:'',found:null,pick:'',flow:'',i:0,ans:{right:'',what:'',need:''},back2check:false,copied:'',mine:[]});
+let S=fresh();
+const C={opt:'a',theme:'light',w:'390',ts:'100'};
+
+/* Text helpers */
+const teamTxt=ids=>ids.includes('me')?'You and '+nm(ids.find(i=>i!=='me')):ids.map(nm).join(' and ');
+const filled=g=>g.filter(([a,b])=>a.trim()&&b.trim());
+const gamesList=g=>`<ul>${filled(g).map(([a,b],j)=>`<li>Game ${j+1}: your team ${esc(a)}, other team ${esc(b)}</li>`).join('')}</ul>`;
+const resultTxt=g=>{const f=filled(g);const w=f.filter(([a,b])=>+a>+b).length,l=f.length-w;return w>l?`Your team won, ${w} ${w===1?'game':'games'} to ${l}.`:`The other team won, ${l} ${l===1?'game':'games'} to ${w}.`};
+const whenTxt=r=>r.when==='today'?'Today':r.when==='yesterday'?'Yesterday':/^d\d$/.test(r.when)?dayName(daysAgo(+r.when[1])):r.when==='other'&&parseDate(r.day)?dayName(parseDate(r.day)):'Not chosen';
+function matchCard(m,g){g=g||m.g;return `<div class="card">
+ <p class="muted">Doubles. ${esc(m.date)}.${m.where?' '+esc(m.where)+'.':''}</p>
+ <p><strong>Your team:</strong> ${teamTxt(m.us)}</p>
+ <p><strong>Other team:</strong> ${teamTxt(m.them)}</p>
+ ${gamesList(g)}
+ <p><strong>${resultTxt(g)}</strong></p>
+ ${m.by!=='me'?`<p class="muted">Entered by ${nm(m.by)}.</p>`:''}</div>`}
+
+/* Reliability ring in three parts, filled one, two or three, always beside its word. */
+function meter(level){const n={new:1,building:2,reliable:3}[level];let s='';for(let k=0;k<3;k++){const on=k<n;s+=`<circle cx="12" cy="12" r="9" fill="none" stroke="${on?'currentColor':'var(--faint)'}" stroke-width="${on?4:2}" stroke-dasharray="16.85 39.7" stroke-dashoffset="${-k*18.85}" transform="rotate(-90 12 12)"/>`}return `<svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>`}
+const demo=()=>`<div class="demo"><p><span class="tag">Demonstration</span></p><p>OPEN ratings are not live yet. These numbers are a demonstration, so do not rely on them yet.</p></div>`;
+function ratings(p,mine){
+ const rows=[['Doubles',p.d],['Singles',p.s]].filter(([f,r],k)=>r||k===0);
+ return demo()+rows.map(([f,r])=>r?`<div class="rate"><p class="fmt">${mine?'Your '+f.toLowerCase()+' rating':f}</p><p class="num">${r[0].toFixed(2)}</p>
+ <p class="lvl">${meter(r[1])}<span>Reliability: ${LV[r[1]][0]}</span></p><p class="small muted">${LV[r[1]][1]}</p></div>`
+ :`<p class="rate"><strong>${f}:</strong> no rating yet.</p>`).join('')+(mine&&!p.s?`<p class="small muted">You have no singles rating yet. It starts when you play singles matches.</p>`:'');
+}
+
+/* Player choosing, shared by the picker (A, C) and the step flow (B). */
+const takenFor=k=>['partner','opp1','opp2'].filter(x=>x!==k).map(x=>S.rec[x]);
+const taken=()=>takenFor(S.slot);
+/* Forgiving search: capitals, spaces, hyphens and accents never matter. */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[^a-z]/g,'');
+function matches(q){const n=norm(q);if(!n)return [];return PL.filter(p=>{const w=p.name.split(/[\s-]+/);return norm(p.name).includes(n)||norm(w.slice().reverse().join('')).includes(n)})}
+function pickList(mode){
+ const q=S.q.trim();const ex=taken();
+ let list=q?matches(q):RECENT.map(who);list=list.filter(p=>!ex.includes(p.id));
+ const head=q?`<p class="small muted" aria-live="polite">${list.length?`${list.length} ${list.length===1?'player':'players'} found.`:''}</p>`:`<p class="lab">Players you played with recently</p>`;
+ if(q&&!list.length)return errBox('pq-err',`No player named "${q}". Check the spelling, or type only the first name.`);
+ if(mode==='buttons')return head+`<div class="stack">${list.map(p=>`<button type="button" class="b" data-act="chose" data-arg="${p.id}">${ico('user')}<span class="grow person">${esc(p.name)}<span class="sub">${esc(p.place)}</span></span></button>`).join('')}</div>`;
+ const cur=S.rec[S.slot];if(cur&&!list.some(p=>p.id===cur))list.unshift(who(cur));
+ return head+`<div class="stack" role="radiogroup" aria-label="Players">${list.map(p=>`<label class="opt"><input type="radio" name="pk" id="pk-${p.id}" value="${p.id}" data-f="rec.${S.slot}"${cur===p.id?' checked':''}${S.err.main?' aria-describedby="step-err"':''}><span class="person">${esc(p.name)}<span class="sub">${esc(p.place)}</span></span></label>`).join('')}</div>`;
+}
+const SLOT={partner:['your partner','Choose your partner'],opp1:['the first player on the other team','Choose the first player on the other team'],opp2:['the second player on the other team','Choose the second player on the other team']};
+
+/* Fields */
+function whenField(errs){
+ const r=S.rec,more=!['today','yesterday'].includes(r.when);
+ const o=(name,v,t,on)=>`<label class="opt"><input type="radio" name="${name}" id="${name}-${v}" value="${v}" data-f="rec.when" data-re="1"${on?' checked':''}><span>${t}</span></label>`;
+ return `<div class="stack">${o('when','today','Today',r.when==='today')}${o('when','yesterday','Yesterday',r.when==='yesterday')}${o('when','more','Another day',more)}</div>
+ ${more?`<fieldset style="margin-top:1.5rem"><legend>Which day?</legend>${r.when==='more'?errBox('day-err',errs.day):''}<div class="stack">${[2,3,4,5,6].map(n=>o('whenday','d'+n,dayName(daysAgo(n)),r.when==='d'+n)).join('')}${o('whenday','other','Earlier than that',r.when==='other')}</div></fieldset>
+ ${r.when==='other'?`<label class="lab" for="day">Type the day</label><p class="hint" id="day-hint">For example December 3, or 12/3.</p>${errBox('day-err',errs.day)}<input class="in" id="day" autocomplete="off" value="${esc(r.day)}" data-f="rec.day" aria-describedby="day-hint${errs.day?' day-err':''}"${errs.day?' aria-invalid="true"':''}>`:''}`:''}`;
+}
+/* A score: plus above, the number, minus below, so the two opposite buttons are never side by side. Typing works too. */
+function scoreBox(path,j,k,v,errs){const id=`g${j}${k?'b':'a'}`,lab=k?'Other team':'Your team',who=`${lab.toLowerCase()}, game ${j+1}`;
+ return `<div class="score"><label class="lab" for="${id}">${lab}</label>
+ <button type="button" class="b center" id="${id}-plus" data-act="bump" data-arg="${path}|${j}|${k}|1" aria-label="+ 1 point, ${who}">+ 1 point</button>
+ <input class="in" id="${id}" inputmode="numeric" autocomplete="off" value="${esc(v)}" data-f="${path}.${j}.${k}"${errs['g'+j]?` aria-invalid="true" aria-describedby="g${j}-err"`:''}>
+ <button type="button" class="b center" id="${id}-minus" data-act="bump" data-arg="${path}|${j}|${k}|-1" aria-label="− 1 point, ${who}">− 1 point</button></div>`}
+function gameFields(path,g,errs){
+ return (errs.games?errBox('games-err',errs.games):'')+g.map(([a,b],j)=>`<fieldset class="game"><legend>Game ${j+1}${j===2?', if you played one':''}</legend>${errBox('g'+j+'-err',errs['g'+j])}
+ <div class="games">${scoreBox(path,j,0,a,errs)}${scoreBox(path,j,1,b,errs)}</div></fieldset>`).join('');
+}
+const SCOREHINT='Tap + 1 point or − 1 point, or type the number. Leave game 3 empty if you played two games.';
+
+/* Checks. Each message says what happened and what to do. */
+function valGames(g){
+ const e={};let n=0;
+ g.forEach((row,j)=>{let [a,b]=row;
+  const sp=a.match(/^\s*(\d{1,2})\s*(?:-|–|to|:|\/|,|\s)\s*(\d{1,2})\s*$/i);if(sp&&!b.trim()){a=sp[1];b=sp[2]}
+  const na=num(a),nb=num(b);if(na!==null)row[0]=na;if(nb!==null)row[1]=nb;
+  if(na===null||nb===null){e['g'+j]=`Game ${j+1}: we could not read the score. Use numbers, like 11 and 7.`;return}
+  a=na;b=nb;if(!a&&!b)return;
+  if(!a||!b){e['g'+j]=`Game ${j+1} has only one score. Add the score for ${!a?'your team':'the other team'} too.`;return}
+  if(+a===+b){e['g'+j]=`Game ${j+1}: both teams have ${a}. One team must win the game, so check the score.`;return}
+  n++});
+ if(!n&&!Object.keys(e).length)e.games='No score yet. Type the score of at least one game.';
+ if(!Object.keys(e).length&&!g[1][0].trim()&&!g[1][1].trim()&&(g[2][0].trim()||g[2][1].trim()))e.g1='Game 2 is empty but game 3 is filled in. Type game 2 first.';
+ return e;
+}
+function valWhen(r){if(r.when==='more')return {day:'Choose the day you played.'};if(r.when!=='other')return {};
+ if(!r.day.trim())return {day:'Type the day you played, like December 3.'};const d=parseDate(r.day);
+ if(!d)return {day:`We could not read "${r.day.trim()}" as a date. Type it like December 3, or 12/3.`};
+ if(d>TODAY)return {day:'That day has not happened yet. Choose today or an earlier day.'};return {}}
+function valRec(r){const e={...valWhen(r)};for(const k of ['partner','opp1','opp2'])if(!r[k])e[k]=`Choose ${SLOT[k][0]}.`;return {...e,...valGames(r.g)}}
+const firstErr=e=>{const k=Object.keys(e)[0];if(!k)return '';return {day:document.getElementById('day')?'day':'whenday-d2',partner:'slot-partner',opp1:'slot-opp1',opp2:'slot-opp2',games:'g0a',g0:'g0a',g1:'g1a',g2:'g2a',main:'step-first',find:'fq'}[k]||''};
+
+/* ---------- Shared screens (A and C) ---------- */
+const homeBtn=()=>C.opt==='a'?'':btn('Go to Home','go','home',{pri:1,icon:'home'});
+const SH={
+ rec(){const r=S.rec,e=S.err;return `<h1 tabindex="-1">Record a doubles match</h1>
+ <p>Fill in the match. You can check it before you send it.</p>
+ ${C.opt==='a'?`<figure class="video"><div class="vbox">Video spot</div><figcaption>A short video with captions on recording a match could go here. It is not made yet.</figcaption></figure>`:''}
+ <form data-act="recCheck" novalidate>
+ <fieldset><legend>When did you play?</legend><p class="hint">Today is already chosen. Change it only if you played on another day.</p>${whenField(e)}</fieldset>
+ <fieldset><legend>Who played?</legend><p class="hint">Tap a name. Players you played with recently come first.</p>
+ ${['partner','opp1','opp2'].map(k=>{const ex=takenFor(k),rec=RECENT.filter(id=>!ex.includes(id));return `<div class="card"><p class="lab">${k==='partner'?'Your partner':k==='opp1'?'Other team, first player':'Other team, second player'}</p>
+  ${errBox('slot-'+k+'-err',e[k])}${r[k]?`<p>${esc(who(r[k]).name)}</p>${btn('Change this player','unset',k,{icon:'pen',id:'slot-'+k})}`
+  :`<div class="stack">${rec.map((id,n)=>btn(esc(who(id).name),'setp',k+'|'+id,{icon:'user',id:n?'':'slot-'+k,attrs:e[k]?` aria-describedby="slot-${k}-err"`:''})).join('')}${btn('Someone else','pick',k,{icon:'search'})}</div>`}</div>`}).join('')}
+ </fieldset>
+ <fieldset><legend>What was the score?</legend><p class="hint">${SCOREHINT}</p>${gameFields('rec.g',r.g,e)}</fieldset>
+ ${btn('Check the match','','',{pri:1,submit:1,icon:'check'})}</form>`},
+ pick(){const s=SLOT[S.slot];return `<h1 tabindex="-1">${s[1]}</h1><p class="hint">Type part of a name. Capitals, spaces and hyphens do not matter.</p>
+ <label class="lab" for="pq">Type part of a name</label><input class="in" id="pq" autocomplete="off" value="${esc(S.q)}" data-f="q" data-live="pick" style="margin-bottom:1.5rem">
+ <div id="plist">${pickList('buttons')}</div><hr>${btn('Go back without choosing','go','rec',{icon:'left'})}`},
+ recAsk(){const r=S.rec;return `<h1 tabindex="-1">Send this match?</h1>
+ ${matchCard({date:whenTxt(r),where:'',us:['me',r.partner],them:[r.opp1,r.opp2],g:r.g,by:'me'})}
+ <p>${esc(who(r.partner).name)}, ${esc(who(r.opp1).name)} and ${esc(who(r.opp2).name)} will be asked to check the score.</p>
+ <div class="stack pair">${btn('Yes, send the match','recSend','',{pri:1,icon:'check'})}${btn('No, change something first','go','rec',{icon:'pen'})}</div>`},
+ recDone:()=>`${doneIc()}<h1 tabindex="-1">Match sent</h1><p>The other three players will be asked to check the score.</p>${homeBtn()}`,
+ match(){if(!S.pending)return `<h1 tabindex="-1">Nothing to check</h1><p>No score is waiting for you right now.</p>${homeBtn()}`;
+  return `<h1 tabindex="-1">Is this score right?</h1><p>${nm(M1.by)} entered this match. Check the players and the score.</p>${matchCard(M1)}
+ <div class="stack pair">${btn('Yes, the score is right','ok','',{pri:1,icon:'check'})}${btn('No, something is wrong','go','wrong',{icon:'x'})}</div>`},
+ okDone:()=>`${doneIc()}<h1 tabindex="-1">Thank you. The score is confirmed.</h1><p>If you find a mistake later, you can still say so from the standard view.</p>${homeBtn()}`,
+ wrong:()=>`<h1 tabindex="-1">What is wrong?</h1><div class="stack">${btn('The score is wrong','go','fix',{icon:'pen'})}${btn('The match did not happen, or the players are wrong','go','dispAsk',{icon:'x'})}</div><hr>${btn('Go back to the score','go','match',{icon:'left'})}`,
+ fix:()=>`<h1 tabindex="-1">What was the right score?</h1><p>Change the numbers that are wrong.</p><form data-act="fixCheck" novalidate>${gameFields('fix',S.fix,S.err)}${btn('Check the new score','','',{pri:1,submit:1,icon:'check'})}</form>`,
+ fixAsk:()=>`<h1 tabindex="-1">Send the right score?</h1>${matchCard({...M1,by:'me'},S.fix)}<p>The other players will be asked to check the new score.</p><div class="stack pair">${btn('Yes, send the right score','fixSend','',{pri:1,icon:'check'})}${btn('No, change it again','go','fix',{icon:'pen'})}</div>`,
+ fixDone:()=>`${doneIc()}<h1 tabindex="-1">Right score sent</h1><p>The other players will be asked to check it.</p>${homeBtn()}`,
+ dispAsk:()=>`<h1 tabindex="-1">Say this match is wrong?</h1><p>Do this when the match did not happen, or the wrong players are named. The other players will see that you said it is wrong.</p>${matchCard(M1)}<div class="stack pair">${btn('Yes, say the match is wrong','dispSend','',{pri:1,icon:'x'})}${btn('No, keep the match','go','match',{icon:'left'})}</div>`,
+ dispDone:()=>`${doneIc()}<h1 tabindex="-1">You said this match is wrong</h1><p>The match is now marked as disputed. You can take this back later from the standard view.</p>${homeBtn()}`,
+ find(){const f=S.found;return `<h1 tabindex="-1">Find a player</h1><p class="hint">Type part of a name. Capitals, spaces and hyphens do not matter.</p><form data-act="find" novalidate>
+ <label class="lab" for="fq">Type a name</label>${errBox('fq-err',S.err.find)}<input class="in" id="fq" autocomplete="off" value="${esc(S.findQ)}" data-f="findQ" style="margin-bottom:1rem"${S.err.find?' aria-invalid="true" aria-describedby="fq-err"':''}>
+ ${btn('Search','','',{pri:1,submit:1,icon:'search'})}</form>
+ ${f&&f.length?`<h2 id="res" tabindex="-1">${f.length} ${f.length===1?'player':'players'} found</h2>${demo()}<div class="stack">${f.map(p=>`<button type="button" class="b" data-act="player" data-arg="${p.id}">${ico('user')}<span class="grow person">${esc(p.name)}<span class="sub">${esc(p.place)}. ${p.d?`Doubles ${p.d[0].toFixed(2)}, ${LV[p.d[1]][0]}`:'No rating yet'}</span></span>${ico('right')}</button>`).join('')}</div>`:''}`},
+ player(){const p=who(S.pick);return `<h1 tabindex="-1">${esc(p.name)}</h1><p class="muted">${esc(p.place)}</p>${ratings(p,false)}
+ <p class="small">To compare your record with ${esc(p.name.split(' ')[0])}, use the standard view.</p>`},
+ help:()=>helpBody(true),
+ nothing:()=>`<h1 tabindex="-1">Nothing needs you</h1><p>No score is waiting for you to check.</p>${homeBtn()}`,
+ welcome:()=>`<h1 tabindex="-1">Simple view is on</h1><p>Text and buttons are bigger, and there are fewer choices on each screen.</p>
+ <p>To go back, choose <strong>Use the standard view</strong> at the bottom of Home. Nothing you saved changes.</p>${homeBtn()}`
+};
+function helpBody(qa){return `<h1 tabindex="-1">Get help</h1><p>Write to the OPEN team by email at:</p><p class="big-mail">${EMAIL}</p>
+ <div class="stack"><a class="b pri" href="mailto:${EMAIL}">${ico('mail')}<span class="grow">Write an email to OPEN</span></a>
+ ${btn(S.copied==='yes'?'Email address copied':S.copied==='no'?'Could not copy. Write the address down instead.':'Copy the email address','copy','',{icon:S.copied==='yes'?'check':'copy',id:'copyBtn'})}</div>
+ ${qa?`<h2>Common questions</h2>
+ <h3>How do I go back to the standard view?</h3><p>Choose Use the standard view at the bottom of Home. You can turn Simple view on again in Settings.</p>
+ <h3>Why does my rating say Demonstration?</h3><p>OPEN ratings are not live yet. Until they are, every rating you see is a demonstration.</p>
+ <h3>What do New, Building and Reliable mean?</h3><p>They say how many matches stand behind a rating. New means only a few. Building means some. Reliable means many.</p>`:''}`}
+
+/* ---------- Option A: big buttons ---------- */
+function A(){
+ const s=S.scr,home=s==='home';
+ const body=home?`<h1 tabindex="-1">Hello, ${ME.first}</h1>
+ ${S.pending?`<div class="notice"><p><strong>1 score is waiting for you to check.</strong></p>${btn('Check the score','go','match',{pri:1,icon:'check'})}</div>`:''}
+ ${ratings(ME,true)}
+ <div class="stack">${btn(hasDraft()?'Finish the match you started':'Record a match','go','rec',{pri:!S.pending,icon:'plus'})}${btn('Find a player','go','find',{icon:'search'})}${btn('Get help','go','help',{icon:'help'})}</div>
+ <hr><p>Insights, charts and organizer tools are in the standard view.</p>${btn('Use the standard view','std','',{icon:'grid'})}`
+ :(SH[s]||SH.nothing)();
+ return `<div class="brand">${mark()}<span class="wm">OPEN</span></div><div class="page">${!home?`<div style="margin-bottom:1.5rem">${btn('Back to Home','go','home',{icon:'home'})}</div>`:''}${body}</div>`;
+}
+const hasDraft=()=>{const r=S.rec;return !!(r.partner||r.opp1||r.opp2||r.g.flat().some(v=>v.trim()))};
+
+/* ---------- Option B: one step at a time ---------- */
+const FLOWS={rec:'Record a match',conf:'Check a score',find:'Find a player',help:'Get help'};
+function steps(){
+ const f=S.flow;
+ if(f==='rec')return ['when','partner','opp1','opp2','score'];
+ if(f==='conf'){const s=['isright'];if(S.ans.right==='no'){s.push('what');if(S.ans.what==='score')s.push('newscore')}return s}
+ if(f==='find')return ['name','choose'];
+ return ['need'];
+}
+const radio=(name,path,v,t,sub,cur)=>`<label class="opt"><input type="radio" name="${name}" id="${name}-${v}" value="${v}" data-f="${path}"${cur===v?' checked':''}${S.err.main?' aria-describedby="step-err"':''}><span>${t}${sub?`<span class="sub">${sub}</span>`:''}</span></label>`;
+const ST={
+ when:{q:'When did you play?',hint:'Today is already chosen. Change it only if you played on another day.',radios:1,body:()=>whenField(S.err),val:()=>valWhen(S.rec)},
+ partner:{q:'Who was your partner?',hint:'Tap a name. To find someone else, type part of their name.',body:()=>pickStep(),val:()=>S.rec.partner?{}:{main:'Choose your partner. Type a name to find someone who is not on the list.'}},
+ opp1:{q:'Who played against you? Choose the first player.',hint:'Tap a name. To find someone else, type part of their name.',body:()=>pickStep(),val:()=>S.rec.opp1?{}:{main:'Choose the first player on the other team.'}},
+ opp2:{q:'Choose the second player who played against you.',hint:'Tap a name. To find someone else, type part of their name.',body:()=>pickStep(),val:()=>S.rec.opp2?{}:{main:'Choose the second player on the other team.'}},
+ score:{q:'What was the score?',hint:SCOREHINT,body:()=>`<p>Your team is you and ${esc(who(S.rec.partner).name)}.</p>`+gameFields('rec.g',S.rec.g,S.err),val:()=>valGames(S.rec.g)},
+ isright:{q:'Is this score right?',hint:'Look at the names and every game score.',radios:1,body:()=>matchCard(M1)+`<div class="stack">${radio('right','ans.right','yes','Yes, the score is right','',S.ans.right)+radio('right','ans.right','no','No, something is wrong','',S.ans.right)}</div>`,val:()=>S.ans.right?{}:{main:'Choose Yes or No.'},first:'right-yes'},
+ what:{q:'What is wrong?',hint:'Choose the one that fits best.',radios:1,body:()=>`<div class="stack">${radio('what','ans.what','score','The score is wrong','',S.ans.what)+radio('what','ans.what','happen','The match did not happen, or the players are wrong','',S.ans.what)}</div>`,val:()=>S.ans.what?{}:{main:'Choose what is wrong.'},first:'what-score'},
+ newscore:{q:'What was the right score?',hint:SCOREHINT,body:()=>`<p>Change the numbers that are wrong.</p>`+gameFields('fix',S.fix,S.err),val:()=>valGames(S.fix)},
+ name:{q:'What is the player\'s name?',hint:'A first name is enough. Capitals, spaces and hyphens do not matter.',input:1,body:()=>`${errBox('step-err',S.err.main)}<input class="in" id="fq" autocomplete="off" value="${esc(S.findQ)}" data-f="findQ"${S.err.main?' aria-invalid="true" aria-describedby="step-err"':''}>`,
+  val:()=>{const q=S.findQ.trim();if(q.length<2)return {main:'Type at least two letters of the name.'};S.found=matches(q);return S.found.length?{}:{main:`No player named "${q}". Check the spelling, or type only the first name.`}}},
+ choose:{q:'Which player do you mean?',hint:'The town helps you tell players apart.',radios:1,body:()=>`<div class="stack">${(S.found||[]).map(p=>radio('who','pick',p.id,esc(p.name),esc(p.place),S.pick)).join('')}</div>`,val:()=>(S.found||[]).some(p=>p.id===S.pick)?{}:{main:'Choose one of the players.'}},
+ need:{q:'What do you need help with?',hint:'Choose the closest one.',radios:1,body:()=>`<div class="stack">${radio('need','ans.need','question','I have a question about OPEN','',S.ans.need)+radio('need','ans.need','broken','Something is not working','',S.ans.need)+radio('need','ans.need','std','I want the standard view back','',S.ans.need)}</div>`,val:()=>S.ans.need?{}:{main:'Choose what you need help with.'}}
+};
+function pickStep(){return `${errBox('step-err',S.err.main)}<label class="lab" for="pq">Type part of a name to find someone else</label><input class="in" id="pq" autocomplete="off" value="${esc(S.q)}" data-f="q" data-live="pickr" style="margin-bottom:1.5rem"><div id="plist">${pickList('radios')}</div>`}
+function B(){
+ const s=S.scr;let body;
+ if(s==='home')body=`<h1 tabindex="-1">Hello, ${ME.first}. What would you like to do?</h1><div class="stack">
+ ${S.pending?btn('Check a score someone entered <span class="sub" style="display:block;font-weight:400">1 is waiting</span>','flow','conf',{pri:1,icon:'check'}):''}
+ ${btn('See my rating','go','rating',{icon:'gauge'})}${btn(hasDraft()?'Finish the match you started':'Record a match','flow','rec',{icon:'plus',pri:!S.pending})}${btn('Find a player','flow','find',{icon:'search'})}${btn('Get help','flow','help',{icon:'help'})}</div>
+ <hr><p>Insights, charts and organizer tools are in the standard view.</p>${btn('Use the standard view','std','',{icon:'grid'})}`;
+ else if(s==='flow')body=flowBody();
+ else if(s==='rating')body=`<h1 tabindex="-1">Your rating</h1>${ratings(ME,true)}${btn('Go to Home','go','home',{pri:1,icon:'home'})}`;
+ else if(s==='player')body=SH.player()+`<div class="stack">${btn('Find another player','flow','find',{icon:'search'})}${btn('Go to Home','go','home',{icon:'home'})}</div>`;
+ else if(s==='helpAns')body=S.ans.need==='std'?`<h1 tabindex="-1">Go back to the standard view</h1><p>The standard view has every page and choice. You can turn Simple view on again in Settings.</p><div class="stack pair">${btn('Use the standard view','std','',{pri:1,icon:'grid'})}${btn('Stay in Simple view and go to Home','go','home',{icon:'home'})}</div>`
+  :helpBody(false)+`<p>${S.ans.need==='broken'?'Say what you were trying to do and what happened. A screenshot helps if you can take one.':'Write your question in your own words.'}</p>${btn('Go to Home','go','home',{icon:'home'})}`;
+ else body=(SH[s]||SH.nothing)();
+ return `<div class="brand">${mark()}<span class="wm">OPEN</span></div><div class="page">${body}</div>`;
+}
+function flowBody(){
+ const st=steps(),i=S.i,n=st.length;
+ if(i>=n)return checkScreen();
+ const k=st[i],d=ST[k];if(['partner','opp1','opp2'].includes(k))S.slot=k;
+ const hint=`<p class="hint">${d.hint}</p>`;
+ const head=d.radios?`<fieldset><legend><h1 tabindex="-1">${d.q}</h1></legend>${hint}${k==='when'||!S.err.main?'':errBox('step-err',S.err.main)}${d.body()}</fieldset>`
+  :d.input?`<h1 tabindex="-1"><label for="fq">${d.q}</label></h1>${hint}${d.body()}`:`<h1 tabindex="-1">${d.q}</h1>${hint}${d.body()}`;
+ return `<p class="prog">${FLOWS[S.flow]}. Question ${i+1} of ${n}${S.flow==='conf'&&i===n-1&&k!=='newscore'?' or more':''}</p><div class="bar2" aria-hidden="true"><i style="width:${Math.round((i+1)/(n+1)*100)}%"></i></div>
+ <form data-act="next" novalidate>${head}<div class="stack pair" style="margin-top:2rem">${btn(S.back2check?'Save and go back to your answers':'Next','','',{pri:1,submit:1,end:'right'})}${btn('Back','back','',{icon:'left'})}</div></form>
+ <hr>${btn('Stop and go to Home','go','home',{icon:'home'})}<p class="small muted" style="margin-top:.5rem">Your answers are kept until you finish.</p>`;
+}
+function checkScreen(){
+ const f=S.flow,row=(t,v,step)=>`<div class="row"><dt>${t}</dt><dd>${v}</dd>${step>=0?btn('Change '+t.toLowerCase(),'change',step,{icon:'pen'}):''}</div>`;
+ let rows,send,lead='Read your answers. You can change any of them.';
+ if(f==='rec'){const r=S.rec;rows=row('When',whenTxt(r),0)+row('Your partner',nm(r.partner),1)+row('Other team',`${nm(r.opp1)} and ${nm(r.opp2)}`,2)+row('Score',gamesList(r.g)+resultTxt(r.g),4);send='Send the match'}
+ else if(S.ans.right==='yes'){rows=row('Is the score right?','Yes',0);send='Confirm the score';lead='You are saying this score is right.'}
+ else if(S.ans.what==='score'){rows=row('What is wrong?','The score',1)+row('Right score',gamesList(S.fix)+resultTxt(S.fix),2);send='Send the right score'}
+ else {rows=row('What is wrong?','The match did not happen, or the players are wrong',1);send='Say the match is wrong';lead='The other players will see that you said this match is wrong.'}
+ return `<p class="prog">${FLOWS[f]}. Check your answers</p><h1 tabindex="-1">Check your answers before you send them</h1><p>${lead}</p><dl>${rows}</dl>
+ <div class="stack pair">${btn(send,'bsend','',{pri:1,icon:'check'})}${btn('Back','back','',{icon:'left'})}</div><hr>${btn('Stop and go to Home','go','home',{icon:'home'})}`;
+}
+
+/* ---------- Option C: same app, larger ---------- */
+const TABS=[['home','Home','home'],['rec','Record','plus'],['find','Players','users'],['settings','Account','user']];
+const TABOF={home:'home',match:'home',wrong:'home',fix:'home',fixAsk:'home',fixDone:'home',dispAsk:'home',dispDone:'home',okDone:'home',nothing:'home',welcome:'home',
+ rec:'rec',pick:'rec',recAsk:'rec',recDone:'rec',find:'find',player:'find',settings:'settings',help:'settings'};
+const CRUMB={match:[['home','Home'],'Check the score'],wrong:[['home','Home'],['match','Check the score'],'What is wrong'],fix:[['home','Home'],['match','Check the score'],'Right score'],fixAsk:[['home','Home'],['match','Check the score'],'Right score'],dispAsk:[['home','Home'],['match','Check the score'],'Match is wrong'],
+ pick:[['rec','Record'],'Choose a player'],recAsk:[['rec','Record'],'Send'],player:[['find','Players'],()=>who(S.pick).name],help:[['settings','Settings'],'Help']};
+function Cv(){
+ const s=S.scr,cur=TABOF[s]||'home';let body;
+ if(s==='home')body=`<h1 tabindex="-1">${ME.name}</h1><p class="muted">${ME.place}</p>
+ <section class="sect" aria-labelledby="cr"><h2 id="cr">Current ratings</h2>${ratings(ME,true)}</section>
+ <section class="sect" aria-labelledby="rm"><h2 id="rm">Recent matches</h2><div class="stack">
+ ${S.mine.map(m=>matchRow(m,'Waiting for the other players','clock','')).join('')}
+ ${S.pending?matchRow(M1,'Needs you: check the score','alert','match'):matchRow(M1,S.pendingTxt||'Confirmed','check','')}
+ ${matchRow(M2,'Confirmed','check','')}</div></section>
+ <section class="sect" aria-labelledby="sv"><h2 id="sv">Simple view is on</h2><p>Insights, charts and organizer tools are in the standard view.</p>${btn('Use the standard view','std','',{icon:'grid'})}</section>`;
+ else if(s==='settings')body=`<h1 tabindex="-1">Settings</h1>
+ <section class="sect" aria-labelledby="dv"><h2 id="dv">Display</h2><button type="button" class="sw" role="switch" aria-checked="true" data-act="std"><span class="grow"><span class="t">Simple view</span><span class="d">Bigger text and buttons, fewer choices</span></span><span class="state">On</span><span class="knob" aria-hidden="true"></span></button></section>
+ <section class="sect" aria-labelledby="hp"><h2 id="hp">Help</h2>${btn('Get help','go','help',{icon:'help'})}</section>
+ <p class="small" style="margin-top:2rem">Profile details, password, privacy and your data are in the standard view.</p>`;
+ else body=(SH[s]||SH.nothing)();
+ const cr=CRUMB[s];
+ const trail=cr?`<nav aria-label="Breadcrumb"><ol class="crumbs">${cr.map(c=>typeof c==='string'?`<li><span aria-current="page">${c}</span></li>`:typeof c==='function'?`<li><span aria-current="page">${esc(c())}</span></li>`:`<li><button type="button" data-act="go" data-arg="${c[0]}">${c[1]}</button></li>`).join('')}</ol></nav>`:'';
+ const tabs=`<nav aria-label="Main"><ul class="tabs">${TABS.map(([k,t,i])=>`<li><button type="button" data-act="go" data-arg="${k}"${k===cur?' aria-current="page"':''}>${ico(i)}<span>${t}</span></button></li>`).join('')}</ul></nav>`;
+ return `<div class="topc">${mark()}<span class="wm" style="font-family:'Krona One',sans-serif">OPEN</span><span class="sp"></span>
+ <button type="button" class="bell" data-act="go" data-arg="${S.pending?'match':'nothing'}" aria-label="Needs you, ${S.pending?'1 waiting':'nothing waiting'}"${s==='match'?' aria-current="page"':''}>${ico('bell')}<span>Needs you</span>${S.pending?'<span class="count">1</span>':''}</button></div>
+ <div class="cshell"><div class="cmain"><div class="page">${trail}${body}</div></div>${tabs}</div>`;
+}
+function matchRow(m,status,icon,go){const inner=`<span class="grow person"><span>${teamTxt(m.us)} against ${teamTxt(m.them)}</span><span class="sub">Doubles. ${esc(m.date)}.</span><span class="status">${ico(icon)}${status}</span></span>`;
+ return go?`<button type="button" class="b" data-act="go" data-arg="${go}">${inner}${ico('right')}</button>`:`<div class="card" style="margin:0">${inner}</div>`}
+
+/* ---------- Stand-in for the standard app ---------- */
+function std(){
+ const s=S.stdScr;let body;
+ if(s==='settings')body=`<h1 tabindex="-1">Settings</h1>${S.stdNote?`<p class="ok" role="status">${ico('check')}<span>Simple view is off. You can turn it on again here.</span></p>`:''}
+ <h2>Display</h2><button type="button" class="srow" role="switch" aria-checked="false" data-act="simpleOn" id="svSwitch"><span class="grow"><b>Simple view</b><span class="d">Bigger text and buttons, fewer choices on each screen.</span></span><span>Off</span><span class="knob" aria-hidden="true"></span></button>
+ <h2>Account</h2><p class="srow">Profile details</p><p class="srow">Password and security</p><h2>Privacy</h2><p class="srow">Profile visibility</p><p class="srow">Connected apps</p>`;
+ else if(s==='home')body=`<h1 tabindex="-1">${ME.name}</h1><div class="tile"><p style="margin:0">Doubles <span style="border:1px solid;border-radius:1rem;padding:0 .5rem;font-size:.75rem">Demonstration</span></p><b>3.51</b> <span>Building</span></div><p style="margin-top:1rem">The standard Home has more here: insights, recent matches and your OPEN Code.</p><p>Simple view is in <button type="button" class="link" data-act="stdgo" data-arg="settings">Settings</button>.</p>`;
+ else body=`<h1 tabindex="-1">Standard page</h1><p>This prototype does not draw the standard ${s==='rec'?'Record':'Players'} page.</p>`;
+ const tabs=[['home','Home','home'],['rec','Record','plus'],['find','Players','users'],['settings','Account','user']];
+ return `<div class="stdtop">${mark()}<span class="wm">OPEN</span></div><p class="stdnote">Stand-in for the standard app, drawn only to show the Simple view switch.</p><div class="page">${body}</div>
+ <nav aria-label="Main"><ul class="stabs">${tabs.map(([k,t,i])=>`<li><button type="button" data-act="stdgo" data-arg="${k}"${k===s?' aria-current="page"':''}>${ico(i)}<span>${t}</span></button></li>`).join('')}</ul></nav>`;
+}
+
+/* ---------- Actions ---------- */
+let busy=false,lastBtn=null;
+function say(t){const r=$('#sr');r.textContent='';setTimeout(()=>{r.textContent=t},30)}
+/* A send shows its state in words at once, and a second tap does nothing. */
+function sending(text,fn){if(busy)return;busy=true;const b=lastBtn;if(b){b.setAttribute('aria-disabled','true');b.dataset.sending='1';const g=b.querySelector('.grow');if(g)g.textContent=text}say(text);setTimeout(()=>{busy=false;fn()},800)}
+function go(scr,focusId){S.scr=scr;S.err={};render(focusId||true)}
+function act(a,x){
+ switch(a){
+ case 'go':if(x==='home'&&S.scr==='flow'){S.flow='';S.back2check=false}return go(x);
+ case 'std':S.view='std';S.stdScr='settings';S.stdNote=true;return render(true);
+ case 'stdgo':S.stdScr=x;S.stdNote=false;return render(true);
+ case 'simpleOn':S.view='simple';S.scr='welcome';S.stdNote=false;return render(true);
+ case 'pick':S.slot=x;S.q='';return go('pick');
+ case 'setp':{const [k,id]=x.split('|');S.rec[k]=id;delete S.err[k];say(`${SLOT[k][0][0].toUpperCase()+SLOT[k][0].slice(1)}: ${who(id).name}`);return render('slot-'+k)}
+ case 'unset':S.rec[x]='';return render('slot-'+x);
+ case 'bump':{const [path,j,k,dv]=x.split('|');const g=path==='fix'?S.fix:S.rec.g;const cur=num(g[j][k]);const n=Math.max(0,Math.min(99,(cur?+cur:0)+(+dv)));g[j][k]=String(n);
+  say(`Game ${+j+1}, ${+k?'other team':'your team'}: ${n}`);return render(lastBtn?.id||'')}
+ case 'chose':S.rec[S.slot]=x;S.err={};S.scr='rec';return render('slot-'+S.slot);
+ case 'recCheck':S.err=valRec(S.rec);if(!Object.keys(S.err).length)return go('recAsk');return render(firstErr(S.err));
+ case 'recSend':return sending('Sending the match…',()=>{const r=S.rec;S.mine.unshift({date:whenTxt(r),where:'',us:['me',r.partner],them:[r.opp1,r.opp2],g:r.g,by:'me'});S.rec=freshRec();S.flow='';go('recDone')});
+ case 'ok':return sending('Confirming the score…',()=>{S.pending=false;S.pendingTxt='Confirmed';S.flow='';go('okDone')});
+ case 'fixCheck':S.err=valGames(S.fix);if(!Object.keys(S.err).length)return go('fixAsk');return render(firstErr(S.err));
+ case 'fixSend':return sending('Sending the right score…',()=>{S.pending=false;S.pendingTxt='Waiting for the other players';S.flow='';go('fixDone')});
+ case 'dispSend':return sending('Sending…',()=>{S.pending=false;S.pendingTxt='Disputed';S.flow='';go('dispDone')});
+ case 'find':{const q=S.findQ.trim();S.found=null;if(q.length<2){S.err={find:'Type at least two letters of the name.'};return render('fq')}
+  const f=matches(q);if(!f.length){S.err={find:`No player named "${q}". Check the spelling, or type only the first name.`};return render('fq')}S.err={};S.found=f;return render('res')}
+ case 'player':S.pick=x;return go('player');
+ case 'copy':try{navigator.clipboard.writeText(EMAIL).then(()=>{S.copied='yes';render('copyBtn')},()=>{S.copied='no';render('copyBtn')})}catch(e){S.copied='no';render('copyBtn')}return;
+ case 'flow':S.flow=x;S.i=0;S.err={};S.back2check=false;S.q='';if(x==='conf'){S.ans.right='';S.ans.what=''}if(x==='help')S.ans.need='';if(x==='find'){S.found=null;S.pick=''}return go('flow');
+ case 'next':return next();
+ case 'back':S.err={};S.q='';if(S.back2check){S.back2check=false;S.i=steps().length;return render(true)}if(S.i===0){S.flow='';return go('home')}S.i--;return render(true);
+ case 'change':S.i=+x;S.back2check=true;S.err={};S.q='';return render(true);
+ case 'bsend':return act(S.flow==='rec'?'recSend':S.ans.right==='yes'?'ok':S.ans.what==='score'?'fixSend':'dispSend');
+ }
+}
+function next(){
+ const st=steps(),k=st[S.i],e=ST[k].val();
+ if(Object.keys(e).length){S.err=e;return render(e.main?(ST[k].first||(document.querySelector('#plist input')?.id)||'fq'):firstErr(e))}
+ S.err={};S.q='';
+ if(S.flow==='find'&&k==='choose'){S.flow='';return go('player')}
+ if(S.flow==='help'){S.flow='';return go('helpAns')}
+ const nst=steps();
+ if(S.back2check&&!(S.flow==='conf'&&nst.length>st.length)){S.back2check=false;S.i=nst.length}else S.i++;
+ render(true);
+}
+
+/* ---------- Render ---------- */
+function render(focus){
+ const app=$('#app');
+ app.className=S.view==='std'?'std':'sv';
+ app.innerHTML=S.view==='std'?std():C.opt==='a'?A():C.opt==='b'?B():Cv();
+ const names={a:'A. Big buttons',b:'B. One step at a time',c:'C. Same app, larger'};
+ $('#where').textContent=`Showing ${S.view==='std'?'the standard view stand-in':names[C.opt]}: ${(app.querySelector('h1')?.textContent||'').trim()}`;
+ if(focus){const el=typeof focus==='string'?document.getElementById(focus):null;const t=el||app.querySelector('h1');
+  if(t){if(!el){const top=$('#frame').getBoundingClientRect().top+scrollY-$('.bar').offsetHeight-8;if(scrollY>top)scrollTo(0,top)}t.focus({preventScroll:!!el?false:true})}}
+ try{window.claude?.hot?.snapshot(()=>({S,C}))}catch(e){}
+}
+function live(kind){const l=$('#plist');if(l)l.innerHTML=pickList(kind==='pick'?'buttons':'radios')}
+
+const app=$('#app');
+app.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(t&&t.tagName!=='FORM'){e.preventDefault();if(t.getAttribute('aria-disabled')==='true')return;lastBtn=t;act(t.dataset.act,t.dataset.arg||'')}});
+app.addEventListener('submit',e=>{e.preventDefault();act(e.target.dataset.act,'')});
+app.addEventListener('input',e=>{const t=e.target,p=t.dataset.f;if(!p)return;if(t.type==='radio'&&!t.checked)return;
+ const k=p.split('.');let o=S;for(let j=0;j<k.length-1;j++)o=o[k[j]];o[k[k.length-1]]=t.value;
+ if(t.dataset.live)live(t.dataset.live);if(t.dataset.re)render(t.id)});
+
+/* Controls */
+function applyC(){
+ document.documentElement.dataset.theme=C.theme;
+ document.documentElement.classList.toggle('t200',C.ts==='200');
+ $('#frame').className='frame w'+C.w;
+ for(const n of ['opt','theme','w','ts'])document.querySelector(`input[name=${n}][value="${C[n]}"]`).checked=true;
+}
+document.querySelector('.bar').addEventListener('change',e=>{const t=e.target;if(!(t.name in C))return;
+ const was=C.opt;C[t.name]=t.value;applyC();
+ if(t.name==='opt'&&was!==C.opt){S.flow='';S.err={};if(S.view==='simple'&&!SH[S.scr]&&!['home'].includes(S.scr))S.scr='home';if(C.opt!=='b'&&['flow','rating','helpAns'].includes(S.scr))S.scr='home';if(C.opt!=='c'&&S.scr==='settings')S.scr='home'}
+ render(false)});
+$('#reset').addEventListener('click',()=>{S=fresh();render(false);$('#app').querySelector('h1')?.focus()});
+
+function start(d){if(d&&d.S){S={...fresh(),...d.S};Object.assign(C,d.C||{})}applyC();render(false)}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
