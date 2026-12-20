@@ -121,7 +121,7 @@ Left out on purpose: city suggestions (they send what is typed to another servic
 
 ## Privacy
 
-No new storage, cookie or third party. The Privacy Policy has the invites, the roles and the two-factor rule for clubs. It doesn't say who sees a club's name, city and region (every signed-in player), or that a club's admins see each other by display name and OPEN Code. The policy changes only with the maintainer's approval, so the pull request gives a suggested text and waits for it.
+No new storage, cookie or third party. The Privacy Policy has the invites, the roles and the two-factor rule for clubs. It doesn't say who sees a club's name, city and region (every signed-in player), or that a club's admins see each other by display name and OPEN Code. The policy changes only with the maintainer's approval, so the pull request gives a suggested text and waits for it. Version 23 (frontend#512) now says both.
 
 ## Proof
 

@@ -12,7 +12,7 @@ import type { BadgeVariant } from '#lib/ui/badge/index.js';
 import { tooManyRequests } from './copy.js';
 
 export const YOUR_ORGANIZERS_TITLE = 'Your organizers';
-/** A club allows an organizer by this code, and the app shows it nowhere else. */
+/** A club allows an organizer by this code. Every member sees it here; the listing dialog names it too. */
 export const openCodeLine = (code: string) => `OPEN Code: ${code}`;
 
 export const PLATFORMS_TITLE = 'Platforms';
