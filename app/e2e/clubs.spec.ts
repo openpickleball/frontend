@@ -93,7 +93,9 @@ test('a name in use stays, and the city can still change', async ({ page }) => {
 	await dialog.getByLabel('Club name').fill('Osier Lane Club');
 	await dialog.getByLabel('City (optional)').fill('Fernhollow');
 	await button(page, 'Save').click();
-	await expect(focused(page)).toContainText("This club's name is in use on OPEN");
+	await expect(dialog.getByText("This club's name is in use on OPEN")).toBeVisible();
+	await expect(focused(page)).toHaveAccessibleName('Club name');
+	await expect(focused(page)).toHaveAccessibleDescription(/^This club's name is in use on OPEN/);
 	await expect(dialog.getByLabel('Club name')).toHaveValue(GRANTED);
 	await expect(dialog.getByLabel('City (optional)')).toHaveValue('Fernhollow');
 	await expectNoAxeViolations(page, { settle: 'finite' });
