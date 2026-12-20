@@ -29,8 +29,7 @@ describe('the "Simple view is on" page', () => {
 		expect(body).toContain(
 			'Text and buttons are bigger, and there are fewer choices on each screen.'
 		);
-		expect(body).toContain(
-			'To go back, choose Use the standard view at the bottom of Home. Nothing you saved changes.'
-		);
+		expect(body).toContain('To go back, choose Use the standard view. Nothing you saved changes.');
+		expect(body).toMatch(/<button[^>]*>[\s\S]*Use the standard view[\s\S]*<\/button>/);
 	});
 });
