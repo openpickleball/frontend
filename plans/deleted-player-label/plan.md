@@ -23,7 +23,7 @@ The app shows the name the API sends.
    - `event-match-copy.ts`: "This match has a deleted or inactive player, so the app can't fill in their place." The rest stays.
    - `settle.ts` (two notes) and `correct-view.svelte`: "A player in this match has a deleted or inactive account, so the app can't name them in a correction." The rest stays.
 6. The home page says: 'Your matches stay, shown as "Deleted player", so your past opponents' ratings stay right.'
-7. No "private player" or "private account" in any case is left in `app/` or in `site/public/index.html`. `pnpm api:gen` gives no diff.
+7. No "private player" or "private account" in any case is left in `app/` or in `site/public/`. `pnpm api:gen` gives no diff.
 
 ## Files that change
 
@@ -35,6 +35,7 @@ The app shows the name the API sends.
 - Tests that assert the old text. The helper `privatePlayer` in `features/matches/testing.ts` becomes `deletedPlayer`.
 - `app/e2e/players.spec.ts`: five checks allowed "private player" through a lookahead. They become plain `private`, which is stricter. `app/e2e/matches.spec.ts`: comments and a test title.
 - `app/AGENTS.md`: the two lines that name the private player.
+- `site/public/privacy/index.html`, `site/public/terms/index.html`: both names, with a new version of each and an entry in `plans/legal-pages/plan.md`.
 - `site/public/index.html`, and the same line in `plans/expanded-home-page/plan.md`. Older plans stay as they were written.
 
 The API snapshot and the generated types already have the backend's new descriptions (c7be72a2), so they don't change.
@@ -50,7 +51,7 @@ The API snapshot and the generated types already have the backend's new descript
 
 - The mapper no longer guards against a real name arriving with a null code. The backend decides who is hidden and has tests for it (hard rule 6). A fixed name in the app would be wrong for one of the two kinds.
 - A pattern that looks for "Private player" in a test could pass without checking anything. Each changed assertion must name the new text.
-- `#778` edits other lines of the home page.
+- #778 edits other lines of the home page.
 
 ## Proof
 
@@ -60,6 +61,5 @@ The API snapshot and the generated types already have the backend's new descript
 ## Decisions
 
 - 2026-12-18 (issue #711): two names, and the app shows the one it gets.
-- The Privacy Policy and the Terms say "Private player" too. Their new wording is in pull request #779, so players accept one new policy version instead of two. This change is merged once openpb.org shows that wording.
-- The Terms go from version 6 to version 7 for this, also in #779. The backend's `TERMS_OF_SERVICE_VERSION` has to move to 7 together with `PRIVACY_POLICY_VERSION` to 23, once the text is live (openpickleball/backend#690).
-- The order at release: deploy openpb.org with #779, merge this change, then release the app and deploy openpb.org again for the home page line.
+- The Privacy Policy and the Terms said "Private player" too. The wording was first meant for #779, so players would accept one new policy version, but that merged first as version 23. It is here instead, as policy version 24 and Terms version 7. The backend's `PRIVACY_POLICY_VERSION` moves to 24 and `TERMS_OF_SERVICE_VERSION` to 7 once the text is live (openpickleball/backend#690).
+- The order at release: merge, deploy openpb.org, then release the app the same day.
