@@ -133,7 +133,7 @@ Button: **Get in touch** (the Tally form `Kp50eD`, popup). This is the page's se
 
 - **Take it with you.** Download your full match and rating history any time, as a file you can keep.
 - **Never sold.** We never sell your data.
-- **Leave cleanly.** Delete your account in the app and your name, email and personal details go. Your matches stay, shown as "Private player", so your past opponents' ratings stay right.
+- **Leave cleanly.** Delete your account in the app and your name, email and personal details go. Your matches stay, shown as "Deleted player", so your past opponents' ratings stay right.
 
 Link: Privacy Policy (`/privacy/`).
 
