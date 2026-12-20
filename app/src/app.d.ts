@@ -12,6 +12,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
+		interface PageState {
+			/** The step of the Simple score check on a match's page (frontend#760). */
+			simpleCheck?: import('#lib/features/matches/simple-check.js').SimpleCheckStep;
+		}
 		// interface Platform {}
 	}
 }
