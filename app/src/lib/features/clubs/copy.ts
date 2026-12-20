@@ -66,6 +66,9 @@ export const CREATE_UNCLEAR: Record<CreateFound, string> = {
 	unread:
 		"We can't tell if the club was created. Reload this page before you try again. If the club was created, it's under Organize."
 };
+/** `none` after a server error: an answer came, but not a clear one. */
+export const CREATE_FAILED_NOT_THERE =
+	"Something went wrong, and the club isn't in your list. Wait a moment, then try again.";
 export const NOT_SAVED = 'The club could not be saved. Try again.';
 
 /** The fields of both club forms, in the order they show. */
@@ -76,7 +79,10 @@ export type ClubField = (typeof CLUB_FIELDS)[number];
 export function createProblem(error: AppError): string {
 	if (error.code === AGREEMENTS_REQUIRED) return error.message;
 	if (error.code === 'create_limit') return CREATE_LIMIT;
-	if (error instanceof UnclearCreate) return CREATE_UNCLEAR[error.found];
+	if (error instanceof UnclearCreate) {
+		const answered = error.found === 'none' && error.kind === 'server';
+		return answered ? CREATE_FAILED_NOT_THERE : CREATE_UNCLEAR[error.found];
+	}
 	// A plain 403 is about the email address, and a 404 is not.
 	return clubProblem(error, error.kind === 'not_found' ? NOT_SAVED : CREATE_EMAIL_UNVERIFIED);
 }

@@ -67,16 +67,16 @@ export class UnclearCreate extends AppError {
 /**
  * `create_club`: the account becomes its only admin. The backend decides who may create one (a
  * verified email, and a limit per account). It needs no two-factor. With no clear answer it reads
- * the clubs again, because the club may have been created, and throws an `UnclearCreate`.
+ * the clubs again, because the club may have been created, and throws an `UnclearCreate`. `known` is
+ * the clubs from before the first try that may have worked, null when they were unknown.
  */
 export async function createClub(
 	profile: Required<ClubChanges>,
-	options: ApiOption = {}
+	{ known = session.clubs, ...options }: ApiOption & { known?: ClubProfile[] | null } = {}
 ): Promise<ClubProfile> {
 	const { api = appApi } = options;
 	return forThisAccount(async (changed) => {
 		let made: ClubProfile;
-		const before = session.clubs;
 		try {
 			made = await unwrap(api.open.POST('/api/v1/clubs', { body: profile }));
 		} catch (error) {
@@ -84,7 +84,7 @@ export async function createClub(
 			const now = await loadClubs(options);
 			if (now === null) throw new UnclearCreate(error, 'unread');
 			// With the clubs from before unknown, any club may be the new one.
-			const isNew = now.some((c) => !before?.some((known) => known.club === c.club));
+			const isNew = now.some((c) => !known?.some((k) => k.club === c.club));
 			throw new UnclearCreate(error, isNew ? 'new' : 'none');
 		}
 		if (!changed()) await learnClub(made, changed, options);

@@ -5,25 +5,35 @@
 	import { resolve } from '$app/paths';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { ROUTES } from '#lib/domain/index.js';
+	import { session } from '#lib/features/auth/index.js';
 	import { Alert, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import { ClubForm } from '../club-form.svelte.js';
 	import { CLUB_CREATED, CREATE_CLUB_NOTES, CREATE_CLUB_SUBMIT, createProblem } from '../copy.js';
-	import { createClub, type ClubProfile } from '../services.js';
+	import { UnclearCreate, createClub, type ClubProfile } from '../services.js';
 	import ClubFields from './club-fields.svelte';
 
 	/** The `/clubs/new` page body. The backend decides who may create a club. */
 	const form = new ClubForm();
 	const ID = 'club';
 	let problemBox = $state<HTMLDivElement | null>(null);
+	/**
+	 * The clubs from before the first try that may have worked: null when they were unknown, undefined
+	 * until there is such a try. A later try compares with these, not with a list that has its club.
+	 */
+	let before: ClubProfile[] | null | undefined;
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const outcome = await form.submit(async (values) => {
-			const made = await createClub(values);
+			const known = before === undefined ? session.clubs : before;
+			const made = await createClub(values, { known }).catch((error: unknown) => {
+				if (error instanceof UnclearCreate) before = known;
+				throw error;
+			});
 			// Part of the submit, so the form stays held until the new page is there: one more press
 			// would create one more club, and a club can't be deleted.
 			if (!destroyed) await created(made);

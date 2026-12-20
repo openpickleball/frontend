@@ -60,11 +60,10 @@ it('creates by keyboard, then opens the new club', async () => {
 	await name.click();
 	await userEvent.keyboard('Osier Lane Club{Tab}Fenwater{Tab}North Fen{Enter}');
 	await vi.waitFor(() => expect(goto).toHaveBeenCalledExactlyOnceWith('/clubs/C-TEST-0001'));
-	expect(create).toHaveBeenCalledExactlyOnceWith({
-		name: 'Osier Lane Club',
-		city: 'Fenwater',
-		region: 'North Fen'
-	});
+	expect(create).toHaveBeenCalledExactlyOnceWith(
+		{ name: 'Osier Lane Club', city: 'Fenwater', region: 'North Fen' },
+		{ known: null }
+	);
 	expect(toast).toHaveBeenCalledWith(CLUB_CREATED, { description: 'Osier Lane Club' });
 });
 

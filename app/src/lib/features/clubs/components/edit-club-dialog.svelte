@@ -53,7 +53,8 @@
 	let opened: Required<ClubChanges> = { name: '', city: '', region: '' };
 	/**
 	 * The fields of saves with no clear answer. The backend may hold those changes, so each next save
-	 * sends these fields too, also when they look unchanged here, until one succeeds.
+	 * sends these fields too, also when they look unchanged here, until one succeeds. Opening the
+	 * dialog again after a good read of the clubs forgets them: the club shown is current then.
 	 */
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- only read in the save
 	const unsure = new Set<ClubField>();
