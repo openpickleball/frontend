@@ -128,6 +128,15 @@ describe('the list', () => {
 		expect(field(screen).elements()).toHaveLength(0);
 	});
 
+	it('ends on the two-factor link when the list is refused before two-factor is known', async () => {
+		session.mfaEnrolled = null;
+		list.mockRejectedValue(mfaRequired());
+		const screen = await open();
+		await expect.element(screen.getByRole('link', { name: 'Set up two-factor' })).toBeVisible();
+		expect(list).toHaveBeenCalledOnce();
+		expect(rows(screen).elements()).toHaveLength(0);
+	});
+
 	it('asks for two-factor when the backend does', async () => {
 		list.mockRejectedValue(mfaRequired());
 		const screen = await open();

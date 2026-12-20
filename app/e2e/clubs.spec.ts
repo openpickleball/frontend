@@ -14,6 +14,7 @@ import {
 } from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
 import {
+	clientNav,
 	expectNavCurrent,
 	expectNoAxeViolations,
 	expectNoSidewaysScroll,
@@ -191,7 +192,7 @@ test('an admin invites, is the last who can stay, then leaves to Organize', asyn
 	await expect(page.getByRole('link', { name: new RegExp(`^${TARNWICK}`) })).toHaveCount(0);
 });
 
-test('an admin without two-factor gets the link to set it up, and no list is read', async ({
+test('an admin without two-factor gets the link to set it up and no list, and none is read once that is known', async ({
 	page
 }) => {
 	const lists: string[] = [];
@@ -200,11 +201,26 @@ test('an admin without two-factor gets the link to set it up, and no list is rea
 		if (pathname.startsWith('/api/v1/clubs/')) lists.push(pathname);
 	});
 	await signIn(page, CARETAKER_EMAIL, MOCK_PASSWORD);
-	for (const path of ['', '/admins', '/organizers']) {
-		await page.goto(`/clubs/${GRANTED_CLUB}${path}`);
+	// The club's page shows the link only once the two-factor state is known.
+	await page.goto(`/clubs/${GRANTED_CLUB}`);
+	await expect(link(page, 'Set up two-factor')).toBeVisible();
+	const setUpInPlaceOfTheList = async (title: string) => {
+		await expect(heading(page, title)).toBeVisible();
 		await expect(link(page, 'Set up two-factor')).toBeVisible();
-	}
+		await expect(admins(page)).toHaveCount(0);
+		await expect(organizers(page)).toHaveCount(0);
+	};
+	await clientNav(page, `/clubs/${GRANTED_CLUB}/admins`);
+	await setUpInPlaceOfTheList('Admins');
+	await clientNav(page, `/clubs/${GRANTED_CLUB}/organizers`);
+	await setUpInPlaceOfTheList('Organizers');
 	expect(lists).toEqual([]);
+
+	// Opened by its address, a page can ask for its list before the state is known. It is refused.
+	await page.goto(`/clubs/${GRANTED_CLUB}/admins`);
+	await setUpInPlaceOfTheList('Admins');
+	await page.goto(`/clubs/${GRANTED_CLUB}/organizers`);
+	await setUpInPlaceOfTheList('Organizers');
 });
 
 test('someone who is no admin of the club gets not found', async ({ page }) => {

@@ -135,6 +135,15 @@ describe('the list', () => {
 		expect(email(screen).elements()).toHaveLength(0);
 	});
 
+	it('ends on the two-factor link when the list is refused before two-factor is known', async () => {
+		session.mfaEnrolled = null;
+		list.mockRejectedValue(mfaRequired());
+		const screen = await open();
+		await expect.element(screen.getByRole('link', { name: 'Set up two-factor' })).toBeVisible();
+		expect(list).toHaveBeenCalledOnce();
+		expect(rows(screen).elements()).toHaveLength(0);
+	});
+
 	it('says that it could not be read, and tries again', async () => {
 		list.mockRejectedValueOnce(offline());
 		const screen = await open();

@@ -1,6 +1,6 @@
 # Let players create a club and manage its admins and organizers (issue #518)
 
-**Status:** active
+**Status:** done
 
 **Risk tier:** High. It changes who may act for a club (admins, invites, grants), the guard and the address of a one-time invite key. The backend enforces every permission, so the app's part is to keep the key private, send nothing for the wrong account and say only what is true.
 
@@ -48,7 +48,7 @@ Read in the backend's `apps/clubs/club_api.py`, `apps/clubs/club_self_service.py
 8. `/clubs/{code}/admins` lists the admins, invites by email and removes, with the admin's own row as Leave. Every accepted invite gets the same text, which says nothing about the address. The last admin with two-factor can't go, and the page says what to do. After leaving, the player lands on Organize if they still have it, otherwise on Home, and never on a not found page.
 9. `/clubs/{code}/organizers` lists the allowed organizers by OPEN Code with the date, allows one by its code and stops one. The confirm for stopping says that new Events and matches under the club's name stop, and that matches already recorded stay as they are. An unknown code says so at the field.
 10. An organizer's OPEN Code shows on its "Your organizers" row, since a club needs it and the app shows it nowhere else.
-11. Invites, removals and grants ask for a recent two-factor step through the existing prompt. An account known to have no two-factor sees what needs it and the link to set it up, and no list is asked for.
+11. Invites, removals and grants ask for a recent two-factor step through the existing prompt. An account known to have no two-factor sees what needs it and the link to set it up, and no list is asked for. A page opened by its address doesn't wait for the two-factor state, so it can ask for its list once before that is known. The backend refuses that read, and the page ends on the same link.
 12. `/clubs/invites/{key}` accepts a club's invite by a press only, one at a time, never by opening, a sign in or an agreements accept. It has everything the organizer's invite page has: no Referer (also for the calls of the page load), `next` through sign in, sign up and sign out, no history entry left behind, no shell nav, no request for another account than the one on the page, and the same treatment of an unclear answer and of a 404. One text for every 404.
 13. No text says or suggests that a club admin can record or confirm matches, that a club or its organizers are verified by a grant, or why a name is locked. No text hints whether an address has an account, is an admin or was invited.
 14. A late answer does nothing for another account, as on the organizer pages. A 404 on a removal reads the list again and decides.
@@ -125,16 +125,17 @@ No new storage, cookie or third party. The Privacy Policy has the invites, the r
 
 ## Proof
 
-| Criterion | Test                                                                                                                                                                               |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1, 2      | `app-shell` unit and component tests (both navs, both roles, 320px), `routes.test.ts`, `trail.test.ts`, `e2e/shell` and `e2e/breadcrumbs`                                          |
-| 3, 4, 5   | component and route tests of `/organizer` for: member only, club admin only, both, neither, one list failed, held, role lost; a check that no Event call goes out for a club admin |
-| 6 to 11   | component tests per page with each refusal, and `e2e/clubs.spec.ts` from Settings to a grant with a made-up account                                                                |
-| 12        | the organizer's guard, referrer, history and route tests for the club's address too, component tests, `e2e/club-invite.spec.ts` signed in and signed out                           |
-| 13        | `copy.ts` tests where a text depends on a state, and the review                                                                                                                    |
-| 14        | service and component tests with an account change and a late answer                                                                                                               |
-| 15        | mock tests per operation, in the backend's order of refusals                                                                                                                       |
-| 16        | axe and 320px checks in the e2e specs, a live drive in both themes                                                                                                                 |
+| Criterion | Test                                                                                                                                                                                                            |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1, 2      | `app-shell` unit and component tests (both navs, both roles, 320px), `routes.test.ts`, `trail.test.ts`, `e2e/shell` and `e2e/breadcrumbs`                                                                       |
+| 3, 4, 5   | component and route tests of `/organizer` for: member only, club admin only, both, neither, one list failed, held, role lost; a check that no Event call goes out for a club admin                              |
+| 6 to 10   | component tests per page with each refusal, and `e2e/clubs.spec.ts` from Settings to a grant with a made-up account                                                                                             |
+| 11        | component tests of both lists: no read with two-factor known to be off, and the link after a refused read while it is unknown; `e2e/clubs.spec.ts` for the link in place of both lists, and for the code prompt |
+| 12        | the organizer's guard, referrer, history and route tests for the club's address too, component tests, `e2e/club-invite.spec.ts` signed in and signed out                                                        |
+| 13        | `copy.ts` tests where a text depends on a state, and the review                                                                                                                                                 |
+| 14        | service and component tests with an account change and a late answer                                                                                                                                            |
+| 15        | mock tests per operation, in the backend's order of refusals                                                                                                                                                    |
+| 16        | axe and 320px checks in the e2e specs, a live drive in both themes                                                                                                                                              |
 
 Measured on the default branch: no planned test asserts that two existing inputs behave alike, or that a phrase that exists today is absent. Baseline: `pnpm check` clean, `pnpm test` 712 files and 7010 tests passed.
 
