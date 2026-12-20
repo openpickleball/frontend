@@ -1,39 +1,50 @@
 <script lang="ts" module>
 	import { type VariantProps, tv } from 'tailwind-variants';
-	import { cn, type WithElementRef } from '#lib/ui/utils.js';
+	import { cn, twMerge, type WithElementRef } from '#lib/ui/utils.js';
 	import type { HTMLAnchorAttributes, HTMLButtonAttributes } from 'svelte/elements';
 
-	export const buttonVariants = tv({
-		base: "inline-flex shrink-0 items-center justify-center gap-2.5 rounded-full border border-transparent font-semibold whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-		variants: {
-			variant: {
-				// The site call to action: solid text color on the page color.
-				default: 'bg-secondary text-primary hover:bg-muted',
-				// border-field, not border-line: the faint line color is hard to see on ivory. On hover the
-				// border takes the text color: a surface background is nearly invisible in black.
-				outline: 'border-field text-secondary hover:border-secondary',
-				// Outline in the danger color. Use destructive-solid only inside a confirm dialog.
-				destructive: 'border-current text-danger hover:bg-danger-wash',
-				'destructive-solid': 'bg-danger text-primary hover:bg-danger/90',
-				ghost: 'px-1 font-medium text-secondary hover:text-muted',
-				link: 'px-0 font-semibold text-secondary underline underline-offset-4 hover:text-muted'
+	export const buttonVariants = tv(
+		{
+			base: "inline-flex shrink-0 items-center justify-center gap-2.5 rounded-full border border-transparent font-semibold whitespace-nowrap transition-colors select-none disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+			variants: {
+				variant: {
+					// The site call to action: solid text color on the page color.
+					default: 'bg-secondary text-primary hover:bg-muted',
+					// border-field, not border-line: the faint line color is hard to see on ivory. On hover the
+					// border takes the text color: a surface background is nearly invisible in black.
+					outline: 'border-field text-secondary hover:border-secondary',
+					// Outline in the danger color. Use destructive-solid only inside a confirm dialog.
+					destructive: 'border-current text-danger hover:bg-danger-wash',
+					'destructive-solid': 'bg-danger text-primary hover:bg-danger/90',
+					ghost: 'px-1 font-medium text-secondary hover:text-muted',
+					link: 'px-0 font-semibold text-secondary underline underline-offset-4 hover:text-muted'
+				},
+				size: {
+					default: 'min-h-12 px-7 py-3 text-base',
+					sm: 'min-h-10 px-4 py-2 text-base',
+					icon: 'size-9 p-0',
+					// A link inside a sentence: wraps with the text and takes its size.
+					inline: 'inline min-h-0 p-0 text-base whitespace-normal',
+					// Simple view's large button (frontend#758): full width, 64px or more at the default
+					// text size, the label left-aligned and wrapping. Every size is in rem.
+					large:
+						"min-h-16 w-full justify-start gap-3 rounded-2xl border-3 px-5 py-3 text-left text-simple whitespace-normal [&_svg:not([class*='size-'])]:size-7"
+				}
 			},
-			size: {
-				default: 'min-h-12 px-7 py-3 text-base',
-				sm: 'min-h-10 px-4 py-2 text-base',
-				icon: 'size-9 p-0',
-				// A link inside a sentence: wraps with the text and takes its size.
-				inline: 'inline min-h-0 p-0 text-base whitespace-normal'
+			compoundVariants: [
+				{ variant: ['ghost', 'link'], size: ['default', 'sm'], class: 'min-h-0 px-1 py-1' },
+				// Large buttons have a border in the text color, filled or not.
+				{ variant: 'default', size: 'large', class: 'border-secondary' },
+				{ variant: 'outline', size: 'large', class: 'border-secondary hover:bg-surface' }
+			],
+			defaultVariants: {
+				variant: 'default',
+				size: 'default'
 			}
 		},
-		compoundVariants: [
-			{ variant: ['ghost', 'link'], size: ['default', 'sm'], class: 'min-h-0 px-1 py-1' }
-		],
-		defaultVariants: {
-			variant: 'default',
-			size: 'default'
-		}
-	});
+		// Our merge, which knows the `text-simple` size, so it never drops the variant's text color.
+		{ twMerge }
+	);
 
 	export type ButtonVariant = VariantProps<typeof buttonVariants>['variant'];
 	export type ButtonSize = VariantProps<typeof buttonVariants>['size'];

@@ -56,6 +56,13 @@
 	--color-danger-wash: light-dark(#f6e2d9, #1f0d09); /* error banner background */
 }
 
+/* Simple view's body text (frontend#758). Tailwind has no 1.375rem step. In rem, so it follows
+   the browser's text size. */
+@theme {
+	--text-simple: 1.375rem;
+	--text-simple--line-height: 1.5;
+}
+
 /* The side nav (src/lib/ui/sidebar) keeps shadcn's sidebar color names. Each one is an existing
    token, so there are no new colors. */
 @theme {
