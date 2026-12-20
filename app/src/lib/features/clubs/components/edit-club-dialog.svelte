@@ -49,8 +49,12 @@
 	const form = new ClubForm();
 	/** The backend said so. It stays true while the page is open. */
 	let nameLocked = $state(false);
-	/** The club as the dialog opened with it. It can change here while the dialog is open. */
+	/**
+	 * The club as the dialog opened with it. `club` can change while the dialog is open, and is null
+	 * once the account is no admin any more. So nothing reads `club` after a save was sent.
+	 */
 	let opened: Required<ClubChanges> = { name: '', city: '', region: '' };
+	let code = '';
 	/**
 	 * The fields of saves with no clear answer. The backend may hold those changes, so each next save
 	 * sends these fields too, also when they look unchanged here, until one succeeds. Opening the
@@ -68,6 +72,7 @@
 		if (!open) return;
 		untrack(() => {
 			opened = { name: club.name, city: club.city, region: club.region };
+			code = club.club;
 			form.reset(opened);
 			// The club is the backend's again, once the clubs were read.
 			if (!session.clubsFailed && !session.clubsHeld) unsure.clear();
@@ -90,12 +95,13 @@
 		}
 		if (error.code === 'name_locked') {
 			nameLocked = true;
-			opened.name = form.values.name = club.name;
+			// The name may be newer than the one the dialog opened with.
+			opened.name = form.values.name = session.clubFor(code)?.name ?? opened.name;
 			unsure.delete('name');
 			// The field says why, for as long as it is locked.
 			return '';
 		}
-		return clubProblem(error, editNotAllowed(club.name));
+		return clubProblem(error, editNotAllowed(opened.name));
 	}
 
 	async function save(event: SubmitEvent) {
@@ -106,7 +112,7 @@
 			changed = Object.keys(changes).length > 0;
 			if (!changed) return;
 			try {
-				await updateClub(club.club, changes);
+				await updateClub(code, changes);
 				unsure.clear();
 			} catch (error) {
 				if (isAppError(error) && isUnclear(error)) {
