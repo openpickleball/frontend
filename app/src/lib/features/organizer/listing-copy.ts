@@ -53,14 +53,15 @@ export const LISTING_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to change th
 /** After a sent change with no clear answer. The backend may have made it. */
 export const LISTING_UNCLEAR = "We can't tell if that worked. Check your connection and try again.";
 
+export const listingUnverified = (organizer: string) =>
+	`OPEN must verify ${organizer} before it can be listed.`;
+export const listingNotAllowed = (organizer: string) =>
+	`You can't change the listing of ${organizer} right now. You may not be an admin any more. If you became one lately, you may have to wait.`;
+
 /** Why a change of the listing did not go through. */
 export function listingProblem(error: AppError, organizer: string): string {
 	if (error.code === 'listing_age')
 		return 'You must be 18 or older to list an organizer. OPEN goes by the birth month and year in your player profile.';
-	if (error.code === 'listing_unverified')
-		return `OPEN must verify ${organizer} before it can be listed.`;
-	return platformsProblem(
-		error,
-		`You can't change the listing of ${organizer} right now. You may not be an admin any more. If you became one lately, you may have to wait.`
-	);
+	if (error.code === 'listing_unverified') return listingUnverified(organizer);
+	return platformsProblem(error, listingNotAllowed(organizer));
 }

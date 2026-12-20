@@ -464,7 +464,8 @@ export async function renameOrganizer(
 
 /**
  * The account's membership of one organizer as the backend has it now, which the app then shows too.
- * Another admin can have changed the organizer. A failed read throws and leaves the list as it was.
+ * Another admin can have changed the organizer. Null when the account is no member any more, and then
+ * the account state is read again. A failed read throws and leaves the list as it was.
  */
 export async function freshMembership(
 	organizer: string,
@@ -473,7 +474,9 @@ export async function freshMembership(
 	return forThisAccount(async (changed) => {
 		const all = await readMemberships(options);
 		const membership = all.find((m) => m.organizer === organizer) ?? null;
-		if (membership && !changed()) takeMembership(membership);
+		if (changed()) return membership;
+		if (membership) takeMembership(membership);
+		else await loadAccountState(options);
 		return membership;
 	});
 }

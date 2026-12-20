@@ -22,29 +22,33 @@
 		ORGANIZER_LIST_URL,
 		SEE_THE_LIST,
 		listText,
+		listingNotAllowed,
 		listingProblem,
+		listingUnverified,
 		takeOffText
 	} from '../listing-copy.js';
 	import { MEMBERS_TWO_FACTOR_TEXT } from '../members-copy.js';
-	import { AccountChanged, isUnclear, setOrganizerListing } from '../services.js';
+	import { AccountChanged, freshMembership, isUnclear, setOrganizerListing } from '../services.js';
 	import TwoFactorNeeded from './two-factor-needed.svelte';
 
 	/**
 	 * Lists an organizer on openpb.org, or takes it off, for an admin. It says first what becomes
-	 * public. Display only: the backend decides who may, the age included.
+	 * public. It opens with `ask`. Display only: the backend decides who may, the age included.
 	 */
 	let {
 		open = $bindable(false),
-		membership,
+		checking = $bindable(null),
 		onclosed
 	}: {
 		open?: boolean;
-		/** As it was when the dialog opened. It stays set while the dialog closes, so its text stays. */
-		membership: OrganizerMembership | null;
+		/** The organizer `ask` reads now, by its code. */
+		checking?: string | null;
 		/** The dialog closed: put focus back. */
 		onclosed: () => void;
 	} = $props();
 
+	/** As it was when the dialog opened. It stays set while the dialog closes, so its text stays. */
+	let membership = $state<OrganizerMembership | null>(null);
 	let problem = $state('');
 	let busy = $state(false);
 	let needsTwoFactor = $state(false);
@@ -70,6 +74,39 @@
 			needsTwoFactor = session.mfaEnrolled === false;
 		});
 	});
+
+	/**
+	 * Opens the dialog for the organizer as the backend has it now, since another admin can have
+	 * listed or renamed it, and gives true. If there is nothing to ask any more, a toast says why.
+	 * `known` is what the app knows, for when the backend can't say.
+	 */
+	export async function ask(known: OrganizerMembership): Promise<boolean> {
+		if (checking !== null) return false;
+		checking = known.organizer;
+		let now: OrganizerMembership | null = known;
+		try {
+			if (!(await stillSameAccount()) || destroyed) return false;
+			now = await freshMembership(known.organizer);
+		} catch (cause) {
+			if (cause instanceof AccountChanged) return false;
+		} finally {
+			if (!destroyed) checking = null;
+		}
+		if (destroyed) return false;
+		if (now?.role !== 'admin') {
+			toast(listingNotAllowed(known.name));
+			return false;
+		}
+		if (!now.verified && !now.listed) {
+			toast(listingUnverified(now.name));
+			return false;
+		}
+		// Never over another dialog, such as Rename, that opened meanwhile.
+		if (document.querySelector('[role$="dialog"][data-state="open"]')) return false;
+		membership = now;
+		open = true;
+		return true;
+	}
 
 	async function change() {
 		const target = membership;

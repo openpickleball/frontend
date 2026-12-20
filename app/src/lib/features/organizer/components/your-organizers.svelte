@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
@@ -18,10 +18,13 @@
 	 */
 	const memberships = $derived(session.organizers ?? []);
 
-	/** The organizer the open dialog is for. It stays set while the dialog closes. */
+	/** The organizer the rename is for. It stays set while the dialog closes. */
 	let asked = $state<OrganizerMembership | null>(null);
 	let renameOpen = $state(false);
 	let listingOpen = $state(false);
+	let listing = $state<ReturnType<typeof ListingDialog> | null>(null);
+	/** The code of the organizer whose listing is being read, before its dialog opens. */
+	let checking = $state<string | null>(null);
 	/** What opened the dialog. Not every browser focuses a pressed button, so it is kept here. */
 	let opener: HTMLElement | null = null;
 	let section = $state<HTMLDivElement | null>(null);
@@ -31,6 +34,7 @@
 		session.onLeaveSignedIn(() => {
 			renameOpen = false;
 			listingOpen = false;
+			checking = null;
 			asked = null;
 		})
 	);
@@ -41,10 +45,16 @@
 		renameOpen = true;
 	}
 
-	function askListing(membership: OrganizerMembership, button: HTMLElement) {
-		asked = membership;
-		opener = button;
-		listingOpen = true;
+	async function askListing(membership: OrganizerMembership, button: HTMLElement) {
+		const account = session.email;
+		if (await listing?.ask(membership)) {
+			opener = button;
+			return;
+		}
+		if (session.email !== account) return;
+		// What was read can have moved the button or taken it away, and focus with it.
+		await tick();
+		if (document.activeElement === document.body) (button.isConnected ? button : section)?.focus();
 	}
 
 	/** A refusal can have shown that the membership is gone, and its row with it. */
@@ -95,6 +105,8 @@
 												variant="link"
 												class="min-h-10 px-0"
 												aria-label={`${label}, ${membership.name}`}
+												aria-disabled={checking !== null}
+												aria-busy={checking === membership.organizer}
 												onclick={(event: MouseEvent & { currentTarget: HTMLElement }) =>
 													askListing(membership, event.currentTarget)}
 											>
@@ -114,5 +126,5 @@
 
 {#key session.email}
 	<RenameOrganizerDialog bind:open={renameOpen} membership={asked} onclosed={closed} />
-	<ListingDialog bind:open={listingOpen} membership={asked} onclosed={closed} />
+	<ListingDialog bind:this={listing} bind:open={listingOpen} bind:checking onclosed={closed} />
 {/key}
