@@ -54,7 +54,13 @@
 	</div>
 
 	{#if form.problem}
-		<Alert variant="destructive" bind:ref={problemBox} tabindex={-1} class="outline-none">
+		<!-- The scroll margins keep it clear of the top bar and the tab bar when it takes focus. -->
+		<Alert
+			variant="destructive"
+			bind:ref={problemBox}
+			tabindex={-1}
+			class="scroll-mt-(--header-height) scroll-mb-28 outline-none"
+		>
 			<CircleAlertIcon aria-hidden="true" />
 			<AlertTitle>{form.problem}</AlertTitle>
 		</Alert>

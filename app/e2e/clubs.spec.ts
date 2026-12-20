@@ -85,6 +85,19 @@ test('Organize has both parts for an organizer who is a club admin too', async (
 	await expectNavCurrent(page, 'Organize');
 });
 
+test('the message of a failed create is clear of the tab bar at 320px', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
+	await page.goto('/clubs/new');
+	await page.getByLabel('Club name').fill('Osier Lane Club');
+	await page.evaluate(() => window.__openMock!.failNext('POST', '/api/v1/clubs', 503));
+	await page.keyboard.press('Enter');
+	await expect(focused(page)).toContainText("the club isn't in your list");
+	const message = (await focused(page).boundingBox())!;
+	const bar = (await (await navLinks(page)).boundingBox())!;
+	expect(message.y + message.height).toBeLessThanOrEqual(bar.y);
+});
+
 test('a name in use stays, and the city can still change', async ({ page }) => {
 	await signInWithCode(page, WARDEN_EMAIL);
 	await page.goto(`/clubs/${GRANTED_CLUB}`);
