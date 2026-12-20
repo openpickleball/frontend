@@ -31,11 +31,16 @@ export type ClubOrganizer = OpenComponents['schemas']['ClubOrganizerGrantOut'];
 
 /**
  * A new club of the account: the app has it from now on, with the others. When the read of the others
- * fails, the list has only this one, and `session.clubsFailed` says that there may be more.
+ * fails, the list has only this one, and `session.clubsFailed` says that there may be more. Another
+ * account can sign in during that read (`changed`), and gets nothing of it.
  */
-async function learnClub(club: ClubProfile, options: ApiOption): Promise<void> {
+async function learnClub(
+	club: ClubProfile,
+	changed: () => boolean,
+	options: ApiOption
+): Promise<void> {
 	if (session.clubs === null || session.clubsFailed) await loadClubs(options);
-	if (!session.isAdminOfClub(club.club)) takeClub(club);
+	if (!changed() && !session.isAdminOfClub(club.club)) takeClub(club);
 }
 
 /**
@@ -49,7 +54,7 @@ export async function createClub(
 	const { api = appApi } = options;
 	return forThisAccount(async (changed) => {
 		const made = await unwrap(api.open.POST('/api/v1/clubs', { body: profile }));
-		if (!changed()) await learnClub(made, options);
+		if (!changed()) await learnClub(made, changed, options);
 		return made;
 	});
 }
@@ -151,7 +156,7 @@ export async function acceptClubInvite(
 			alreadyCode: 'already_admin',
 			readAll: () => readClubs({ api }),
 			codeOf: (club) => club.club,
-			learn: (club) => learnClub(club, { api }),
+			learn: (club, changed) => learnClub(club, changed, { api }),
 			refresh: loadClubs
 		},
 		known,

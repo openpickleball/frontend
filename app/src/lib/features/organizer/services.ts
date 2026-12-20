@@ -573,8 +573,8 @@ type InviteKind<T> = {
 	/** All the account has of this kind now. */
 	readAll: () => Promise<T[]>;
 	codeOf: (item: T) => string;
-	/** Gives the app the new one. */
-	learn: (item: T) => Promise<void>;
+	/** Gives the app the new one. `changed`: another account signed in, so after a wait it gets nothing. */
+	learn: (item: T, changed: () => boolean) => Promise<void>;
 	/** Reads all of this kind again after `alreadyCode`. The memberships when left out. */
 	refresh?: Refresh;
 };
@@ -607,7 +607,7 @@ export async function acceptOnce<T>(
 			if (!found) throw error;
 			got = found;
 		}
-		if (!changed()) await learn(got);
+		if (!changed()) await learn(got, changed);
 		return got;
 	});
 }
