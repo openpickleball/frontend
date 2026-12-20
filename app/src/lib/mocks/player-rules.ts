@@ -324,10 +324,12 @@ export function updateSchemaIssues(body: unknown): FieldIssue[] {
 				if (!PRIVACY_SETTINGS.includes(key as keyof PrivacyOut)) issues.push(extra(field));
 				else if (key === 'name_format') {
 					if (value !== null && !NAME_FORMATS.includes(value as never)) {
-						issues.push(issue(field, 'enum', "Input should be 'full' or 'first_last_initial'"));
+						issues.push(
+							issue(field, 'invalid_choice', "Input should be 'full' or 'first_last_initial'")
+						);
 					}
 				} else if (value !== null && !VISIBILITIES.includes(value as never)) {
-					issues.push(issue(field, 'enum', "Input should be 'signed_in' or 'private'"));
+					issues.push(issue(field, 'invalid_choice', "Input should be 'signed_in' or 'private'"));
 				}
 			}
 		}

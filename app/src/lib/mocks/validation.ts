@@ -40,7 +40,7 @@ const missing = (field: string): FieldIssue => ({
 });
 
 function enumIssue(field: string, values: readonly (string | number)[]): FieldIssue {
-	return { field, code: 'enum', message: `Input should be ${choices(values)}` };
+	return { field, code: 'invalid_choice', message: `Input should be ${choices(values)}` };
 }
 
 const isDate = (value: unknown): boolean => {
@@ -234,8 +234,9 @@ export const MY_MATCH_STATES = [
 export type MyMatchState = (typeof MY_MATCH_STATES)[number];
 
 /**
- * `MyMatchesQuery.show`, every `?show=` value in order. An unknown or empty value is an `enum`
- * issue at `query.filters.show.<index>`, which names the choices but never the value sent.
+ * `MyMatchesQuery.show`, every `?show=` value in order. An unknown or empty value is an
+ * `invalid_choice` issue at `query.filters.show.<index>`, which names the choices but never the
+ * value sent.
  */
 export function showQuery(
 	raw: readonly string[]
@@ -250,7 +251,8 @@ export function showQuery(
 
 /**
  * `MyMatchesQuery.format`: one of the two match formats, or absent. Anything else (an empty value
- * included) is an `enum` issue at `query.filters.format`, which never echoes the value sent.
+ * included) is an `invalid_choice` issue at `query.filters.format`, which never echoes the value
+ * sent.
  */
 export function formatQuery(
 	raw: string | null
@@ -500,7 +502,7 @@ export function resultsUploadIssues(
 	if (!(GAME_TARGETS as readonly number[]).includes(gameTarget)) {
 		issues.push({
 			field: 'form.game_target',
-			code: 'enum',
+			code: 'invalid_choice',
 			message: 'Input should be 11, 15 or 21'
 		});
 	}

@@ -47,7 +47,7 @@ Compare is always your own record with someone else, read from your side, and ei
 
 ### Mocks, after backend `apps/players/preview.py` and its tests
 
-In order: 401 signed out; 404 for a malformed code; 422 on `query.view_as` for any value but `signed_in`, the empty one too (code `enum`, as the mocks' other bad choices); 422 `not_own_player` with "You can only preview your own player." for any well-formed code that is not the caller's, an unknown one and a caller with no player included; else the read's own code with a stand-in viewer: an active account that owns no player, played no match and belongs to no organizer. The stand-in is never in the saved state, and no rule is written a second time. Paging still applies. Check the generated schema test (`schema-drift.test.ts`) for the parameter.
+In order: 401 signed out; 404 for a malformed code; 422 on `query.view_as` for any value but `signed_in`, the empty one too (code `invalid_choice`, as the mocks' other bad choices); 422 `not_own_player` with "You can only preview your own player." for any well-formed code that is not the caller's, an unknown one and a caller with no player included; else the read's own code with a stand-in viewer: an active account that owns no player, played no match and belongs to no organizer. The stand-in is never in the saved state, and no rule is written a second time. Paging still applies. Check the generated schema test (`schema-drift.test.ts`) for the parameter.
 
 ## Files that change
 

@@ -197,9 +197,7 @@ describe('OrganizerEvents callouts', () => {
 			.element(page.getByRole('link', { name: 'Apply for verification for Thistle Bay Social' }))
 			.toHaveAttribute('href', '/organizer/verification/G-WN3P-8TQX');
 		await expect
-			.element(
-				page.getByRole('link', { name: 'See the verification request for Saltmarsh Open Play' })
-			)
+			.element(page.getByRole('link', { name: 'See request for Saltmarsh Open Play' }))
 			.toHaveAttribute('href', '/organizer/verification/G-QH5D-9VLM');
 		await expect
 			.element(page.getByRole('link', { name: APPLY, exact: true }))

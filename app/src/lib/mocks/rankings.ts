@@ -83,7 +83,7 @@ export function rankingQuery(
 	} else if (!(RANKING_FORMATS as readonly string[]).includes(format)) {
 		issues.push({
 			field: 'query.rating_format',
-			code: 'enum',
+			code: 'invalid_choice',
 			message: "Input should be 'singles' or 'doubles'"
 		});
 	}
