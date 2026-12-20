@@ -31,7 +31,7 @@ A player who follows the settings link in a recorded match email or a rating cha
 - `app/src/lib/features/players/saved-choices.svelte.ts` (new): the optimistic, per-setting save that `SettingsStore` has today, moved out so two stores can use it. `settings-store.svelte.ts` uses it for `privacy`.
 - `app/src/lib/features/players/types.ts` (`EmailChoices`, `EmailKey`), `services.ts` (`fetchMyEmails`, `updateMyEmail`), `email-settings-store.svelte.ts` (new), `email-settings.svelte` (new), `email-copy.ts` (new: the section's words), `index.ts` (exports).
 - `app/src/routes/settings/+page.svelte`: the section, and the comment that lists the sections.
-- Tests: `features/players/email-settings-store.test.ts`, `email-settings.svelte.test.ts`, `services.test.ts` (two new calls), `src/routes/settings/settings-page.test.ts` (the section order), `src/routes/settings/settings-emails.svelte.test.ts` (new: another account reads again, and the first account's late answer never shows), `app/e2e/email-settings.spec.ts`.
+- Tests: `features/players/email-settings-store.test.ts`, `email-settings.svelte.test.ts`, `services.test.ts` (two new calls), `src/routes/settings/settings-page.test.ts` (the section order), `src/routes/settings/settings-emails.svelte.test.ts` (new: another account reads again, and the first account's late answer never shows), `app/e2e/email-settings.spec.ts`, and `app/e2e/profile.spec.ts` (Settings' list of sections and its count of switches).
 - `app/AGENTS.md`: one item for the section, next to Web push.
 - This plan.
 
@@ -55,13 +55,13 @@ Words:
 
 ## Order of work
 
-1. Schema: `BACKEND_DIR=<a directory that holds openapi/openapi.json from fd96de82> pnpm api:pull`, then `pnpm api:gen`. Commit with the one mock line and the one test line that make `pnpm check` pass (`rating_change_emails: true`).
-2. Mocks: red tests, then the code. Commit.
-3. Move the save logic into `SavedChoices` with no behavior change, existing tests untouched. Commit.
-4. Types, services, store: red tests, then the code. Commit.
-5. Component and page: red tests, then the code. Commit.
-6. e2e, `app/AGENTS.md`, this plan's status and steps. Commit.
-7. The full gate, then the live drive.
+1. [x] Schema: `BACKEND_DIR=<a directory that holds openapi/openapi.json from fd96de82> pnpm api:pull`, then `pnpm api:gen`. Commit with the one mock line and the one test line that make `pnpm check` pass (`rating_change_emails: true`).
+2. [x] Mocks: red tests, then the code. Commit.
+3. [x] Move the save logic into `SavedChoices` with no behavior change, existing tests untouched. Commit.
+4. [x] Types, services, store: red tests, then the code. Commit.
+5. [x] Component and page: red tests, then the code. Commit.
+6. [x] e2e, `app/AGENTS.md`, this plan's status and steps. Commit.
+7. [ ] The full gate, then the live drive.
 
 ## Risks
 
