@@ -142,8 +142,8 @@ describe('the settings page', () => {
 
 	it('links Status to the status page in a new tab, after Privacy Policy', () => {
 		const body = renderSignedIn();
-		// The address in this checkout's env, so a local PUBLIC_STATUS_URL passes too.
-		// env.test.ts proves the default.
+		// The address from src/test-env.ts, the default a build players get without the setting.
+		// env.test.ts proves how the setting is read.
 		// Svelte escapes `&` in attributes, so match the escaped form.
 		const href = PUBLIC_STATUS_URL.replaceAll('&', '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 		const link = body.match(new RegExp(`<a href="${href}"[^>]*>(.*?)</a>`, 's'));
