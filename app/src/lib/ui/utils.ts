@@ -1,11 +1,11 @@
 import { clsx, type ClassValue } from 'clsx';
 import { extendTailwindMerge } from 'tailwind-merge';
 
-// tailwind-merge only knows Tailwind's default scales. Tell it about our spacing token, so a
-// later `p-0` replaces `px-gutter` instead of keeping both, and our text size, so `text-simple` is
-// a size and does not replace a text color.
+// tailwind-merge only knows Tailwind's default scales. Tell it about our spacing tokens, so a
+// later `p-0` replaces `px-gutter` or `px-simple-inline` instead of keeping both, and our text
+// size, so `text-simple` is a size and does not replace a text color.
 export const twMerge = extendTailwindMerge({
-	extend: { theme: { spacing: ['gutter'], text: ['simple'] } }
+	extend: { theme: { spacing: ['gutter', 'simple-inline'], text: ['simple'] } }
 });
 
 /** Joins class names and resolves conflicting Tailwind utilities (the last one wins). */
