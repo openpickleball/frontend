@@ -43,9 +43,9 @@ Site:
 App:
 
 - `features/auth/session.svelte.ts`: `OrganizerMembership` keeps `listed`, as optional (`listed?: boolean`). The API always sends it. Optional keeps the many test memberships, and those in the open frontend#776, valid.
-- `features/organizer/services.ts`: `setOrganizerListing(organizer, listed, options)`: `forThisAccount`, then `takeMembership` with the answer. On a 404 or 409 `listing_unverified`, read the memberships again with `refreshOn`, then throw. Don't use `readOrRefresh`'s fourth argument: frontend#776 changes its shape.
+- `features/organizer/services.ts`: `setOrganizerListing(organizer, listed, options)`: `forThisAccount`, then `takeMembership` with the answer. On a 404 or 409 `listing_unverified`, read the memberships again with `refreshOn`, then throw. With no clear answer, read the membership again (`freshMembership`): if `listed` is what was asked, it worked, else throw. Don't use `readOrRefresh`'s fourth argument: frontend#776 changes its shape.
 - `features/organizer/listing-copy.ts` (new): every string.
-- `features/organizer/components/listing-dialog.svelte` (new): after `rename-organizer-dialog.svelte` (busy hold, focus, two-factor state, `AccountChanged`), with no form.
+- `features/organizer/components/listing-dialog.svelte` (new): after `rename-organizer-dialog.svelte` (busy hold, focus, two-factor state, `AccountChanged`), with no form. It asks the backend who is signed in right before the change (`watchSameAccount`), because another tab can change the account, and sends nothing for another one.
 - `features/organizer/components/your-organizers.svelte`: for an admin, one more link button, "List on openpb.org" when verified and not listed, "Take off openpb.org" when listed, nothing when neither.
 - `lib/mocks/organizers.ts`, `lib/mocks/handlers/organizers.ts`, `lib/mocks/validation.ts`: the PUT, with the backend's order (body 422, 403, 404, then the 409s) and its fixed texts. A change shows on every member's membership.
 - `app/AGENTS.md`: one new item after "Members".
@@ -63,6 +63,7 @@ Plans: this plan, `plans/legal-pages/plan.md` (a Version 23 line), `plans/expand
 - `listing_age`: "You must be 18 or older to list an organizer. OPEN goes by the birth month and year in your player profile."
 - `listing_unverified`: "OPEN must verify {o} before it can be listed."
 - Not allowed: "You can't change the listing of {o} right now. You may not be an admin any more. If you became one lately, you may have to wait."
+- No clear answer after the change was sent (a lost connection or a 5xx): "We can't tell if that worked. Check your connection and try again."
 - Two-factor: title "Turn on two-factor sign-in to change the listing.", with the shared text.
 
 ## Site copy

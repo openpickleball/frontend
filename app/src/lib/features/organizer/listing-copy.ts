@@ -50,6 +50,9 @@ export const takeOffText = (organizer: string): ListingText => ({
 
 export const LISTING_TWO_FACTOR_TITLE = 'Turn on two-factor sign-in to change the listing.';
 
+/** After a sent change with no clear answer. The backend may have made it. */
+export const LISTING_UNCLEAR = "We can't tell if that worked. Check your connection and try again.";
+
 /** Why a change of the listing did not go through. */
 export function listingProblem(error: AppError, organizer: string): string {
 	if (error.code === 'listing_age')

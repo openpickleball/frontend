@@ -18,6 +18,7 @@
 	import { Spinner } from '#lib/ui/spinner/index.js';
 	import {
 		LISTING_TWO_FACTOR_TITLE,
+		LISTING_UNCLEAR,
 		ORGANIZER_LIST_URL,
 		SEE_THE_LIST,
 		listText,
@@ -25,7 +26,7 @@
 		takeOffText
 	} from '../listing-copy.js';
 	import { MEMBERS_TWO_FACTOR_TEXT } from '../members-copy.js';
-	import { AccountChanged, setOrganizerListing } from '../services.js';
+	import { AccountChanged, isUnclear, setOrganizerListing } from '../services.js';
 	import TwoFactorNeeded from './two-factor-needed.svelte';
 
 	/**
@@ -76,8 +77,11 @@
 		const { done, doneMeans } = text;
 		problem = '';
 		busy = true;
+		/** The change went out, so a failure is about it and not about the check before it. */
+		let sent = false;
 		try {
 			if (!(await stillSameAccount()) || destroyed) return;
+			sent = true;
 			await setOrganizerListing(target.organizer, !target.listed);
 			if (destroyed) return;
 			busy = false;
@@ -87,6 +91,7 @@
 			if (destroyed || cause instanceof AccountChanged) return;
 			const error = toAppError(cause);
 			if (error.code === MFA_REQUIRED) needsTwoFactor = true;
+			else if (sent && isUnclear(error)) problem = LISTING_UNCLEAR;
 			else problem = listingProblem(error, target.name);
 			await tick();
 			message?.focus();

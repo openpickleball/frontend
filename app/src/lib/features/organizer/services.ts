@@ -463,9 +463,26 @@ export async function renameOrganizer(
 }
 
 /**
+ * The account's membership of one organizer as the backend has it now, which the app then shows too.
+ * Another admin can have changed the organizer. A failed read throws and leaves the list as it was.
+ */
+export async function freshMembership(
+	organizer: string,
+	options: ApiOption = {}
+): Promise<OrganizerMembership | null> {
+	return forThisAccount(async (changed) => {
+		const all = await readMemberships(options);
+		const membership = all.find((m) => m.organizer === organizer) ?? null;
+		if (membership && !changed()) takeMembership(membership);
+		return membership;
+	});
+}
+
+/**
  * `set_organizer_listing`: puts the organizer on the public list on openpb.org, or takes it off. The
  * memberships then have the answer everywhere. It needs two-factor, but no recent step. A 404, or a
- * 409 for an organizer OPEN does not verify any more, reads the memberships again first.
+ * 409 for an organizer OPEN does not verify any more, reads the memberships again first. With no
+ * clear answer the backend may have made the change, so the membership is read again and decides.
  */
 export async function setOrganizerListing(
 	organizer: string,
@@ -484,6 +501,11 @@ export async function setOrganizerListing(
 			if (!changed()) takeMembership(membership);
 		} catch (error) {
 			if (changed()) throw error;
+			if (isAppError(error) && isUnclear(error)) {
+				const now = await freshMembership(organizer, options).catch(() => null);
+				if (now?.listed === listed) return;
+				throw error;
+			}
 			const unverified = isAppError(error) && error.code === 'listing_unverified';
 			await refreshOn(unverified ? 409 : 404, error, options);
 		}
