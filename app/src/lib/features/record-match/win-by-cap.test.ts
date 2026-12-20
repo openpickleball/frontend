@@ -247,7 +247,7 @@ describe('the requests', () => {
 		expect(await signIn(VERIFIED_EMAIL)).toBe(200);
 		// A day with no earlier report of these two.
 		const answer = await submitMatch({ ...capped, playedOn: '2026-11-16' }, tamsin, { api });
-		if ('ask' in answer) throw new Error('expected the match to be recorded');
+		if (!('match' in answer)) throw new Error('expected the match to be recorded');
 		const { match } = answer;
 		expect(match).toMatchObject({ winBy: 2, scoreCap: 15 });
 		await vi.waitFor(() => expect(bodies).toHaveLength(1));

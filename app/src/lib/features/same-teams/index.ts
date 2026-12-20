@@ -7,6 +7,9 @@
  *
  * - Send a player's own new match only with `sendReport(body)`. It resolves to `recorded`, or to
  *   `ask` with the earlier matches, when nothing was recorded. It throws an `AppError` otherwise.
+ *   Pass `stillMine`, which says whether the same player is still signed in: it is asked right
+ *   before the post, and when they left, nothing is sent and the answer is `stopped`. Do nothing
+ *   then. `submitMatch` and `OfflineQueue` pass their own.
  * - On `ask`, show `SameTeamsQuestion` with those matches. It takes props only.
  * - On Yes, add the codes with the domain's `withNamed` and send again. Keep the list for as long as
  *   the match has the same teams and date, so a retry names the same ones.
@@ -22,4 +25,10 @@
 export { default as SameTeamsQuestion } from './components/same-teams-question.svelte';
 export { ownScores } from './copy.js';
 export { EARLIER_READ, findEarlierReports, type Lineup } from './earlier.js';
-export { reportOfBody, sendReport, type NewReport, type SendResult } from './send.js';
+export {
+	reportOfBody,
+	sendReport,
+	type NewReport,
+	type SendOptions,
+	type SendResult
+} from './send.js';

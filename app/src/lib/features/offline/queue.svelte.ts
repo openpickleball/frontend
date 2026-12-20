@@ -27,7 +27,8 @@ export type SentMatch = {
 
 export type QueueDeps = {
 	store: QueueStore;
-	send: (body: MatchBody) => Promise<SendOutcome>;
+	/** Send one match. `stillMine` says whether the queue still shows the account it belongs to. */
+	send: (body: MatchBody, options: { stillMine: () => boolean }) => Promise<SendOutcome>;
 	accountKey: (email: string) => Promise<string>;
 	/** What the browser says about the connection. */
 	online: () => boolean;
@@ -225,10 +226,11 @@ export class OfflineQueue {
 						this.reason = 'offline';
 						return;
 					}
-					const outcome = await this.#deps.send(item.body);
+					const outcome = await this.#deps.send(item.body, { stillMine: () => run === this.#run });
 					const done = await this.#settle(item, outcome, run);
 					if (done) sent.push(done);
 					if (
+						outcome.kind === 'stopped' ||
 						outcome.kind === 'signin' ||
 						outcome.kind === 'mfa' ||
 						outcome.kind === 'agreements' ||
@@ -288,6 +290,9 @@ export class OfflineQueue {
 				await this.#reload(run);
 				return null;
 			}
+			case 'stopped':
+				// The account change already decided whether the match stays on the device.
+				return null;
 			case 'signin':
 				if (current) this.reason = 'signin';
 				return null;
@@ -486,7 +491,7 @@ export class OfflineQueue {
 export function createOfflineQueue(deps: Partial<QueueDeps> = {}): OfflineQueue {
 	return new OfflineQueue({
 		store: deps.store ?? indexedDbStore(),
-		send: deps.send ?? ((body) => sendQueued(body)),
+		send: deps.send ?? sendQueued,
 		accountKey: deps.accountKey ?? accountKey,
 		online: deps.online ?? (() => typeof navigator === 'undefined' || navigator.onLine !== false),
 		newId: deps.newId ?? (() => crypto.randomUUID()),

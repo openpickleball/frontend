@@ -101,7 +101,7 @@ async function failure(promise: Promise<unknown>): Promise<AppError> {
 
 /** The match of an answer that recorded one. */
 function recordedMatch(answer: SubmitAnswer) {
-	if ('ask' in answer) throw new Error('expected the match to be recorded');
+	if (!('match' in answer)) throw new Error('expected the match to be recorded');
 	return answer.match;
 }
 

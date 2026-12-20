@@ -4,7 +4,7 @@
  * team only.
  */
 import { AppError, api, isAppError, unwrap, type ApiOption } from '#lib/api/index.js';
-import { loadAccountState } from '#lib/features/auth/index.js';
+import { loadAccountState, session } from '#lib/features/auth/index.js';
 import { offlineQueue } from '#lib/features/offline/index.js';
 import { sendReport, type NewReport } from '#lib/features/same-teams/index.js';
 import {
@@ -36,9 +36,10 @@ export type SubmitOptions = ApiOption & {
 
 /**
  * What a send came to: the match, or the earlier matches of the same teams on that day to ask the
- * player about first. Nothing was recorded then (frontend#783).
+ * player about first, when nothing was recorded (frontend#783). `stopped` means that the player
+ * signed out, or another account signed in, before it was sent: there is nobody to tell.
  */
-export type SubmitAnswer = SubmitResult | { ask: Match[] };
+export type SubmitAnswer = SubmitResult | { ask: Match[] } | { stopped: true };
 
 /** Sends the form's match. Only a player's own new match ever asks. */
 export type SubmitFn = (
@@ -60,7 +61,8 @@ function localError(
 /**
  * Create the match. The backend records `myCode`'s team confirmation with it. When players already
  * reported a match of the same teams on that day that `separateFrom` doesn't name, nothing is
- * created, and the answer is those matches, to ask the player about (`features/same-teams`).
+ * created, and the answer is those matches, to ask the player about (`features/same-teams`). Nothing
+ * is created either when the player signs out or the account changes before the match is sent.
  *
  * Throws an `AppError`: `validation` (with `fields`) for a 422 or a draft that breaks a score
  * rule, `duplicate` for a 409 about a match that can't be another one (see `duplicateMatchCode`), `network` when offline, and
@@ -72,8 +74,24 @@ export async function submitMatch(
 	myCode: PlayerCode,
 	options: SubmitOptions = {}
 ): Promise<SubmitAnswer> {
-	const result = await sendReport(newReport(draft, myCode, options.separateFrom), options);
-	return result.kind === 'ask' ? { ask: result.earlier } : { match: toMatch(result.created) };
+	const { email, isSignedIn, signOutRevision } = session;
+	// Only this device's state: the same account, and no sign out since the player pressed Record.
+	const stillMine = () =>
+		session.email === email &&
+		session.isSignedIn === isSignedIn &&
+		session.signOutRevision === signOutRevision;
+	const body = newReport(draft, myCode, options.separateFrom);
+	let result;
+	try {
+		result = await sendReport(body, { api: options.api, stillMine });
+	} catch (cause) {
+		// What failed is not news to whoever is here now, and their queue must not take the match.
+		if (!stillMine()) return { stopped: true };
+		throw cause;
+	}
+	if (result.kind === 'recorded') return { match: toMatch(result.created) };
+	if (result.kind === 'stopped' || !stillMine()) return { stopped: true };
+	return { ask: result.earlier };
 }
 
 /** The body of a player's own new match, which alone names the earlier reports it is not. */

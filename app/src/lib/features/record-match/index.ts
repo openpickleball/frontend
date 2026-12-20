@@ -46,7 +46,8 @@
  * - `submitMatch(draft, myCode, { separateFrom })`: create the match. The backend records the
  *   submitter's team confirmation with it (Q4). Resolves to `{ match }`, the domain `Match` as the
  *   create call returned it, ready to put in a match cache, or to `{ ask }`, the earlier matches to
- *   ask the player about, when nothing was created. Rejects with an `AppError`.
+ *   ask the player about, when nothing was created, or to `{ stopped }` when the player signed out
+ *   or the account changed first. Rejects with an `AppError`.
  * - `correctMatch(code, draft, myCode)`: correct the match. The backend voids it and resolves to
  *   the correction, pending with `myCode`'s team confirmation.
  * - `matchBody(draft)`: the body a match is sent with, checked against the score rules, with no

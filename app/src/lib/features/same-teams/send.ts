@@ -20,6 +20,14 @@ import { findEarlierReports, readOrServer } from './earlier.js';
 /** A player's own new match, as `POST matches/` takes it. `separate_from` names earlier reports. */
 export type NewReport = OpenComponents['schemas']['MatchSubmitIn'];
 
+export type SendOptions = ApiOption & {
+	/**
+	 * Is this still the player who sent it? Asked after the read and right before the post. When it
+	 * isn't, nothing is sent, so a match never goes out after a sign out or as another account.
+	 */
+	stillMine?: () => boolean;
+};
+
 export type SendResult =
 	/** The API recorded the match. `created` is its answer, unmapped. */
 	| { kind: 'recorded'; created: OpenComponents['schemas']['MatchOut'] }
@@ -27,7 +35,9 @@ export type SendResult =
 	 * Nothing was recorded: ask the player whether the same teams played again. `earlier` holds the
 	 * reports that are not named yet, the ones with the same scores first, then the newest.
 	 */
-	| { kind: 'ask'; earlier: Match[] };
+	| { kind: 'ask'; earlier: Match[] }
+	/** Nothing was sent: `stillMine` said that the player left. */
+	| { kind: 'stopped' };
 
 /**
  * Send a player's own new match, unless the player has to be asked first (frontend#783, backend ADR
@@ -43,18 +53,19 @@ export type SendResult =
  */
 export async function sendReport(
 	body: NewReport,
-	{ api = appApi }: ApiOption = {}
+	{ api = appApi, stillMine = () => true }: SendOptions = {}
 ): Promise<SendResult> {
 	const own = reportOfBody(body);
 	const named = body.separate_from;
 	const mayNameMore = named.length < MAX_SEPARATE_FROM;
 	// Once no more can be named, asking again would never end.
-	if (mayNameMore) {
-		const earlier = (await findEarlierReports({ ...own, format: body.format }, { api })).filter(
-			(match) => !named.includes(match.code)
-		);
-		if (earlier.length > 0) return { kind: 'ask', earlier: orderEarlier(earlier, own) };
-	}
+	const earlier = mayNameMore
+		? (await findEarlierReports({ ...own, format: body.format }, { api })).filter(
+				(match) => !named.includes(match.code)
+			)
+		: [];
+	if (!stillMine()) return { kind: 'stopped' };
+	if (earlier.length > 0) return { kind: 'ask', earlier: orderEarlier(earlier, own) };
 	try {
 		const created = await unwrap(api.open.POST('/api/v1/matches/', { body }));
 		return { kind: 'recorded', created };

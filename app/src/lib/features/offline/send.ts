@@ -1,6 +1,6 @@
-import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError, type ApiOption } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
 import { duplicateMatchCode, toMatch, type Match } from '#lib/domain/index.js';
-import { sendReport } from '#lib/features/same-teams/index.js';
+import { sendReport, type SendOptions } from '#lib/features/same-teams/index.js';
 import type { MatchBody, Problem } from './types.js';
 
 /**
@@ -8,6 +8,7 @@ import type { MatchBody, Problem } from './types.js';
  * - `sent`: the backend recorded it (2xx). `match` is null only if the answer could not be read.
  * - `ask`: nothing was sent. The same teams already have a match that day, often this same one
  *   sent before the connection dropped. Only the player can tell (frontend#783).
+ * - `stopped`: nothing was sent, because the queue shows another account or nobody by now.
  * - `refused`: sending again would get the same answer. The player has to see it.
  * - `signin`: a 401. Keep it and send it once the player signs in again.
  * - `mfa`: a 403 `mfa_required`. Keep it and send it once the session passes two-factor.
@@ -18,6 +19,7 @@ import type { MatchBody, Problem } from './types.js';
 export type SendOutcome =
 	| { kind: 'sent'; match: Match | null }
 	| { kind: 'ask'; earlier: Match[] }
+	| { kind: 'stopped' }
 	| { kind: 'refused'; problem: Problem }
 	| { kind: 'signin' }
 	| { kind: 'mfa' }
@@ -77,14 +79,14 @@ export function outcomeOf(error: unknown): SendOutcome {
 }
 
 /** Send one queued match, unless the player has to be asked first. Never throws. */
-export async function sendQueued(body: MatchBody, options: ApiOption = {}): Promise<SendOutcome> {
+export async function sendQueued(body: MatchBody, options: SendOptions = {}): Promise<SendOutcome> {
 	let result;
 	try {
 		result = await sendReport({ ...body, separate_from: body.separate_from ?? [] }, options);
 	} catch (error) {
 		return outcomeOf(error);
 	}
-	if (result.kind === 'ask') return result;
+	if (result.kind !== 'recorded') return result;
 	try {
 		return { kind: 'sent', match: toMatch(result.created) };
 	} catch {

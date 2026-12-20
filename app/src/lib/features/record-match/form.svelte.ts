@@ -773,6 +773,7 @@ export class RecordForm {
 		let question: RecordForm['question'] = null;
 		try {
 			const answer = await (isNew ? submit(input, own, { separateFrom }) : submit(input, own));
+			if ('stopped' in answer) return null;
 			if (!('ask' in answer)) return answer;
 			question = answer.ask;
 			return null;
