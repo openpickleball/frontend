@@ -1,0 +1,85 @@
+# Keep the tests passing on a busy machine (frontend#629)
+
+**Status:** active
+
+Risk tier: Medium. No app code changes, only tests, test setup and the mocks, but it touches many test files and the faults are about timing.
+
+Skills: systematic debugging and test-driven development apply. Design, React, Expo and backend skills don't apply: no markup, copy or API changes.
+
+## Goal
+
+`pnpm test`, `pnpm test:coverage` and `e2e/void-disputes.spec.ts` pass on a machine that is busy with other work. Each failure is fixed at its cause: no higher timeouts, no retries, no skipped tests.
+
+## Measured on main (6e18a163)
+
+24 cores, with 72 busy loops beside the run. An idle run passes in 39 seconds (7,551 tests).
+
+Four full runs under load failed 4 of 4, with 17, 18, 21 and 24 failed files:
+
+| Failure                                                                                      | Runs   | Cause |
+| -------------------------------------------------------------------------------------------- | ------ | ----- |
+| 13 route test files, "Hook timed out in 30000ms"                                             | 4 of 4 | 1     |
+| `zod-import.test.ts`, 5 second timeout                                                       | 2 of 4 | 2     |
+| `history-view.svelte.test.ts`, the three "keeps every pill's size" tests                     | 4 of 4 | 3, 4  |
+| `signup-age-lock`, "drops a city search still waiting", search called once                   | 2 of 4 | 5     |
+| `rating-history-chart-enter` and others, "Frame was detached" or "Cannot find vitest-iframe" | 4 of 4 | 6     |
+| `recovery-codes-copied`, `signup-form` and others, one action stuck up to 15 seconds         | 4 of 4 | 4     |
+
+## Causes and fixes
+
+1. **The first import runs inside a hook.** The route tests load their page in `beforeAll(..., 30_000)`, so transforming the page's whole module graph counts against a timer. Import at the top of the file instead. Loading a test file has no timer, and the tests that follow reuse the transformed modules.
+2. **The first lint runs inside a test.** It loads the ESLint config, the parser and every plugin. Do a first lint at the top of each file that lints.
+3. **The pill tests make 24 real clicks each.** Each click is several round trips to the browser. Only the 6 that turn one pill on need a real pointer, which leaves it hovered. The rest press the pill in the page.
+4. **Too many browser pages at once.** Vitest opens up to 12 pages beside the node workers, and each page asks for the whole module graph again for each test file. Every page then stops answering for 5 to 20 seconds at a time, at the start and the end of a run. Cap the pages at 6 and run the browser project after the node one.
+5. **The fake clock runs during a browser command.** While a click is under way, Vitest moves a fake clock forward in real time, so a click slower than 300 ms ran the search. Give that test's search a delay longer than any test may take (60 seconds) and move the clock past it once the fields are locked again.
+6. **Vitest looks up the test's frame by name** (vitest-dev/vitest#11876 and #11928, both open). Every test file's frame has the same name, so a file's first click or key press can get the last file's frame, or none. `src/browser-provider.ts` finds it from the iframe in the page instead, as those issues suggest. Drop it once Vitest does.
+7. **e2e specs edit the mock state in `sessionStorage`.** The mocks save their own copy on every answer, so a late answer undoes the edit. Add `window.__openMock.edit(change)`, which changes the live state and saves it, and use it in every spec that edits that state. The waits that were there only to avoid this go.
+
+## Measured for the cap (full runs, same load, no other fix)
+
+| Browser pages                 | Idle    | Under load       | Failed under load                                 |
+| ----------------------------- | ------- | ---------------- | ------------------------------------------------- |
+| 12, together with node (main) | 39 s    | 242 to 253 s     | 17 to 24 files                                    |
+| 12, after node                | not run | 185 s, cut short | a test page never loaded, plus causes 2 and 5     |
+| 8, after node                 | 47 s    | 248 s            | 3 tests (causes 2 and 6)                          |
+| 6, after node                 | 59 s    | 266 s            | 1 test (cause 6), and no test took over 8 seconds |
+
+## Acceptance criteria
+
+- [ ] Each test the issue names, and each in the first table, is fixed at its cause, or the pull request says it was not reproduced.
+- [ ] 5 full runs of `pnpm test` in a row and 2 of `pnpm test:coverage` pass with 72 busy loops.
+- [ ] 3 full runs at the same time pass, as when several agents work at once.
+- [ ] `void-disputes.spec.ts` passes 20 repeats under load, and an answer that comes after an edit no longer undoes it.
+- [ ] No `testTimeout`, `hookTimeout` or per-test timeout goes up, and no retry or skip is added.
+- [ ] Each changed test still fails when the thing it guards is broken.
+
+## Files that change
+
+- `app/vite.config.ts`: the page cap (never more than Vitest's own default on a small machine), the project order and the provider.
+- `app/src/browser-provider.ts` and `app/src/browser-provider.test.ts`: new.
+- The 13 files under `app/src/routes/` with a `beforeAll(..., 30_000)` import.
+- `app/src/zod-import.test.ts`, `zod-import-dynamic.test.ts`, `boundaries.test.ts`, `lint/no-arbitrary-tailwind-values.test.ts`.
+- `app/src/lib/features/matches/components/history-view.svelte.test.ts`.
+- `app/src/lib/features/auth/components/signup-age-lock.svelte.test.ts`, and any other browser test that expects a fake timer not to have fired after a browser command.
+- `app/src/lib/mocks/browser.ts`, and the specs in `app/e2e/` that write the mock state: `void-disputes`, `record`, `organizer-held-matches`, `players-search`, `matches`.
+- `app/AGENTS.md`: the new rules for tests, in short.
+
+## Order of work
+
+1. Provider: unit test of the frame lookup first (red), then the class and the config.
+2. Cap and project order.
+3. Route imports, lint warm-up.
+4. Age lock, then the other browser tests with fake timers.
+5. Pill tests.
+6. `__openMock.edit`: an e2e test where an answer comes after the edit first (red with the old way), then the specs.
+7. Docs, then the full gate and the runs under load.
+
+## Risks
+
+- The cap costs about 20 seconds on an idle 24-core machine. It saves the reruns, and CI has too few cores to reach it.
+- The provider extends a Vitest class, so an upgrade can break it. Its types and its test show that.
+- Editing the live mock state could skip something a reload did. Each spec still loads the page again after its edit.
+
+## Proof
+
+Filled in as the work lands.
