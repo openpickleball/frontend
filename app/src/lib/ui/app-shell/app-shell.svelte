@@ -1,16 +1,21 @@
 <script lang="ts">
+	import HouseIcon from '@lucide/svelte/icons/house';
 	import type { Snippet } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { SimpleButton } from '#lib/ui/simple/index.js';
 	import type { AccountInfo } from './nav.js';
 	import SiteFooter from './site-footer.svelte';
 	import SkipLink from './skip-link.svelte';
 	import SideNav from './side-nav.svelte';
 	import TabBar from './tab-bar.svelte';
 	import TopBar from './top-bar.svelte';
+	import Wordmark from './wordmark.svelte';
 
 	let {
 		pathname,
 		children,
 		bare = false,
+		simple = false,
 		account = null,
 		needsYou = 0,
 		unread = false,
@@ -21,6 +26,12 @@
 		children: Snippet;
 		/** No side nav or tab bar, for the sign-in and other account pages. */
 		bare?: boolean;
+		/**
+		 * The Simple layout (frontend#758): the OPEN mark, one column, no tab bar, side nav, bell or
+		 * account menu, and "Back to Home" on every page but Home. Only the chrome changes: the page
+		 * stays in place, so turning Simple view on or off never mounts it again.
+		 */
+		simple?: boolean;
 		/** The signed-in player: the account menu at the foot of the side nav, and the Account tab on a phone. */
 		account?: AccountInfo | null;
 		/** How many matches need the player. Above 0, the bell shows it as a badge. */
@@ -32,26 +43,43 @@
 		/** The player's own code, so their Insights page marks Home. Display only. */
 		ownCode?: string | null;
 	} = $props();
+
+	const home = resolve('/');
+	/** The side nav and the tab bar: not on the bare pages, and not in Simple view. */
+	const nav = $derived(!bare && !simple);
 </script>
 
 <SkipLink />
 
 <!-- eslint-disable-next-line local/no-arbitrary-tailwind-values -- side nav column beside the page, no default template -->
-<div class={['min-h-svh', !bare && 'lg:grid lg:grid-cols-[auto_1fr]']}>
-	{#if !bare}<SideNav {pathname} {account} {needsYou} {unread} {organize} {ownCode} />{/if}
+<div class={['min-h-svh', nav && 'lg:grid lg:grid-cols-[auto_1fr]']}>
+	{#if nav}<SideNav {pathname} {account} {needsYou} {unread} {organize} {ownCode} />{/if}
 	<div>
-		<TopBar always={bare} {pathname} {needsYou} {unread} />
+		{#if simple}
+			<!-- The Simple layout's header: the OPEN mark only, with a line under it. -->
+			<header
+				class="flex h-(--header-height) items-center border-b-2 border-line pr-[max(var(--spacing-gutter),env(safe-area-inset-right))] pl-[max(var(--spacing-gutter),env(safe-area-inset-left))]"
+			>
+				<Wordmark />
+			</header>
+		{:else}
+			<TopBar always={bare} {pathname} {needsYou} {unread} />
+		{/if}
 		<!-- One column, 672px wide, with the site gutter. Room below for the tab bar on mobile. -->
 		<main
 			id="main"
 			class={[
-				'mx-auto outline-none w-full max-w-[calc(var(--container-2xl)+2*var(--spacing-gutter))] pt-2 pr-[max(var(--spacing-gutter),env(safe-area-inset-right))] pl-[max(var(--spacing-gutter),env(safe-area-inset-left))] lg:pt-12',
+				'mx-auto outline-none w-full max-w-[calc(var(--container-2xl)+2*var(--spacing-gutter))] pr-[max(var(--spacing-gutter),env(safe-area-inset-right))] pl-[max(var(--spacing-gutter),env(safe-area-inset-left))]',
+				simple ? 'pt-8' : 'pt-2 lg:pt-12',
 				'pb-16'
 			]}
 		>
+			{#if simple && pathname !== home}
+				<SimpleButton href={home} icon={HouseIcon}>Back to Home</SimpleButton>
+			{/if}
 			{@render children()}
 		</main>
-		<SiteFooter {bare} />
+		<SiteFooter bare={!nav} />
 	</div>
-	{#if !bare}<TabBar {pathname} {account} {organize} {ownCode} />{/if}
+	{#if nav}<TabBar {pathname} {account} {organize} {ownCode} />{/if}
 </div>

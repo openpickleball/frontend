@@ -11,4 +11,3 @@ export {
 	type AccountInfo,
 	type NavItem
 } from './nav.js';
-export { default as SimpleShell } from './simple-shell.svelte';
