@@ -93,7 +93,7 @@ describe('the row', () => {
 		const screen = await render(YourOrganizers);
 		await expect.element(screen.getByRole('link').first()).toBeVisible();
 		return screen
-			.getByRole('button', { name: /openpb\.org/ })
+			.getByRole('button', { name: 'openpb.org', exact: false })
 			.elements()
 			.map((button) => button.getAttribute('aria-label'));
 	};

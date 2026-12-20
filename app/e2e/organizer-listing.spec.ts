@@ -52,5 +52,5 @@ test('a match manager of the same organizer has no control for it', async ({ pag
 	await signIn(page, SCORER_EMAIL, MOCK_PASSWORD);
 	await page.goto('/organizer');
 	await expect(page.getByRole('link', { name: `Platforms for ${ORG}` })).toBeVisible();
-	await expect(page.getByRole('button', { name: /openpb\.org/ })).toHaveCount(0);
+	await expect(page.getByRole('button', { name: 'openpb.org' })).toHaveCount(0);
 });
