@@ -4,9 +4,9 @@ import { PlaywrightBrowserProvider, playwright } from '@vitest/browser-playwrigh
 /**
  * Vitest's Playwright provider, with one change. Vitest finds a test file's frame by its name, and
  * every file's frame has the same name. On a busy machine a file's first command could get the last
- * file's frame, or none, and fail with "Frame was detached". This one asks the iframe in the page
- * for its frame instead, as vitest-dev/vitest#11876 and #11928 suggest. Drop this file once Vitest
- * does that itself.
+ * file's frame, or none, and fail with "Frame was detached". This one goes by the test file in the
+ * frame's address, or asks the iframe in the page for its frame, as vitest-dev/vitest#11876 and
+ * #11928 suggest. Drop this file once Vitest does that itself.
  */
 class FrameFromIframeProvider extends PlaywrightBrowserProvider {
 	override getCommandsContext(sessionId: string) {

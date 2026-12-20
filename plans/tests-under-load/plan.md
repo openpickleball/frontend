@@ -1,6 +1,6 @@
 # Keep the tests passing on a busy machine (frontend#629)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. No app code changes, only tests, test setup and the mocks, but it touches many test files and the faults are about timing.
 
@@ -57,12 +57,12 @@ So 4 costs little under load, and about 15 seconds more on an idle machine.
 
 ## Acceptance criteria
 
-- [ ] Each test the issue names, and each in the first table, is fixed at its cause, or the pull request says it was not reproduced.
-- [ ] 5 full runs of `pnpm test` in a row and 2 of `pnpm test:coverage` pass with 72 busy loops.
-- [ ] 3 full runs at the same time pass, as when several agents work at once.
-- [ ] `void-disputes.spec.ts` passes 20 repeats under load, and an answer that comes after an edit no longer undoes it.
-- [ ] No `testTimeout`, `hookTimeout` or per-test timeout goes up, and no retry or skip is added.
-- [ ] Each changed test still fails when the thing it guards is broken.
+- [x] Each test the issue names, and each in the first table, is fixed at its cause, or the pull request says it was not reproduced.
+- [x] 5 full runs of `pnpm test` in a row and 2 of `pnpm test:coverage` pass with 72 busy loops.
+- [x] 3 full runs at the same time pass, as when several agents work at once.
+- [x] `void-disputes.spec.ts` passes 20 repeats under load, and an answer that comes after an edit no longer undoes it.
+- [x] No `testTimeout`, `hookTimeout` or per-test timeout goes up, and no retry or skip is added.
+- [x] Each changed test still fails when the thing it guards is broken.
 
 ## Files that change
 
@@ -94,4 +94,22 @@ So 4 costs little under load, and about 15 seconds more on an idle machine.
 
 ## Proof
 
-Filled in as the work lands.
+All runs under load had 72 busy loops on 24 cores, unless it says otherwise.
+
+| Run                                                                   | Result                                  |
+| --------------------------------------------------------------------- | --------------------------------------- |
+| `pnpm test`, 5 in a row                                               | 5 of 5 pass (7,559 tests, 230 to 269 s) |
+| `pnpm test:coverage`, 2 in a row                                      | 2 of 2 pass (339 and 348 s)             |
+| `pnpm test`, 3 at the same time, no busy loops                        | 3 of 3 pass, twice (98 to 107 s)        |
+| `void-disputes.spec.ts`, 20 repeats, 48 busy loops, and again with 72 | 120 of 120 pass, both times             |
+| The six other specs that changed or are new, once, 48 busy loops      | 153 of 153 pass                         |
+
+Before and after, each made to happen every time:
+
+- **Causes 1 and 2.** The first lint test took 0.5 seconds on an idle machine, and takes 0.02 seconds now. The club form test took 0.34 seconds, and takes 0.04 seconds now. No route test has a timed import.
+- **Cause 3.** 6 real clicks for each width, not 24. The tests fail when the plus stays beside the check, and when a hovered pill grows.
+- **Cause 5.** With every click made 1 second slower, the old test fails and the new one passes. It fails when the field no longer drops its search. The other 18 browser test files with a fake clock were read: none depends on a short timer not firing during a command.
+- **Cause 6.** With Playwright's frame events 1 second late and 2 pages, the auth component tests failed 209 of 426. They all pass with the provider.
+- **Cause 7.** Editing the saved copy while an answer is on its way lost the edit 5 of 5 times. `mock-state-edit.spec.ts` covers the new way. The specs fail when `edit` changes nothing.
+
+Not fixed here: Chromium drops its open requests when a network interface changes (`ERR_NETWORK_CHANGED`). Starting or stopping a Docker network on the same machine does that, and a test file then fails with "Failed to fetch dynamically imported module". Chromium has no setting for it, and a retry is ruled out. The runs above had their own network namespace, so another program's containers could not disturb them.
