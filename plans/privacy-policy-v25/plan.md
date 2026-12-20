@@ -19,7 +19,7 @@ On 2026-12-20 openpb.org showed Privacy Policy version 24 and Terms version 7. B
 1. Both pages say that OPEN is not a company or a registered nonprofit, and that the interim steward controls the accounts where the data is kept.
 2. Both say that volunteers wrote them and that no lawyer has reviewed them.
 3. Both say that when the board is seated, control of OPEN's services and accounts, and the data in them, passes to the board or a legal entity it controls, with a link to `GOVERNANCE.md`.
-4. Both say that everything recorded before the pilot opens is erased once, accounts included, with a link to the pilot notice. Every line that calls the Ledger permanent, or says match results stay after a player leaves, agrees with that.
+4. Both say that everything recorded before one reset, which comes before the pilot opens, is erased, accounts included, with a link to the pilot notice. Every line that calls the Ledger permanent, or says match results stay after a player leaves, agrees with that.
 5. The Privacy Policy shows version 25 and the Terms version 8, each with the date of the pull request.
 6. `site/AGENTS.md` says to change the reset wording on both pages when the pilot opens. `plans/legal-pages/plan.md` records both versions.
 7. No em dash, no emoji, no competing system named, nothing called an OPEN rating in the present. New links to GitHub open in a new tab, with the hidden "(opens in a new tab)".
@@ -29,7 +29,7 @@ On 2026-12-20 openpb.org showed Privacy Policy version 24 and Terms version 7. B
 Checked on 2026-12-20.
 
 - `PILOT.md` and `GOVERNANCE.md` ("Current status: founding phase") on `openpickleball/.github` main say all of it: who holds the data, who wrote the policies, the reset, and what passes to the board.
-- The reset is openpickleball/backend#711. It recreates the database, and clears the cache, queued tasks and stored pictures.
+- The reset is openpickleball/backend#711. It recreates the database, and clears the cache, queued tasks and stored pictures. It is finished before the opening date is posted.
 - Copies outside the database age out as the policy already says: backups within 30 days, server logs and error reports after 30 days, Resend's copies of email within 30 days.
 - The reset doesn't cover the forms. Tally holds those answers, and backend#711 doesn't list them.
 
@@ -53,11 +53,11 @@ Who we are, three new paragraphs after the first:
 
 How long we keep it, a new `h3` with `id="pilot-reset"`, "One reset before the pilot opens", after the list and before Deleting your account:
 
-> OPEN plans a small pilot with a few leagues and apps. Before it opens, we will erase everything recorded in OPEN until then: all accounts, player profiles, matches, ratings, organizers, clubs and events, and the records of changes to them. We will do this once. To keep using OPEN, you will need to sign up again.
+> OPEN plans a small pilot with a few leagues and apps. Before it opens, we will reset OPEN once. The reset erases everything recorded before it: all accounts, player profiles, matches, ratings, organizers, clubs and events, and the records of changes to them. To keep using OPEN after the reset, you will need to sign up again.
 >
 > The reset also erases what the rest of this policy says we keep, such as the Ledger, OPEN's record of matches. From the day the pilot opens, matches in the Ledger are permanent. [The pilot notice](PILOT) explains the pilot and says where we will post the opening date.
 >
-> Copies in our backups, server logs and sent email age out within 30 days after the reset. The reset doesn't cover what you sent through a form run by Tally. If you want to keep your data, [get a copy](#data-copy) before the pilot opens.
+> If you want to keep your data, [get a copy](#data-copy) now. The reset will be finished before we post the opening date. Copies in our backups, server logs, error reports and sent email age out within 30 days after the reset. The reset doesn't cover what you sent through a form run by Tally.
 
 The "Getting a copy of your data" heading gets `id="data-copy"`.
 
@@ -77,7 +77,7 @@ What OPEN is, three new paragraphs after the first:
 
 A new `h2` with `id="pilot-reset"`, "One reset before the pilot opens", between Your account and Matches:
 
-> OPEN plans a small pilot with a few leagues and apps. Before it opens, we will erase everything recorded in OPEN until then, including all accounts, matches and ratings. We will do this once. To keep using OPEN, you will need to sign up again.
+> OPEN plans a small pilot with a few leagues and apps. Before it opens, we will reset OPEN once. The reset erases everything recorded before it, including all accounts, matches and ratings. To keep using OPEN after the reset, you will need to sign up again.
 >
 > From the day the pilot opens, matches in the Ledger, OPEN's record of matches, are permanent. [The pilot notice](PILOT) explains the pilot, and the [Privacy Policy](/privacy/#pilot-reset) says more about the reset.
 
@@ -102,6 +102,7 @@ Ending your use, after "The Privacy Policy explains what stays.": "The [reset be
 - A false public promise is the main one, so each line is checked against `PILOT.md`, `GOVERNANCE.md` and the sources above.
 - Players could be asked to accept versions they can't read. Merging doesn't publish the site. By the owner's decision, this merges only after the backend release that asks for 25 and 8 is in production, so `open-sites` has to be deployed right after the merge.
 - The effective date follows the day the text goes live. The reviewer updates it if that is later than 2026-12-20.
+- Both pages promise an email before a change that matters to a player takes effect, and nothing sends one. As of 2026-12-12 OPEN had no real players. The steward confirms that at sign-off, or emails the players first.
 - Not done: no change to the rest of the policies, no promise about who owns the forms' answers after the handover, and no governing law clause (still waiting for a legal entity).
 
 ## Proof
