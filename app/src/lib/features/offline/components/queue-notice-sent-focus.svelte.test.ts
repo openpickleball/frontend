@@ -41,7 +41,7 @@ it('moves focus to the main area when the match the player answered for is sent'
 	};
 	await queue.add({ own: 'P-AAAA-BBBB', body, form: {} });
 	await queue.flush();
-	const readEarlier = async () => Promise.reject(new Error('No answer.'));
+	const readEarlier = async () => [];
 	const screen = await render(QueueNotice, { queue, onfix: vi.fn(), readEarlier });
 
 	await screen.getByRole('button', { name: 'Yes, we played again' }).click();
