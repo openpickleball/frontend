@@ -12,6 +12,8 @@ import { toHeadToHead, toPartnerStats } from './partner-stats.js';
 import { toPlayerStats } from './stats.js';
 import type {
 	DivisionFormat,
+	EmailChoices,
+	EmailKey,
 	HeadToHead,
 	MyPlayer,
 	MyProfile,
@@ -254,6 +256,38 @@ export async function updateMySettings(
 ): Promise<MySettings> {
 	const dto = await unwrap(api.open.PATCH('/api/v1/me/player', { body: toUpdateIn(change) }));
 	return toMySettings(dto);
+}
+
+const toEmailChoices = (dto: MyPlayerOut): EmailChoices => ({
+	recorded_match_emails: dto.recorded_match_emails,
+	rating_change_emails: dto.rating_change_emails
+});
+
+/**
+ * Which emails the signed-in player gets, or `null` when `me/player` answers a 404 or 405 (no
+ * player to read). Throws an `AppError` for anything else.
+ */
+export async function fetchMyEmails({
+	api = appApi
+}: ApiOption = {}): Promise<EmailChoices | null> {
+	try {
+		return toEmailChoices(await unwrap(api.open.GET('/api/v1/me/player')));
+	} catch (error) {
+		if (isMissing(error)) return null;
+		throw error;
+	}
+}
+
+/**
+ * Turn one email on or off with `PATCH me/player`, sending only that choice, and return both as
+ * the backend now holds them. Throws an `AppError` on failure.
+ */
+export async function updateMyEmail(
+	key: EmailKey,
+	on: boolean,
+	{ api = appApi }: ApiOption = {}
+): Promise<EmailChoices> {
+	return toEmailChoices(await unwrap(api.open.PATCH('/api/v1/me/player', { body: { [key]: on } })));
 }
 
 function toMyProfile(dto: MyPlayerOut): MyProfile {
