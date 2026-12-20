@@ -88,6 +88,13 @@ export const CORRECT_CLUB_NOTE = "A match recorded for a club can't be corrected
  */
 export const CORRECT_APP_NOTE = "A match an app sent can't be corrected by its players.";
 
+/**
+ * Why the correction page shows no form for a match with a hidden player: a correction names the
+ * same players, and the API gives no code for a hidden one.
+ */
+export const CORRECT_HIDDEN_NOTE =
+	"A player in this match has a deleted or inactive account, so the app can't name them in a correction.";
+
 /** Added to the correction page's reason when the status panel offers the player Dispute. */
 export const CORRECT_CLUB_DISPUTE = 'If the score is wrong, dispute the match instead.';
 

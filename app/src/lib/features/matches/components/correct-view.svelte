@@ -26,6 +26,7 @@
 		CORRECT_CLUB_DISPUTE,
 		CORRECT_CLUB_NOTE,
 		CORRECT_EVENT_NOTE,
+		CORRECT_HIDDEN_NOTE,
 		canCorrect,
 		correctableAfterDispute,
 		matchStatusCopy
@@ -100,10 +101,7 @@
 		if (match.sentByApp) return withDisputeAdvice(match, CORRECT_APP_NOTE);
 		if (match.club) return withDisputeAdvice(match, CORRECT_CLUB_NOTE);
 		if (!canCorrect(match)) {
-			return withDisputeAdvice(
-				match,
-				"A player in this match has a deleted or inactive account, so the app can't name them in a correction."
-			);
+			return withDisputeAdvice(match, CORRECT_HIDDEN_NOTE);
 		}
 		return null;
 	}
