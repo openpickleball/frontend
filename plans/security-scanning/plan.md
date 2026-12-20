@@ -16,7 +16,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 2. An exception needs an advisory id, a package, a project, a reason, and an expiry date. The audit fails on a missing or malformed field, an expired exception, a duplicate, and an exception that matches no current advisory.
 3. The audit fails, and never passes, when it cannot check: the registry is down, pnpm prints something unreadable, or the exceptions file or a lockfile is missing or unreadable. It fails on a locked package that does not come from the npm registry, because pnpm cannot check it, and no project setting can leave packages out or choose who answers.
 4. `audit` runs on every pull request, every push to `main`, weekly, and by hand.
-5. The `gitleaks` job scans the checked-out commit's full history on every pull request and push to `main`, with a pinned and checksummed binary and only the default rules. It includes what a merge commit changed by hand. It fails when git or gitleaks reports an error, and when no commit was scanned. The eight known findings, none a secret, are in `.gitleaksignore` with reasons.
+5. The `gitleaks` job scans the checked-out commit's full history on every pull request and push to `main`, with a pinned and checksummed binary and only the default rules. It includes what a merge commit changed by hand, and fails on a merge of three or more commits, which it cannot scan. It fails when git or gitleaks reports an error, and when no commit was scanned. The eight known findings, none a secret, are in `.gitleaksignore` with reasons.
 6. Both workflows have no paths filter, read-only top-level permissions, and actions pinned by SHA.
 7. CodeQL default setup runs the extended suite, and every open code scanning alert is fixed, or dismissed with a reason, or recorded as accepted (a repository setting, done by or with the approval of an administrator).
 8. After the merge, `audit` and `gitleaks` are required checks on `main` (a repository setting).
@@ -29,7 +29,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 - `app/src/audit-dependencies.test.ts`, `app/src/audit-dependencies-review.test.ts` and `app/src/audit-dependencies-checksums.test.ts` (new): its tests, in the node project. The last two hold the defects the reviews found.
 - `.github/audit-exceptions.json` (new): `{ "exceptions": [] }`.
 - `.github/workflows/audit.yml` (new), job `audit`.
-- `.github/workflows/secrets.yml` (new), job `gitleaks`, from the backend's, with gitleaks 8.30.1 and its sha256. Two things differ. The scan uses `--remerge-diff HEAD`, because `git log -p` prints nothing for a merge commit. The step reads gitleaks' log, because gitleaks exits 0 when its own `git log` fails.
+- `.github/workflows/secrets.yml` (new), job `gitleaks`, from the backend's, with gitleaks 8.30.1 and its sha256. Three things differ. The scan uses `--remerge-diff HEAD`, because `git log -p` prints nothing for a merge commit. `--remerge-diff` prints nothing for a merge with three or more parents, so the step fails when `git rev-list --min-parents=3 HEAD` finds one, and when that command fails. There is none today. The step also reads gitleaks' log, because gitleaks exits 0 when its own `git log` fails.
 - `.gitleaksignore` (new): the eight fingerprints under Proof, with reasons.
 - `CONTRIBUTING.md`: add `audit`, `gitleaks` and the missing `pull-request / check` to the list of checks, and a short "Security checks" section.
 
@@ -69,7 +69,7 @@ The maintainer approved these on 2026-12-19:
 - A silent pass is the riskiest failure, so most tests cover unreadable output.
 - The npm registry being down blocks merges while `audit` is required. Accepted: rerun the job. `--ignore-registry-errors` would turn an outage into a pass.
 - A new advisory can turn an unrelated pull request red. That is the purpose, and the exceptions list is the way out.
-- The scan's error check reads gitleaks' log text. A new gitleaks version may word it differently: without "commits scanned" the step fails, so an upgrade shows it. The count is not compared with `git rev-list --count`, which differs on a good run because of merges.
+- The scan's error check reads gitleaks' log text. A new gitleaks version may word it differently: without "commits scanned" the step fails, so an upgrade shows it. If it rewords only its error lines, a partial scan could pass, so this step is checked when gitleaks is upgraded. The workflow's upgrade comment says how. The count is not compared with `git rev-list --count`, which differs on a good run because of merges.
 - `.gitleaksignore` fingerprints name commits, so a history rewrite would break them. `main` forbids that.
 
 - Known limit: a lockfile entry with only an integrity hash does not name its registry. A pull request that sets another registry for installs, in `.npmrc` or `pnpm-workspace.yaml`, could lock a package from there and still pass. Reviewers check those two files, and `CONTRIBUTING.md` says so.
@@ -138,3 +138,14 @@ The `Scan the history` step, 2026-12-19. Its `run` text was taken from `secrets.
 | One empty commit | exit 0, "0 commits scanned" | exit 3, "gitleaks scanned no commits" |
 | A made-up key added while resolving a merge conflict in the file `a` | exit 0, "no leaks found" | exit 1, fingerprint `<merge commit>:b/a:generic-api-key:1` |
 | The same, with that fingerprint in `.gitleaksignore` | not run | exit 0 |
+
+The same step after the second review, 2026-12-19, run the same way. "Before" is the step in the table above:
+
+| Repository | Before | After |
+| --- | --- | --- |
+| A clone of this branch, with no merge of three or more commits | exit 0, 2036 commits scanned | exit 0, 2036 commits scanned |
+| `main`, `x` and `y` with a commit each, `git merge --no-commit x y`, and a made-up key added in `k.txt` | exit 0, "no leaks found" | exit 3, with the merge's hash and "Merge one branch at a time instead" |
+| The same with only `x` merged | exit 1, fingerprint `<merge commit>:k.txt:generic-api-key:1` | the same |
+| A parent commit deleted from `.git/objects`, so `git rev-list` fails | exit 3, "gitleaks reported an error" | exit 3, "git could not list the merge commits" |
+
+The third row shows that a file added by hand in a merge has no `b/` before its path. Only a file that had a conflict does.
