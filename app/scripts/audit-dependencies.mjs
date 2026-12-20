@@ -23,8 +23,9 @@
 //     ]
 //   }
 import { spawnSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const ROOT = resolve(import.meta.dirname, '../..');
@@ -32,14 +33,16 @@ const EXCEPTIONS_FILE = '.github/audit-exceptions.json';
 const PROJECTS = ['app', 'site'];
 const LOCK_FILE = 'pnpm-lock.yaml';
 const REGISTRY = 'https://registry.npmjs.org/';
-// Both flags win over .npmrc and pnpm-workspace.yaml. Without them a project could set
-// `optional: false`, which hides optional dependencies, or a registry that answers with nothing.
+// Both flags win over the settings of the person or machine that runs the audit: `optional: false`
+// would hide optional dependencies, and another registry could answer with nothing.
 const AUDIT = ['audit', '--json', '--optional', `--registry=${REGISTRY}`];
 const FIELDS = /** @type {const} */ (['id', 'package', 'project', 'reason', 'expires']);
 // Severities that do not fail the audit. Any other word does, so a new one never passes silently.
 const ALLOWED = ['info', 'low', 'moderate'];
 // What pnpm writes at the top of a lockfile for `packageExtensions` and for a .pnpmfile.cjs.
 const CHECKSUM = /^(packageExtensions|pnpmfile)Checksum: sha256-[A-Za-z0-9+/]{43}=$/;
+// An exact version, with the hash corepack may add.
+const PACKAGE_MANAGER = /^pnpm@\d+\.\d+\.\d+(-[\w.-]+)?(\+[\w.-]+)?$/;
 const ADVISORY_ID = /^GHSA(-[0-9a-z]{4}){3}$/;
 // A stalled registry must end as a failed check before the workflow's own time limit.
 const TIMEOUT = 180_000;
@@ -147,7 +150,7 @@ export function readAudit({ status, signal, error, stdout }) {
 		}
 		if (count !== found) {
 			return {
-				problem: `pnpm audit counts ${count} ${severity} vulnerabilities but lists ${found}. Use ${EXCEPTIONS_FILE}, not pnpm's own audit settings`
+				problem: `pnpm audit counts ${count} ${severity} vulnerabilities but lists ${found}`
 			};
 		}
 	}
@@ -363,6 +366,80 @@ function readExceptions() {
 }
 
 /**
+ * The exact pnpm version a project names, such as pnpm@12.18.0, or undefined.
+ * @param {string} project
+ */
+function packageManager(project) {
+	let value;
+	try {
+		value = object(JSON.parse(read(`${project}/package.json`) ?? ''))?.packageManager;
+	} catch {
+		return undefined;
+	}
+	return typeof value === 'string' && PACKAGE_MANAGER.test(value) ? value : undefined;
+}
+
+/**
+ * Runs `pnpm audit` on one lockfile, in a temporary folder that holds nothing else but the pnpm
+ * version to use. In the project's folder, pnpm would follow its settings to another lockfile
+ * and run its .pnpmfile.cjs. The folder is outside the repository, because pnpm also looks for
+ * settings in the folders above.
+ * @param {string} manager
+ * @param {string} lock
+ * @returns {Finished & { stderr?: string | null }}
+ */
+function audit(manager, lock) {
+	let folder;
+	try {
+		const parent = realpathSync(tmpdir());
+		if (`${parent}${sep}`.startsWith(`${ROOT}${sep}`)) throw new Error('it is in the repository');
+		folder = mkdtempSync(join(parent, 'audit-dependencies-'));
+	} catch (error) {
+		throw new Unreadable(
+			`no temporary folder (${error instanceof Error ? error.message : 'unknown'})`
+		);
+	}
+	try {
+		writeFileSync(
+			join(folder, 'package.json'),
+			JSON.stringify({ private: true, packageManager: manager })
+		);
+		writeFileSync(join(folder, LOCK_FILE), lock);
+		return spawnSync('pnpm', AUDIT, {
+			cwd: folder,
+			encoding: 'utf8',
+			maxBuffer: 64 * 1024 * 1024,
+			timeout: TIMEOUT
+		});
+	} finally {
+		rmSync(folder, { recursive: true, force: true });
+	}
+}
+
+/**
+ * One project's packages from outside the registry and its advisories, or the problem that stopped
+ * the check, with what pnpm said about it. The lockfile is read once, so pnpm audits the same text
+ * that was checked.
+ * @param {string} project
+ * @returns {{ foreign?: string[], advisories?: Advisory[], problem?: string, said?: string | null }}
+ */
+function checkProject(project) {
+	const lock = read(`${project}/${LOCK_FILE}`);
+	if (lock === undefined) return { problem: `could not read ${LOCK_FILE}` };
+	const { foreign, problem } = checkLockfile(lock);
+	if (!foreign) return { problem };
+	const manager = packageManager(project);
+	if (!manager) return { foreign, problem: 'package.json names no exact pnpm version' };
+	try {
+		const finished = audit(manager, lock);
+		return { foreign, ...readAudit(finished), said: finished.stderr };
+	} catch (error) {
+		if (!(error instanceof Unreadable)) throw error;
+		return { foreign, problem: error.message };
+	}
+}
+
+/**
  * Audits both projects and returns the exit code.
  * @returns {number}
  */
@@ -374,31 +451,16 @@ function main() {
 	let unchecked = false;
 
 	for (const project of PROJECTS) {
-		const lock = read(`${project}/${LOCK_FILE}`);
-		const { foreign, problem: unread } =
-			lock === undefined ? { problem: `could not read ${LOCK_FILE}` } : checkLockfile(lock);
-		if (!foreign) {
-			unchecked = true;
-			warn(`${project}: could not check: ${unread}`);
-			continue;
-		}
-		for (const name of foreign) {
+		const { foreign, advisories, problem, said } = checkProject(project);
+		for (const name of foreign ?? []) {
 			warn(
 				`${project}: ${name} does not come from the npm registry, so it cannot be checked. Use a published version`
 			);
 		}
-
-		const finished = spawnSync('pnpm', AUDIT, {
-			cwd: resolve(ROOT, project),
-			encoding: 'utf8',
-			maxBuffer: 64 * 1024 * 1024,
-			timeout: TIMEOUT
-		});
-		const { advisories, problem } = readAudit(finished);
-		if (!advisories) {
+		if (!foreign || !advisories) {
 			unchecked = true;
 			warn(`${project}: could not check: ${problem}`);
-			if (finished.stderr?.trim()) warn(`${project}: pnpm said: ${finished.stderr}`);
+			if (said?.trim()) warn(`${project}: pnpm said: ${said}`);
 			continue;
 		}
 		const { findings, unused } = applyExceptions(project, advisories, accepted);

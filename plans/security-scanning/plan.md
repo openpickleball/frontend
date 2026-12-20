@@ -14,7 +14,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 
 1. The `audit` job fails on a high or critical advisory in `app/pnpm-lock.yaml` or `site/pnpm-lock.yaml` that the exceptions list does not cover.
 2. An exception needs an advisory id, a package, a project, a reason, and an expiry date. The audit fails on a missing or malformed field, an expired exception, a duplicate, and an exception that matches no current advisory.
-3. The audit fails, and never passes, when it cannot check: the registry is down, pnpm prints something unreadable, or the exceptions file or a lockfile is missing or unreadable. It fails on a locked package that does not come from the npm registry, because pnpm cannot check it, and no project setting can leave packages out or choose who answers.
+3. The audit fails, and never passes, when it cannot check: the registry is down, pnpm prints something unreadable, the exceptions file or a lockfile is missing or unreadable, or a project names no exact pnpm version. It fails on a locked package that does not come from the npm registry, because pnpm cannot check it. It checks each project's `pnpm-lock.yaml`, and no setting in the repository can point the audit at another lockfile, leave packages out, hide an advisory or choose who answers.
 4. `audit` runs on every pull request, every push to `main`, weekly, and by hand.
 5. The `gitleaks` job scans the checked-out commit's full history on every pull request and push to `main`, with a pinned and checksummed binary and only the default rules. It includes what a merge commit changed by hand, and fails on a merge of three or more commits, which it cannot scan. It fails when git or gitleaks reports an error, and when no commit was scanned. The eight known findings, none a secret, are in `.gitleaksignore` with reasons.
 6. Both workflows have no paths filter, read-only top-level permissions, and actions pinned by SHA.
@@ -26,7 +26,7 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 ## Files that change
 
 - `app/scripts/audit-dependencies.mjs` (new): the audit. Node built-ins only, in the style of `deploy-app.mjs`: exported pure functions, JSDoc types, `isMain`.
-- `app/src/audit-dependencies.test.ts`, `app/src/audit-dependencies-review.test.ts` and `app/src/audit-dependencies-checksums.test.ts` (new): its tests, in the node project. The last two hold the defects the reviews found.
+- `app/src/audit-dependencies.test.ts`, `app/src/audit-dependencies-review.test.ts`, `app/src/audit-dependencies-checksums.test.ts` and `app/src/audit-dependencies-isolated.test.ts` (new): its tests, in the node project. The last three hold the defects the reviews found.
 - `.github/audit-exceptions.json` (new): `{ "exceptions": [] }`.
 - `.github/workflows/audit.yml` (new), job `audit`.
 - `.github/workflows/secrets.yml` (new), job `gitleaks`, from the backend's, with gitleaks 8.30.1 and its sha256. Three things differ. The scan uses `--remerge-diff HEAD`, because `git log -p` prints nothing for a merge commit. `--remerge-diff` prints nothing for a merge with three or more parents, so the step fails when `git rev-list --min-parents=3 HEAD` finds one, and when that command fails. There is none today. The step also reads gitleaks' log, because gitleaks exits 0 when its own `git log` fails.
@@ -38,8 +38,8 @@ CI stops a known high or critical vulnerability, and a committed secret, before 
 `node app/scripts/audit-dependencies.mjs` from the repository root, resolving paths from the script's own location. For each of `app` and `site`:
 
 1. Read the project's `pnpm-lock.yaml`. Every package must be a plain version with an integrity hash, and its tarball, when named, must be the npm registry's own for that name and version. A package from git, another host, a local file or folder, or a resolution of an unknown form is a finding no exception covers. Node has no YAML parser, so the script reads only the layout pnpm writes, and any other shape is a failed check. That layout includes two top-level checksums, `packageExtensionsChecksum` (from `packageExtensions` in `pnpm-workspace.yaml`) and `pnpmfileChecksum` (from a `.pnpmfile.cjs`), each a `sha256-` value.
-2. Run `pnpm audit --json --optional --registry=https://registry.npmjs.org/` in the project. Both flags win over `.npmrc` and `pnpm-workspace.yaml`: `optional: false` there would leave optional dependencies out of the list and the counts, and `registry` there could name a server that answers with no advisories. There is no `--audit-level`, so the script decides on severity itself. pnpm exits 1 both for advisories and for a registry error, so the exit code alone says nothing. Valid output has an `advisories` object and `metadata.vulnerabilities`. Anything else, or a signal, is a failed check. Exit 0 with advisories, or exit 1 with none, is also a failed check.
-3. When the metadata's count of high, or of critical, differs from the advisories listed at that severity, the check failed. pnpm 12.18.0 counts each listed advisory once. Its own `auditConfig.ignoreGhsas` and `auditLevel` settings drop advisories from the list but not from the counts, so this also stops an exception made there, with no reason or expiry date.
+2. Run `pnpm audit --json --optional --registry=https://registry.npmjs.org/` in a new temporary folder, never in the project. In the project, pnpm follows `lockfileDir`, `gitBranchLockfile` or a `.pnpmfile.cjs` to another lockfile, and runs that file's code. The folder holds only the lockfile text that was just checked and a `package.json` with `private` and the project's `packageManager`, so the same pnpm version runs. It is under the system's temporary folder and never inside the repository, because pnpm looks for a workspace file in the folders above, and it is always removed. pnpm needs nothing else: the counts equal an audit in place. The two flags still guard against the settings of the person or machine that runs the audit. There is no `--audit-level`, so the script decides on severity itself. pnpm exits 1 both for advisories and for a registry error, so the exit code alone says nothing. Valid output has an `advisories` object and `metadata.vulnerabilities`. Anything else, or a signal, is a failed check. Exit 0 with advisories, or exit 1 with none, is also a failed check.
+3. When the metadata's count of high, or of critical, differs from the advisories listed at that severity, the check failed. pnpm 12.18.0 counts each listed advisory once. Its own `auditConfig.ignoreGhsas` and `auditLevel` settings drop advisories from the list but not from the counts, so this still stops a setting outside the repository that hides one.
 4. Keep `high` and `critical`. Treat a severity that is not one of `info`, `low`, `moderate`, `high`, `critical` as high, so a new word never passes silently.
 5. An exception covers one `github_advisory_id` in one `module_name` in one project.
 
@@ -73,6 +73,7 @@ The maintainer approved these on 2026-12-19:
 - `.gitleaksignore` fingerprints name commits, so a history rewrite would break them. `main` forbids that.
 
 - Known limit: a lockfile entry with only an integrity hash does not name its registry. A pull request that sets another registry for installs, in `.npmrc` or `pnpm-workspace.yaml`, could lock a package from there and still pass. Reviewers check those two files, and `CONTRIBUTING.md` says so.
+- Known limit: the audit checks `pnpm-lock.yaml`, but the project's settings still decide which lockfile an install reads. With `gitBranchLockfile: true`, a clean `pnpm-lock.yaml` and a vulnerable `pnpm-lock.main.yaml`, the audit passes and `pnpm install --frozen-lockfile` on `main` installs the vulnerable package. `lockfileDir` and a `.pnpmfile.cjs` can do the same. Neither project uses one, so reviewers refuse them.
 
 ## Decisions
 
@@ -128,6 +129,18 @@ $ pnpm exec vitest run --project node src/audit-dependencies-review.test.ts -t '
 The defect was in the message for an unused exception and in pnpm's own message. Two other tests, "keeps an unused exception on one line" and "keeps pnpm's own message on one line", failed before the fix and prove it.
 
 The second review's defect, the checksums, 2026-12-19. pnpm 12.18.0 wrote a lockfile with both checksums for a project with `packageExtensions` and a `.pnpmfile.cjs`. In `site/` of a scratch clone, the audit exited 3 before the fix ("pnpm-lock.yaml line 165 has a form this audit does not know") and 0 after it. Three of the 13 tests in `audit-dependencies-checksums.test.ts`, the accepted forms, failed before the fix with that message. The other ten guard the forms that must still fail.
+
+The third review's defect, the lockfile that pnpm chose, 2026-12-19. The audit ran with real pnpm 12.18.0 in a scratch clone, before and after pnpm moved to its own folder. `site/pnpm-lock.yaml` was the vulnerable lockfile, with a clean one beside it:
+
+| In `site/` | Before | After |
+| --- | --- | --- |
+| `lockfileDir: ./clean` in `pnpm-workspace.yaml` | exit 0, clean | exit 1, 4 findings |
+| `gitBranchLockfile: true` with a clean `pnpm-lock.main.yaml` | exit 0, clean | exit 1, 4 findings |
+| A `.pnpmfile.cjs` whose `updateConfig` sets `lockfileDir` | exit 0, clean, and its code ran | exit 1, 4 findings, and its code did not run |
+| The vulnerable lockfile alone | exit 1, 4 findings | exit 1, 4 findings |
+| The real lockfiles | exit 0 | exit 0 |
+
+After the move, `optional: false` and another `registry` in the project's files still change nothing: exit 1 with the findings. With `HTTPS_PROXY=http://127.0.0.1:9/` in the environment, the audit exits 3 after 2 minutes 20 seconds. A proxy in a project's `.npmrc`, as in the table above, no longer reaches pnpm. `pnpm audit` in place and in the temporary folder gave the same counts: 421 packages in `app` (42 dependencies, 365 dev, 77 optional) and 74 in `site` (1, 59 and 49), with no vulnerability. All 22 tests in `audit-dependencies-isolated.test.ts` failed before the fix.
 
 The `Scan the history` step, 2026-12-19. Its `run` text was taken from `secrets.yml` with a YAML parser, before and after the change, and run with `bash -e` and gitleaks 8.30.1 in scratch repositories:
 
