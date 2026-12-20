@@ -117,3 +117,15 @@ Use TDD: a failing test first for each step, then the code.
 A live drive must show: the switch toggled by keyboard and by tap, the "Simple view is on" page with focus on its h1, the Simple layout surviving a reload, a standard page under "Back to Home", the off note, and no Simple view in an `off` build.
 
 Measured on `origin/main` (5813f0aa) for the "phrase absent" tests: `grep -rn "Display\|simple-view\|Simple view" app/src --include=*.svelte --include=*.ts` finds no Settings section, route or storage name of that name (only "Display Name" in generated API types and "Display only" in comments). So "no Display section when not offered" holds on main today.
+
+## Departures
+
+Recorded while building it.
+
+- **The off note clears when the player leaves Settings** (`beforeNavigate`), not when the Display section unmounts (step 7). Turning Simple view off on Settings swaps the layout, which mounts Settings again, so an unmount clear lost the note and the focus. The e2e test found it.
+- **Component tests mock `$app/env/public` in a setup file**, `src/browser-test-env.ts`, named in the browser project's `setupFiles` in `vite.config.ts`. The module reads SvelteKit's dev globals, which a browser test page lacks, and the root layout now reaches it through the flag. The mock gives the values of a build players get (mocks off). `flag.ts` reads the mode as planned, with the rule in `offered(released, mocks)`.
+- **`twMerge` in `src/lib/ui/utils.ts` knows the `text-simple` size**, and `buttonVariants` merges with it. Without that, the merge read `text-simple` as a color and dropped the filled button's text color.
+- **The guard covers `/simple-view`** (`src/lib/features/auth/guard.ts`, `guard-simple-view.test.ts`), so a signed-out visitor goes to Sign in and back. The page's load waits for the layout's guard (`await parent()`) before it sends the player to Settings.
+- **The radios carry no `aria-invalid`**: the radio role does not support it. Each option is described by the error instead. The text field still sets it.
+- **The page wrapper's h1 takes focus only when nothing else has focus** (the body), so it never takes focus from the agreements notice or a part of the page. A client navigation blurs the last page's focus first, so turning the switch on lands on the h1.
+- **The text field uses the app's global focus ring**, not its own border, as `src/routes/focus-ring.test.ts` asks.

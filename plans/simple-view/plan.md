@@ -18,7 +18,7 @@ Option A: Home shows the player's rating, then every task as one labeled button.
 
 ## Steps
 
-- [ ] #758: the prototype in `design/`, this plan, the release flag, the stored choice, the Display section in Settings, the "Simple view is on" page, the Simple layout and the shared large parts.
+- [x] #758: the prototype in `design/`, this plan, the release flag, the stored choice, the Display section in Settings, the "Simple view is on" page, the Simple layout and the shared large parts.
 - [ ] #759: Simple Home.
 - [ ] #760: Check a score.
 - [ ] #761: Record a match.
