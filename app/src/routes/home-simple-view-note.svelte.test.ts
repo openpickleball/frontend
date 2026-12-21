@@ -4,7 +4,7 @@
  * profile were ready; `player-profile-lead.svelte.test.ts` covers the loading and error states.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { PlayerCode } from '#lib/domain/index.js';
 import { myCode } from '#lib/features/players/index.js';
@@ -46,7 +46,8 @@ function ready() {
 	myCode.status = 'ready';
 }
 
-afterEach(() => {
+afterEach(async () => {
+	await cleanup();
 	simpleView.noteDismissed = false;
 	localStorage.removeItem('simple-view-note');
 	myCode.reset();
