@@ -388,7 +388,11 @@
 	// The match as it was checked, so the send step never shows another one.
 	let checked = $state<string | null>(null);
 	type View = 'form' | 'rules' | 'pick' | 'ask' | 'same';
+	// The step a send was pressed on, kept while its answer is handled: the form's question goes
+	// when the match is recorded, a moment before the ending shows. Going back still leaves it.
+	let holding = $state<{ view: 'ask' | 'same'; question: RecordForm['question'] } | null>(null);
 	const view = $derived.by((): View => {
+		if (holding && step?.step === holding.view) return holding.view;
 		switch (step?.step) {
 			case 'rules':
 				return 'rules';
@@ -503,6 +507,7 @@
 		if (busy) return;
 		failedOn = null;
 		const keep: QueueFn = queue;
+		holding = view === 'ask' || view === 'same' ? { view, question: form.question } : null;
 		const result = again ? await form.answerAgain(submit, keep) : await form.send(submit, keep);
 		// The match is kept or recorded even when the player left, or is leaving: the draft is done,
 		// and the page forgets this form's fixed copy, as the standard form's `finish` does. The form
@@ -526,6 +531,8 @@
 			return;
 		}
 		if (gone) return;
+		// Not recorded: the form's own state says which step shows now.
+		holding = null;
 		if (form.question) {
 			if (page.state.simpleRecord?.step !== 'same') await replace({ step: 'same' });
 			await tick();
@@ -722,8 +729,8 @@
 			</SimpleButton>
 		</div>
 	</SimplePage>
-{:else if view === 'same' && form.question}
-	{@const earlier = form.question}
+{:else if view === 'same' && (form.question ?? holding?.question)}
+	{@const earlier = (form.question ?? holding?.question)!}
 	<SimplePage title={QUESTION} bind:heading={sameHeading}>
 		<p>{alreadyThere(earlier.length)}</p>
 		{#each earlier as match (match.code)}
