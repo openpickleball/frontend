@@ -4,13 +4,18 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { ROUTES } from '#lib/domain/index.js';
-	import { MIN_SEARCH_LENGTH, PlayersSearch } from '#lib/features/find-players/index.js';
+	import {
+		MIN_SEARCH_LENGTH,
+		PlayersSearch,
+		SimpleFindPlayer
+	} from '#lib/features/find-players/index.js';
 	import {
 		RankingsPage,
 		rankingAddress,
 		type AreaChoice,
 		type RankingFormat
 	} from '#lib/features/rankings/index.js';
+	import { simpleView } from '#lib/features/simple-view/index.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -44,39 +49,56 @@
 		}
 	}
 
+	// In Simple view the Simple page owns the address, so this effect writes nothing there.
 	$effect(() => {
 		const text = query;
+		if (simpleView.active) return;
 		untrack(() => void keep(text, data.format, data.area));
 	});
 
 	// An address the page did not write itself (Back, Forward, or the Players link in the nav)
 	// puts its text in the box. A change the page is still making is its own and is left alone.
+	// It runs in Simple view too, so the text stays the address's and the standard page opens on it,
+	// with nothing to write, if Simple view turns off here.
 	$effect(() => {
 		const text = data.q;
 		untrack(() => {
 			if (wanted === null && text !== query) query = text;
 		});
 	});
+
+	// Find a player in Simple view (frontend#762): a press keeps only the text, so Back from a
+	// player's page, a reload and a shared link show the same search. It replaces the entry, as
+	// the standard page does, and leaves focus where it is.
+	function simpleSearch(text: string) {
+		const address = `?q=${encodeURIComponent(text)}`;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- the path is resolved, then the query is added
+		void goto(`${resolve(ROUTES.players)}${address}`, { replace: true, reset: false });
+	}
 </script>
 
 <svelte:head>
-	<title>Players · OPEN Pickleball</title>
+	<title>{simpleView.active ? 'Find a player' : 'Players'} · OPEN Pickleball</title>
 </svelte:head>
 
-<div class="pt-4">
-	<h1 class="page-title">Players</h1>
-</div>
-
-<div class="mt-4">
-	<PlayersSearch bind:query />
-</div>
-
-{#if !searching}
-	<div class="mt-8">
-		<RankingsPage
-			format={data.format}
-			area={data.area}
-			onpick={(format, area) => void keep(query, format, area)}
-		/>
+{#if simpleView.active}
+	<SimpleFindPlayer query={data.q} onsearch={simpleSearch} />
+{:else}
+	<div class="pt-4">
+		<h1 class="page-title">Players</h1>
 	</div>
+
+	<div class="mt-4">
+		<PlayersSearch bind:query />
+	</div>
+
+	{#if !searching}
+		<div class="mt-8">
+			<RankingsPage
+				format={data.format}
+				area={data.area}
+				onpick={(format, area) => void keep(query, format, area)}
+			/>
+		</div>
+	{/if}
 {/if}

@@ -16,6 +16,13 @@
  *   "Send this match?", the same-teams question and the endings) in the browser's history
  *   (`page.state.simpleRecord`). The record route renders it inside its own code gate, keyed on the
  *   player's code, while `simpleView.active` is true.
+ * - `SimpleHelp` is Get help in Simple view (frontend#763), at `/help`: the help address, Write an
+ *   email and Copy, then three common questions. The route opens it only while Simple view is
+ *   showing, and sends the standard view to Settings.
+ * - `SimplePlayerView` is a player's page in Simple view (frontend#762): the name, the place, the
+ *   current ratings as Simple Home shows them, then the way to compare and Find another player.
+ *   Pass the `code` and the route's `pageOwner`, so your own code is the preview. It lives here,
+ *   not in players, because it uses `UseStandardView` and this feature already uses players.
  * - The choice is `localStorage` `simple-view` = `on`, removed when off.
  */
 export { SIMPLE_VIEW_RELEASED, simpleViewOffered } from './flag.js';
@@ -29,4 +36,6 @@ export { default as SimpleViewSetting } from './simple-view-setting.svelte';
 export { default as SimpleHome } from './simple-home.svelte';
 export { default as SimpleRecord } from './simple-record.svelte';
 export type { SimpleRecordStep } from './simple-record.js';
+export { default as SimpleHelp } from './simple-help.svelte';
+export { default as SimplePlayerView } from './simple-player-view.svelte';
 export { default as UseStandardView } from './use-standard-view.svelte';

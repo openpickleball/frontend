@@ -17,6 +17,7 @@ const GUARDED_BASES: readonly string[] = [
 	ROUTES.profile,
 	ROUTES.settings,
 	ROUTES.simpleViewOn,
+	ROUTES.help,
 	ROUTES.organizer,
 	CLUBS_PATH,
 	// The data export link from the email. It is under /account/ because that is the path the

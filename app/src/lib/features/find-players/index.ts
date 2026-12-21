@@ -16,6 +16,9 @@
  *   h1): the search field, a polite status line (how many were found, or why nobody is shown) and
  *   the players as links to their profiles, each with initials and the display name. Bind `query`
  *   to keep the text, as the route's snapshot does for Back.
+ * - `SimpleFindPlayer` is the same page in Simple view (frontend#762): one field and a Search
+ *   button, a search only on the press, the address's `?q=` as its text (`query`, with `onsearch`
+ *   to change it), and one large link per player with the Doubles rating where it was sent.
  *
  * Keep the order of the exports below. Players imports record-match, which extends
  * `PlayerSearch` as it loads, and this feature imports players (`lookup.ts`, the page). So the
@@ -45,3 +48,4 @@ export {
 } from './search.js';
 export { lookupPlayer } from './lookup.js';
 export { default as PlayersSearch } from './players-search.svelte';
+export { default as SimpleFindPlayer } from './simple-find-player.svelte';
