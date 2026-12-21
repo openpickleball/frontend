@@ -201,11 +201,13 @@ test.describe('signed in', () => {
 				.getByRole('img', { name: /^Reliability: (New|Building|Reliable)$/ })
 				.first()
 		).toBeVisible();
-		// The Insights page has no tile, so no reliability at all.
+		// The Insights page has no tile: its only reliability is the chart's level, in the strip
+		// and the caption (frontend#791), with no number.
 		await page.goto(`/players/${oren.code}/insights`);
 		await expect(page.getByRole('region', { name: 'Stats' })).toBeVisible();
 		await expect(page.getByTestId('rating-chart')).toBeVisible();
-		expect(await outside('[data-testid="none"]')).toEqual([]);
+		expect(await outside('[data-testid="rating-chart"]')).toEqual([]);
+		await expect(page.getByTestId('chart-strip')).not.toContainText(/\d/);
 	});
 
 	test('a match opened from Insights links back to Matches', async ({ page }) => {
@@ -214,7 +216,7 @@ test.describe('signed in', () => {
 		await page.goto(`/players/${tamsin.code}/insights`);
 		await page.getByTestId('format-picker').getByRole('radio', { name: 'Singles' }).click();
 		const chart = page.getByRole('region', { name: 'Rating history' }).getByTestId('rating-chart');
-		await chart.getByRole('link', { name: '9 Nov 2026: 2.95, −0.05' }).focus();
+		await chart.getByRole('link', { name: '9 Nov 2026: 2.95, −0.05, Reliability New' }).focus();
 		await page.keyboard.press('Enter');
 		await expect(page).toHaveURL(/\/matches\/M-/);
 		const back = page.locator('#main').getByRole('link', { name: 'Matches', exact: true });
@@ -390,7 +392,7 @@ test.describe('signed in', () => {
 		// Her singles match against Oren on 22 Oct, the first filler match.
 		const match = buildCode('match', 'ZZZ00000001');
 		// The point takes the pointer through the plot, so press Enter on it, as a keyboard player does.
-		await chart.getByRole('link', { name: '9 Nov 2026: 2.95, −0.05' }).focus();
+		await chart.getByRole('link', { name: '9 Nov 2026: 2.95, −0.05, Reliability New' }).focus();
 		await page.keyboard.press('Enter');
 		await expect(page).toHaveURL(`/matches/${match}`);
 	});

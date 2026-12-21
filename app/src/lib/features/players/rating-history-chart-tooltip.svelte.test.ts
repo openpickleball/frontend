@@ -7,7 +7,8 @@ import RatingHistoryChart from './rating-history-chart.svelte';
 import { RatingHistorySeries } from './rating-history-series.svelte.js';
 import type { RatingChange } from './types.js';
 
-// The chart shows no reliability: a profile shows it once, on the rating tiles.
+// The chart shows the reliability level the backend sent with each change (frontend#791), never
+// the number.
 // Made-up changes, newest first.
 
 const PLAYER = buildCode('player', '4RWN8TQ');
@@ -41,7 +42,7 @@ async function loaded(items: RatingChange[]): Promise<RatingHistorySeries> {
 }
 
 describe('RatingHistoryChart reliability', () => {
-	it('shows no reliability in the tooltip', async () => {
+	it('shows the level the backend sent in the tooltip, never the number', async () => {
 		const series = await loaded(CHANGES);
 		const screen = await render(RatingHistoryChart, {
 			series,
@@ -50,12 +51,17 @@ describe('RatingHistoryChart reliability', () => {
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
 		await expect.element(page.getByTestId('chart-removed')).not.toBeInTheDocument();
 		await userEvent.hover(page.getByTestId('chart-point').nth(0));
-		await expect.element(page.getByTestId('chart-tooltip')).toBeVisible();
-		expect(page.getByTestId('chart-tooltip').element().textContent).not.toMatch(/Reliability/);
-		expect(screen.container.textContent).not.toMatch(/Reliability|out of 100/);
+		const tip = page.getByTestId('chart-tooltip');
+		await expect.element(tip).toBeVisible();
+		// The tooltip is hidden from screen readers, which hear the point's name instead.
+		expect(
+			tip.element().querySelector('[data-slot="reliability-meter"]')?.getAttribute('aria-label')
+		).toBe('Reliability: Reliable');
+		expect(screen.container.textContent).not.toMatch(/\b7[02]\b|out of 100/);
+		expect(screen.container.textContent).not.toMatch(/accura|trust|confiden/i);
 	});
 
-	it('names linked points with no reliability', async () => {
+	it('names linked points with their level, never the number', async () => {
 		const series = await loaded(CHANGES);
 		await render(RatingHistoryChart, {
 			series,
@@ -67,7 +73,10 @@ describe('RatingHistoryChart reliability', () => {
 			.elements()
 			.map((link) => link.getAttribute('aria-label') ?? '');
 		expect(names.length).toBeGreaterThan(0);
-		for (const name of names) expect(name).not.toMatch(/reliab|out of 100/i);
+		for (const name of names) {
+			expect(name).toMatch(/, Reliability Reliable$/);
+			expect(name).not.toMatch(/\b7[02]\b|out of 100/);
+		}
 	});
 
 	it('keeps the line that says a recount removed the rating', async () => {

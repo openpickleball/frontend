@@ -64,7 +64,7 @@ describe('PlayerRatingHistory', () => {
 		const series = await loaded([CHANGE]);
 		await render(PlayerRatingHistory, { series, player: OREN.toLowerCase(), mine: OREN });
 		await expect
-			.element(page.getByRole('link', { name: '15 Nov 2026: 3.05, +0.03' }))
+			.element(page.getByRole('link', { name: '15 Nov 2026: 3.05, +0.03, Reliability Reliable' }))
 			.toHaveAttribute('href', `/matches/${MATCH}`);
 	});
 
@@ -94,11 +94,12 @@ describe('PlayerRatingHistory', () => {
 		expect(page.getByText('Mixed doubles').elements()).toHaveLength(0);
 	});
 
-	it('shows no reliability: the profile shows it once, on the rating tiles', async () => {
+	it('shows the reliability level under the chart, never the number', async () => {
 		const series = await loaded([CHANGE]);
 		const screen = await render(PlayerRatingHistory, { series, player: OREN, mine: OREN });
-		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		expect(screen.container.textContent).not.toMatch(/Reliability|out of 100/);
+		await expect.element(page.getByTestId('chart-strip')).toBeInTheDocument();
+		expect(screen.container.textContent).toContain('Reliable');
+		expect(screen.container.textContent).not.toMatch(/\b72\b|out of 100/);
 	});
 
 	it('shows the chart alone, with no Chart or Table switch', async () => {

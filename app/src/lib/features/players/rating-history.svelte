@@ -5,6 +5,7 @@
 	import StatsAlert from './stats-alert.svelte';
 	import { Button } from '#lib/ui/button/index.js';
 	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import {
 		CHANGE_KINDS,
 		HISTORY_PAGE_SIZE,
@@ -87,7 +88,9 @@
 
 <!-- A change no one match made, such as a recount, or a match the viewer cannot open: the title
      says what happened, the date is below it, then a line on why and the numbers. The page names
-     the format. A recount or a removal ends in its icon where a match row has its chevron. -->
+     the format. The reliability level the backend sent with the change sits at the end
+     (frontend#791), except on a removal, whose rating no longer applies. A recount or a removal
+     ends in its icon where a match row has its chevron. -->
 {#snippet plainRow(change: RatingChange)}
 	<div class="flex items-center gap-2 py-4" data-testid="history-plain-row">
 		<div class="grid min-w-0 flex-1 gap-1">
@@ -110,6 +113,9 @@
 				{/if}
 			</span>
 		</div>
+		{#if change.kind !== 'removed'}
+			<ReliabilityMeter level={change.reliabilityLevel} class="flex-none" />
+		{/if}
 		{#if change.kind === 'replay'}
 			<RefreshCwIcon
 				class="size-4 flex-none text-muted"
