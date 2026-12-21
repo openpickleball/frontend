@@ -3,7 +3,7 @@
  * on them is a strong one. Made-up players and ratings only.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { MyRatings, myCode } from '#lib/features/players/index.js';
 import SimpleHelp from './simple-help.svelte';
@@ -13,7 +13,8 @@ import { BOTH, openPlayer } from './testing/simple-player.js';
 vi.mock('./flag.js', () => ({ SIMPLE_VIEW_RELEASED: false, simpleViewOffered: true }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 
-afterEach(() => {
+afterEach(async () => {
+	await cleanup();
 	myCode.reset();
 });
 

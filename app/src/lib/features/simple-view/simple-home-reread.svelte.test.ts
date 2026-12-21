@@ -4,7 +4,7 @@
  * notice must not be taken out and put back, or a screen reader reads it again. Made-up codes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import type { PlayerCode } from '#lib/domain/index.js';
 import { MyRatings, myCode } from '#lib/features/players/index.js';
@@ -21,7 +21,8 @@ beforeEach(() => {
 	myCode.firstName = 'Wren';
 	myCode.displayName = 'Wren Hollis';
 });
-afterEach(() => {
+afterEach(async () => {
+	await cleanup();
 	myCode.reset();
 });
 
