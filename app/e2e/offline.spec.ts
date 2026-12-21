@@ -65,6 +65,61 @@ test('a match recorded offline waits on the device, then is sent when back onlin
 	await expect(page.getByRole('heading', { name: 'Waiting for the other team' })).toBeVisible();
 });
 
+// The same teams again on one day (frontend#783).
+const question = (page: Page) => page.getByTestId('same-teams');
+
+/** One match sent, then the same one recorded offline and the connection back: the app asks. */
+async function queueSameTeams(page: Page) {
+	await openRecord(page);
+	await recordWhileOffline(page);
+	await page.context().setOffline(false);
+	await expect(waiting(page)).toHaveCount(0);
+	await page.goto('/record');
+	await expect(page.getByTestId('chip')).toHaveText(codeOf('tamsin'));
+	await recordWhileOffline(page);
+	await page.context().setOffline(false);
+	await expect(question(page)).toContainText('Did you play these teams again?');
+	await expect(question(page).getByRole('listitem')).toHaveText('11-4 · Waiting for confirmation');
+}
+
+test('a queued match of the same teams asks, after a reload too, and Yes sends it', async ({
+	page
+}) => {
+	await queueSameTeams(page);
+	await page.reload();
+	await expect(question(page).getByRole('link', { name: '11-4' })).toBeVisible();
+	await expect(waiting(page)).toHaveCount(0);
+	const results = await new AxeBuilder({ page })
+		.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+		.analyze();
+	expect(results.violations).toEqual([]);
+
+	await question(page).getByRole('button', { name: 'Yes, we played again' }).click();
+	await expect(page.getByText('Your match was sent')).toBeVisible();
+	await expect(question(page)).toHaveCount(0);
+	const sent = await page.evaluate(() => {
+		let count = 0;
+		window.__openMock!.edit((state) => {
+			count = state.matches.filter((match) => match.anotherMatch).length;
+		});
+		return count;
+	});
+	expect(sent).toBe(1);
+});
+
+test('No on a queued match deletes it from the device and opens the one there', async ({
+	page
+}) => {
+	await queueSameTeams(page);
+	const href = await question(page).getByRole('link').getAttribute('href');
+	await question(page).getByRole('button', { name: "No, it's the same match" }).click();
+	await expect(page).toHaveURL(new RegExp(`${href}$`));
+	await expect(question(page)).toHaveCount(0);
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Waiting for the other team' })).toBeVisible();
+	await expect(question(page)).toHaveCount(0);
+});
+
 test('opening Record with no connection keeps the code from this visit', async ({ page }) => {
 	await openRecord(page);
 	// Leave the page and come back with the connection gone. The page asks for the code again,

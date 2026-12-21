@@ -1,11 +1,12 @@
 /**
- * Recording a match: one `POST matches/`. The backend records the submitter's team
+ * Recording a match: one read of that day's matches, then one `POST matches/`. The backend records the submitter's team
  * confirmation with the match (backend#197), so the match comes back pending on the other
  * team only.
  */
 import { AppError, api, isAppError, unwrap, type ApiOption } from '#lib/api/index.js';
-import { loadAccountState } from '#lib/features/auth/index.js';
+import { loadAccountState, session } from '#lib/features/auth/index.js';
 import { offlineQueue } from '#lib/features/offline/index.js';
+import { sendReport, type NewReport } from '#lib/features/same-teams/index.js';
 import {
 	duplicateMatchCode,
 	groupIssues,
@@ -28,7 +29,24 @@ export type SubmitResult = {
 	match: Match;
 };
 
-export type SubmitOptions = ApiOption;
+export type SubmitOptions = ApiOption & {
+	/** The earlier reports the player said a new match is not. Only `submitMatch` sends them. */
+	separateFrom?: readonly MatchCode[];
+};
+
+/**
+ * What a send came to: the match, or the earlier matches of the same teams on that day to ask the
+ * player about first, when nothing was recorded (frontend#783). `stopped` means that the player
+ * signed out, or another account signed in, before it was sent: there is nobody to tell.
+ */
+export type SubmitAnswer = SubmitResult | { ask: Match[] } | { stopped: true };
+
+/** Sends the form's match. Only a player's own new match ever asks. */
+export type SubmitFn = (
+	draft: MatchInput,
+	own: PlayerCode,
+	options?: SubmitOptions
+) => Promise<SubmitAnswer>;
 
 /** A problem found before sending anything, shaped like a 422 so a form maps it the same way. */
 function localError(
@@ -41,10 +59,13 @@ function localError(
 }
 
 /**
- * Create the match. The backend records `myCode`'s team confirmation with it.
+ * Create the match. The backend records `myCode`'s team confirmation with it. When players already
+ * reported a match of the same teams on that day that `separateFrom` doesn't name, nothing is
+ * created, and the answer is those matches, to ask the player about (`features/same-teams`). Nothing
+ * is created either when the player signs out or the account changes before the match is sent.
  *
  * Throws an `AppError`: `validation` (with `fields`) for a 422 or a draft that breaks a score
- * rule, `duplicate` for a 409 (see `duplicateMatchCode`), `network` when offline, and
+ * rule, `duplicate` for a 409 about a match that can't be another one (see `duplicateMatchCode`), `network` when offline, and
  * `forbidden` if `myCode` is not one of the players (the backend refuses that with a 403
  * before it checks anything else, so it is caught here).
  */
@@ -52,16 +73,40 @@ export async function submitMatch(
 	draft: MatchInput,
 	myCode: PlayerCode,
 	options: SubmitOptions = {}
-): Promise<SubmitResult> {
-	const client = options.api ?? api;
-	const body = checkedBody(draft, myCode);
-	const created = await unwrap(client.open.POST('/api/v1/matches/', { body }));
-	return { match: toMatch(created) };
+): Promise<SubmitAnswer> {
+	const { email, isSignedIn, signOutRevision } = session;
+	// Only this device's state: the same account, and no sign out since the player pressed Record.
+	const stillMine = () =>
+		session.email === email &&
+		session.isSignedIn === isSignedIn &&
+		session.signOutRevision === signOutRevision;
+	const body = newReport(draft, myCode, options.separateFrom);
+	let result;
+	try {
+		result = await sendReport(body, { api: options.api, stillMine });
+	} catch (cause) {
+		// What failed is not news to whoever is here now, and their queue must not take the match.
+		if (!stillMine()) return { stopped: true };
+		throw cause;
+	}
+	if (result.kind === 'recorded') return { match: toMatch(result.created) };
+	if (result.kind === 'stopped' || !stillMine()) return { stopped: true };
+	return { ask: result.earlier };
+}
+
+/** The body of a player's own new match, which alone names the earlier reports it is not. */
+function newReport(
+	draft: MatchInput,
+	myCode: PlayerCode,
+	separateFrom: readonly MatchCode[] = []
+): NewReport {
+	return { ...checkedBody(draft, myCode), separate_from: [...separateFrom] };
 }
 
 /**
  * Keep the match on this device and send it when the connection is back (frontend#33). `form` is
- * the form as the player filled it, so a match the backend refuses can be put back to fix. The
+ * the form as the player filled it, so a match the backend refuses can be put back to fix.
+ * `separateFrom` goes with the match, so every later send names the same earlier reports. The
  * same checks as `submitMatch` run first, so only a match the backend could take is queued.
  * Rejects when the device can't store it: the match was not saved then.
  */
@@ -69,9 +114,10 @@ export async function queueMatch(
 	draft: MatchInput,
 	myCode: PlayerCode,
 	form: unknown,
+	separateFrom: readonly MatchCode[] = [],
 	queue: Pick<typeof offlineQueue, 'add'> = offlineQueue
 ): Promise<void> {
-	const body = checkedBody(draft, myCode);
+	const body = newReport(draft, myCode, separateFrom);
 	await queue.add({ own: myCode, body, form });
 }
 

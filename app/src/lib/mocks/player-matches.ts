@@ -47,7 +47,7 @@ function viewerStateOf(m: MockMatch, ownCode: string): MyMatchState {
 }
 
 /** A match its players reported: it has no Event and no Club, and no app sent it. */
-function isSelfReported(m: MockMatch): boolean {
+export function isSelfReported(m: MockMatch): boolean {
 	return !m.event && !m.club && !m.sentByApp;
 }
 
@@ -215,6 +215,7 @@ export function matchOut(store: MockStore, match: MockMatch, viewerEmail: string
 		confirmed_by_team:
 			onA || onB ? { a: confirmedBy(match.teamA), b: confirmedBy(match.teamB) } : null,
 		created_at: match.createdAt,
+		another_match: match.anotherMatch ?? false,
 		status: match.status,
 		format: match.format,
 		played_on: match.playedOn,

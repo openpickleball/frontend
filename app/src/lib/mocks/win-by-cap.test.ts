@@ -42,7 +42,8 @@ const capped: Body = {
 	score_cap: 15
 };
 
-const post = (body: unknown) => api.open.POST('/api/v1/matches/', { body: body as Body });
+const post = (body: unknown) =>
+	api.open.POST('/api/v1/matches/', { body: body as Body & { separate_from: string[] } });
 const correct = (match: string, body: Body) =>
 	api.open.POST('/api/v1/matches/{code}/correction', { params: { path: { code: match } }, body });
 

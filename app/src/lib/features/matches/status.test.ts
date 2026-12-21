@@ -196,7 +196,7 @@ describe('matchStatusCopy for a held match', () => {
 		);
 		expect(copy.title).toBe('On hold');
 		expect(copy.text).toBe(
-			"Another match has the same teams and date but other scores, so this one doesn't count yet."
+			"Another match has the same teams and date, so this one doesn't count yet."
 		);
 		expect(copy.actions).toEqual(['vouch']);
 	});

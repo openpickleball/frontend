@@ -13,7 +13,8 @@ const json = (status: number, body: unknown) =>
 		headers: { 'Content-Type': 'application/json' }
 	});
 
-const matchBody: OpenComponents['schemas']['MatchCreateIn'] = {
+const matchBody: OpenComponents['schemas']['MatchSubmitIn'] = {
+	separate_from: [],
 	format: 'singles',
 	played_on: '2026-01-01',
 	team_a: ['P-AAAA-AAAA'],

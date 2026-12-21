@@ -225,6 +225,7 @@ describe('toMatch with a win-by and a cap', () => {
 		code: buildCode('match', 'MAT11111111'),
 		my_team: null,
 		my_decision: 'none',
+		another_match: false,
 		confirmed_by_team: null,
 		created_at: '2026-06-01T18:00:00Z',
 		status: 'pending',

@@ -7,7 +7,13 @@ import {
 	PLAYERS,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { expectNoSidewaysScroll, openFromNav, signIn, signInWithCode } from './helpers';
+import {
+	expectNoAxeViolations,
+	expectNoSidewaysScroll,
+	openFromNav,
+	signIn,
+	signInWithCode
+} from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all, on a phone. The CSV holds made-up names and the mock's
 // made-up player IDs only. `window.__openMock.ageSteps()` makes the last two-factor step too old.
@@ -127,6 +133,33 @@ test('a match manager uploads a file, reads the report, and uploads it again', a
 	await expect(summary(page).getByTestId('count-duplicates')).toHaveText('2');
 	await expect(summary(page).getByTestId('count-recorded')).toHaveText('0');
 	await expect(rows(page).nth(1)).toContainText('Duplicate');
+});
+
+test('two matches of the same teams with the same scores need a matchNumber', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-10-20T12:00:00Z'));
+	await page.setViewportSize({ width: 320, height: 800 });
+	await signInWithCode(page, MANAGER_EMAIL);
+	await page.goto(EVENT_PATH);
+	await page.getByText('Two matches of the same teams on one day').click();
+	await expect(page.getByText(/Give each its own matchNumber/)).toBeVisible();
+	await expectNoSidewaysScroll(page, { against: 'viewport' });
+	await expectNoAxeViolations(page);
+
+	const send = async (header: string, rowsOfFile: string[]) => {
+		const buffer = Buffer.from([header, ...rowsOfFile].join('\n'));
+		await page.getByLabel('CSV file').setInputFiles({ ...CSV, buffer });
+		await page.getByRole('button', { name: 'Upload results' }).click();
+	};
+	await send(HEADER, [ROWS[0], ROWS[0]]);
+	await expect(summary(page).getByTestId('count-duplicates')).toHaveText('1');
+	await expect(rows(page).nth(2)).toContainText('give each its own matchNumber');
+
+	await page.getByRole('link', { name: 'Upload a fixed file' }).click();
+	await send(`${HEADER},matchNumber`, [`${ROWS[0]},1`, `${ROWS[0]},2`, `${ROWS[0]},x`]);
+	await expect(summary(page).getByTestId('count-recorded')).toHaveText('1');
+	await expect(summary(page).getByTestId('count-duplicates')).toHaveText('1');
+	await expect(rows(page).nth(3)).toContainText('matchNumber: Enter a whole number from 1');
+	await expectNoSidewaysScroll(page, { against: 'viewport' });
 });
 
 test('an old two-factor step asks for a code: Cancel keeps the form, Confirm uploads', async ({

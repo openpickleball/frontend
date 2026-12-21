@@ -9,7 +9,11 @@
  *   profiles from players. So read `lookupPlayer` only when called, never as a module loads.
  *   It validates inline, maps the server's 422 errors onto its fields, and shows the duplicate
  *   notices itself. With no connection it keeps the match on the device instead
- *   (`queueMatch`, `features/offline`, frontend#33) and calls `onqueued`. A correction is never
+ *   (`queueMatch`, `features/offline`, frontend#33) and calls `onqueued`. When players already
+ *   reported a match of these teams on that day, it asks whether this is another one
+ *   (`features/same-teams`, frontend#783), and calls `onsame` with that match when the player says it
+ *   is the same. Without its markup, use `RecordForm`: `question`, `answerAgain(...)` for Yes and
+ *   `sameMatchCode` for No. A correction never asks. A correction is never
  *   queued: it shows the offline notice. Pass `fixing` to start from a queued match the backend
  *   refused, with its field errors shown. It keeps what the player entered in `sessionStorage` (per own code) until the match is recorded, so a reload or a
  *   stray tap does not lose it. See `draft.ts`.
@@ -39,14 +43,21 @@
  *   memberships again first.
  * - `correctDisputedVoid(code, draft, reason, options?)`: the same for a match the organizer voided
  *   and a player disputes. The match stays voided, and the correction is a new match.
- * - `submitMatch(draft, myCode)`: create the match. The backend records the submitter's team
- *   confirmation with it (Q4). Resolves to `{ match }`, the domain `Match` as the create call
- *   returned it, ready to put in a match cache. Rejects with an `AppError`.
+ * - `submitMatch(draft, myCode, { separateFrom })`: create the match. The backend records the
+ *   submitter's team confirmation with it (Q4). Resolves to `{ match }`, the domain `Match` as the
+ *   create call returned it, ready to put in a match cache, or to `{ ask }`, the earlier matches to
+ *   ask the player about, when nothing was created, or to `{ stopped }` when the player signed out
+ *   or the account changed first. Rejects with an `AppError`.
  * - `correctMatch(code, draft, myCode)`: correct the match. The backend voids it and resolves to
  *   the correction, pending with `myCode`'s team confirmation.
  * - `matchBody(draft)`: the body a match is sent with, checked against the score rules, with no
  *   player check. For the organizer's changes of an Event's matches.
  * - `duplicateMatchCode(error)`: the earlier match a 409 points at, if the backend named it.
+ *
+ * For a page with its own markup, such as Simple view's record form (frontend#761), which drives
+ * `RecordForm` the way `RecordMatchForm` does: the draft store (`createDraftStore`, `isBlank`,
+ * `parseDraft`), the slot search's words and wait (`RECORD_SEARCH_MESSAGES`, `SEARCH_DELAY`),
+ * `TOO_OLD_MESSAGE`, `DUPLICATE_MESSAGE`, and the `QueueFn` and `Slot` types.
  */
 export { default as RecordMatchForm } from './components/record-form.svelte';
 export {
@@ -58,8 +69,9 @@ export {
 	submitMatch,
 	duplicateMatchCode
 } from './service.js';
-export type { SubmitResult, SubmitOptions } from './service.js';
+export type { SubmitAnswer, SubmitFn, SubmitOptions, SubmitResult } from './service.js';
 export {
+	DUPLICATE_MESSAGE,
 	REASON_MISSING_MESSAGE,
 	RecordForm,
 	SETTLE_CONFLICT_MESSAGE,
@@ -69,15 +81,23 @@ export {
 	SETTLE_REASON_MAX_LENGTH,
 	SETTLE_REASON_NOTE,
 	SETTLE_SUBMIT_NOTE,
-	type ChangeRefusal
+	TOO_OLD_MESSAGE,
+	type ChangeRefusal,
+	type QueueFn,
+	type Slot
 } from './form.svelte.js';
+export { RECORD_SEARCH_MESSAGES, SEARCH_DELAY } from './player-search.svelte.js';
 export type { OrganizerForm } from './organizer-form.js';
 export {
 	blankOrganizerDraft,
 	clearAllDrafts,
 	correctionDraft,
+	createDraftStore,
 	hasKeptDraft,
+	isBlank,
 	organizerDraft,
+	parseDraft,
 	type Draft,
+	type DraftStore,
 	type OrganizerDraft
 } from './draft.js';

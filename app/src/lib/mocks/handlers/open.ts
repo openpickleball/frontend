@@ -22,6 +22,7 @@ import {
 	disputeCorrectionIssues,
 	disputeResolutionIssues,
 	matchCreateIssues,
+	matchSubmitIssues,
 	pageQuery,
 	formatQuery,
 	showQuery
@@ -169,9 +170,9 @@ export function createOpenHandlers(store: MockStore) {
 			const email = guard(request, cookies);
 			if (typeof email !== 'string') return response.untyped(email);
 			const body = await readJson(request);
-			const shape = matchCreateIssues(body);
+			const shape = matchSubmitIssues(body);
 			if (shape.length > 0) return response.untyped(validationError(shape));
-			const result = store.submitMatch(email, body as components['schemas']['MatchCreateIn']);
+			const result = store.submitMatch(email, body as components['schemas']['MatchSubmitIn']);
 			if (!result.ok) {
 				if (result.kind === 'forbidden') return response.untyped(cannotSubmit());
 				if (result.kind === 'duplicate') return response.untyped(duplicateMatch(result.existing));

@@ -22,7 +22,7 @@ function issuesOf(date: string): string[] {
 	const text = [HEADER, `S,RALLY,,${date},,${a},,,,${b},,,11,7,,,,,,,,`].join('\n');
 	const outcome = processResultsCsv(new TextEncoder().encode(text), {
 		playerName: () => 'Pat Example',
-		recordedMatch: () => undefined,
+		recordedMatches: () => [],
 		nextMatchCode: () => 'M-9QF6-RD2K-X3BP'
 	});
 	if (!outcome.ok) throw new Error(outcome.error);

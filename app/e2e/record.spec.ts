@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
-import { clientNav, expectNoAxeViolations, signIn } from './helpers';
+import { clientNav, expectNoAxeViolations, expectNoSidewaysScroll, signIn } from './helpers';
 
 // Runs against PUBLIC_API_MOCK=all (see playwright.config.ts). Every test gets a new browser
 // context, so the mock backend starts from its seed data each time.
@@ -166,21 +166,83 @@ test('the first click on Record works straight after editing a game score', asyn
 	await expect(page.getByText('Game 2: the winner must win by 2 points.').first()).toBeVisible();
 });
 
-test('recording the same match twice says it was already recorded', async ({ page }) => {
+// The same teams again on one day (frontend#783).
+const question = (page: Page) => page.getByTestId('same-teams');
+const recordButton = (page: Page) => page.getByRole('button', { name: 'Record and confirm score' });
+
+/** Records the match, then fills the same one again. Gives the first match's path. */
+async function recordThenFillAgain(page: Page) {
 	await openRecord(page);
 	await fillDoublesMatch(page);
-	await page.getByRole('button', { name: 'Record and confirm score' }).click();
+	await recordButton(page).click();
 	await expect(page).toHaveURL(MATCH_URL);
 	const first = new URL(page.url()).pathname;
-
 	await page.goto('/record');
 	await expect(page.getByTestId('chip')).toHaveText(codeOf('tamsin'));
 	await fillDoublesMatch(page);
-	await page.getByRole('button', { name: 'Record and confirm score' }).click();
+	return first;
+}
 
-	await expect(page.getByText('This match was already recorded')).toBeVisible();
+test('the same teams and scores twice asks, and Yes records both', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 700 });
+	const first = await recordThenFillAgain(page);
+	await recordButton(page).click();
+
+	await expect(question(page)).toBeFocused();
+	await expect(question(page)).toContainText('Did you play these teams again?');
+	await expect(question(page).getByRole('listitem')).toHaveText(
+		'11-6, 11-8 · Waiting for confirmation'
+	);
+	await expect(question(page).getByRole('link')).toHaveAttribute('href', first);
 	await expect(page).toHaveURL(/\/record$/);
+	await expectNoSidewaysScroll(page, { against: 'viewport' });
+	for (const scheme of ['dark', 'light'] as const) {
+		await page.emulateMedia({ colorScheme: scheme });
+		await expectNoAxeViolations(page, { settle: 'running' });
+	}
+
+	await question(page).getByRole('button', { name: 'Yes, we played again' }).click();
+	await expect(page).toHaveURL(MATCH_URL);
+	expect(new URL(page.url()).pathname).not.toBe(first);
+	await expect(page.getByText('You just recorded this match.')).toBeVisible();
+	// Her team confirmed it by recording it, so there is nothing to explain before Confirm.
+	await expect(page.getByText(/Reported as another match/)).toHaveCount(0);
+});
+
+test('the same teams with other scores asks too, and No opens the match already there', async ({
+	page
+}) => {
+	const first = await recordThenFillAgain(page);
+	await page.getByLabel("Game 2, opponents' points").fill('3');
+	await recordButton(page).click();
+	await expect(question(page)).toBeVisible();
+
+	await question(page).getByRole('button', { name: "No, it's the same match" }).click();
+	await expect(page).toHaveURL(new RegExp(`${first}$`));
+	// Nothing was recorded, and the kept draft is gone.
+	await page.goto('/record');
+	await expect(page.getByTestId('chip')).toHaveText(codeOf('tamsin'));
+	await expect(page.getByLabel("Game 1, your team's points")).toHaveValue('');
+});
+
+test("an organizer's match with the same teams and scores offers no Yes", async ({ page }) => {
+	const first = await recordThenFillAgain(page);
+	await page.evaluate(
+		(code) =>
+			window.__openMock!.edit((state) => {
+				const match = state.matches.find((m) => m.code === code)!;
+				match.event = {
+					code: 'E-MADE-UP01',
+					name: 'Made-up League',
+					organizer: 'O-MADE-UP01'
+				};
+			}),
+		first.split('/').at(-1)
+	);
+	await recordButton(page).click();
+	await expect(page.getByText('This match was already recorded')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'See the match' })).toHaveAttribute('href', first);
+	await expect(question(page)).toHaveCount(0);
 	// The form keeps what was typed.
 	await expect(page.getByLabel("Game 1, your team's points")).toHaveValue('11');
 });

@@ -85,6 +85,7 @@ export function eventMatch(overrides: Partial<EventMatch> = {}): EventMatch {
 		event: { code: LEAGUE.code, name: LEAGUE.name, organizer: LEAGUE.organizer },
 		club: null,
 		sentByApp: null,
+		anotherMatch: false,
 		voidDispute: null,
 		viewerState: null,
 		resultsFile: null,

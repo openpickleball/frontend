@@ -1,8 +1,9 @@
-import type { Match, MatchCode } from '#lib/domain/index.js';
+import { askCap, askNow, withNamed, type Match, type MatchCode } from '#lib/domain/index.js';
 import { accountKey } from './account.js';
+import { AGAIN_MESSAGE } from './copy.js';
 import { sendQueued, type SendOutcome } from './send.js';
 import { indexedDbStore, type QueueStore } from './store.js';
-import type { MatchBody, QueuedMatch } from './types.js';
+import type { MatchBody, Problem, QueuedMatch } from './types.js';
 
 /**
  * Why the waiting matches are still waiting, after the last try.
@@ -20,15 +21,14 @@ export type WaitReason = 'idle' | 'offline' | 'signin' | 'mfa' | 'agreements' | 
 export type SentMatch = {
 	/** The match's code, when known. */
 	code: MatchCode | null;
-	/** The match as the backend returned it, for a match cache. Null for a duplicate. */
+	/** The match as the backend returned it, for a match cache. Null when it could not be read. */
 	match: Match | null;
-	/** True when the backend already had it (a 409 that names it). */
-	duplicate: boolean;
 };
 
 export type QueueDeps = {
 	store: QueueStore;
-	send: (body: MatchBody) => Promise<SendOutcome>;
+	/** Send one match. `stillMine` says whether the queue still shows the account it belongs to. */
+	send: (body: MatchBody, options: { stillMine: () => boolean }) => Promise<SendOutcome>;
 	accountKey: (email: string) => Promise<string>;
 	/** What the browser says about the connection. */
 	online: () => boolean;
@@ -65,6 +65,10 @@ async function webLock(work: () => Promise<void>): Promise<boolean> {
 	});
 }
 
+/** Are these the same codes, in the same order? No list is an empty one. */
+const sameCodes = (a: readonly string[] = [], b: readonly string[] = []) =>
+	a.length === b.length && a.every((code, index) => code === b[index]);
+
 /** A copy without Svelte's state proxy, safe to hand to IndexedDB. */
 const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
 
@@ -75,11 +79,14 @@ const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
  * `setAccount(email)` picks whose queue this is, reads it and sends it. Pass null when nobody is
  * signed in: the queue then shows and sends nothing. Each match is sent oldest first, one at a
  * time. A match leaves the device only when the backend has it, when the player deletes it
- * (`remove`), or on sign out or account deletion (`forgetEmail`, `forget`). A match the backend
- * refused stays, with its `problem`, until the player fixes or deletes it.
+ * (`remove`, `deleteGone`), when they say it is a match already there (`sameMatch`), or on sign out
+ * or account deletion (`forgetEmail`, `forget`). A match the backend refused stays, with its
+ * `problem`, until the player fixes or deletes it. So does one whose teams already have a match that
+ * day, until the player says whether they played again (`playedAgain`), and one whose earlier
+ * matches were voided since, until the player records it (`recordGone`) or deletes it.
  */
 export class OfflineQueue {
-	/** This account's matches, oldest first: waiting ones and refused ones. */
+	/** This account's matches, oldest first: waiting, asking and refused ones. */
 	items = $state<QueuedMatch[]>([]);
 	/** Why the waiting matches are still waiting. */
 	reason = $state<WaitReason>('idle');
@@ -103,6 +110,8 @@ export class OfflineQueue {
 	/** Set when the last try found another tab holding the send lock. */
 	#lockBusy = false;
 	#retryTimer: ReturnType<typeof setTimeout> | null = null;
+	/** The questions a read found all gone, so a read that is behind can't mark one twice. */
+	#foundGone: string[] = [];
 	#listeners: ((sent: SentMatch[]) => void)[] = [];
 
 	constructor(deps: QueueDeps) {
@@ -117,7 +126,12 @@ export class OfflineQueue {
 
 	/** The matches the backend refused, for the player to fix or delete. */
 	get refused(): QueuedMatch[] {
-		return this.items.filter((item) => item.problem !== null);
+		return this.items.filter((item) => item.problem !== null && item.problem.kind !== 'again');
+	}
+
+	/** The matches that need an answer first: did the same teams play again? */
+	get asking(): QueuedMatch[] {
+		return this.items.filter((item) => item.problem?.kind === 'again');
 	}
 
 	/** Every match on this device the backend doesn't have. */
@@ -168,8 +182,7 @@ export class OfflineQueue {
 		if (account === this.#account) this.items = [...this.items, item];
 		this.online = this.#deps.online();
 		if (!this.online) this.reason = 'offline';
-		if (this.#flushing) this.#again = true;
-		else void this.flush();
+		this.#sendSoon();
 		return item;
 	}
 
@@ -217,10 +230,11 @@ export class OfflineQueue {
 						this.reason = 'offline';
 						return;
 					}
-					const outcome = await this.#deps.send(item.body);
+					const outcome = await this.#deps.send(item.body, { stillMine: () => run === this.#run });
 					const done = await this.#settle(item, outcome, run);
 					if (done) sent.push(done);
 					if (
+						outcome.kind === 'stopped' ||
 						outcome.kind === 'signin' ||
 						outcome.kind === 'mfa' ||
 						outcome.kind === 'agreements' ||
@@ -248,23 +262,43 @@ export class OfflineQueue {
 	async #settle(item: QueuedMatch, outcome: SendOutcome, run: number): Promise<SentMatch | null> {
 		const current = run === this.#run;
 		switch (outcome.kind) {
-			case 'sent':
-			case 'duplicate': {
+			case 'sent': {
 				// The backend has it, whoever is signed in now.
 				await this.#deps.store.remove(item.id);
 				if (current) this.items = this.items.filter((i) => i.id !== item.id);
-				return outcome.kind === 'sent'
-					? { code: outcome.match?.code ?? null, match: outcome.match, duplicate: false }
-					: { code: outcome.code, match: null, duplicate: true };
+				return { code: outcome.match?.code ?? null, match: outcome.match };
 			}
+			case 'ask':
 			case 'refused': {
 				// Only into the queue it came from: a sign out may have deleted it meanwhile.
 				if (!current) return null;
-				const refused = { ...plain(item), problem: outcome.problem };
-				await this.#deps.store.put(refused);
-				this.items = this.items.map((i) => (i.id === item.id ? refused : i));
+				const problem: Problem =
+					outcome.kind === 'refused'
+						? outcome.problem
+						: {
+								kind: 'again',
+								message: AGAIN_MESSAGE,
+								fields: {},
+								earlier: outcome.earlier
+									.map((match) => match.code)
+									.slice(0, askCap((item.body.separate_from ?? []) as MatchCode[]))
+							};
+				// The answer is about the match as it was sent. Another tab may have deleted it, or
+				// answered for it, since.
+				await this.#deps.store.update(item.id, (stored) =>
+					stored &&
+					stored.account === item.account &&
+					stored.problem === null &&
+					sameCodes(stored.body.separate_from, item.body.separate_from)
+						? { ...stored, problem }
+						: null
+				);
+				await this.#reload(run);
 				return null;
 			}
+			case 'stopped':
+				// The account change already decided whether the match stays on the device.
+				return null;
 			case 'signin':
 				if (current) this.reason = 'signin';
 				return null;
@@ -278,6 +312,109 @@ export class OfflineQueue {
 				if (current) this.reason = outcome.offline ? 'offline' : 'retry';
 				return null;
 		}
+	}
+
+	/**
+	 * The player said the same teams played again: name the matches they were `shown`, and send it.
+	 * The longer list is stored before it is sent, so every later send has the same one. Resolves to
+	 * false, with nothing changed, when the match doesn't ask about those any more, such as after an
+	 * answer in another tab. Rejects when the device can't store the answer: the match still asks then.
+	 */
+	async playedAgain(id: string, shown: readonly MatchCode[]): Promise<boolean> {
+		const answered = await this.#answer(id, shown, false, (stored) => {
+			const named = (stored.body.separate_from ?? []) as MatchCode[];
+			const body = { ...stored.body, separate_from: withNamed(named, shown) };
+			return { ...stored, body, problem: null };
+		});
+		if (answered) this.#sendSoon();
+		return answered;
+	}
+
+	/**
+	 * The player said it is one of the matches they were `shown`: delete it from this device.
+	 * Resolves to false, and rejects, as `playedAgain` does.
+	 */
+	sameMatch(id: string, shown: readonly MatchCode[]): Promise<boolean> {
+		return this.#answer(id, shown, false, () => 'remove');
+	}
+
+	/**
+	 * A question was about the matches `shown`, and a read found `there`: every report of these teams
+	 * that day that the match doesn't name yet, in the API's order (newest first) after a stable sort
+	 * that puts the same scores first. The question follows what OPEN has now (`askNow`): the ones
+	 * left, or what was found when it holds a report the question didn't show, such as the new match a
+	 * correction made, which the player hasn't seen. With nothing found the match is marked `gone`
+	 * and stays until the player records or deletes it: it is never sent by itself. A read that finds
+	 * nothing is believed once for each question. When "Record this match" then asks the same again,
+	 * that read was behind, and the question stays. `checked` is a read the player asked for by
+	 * pressing No, which is always believed. Resolves to true when the match changed.
+	 */
+	async stillThere(
+		id: string,
+		shown: readonly MatchCode[],
+		there: readonly MatchCode[],
+		checked = false
+	): Promise<boolean> {
+		if (there.length > 0) {
+			return this.#answer(id, shown, false, (stored) => {
+				const named = (stored.body.separate_from ?? []) as MatchCode[];
+				const asks = askNow(shown, there, named);
+				if (sameCodes(asks, shown)) return null;
+				return { ...stored, problem: stored.problem && { ...stored.problem, earlier: asks } };
+			});
+		}
+		const question = [id, ...shown].join(' ');
+		if (!checked && this.#foundGone.includes(question)) return false;
+		this.#foundGone.push(question);
+		return this.#answer(id, shown, false, (stored) => ({
+			...stored,
+			problem: stored.problem && { ...stored.problem, gone: true }
+		}));
+	}
+
+	/**
+	 * "Record this match", on a match whose earlier matches are `gone`: send it, naming nothing new.
+	 * Resolves to false, and rejects, as `playedAgain` does.
+	 */
+	async recordGone(id: string, shown: readonly MatchCode[]): Promise<boolean> {
+		const changed = await this.#answer(id, shown, true, (stored) => ({ ...stored, problem: null }));
+		if (changed) this.#sendSoon();
+		return changed;
+	}
+
+	/** "Delete", on a match whose earlier matches are `gone`. Resolves and rejects as `sameMatch`. */
+	deleteGone(id: string, shown: readonly MatchCode[]): Promise<boolean> {
+		return this.#answer(id, shown, true, () => 'remove');
+	}
+
+	/**
+	 * Change a match only while it still asks about exactly the matches that were shown, in the
+	 * state they were shown in (`gone` or not). `change` gives null to leave it as it is.
+	 */
+	async #answer(
+		id: string,
+		shown: readonly MatchCode[],
+		gone: boolean,
+		change: (stored: QueuedMatch) => QueuedMatch | 'remove' | null
+	): Promise<boolean> {
+		const run = this.#run;
+		const account = this.#account;
+		let changed = false;
+		await this.#deps.store.update(id, (stored) => {
+			if (!stored || stored.account !== account || stored.problem?.kind !== 'again') return null;
+			if (!sameCodes(stored.problem.earlier, shown)) return null;
+			if ((stored.problem.gone === true) !== gone) return null;
+			const next = change(stored);
+			changed = next !== null;
+			return next;
+		});
+		await this.#reload(run);
+		return changed;
+	}
+
+	#sendSoon(): void {
+		if (this.#flushing) this.#again = true;
+		else void this.flush();
 	}
 
 	/**
@@ -415,7 +552,7 @@ export class OfflineQueue {
 export function createOfflineQueue(deps: Partial<QueueDeps> = {}): OfflineQueue {
 	return new OfflineQueue({
 		store: deps.store ?? indexedDbStore(),
-		send: deps.send ?? ((body) => sendQueued(body)),
+		send: deps.send ?? sendQueued,
 		accountKey: deps.accountKey ?? accountKey,
 		online: deps.online ?? (() => typeof navigator === 'undefined' || navigator.onLine !== false),
 		newId: deps.newId ?? (() => crypto.randomUUID()),

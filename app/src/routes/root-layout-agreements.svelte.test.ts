@@ -10,6 +10,7 @@ import { invalidateAll } from '$app/navigation';
 import { agreements, session } from '#lib/features/auth/index.js';
 import { needsYou } from '#lib/features/matches/index.js';
 import { notifications } from '#lib/features/notifications/index.js';
+import { EARLIER_READ } from '#lib/features/same-teams/index.js';
 import { offlineQueue } from '#lib/features/offline/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import RootLayout from './+layout.svelte';
@@ -116,6 +117,12 @@ describe('root layout agreements notice', () => {
 		expect(background).toEqual(
 			expect.arrayContaining(['/api/v1/organizer/organizers', '/api/v1/clubs'])
 		);
+	});
+
+	it("counts the read of one day's matches, which the queue makes, as a background read", async () => {
+		session.apply({ status: 'signed_in', email: 'held@example.com' });
+		await render(RootLayout, props);
+		expect(background).toContain(EARLIER_READ);
 	});
 
 	it('forgets the hold when the account changes', async () => {

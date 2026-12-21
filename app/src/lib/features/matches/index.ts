@@ -38,7 +38,7 @@
  *   section (`match-list-section.svelte`, `listMyVoidDisputes`) while the Disputed pill is on and not
  *   every pill, since they are not in the Disputed list. It hides when there are none.
  * - A possible duplicate hold keeps a match from counting when another match has the same teams
- *   and date with other scores. `MatchOut` has no hold field, only the viewer's one state
+ *   and date. `MatchOut` has no hold field, only the viewer's one state
  *   (`viewer_state`), and the other match is never named.
  *   `GET me/matches/holds` lists the held matches the account may vouch for, with `vouched` for
  *   its own side: matches with no event it played in, and event matches of an organizer it is a

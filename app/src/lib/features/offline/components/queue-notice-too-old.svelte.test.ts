@@ -29,11 +29,17 @@ async function refusedWith(errors: { field: string; code: string; message: strin
 	const api = createApi({
 		baseUrl: 'http://localhost',
 		getCookies: () => 'csrftoken=made-up-token',
-		fetch: async () =>
-			new Response(
-				JSON.stringify({ code: 'validation_error', message: 'The request is not valid.', errors }),
-				{ status: 422, headers: { 'Content-Type': 'application/json' } }
-			)
+		fetch: async (input, init) => {
+			// The player has no match on that day, so the queue sends this one.
+			const read = new Request(input, init).method === 'GET';
+			const answer = read
+				? { items: [], count: 0 }
+				: { code: 'validation_error', message: 'The request is not valid.', errors };
+			return new Response(JSON.stringify(answer), {
+				status: read ? 200 : 422,
+				headers: { 'Content-Type': 'application/json' }
+			});
+		}
 	});
 	const store = memoryStore();
 	const make = () =>

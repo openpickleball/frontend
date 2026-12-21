@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import type { Match } from '#lib/domain/index.js';
+import { buildCode, type Match, type MatchCode } from '#lib/domain/index.js';
 import { accountKey } from '../account.js';
 import { createOfflineQueue } from '../queue.svelte.js';
 import type { SendOutcome } from '../send.js';
@@ -180,6 +180,156 @@ describe('QueueNotice', () => {
 			.element(screen.getByRole('button', { name: 'Fix and record again' }))
 			.not.toBeInTheDocument();
 		await expect.element(screen.getByRole('button', { name: 'Delete' })).toBeVisible();
+	});
+});
+
+describe('QueueNotice: the same teams again', () => {
+	const [FIRST, SECOND] = ['MAT1111AAAA', 'MAT1111BBBB'].map(
+		(random) => buildCode('match', random) as MatchCode
+	);
+	const player = (code: string, displayName: string) => ({ code, displayName });
+	/** An earlier match, with the player on team B. */
+	const earlier = (code: MatchCode) =>
+		({
+			code,
+			status: 'pending',
+			teamA: { side: 'a', players: [player('P-1', 'Bea Marlowe'), player('P-2', 'Kit Ashdown')] },
+			teamB: { side: 'b', players: [player(OWN, 'Tamsin Vale'), player('P-3', 'Oren Quill')] },
+			games: [{ number: 1, teamA: 6, teamB: 11 }]
+		}) as unknown as Match;
+
+	/** The notice over one match that needs an answer about these two. */
+	async function setupAsking(
+		readEarlier = vi.fn(async () => [earlier(FIRST), earlier(SECOND)]),
+		online = true
+	) {
+		const store = memoryStore();
+		const send = vi
+			.fn<() => Promise<SendOutcome>>()
+			.mockResolvedValueOnce({ kind: 'ask', earlier: [earlier(SECOND), earlier(FIRST)] })
+			.mockResolvedValue({ kind: 'retry', offline: false });
+		const queue = createOfflineQueue({
+			store,
+			send,
+			online: () => true,
+			newId: () => `a${++ids}`,
+			exclusive: (work) => work()
+		});
+		await queue.setAccount(EMAIL);
+		await queue.add({ own: OWN, body: body('2026-11-11'), form: {} });
+		await queue.flush();
+		queue.online = online;
+		const onopen = vi.fn();
+		const screen = await render(QueueNotice, { queue, onfix: vi.fn(), onopen, readEarlier });
+		const box = screen.getByTestId('same-teams');
+		const yes = screen.getByRole('button', { name: 'Yes, we played again' });
+		const no = screen.getByRole('button', { name: "No, it's the same match" });
+		return { store, send, queue, onopen, screen, box, yes, no, readEarlier };
+	}
+
+	it('asks about the waiting match, with the scores of the ones already there', async () => {
+		const { screen, box, yes } = await setupAsking();
+		await expect.element(box.getByText('Did you play these teams again?')).toBeVisible();
+		await expect.element(box.getByText('Played 11 Nov 2026 · 11-6, 11-8')).toBeVisible();
+		const items = box.getByRole('listitem');
+		await expect.element(items.nth(0)).toHaveTextContent('11-6 · Waiting for confirmation');
+		// The one that No opens comes first.
+		await expect
+			.element(box.getByRole('link').first())
+			.toHaveAttribute('href', `/matches/${SECOND}`);
+		await expect.element(yes).toHaveAccessibleDescription(/Played 11 Nov 2026/);
+		expect(screen.getByTestId('queue-refused').query()).toBeNull();
+		expect(screen.getByTestId('queue-waiting').query()).toBeNull();
+	});
+
+	it('works with links alone when the matches can not be read', async () => {
+		const { box, yes } = await setupAsking(vi.fn().mockRejectedValue(new Error('No answer.')));
+		await expect
+			.element(box.getByRole('link', { name: `Match ${SECOND}` }))
+			.toHaveAttribute('href', `/matches/${SECOND}`);
+		await expect.element(yes).toBeVisible();
+	});
+
+	it('reads the matches again once there is a connection', async () => {
+		const { queue, box, readEarlier } = await setupAsking(undefined, false);
+		await expect.element(box.getByRole('link', { name: `Match ${FIRST}` })).toBeVisible();
+		expect(readEarlier).not.toHaveBeenCalled();
+		queue.online = true;
+		await expect.element(box.getByRole('link', { name: '11-6' }).first()).toBeVisible();
+		expect(readEarlier).toHaveBeenCalledOnce();
+	});
+
+	it('Yes sends it with the codes, and focus stays in the notice', async () => {
+		const { queue, screen, yes, onopen } = await setupAsking();
+		await yes.click();
+		await vi.waitFor(() => expect(queue.waiting).toHaveLength(1));
+		expect(queue.waiting[0].body.separate_from).toEqual([SECOND, FIRST]);
+		await expect
+			.element(screen.getByRole('heading', { name: 'Matches not sent yet' }))
+			.toHaveFocus();
+		expect(onopen).not.toHaveBeenCalled();
+	});
+
+	it('No deletes it from the device and opens the match already there', async () => {
+		const { store, send, no, onopen } = await setupAsking();
+		await no.click();
+		await vi.waitFor(() => expect(onopen).toHaveBeenCalledWith(SECOND));
+		expect(store.all()).toEqual([]);
+		expect(send).toHaveBeenCalledOnce();
+	});
+
+	it('says when an answer could not be stored, and still asks', async () => {
+		const { store, yes, no, screen, onopen } = await setupAsking();
+		vi.spyOn(store, 'update').mockRejectedValueOnce(new Error('IndexedDB failed'));
+		await yes.click();
+		await expect
+			.element(
+				screen.getByText(
+					"Couldn't save your answer on this device. Reload the page, then try again."
+				)
+			)
+			.toHaveFocus();
+
+		vi.spyOn(store, 'update').mockRejectedValueOnce(new Error('IndexedDB failed'));
+		await no.click();
+		await expect
+			.element(
+				screen.getByText(
+					"Couldn't delete this match from this device. Reload the page, then try again."
+				)
+			)
+			.toHaveFocus();
+		expect(onopen).not.toHaveBeenCalled();
+		await expect.element(yes).toBeVisible();
+	});
+
+	it('shows only the answered question as busy', async () => {
+		const { store, send, queue, screen, yes } = await setupAsking();
+		send.mockResolvedValueOnce({ kind: 'ask', earlier: [earlier(FIRST)] });
+		await queue.add({ own: OWN, body: body('2026-11-12'), form: {} });
+		await expect.poll(() => yes.elements().length).toBe(2);
+		const stored = Promise.withResolvers<void>();
+		vi.spyOn(store, 'update').mockReturnValue(stored.promise);
+		await yes.first().click();
+		await expect.element(screen.getByRole('button', { name: 'Sending…' })).toBeVisible();
+		expect(yes.elements()).toHaveLength(1);
+		stored.resolve();
+	});
+
+	it('links to a match that is already recorded, with Delete and no Yes', async () => {
+		const { queue, screen, goOnline } = await setup(1, {
+			kind: 'refused',
+			problem: { kind: 'duplicate', message: 'Already there.', fields: {}, code: FIRST }
+		});
+		goOnline();
+		await queue.flush();
+		const box = screen.getByTestId('queue-refused');
+		await expect.element(box.getByText('This match is already recorded')).toBeVisible();
+		await expect
+			.element(box.getByRole('link', { name: 'See the match' }))
+			.toHaveAttribute('href', `/matches/${FIRST}`);
+		await expect.element(box.getByRole('button', { name: 'Delete' })).toBeVisible();
+		expect(screen.getByRole('button', { name: 'Yes, we played again' }).query()).toBeNull();
 	});
 });
 

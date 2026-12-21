@@ -1,4 +1,8 @@
-import type { Problem, QueuedMatch } from './types.js';
+import { MAX_SEPARATE_FROM, parseMatchCode, type MatchCode } from '#lib/domain/index.js';
+import type { MatchBody, Problem, QueuedMatch } from './types.js';
+
+/** What `update` does with a stored match. */
+export type StoredChange = QueuedMatch | 'remove' | null;
 
 /** Where queued matches are kept. Every method rejects when the storage can't be used. */
 export type QueueStore = {
@@ -7,6 +11,12 @@ export type QueueStore = {
 	/** Add a match, or replace it by id. */
 	put(item: QueuedMatch): Promise<void>;
 	remove(id: string): Promise<void>;
+	/**
+	 * Change one match from what is stored now, in one step, so another tab can't change it in
+	 * between. `change` gets the stored match, or null when there is none, and gives the match to
+	 * store, `remove` to delete it, or null to leave it as it is.
+	 */
+	update(id: string, change: (stored: QueuedMatch | null) => StoredChange): Promise<void>;
 	/** Delete every match of one account. */
 	removeAccount(account: string): Promise<void>;
 	/** Every account's matches, for the age cleanup. */
@@ -25,22 +35,42 @@ export type QueueStore = {
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** The match codes in a stored list, at most as many as can be named. */
+function codesOf(value: unknown): MatchCode[] {
+	if (!Array.isArray(value)) return [];
+	const codes = value.flatMap((text) => codeOf(text) ?? []);
+	return codes.slice(0, MAX_SEPARATE_FROM);
+}
+function codeOf(value: unknown): MatchCode | null {
+	const parsed = typeof value === 'string' ? parseMatchCode(value) : null;
+	return parsed?.ok ? parsed.value : null;
+}
+
 function problemOf(value: unknown): Problem | null | undefined {
 	if (value === null) return null;
 	if (!isObject(value)) return undefined;
 	const { kind, message, fields, tooOld } = value;
-	if (kind !== 'invalid' && kind !== 'duplicate' && kind !== 'refused') return undefined;
+	if (kind !== 'invalid' && kind !== 'duplicate' && kind !== 'refused' && kind !== 'again')
+		return undefined;
 	if (typeof message !== 'string' || !isObject(fields)) return undefined;
 	const clean: Record<string, string[]> = {};
 	for (const [key, messages] of Object.entries(fields)) {
 		if (Array.isArray(messages)) clean[key] = messages.filter((m) => typeof m === 'string');
 	}
-	return { kind, message, fields: clean, ...(tooOld === true ? { tooOld } : {}) };
+	const problem: Problem = { kind, message, fields: clean, ...(tooOld === true ? { tooOld } : {}) };
+	if (kind === 'again') {
+		const earlier = codesOf(value.earlier);
+		// A question about no match can't be asked. The match waits, and the next send looks again.
+		if (earlier.length === 0) return null;
+		return value.gone === true ? { ...problem, earlier, gone: true } : { ...problem, earlier };
+	}
+	const code = kind === 'duplicate' ? codeOf(value.code) : null;
+	return code ? { ...problem, code } : problem;
 }
 
 /**
  * A stored record as a queued match, or null when it is not one. Stored data is not trusted. The
- * body is sent as it is, and the backend checks it.
+ * body is sent as it is, and the backend checks it. Only its named matches are checked here.
  */
 export function parseQueued(raw: unknown): QueuedMatch | null {
 	if (!isObject(raw)) return null;
@@ -49,7 +79,10 @@ export function parseQueued(raw: unknown): QueuedMatch | null {
 	if (typeof queuedAt !== 'string' || !isObject(body)) return null;
 	const problem = problemOf(raw.problem);
 	if (problem === undefined) return null;
-	return { id, account, own, body: body as QueuedMatch['body'], form, queuedAt, problem };
+	const checked = (
+		'separate_from' in body ? { ...body, separate_from: codesOf(body.separate_from) } : body
+	) as MatchBody;
+	return { id, account, own, body: checked, form, queuedAt, problem };
 }
 
 const byAge = (a: QueuedMatch, b: QueuedMatch) => a.queuedAt.localeCompare(b.queuedAt);
@@ -91,6 +124,12 @@ export function memoryStore(): QueueStore & {
 		},
 		async remove(id) {
 			items.delete(id);
+		},
+		async update(id, change) {
+			const stored = items.get(id);
+			const next = change(stored ? plain(stored) : null);
+			if (next === 'remove') items.delete(id);
+			else if (next) items.set(id, plain(next));
 		},
 		async removeAccount(account) {
 			for (const [id, item] of items) if (item.account === account) items.delete(id);
@@ -220,6 +259,16 @@ export function indexedDbStore(
 		},
 		put: (item) => write((store) => store.put(plain(item))),
 		remove: (id) => write((store) => store.delete(id)),
+		update: (id, change) =>
+			write((store) => {
+				// The write is made in the callback, so it belongs to the read's transaction.
+				const read = store.get(id);
+				read.onsuccess = () => {
+					const next = change(parseQueued(read.result));
+					if (next === 'remove') store.delete(id);
+					else if (next) store.put(plain(next));
+				};
+			}),
 		async removeAccount(account) {
 			const tx = (await open()).transaction([STORE, EXPIRED], 'readwrite');
 			const done = finished(tx);
