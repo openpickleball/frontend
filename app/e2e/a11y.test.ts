@@ -215,6 +215,8 @@ for (const scheme of ['dark', 'light'] as const) {
 // Every merged Simple page (frontend#764), in both themes: WCAG 2.1 A and AA, then 7:1 text
 // (`color-contrast-enhanced`) on its own, since Simple view promises it. Settings opens as a
 // standard page in the Simple layout, so it is checked for AA only. One test per page and theme.
+// The Simple record form (`/record`) is not in this list: `simple-record-match.spec.ts` checks each
+// of its steps for AA and 7:1 text in both themes.
 const OREN = PLAYERS.find((p) => p.key === 'oren')!;
 // A seed match the other side confirmed, waiting on the signed-in player to check.
 const TO_CHECK = buildCode('match', '7QK2H9WD3NF');

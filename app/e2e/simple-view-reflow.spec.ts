@@ -7,7 +7,9 @@ import { emailsLoaded, signIn } from './helpers';
 // Every merged Simple page scrolls 0px sideways at 200% browser text (frontend#764), on a 320px
 // and a 390px phone and on a 1280px desktop. Settings and a held match's page are standard pages in
 // the Simple layout, on a Simple task's path (Simple Home's "Check the score" can open a held
-// match), so they are checked too. Made-up fixture players and matches only.
+// match), so they are checked too. The Simple record form (`/record`) is not here:
+// `simple-record-match.spec.ts` checks each of its steps at the same widths and text size, in both
+// themes. Made-up fixture players and matches only.
 
 const oren = PLAYERS.find((p) => p.key === 'oren')!;
 const WIDTHS = [320, 390, 1280];
