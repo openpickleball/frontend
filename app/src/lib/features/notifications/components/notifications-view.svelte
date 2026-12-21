@@ -121,12 +121,20 @@
 	</section>
 {:else}
 	<!-- min-h-8 is the button's height, so the line doesn't move when the button goes. -->
-	<div class="mt-8 flex min-h-8 items-center justify-between gap-3 border-t border-line pt-4">
+	<div
+		class="mt-8 flex min-h-8 flex-wrap items-center justify-between gap-x-3 border-t border-line pt-4"
+	>
 		<p class="text-base text-muted" data-testid="unread-count" aria-live="polite">
 			{unreadLabel}
 		</p>
 		{#if view.unreadCount > 0}
-			<Button variant="link" size="sm" onclick={markAll} disabled={view.markingAll}>
+			<Button
+				variant="link"
+				size="sm"
+				class="whitespace-normal"
+				onclick={markAll}
+				disabled={view.markingAll}
+			>
 				Mark all as read
 			</Button>
 		{/if}
@@ -136,7 +144,8 @@
 			{@const copy = notificationCopy(notification.kind)}
 			{@const unread = notification.readAt === null}
 			{@const target = notificationTarget(notification)}
-			<li class="border-line not-first:border-t">
+			<!-- min-w-0: a grid item would otherwise keep its longest word as its smallest width. -->
+			<li class="min-w-0 border-line not-first:border-t">
 				<a
 					href={target.route === '/matches/[code]'
 						? resolve(target.route, { code: target.code })
@@ -152,9 +161,16 @@
 						class={['mt-2 size-2 flex-none rounded-full', unread && 'bg-secondary']}
 						aria-hidden="true"
 					></span>
-					<div class="min-w-0 flex-1" aria-hidden="true">
-						<div class="flex items-start justify-between gap-4">
-							<p class={unread ? 'font-semibold text-secondary' : 'text-muted'}>{copy.title}</p>
+					<div class="min-w-0 flex-1 wrap-anywhere" aria-hidden="true">
+						<div class="flex flex-wrap items-start justify-between gap-x-4">
+							<p
+								class={[
+									'min-w-0 wrap-break-word',
+									unread ? 'font-semibold text-secondary' : 'text-muted'
+								]}
+							>
+								{copy.title}
+							</p>
 							<time class="flex-none text-sm text-faint" datetime={notification.createdAt}>
 								{whenLabel(notification.createdAt, now)}
 							</time>

@@ -15,6 +15,9 @@
 	bind:ref
 	bind:value
 	data-slot="radio-group"
-	class={cn('inline-flex w-fit max-w-full rounded-full border border-field p-1', className)}
+	class={cn(
+		'inline-flex w-fit max-w-full flex-wrap rounded-3xl border border-field p-1',
+		className
+	)}
 	{...restProps}
 />
