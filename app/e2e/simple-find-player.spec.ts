@@ -72,8 +72,13 @@ test('finds a player by name from Simple Home, reads their ratings, and Back kee
 	await expect(page).toHaveURL('/players');
 });
 
-test('finds a player by their whole OPEN code, and one with Singles only', async ({ page }) => {
-	await page.goto('/players');
+test('finds a player by their whole OPEN code from Simple Home, and one with Singles only', async ({
+	page
+}) => {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Find a player', exact: true }).click();
+	await expect(page).toHaveURL('/players');
+	await expect(page.getByRole('heading', { level: 1, name: 'Find a player' })).toBeFocused();
 	await search(page, bea.code.slice(0, 6));
 	await expect(page.getByText('Enter the whole OPEN code, like P-XXXX-XXXX.')).toBeVisible();
 	await expect(field(page)).toBeFocused();
