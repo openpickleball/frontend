@@ -4,11 +4,10 @@ import { buildCode } from '../src/lib/domain/codes';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { mainNav, signIn } from './helpers';
 
-// Every Simple view task in one session (frontend#764), on the mock build, where Simple view is
-// offered before the release: turn it on in Settings, see the ratings on Simple Home, check a
-// score, find a player, record a match, get help, and go back to the standard view. Every step of
-// the record form is checked on its own in `simple-record-match.spec.ts`. Made-up fixture players
-// only.
+// Every Simple view task in one session (frontend#764): turn it on in Settings, see the ratings on
+// Simple Home, check a score, find a player, record a match, get help, and go back to the standard
+// view. Every step of the record form is checked on its own in `simple-record-match.spec.ts`.
+// Made-up fixture players only.
 
 const oren = PLAYERS.find((p) => p.key === 'oren')!;
 // The seed's held match, the oldest that needs the player. Its hold is lifted for this test, so

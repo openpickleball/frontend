@@ -12,10 +12,10 @@ import {
 } from './helpers';
 
 // The account menu (frontend#527). From 1024px it is a dropdown above the account button in the
-// side nav foot. Below 1024px it is the sheet the Account tab opens. Both hold Settings, Send
-// feedback and Sign out, in that order.
+// side nav foot. Below 1024px it is the sheet the Account tab opens. Both hold Settings, Simple view
+// (frontend#764), Send feedback and Sign out, in that order.
 
-const ITEMS = ['Settings', 'Send feedback', 'Sign out'];
+const ITEMS = ['Settings', 'Simple view', 'Send feedback', 'Sign out'];
 
 for (const [who, email, tabs] of [
 	['a player', VERIFIED_EMAIL, ['Home', 'Record', 'Players']],
@@ -77,7 +77,10 @@ test('keyboard: the dropdown opens on Enter, moves with the arrows and closes on
 	await page.keyboard.press('Enter');
 	await expect(accountRow(page, 'Settings')).toBeFocused();
 	await page.keyboard.press('ArrowDown');
+	await expect(accountRow(page, 'Simple view')).toBeFocused();
+	await page.keyboard.press('ArrowDown');
 	await expect(accountRow(page, 'Send feedback')).toBeFocused();
+	await page.keyboard.press('ArrowUp');
 	await page.keyboard.press('ArrowUp');
 	await page.keyboard.press('Enter');
 	await expect(page).toHaveURL(/\/settings$/);
@@ -199,8 +202,8 @@ test('at 320px the open sheet has 44px targets and no sideways scroll', async ({
 			return { name: item.textContent?.trim(), width: box.width, height: box.height };
 		})
 	);
-	// Settings, Send feedback, Sign out, and the close button.
-	expect(targets).toHaveLength(4);
+	// Settings, Simple view, Send feedback, Sign out, and the close button.
+	expect(targets).toHaveLength(5);
 	for (const target of targets) {
 		expect(target.height, target.name).toBeGreaterThanOrEqual(44);
 		expect(target.width, target.name).toBeGreaterThanOrEqual(44);

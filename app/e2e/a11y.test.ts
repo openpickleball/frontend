@@ -194,6 +194,23 @@ for (const scheme of ['dark', 'light'] as const) {
 	}
 }
 
+// The standard Home with the note that offers Simple view (frontend#764).
+for (const scheme of ['dark', 'light'] as const) {
+	test(`Home with the Simple view note has no WCAG 2.1 AA violations (${scheme})`, async ({
+		page
+	}) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await signInAsPlayer(page);
+		await page.goto('/');
+		await expect(page.getByRole('button', { name: 'Turn on Simple view' })).toBeVisible();
+		await expect(page.getByRole('button', { name: 'No thanks' })).toBeVisible();
+		const results = await new AxeBuilder({ page })
+			.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+			.analyze();
+		expect(results.violations).toEqual([]);
+	});
+}
+
 // The Simple layout (frontend#758), on its own page and around a standard page.
 for (const scheme of ['dark', 'light'] as const) {
 	test(`the Simple layout has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
