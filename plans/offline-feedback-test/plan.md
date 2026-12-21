@@ -1,6 +1,6 @@
 # Send feedback asks for the form while offline
 
-Status: active
+Status: done
 
 Issue: frontend#644. Branch `issue-644-offline-feedback-test`.
 
