@@ -44,6 +44,24 @@ describe('myCode.showName', () => {
 	});
 });
 
+describe('myCode birth', () => {
+	it('holds the birth year and month from the same read as the code, and drops them on reset', async () => {
+		const mine = createMyCode({
+			fetchMyPlayer: async () => ({ ...SERVER_PLAYER, birthYear: 1988, birthMonth: 4 })
+		});
+		await mine.load();
+		expect([mine.birthYear, mine.birthMonth]).toEqual([1988, 4]);
+		mine.reset();
+		expect([mine.birthYear, mine.birthMonth]).toEqual([null, null]);
+	});
+
+	it('is null when the backend sent none', async () => {
+		const mine = createMyCode({ fetchMyPlayer: async () => SERVER_PLAYER });
+		await mine.load();
+		expect([mine.birthYear, mine.birthMonth]).toEqual([null, null]);
+	});
+});
+
 describe('myCode place', () => {
 	const PLACED: MyPlayer = { ...SERVER_PLAYER, city: 'Brook', region: 'Reeds' };
 

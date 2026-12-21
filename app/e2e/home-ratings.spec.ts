@@ -32,7 +32,8 @@ test('offers Copy code and no Share, even where the browser has a share sheet', 
 	);
 	await page.reload();
 	await expect(page.getByRole('button', { name: 'Copy code' })).toBeVisible();
-	await expect(page.getByRole('button', { name: 'Share' })).toHaveCount(0);
+	// Exact: the rating tiles have their own Share buttons, named "Share your Doubles rating".
+	await expect(page.getByRole('button', { name: 'Share', exact: true })).toHaveCount(0);
 });
 
 test('reads me/player once on a fresh load', async ({ page }) => {
