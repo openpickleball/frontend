@@ -2,6 +2,7 @@ export * from './result';
 export * from './routes';
 export * from './codes';
 export * from './models';
+export * from './repeat-match';
 export * from './scores';
 export * from './schemas';
 export * from './mappers';

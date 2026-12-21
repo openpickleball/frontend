@@ -2,6 +2,7 @@
 	import { onDestroy } from 'svelte';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import ChevronDownIcon from '@lucide/svelte/icons/chevron-down';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import {
 		GAME_TARGETS,
@@ -37,6 +38,10 @@
 		LOCATION_HINT,
 		LOCATION_LABEL,
 		TWO_FACTOR_LINK,
+		SAME_DAY_NOTES,
+		SAME_DAY_REPORT_INTRO,
+		SAME_DAY_REPORT_NOTES,
+		SAME_DAY_TITLE,
 		UPLOAD_NOTES,
 		UPLOAD_RESULTS
 	} from '../copy.js';
@@ -126,6 +131,28 @@
 			</li>
 			<!-- eslint-enable svelte/no-navigation-without-resolve -->
 		</ul>
+		<details class="group/same-day">
+			<summary
+				class="flex min-h-11 cursor-pointer list-none items-center gap-2 font-semibold text-secondary [&::-webkit-details-marker]:hidden"
+			>
+				<ChevronDownIcon
+					class="size-5 shrink-0 text-muted transition-transform group-open/same-day:rotate-180 motion-reduce:transition-none"
+					aria-hidden="true"
+				/>
+				{SAME_DAY_TITLE}
+			</summary>
+			<div class="mt-2 grid gap-2">
+				{#each SAME_DAY_NOTES as note (note)}
+					<p>{note}</p>
+				{/each}
+				<p>{SAME_DAY_REPORT_INTRO}</p>
+				<ul class="grid list-disc gap-1 pl-4">
+					{#each SAME_DAY_REPORT_NOTES as note (note)}
+						<li>{note}</li>
+					{/each}
+				</ul>
+			</div>
+		</details>
 	</div>
 
 	<div class="grid max-w-md gap-4">

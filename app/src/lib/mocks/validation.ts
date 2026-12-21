@@ -15,6 +15,7 @@ import {
 	WIN_BY_VALUES,
 	type MatchFormat
 } from '../domain/models';
+import { MAX_SEPARATE_FROM } from '../domain/repeat-match';
 import { RESULTS_LOCATION_MAX } from '../domain/results-file';
 import { emailError, normalizeEmail } from '../domain/schemas';
 import { MEMBER_ROLES } from './fixtures';
@@ -23,6 +24,8 @@ import type { FieldIssue } from './store';
 /** The longest team and game lists the schema takes (`MAX_TEAM_ENTRIES`, `MAX_GAME_ENTRIES`). */
 export const MAX_TEAM_ENTRIES = 10;
 export const MAX_GAME_ENTRIES = 20;
+/** The longest text `separate_from` takes as a code. Longer than any code, so typed ones fit. */
+export const SEPARATE_FROM_CODE_MAX_LENGTH = 64;
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
 	typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -157,6 +160,31 @@ export function matchCreateIssues(body: unknown): FieldIssue[] {
 			field: 'body.score_cap',
 			code: 'int_type',
 			message: 'Input should be a valid integer'
+		});
+	}
+	return issues;
+}
+
+/** Issues in the shape of `MatchSubmitIn`: `MatchCreateIn`'s, and `separate_from`'s. */
+export function matchSubmitIssues(body: unknown): FieldIssue[] {
+	const issues = matchCreateIssues(body);
+	if (!isObject(body) || body.separate_from === undefined) return issues;
+	const field = 'body.separate_from';
+	const codes = body.separate_from;
+	if (!Array.isArray(codes)) {
+		issues.push({ field, code: 'list_type', message: 'Input should be a valid list' });
+	} else if (codes.length > MAX_SEPARATE_FROM) {
+		const message = `Enter at most ${MAX_SEPARATE_FROM} matches.`;
+		issues.push({ field, code: 'too_long', message });
+	} else {
+		codes.forEach((entry, index) => {
+			if (typeof entry !== 'string') {
+				const message = 'Input should be a valid string';
+				issues.push({ field: `${field}.${index}`, code: 'string_type', message });
+			} else if (entry.length > SEPARATE_FROM_CODE_MAX_LENGTH) {
+				const message = `String should have at most ${SEPARATE_FROM_CODE_MAX_LENGTH} characters`;
+				issues.push({ field: `${field}.${index}`, code: 'string_too_long', message });
+			}
 		});
 	}
 	return issues;

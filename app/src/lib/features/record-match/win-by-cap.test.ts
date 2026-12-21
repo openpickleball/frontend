@@ -188,6 +188,7 @@ describe('correctionDraft with a win-by and a cap', () => {
 		event: null,
 		club: null,
 		sentByApp: null,
+		anotherMatch: false,
 		voidDispute: null,
 		viewerState: 'disputed'
 	};
@@ -244,7 +245,10 @@ describe('the requests', () => {
 
 	it('records a 15-14 game to 11 with a cap of 15', async () => {
 		expect(await signIn(VERIFIED_EMAIL)).toBe(200);
-		const { match } = await submitMatch(capped, tamsin, { api });
+		// A day with no earlier report of these two.
+		const answer = await submitMatch({ ...capped, playedOn: '2026-11-16' }, tamsin, { api });
+		if (!('match' in answer)) throw new Error('expected the match to be recorded');
+		const { match } = answer;
 		expect(match).toMatchObject({ winBy: 2, scoreCap: 15 });
 		await vi.waitFor(() => expect(bodies).toHaveLength(1));
 		expect(bodies[0]).toMatchObject({ win_by: 2, score_cap: 15 });
@@ -266,7 +270,7 @@ describe('the requests', () => {
 
 	it('keeps both in a queued match', async () => {
 		const add = vi.fn().mockResolvedValue(undefined);
-		await queueMatch({ ...capped, winBy: 1 }, tamsin, olderDraft, { add });
+		await queueMatch({ ...capped, winBy: 1 }, tamsin, olderDraft, [], { add });
 		expect(add.mock.calls[0][0].body).toMatchObject({ win_by: 1, score_cap: 15 });
 	});
 

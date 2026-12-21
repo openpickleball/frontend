@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { parseMatchCode, type Match, type MatchCode } from '#lib/domain/index.js';
+import { buildCode, parseMatchCode, type Match, type MatchCode } from '#lib/domain/index.js';
 import { accountKey } from './account.js';
 import {
 	createOfflineQueue,
@@ -61,6 +61,24 @@ function setup(deps: Partial<QueueDeps> & { store?: QueueStore } = {}) {
 }
 
 const form = { format: 'singles' };
+
+describe('OfflineQueue: what a question asks about', () => {
+	it('asks about no more matches than the match can still name', async () => {
+		const named = Array.from({ length: 7 }, (_, i) =>
+			buildCode('match', `MAT${String(i).padStart(4, '0')}NAME`)
+		) as MatchCode[];
+		const asked = Array.from(
+			{ length: 10 },
+			(_, i) => ({ code: buildCode('match', `MAT${String(i).padStart(4, '0')}ASKD`) }) as Match
+		);
+		const { queue, store, send } = setup();
+		send.mockResolvedValueOnce({ kind: 'ask', earlier: asked });
+		await queue.setAccount(AVERY);
+		await queue.add({ own: OWN, body: { ...body(), separate_from: named }, form });
+		await queue.flush();
+		expect(store.all()[0].problem?.earlier).toEqual(asked.slice(0, 3).map((m) => m.code));
+	});
+});
 
 describe('accountKey', () => {
 	it('is the same for the same email in any case, and never contains the email', async () => {
@@ -141,14 +159,15 @@ describe('OfflineQueue: each answer', () => {
 		const { queue, store, sent } = await queued({ kind: 'sent', match });
 		expect(queue.items).toEqual([]);
 		expect(store.all()).toEqual([]);
-		expect(sent).toEqual([[{ code: CODE, match, duplicate: false }]]);
+		expect(sent).toEqual([[{ code: CODE, match }]]);
 	});
 
-	it('409 that names the match: counts as sent', async () => {
-		const { queue, store, sent } = await queued({ kind: 'duplicate', code: CODE });
-		expect(queue.items).toEqual([]);
-		expect(store.all()).toEqual([]);
-		expect(sent).toEqual([[{ code: CODE, match: null, duplicate: true }]]);
+	it('409 that names a match that can not be another one: keeps it, with the code', async () => {
+		const problem = { kind: 'duplicate' as const, message: 'No.', fields: {}, code: CODE };
+		const { queue, store, sent } = await queued({ kind: 'refused', problem });
+		expect(queue.refused.map((item) => item.problem)).toEqual([problem]);
+		expect(store.all()).toHaveLength(1);
+		expect(sent).toEqual([]);
 	});
 
 	it('401: keeps it and waits for sign-in', async () => {
@@ -196,6 +215,120 @@ describe('OfflineQueue: each answer', () => {
 		const { queue, store } = await queued({ kind: 'retry', offline: true });
 		expect(store.all()).toHaveLength(1);
 		expect(queue.reason).toBe('offline');
+	});
+});
+
+describe('OfflineQueue: the same teams again', () => {
+	const ask = (...codes: MatchCode[]): SendOutcome => ({
+		kind: 'ask',
+		earlier: codes.map((code) => ({ code }) as Match)
+	});
+	/** A queue with one match that needs an answer about `CODE`. */
+	async function asked(deps: Parameters<typeof setup>[0] = {}) {
+		const ctx = setup(deps);
+		await ctx.queue.setAccount(AVERY);
+		ctx.send.mockResolvedValueOnce(ask(CODE));
+		await ctx.queue.add({ own: OWN, body: body(), form });
+		await vi.waitFor(() => expect(ctx.queue.asking).toHaveLength(1));
+		await ctx.queue.flush();
+		return ctx;
+	}
+
+	it('keeps a match that needs an answer, and does not send it again by itself', async () => {
+		const { queue, store, send, sent } = await asked();
+		expect(store.all()[0].problem).toMatchObject({ kind: 'again', earlier: [CODE] });
+		expect(queue.waiting).toEqual([]);
+		expect(queue.refused).toEqual([]);
+		expect(queue.unsent).toBe(1);
+		await queue.flush();
+		expect(send).toHaveBeenCalledOnce();
+		expect(sent).toEqual([]);
+	});
+
+	it('sends the matches after it', async () => {
+		const { queue, send, setOnline } = setup();
+		setOnline(false);
+		await queue.setAccount(AVERY);
+		await queue.add({ own: OWN, body: body('2026-11-13'), form });
+		await queue.add({ own: OWN, body: body('2026-11-14'), form });
+		await queue.flush();
+		setOnline(true);
+		send.mockResolvedValueOnce(ask(CODE));
+		await queue.flush();
+		expect(queue.items.map((item) => item.body.played_on)).toEqual(['2026-11-13']);
+	});
+
+	it('Yes stores the codes before it sends them, and every resend has the same list', async () => {
+		const { queue, store, send } = await asked();
+		const stored: unknown[] = [];
+		send.mockImplementation(async () => {
+			stored.push(store.all()[0].body.separate_from);
+			return { kind: 'retry', offline: false };
+		});
+		await queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!);
+		await queue.flush();
+		await queue.flush();
+		expect(stored.length).toBeGreaterThan(1);
+		expect(new Set(stored.map((list) => JSON.stringify(list)))).toEqual(
+			new Set([JSON.stringify([CODE])])
+		);
+		expect(send.mock.calls.at(-1)![0].separate_from).toEqual([CODE]);
+		expect(queue.waiting).toHaveLength(1);
+	});
+
+	it('asks again about another match, and then names both', async () => {
+		const other = buildCode('match', '3FTB8ZRMK6P') as MatchCode;
+		const { queue, send, store } = await asked();
+		send.mockResolvedValueOnce(ask(other));
+		await queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!);
+		await queue.flush();
+		expect(queue.asking[0].problem?.earlier).toEqual([other]);
+		await queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!);
+		await queue.flush();
+		expect(send.mock.calls.at(-1)![0].separate_from).toEqual([CODE, other]);
+		expect(store.all()).toEqual([]);
+	});
+
+	it('sends once for a double press', async () => {
+		const { queue, send } = await asked();
+		const { id } = queue.asking[0];
+		await Promise.all([queue.playedAgain(id, [CODE]), queue.playedAgain(id, [CODE])]);
+		await queue.flush();
+		expect(send).toHaveBeenCalledTimes(2);
+	});
+
+	it('does nothing when another tab already answered or deleted it', async () => {
+		const { queue, store, send } = await asked();
+		const { id } = queue.asking[0];
+		await store.remove(id);
+		await queue.playedAgain(id, [CODE]);
+		await queue.flush();
+		expect(store.all()).toEqual([]);
+		expect(queue.items).toEqual([]);
+		expect(send).toHaveBeenCalledOnce();
+	});
+
+	it('rejects and still asks when the answer can not be stored', async () => {
+		const { queue, store, send } = await asked();
+		vi.spyOn(store, 'update').mockRejectedValueOnce(new Error('QuotaExceededError'));
+		await expect(
+			queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!)
+		).rejects.toThrow();
+		expect(queue.asking).toHaveLength(1);
+		expect(send).toHaveBeenCalledOnce();
+	});
+
+	it('an answer given during a send goes out after it', async () => {
+		const { queue, send } = await asked();
+		let finish: (outcome: SendOutcome) => void = () => {};
+		send.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+		await queue.add({ own: OWN, body: body('2026-11-15'), form });
+		await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+		await queue.playedAgain(queue.asking[0].id, queue.asking[0].problem!.earlier!);
+		finish({ kind: 'sent', match: null });
+		await queue.flush();
+		expect(send).toHaveBeenCalledTimes(3);
+		expect(queue.unsent).toBe(0);
 	});
 });
 
@@ -364,6 +497,7 @@ describe('OfflineQueue: nothing is dropped silently', () => {
 			list: async () => [],
 			put: async () => Promise.reject(new Error('QuotaExceededError')),
 			remove: async () => {},
+			update: async () => {},
 			removeAccount: async () => {},
 			listAll: async () => [],
 			expire: async () => {},
@@ -379,7 +513,7 @@ describe('OfflineQueue: nothing is dropped silently', () => {
 	it('every outcome either keeps the match or says where it went', async () => {
 		const outcomes: SendOutcome[] = [
 			{ kind: 'sent', match: null },
-			{ kind: 'duplicate', code: CODE },
+			{ kind: 'ask', earlier: [{ code: CODE } as Match] },
 			{ kind: 'refused', problem: { kind: 'refused', message: 'No.', fields: {} } },
 			{ kind: 'signin' },
 			{ kind: 'retry', offline: true },

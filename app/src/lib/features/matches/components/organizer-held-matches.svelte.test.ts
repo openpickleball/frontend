@@ -45,7 +45,7 @@ const failure = new AppError({
 });
 
 const INTRO =
-	'Each of these has the same teams and date as another match, but other scores. None of them counts before both matches are vouched for. Open a match to see what it needs.';
+	'Each of these has the same teams and date as another match. None of them counts before both matches are vouched for. Open a match to see what it needs.';
 const section = page.getByRole('region', { name: 'Held matches' });
 const rows = section.getByRole('list', { name: 'Held matches' }).getByRole('link');
 

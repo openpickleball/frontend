@@ -207,6 +207,7 @@ type MatchOut = Schemas['MatchOut'];
 type MyMatchOut = Schemas['MyMatchOut'];
 type MyMatchState = Schemas['MyMatchState'];
 type MatchCreateIn = Schemas['MatchCreateIn'];
+type MatchSubmitIn = Partial<Schemas['MatchSubmitIn']> & MatchCreateIn;
 type MyPlayerOut = Schemas['MyPlayerOut'];
 type DataExportOut = Schemas['DataExportOut'];
 type PlayerProfileOut = Schemas['PlayerProfileOut'];
@@ -419,6 +420,8 @@ export type MockMatch = {
 	 * correct it. `matchOut` sends null when unset.
 	 */
 	sentByApp?: { name: string };
+	/** Its reporter named an earlier report of the same teams and date (`separate_from`). */
+	anotherMatch?: true;
 	/** The code of the match this one corrects, as `corrects` links them in the backend. */
 	corrects?: string;
 	/** The code of the results file that recorded the match. */
@@ -1432,7 +1435,7 @@ export function createMockStore() {
 			return matchForParticipant(this, email, code);
 		},
 
-		submitMatch(email: string, body: MatchCreateIn): SubmitResult {
+		submitMatch(email: string, body: MatchSubmitIn): SubmitResult {
 			return submitMatch(this, email, body);
 		},
 

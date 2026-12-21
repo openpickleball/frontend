@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { ROUTES } from '#lib/domain/index.js';
+	import { ROUTES, type MatchCode } from '#lib/domain/index.js';
 	import { RecordMatchForm, type SubmitResult } from '#lib/features/record-match/index.js';
 	import { rememberMatch } from '#lib/features/matches/index.js';
 	import { offlineQueue, oldCopyNotDeletedText } from '#lib/features/offline/index.js';
@@ -30,6 +30,12 @@
 		await goto(resolve('/matches/[code]', { code: result.match.code }));
 	}
 
+	/** The player said it is the match already on OPEN, so nothing was sent. */
+	async function same(code: MatchCode) {
+		doneFixing();
+		await goto(resolve('/matches/[code]', { code }));
+	}
+
 	async function queued() {
 		doneFixing();
 		toast("No connection. Match saved on this device, and we'll send it when you're back online.");
@@ -54,6 +60,7 @@
 					{own}
 					onrecorded={recorded}
 					onqueued={queued}
+					onsame={same}
 					fixing={fixing?.problem
 						? { form: fixing.form, fields: fixing.problem.fields }
 						: undefined}

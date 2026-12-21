@@ -24,6 +24,7 @@ function dto(overrides: Partial<MatchDto> = {}): MatchDto {
 		code: matchCode,
 		my_team: null,
 		my_decision: 'none',
+		another_match: false,
 		confirmed_by_team: null,
 		created_at: '2026-11-14T18:00:00Z',
 		status: 'pending',
@@ -131,6 +132,11 @@ describe('toMatch', () => {
 
 	it('carries a withdrawn dispute through as withdraw', () => {
 		expect(toMatch(dto({ my_team: 'A', my_decision: 'withdraw' })).viewerDecision).toBe('withdraw');
+	});
+
+	it('keeps that the reporter called it another match', () => {
+		expect(toMatch(dto({ another_match: true })).anotherMatch).toBe(true);
+		expect(toMatch(dto()).anotherMatch).toBe(false);
 	});
 
 	it("carries the API's two dispute answers through, whatever the latest decision", () => {

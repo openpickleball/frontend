@@ -250,7 +250,7 @@ describe('confirmedText', () => {
 			{ status: 'confirmed', viewerState: 'confirmed' }
 		);
 		expect(confirmedText(held, { vouched: false }, false)).toBe(
-			"Another match has the same teams and date but other scores, so this one doesn't count yet."
+			"Another match has the same teams and date, so this one doesn't count yet."
 		);
 	});
 });

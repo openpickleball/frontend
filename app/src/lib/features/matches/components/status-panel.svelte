@@ -21,6 +21,7 @@
 		error = null,
 		recorded = false,
 		corrected = false,
+		another,
 		correctHref,
 		replacedByHref,
 		matchesHref,
@@ -40,6 +41,11 @@
 		recorded?: boolean;
 		/** The player just saved this match as a correction of another one, so the panel says so. */
 		corrected?: boolean;
+		/**
+		 * Set while the player's team has yet to confirm a match reported as another one between these
+		 * teams on this day (frontend#783): the matches before it, with their scores.
+		 */
+		another?: { href: string; scores: string }[];
 		/** Where "Correct the score" goes: the correction page for this match. */
 		correctHref?: string;
 		/**
@@ -99,6 +105,18 @@
 		<p class="mt-2 max-w-md text-secondary">You just recorded this match.</p>
 	{/if}
 	<p class="mt-2 max-w-md text-muted">{panel.text}</p>
+	{#if another}
+		<div class="mt-2 grid max-w-md gap-1">
+			<p>Reported as another match between these teams on this day, not the same one sent twice.</p>
+			{#each another as earlier (earlier.href)}
+				<p>
+					<Button variant="link" size="inline" href={earlier.href} class="tabular-nums">
+						Earlier match: {earlier.scores}
+					</Button>
+				</p>
+			{/each}
+		</div>
+	{/if}
 	{#if replacedByHref && match.status === 'voided'}
 		<p class="mt-2 max-w-md">
 			<Button variant="link" size="inline" href={replacedByHref}>See the corrected match</Button>

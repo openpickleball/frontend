@@ -1,20 +1,14 @@
-import {
-	AGREEMENTS_REQUIRED,
-	MFA_REQUIRED,
-	api,
-	isAppError,
-	unwrap,
-	type ApiOption
-} from '#lib/api/index.js';
-import { duplicateMatchCode, toMatch, type Match, type MatchCode } from '#lib/domain/index.js';
+import { AGREEMENTS_REQUIRED, MFA_REQUIRED, isAppError } from '#lib/api/index.js';
+import { duplicateMatchCode, toMatch, type Match } from '#lib/domain/index.js';
+import { sendReport, type SendOptions } from '#lib/features/same-teams/index.js';
 import type { MatchBody, Problem } from './types.js';
 
 /**
  * What one send of a queued match came to.
  * - `sent`: the backend recorded it (2xx). `match` is null only if the answer could not be read.
- * - `duplicate`: a 409 `duplicate_match` that names the earlier match. The backend names it only
- *   when the player sent it or played in it, so it is the player's own match, often this same one
- *   sent before the connection dropped. It counts as sent.
+ * - `ask`: nothing was sent. The same teams already have a match that day, often this same one
+ *   sent before the connection dropped. Only the player can tell (frontend#783).
+ * - `stopped`: nothing was sent, because the queue shows another account or nobody by now.
  * - `refused`: sending again would get the same answer. The player has to see it.
  * - `signin`: a 401. Keep it and send it once the player signs in again.
  * - `mfa`: a 403 `mfa_required`. Keep it and send it once the session passes two-factor.
@@ -24,7 +18,8 @@ import type { MatchBody, Problem } from './types.js';
  */
 export type SendOutcome =
 	| { kind: 'sent'; match: Match | null }
-	| { kind: 'duplicate'; code: MatchCode }
+	| { kind: 'ask'; earlier: Match[] }
+	| { kind: 'stopped' }
 	| { kind: 'refused'; problem: Problem }
 	| { kind: 'signin' }
 	| { kind: 'mfa' }
@@ -34,6 +29,7 @@ export type SendOutcome =
 export const REFUSED_MESSAGE =
 	"We couldn't record this match. You can only record a match you played in.";
 export const DUPLICATE_MESSAGE = 'This match was already recorded. Look for it in your matches.';
+export const ALREADY_THERE_MESSAGE = "OPEN already has this match, so it wasn't sent again.";
 export const INVALID_MESSAGE = "Some details weren't accepted.";
 
 /** Map a failed send onto what the queue does with it. */
@@ -50,10 +46,11 @@ export function outcomeOf(error: unknown): SendOutcome {
 			return { kind: 'signin' };
 		case 'duplicate': {
 			const code = duplicateMatchCode(error);
-			if (code) return { kind: 'duplicate', code };
 			return {
 				kind: 'refused',
-				problem: { kind: 'duplicate', message: DUPLICATE_MESSAGE, fields: {} }
+				problem: code
+					? { kind: 'duplicate', message: ALREADY_THERE_MESSAGE, fields: {}, code }
+					: { kind: 'duplicate', message: DUPLICATE_MESSAGE, fields: {} }
 			};
 		}
 		case 'validation':
@@ -81,17 +78,17 @@ export function outcomeOf(error: unknown): SendOutcome {
 	}
 }
 
-/** Send one queued match with `POST matches/`. Never throws. */
-export async function sendQueued(body: MatchBody, options: ApiOption = {}): Promise<SendOutcome> {
-	const client = options.api ?? api;
-	let created;
+/** Send one queued match, unless the player has to be asked first. Never throws. */
+export async function sendQueued(body: MatchBody, options: SendOptions = {}): Promise<SendOutcome> {
+	let result;
 	try {
-		created = await unwrap(client.open.POST('/api/v1/matches/', { body }));
+		result = await sendReport({ ...body, separate_from: body.separate_from ?? [] }, options);
 	} catch (error) {
 		return outcomeOf(error);
 	}
+	if (result.kind !== 'recorded') return result;
 	try {
-		return { kind: 'sent', match: toMatch(created) };
+		return { kind: 'sent', match: toMatch(result.created) };
 	} catch {
 		// The backend has it. A match we can't read is still sent.
 		return { kind: 'sent', match: null };

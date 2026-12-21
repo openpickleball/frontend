@@ -41,7 +41,8 @@ describe('a new match', () => {
 	const ways = {
 		'a player reports': {
 			signIn: () => signedIn(VERIFIED_EMAIL),
-			send: (api: Api, body: NewMatch) => api.open.POST('/api/v1/matches/', { body })
+			send: (api: Api, body: NewMatch) =>
+				api.open.POST('/api/v1/matches/', { body: { ...body, separate_from: [] } })
 		},
 		'an organizer adds': {
 			signIn: () => signedIn(adminWithTwoFactor()),

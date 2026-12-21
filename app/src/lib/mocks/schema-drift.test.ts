@@ -10,6 +10,7 @@ import {
 	SCORING_TYPES,
 	VOID_DISPUTE_RESULTS
 } from '../domain/models';
+import { MAX_SEPARATE_FROM } from '../domain/repeat-match';
 import { RESULT_ROWS, RESULTS_FILE_STATUSES, RESULTS_LOCATION_MAX } from '../domain/results-file';
 import {
 	EVENTS_MAX_PAGE_SIZE,
@@ -22,6 +23,7 @@ import {
 	PICTURE_REPORT_REASONS,
 	DISPUTE_OUTCOMES,
 	MY_MATCH_STATES,
+	SEPARATE_FROM_CODE_MAX_LENGTH,
 	SETTLE_REASON_MAX_LENGTH,
 	VIEW_AS,
 	VOID_RESOLUTIONS
@@ -93,6 +95,12 @@ describe('schema/open.json against the domain and the mock', () => {
 		expect(properties?.team_a.maxItems).toBe(MAX_TEAM_ENTRIES);
 		expect(properties?.team_b.maxItems).toBe(MAX_TEAM_ENTRIES);
 		expect(properties?.games.maxItems).toBe(MAX_GAME_ENTRIES);
+	});
+
+	it('limits the named reports as the app and the mock do', () => {
+		const named = schemas.MatchSubmitIn.properties?.separate_from as Schema & { items: Schema };
+		expect(named.maxItems).toBe(MAX_SEPARATE_FROM);
+		expect(named.items.maxLength).toBe(SEPARATE_FROM_CODE_MAX_LENGTH);
 	});
 
 	it.each(['DisputeResolutionIn', 'DisputeCorrectionIn', 'VoidDisputeResolutionIn'])(
