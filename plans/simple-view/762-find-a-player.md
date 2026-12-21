@@ -48,6 +48,8 @@ Changed:
 - `plans/simple-view/plan.md`: tick #762, and add Decisions lines (button search, no rankings, a code lookup's hit has no rating, your own code is the preview, the Simple code message).
 - `app/AGENTS.md`: one or two short sentences in the Simple view bullet: `/players` and `/players/[code]` have Simple versions (`/players` branches on `simpleView.active` live, `/players/[code]` reads it once when it mounts, with the general rule that a page rendering `UseStandardView` reads the view once); the search runs on Search, keeps `?q=`, and shows the Doubles rating only where sent.
 
+Fold-in (review round 1, finding G): `app/src/lib/features/find-players/lookup.ts` now reports a 403 `agreements_required` as `held`, as `search.ts` does, so a whole-code search during the agreements hold asks the player to accept the updated terms instead of saying the search failed. This also fixes the standard Players page and the record form's code lookup.
+
 Not changed: `site/public/privacy/`, `site/public/terms/`, `SIMPLE_VIEW_RELEASED`, `PlayerSearch`'s behavior and the standard Players and player pages' behavior and words.
 
 ## Order of work
