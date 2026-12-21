@@ -33,7 +33,7 @@
 		/** The code in the address, as typed. The backend decides what it accepts. */
 		code: string;
 		/** Whose page it is (the route's `pageOwner`): your own code is the preview. */
-		owner: Pick<PageOwner, 'held' | 'preview' | 'viewAs' | 'errorCode' | 'retry'>;
+		owner: Pick<PageOwner, 'held' | 'preview' | 'viewer' | 'viewAs' | 'errorCode' | 'retry'>;
 		/** The reads. The real ones, with the owner's `viewAs`, unless a test gives its own. */
 		deps?: PlayerProfileDeps;
 	} = $props();
@@ -136,7 +136,8 @@
 		</div>
 
 		<div class="grid gap-4 border-t border-line pt-8">
-			{#if !owner.preview}
+			<!-- Compare is for a player, on another player's page, as the standard page offers it. -->
+			{#if owner.viewer !== null && !owner.preview}
 				<p>To compare your record with {name}, use the standard view.</p>
 			{/if}
 			<UseStandardView />
