@@ -36,7 +36,6 @@ export type RankingEntry = {
 	rating: number;
 	reliability: number;
 	reliabilityLevel: ReliabilityLevel;
-	importedReliability: number | null;
 	/** The backend's `demonstration`: this figure is a demonstration one. */
 	demonstration: boolean;
 };
@@ -59,7 +58,6 @@ function toRankingEntry(dto: RankingEntryOut): RankingEntry {
 		rating: dto.rating,
 		reliability: dto.reliability,
 		reliabilityLevel: dto.reliability_level,
-		importedReliability: dto.imported_reliability,
 		demonstration: dto.demonstration
 	};
 }

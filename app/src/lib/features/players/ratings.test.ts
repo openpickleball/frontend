@@ -95,13 +95,12 @@ describe('reliability level', () => {
 });
 
 describe('RATING_TERMS', () => {
-	it('explains reliability in four terms, then the external one, in this order', () => {
+	it('explains reliability in four terms, in this order', () => {
 		expect(Object.values(RATING_TERMS).map((item) => item.term)).toEqual([
 			'Reliability',
 			'What raises reliability',
 			'What lowers reliability',
-			'What reliability is not',
-			'Reliability from an external rating'
+			'What reliability is not'
 		]);
 	});
 
@@ -123,10 +122,8 @@ describe('RATING_TERMS', () => {
 		);
 	});
 
-	it('has no number or threshold of our own, except the external 0 to 100', () => {
-		const { imported, ...own } = RATING_TERMS;
-		for (const item of Object.values(own)) expect(item.text).not.toMatch(/\d/);
-		expect(imported.text).toBe('How sure the external rating it started from is, from 0 to 100.');
+	it('has no number or threshold of our own', () => {
+		for (const item of Object.values(RATING_TERMS)) expect(item.text).not.toMatch(/\d/);
 	});
 });
 

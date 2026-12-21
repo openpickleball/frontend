@@ -17,7 +17,6 @@ function change(more: Partial<RatingChange>): RatingChange {
 		kind: 'replay',
 		value: 3.4,
 		reliability: 58,
-		importedReliability: null,
 		established: true,
 		reliabilityLevel: 'reliable',
 		demonstration: true,

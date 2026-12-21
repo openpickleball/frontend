@@ -53,7 +53,6 @@ describe('reliability copy', () => {
 			value: 3.51,
 			reliability: 80,
 			reliabilityLevel: 'reliable',
-			importedReliability: 30,
 			established: true,
 			demonstration: true,
 			updatedAt: '2026-11-15T09:00:00Z',

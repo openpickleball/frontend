@@ -21,7 +21,6 @@ const RATED: PlayerRatings = {
 			format: 'doubles',
 			value: 3.21,
 			reliability: 64,
-			importedReliability: null,
 			established: true,
 			reliabilityLevel: 'reliable',
 			demonstration: true,

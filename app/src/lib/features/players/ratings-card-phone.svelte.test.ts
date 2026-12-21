@@ -17,7 +17,6 @@ function rating(format: Rating['format'], reliabilityLevel: Rating['reliabilityL
 		value: 3.79,
 		reliability: 50,
 		reliabilityLevel,
-		importedReliability: null,
 		established: true,
 		demonstration: true,
 		updatedAt: '2026-11-15T09:00:00Z',

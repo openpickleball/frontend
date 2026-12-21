@@ -17,7 +17,6 @@ const ONLY_MIXED_RATING: PlayerRatings = {
 			format: 'mixed_doubles',
 			value: 3.42,
 			reliability: 65,
-			importedReliability: null,
 			established: true,
 			reliabilityLevel: 'reliable',
 			demonstration: true,

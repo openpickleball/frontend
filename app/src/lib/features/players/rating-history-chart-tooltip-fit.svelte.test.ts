@@ -15,7 +15,6 @@ function change(day: number): RatingChange {
 		kind: 'live_update',
 		value: 3 + day / 100,
 		reliability: 72,
-		importedReliability: null,
 		established: true,
 		reliabilityLevel: 'reliable',
 		demonstration: true,

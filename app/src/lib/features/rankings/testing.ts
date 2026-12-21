@@ -13,7 +13,6 @@ export function rankingEntry(n: number, more: Partial<RankingEntry> = {}): Ranki
 		rating: Math.round((5 - n * 0.02) * 100) / 100,
 		reliability: 60 + (n % 30),
 		reliabilityLevel: 'reliable',
-		importedReliability: null,
 		demonstration: true,
 		...more
 	};

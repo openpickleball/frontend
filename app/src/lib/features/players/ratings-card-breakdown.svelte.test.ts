@@ -13,7 +13,6 @@ function rating(more: Partial<Rating>): Rating {
 		format: 'singles',
 		value: 3.05,
 		reliability: 72,
-		importedReliability: null,
 		established: true,
 		reliabilityLevel: 'reliable',
 		demonstration: true,

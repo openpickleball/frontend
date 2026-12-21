@@ -13,7 +13,6 @@ const items: RatingChange[] = Array.from({ length: 12 }, (_, i) => ({
 	kind: 'live_update',
 	value: 3 + (12 - i) / 100,
 	reliability: 50,
-	importedReliability: null,
 	established: true,
 	reliabilityLevel: 'reliable',
 	demonstration: true,

@@ -1447,7 +1447,7 @@ describe('get_player_ratings', () => {
 			ratings: {
 				doubles: { rating: 3.41, reliability: 66, provisional: true, demonstration: true },
 				mixed_doubles: { rating: 3.42, reliability: 65, provisional: true, demonstration: true },
-				doubles_women: { rating: 3.31, reliability: 40, imported_reliability: 30 }
+				doubles_women: { rating: 3.31, reliability: 40 }
 			}
 		});
 		expect(Object.keys(body.ratings)).toHaveLength(3);

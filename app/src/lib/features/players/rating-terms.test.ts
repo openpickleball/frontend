@@ -12,7 +12,6 @@ function doubles(more: Partial<Rating>): string | undefined {
 			value: 3.51,
 			reliability: 80,
 			reliabilityLevel: 'reliable',
-			importedReliability: null,
 			established: true,
 			demonstration: true,
 			updatedAt: '2026-11-15T09:00:00Z',
@@ -48,7 +47,6 @@ describe('ratingTerms: what reliability means, and the link to how it is calcula
 			value: 3.51,
 			reliability: 80,
 			reliabilityLevel: 'reliable',
-			importedReliability: 30,
 			established: true,
 			demonstration: true,
 			updatedAt: '2026-11-15T09:00:00Z',
@@ -57,13 +55,12 @@ describe('ratingTerms: what reliability means, and the link to how it is calcula
 		}
 	];
 
-	it('puts the four reliability terms first, then the external one, then the formats', () => {
+	it('puts the four reliability terms first, then the formats', () => {
 		expect(ratingTerms(ONE).map((one) => one.term)).toEqual([
 			'Reliability',
 			'What raises reliability',
 			'What lowers reliability',
 			'What reliability is not',
-			'Reliability from an external rating',
 			'Doubles'
 		]);
 	});
