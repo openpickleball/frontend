@@ -8,6 +8,10 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import Fixture from './simple-view-note-narrow-fixture.test.svelte';
 
+// The note's choice is read when its module loads, and other files' tests may have turned Simple
+// view on in this browser, which stores it. Clear it before anything imports the store.
+vi.hoisted(() => localStorage.removeItem('simple-view-note'));
+
 vi.mock('./flag.js', () => ({ SIMPLE_VIEW_RELEASED: true, simpleViewOffered: true }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(async () => {}) }));
 

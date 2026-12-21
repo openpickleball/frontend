@@ -10,6 +10,10 @@ import type { PlayerCode } from '#lib/domain/index.js';
 import { myCode } from '#lib/features/players/index.js';
 import { simpleView } from '#lib/features/simple-view/index.js';
 
+// The note's choice is read when its module loads, and other files' tests may have turned Simple
+// view on in this browser, which stores it. Clear it before anything imports the store.
+vi.hoisted(() => localStorage.removeItem('simple-view-note'));
+
 vi.mock('#lib/features/simple-view/flag.js', () => ({
 	SIMPLE_VIEW_RELEASED: true,
 	simpleViewOffered: true
