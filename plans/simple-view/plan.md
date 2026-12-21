@@ -21,7 +21,7 @@ Option A: Home shows the player's rating, then every task as one labeled button.
 - [x] #758: the prototype in `design/`, this plan, the release flag, the stored choice, the Display section in Settings, the "Simple view is on" page, the Simple layout and the shared large parts.
 - [x] #759: Simple Home.
 - [x] #760: Check a score.
-- [ ] #761: Record a match.
+- [x] #761: Record a match.
 - [ ] #762: Find a player.
 - [ ] #763: Get help.
 - [ ] #764: accessibility check, end-to-end tests of every task, then set `SIMPLE_VIEW_RELEASED` to `true`, add the Account menu item and the note on Home.
@@ -57,4 +57,7 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
 - **Mock builds offer Simple view before the release** (#758). See the flag above. A build players get never does until the flag is on.
 - **A held match opens the standard match page** in the Simple layout (2026-12-20, #760), not a Simple vouch page: the standard page already explains the hold and that a vouch can't be undone. So does every match the Simple page does not check.
 - **The Simple match page names no submitter** (2026-12-20, #760): `MatchOut` has none. Its source line names the event, the club or the app that sent the match, and the status sentence says who confirmed it.
+- **Recent players come from the player's own matches** (2026-12-21, #761): the first page of `GET me/matches` with every state, newest first, each player once, at most 6. A player with no code (private, deleted or inactive) can't be sent, so is left out. No new read or storage.
+- **The rules line sits at the top of the Simple record form** (2026-12-21, #761), above "When did you play?", with "Other rules" right under it, so a player sees what is chosen before filling anything in.
+- **The Simple record form starts with three games** (2026-12-21, #761), as the prototype did, and drops empty ones at the end on "Check the match". A form with only empty games is not a draft, so Simple Home does not offer to finish it.
 - **Standard pages keep their own sizes** in the Simple layout (#758). Only Simple pages, through the large parts' page wrapper, set the 1.375rem body text, so a standard page opened from a link looks as it always does, under the large "Back to Home".
