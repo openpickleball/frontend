@@ -1890,9 +1890,9 @@ const to2 = (value: number) => Math.round(value * 100) / 100;
 /**
  * 108 made-up players with a Doubles rating, so with the fixture players Doubles runs past the
  * depth of 100, and the first 6 with a Singles rating too. Every ninth rating equals the one
- * before it (a shared rank), every seventh is provisional, and every eleventh carries an imported
- * reliability. One name is long, to wrap on a phone. Quenmarch has more than enough players;
- * its city Zorvale has only the two fixture players, too few to rank.
+ * before it (a shared rank), and every seventh is provisional. One name is long, to wrap on a
+ * phone. Quenmarch has more than enough players; its city Zorvale has only the two fixture
+ * players, too few to rank.
  */
 export const RANKING_PLAYERS: readonly FixtureRankingPlayer[] = Array.from(
 	{ length: 108 },

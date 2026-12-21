@@ -182,7 +182,7 @@ describe('GET /api/v1/rankings', () => {
 				);
 				const entries = pages.flatMap((page) => page.body.entries);
 				expect(entries.length).toBeGreaterThan(0);
-				// The made-up players, with imported reliability and provisional ones among them.
+				// The made-up players, with provisional ones among them.
 				expect(entries.some((entry) => entry.code.startsWith('P-RK'))).toBe(true);
 				// Over 200 answers, asked for together so each does not wait for the last (frontend#629).
 				const check = async (entry: (typeof entries)[number]) => {

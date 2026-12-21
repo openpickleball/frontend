@@ -1,6 +1,6 @@
 # Plan: Stop showing reliability from an external rating (issue #820)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Medium. A changed API schema raises it from Low; the app's own code does not change, only the schema snapshot, the generated types, the mocks and the tests.
 
@@ -26,6 +26,7 @@ The issue says to wait for the backend release. This PR does not wait (Brad's re
 - `app/src/lib/api/schema/open.json`, `app/src/lib/api/generated/open.d.ts`: the pull and the generation.
 - `app/src/lib/mocks/data-export.ts`, `app/src/lib/mocks/data-export.test.ts`, `app/e2e/data-export.spec.ts`: format version `'5'` to `'6'`.
 - `app/src/lib/mocks/fixtures.ts` (two places), `app/src/lib/mocks/rankings.ts`: drop `imported_reliability: null`.
+- `app/src/lib/mocks/fixtures.ts` (the `RANKING_PLAYERS` doc comment), `app/src/lib/mocks/rankings.test.ts`: their comments no longer mention an imported reliability.
 - Tests: `app/src/lib/features/players/format-groups.test.ts`, `app/src/lib/features/players/ratings.test.ts` (two places), `app/src/lib/features/players/rating-history-series-unknown-rows.test.ts`, `app/src/lib/features/rankings/rankings.test.ts`: drop `imported_reliability: null`.
 - `app/src/lib/features/simple-view/testing/simple-player.ts`, `app/src/lib/features/simple-view/simple-home.svelte.test.ts`: drop `importedReliability: null` from their made-up ratings (the domain rating type has no such field since #821).
 - This plan.
