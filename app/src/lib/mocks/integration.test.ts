@@ -1445,7 +1445,7 @@ describe('get_player_ratings', () => {
 			profile_url: `https://openpb.org/players/${tamsin}`,
 			demonstration: true,
 			ratings: {
-				doubles: { rating: 3.41, reliability: 66, provisional: true, demonstration: true },
+				doubles: { rating: 3.41, reliability: 66, provisional: false, demonstration: true },
 				mixed_doubles: { rating: 3.42, reliability: 65, provisional: true, demonstration: true },
 				doubles_women: { rating: 3.31, reliability: 40 }
 			}
@@ -1469,6 +1469,35 @@ describe('get_player_ratings', () => {
 		mockStore.logout();
 		const own = await signedIn();
 		expect(Object.keys((await unwrap(ratingsOf(own, tamsin))).ratings)).toHaveLength(3);
+	});
+
+	it('sends the fixed made-up percentile on her doubles rating only, to every viewer', async () => {
+		const percentiles = async (api: Api) =>
+			Object.entries((await unwrap(ratingsOf(api, tamsin))).ratings).map(
+				([format, rating]) => [format, rating.percentile] as const
+			);
+		const expected = [
+			['doubles', 64],
+			['mixed_doubles', null],
+			['doubles_women', null]
+		];
+		expect(await percentiles(await signedIn())).toEqual(expected);
+		mockStore.logout();
+		const kit = await signedIn('kit@example.com');
+		expect(await percentiles(kit)).toEqual(expected);
+		// Every other player's percentiles stay null.
+		const oren = await unwrap(ratingsOf(kit, code('oren')));
+		expect(Object.values(oren.ratings).map((rating) => rating.percentile)).toEqual([
+			null,
+			null,
+			null
+		]);
+	});
+
+	it('sends no percentile once she leaves rankings, as the backend does', async () => {
+		mockStore.playerByCode(tamsin)!.privacy.ranking_visibility = 'private';
+		const body = await unwrap(ratingsOf(await signedIn(), tamsin));
+		expect(body.ratings.doubles?.percentile).toBeNull();
 	});
 });
 

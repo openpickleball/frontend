@@ -1622,9 +1622,8 @@ export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 	tamsin: {
 		// Every doubles match counts toward overall Doubles too, as the backend does, so her 213
 		// doubles matches in `STATS` give her a Doubles rating next to the mixed and women's ones.
-		doubles: demo('doubles', 3.41, 66, '2026-11-17T09:00:00Z', 213, '2026-11-16', {
-			provisional: true
-		}),
+		// Established and not provisional, so the rating lookup may send its percentile.
+		doubles: demo('doubles', 3.41, 66, '2026-11-17T09:00:00Z', 213, '2026-11-16'),
 		mixed_doubles: demo('mixed_doubles', 3.42, 65, '2026-11-17T09:00:00Z', 212, '2026-11-02', {
 			provisional: true
 		}),
@@ -1640,6 +1639,16 @@ export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 	},
 	bea: { singles: demo('singles', 3.05, 72, '2026-11-15T09:00:00Z', 31, '2026-11-15') }
 };
+
+/**
+ * Percentiles the rating lookup sends (`LookupRatingOut.percentile`): fixed made-up numbers, never
+ * worked out from other players. Only Tamsin's Doubles has one, so her own Insights page shows
+ * Where you stand (frontend#366). Every other rating's percentile is null, as the backend sends it
+ * for a pool with too few ranked players.
+ */
+export const PERCENTILES: Partial<
+	Record<PlayerKey, Partial<Record<'singles' | 'doubles', number>>>
+> = { tamsin: { doubles: 64 } };
 
 type RatingHistoryItemOut = components['schemas']['RatingHistoryItemOut'];
 

@@ -741,7 +741,7 @@ describe('fetchRatings', () => {
 					updatedAt: '2026-11-17T09:00:00Z',
 					matchesPlayed: 213,
 					lastPlayed: '2026-11-16',
-					percentile: null
+					percentile: 64
 				},
 				{
 					format: 'mixed_doubles',

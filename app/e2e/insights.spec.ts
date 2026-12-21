@@ -428,7 +428,9 @@ test('the time range narrows the chart, stays in the address and carries across 
 
 // The summary, the table behind See the numbers and How this works (frontend#787). The table holds
 // the same changes the points are drawn from, newest first.
-const numbers = (page: Page) => page.getByTestId('chart-numbers');
+// Where you stand has its own (frontend#366), so these look inside the rating history only.
+const history = (page: Page) => page.getByTestId('player-rating-history');
+const numbers = (page: Page) => history(page).getByTestId('chart-numbers');
 const tableRows = (page: Page) =>
 	numbers(page)
 		.locator('tbody tr')
@@ -445,7 +447,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
 			await page.setViewportSize({ width, height: 900 });
 			await page.goto(PAGE);
 			await expect(chart(page)).toHaveAttribute('data-format', 'doubles');
-			await expect(page.getByTestId('chart-summary')).toHaveText(
+			await expect(history(page).getByTestId('chart-summary')).toHaveText(
 				/^The Doubles rating was \d\.\d\d on \d+ \w+ 2026 and \d\.\d\d on \d+ \w+ 2026\.$/
 			);
 			const table = numbers(page).getByRole('table', {
@@ -525,3 +527,86 @@ test("another player's Insights has the same table, with unlinked points", async
 	);
 	await expectNoAxeViolations(page, { include: '[data-testid="player-rating-history"]' });
 });
+
+// Where you stand (frontend#366): on your own Insights only, from the percentile the mock sends
+// for Tamsin's Doubles (a fixed made-up 64). Her Singles has none.
+const standing = (page: Page) => page.getByRole('region', { name: 'Where you stand', exact: true });
+const standingHeading = (page: Page) => page.getByRole('heading', { name: 'Where you stand' });
+
+test('Where you stand shows first after the picker, then goes with Singles and comes back', async ({
+	page
+}) => {
+	await page.goto(PAGE);
+	await expect(standing(page)).toBeVisible();
+	await expect(standing(page).getByTestId('chart-summary')).toHaveText(
+		'Your doubles rating is higher than 64% of ranked players.'
+	);
+	await expect(
+		standing(page).getByRole('button', { name: 'Demonstration, what this means' })
+	).toHaveCount(1);
+	await expect(standing(page).getByTestId('standing-marker')).toBeVisible();
+	// The first section after the picker, before the rating history.
+	const order = await page
+		.locator('[data-testid="format-picker"], section')
+		.evaluateAll((nodes) =>
+			nodes.map((node) =>
+				node.matches('[data-testid="format-picker"]')
+					? 'picker'
+					: (node.querySelector('h2')?.textContent?.trim() ?? '')
+			)
+		);
+	expect(order.slice(order.indexOf('picker'), order.indexOf('picker') + 3)).toEqual([
+		'picker',
+		'Where you stand',
+		'Rating history'
+	]);
+
+	await picker(page).getByRole('radio', { name: 'Singles' }).click();
+	await expect(chart(page)).toHaveAttribute('data-format', 'singles');
+	await expect(standingHeading(page)).toHaveCount(0);
+	await picker(page).getByRole('radio', { name: 'Doubles' }).click();
+	await expect(standing(page)).toBeVisible();
+});
+
+test('Where you stand links to the Doubles rankings', async ({ page }) => {
+	await page.goto(PAGE);
+	const link = standing(page).getByRole('link', { name: 'Rankings' });
+	await expect(link).toHaveAttribute('href', '/players?format=doubles');
+	await link.click();
+	await expect(page).toHaveURL('/players?format=doubles');
+});
+
+test("Where you stand is not in the preview or on another player's Insights", async ({ page }) => {
+	await page.goto(`${PAGE}?preview=1`);
+	await expect(chart(page)).toBeVisible();
+	await expect(standingHeading(page)).toHaveCount(0);
+	await page.goto(`/players/${oren.code}/insights`);
+	await expect(chart(page)).toBeVisible();
+	await expect(standingHeading(page)).toHaveCount(0);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+	for (const width of [320, 375, 1280]) {
+		test(`Where you stand opens its numbers by keyboard and fits (${colorScheme}, ${width}px)`, async ({
+			page
+		}) => {
+			await page.emulateMedia({ colorScheme });
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(PAGE);
+			await expect(standing(page)).toBeVisible();
+			const table = standing(page).getByRole('table', {
+				name: 'Your doubles rating against ranked players'
+			});
+			await expect(table).toBeHidden();
+			await standing(page).locator('summary').focus();
+			await page.keyboard.press('Enter');
+			await expect(table).toBeVisible();
+			await expect(table.getByRole('rowheader')).toHaveText('Doubles');
+			await expect(table.getByRole('cell')).toHaveText('64%');
+			await expectNoSidewaysScroll(page);
+			await expectNoAxeViolations(page, {
+				include: 'section:has([data-testid="player-standing"])'
+			});
+		});
+	}
+}
