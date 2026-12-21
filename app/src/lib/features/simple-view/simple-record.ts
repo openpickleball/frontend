@@ -252,6 +252,13 @@ export function whoChecks(lineup: Lineup): string {
 }
 
 type Row = { a: string; b: string };
+
+/** The games without the ones at the end with both scores empty, which were not played. Keeps one. */
+export function withoutEmptyEnd<T extends Row>(games: readonly T[]): T[] {
+	let end = games.length;
+	while (end > 1 && games[end - 1].a.trim() === '' && games[end - 1].b.trim() === '') end--;
+	return games.slice(0, end).map((game) => ({ ...game }));
+}
 const points = (text: string) => Number(text.trim());
 const gameCount = (n: number) => (n === 1 ? '1 game' : `${n} games`);
 
