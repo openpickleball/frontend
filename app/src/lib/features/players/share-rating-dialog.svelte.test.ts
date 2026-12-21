@@ -10,7 +10,6 @@ const rating: Rating = {
 	value: 3.62,
 	reliability: 40,
 	reliabilityLevel: 'building',
-	importedReliability: null,
 	established: false,
 	demonstration: true,
 	updatedAt: '2026-11-15T09:00:00Z',
