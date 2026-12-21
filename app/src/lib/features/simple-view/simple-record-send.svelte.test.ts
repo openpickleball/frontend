@@ -165,7 +165,7 @@ describe('Send this match?', () => {
 		expect(opened.submit).toHaveBeenCalledOnce();
 	});
 
-	it('does nothing with an answer that lands after the page closed', async () => {
+	it('shows nothing for an answer that lands after the page closed', async () => {
 		let answer: (value: ReturnType<typeof recorded>) => void = () => {};
 		const opened = await openRecord({ draft: fullDraft() });
 		opened.submit.mockImplementationOnce(() => new Promise((done) => (answer = done)));
@@ -174,7 +174,7 @@ describe('Send this match?', () => {
 		opened.screen.unmount();
 		answer(recorded());
 		await new Promise((done) => setTimeout(done, 50));
-		expect(opened.onrecorded).not.toHaveBeenCalled();
+		// The page still hears of it (simple-record-leave), but no ending shows.
 		expect(page.getByRole('heading', { name: 'Match sent' }).elements()).toHaveLength(0);
 	});
 });

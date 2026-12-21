@@ -48,6 +48,10 @@
 	let ended = $state<{ to: Ending; doubles: boolean } | null>(null);
 	// Bumped after each send, so the next match starts from a new, blank form.
 	let round = $state(0);
+	// The refused match whose fix just ended. Only that copy is done: another one to fix (the queue
+	// notice's "Fix and record again" on this same page) starts from its own values and errors.
+	let endedFix = $state<string | null>(null);
+	const visitFixing = $derived(fixing && fixing.id !== endedFix ? fixing : null);
 
 	const step = $derived(page.state.simpleRecord);
 	// The ending shows only while the history is on its entry.
@@ -60,6 +64,7 @@
 	/** End the match with its ending page, in place of the step it was sent from. */
 	async function end(to: Ending, doubles: boolean) {
 		ended = { to, doubles };
+		if (visitFixing) endedFix = visitFixing.id;
 		// The ending's address has no `?fix=`: the fixed copy is gone.
 		await goto(resolve(ROUTES.record), {
 			shallow: true,
@@ -101,10 +106,10 @@
 		</p>
 	</SimpleDone>
 {:else}
-	{#key `${round}|${fixing?.id ?? ''}`}
+	{#key `${round}|${visitFixing?.id ?? ''}`}
 		<SimpleRecordVisit
 			{own}
-			fixing={round === 0 ? fixing : null}
+			fixing={visitFixing}
 			{onrecorded}
 			{onqueued}
 			{onsame}
