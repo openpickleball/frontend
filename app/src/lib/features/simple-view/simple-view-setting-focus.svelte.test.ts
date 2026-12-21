@@ -18,6 +18,8 @@ vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/settings')
 
 afterEach(() => {
 	localStorage.removeItem('simple-view');
+	// turnOn() also dismisses the Home note: leave the next file's note as it found it.
+	localStorage.removeItem('simple-view-note');
 	simpleView.chosen = false;
 	simpleView.offNote = false;
 });

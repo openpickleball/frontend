@@ -25,6 +25,8 @@ beforeEach(() => {
 
 afterEach(() => {
 	localStorage.removeItem('simple-view');
+	// turnOn() also dismisses the Home note: leave the next file's note as it found it.
+	localStorage.removeItem('simple-view-note');
 	vi.mocked(goto).mockClear();
 	(appPage.url as URL).pathname = '/settings';
 });
