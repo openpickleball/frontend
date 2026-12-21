@@ -33,8 +33,15 @@
 </script>
 
 {#if simpleView.noteShown}
-	<Alert class={className} data-testid="simple-view-note">
-		<AlertTitle>Want bigger text and buttons?</AlertTitle>
+	<!-- An offer, not news: a named region, not Alert's polite status, so a screen reader does not
+	     read it out on every visit to Home. -->
+	<Alert
+		class={className}
+		role="region"
+		aria-labelledby="simple-view-note-title"
+		data-testid="simple-view-note"
+	>
+		<AlertTitle id="simple-view-note-title">Want bigger text and buttons?</AlertTitle>
 		<AlertDescription>
 			Simple view has bigger text, bigger buttons and fewer choices. You can go back to this view at
 			any time.
