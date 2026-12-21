@@ -335,12 +335,15 @@ export class OfflineQueue {
 	}
 
 	/**
-	 * A question was about the matches `shown`, and of those only `there` still stand: a voided one is
-	 * nothing to ask about. Ask about the ones that are left. With none left the match is marked
-	 * `gone` and stays until the player records or deletes it: it is never sent by itself. A read
-	 * that finds none is believed once for each question. When "Record this match" then asks the same
-	 * again, that read was behind, and the question stays. `checked` is a read the player asked for
-	 * by pressing No, which is always believed. Resolves to true when the match changed.
+	 * A question was about the matches `shown`, and a read found `there`: every report of these teams
+	 * that day that the match doesn't name yet, in `orderEarlier` order. The question follows what
+	 * OPEN has now. With some of `shown` gone and nothing new, it asks about the ones left. With a
+	 * report it didn't show, such as the new match a correction made, it asks about what was found:
+	 * the player hasn't seen that one. With nothing found the match is marked `gone` and stays until
+	 * the player records or deletes it: it is never sent by itself. A read that finds nothing is
+	 * believed once for each question. When "Record this match" then asks the same again, that read
+	 * was behind, and the question stays. `checked` is a read the player asked for by pressing No,
+	 * which is always believed. Resolves to true when the match changed.
 	 */
 	async stillThere(
 		id: string,
@@ -348,12 +351,14 @@ export class OfflineQueue {
 		there: readonly MatchCode[],
 		checked = false
 	): Promise<boolean> {
-		const left = shown.filter((code) => there.includes(code));
-		if (left.length === shown.length) return false;
-		if (left.length > 0) {
+		if (there.length > 0) {
+			const asks = there.every((code) => shown.includes(code))
+				? shown.filter((code) => there.includes(code))
+				: there.slice(0, MAX_SEPARATE_FROM);
+			if (sameCodes(asks, shown)) return false;
 			return this.#answer(id, shown, false, (stored) => ({
 				...stored,
-				problem: stored.problem && { ...stored.problem, earlier: left }
+				problem: stored.problem && { ...stored.problem, earlier: [...asks] }
 			}));
 		}
 		const question = [id, ...shown].join(' ');

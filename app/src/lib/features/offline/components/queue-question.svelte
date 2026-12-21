@@ -4,7 +4,7 @@
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
 	import { Spinner } from '#lib/ui/spinner/index.js';
-	import type { Match, MatchCode } from '#lib/domain/index.js';
+	import { reportOf, sameScores, type Match, type MatchCode } from '#lib/domain/index.js';
 	import {
 		SameTeamsQuestion,
 		findEarlierReports,
@@ -39,7 +39,7 @@
 		/** "Record this match" and "Delete", once none of the earlier matches stands (`gone`). */
 		onrecord: (shown: MatchCode[]) => void;
 		ondelete: (shown: MatchCode[]) => void;
-		/** The earlier matches were read: of those `shown`, `there` are the ones that still stand. */
+		/** The earlier matches were read: `there` is what OPEN has now that the match doesn't name. */
 		onread: (shown: MatchCode[], there: MatchCode[]) => void;
 		/** Reads the earlier matches, for their scores. Tests pass their own. */
 		readEarlier?: typeof findEarlierReports;
@@ -49,8 +49,22 @@
 	const gone = $derived(item.problem?.gone === true);
 	const id = $props.id();
 	const lineup = () => ({ ...reportOfBody(item.body), format: item.body.format });
-	/** A fresh read of the codes that still stand, for No. */
-	const readNow = async () => (await readEarlier(lineup())).map((match) => match.code);
+	/**
+	 * The reports a read found that the match doesn't name yet, in the order a send asks about them
+	 * (`orderEarlier`): those with the same scores first. The read gives them newest first, and the
+	 * sort keeps that order otherwise. Those the match names are earlier answers of the player's.
+	 */
+	const unnamed = (matches: Match[]) => {
+		const named: readonly string[] = item.body.separate_from ?? [];
+		const own = reportOfBody(item.body);
+		const rank = (match: Match) => (sameScores(reportOf(match), own) ? 0 : 1);
+		return matches
+			.filter((match) => !named.includes(match.code))
+			.sort((a, b) => rank(a) - rank(b))
+			.map((match) => match.code);
+	};
+	/** A fresh read of what OPEN has now, for No. */
+	const readNow = async () => unnamed(await readEarlier(lineup()));
 	let found = $state.raw<Match[]>([]);
 	/** The matches with their scores once they are read, and links alone until then. */
 	const earlier = $derived(codes.map((code) => found.find((match) => match.code === code) ?? code));
@@ -69,10 +83,7 @@
 			(matches) => {
 				if (!current) return;
 				found = matches;
-				onread(
-					shown,
-					matches.map((match) => match.code)
-				);
+				onread(shown, unnamed(matches));
 			},
 			() => {
 				// The links alone are enough to answer.

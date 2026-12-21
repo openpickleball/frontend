@@ -79,14 +79,16 @@
 
 	/**
 	 * "No, it's the same match": read the earlier matches again, then delete the waiting one and open
-	 * the one already there. When one of them no longer stands, nothing is deleted: the question
-	 * follows what OPEN has now. When the read fails, the player's answer stands.
+	 * the one already there. When OPEN has other matches now than the question showed (one voided, or
+	 * corrected into a new one), nothing is deleted: the question follows what OPEN has now, which the
+	 * player hasn't seen. When the read fails, the player's answer stands.
 	 */
 	async function sameMatch(id: string, shown: MatchCode[], read: () => Promise<MatchCode[]>) {
 		let deleted = false;
 		answering[id] = true;
 		const there = await read().catch(() => null);
-		if (there && !shown.every((code) => there.includes(code))) {
+		const same = there && there.length === shown.length && shown.every((c) => there.includes(c));
+		if (there && !same) {
 			await stillThere(id, shown, there, true);
 			delete answering[id];
 			return;
