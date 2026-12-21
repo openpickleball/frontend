@@ -65,10 +65,17 @@
 			(doubles !== null || singles !== null)
 	);
 
-	// The notice shows only once the list is read and holds a match, oldest first.
-	const oldest = $derived(
-		waiting.status === 'ready' && waiting.count > 0 ? (waiting.matches[0] ?? null) : null
-	);
+	// The notice shows once the list is read and holds a match, oldest first, and not after a
+	// failed read. A read again sets the list back to loading (`NeedsYouView`): the notice keeps
+	// the last read's match through it, so it is not taken out of the status region and read out
+	// again (frontend#764). Before the first read lands there is nothing to keep.
+	let lastRead: { code: string } | null = null;
+	const oldest = $derived.by(() => {
+		if (waiting.status === 'ready')
+			lastRead = waiting.count > 0 ? (waiting.matches[0] ?? null) : null;
+		else if (waiting.status === 'error') lastRead = null;
+		return lastRead;
+	});
 
 	// The gate's other states show its standard content, and the Simple layout has no nav or
 	// account menu, so the way back follows it. Not while the code loads, and not where the page
