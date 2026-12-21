@@ -3,6 +3,7 @@
  * another account never sees or sends the last one's check, and an older read never undoes an
  * action's answer.
  */
+import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
@@ -169,7 +170,10 @@ describe('a read and an action at once', () => {
 		await button('Yes, the score is right').click();
 		await expect.element(h1('Thank you. The score is confirmed.')).toBeVisible();
 		first.resolve(match);
-		await settle();
+		// Wait for the stale read itself, not a timer: the page's own wait on it was queued first,
+		// so once this one is done and the page has flushed, the read has been dealt with.
+		await Promise.allSettled([first.promise]);
+		await tick();
 		expect(matchCache.get(match.code)?.status).toBe('confirmed');
 		await expect.element(h1('Thank you. The score is confirmed.')).toBeVisible();
 	});
