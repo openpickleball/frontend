@@ -1,6 +1,6 @@
 # Language setting, English only (issue #279)
 
-**Status:** active
+**Status:** done
 
 Risk tier: Low. One static row on the Settings page, built from the parts the App version row already uses. No API call, no storage, no new route, and a server render test covers all of it.
 
@@ -28,10 +28,10 @@ Settings > Help and about has a Language row that shows English. The owner asked
 
 ## Steps
 
-- [ ] Write the failing test: the rendered page's Help and about text has "Language English" right before "App version", the value element `app-language` holds "English", and the row is in no `<a>` or `<button>`.
-- [ ] Add the row.
-- [ ] Add the AGENTS.md bullet.
-- [ ] Run the gate: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build` in `app/`.
+- [x] Write the failing test: the rendered page's Help and about text has "Language English" right before "App version", the value element `app-language` holds "English", and the row is in no `<a>` or `<button>`.
+- [x] Add the row.
+- [x] Add the AGENTS.md bullet.
+- [x] Run the gate: `pnpm format:check`, `pnpm lint`, `pnpm check`, `pnpm test`, `pnpm build` in `app/`.
 
 ## Risks
 
