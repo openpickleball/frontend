@@ -60,7 +60,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
 		await emailsLoaded(page);
 		// Notifications shows because Chromium has web push and the mocks say push is on. Display
-		// shows because a mock build offers Simple view before its release (frontend#758).
+		// shows because Simple view is offered in every build since its release (frontend#764).
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
 			'Display',
 			'Account',

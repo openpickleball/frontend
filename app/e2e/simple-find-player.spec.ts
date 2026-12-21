@@ -3,8 +3,7 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, PLAYERS, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { signIn } from './helpers';
 
-// Find a player in Simple view (frontend#762) on the mock build, where Simple view is offered
-// before the release. Every player here is a made-up fixture player: Oren has both ratings, Bea
+// Find a player in Simple view (frontend#762) on the mock build. Every player here is a made-up fixture player: Oren has both ratings, Bea
 // Singles only, Kit none, and Rosa's ratings are hidden for one read.
 
 const byKey = (key: string) => PLAYERS.find((p) => p.key === key)!;

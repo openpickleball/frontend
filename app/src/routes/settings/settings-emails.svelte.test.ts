@@ -3,8 +3,8 @@ import { render } from 'vitest-browser-svelte';
 import { session } from '#lib/features/auth/index.js';
 
 // The dev server sets the page's env, and a component test has none.
-// A build players get (mocks off), as src/test-env.ts gives every other test, so Simple view is not
-// offered and Settings has no Display section here.
+// A build players get (mocks off), as src/test-env.ts gives every other test. Simple view is
+// released (frontend#764), so Settings has its Display section here too.
 vi.mock('$app/env/public', () => ({
 	PUBLIC_API_MOCK: 'off',
 	PUBLIC_STATUS_URL: 'https://status.example.com'

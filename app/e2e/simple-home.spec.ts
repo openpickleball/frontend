@@ -2,8 +2,7 @@ import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { mainNav, signIn } from './helpers';
 
-// Simple Home (frontend#759) on the mock build, where Simple view is offered before the release.
-// The made-up player has ratings and matches waiting for them.
+// Simple Home (frontend#759) on the mock build. The made-up player has ratings and matches waiting for them.
 
 test('Simple Home shows the greeting, a waiting match, the ratings and the tasks', async ({
 	page

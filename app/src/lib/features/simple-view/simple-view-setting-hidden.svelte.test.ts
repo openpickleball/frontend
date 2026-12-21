@@ -3,7 +3,7 @@ import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import SimpleViewSetting from './simple-view-setting.svelte';
 
-// Not offered, as in a build before frontend#764 released Simple view.
+// Not offered: the flag module is mocked off, as builds were before frontend#764 released it.
 vi.mock('#lib/features/simple-view/flag.js', () => ({
 	SIMPLE_VIEW_RELEASED: false,
 	simpleViewOffered: false

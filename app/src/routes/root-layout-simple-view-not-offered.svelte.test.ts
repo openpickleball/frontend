@@ -8,7 +8,7 @@ import { myCode } from '#lib/features/players/index.js';
 
 vi.hoisted(() => localStorage.setItem('simple-view', 'on'));
 
-// Not offered, as in a build before frontend#764 released Simple view.
+// Not offered: the flag module is mocked off, as builds were before frontend#764 released it.
 vi.mock('#lib/features/simple-view/flag.js', () => ({
 	SIMPLE_VIEW_RELEASED: false,
 	simpleViewOffered: false
