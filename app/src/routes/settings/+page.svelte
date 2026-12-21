@@ -196,6 +196,15 @@
 				{@render externalRow(TERMS_URL, 'Terms of Service')}
 				{@render externalRow(PRIVACY_URL, 'Privacy Policy')}
 				{@render externalRow(PUBLIC_STATUS_URL, 'Status')}
+				<!-- English is the only language, so the row shows it and opens nothing (frontend#279). -->
+				<li>
+					<Item>
+						<ItemContent>
+							<ItemTitle>Language</ItemTitle>
+						</ItemContent>
+						<ItemActions class="text-base" data-testid="app-language">English</ItemActions>
+					</Item>
+				</li>
 				<li>
 					<Item>
 						<ItemContent>

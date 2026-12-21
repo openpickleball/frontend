@@ -226,6 +226,7 @@ describe('the settings page', () => {
 			'Terms of Service (opens in a new tab)',
 			'Privacy Policy (opens in a new tab)',
 			'Status (opens in a new tab)',
+			'Language English',
 			`App version ${versionLabel(APP_VERSION, APP_COMMIT)}`
 		]);
 		expect(body).not.toContain('Organizer%20help');
@@ -288,6 +289,19 @@ describe('the settings page', () => {
 		expect(link).not.toBeNull();
 		expect(textOf(link![1])).toBe('Become an organizer Run events and send their results to OPEN');
 		expect(link![0]).not.toContain('target=');
+	});
+
+	it('shows English as the language, in a row that opens nothing', () => {
+		const body = renderSignedIn();
+		const value = body.match(/data-testid="app-language"[^>]*>(.*?)<\/span>/s);
+		expect(value).not.toBeNull();
+		expect(textOf(value![1])).toBe('English');
+		const row = helpAndAbout(body).indexOf('Language English');
+		expect(row).toBeGreaterThan(-1);
+		const item = [...body.matchAll(/<li[^>]*>(.*?)<\/li>/gs)].find((m) =>
+			m[1].includes('app-language')
+		);
+		expect(item![1]).not.toMatch(/<a[\s>]|<button[\s>]/);
 	});
 
 	it('shows the app version and commit from the build', () => {
