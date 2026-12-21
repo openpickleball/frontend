@@ -30,7 +30,7 @@ export type Problem = {
 	earlier?: MatchCode[];
 	/**
 	 * On an `again`: none of `earlier` stands any more, so the question is moot. The match is never
-	 * sent by itself then: the player records it or deletes it (Brad's decision A, frontend#783).
+	 * sent by itself then: the player records it or deletes it (decision A, frontend#783).
 	 */
 	gone?: true;
 };

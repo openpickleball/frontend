@@ -1,5 +1,5 @@
 /**
- * A saved match whose earlier matches no longer stand (frontend#783, Brad's decision A): it is never
+ * A saved match whose earlier matches no longer stand (decision A, frontend#783): it is never
  * sent by itself, No checks first, and the player records or deletes it. Made-up players and account.
  */
 import { expect, it, vi } from 'vitest';

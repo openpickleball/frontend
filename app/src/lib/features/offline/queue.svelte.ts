@@ -79,9 +79,11 @@ const plain = <T>(value: T): T => JSON.parse(JSON.stringify(value));
  * `setAccount(email)` picks whose queue this is, reads it and sends it. Pass null when nobody is
  * signed in: the queue then shows and sends nothing. Each match is sent oldest first, one at a
  * time. A match leaves the device only when the backend has it, when the player deletes it
- * (`remove`), or on sign out or account deletion (`forgetEmail`, `forget`). A match the backend
- * refused stays, with its `problem`, until the player fixes or deletes it. So does one whose teams
- * already have a match that day, until the player says whether they played again (`playedAgain`).
+ * (`remove`, `deleteGone`), when they say it is a match already there (`sameMatch`), or on sign out
+ * or account deletion (`forgetEmail`, `forget`). A match the backend refused stays, with its
+ * `problem`, until the player fixes or deletes it. So does one whose teams already have a match that
+ * day, until the player says whether they played again (`playedAgain`), and one whose earlier
+ * matches were voided since, until the player records it (`recordGone`) or deletes it.
  */
 export class OfflineQueue {
 	/** This account's matches, oldest first: waiting, asking and refused ones. */

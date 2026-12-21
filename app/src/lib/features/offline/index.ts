@@ -21,7 +21,7 @@
  *   shown)` for No, with the codes the question showed. They change nothing and give false when the
  *   match asks about others by now, as after an answer in another tab. When none of the earlier
  *   matches stands any more, the match is `gone` and never sent by itself: `recordGone(id, shown)`
- *   sends it, `deleteGone(id, shown)` deletes it (Brad's decision A). Anything
+ *   sends it, `deleteGone(id, shown)` deletes it (decision A, frontend#783). Anything
  *   else moves it to `refused`, with the backend's messages, until the player fixes it or deletes it
  *   (`remove`). Nothing leaves silently.
  * - `QueueNotice` shows "2 matches waiting to send", each question and each refused match. Its
