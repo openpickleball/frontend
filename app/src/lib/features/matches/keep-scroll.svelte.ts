@@ -13,8 +13,10 @@ import { snapshot } from '$app/navigation';
  * top as before. `id` names the screen, so each keeps its own position.
  *
  * `keep()` says whether this screen keeps a position at all: Home keeps one only in the standard
- * view (frontend#759). While it is false nothing is kept, and an entry with no position, or one
- * kept by the other view, opens at the top once `ready()` is true.
+ * view (frontend#759). While it is false nothing is captured, and an entry restored then sets the
+ * top as the target, which scrolls only once `ready()` is true. Home's `ready()` never turns true
+ * on Simple Home, so Simple Home keeps no position of its own and leaves the browser's restore
+ * alone, while the standard Home opens at the top for an entry Simple Home captured.
  */
 export function keepScroll(
 	id: string,

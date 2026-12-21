@@ -30,17 +30,19 @@
 
 	// The view is read once, when Home mounts (frontend#759). Turning Simple view off from Home
 	// goes to Settings, so the standard Home never mounts here while the app leaves, and turning it
-	// on happens in Settings. A remount, such as the agreements notice's, reads it again.
+	// on always opens another page (`turnOn()` goes to the "Simple view is on" page). A remount,
+	// such as the agreements notice's, reads it again.
 	const simple = simpleView.active;
 
 	// Back on Home, the page returns to where the player left it once the whole profile has
 	// rendered and has its full height. The recent matches are its last part. Only the standard
-	// Home keeps a position: Simple Home keeps none, and an entry from the other view opens at the
-	// top (Simple Home is ready at once, the standard Home once its matches render).
+	// Home keeps a position. Simple Home keeps none of its own and leaves the browser's restore
+	// alone: `rendered` never turns true there, so nothing scrolls. The standard Home opens at the
+	// top for an entry Simple Home captured.
 	let rendered = $state(false);
 	keepScroll(
 		'home',
-		() => simple || rendered,
+		() => rendered,
 		() => !simple
 	);
 </script>
