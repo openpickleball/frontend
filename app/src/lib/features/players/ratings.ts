@@ -11,7 +11,9 @@ import type {
 } from './types.js';
 
 type PlayerRatingsOut = OpenComponents['schemas']['PlayerRatingsOut'];
+type PlayerRatingLookupOut = OpenComponents['schemas']['PlayerRatingLookupOut'];
 type RatingOut = OpenComponents['schemas']['RatingOut'];
+type LookupRatingOut = OpenComponents['schemas']['LookupRatingOut'];
 type PagedRatingHistoryItemOut = OpenComponents['schemas']['PagedRatingHistoryItemOut'];
 type RatingHistoryItemOut = OpenComponents['schemas']['RatingHistoryItemOut'];
 
@@ -42,7 +44,7 @@ export const FORMAT_ORDER: readonly RatingFormat[] = [...MAIN_FORMATS, ...BREAKD
 
 const ORDER = FORMAT_ORDER;
 
-function toRating(format: RatingFormat, dto: RatingOut): Rating {
+function toRating(format: RatingFormat, dto: RatingOut | LookupRatingOut): Rating {
 	return {
 		format,
 		value: dto.rating,
@@ -52,12 +54,17 @@ function toRating(format: RatingFormat, dto: RatingOut): Rating {
 		demonstration: dto.demonstration,
 		updatedAt: dto.updated_at,
 		matchesPlayed: dto.matches_played,
-		lastPlayed: dto.last_played
+		lastPlayed: dto.last_played,
+		// Only the rating lookup sends one, and the number is kept as sent.
+		percentile: 'percentile' in dto ? dto.percentile : null
 	};
 }
 
-/** The ratings the backend sent, in `FORMAT_ORDER`. A format the app doesn't know is left out. */
-export function toPlayerRatings(dto: PlayerRatingsOut): PlayerRatings {
+/**
+ * The ratings the backend sent, in `FORMAT_ORDER`, from the rating lookup (with percentiles) or a
+ * plain ratings read. A format the app doesn't know is left out.
+ */
+export function toPlayerRatings(dto: PlayerRatingsOut | PlayerRatingLookupOut): PlayerRatings {
 	const ratings: Rating[] = [];
 	for (const format of ORDER) {
 		const entry = dto.ratings[format];

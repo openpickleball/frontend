@@ -55,6 +55,45 @@ describe('toPlayerRatings', () => {
 			['mixed_doubles', null, null]
 		]);
 	});
+
+	it('keeps the rating lookup percentile as sent, and null where none is sent', () => {
+		const base = {
+			rating: 3.4,
+			reliability: 60,
+			established: true,
+			provisional: false,
+			demonstration: true,
+			spec_version: '1.0.0rc1',
+			updated_at: '2026-11-17T09:00:00Z',
+			reliability_level: 'reliable',
+			official: true,
+			matches_played: 31,
+			last_played: '2026-11-15'
+		} as const;
+		const lookup = toPlayerRatings({
+			code: 'ABCD-1234',
+			profile_url: 'https://example.test/ABCD-1234',
+			demonstration: true,
+			ratings: {
+				doubles: { ...base, percentile: 64 },
+				singles: { ...base, percentile: null },
+				mixed_doubles: { ...base, official: false, percentile: 0 }
+			}
+		} satisfies OpenComponents['schemas']['PlayerRatingLookupOut']);
+		expect(lookup.ratings.map((r) => [r.format, r.percentile])).toEqual([
+			['doubles', 64],
+			['singles', null],
+			['mixed_doubles', 0]
+		]);
+		// A plain rating, as other reads send it, has no percentile.
+		const plain = toPlayerRatings({
+			code: 'ABCD-1234',
+			profile_url: 'https://example.test/ABCD-1234',
+			demonstration: true,
+			ratings: { doubles: base }
+		} satisfies OpenComponents['schemas']['PlayerRatingsOut']);
+		expect(plain.ratings.map((r) => r.percentile)).toEqual([null]);
+	});
 });
 
 describe('reliability level', () => {

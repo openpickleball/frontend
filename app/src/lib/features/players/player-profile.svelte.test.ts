@@ -37,6 +37,7 @@ function rating(more: Partial<Rating> = {}): Rating {
 		updatedAt: '2026-11-17T09:00:00Z',
 		matchesPlayed: 48,
 		lastPlayed: '2026-11-17',
+		percentile: null,
 		...more
 	};
 }

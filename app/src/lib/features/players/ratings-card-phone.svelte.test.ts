@@ -21,7 +21,8 @@ function rating(format: Rating['format'], reliabilityLevel: Rating['reliabilityL
 		demonstration: true,
 		updatedAt: '2026-11-15T09:00:00Z',
 		matchesPlayed: 31,
-		lastPlayed: '2026-11-03'
+		lastPlayed: '2026-11-03',
+		percentile: null
 	};
 }
 

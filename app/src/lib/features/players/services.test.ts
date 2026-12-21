@@ -740,7 +740,8 @@ describe('fetchRatings', () => {
 					demonstration: true,
 					updatedAt: '2026-11-17T09:00:00Z',
 					matchesPlayed: 213,
-					lastPlayed: '2026-11-16'
+					lastPlayed: '2026-11-16',
+					percentile: null
 				},
 				{
 					format: 'mixed_doubles',
@@ -751,7 +752,8 @@ describe('fetchRatings', () => {
 					demonstration: true,
 					updatedAt: '2026-11-17T09:00:00Z',
 					matchesPlayed: 212,
-					lastPlayed: '2026-11-02'
+					lastPlayed: '2026-11-02',
+					percentile: null
 				},
 				{
 					format: 'doubles_women',
@@ -762,7 +764,8 @@ describe('fetchRatings', () => {
 					demonstration: true,
 					updatedAt: '2026-11-16T09:00:00Z',
 					matchesPlayed: 1,
-					lastPlayed: '2026-11-16'
+					lastPlayed: '2026-11-16',
+					percentile: null
 				}
 			]
 		});

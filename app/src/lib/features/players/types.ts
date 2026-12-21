@@ -109,6 +109,13 @@ export type Rating = {
 	matchesPlayed: number | null;
 	/** Calendar date ("2026-11-02") of the last counted match, or `null` as for `matchesPlayed`. */
 	lastPlayed: string | null;
+	/**
+	 * 0 to 100, as the rating lookup sent it: the share of the other ranked players in the format
+	 * rated lower. `null` when the backend sent none (a rating not established or provisional, a
+	 * player out of rankings, or too few ranked players) and from every other read. The app never
+	 * works one out.
+	 */
+	percentile: number | null;
 };
 
 /** Who may see a profile detail: other signed-in players, or only the player. The backend's `Visibility`. */
