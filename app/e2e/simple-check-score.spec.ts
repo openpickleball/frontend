@@ -74,6 +74,20 @@ test('the score fields fit a 320px phone at 200% text', async ({ page }) => {
 	expect(sideways).toBe(0);
 });
 
+test('each step opens at its title, not where the last one was scrolled', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await page.goto(`/matches/${DOUBLES}`);
+	await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+	const no = button(page, 'No, something is wrong');
+	await no.scrollIntoViewIfNeeded();
+	expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+	await no.click();
+	await expect(h1(page, 'What is wrong?')).toBeFocused();
+	await expect(h1(page, 'What is wrong?')).toBeInViewport();
+	await button(page, 'The match did not happen, or the players are wrong').click();
+	await expect(h1(page, 'Say this match is wrong?')).toBeInViewport();
+});
+
 test('says a match is wrong, with the back button and a reload on the way', async ({ page }) => {
 	await page.goto(`/matches/${DOUBLES}`);
 	await button(page, 'No, something is wrong').click();
