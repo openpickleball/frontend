@@ -83,6 +83,7 @@
 		type SlotKey
 	} from './simple-record.js';
 	import SimplePlayerPicker from './simple-player-picker.svelte';
+	import { leavingRecord } from './leaving.js';
 	import { stepBack } from './step-back.js';
 
 	type Ending = Extract<SimpleRecordStep, { step: 'sent' | 'queued' }>;
@@ -482,24 +483,26 @@
 		failedOn = null;
 		const keep: QueueFn = queue;
 		const result = again ? await form.answerAgain(submit, keep) : await form.send(submit, keep);
-		// The match is kept or recorded even when the player left meanwhile: the draft is done, and
-		// the page forgets a fixed copy, as the standard form's `finish` does. Only the page work waits.
+		// The match is kept or recorded even when the player left, or is leaving: the draft is done,
+		// and the page forgets a fixed copy, as the standard form's `finish` does. The page work
+		// (the ending, a goto, focus) is skipped then, so it never undoes the player's navigation.
+		const gone = destroyed || leavingRecord();
 		if (result === 'queued') {
 			// The queue has the match now. A late name would write the draft again.
 			form.stopLookups();
 			drafts.clear(owner);
 			onqueued();
-			if (!destroyed) onended({ step: 'queued' }, form.doubles);
+			if (!gone) onended({ step: 'queued' }, form.doubles);
 			return;
 		}
 		if (result) {
 			form.stopLookups();
 			drafts.clear(owner);
 			onrecorded(result);
-			if (!destroyed) onended({ step: 'sent', code: result.match.code }, form.doubles);
+			if (!gone) onended({ step: 'sent', code: result.match.code }, form.doubles);
 			return;
 		}
-		if (destroyed) return;
+		if (gone) return;
 		if (form.question) {
 			if (page.state.simpleRecord?.step !== 'same') await replace({ step: 'same' });
 			await tick();
@@ -515,7 +518,7 @@
 		if (!form.failure) return;
 		// Once the step the answer left behind is on the page.
 		await tick();
-		if (destroyed) return;
+		if (destroyed || leavingRecord()) return;
 		failedOn = view;
 		await tick();
 		document.getElementById('record-problem')?.focus();

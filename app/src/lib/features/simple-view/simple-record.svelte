@@ -13,6 +13,7 @@
 	} from '#lib/features/record-match/index.js';
 	import { SimpleButton, SimpleDone } from '#lib/ui/simple/index.js';
 	import type { SimpleRecordStep } from './simple-record.js';
+	import { leavingRecord } from './leaving.js';
 	import SimpleRecordVisit from './simple-record-visit.svelte';
 
 	let {
@@ -63,6 +64,8 @@
 
 	/** End the match with its ending page, in place of the step it was sent from. */
 	async function end(to: Ending, doubles: boolean) {
+		// The player is on the way elsewhere: a goto here would undo it.
+		if (leavingRecord()) return;
 		ended = { to, doubles };
 		if (visitFixing) endedFix = visitFixing.id;
 		// The ending's address has no `?fix=`: the fixed copy is gone.
