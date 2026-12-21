@@ -7,6 +7,7 @@ import {
 } from '#lib/api/index.js';
 import {
 	MAX_SEPARATE_FROM,
+	askCap,
 	duplicateMatchCode,
 	isEarlierReport,
 	orderEarlier,
@@ -48,6 +49,9 @@ export type SendResult =
  * report sent blind can put both matches on hold. The read and the post are two steps, so another
  * player's report can arrive in between. The 409 it can cause asks the same question.
  *
+ * An `ask` names no more matches than the match can still name (`askCap`), so a Yes names every
+ * one it showed.
+ *
  * Throws an `AppError`. `duplicate` means the match is already recorded and can't be another one:
  * an organizer or an app sent it, it is already named, or no more can be named.
  */
@@ -65,7 +69,11 @@ export async function sendReport(
 			)
 		: [];
 	if (!stillMine()) return { kind: 'stopped' };
-	if (earlier.length > 0) return { kind: 'ask', earlier: orderEarlier(earlier, own) };
+	// Yes names every match it was shown, so ask about no more than the match can still name.
+	if (earlier.length > 0) {
+		const asks = orderEarlier(earlier, own).slice(0, askCap(named as MatchCode[]));
+		return { kind: 'ask', earlier: asks };
+	}
 	try {
 		const created = await unwrap(api.open.POST('/api/v1/matches/', { body }));
 		return { kind: 'recorded', created };
