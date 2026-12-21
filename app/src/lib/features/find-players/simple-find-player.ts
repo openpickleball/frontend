@@ -17,6 +17,6 @@ export function foundText(count: number): string {
 }
 
 /** "City, Region", only the parts the backend sent, else nothing. */
-export function placeText(hit: Pick<PlayerHit, 'city' | 'region'>): string {
+export function placeText(hit: PlayerHit): string {
 	return [hit.city, hit.region].filter(Boolean).join(', ');
 }
