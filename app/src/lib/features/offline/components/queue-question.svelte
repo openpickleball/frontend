@@ -101,14 +101,14 @@
 		<AlertTitle id="{id}-title">{GONE_TITLE}</AlertTitle>
 		<AlertDescription class="grid gap-2">
 			<p id="{id}-about" class="text-secondary">{matchSummary(item)}</p>
-			<p>{goneText(codes.length)}</p>
+			<p id="{id}-why">{goneText(codes.length)}</p>
 			{@render failure()}
 			<div class="flex flex-wrap gap-3">
 				<Button
 					size="sm"
 					class="min-h-11"
 					aria-disabled={busy || undefined}
-					aria-describedby="{id}-title {id}-about"
+					aria-describedby="{id}-title {id}-about {id}-why"
 					onclick={() => !busy && onrecord(codes)}
 				>
 					{#if busy}<Spinner /> Sending…{:else}Record this match{/if}

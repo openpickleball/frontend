@@ -82,7 +82,7 @@ it('speaks of the earlier matches when there were more than one', async () => {
 		.toBeVisible();
 });
 
-it('Delete deletes it from the device, with focus kept', async () => {
+it('Delete deletes it from the device, and focus moves to the main area', async () => {
 	const main = document.createElement('main');
 	main.id = 'main';
 	document.body.append(main);
@@ -106,10 +106,16 @@ it('No reads again first, and keeps a match whose earlier match was voided since
 
 it('No asks again about the ones left when only some were voided', async () => {
 	const both = [earlier(FIRST), earlier(SECOND)];
-	const { store, onopen, screen } = await asking([FIRST, SECOND], [both, [earlier(SECOND)]]);
+	const left = [earlier(SECOND)];
+	const { store, onopen, screen } = await asking([FIRST, SECOND], [both, left, left]);
 	await expect.element(screen.getByRole('link', { name: '11-6' }).nth(1)).toBeVisible();
 	await screen.getByRole('button', { name: "No, it's the same match" }).click();
 	await vi.waitFor(() => expect(store.all()[0].problem?.earlier).toEqual([SECOND]));
+	await expect.element(screen.getByTestId('same-teams')).toBeVisible();
+	await expect
+		.element(screen.getByRole('link', { name: '11-6' }))
+		.toHaveAttribute('href', `/matches/${SECOND}`);
+	expect(screen.getByTestId('queue-gone').query()).toBeNull();
 	expect(onopen).not.toHaveBeenCalled();
 });
 

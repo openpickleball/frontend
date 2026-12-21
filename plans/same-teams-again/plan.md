@@ -86,11 +86,12 @@ Not done on purpose: no tag on match rows (Confirm is only on the match page), n
 
 ## Proof
 
-Decision A rewrote two locked tests (commit 040e1857). At the merge base, without this feature, both fail:
+Decision A rewrote two locked tests (commit 040e1857). At the merge base, without this feature, both fail. The scratch worktree was removed after.
 
 ```
-git worktree add --detach /tmp/claude-1000/s/989738964909/scratchpad/wt-proof 5813f0aa
-# only the two rewritten test files from 040e1857 copied in
+# a scratch worktree outside the repo, at the merge base 5813f0aa, with only the two
+# rewritten test files from 040e1857 copied in
+git worktree add --detach <scratch directory> 5813f0aa
 npx vitest run --project browser src/lib/features/offline/components/queue-notice-earlier-gone.svelte.test.ts src/lib/features/offline/components/queue-notice-sent-focus.svelte.test.ts
  FAIL  |browser (chromium)| src/lib/features/offline/components/queue-notice-earlier-gone.svelte.test.ts > keeps the match and lets the player choose when none of them is there any more
  FAIL  |browser (chromium)| src/lib/features/offline/components/queue-notice-earlier-gone.svelte.test.ts > asks only about the ones that are still there, and Yes names only those
