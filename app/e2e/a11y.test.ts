@@ -299,6 +299,10 @@ const SIMPLE_PAGES: { name: string; aaa: boolean; open: (page: Page) => Promise<
 		open: async (page) => {
 			await page.goto('/settings');
 			await expect(page.getByRole('switch', { name: 'Simple view' })).toBeChecked();
+			// The device push row comes after the browser is asked.
+			await expect(
+				page.getByRole('switch', { name: 'Allow notifications on this device' })
+			).toBeVisible();
 			await emailsLoaded(page);
 		}
 	}
