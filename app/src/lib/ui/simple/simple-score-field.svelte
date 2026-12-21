@@ -44,9 +44,10 @@
 <!--
 	One score in Simple view (frontend#760): "+ 1 point" above the number and "− 1 point" below it,
 	so the two opposite buttons are never side by side. Typing works too. It sits in a wrapping row
-	(`flex flex-wrap gap-4`), so a game's two scores are side by side where they fit.
+	(`flex flex-wrap gap-4`), so a game's two scores are side by side where they fit. It asks for
+	10rem (`basis-40`), not a minimum, so a phone narrower than that at large text still fits it.
 -->
-<div class="grid min-w-40 flex-1 gap-2">
+<div class="grid min-w-0 grow basis-40 gap-2">
 	<label for={inputId} class="font-semibold">{label}</label>
 	<SimpleButton type="button" aria-label="+ 1 point, {name}" onclick={() => bump(1)}>
 		+ 1 point
