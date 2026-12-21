@@ -38,12 +38,27 @@
 	}
 
 	/**
-	 * Simple view's form shows its own ending (frontend#761): the page only forgets a fixed copy,
-	 * and hands a recorded match to its page so "See the match" opens it from the cache.
+	 * Simple view's form names the fixed copy each send was for (frontend#761), so the page forgets
+	 * that one, never the one the address names when the answer lands: the player may be fixing
+	 * another by then, or have left.
 	 */
-	function simpleRecorded(result: SubmitResult) {
-		doneFixing();
+	function forgetFix(fixId?: string) {
+		if (!fixId) return;
+		offlineQueue.remove(fixId).catch(() => toast(oldCopyNotDeletedText));
+	}
+
+	/**
+	 * Simple view's form shows its own ending: the page only forgets the fixed copy, and hands a
+	 * recorded match to its page so "See the match" opens it from the cache.
+	 */
+	function simpleRecorded(result: SubmitResult, fixId?: string) {
+		forgetFix(fixId);
 		rememberMatch(result.match);
+	}
+
+	async function simpleSame(code: MatchCode, fixId?: string) {
+		forgetFix(fixId);
+		await goto(resolve('/matches/[code]', { code }));
 	}
 
 	async function queued() {
@@ -69,8 +84,8 @@
 						? { id: fixing.id, form: fixing.form, fields: fixing.problem.fields }
 						: null}
 					onrecorded={simpleRecorded}
-					onqueued={doneFixing}
-					onsame={same}
+					onqueued={forgetFix}
+					onsame={simpleSame}
 				/>
 			{/key}
 		{/snippet}

@@ -28,12 +28,15 @@
 		own: PlayerCode;
 		/** A refused queued match the player chose to fix (`?fix=`), with the backend's errors. */
 		fixing?: { id: string; form: unknown; fields: Record<string, string[]> } | null;
-		/** The match was recorded. The page forgets a fixed copy and hands the match to its page. */
-		onrecorded: (result: SubmitResult) => void;
+		/**
+		 * The match was recorded. The page forgets the fixed copy the send was for (`fixId`, none when
+		 * it was for none) and hands the match to its page.
+		 */
+		onrecorded: (result: SubmitResult, fixId?: string) => void;
 		/** The match was kept on this device to send later. */
-		onqueued: () => void;
+		onqueued: (fixId?: string) => void;
 		/** The player said it is the match already there. Nothing was sent. */
-		onsame: (code: MatchCode) => void;
+		onsame: (code: MatchCode, fixId?: string) => unknown;
 		/** Stand-ins for tests. */
 		submit?: SubmitFn;
 		queue?: QueueFn;
@@ -53,6 +56,9 @@
 	// notice's "Fix and record again" on this same page) starts from its own values and errors.
 	let endedFix = $state<string | null>(null);
 	const visitFixing = $derived(fixing && fixing.id !== endedFix ? fixing : null);
+	// While an ending is on its way, the form under it stays as it is, whatever the fixed copy does.
+	let held = $state<string | null>(null);
+	const formKey = $derived(held ?? `${round}|${visitFixing?.id ?? ''}`);
 
 	const step = $derived(page.state.simpleRecord);
 	// The ending shows only while the history is on its entry.
@@ -63,11 +69,11 @@
 	);
 
 	/** End the match with its ending page, in place of the step it was sent from. */
-	async function end(to: Ending, doubles: boolean) {
+	async function end(to: Ending, doubles: boolean, fixId?: string) {
 		// The player is on the way elsewhere: a goto here would undo it.
 		if (leavingRecord()) return;
 		ended = { to, doubles };
-		if (visitFixing) endedFix = visitFixing.id;
+		held = formKey;
 		// The ending's address has no `?fix=`: the fixed copy is gone.
 		await goto(resolve(ROUTES.record), {
 			shallow: true,
@@ -75,7 +81,9 @@
 			state: { simpleRecord: to }
 		});
 		// Behind the ending now, so the blank form shows only once the player goes back.
+		if (fixId) endedFix = fixId;
 		round++;
+		held = null;
 		window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 	}
 </script>
@@ -109,7 +117,7 @@
 		</p>
 	</SimpleDone>
 {:else}
-	{#key `${round}|${visitFixing?.id ?? ''}`}
+	{#key formKey}
 		<SimpleRecordVisit
 			{own}
 			fixing={visitFixing}

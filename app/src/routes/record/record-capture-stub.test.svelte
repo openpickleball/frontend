@@ -5,6 +5,7 @@
 
 <script lang="ts">
 	let props: Record<string, unknown> = $props();
+	// svelte-ignore state_referenced_locally
 	captured.props = props;
 </script>
 

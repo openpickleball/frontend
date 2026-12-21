@@ -104,11 +104,12 @@
 	}: {
 		own: PlayerCode;
 		fixing?: { id: string; form: unknown; fields: Record<string, string[]> } | null;
-		onrecorded: (result: SubmitResult) => void;
-		onqueued: () => void;
-		onsame: (code: MatchCode) => void;
+		/** Each names the fixed copy its send was for, if any: the page forgets that one. */
+		onrecorded: (result: SubmitResult, fixId?: string) => void;
+		onqueued: (fixId?: string) => void;
+		onsame: (code: MatchCode, fixId?: string) => unknown;
 		/** The match is done: show its ending in place of this step. */
-		onended: (to: Ending, doubles: boolean) => void;
+		onended: (to: Ending, doubles: boolean, fixId?: string) => void;
 		submit?: SubmitFn;
 		queue?: QueueFn;
 		search?: SearchFn;
@@ -136,6 +137,14 @@
 	}
 	// svelte-ignore state_referenced_locally
 	const fix = fixing;
+	// What every send of this form is for: this owner, and this fixed copy or none. The answer is
+	// handled for these, never for the address or the step that shows when it lands.
+	const ownFix = fix?.id;
+	// The page callbacks, told this form's fixed copy when it has one.
+	const tellRecorded = (result: SubmitResult) =>
+		ownFix ? onrecorded(result, ownFix) : onrecorded(result);
+	const tellQueued = () => (ownFix ? onqueued(ownFix) : onqueued());
+	const tellSame = (code: MatchCode) => (ownFix ? onsame(code, ownFix) : onsame(code));
 	const fixDraft = fix ? parseDraft(fix.form) : null;
 	if (fix && fixDraft) form.restore(fixDraft);
 	if (fix) form.showServerErrors(fix.fields);
@@ -398,7 +407,17 @@
 	});
 
 	// The address keeps `?fix=` while a refused match is being fixed.
-	const address = () => `${resolve(ROUTES.record)}${page.url.search}`;
+	// The address keeps this form's own `?fix=` (never one left on the page's address after an
+	// ending: a shallow goto does not change `page.url`), and anything else the address had.
+	function address() {
+		// A local copy, read once for one goto: nothing renders from it.
+		// eslint-disable-next-line svelte/prefer-svelte-reactivity
+		const params = new URLSearchParams(page.url.search);
+		if (ownFix) params.set('fix', ownFix);
+		else params.delete('fix');
+		const search = params.toString();
+		return `${resolve(ROUTES.record)}${search ? `?${search}` : ''}`;
+	}
 
 	/**
 	 * A shallow goto keeps the scroll position, and `SimplePage` focuses its title without
@@ -445,12 +464,14 @@
 	});
 
 	// A failure shows on the step showing when it lands (the form after Back, or after a failed Yes
-	// took the question away), and goes once the player moves on.
+	// took the question away), and goes once the player moves on. Other rules and Someone else have
+	// no place for it: one that lands there waits, and shows once the form is back.
 	let failedOn = $state<View | null>(null);
+	const waits = (on: View) => on === 'rules' || on === 'pick';
 	$effect(() => {
 		void view;
 		untrack(() => {
-			if (failedOn !== view) failedOn = null;
+			if (failedOn !== view && !waits(view)) failedOn = null;
 		});
 	});
 	let sameHeading = $state<HTMLHeadingElement | null>(null);
@@ -484,22 +505,24 @@
 		const keep: QueueFn = queue;
 		const result = again ? await form.answerAgain(submit, keep) : await form.send(submit, keep);
 		// The match is kept or recorded even when the player left, or is leaving: the draft is done,
-		// and the page forgets a fixed copy, as the standard form's `finish` does. The page work
-		// (the ending, a goto, focus) is skipped then, so it never undoes the player's navigation.
+		// and the page forgets this form's fixed copy, as the standard form's `finish` does. The form
+		// is spent: nothing on it sends again. The page work (the ending, a goto, focus) is skipped
+		// once the player left or is leaving, so it never undoes the player's navigation.
 		const gone = destroyed || leavingRecord();
-		if (result === 'queued') {
-			// The queue has the match now. A late name would write the draft again.
+		if (result === 'queued' || result) {
+			spent = true;
+			// A late name would write the draft again.
 			form.stopLookups();
 			drafts.clear(owner);
-			onqueued();
-			if (!gone) onended({ step: 'queued' }, form.doubles);
+		}
+		if (result === 'queued') {
+			tellQueued();
+			if (!gone) onended({ step: 'queued' }, form.doubles, ownFix);
 			return;
 		}
 		if (result) {
-			form.stopLookups();
-			drafts.clear(owner);
-			onrecorded(result);
-			if (!gone) onended({ step: 'sent', code: result.match.code }, form.doubles);
+			tellRecorded(result);
+			if (!gone) onended({ step: 'sent', code: result.match.code }, form.doubles, ownFix);
 			return;
 		}
 		if (gone) return;
@@ -509,24 +532,37 @@
 			sameHeading?.focus();
 			return;
 		}
-		if (form.summary.length > 0) {
-			// A 422: back to the form, with focus on the first error once it shows.
-			focusFirst = true;
-			if (page.state.simpleRecord) stepBack();
+		if (form.failure) {
+			// Once the step the answer left behind is on the page.
+			await tick();
+			if (destroyed || leavingRecord()) return;
+			if (waits(view)) {
+				failedOn = 'form';
+				focusAfter = 'record-problem';
+				return;
+			}
+			failedOn = view;
+			await tick();
+			document.getElementById('record-problem')?.focus();
 			return;
 		}
-		if (!form.failure) return;
-		// Once the step the answer left behind is on the page.
-		await tick();
-		if (destroyed || leavingRecord()) return;
-		failedOn = view;
-		await tick();
-		document.getElementById('record-problem')?.focus();
+		// A 422 on fields (it has no failure of its own): back to the form, with focus on the first
+		// error once it shows.
+		if (form.summary.length > 0) {
+			focusFirst = true;
+			if (page.state.simpleRecord) stepBack();
+		}
 	}
 
+	// The match was recorded or queued: this form sends nothing more. The next match is a new form.
+	let spent = $state(false);
 	// "No, it's the same match" was pressed: both answers wait for the page to leave.
 	let leaving = $state(false);
-	const busy = $derived(form.sending || leaving);
+	const busy = $derived(form.sending || leaving || spent);
+	// The goto to the match did not happen (the phone's Back stopped it): the player is still here.
+	$effect(() => {
+		if (view !== 'same') untrack(() => (leaving = false));
+	});
 
 	/** "No, it's the same match": nothing is sent, so the draft is done too. */
 	function sameMatch() {
@@ -535,12 +571,18 @@
 		leaving = true;
 		form.stopLookups();
 		drafts.clear(owner);
-		onsame(code);
+		const going = tellSame(code);
+		if (going instanceof Promise) {
+			const stayed = () => {
+				if (!destroyed && !leavingRecord()) leaving = false;
+			};
+			going.then(stayed, stayed);
+		}
 	}
 
 	const busyLabel = (label: string) => (form.sending ? 'Sending…' : label);
 	const whenIdle = (press: () => void) => () => {
-		if (!form.sending) press();
+		if (!busy) press();
 	};
 
 	const WHEN_OPTIONS = [
@@ -666,14 +708,14 @@
 			<SimpleButton
 				variant="filled"
 				icon={CheckIcon}
-				aria-disabled={form.sending ? 'true' : undefined}
+				aria-disabled={busy ? 'true' : undefined}
 				onclick={() => void send(false)}
 			>
 				{busyLabel('Yes, send the match')}
 			</SimpleButton>
 			<SimpleButton
 				icon={PencilIcon}
-				aria-disabled={form.sending ? 'true' : undefined}
+				aria-disabled={busy ? 'true' : undefined}
 				onclick={whenIdle(goBack)}
 			>
 				No, change something first
