@@ -16,6 +16,7 @@ const GUARDED_BASES: readonly string[] = [
 	ROUTES.ratings,
 	ROUTES.profile,
 	ROUTES.settings,
+	ROUTES.simpleViewOn,
 	ROUTES.organizer,
 	CLUBS_PATH,
 	// The data export link from the email. It is under /account/ because that is the path the
@@ -90,7 +91,7 @@ export function isSignedOutOnlyPath(pathname: string): boolean {
 }
 
 /**
- * Does this page need a signed-in player? Home, record, matches, ratings, profile, settings, organizer, the
+ * Does this page need a signed-in player? Home, record, matches, ratings, profile, settings, Simple view, organizer, the
  * clubs, the data export link, the signed-in devices page and the link pages do.
  */
 export function isGuardedPath(pathname: string): boolean {

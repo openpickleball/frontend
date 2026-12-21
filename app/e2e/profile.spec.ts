@@ -1,6 +1,12 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
-import { expectNoAxeViolations, openFromNav, savePlayer, submitSignIn } from './helpers';
+import {
+	emailsLoaded,
+	expectNoAxeViolations,
+	openFromNav,
+	savePlayer,
+	submitSignIn
+} from './helpers';
 import {
 	MOCK_KEYS,
 	MOCK_PASSWORD,
@@ -52,10 +58,14 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await page.goto('/settings');
 		await expect(page).toHaveTitle('Settings · OPEN Pickleball');
 		await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
-		// Notifications shows because Chromium has web push and the mocks say push is on.
+		await emailsLoaded(page);
+		// Notifications shows because Chromium has web push and the mocks say push is on. Display
+		// shows because a mock build offers Simple view before its release (frontend#758).
 		await expect(page.getByRole('heading', { level: 2 })).toHaveText([
+			'Display',
 			'Account',
 			'Notifications',
+			'Emails',
 			'Privacy',
 			'Your data',
 			'Help and about'
@@ -89,8 +99,10 @@ test.describe('an account that has a player (me/player exists)', () => {
 		await expect(main.getByTestId('app-version')).toHaveText(/^\d+\.\d+\.\d+( \([0-9a-f]{7}\))?$/);
 		await expect(main.getByRole('button', { name: 'Sign out' })).toBeVisible();
 		await expect(main.getByTestId('my-code')).toHaveCount(0);
-		// The only switch is the device's notifications, off until the player picks it.
-		await expect(page.getByRole('switch')).toHaveCount(1);
+		// The device's switches, Simple view and notifications, off until the player picks them,
+		// then the two emails.
+		await expect(page.getByRole('switch')).toHaveCount(4);
+		await expect(page.getByRole('switch', { name: 'Simple view' })).not.toBeChecked();
 		await expect(
 			page.getByRole('switch', { name: 'Allow notifications on this device' })
 		).not.toBeChecked();
@@ -421,6 +433,7 @@ test.describe('an account that has a player (me/player exists)', () => {
 			await page.emulateMedia({ colorScheme: scheme });
 			await page.goto('/settings');
 			await expect(page.getByTestId('app-version')).toBeVisible();
+			await emailsLoaded(page);
 			await expectNoAxeViolations(page);
 		});
 

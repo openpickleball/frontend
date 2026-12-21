@@ -27,6 +27,7 @@ const expected: Record<string, string> = {
 	'./matches/[code]/settle/+page.svelte': 'Correct the score',
 	'./notifications/+page.svelte': 'Notifications',
 	'./settings/+page.svelte': 'Settings',
+	'./simple-view/+page.svelte': 'Simple view is on',
 	'./profile/two-factor/+page.svelte': 'Two-factor authentication',
 	'./profile/passkeys/+page.svelte': 'Passkeys',
 	'./profile/details/+page.svelte': 'Profile details',

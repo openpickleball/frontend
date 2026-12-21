@@ -11,10 +11,13 @@
 	} from '../empty/index.js';
 
 	let {
-		headingId
+		headingId,
+		homeLink = true
 	}: {
 		/** An id for the h1, which then takes focus from script (`tabindex="-1"`). */
 		headingId?: string;
+		/** The "Back to home" link. Off where the layout already shows one (Simple view). */
+		homeLink?: boolean;
 	} = $props();
 
 	// The one not-found page: an unknown address (`+error.svelte`) and a page whose subject the
@@ -43,7 +46,9 @@
 			<p>Check the address, or go back home.</p>
 		</EmptyDescription>
 	</EmptyHeader>
-	<EmptyContent>
-		<Button href={resolve('/')}>Back to home</Button>
-	</EmptyContent>
+	{#if homeLink}
+		<EmptyContent>
+			<Button href={resolve('/')}>Back to home</Button>
+		</EmptyContent>
+	{/if}
 </Empty>

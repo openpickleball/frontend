@@ -50,7 +50,7 @@ describe('the settings page', () => {
 	it('has the settings groups in order, then Sign out', () => {
 		const body = renderSignedIn();
 		const titles = [...body.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => textOf(m[1]));
-		expect(titles).toEqual(['Account', 'Privacy', 'Your data', 'Help and about']);
+		expect(titles).toEqual(['Account', 'Emails', 'Privacy', 'Your data', 'Help and about']);
 		expect(body.lastIndexOf('Sign out')).toBeGreaterThan(body.indexOf('App version'));
 	});
 
@@ -58,7 +58,14 @@ describe('the settings page', () => {
 		devicePush.status = 'off';
 		const body = renderSignedIn();
 		const titles = [...body.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => textOf(m[1]));
-		expect(titles).toEqual(['Account', 'Notifications', 'Privacy', 'Your data', 'Help and about']);
+		expect(titles).toEqual([
+			'Account',
+			'Notifications',
+			'Emails',
+			'Privacy',
+			'Your data',
+			'Help and about'
+		]);
 		expect(textOf(body)).toContain('Allow notifications on this device');
 	});
 
@@ -142,8 +149,8 @@ describe('the settings page', () => {
 
 	it('links Status to the status page in a new tab, after Privacy Policy', () => {
 		const body = renderSignedIn();
-		// The address in this checkout's env, so a local PUBLIC_STATUS_URL passes too.
-		// env.test.ts proves the default.
+		// The address from src/test-env.ts, the default a build players get without the setting.
+		// env.test.ts proves how the setting is read.
 		// Svelte escapes `&` in attributes, so match the escaped form.
 		const href = PUBLIC_STATUS_URL.replaceAll('&', '&amp;').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 		const link = body.match(new RegExp(`<a href="${href}"[^>]*>(.*?)</a>`, 's'));
@@ -287,6 +294,7 @@ describe('the settings page', () => {
 	});
 
 	it('shows no rows for settings that do not exist yet, and no numbers', () => {
+		// The Emails section is still loading in this render. Loaded, it names matches and ratings.
 		const text = textOf(renderSignedIn());
 		expect(text).not.toMatch(/coming soon|leaderboard/i);
 		expect(text).not.toMatch(/rating|stats|matches/i);

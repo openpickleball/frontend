@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { AppError } from '#lib/api/index.js';
 import { buildCode, type MatchCode } from '#lib/domain/index.js';
 import { session, type OrganizerMembership } from '#lib/features/auth/index.js';
@@ -14,7 +14,8 @@ import OrganizerDisputes from './organizer-disputes.svelte';
 vi.mock('../services.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('../services.js')>()),
 	listOrganizerDisputes: vi.fn(),
-	listOrganizerVoidDisputes: vi.fn(async () => ({ items: [], count: 0 }))
+	listOrganizerVoidDisputes: vi.fn(async () => ({ items: [], count: 0 })),
+	listOrganizerHolds: vi.fn(async () => ({ items: [], count: 0 }))
 }));
 const list = vi.mocked(services.listOrganizerDisputes);
 
@@ -146,5 +147,69 @@ describe('OrganizerDisputes', () => {
 		await render(OrganizerDisputes);
 		await expect.element(section()).not.toBeInTheDocument();
 		expect(list).not.toHaveBeenCalled();
+	});
+});
+
+describe('a list that did not load', () => {
+	const failure = () =>
+		new AppError({ kind: 'server', status: 500, code: 'server_error', message: 'x', fields: {} });
+	const found = () => ({ items: [disputed('7QK2H9WD3NF')], count: 1 });
+	const none = () => ({ items: [], count: 0 });
+
+	async function pressTryAgain(region: ReturnType<typeof section>) {
+		const button = region.getByRole('button', { name: 'Try again' });
+		await expect.element(button).toBeVisible();
+		(button.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+	}
+
+	beforeEach(() => {
+		vi.mocked(services.listOrganizerVoidDisputes).mockResolvedValue(none());
+		vi.mocked(services.listOrganizerHolds).mockResolvedValue(none());
+	});
+
+	it.each([
+		['Disputes to settle', 'listOrganizerDisputes', "Disputes didn't load."],
+		['Disputed voids to settle', 'listOrganizerVoidDisputes', "Disputed voids didn't load."],
+		['Held matches', 'listOrganizerHolds', "Held matches didn't load."]
+	] as const)('names %s, and keeps focus in it after Try again', async (name, service, title) => {
+		list.mockResolvedValue(none());
+		vi.mocked(services[service])
+			.mockRejectedValueOnce(failure())
+			.mockRejectedValueOnce(failure())
+			.mockResolvedValue(found());
+		await render(OrganizerDisputes);
+		const region = page.getByRole('region', { name });
+		await expect.element(region.getByText(title)).toBeVisible();
+
+		await pressTryAgain(region);
+		await expect.element(region).toHaveFocus();
+		await expect.element(region.getByText(title)).toBeVisible();
+
+		await pressTryAgain(region);
+		await expect.element(region.getByRole('list').getByRole('link')).toBeVisible();
+		await expect.element(region).toHaveFocus();
+	});
+
+	it('keeps focus in "Disputes to settle" when Try again finds none', async () => {
+		list.mockRejectedValueOnce(failure()).mockResolvedValue(none());
+		await render(OrganizerDisputes);
+		await pressTryAgain(section());
+		await expect.element(section().getByText('No disputes to settle')).toBeVisible();
+		await expect.element(section()).toHaveFocus();
+	});
+
+	// A section with nothing to show is left out, so focus can't stay in it.
+	it('moves focus to the page title when Try again empties a section that then hides', async () => {
+		const title = document.body.appendChild(document.createElement('h1'));
+		title.tabIndex = -1;
+		onTestFinished(() => title.remove());
+		list.mockResolvedValue(none());
+		vi.mocked(services.listOrganizerHolds)
+			.mockRejectedValueOnce(failure())
+			.mockResolvedValue(none());
+		await render(OrganizerDisputes);
+		await pressTryAgain(page.getByRole('region', { name: 'Held matches' }));
+		await expect.element(title).toHaveFocus();
 	});
 });

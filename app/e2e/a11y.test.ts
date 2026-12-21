@@ -14,7 +14,7 @@ import {
 	THISTLE_BAY,
 	VERIFIED_EMAIL
 } from '../src/lib/mocks/fixtures';
-import { signIn, submitSignIn } from './helpers';
+import { emailsLoaded, signIn, submitSignIn } from './helpers';
 
 // Oren's profile: a made-up player who shows where he plays and his ratings.
 const PLAYER_ROUTE = `/players/${PLAYERS.find((p) => p.key === 'oren')!.code}`;
@@ -183,6 +183,7 @@ for (const scheme of ['dark', 'light'] as const) {
 			if (SIGNED_IN_ROUTES.has(route)) await signInAsPlayer(page);
 			await page.goto(route);
 			await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+			if (route === '/settings') await emailsLoaded(page);
 
 			const results = await new AxeBuilder({ page })
 				.withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
@@ -190,4 +191,22 @@ for (const scheme of ['dark', 'light'] as const) {
 			expect(results.violations).toEqual([]);
 		});
 	}
+}
+
+// The Simple layout (frontend#758), on its own page and around a standard page.
+for (const scheme of ['dark', 'light'] as const) {
+	test(`the Simple layout has no WCAG 2.1 AA violations (${scheme})`, async ({ page }) => {
+		await page.emulateMedia({ colorScheme: scheme });
+		await page.addInitScript(() => localStorage.setItem('simple-view', 'on'));
+		await signInAsPlayer(page);
+		const axe = () =>
+			new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+		await page.goto('/simple-view');
+		await expect(page.getByRole('heading', { level: 1, name: 'Simple view is on' })).toBeVisible();
+		expect((await axe()).violations).toEqual([]);
+		await page.goto('/settings');
+		await expect(page.getByRole('switch', { name: 'Simple view' })).toBeChecked();
+		await emailsLoaded(page);
+		expect((await axe()).violations).toEqual([]);
+	});
 }

@@ -1,0 +1,58 @@
+# Simple view
+
+**Status:** active
+
+Epic: frontend#757. Pieces: #758 (switch, layout and large parts), then #759 to #763 (Home, Check a score, Record a match, Find a player, Get help) in any order, then #764 (accessibility check, and turning it on for players).
+
+## Goal
+
+Some players find the app hard to read, or find too many choices on each screen. Simple view is an option for them: bigger text, bigger buttons and fewer choices. It is free, off by default, kept on the device, and can be turned off at any time without losing anything.
+
+In Simple view a player can see their rating, check a score, record a match (singles or doubles, with every rule the standard form has), find a player and get help, without the standard view. Insights, charts, organizer tools and account settings stay in the standard view, one button away.
+
+## The design
+
+The prototype is `design/simple-view.html` (open it through the `design` entry in `.claude/launch.json`, at `/design/simple-view.html`). It has three options. **Option A, "Big buttons", was chosen** (the maintainer, 2026-12-19). Options B ("One step at a time") and C ("Same app, larger") are in the prototype for the record only and are not being built.
+
+Option A: Home shows the player's rating, then every task as one labeled button. A score waiting to be checked comes first. Every other page starts with "Back to Home". The prototype's own text is a starting point, not the final copy: the issues list where it falls short (the reliability wording, `canCorrect`, offline, private players, and more).
+
+## Steps
+
+- [x] #758: the prototype in `design/`, this plan, the release flag, the stored choice, the Display section in Settings, the "Simple view is on" page, the Simple layout and the shared large parts.
+- [ ] #759: Simple Home.
+- [x] #760: Check a score.
+- [ ] #761: Record a match.
+- [ ] #762: Find a player.
+- [ ] #763: Get help.
+- [ ] #764: accessibility check, end-to-end tests of every task, then set `SIMPLE_VIEW_RELEASED` to `true`, add the Account menu item and the note on Home.
+
+## How the pieces fit (for #759 to #764)
+
+All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for the detail.
+
+- **The release flag** is one constant, `SIMPLE_VIEW_RELEASED` in `app/src/lib/features/simple-view/flag.ts`. It is `false` until #764 sets it to `true`, and a test pins it so it is not flipped by accident. Code never reads it directly: it reads `simpleViewOffered` from the same file, which is `true` when the flag is on, and also in a build with the API mocks on (`pnpm dev` with `PUBLIC_API_MOCK=all` or `missing`, and `pnpm e2e`). An `off` build, which is every build players get, offers it only once the flag is on. So players see nothing before #764, while every piece can be driven and tested end to end with the mocks.
+- **Whether Simple view is showing** is `simpleView.active` (`app/src/lib/features/simple-view/simple-view.svelte.ts`): offered and turned on on this device. Every Simple page checks this one value, never the flag or the storage.
+- **A page that has a Simple version** renders it from its own route when `simpleView.active` is true, at the same address, so a link from an email or a push opens the Simple page:
+
+  ```svelte
+  {#if simpleView.active}<SimpleHome />{:else}<StandardHome />{/if}
+  ```
+
+  A page with no Simple version needs nothing: it opens as the standard page, inside the Simple layout, under the large "Back to Home" button.
+- **The Simple layout** (`AppShell` with `simple`, in `app/src/lib/ui/app-shell/`) is turned on by the root layout. The layout changes only the chrome, so it never mounts the page again on the switch. The Simple layout has the OPEN mark at the top, one column, no tab bar, side nav or bell, and a "Back to Home" button at the top of every page except Home. The site footer stays, for the source code link the license asks for. The account pages, the link pages and the invite pages keep their bare standard layout. A page with a Simple version of its own (the match page, #760) swaps its content on the switch, so that page is mounted again.
+- **The large parts** are in `app/src/lib/ui/simple/`: the page wrapper with its 1.375rem body text, the large button, the choice, the text field, the error, the notice and the "done" page. Build Simple pages from them.
+- **Turning it off** from a Simple page is the shared `UseStandardView` part in `app/src/lib/features/simple-view/` (a large "Use the standard view" button, on the "Simple view is on" page now and on Home in #759). It calls `simpleView.turnOff()`, which goes to Settings with "Simple view is off. You can turn it on again here."
+- **Tests** turn Simple view on in two ways. Component and unit tests mock the flag module: `vi.mock('#lib/features/simple-view/flag.js', () => ({ SIMPLE_VIEW_RELEASED: false, simpleViewOffered: true }))`, then set the choice with `simpleView.turnOn()` or by writing the storage name before the module loads. End-to-end tests run a mock build, where it is offered already: turn it on with the switch in Settings, or put `simple-view` = `on` in `localStorage` with `page.addInitScript` before the page loads.
+
+## Decisions
+
+- **Option A** (2026-12-19, the maintainer). B is slow for a short task and needs the most new code. C still has many choices, and every new page would need checking at two sizes.
+- **Kept on the device, like the theme** (2026-12-19). No backend work. A player turns it on once per device. The choice is `localStorage` `simple-view` = `on`, and turning it off removes the name. It survives a sign out, as the theme does.
+- **A link to a page Simple view does not have** opens the standard page with a large "Back to Home" button, which goes to the Simple Home. Simple view stays on. A link to a page Simple view has opens the Simple one (2026-12-19).
+- **Players find Simple view in three places**: Settings, the Account menu and a note on Home they can dismiss (2026-12-19, #764).
+- **Simple view records every kind of match** the standard form does, behind "Other rules" (2026-12-19, #761).
+- **Policy wording is batched** (2026-12-20, the maintainer): feature pull requests don't edit the Privacy Policy or the Terms. A new storage name is posted as a comment on frontend#778, and the weekly policy pull request adds it.
+- **Mock builds offer Simple view before the release** (#758). See the flag above. A build players get never does until the flag is on.
+- **A held match opens the standard match page** in the Simple layout (2026-12-20, #760), not a Simple vouch page: the standard page already explains the hold and that a vouch can't be undone. So does every match the Simple page does not check.
+- **The Simple match page names no submitter** (2026-12-20, #760): `MatchOut` has none. Its source line names the event, the club or the app that sent the match, and the status sentence says who confirmed it.
+- **Standard pages keep their own sizes** in the Simple layout (#758). Only Simple pages, through the large parts' page wrapper, set the 1.375rem body text, so a standard page opened from a link looks as it always does, under the large "Back to Home".

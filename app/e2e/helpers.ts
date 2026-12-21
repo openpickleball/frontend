@@ -263,6 +263,21 @@ export async function savePlayer(page: Page, action: () => Promise<void>) {
 	expect(response.status()).toBe(200);
 }
 
+/**
+ * Wait until the Emails section on Settings has loaded, for an account with a player. Call it before
+ * a check that reads Settings once, such as an axe scan or a measurement, or the check can run
+ * while the section still says that it is loading.
+ */
+export async function emailsLoaded(page: Page) {
+	await expect(page.getByRole('switch', { name: /^Email me when/ })).toHaveCount(2);
+}
+
+/** The same for an account with no player, whose Emails section goes once the read has answered. */
+export async function emailsLeftOut(page: Page) {
+	await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Emails' })).toHaveCount(0);
+}
+
 export type SignInWithCodeOptions = {
 	/** The code typed at the two-factor step. Defaults to the mock's current code. */
 	code?: string;

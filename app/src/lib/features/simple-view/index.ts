@@ -1,0 +1,21 @@
+/**
+ * Simple view (frontend#757, `plans/simple-view/plan.md`): bigger text, bigger buttons and fewer
+ * choices, chosen on this device.
+ *
+ * - `SIMPLE_VIEW_RELEASED` (in `flag.ts`) keeps it from players until frontend#764. Code reads
+ *   `simpleViewOffered`, which is also true in a build with the API mocks on.
+ * - `simpleView.active` says whether it is showing: offered and turned on. Simple pages read only
+ *   this. `turnOn()` and `turnOff()` change it, from the Display section in Settings or any page.
+ * - `UseStandardView` is the large "Use the standard view" button, the way back from any Simple
+ *   page.
+ * - The choice is `localStorage` `simple-view` = `on`, removed when off.
+ */
+export { SIMPLE_VIEW_RELEASED, simpleViewOffered } from './flag.js';
+export {
+	SIMPLE_VIEW_STORAGE_KEY,
+	SimpleView,
+	simpleView,
+	type SimpleViewDevice
+} from './simple-view.svelte.js';
+export { default as SimpleViewSetting } from './simple-view-setting.svelte';
+export { default as UseStandardView } from './use-standard-view.svelte';

@@ -40,6 +40,7 @@
 	import { toast } from 'svelte-sonner';
 	import { ROUTES } from '#lib/domain/index.js';
 	import { initials, isPreview, myCode } from '#lib/features/players/index.js';
+	import { simpleView } from '#lib/features/simple-view/index.js';
 	import { AppShell, focusAccountTrigger } from '#lib/ui/app-shell/index.js';
 	import { Toaster } from '#lib/ui/sonner/index.js';
 	import type { LayoutProps } from './$types';
@@ -323,10 +324,12 @@
 	export link, the two link pages and an invite keep the same bare page. -->
 <!-- Every link inside takes this: no link request or invite stays behind in the history (`inPlace`). -->
 <div class="contents" data-sveltekit-replacestate={inPlace ? 'true' : undefined}>
-	<!-- The preview of your own Insights pages is marked as any player's page (frontend#467). -->
+	<!-- The preview of your own Insights pages is marked as any player's page (frontend#467).
+		Simple view (frontend#758) changes only the chrome around the page, never the page itself. -->
 	<AppShell
 		pathname={page.url.pathname}
 		bare={isBarePath(page.url.pathname)}
+		simple={simpleView.active && !isBarePath(page.url.pathname)}
 		account={session.isSignedIn ? accountInfo : null}
 		needsYou={session.isSignedIn ? needsYou.count : 0}
 		unread={session.isSignedIn && notifications.unread}

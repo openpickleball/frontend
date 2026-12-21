@@ -223,6 +223,11 @@
  *   division, Appear in rankings and Profile picture are locked off before 18 (`lockedOff`), and
  *   the backend's refusal is shown if one gets through. Profile picture shows only when the
  *   player has a picture or may add one.
+ * - `EmailSettings` is the Emails section on Settings: a switch for the recorded match email and
+ *   one for the rating change email. It reads `GET me/player` itself, once, without waiting for
+ *   `myCode`, and saves one choice at a time with `PATCH me/player`. It shows nothing for an
+ *   account with no player. Key it on the account. `SavedChoices` holds the save it shares with
+ *   `VisibilitySettings`.
  * - `ProfileDetails` (Profile > Profile details) reads `GET me/player` once `myCode` is ready,
  *   with `ProfileStore`, and lists every profile detail OPEN holds: the name, email
  *   (from `session.email`), birth month and year and gender, as text. Each says why it
@@ -308,6 +313,7 @@ export { default as CodeStrip } from './code-strip.svelte';
 export { default as OwnCodeGate } from './own-code-gate.svelte';
 export { default as SettingsPage } from './settings-page.svelte';
 export { default as VisibilitySettings } from './visibility-settings.svelte';
+export { default as EmailSettings } from './email-settings.svelte';
 export { default as ProfileDetails } from './profile-details.svelte';
 export { default as RatingsCard } from './ratings-card.svelte';
 export { default as FormatStats } from './format-stats.svelte';

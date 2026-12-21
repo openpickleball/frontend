@@ -45,22 +45,24 @@
 	let range = $state<HTMLElement>();
 	let reads = 0;
 
-	async function load(from: number) {
+	/** Resolves `false` when the answer was dropped. */
+	async function load(from: number): Promise<boolean> {
 		const mine = ++reads;
 		status = 'loading';
 		offset = from;
 		try {
 			const page = await listEventMatches(event.code, from);
-			if (mine !== reads) return;
+			if (mine !== reads) return false;
 			items = page.items;
 			count = page.count;
 			status = 'ready';
 		} catch (error) {
 			// For an account that is gone: the page is on its way out, so say nothing.
-			if (mine !== reads || error instanceof AccountChanged) return;
+			if (mine !== reads || error instanceof AccountChanged) return false;
 			errorKind = isAppError(error) ? error.kind : null;
 			status = 'error';
 		}
+		return true;
 	}
 
 	/** Newer and Older go away while the page loads, so focus moves to what it shows. */
@@ -76,7 +78,7 @@
 	});
 </script>
 
-<Section title={MATCHES_TITLE}>
+<Section title={MATCHES_TITLE} tabindex={-1} class="outline-none">
 	<div class="mb-4">
 		{#if blocked}
 			<p class="max-w-md text-base text-muted">{blocked}</p>

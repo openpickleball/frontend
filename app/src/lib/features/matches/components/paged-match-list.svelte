@@ -24,7 +24,8 @@
 		pages,
 		pastTheEnd = DISPUTES_PAST_THE_END,
 		row,
-		empty
+		empty,
+		list
 	}: {
 		view: MatchListView;
 		you: PlayerCode;
@@ -40,6 +41,8 @@
 		row?: Snippet<[Match]>;
 		/** Shown when there are none. A section that hides then has none to show. */
 		empty?: Snippet;
+		/** Names the list when it didn't load (see `LoadError`). Left out, "Your matches". */
+		list?: string;
 	} = $props();
 
 	const hasNewer = $derived(view.offset > 0);
@@ -47,7 +50,7 @@
 </script>
 
 {#if view.status === 'error'}
-	<LoadError kind={view.errorKind} onretry={() => view.load(you, view.offset)} />
+	<LoadError kind={view.errorKind} onretry={() => view.load(you, view.offset)} {list} />
 {:else if view.status === 'loading'}
 	<LoadingState label={loading} variant="line" />
 {:else if view.count === 0}

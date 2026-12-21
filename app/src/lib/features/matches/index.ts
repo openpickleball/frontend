@@ -105,6 +105,10 @@
  *   `code`) is the organizer's correction page, `/matches/{code}/settle`: it needs no `myCode`,
  *   only the memberships, and waits for them. `OrganizerDisputes` is the organizer area's
  *   "Disputes to settle" section, which waits for `myCode` for its rows.
+ * - `SimpleMatchView` (pass the `code`) is the match page in Simple view (frontend#760): "Is this
+ *   score right?" and its steps for a score the player has to check, kept in the browser's history
+ *   with shallow routing (`page.state.simpleCheck`). It renders `MatchView` for every other match.
+ *   Its words and the rule for which matches it takes are in `simple-check.ts`.
  * - Home (`routes/+page.svelte`) is the player's own `PlayerProfile`, with `PlayerMatches` given
  *   `cap` and `allHref` for its 5 recent matches and "All matches". Needs you is no longer on Home:
  *   the nav badge reads `needsYou`.
@@ -271,6 +275,7 @@ export { keepScroll } from './keep-scroll.svelte.js';
 export { matchesAddress } from './list-address.js';
 export { default as HistoryView } from './components/history-view.svelte';
 export { default as MatchView } from './components/match-view.svelte';
+export { default as SimpleMatchView } from './components/simple-match-view.svelte';
 export { default as CorrectView } from './components/correct-view.svelte';
 export { default as SettleView } from './components/settle-view.svelte';
 export { default as OrganizerDisputes } from './components/organizer-disputes.svelte';

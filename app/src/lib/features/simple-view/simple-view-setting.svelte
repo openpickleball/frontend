@@ -1,0 +1,62 @@
+<script lang="ts">
+	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
+	import { onMount, tick } from 'svelte';
+	import { beforeNavigate } from '$app/navigation';
+	import { Field, FieldDescription, FieldLabel } from '#lib/ui/field/index.js';
+	import { Section } from '#lib/ui/section/index.js';
+	import { Switch } from '#lib/ui/switch/index.js';
+	import { simpleViewOffered } from './flag.js';
+	import { simpleView } from './simple-view.svelte.js';
+
+	let switchRef = $state<HTMLButtonElement | null>(null);
+
+	// A function binding: the switch shows the stored choice, and each change goes through the store.
+	function onchange(on: boolean) {
+		void (on ? simpleView.turnOn() : turnOff());
+	}
+
+	// Turned off here: the layout changes around Settings and the content above the switch moves.
+	// Focus goes to the switch once that settles, because a tap in Safari does not focus it.
+	async function turnOff() {
+		await simpleView.turnOff();
+		await tick();
+		switchRef?.focus();
+	}
+
+	// Turned off from another page: Settings opens with the note, and focus on the switch.
+	onMount(() => {
+		if (simpleView.offNote) switchRef?.focus();
+	});
+	// The note is for this visit to Settings only, so leaving clears it.
+	beforeNavigate(() => {
+		simpleView.offNote = false;
+	});
+</script>
+
+<!-- Display (frontend#758): the Simple view switch. Nothing where Simple view is not offered. -->
+{#if simpleViewOffered}
+	<Section title="Display">
+		<div class="grid gap-4">
+			{#if simpleView.offNote}
+				<p role="status" class="flex max-w-md items-start gap-2 font-semibold text-secondary">
+					<CircleCheckIcon class="mt-0.5 size-5 shrink-0 text-confirmed" aria-hidden="true" />
+					Simple view is off. You can turn it on again here.
+				</p>
+			{/if}
+			<div class="flex items-center justify-between gap-4 py-3">
+				<Field class="max-w-md gap-0.5">
+					<FieldLabel for="simple-view" class="font-semibold">Simple view</FieldLabel>
+					<FieldDescription id="simple-view-description">
+						Bigger text and buttons, fewer choices on each screen.
+					</FieldDescription>
+				</Field>
+				<Switch
+					id="simple-view"
+					bind:ref={switchRef}
+					bind:checked={() => simpleView.active, onchange}
+					aria-describedby="simple-view-description"
+				/>
+			</div>
+		</div>
+	</Section>
+{/if}

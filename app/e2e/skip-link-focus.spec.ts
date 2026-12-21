@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
 import { expect, test } from './fixtures';
-import { signIn } from './helpers';
+import { emailsLoaded, signIn } from './helpers';
 
 // The main area takes focus only while the skip link uses it (frontend#520). If it could always
 // take it, a click on plain text or, in Safari, on a button would put focus there.
@@ -40,6 +40,7 @@ test('Tab goes on from where the player clicked', async ({ page }) => {
 	expect(await tabGoesOnFrom(page, page.getByText('New to OPEN?'))).toBe(true);
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await page.goto('/settings');
+	await emailsLoaded(page);
 	const privacy = page.getByRole('heading', { name: 'Privacy', exact: true });
 	expect(await tabGoesOnFrom(page, privacy)).toBe(true);
 	await page.goto('/profile/details');
@@ -60,8 +61,14 @@ test('a popover gives focus back to its button after a click in Safari', async (
 test('the skip link works every time and leaves nothing behind', async ({ page }) => {
 	await signIn(page, VERIFIED_EMAIL, MOCK_PASSWORD);
 	await page.goto('/settings');
-	const first = main(page).getByRole('link').or(main(page).getByRole('button')).first();
+	// The Simple view switch comes first in a mock build (frontend#758).
+	const first = main(page)
+		.getByRole('link')
+		.or(main(page).getByRole('button'))
+		.or(main(page).getByRole('switch'))
+		.first();
 	await expect(first).toBeVisible();
+	await emailsLoaded(page);
 	await noTabindex(page);
 	for (let use = 0; use < 3; use++) {
 		await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
