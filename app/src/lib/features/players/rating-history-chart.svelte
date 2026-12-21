@@ -49,6 +49,7 @@
 		historyTable,
 		levelSummary,
 		mainFormatChanges,
+		nothingCounted,
 		pointTone
 	} from './rating-history-chart.js';
 	import type { RatingHistorySeries } from './rating-history-series.svelte.js';
@@ -223,8 +224,8 @@
 	}
 
 	const subject = 'This rating history';
-	// What starts the chart, under an empty state that says "yet" (frontend#787). Works on any
-	// player's page, so it never says "you".
+	// What starts the chart, under an empty state when nothing has counted yet (frontend#787,
+	// `nothingCounted`). Works on any player's page, so it never says "you".
 	const UNLOCK = 'The chart starts with the first match that counts.';
 </script>
 
@@ -417,7 +418,10 @@
 		</div>
 	{:else if series.status === 'ready' && picked && formats.length > 0}
 		<!-- A picked format with no rating change in the chart. -->
-		<ChartUnlock text="No {FORMAT_LABELS[picked]} rating changes yet." unlock={UNLOCK} />
+		<ChartUnlock
+			text="No {FORMAT_LABELS[picked]} rating changes yet."
+			unlock={nothingCounted(series.items, series.truncated, picked) ? UNLOCK : undefined}
+		/>
 	{:else if series.status === 'ready'}
 		<!-- With the breakdown left out, a history with nothing to plot in Singles or Doubles but
 		     points in the breakdown is not an empty one.
@@ -429,9 +433,7 @@
 					? 'No Singles or Doubles rating changes in the latest 500.'
 					: 'No Singles or Doubles rating changes yet.'
 				: 'No rating changes yet.'}
-			unlock={formats.length === 0 && chartFormats(series.items).length > 0 && series.truncated
-				? undefined
-				: UNLOCK}
+			unlock={nothingCounted(series.items, series.truncated) ? UNLOCK : undefined}
 		/>
 	{/if}
 </div>

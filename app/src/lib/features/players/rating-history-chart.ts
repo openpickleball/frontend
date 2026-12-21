@@ -228,3 +228,20 @@ export function historyTable(rows: readonly RatingChange[]): {
 			.reverse()
 	};
 }
+
+/**
+ * Whether an empty chart may say it starts with the first match that counts (frontend#787): only
+ * when the read was complete and the history holds no change at all in what the empty state is
+ * about, removals included (a removal means matches counted before). With `format`, that is the
+ * picked format; without it, Singles and Doubles.
+ */
+export function nothingCounted(
+	changes: readonly RatingChange[],
+	truncated: boolean,
+	format?: RatingFormat
+): boolean {
+	if (truncated) return false;
+	return format
+		? changes.every((change) => change.format !== format)
+		: mainFormatChanges(changes).length === 0;
+}
