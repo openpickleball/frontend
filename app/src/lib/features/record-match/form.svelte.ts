@@ -389,10 +389,14 @@ export class RecordForm {
 		};
 	}
 
-	/** Who plays and when: what an answer about another match belongs to. */
+	/**
+	 * Who plays and when: what an answer about another match belongs to. The order within a team
+	 * doesn't matter, as in `sameTeams`.
+	 */
 	get #lineup(): string {
 		const { teamA, teamB, playedOn } = this.input;
-		return JSON.stringify([playedOn, teamA, teamB]);
+		const sorted = (team: readonly string[]) => [...team].sort();
+		return JSON.stringify([playedOn, sorted(teamA), sorted(teamB)]);
 	}
 
 	/**
