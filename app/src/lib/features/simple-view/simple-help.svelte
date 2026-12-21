@@ -1,12 +1,33 @@
 <script lang="ts">
+	import CheckIcon from '@lucide/svelte/icons/check';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import MailIcon from '@lucide/svelte/icons/mail';
 	import { LEVEL_MEANINGS } from '#lib/features/players/index.js';
 	import { DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
 	import { HELP_EMAIL, HELP_LINKS } from '#lib/ui/help.js';
 	import { ReliabilityMeter, type ReliabilityLevel } from '#lib/ui/reliability-meter/index.js';
-	import { SimpleButton, SimplePage } from '#lib/ui/simple/index.js';
+	import { SimpleButton, SimpleError, SimplePage } from '#lib/ui/simple/index.js';
 	import UseStandardView from './use-standard-view.svelte';
+
+	let {
+		copyText = (text: string) => navigator.clipboard.writeText(text)
+	}: {
+		/** Puts the text on the clipboard. The browser's own unless a test gives its own. */
+		copyText?: (text: string) => Promise<void>;
+	} = $props();
+
+	/** The last press's result. Nothing times out: it changes only on the next press. */
+	let copied = $state<'idle' | 'yes' | 'no'>('idle');
+
+	// Called inside the try, so a browser with no clipboard (a TypeError) counts as a failure.
+	async function copy() {
+		try {
+			await copyText(HELP_EMAIL);
+			copied = 'yes';
+		} catch {
+			copied = 'no';
+		}
+	}
 
 	const writeHref = HELP_LINKS.find((link) => link.subject === 'Player help')?.href ?? '';
 	const LEVELS: readonly ReliabilityLevel[] = ['new', 'building', 'reliable'];
@@ -19,11 +40,24 @@
 		<p class="text-3xl font-semibold text-secondary">{HELP_EMAIL}</p>
 	</div>
 
-	<div class="grid gap-4">
-		<SimpleButton variant="filled" icon={MailIcon} href={writeHref}>
-			Write an email to OPEN
-		</SimpleButton>
-		<SimpleButton icon={CopyIcon}>Copy the email address</SimpleButton>
+	<div class="grid">
+		<div class="grid gap-4">
+			<SimpleButton variant="filled" icon={MailIcon} href={writeHref}>
+				Write an email to OPEN
+			</SimpleButton>
+			<!-- The label changes inside the same button, so focus stays on it. -->
+			<SimpleButton icon={copied === 'yes' ? CheckIcon : CopyIcon} onclick={copy}>
+				{copied === 'yes' ? 'Email address copied' : 'Copy the email address'}
+			</SimpleButton>
+		</div>
+		<!-- Always in the page, so a screen reader reads the result when it changes. -->
+		<div role="status" class={copied === 'no' ? 'mt-4' : undefined}>
+			{#if copied === 'yes'}
+				<span class="sr-only">Email address copied.</span>
+			{:else if copied === 'no'}
+				<SimpleError text="We couldn't copy the address. Write it down instead." />
+			{/if}
+		</div>
 	</div>
 
 	<section class="grid gap-8" aria-labelledby="simple-help-questions">
