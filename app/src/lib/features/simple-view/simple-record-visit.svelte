@@ -478,7 +478,7 @@
 
 	/** Send the match, or with Yes, send it again naming the earlier ones. Never twice at once. */
 	async function send(again: boolean) {
-		if (form.sending) return;
+		if (busy) return;
 		failedOn = null;
 		const keep: QueueFn = queue;
 		const result = again ? await form.answerAgain(submit, keep) : await form.send(submit, keep);
@@ -521,10 +521,15 @@
 		document.getElementById('record-problem')?.focus();
 	}
 
+	// "No, it's the same match" was pressed: both answers wait for the page to leave.
+	let leaving = $state(false);
+	const busy = $derived(form.sending || leaving);
+
 	/** "No, it's the same match": nothing is sent, so the draft is done too. */
 	function sameMatch() {
 		const code = form.sameMatchCode;
-		if (!code || form.sending) return;
+		if (!code || busy) return;
+		leaving = true;
 		form.stopLookups();
 		drafts.clear(owner);
 		onsame(code);
@@ -689,14 +694,14 @@
 			<SimpleButton
 				variant="filled"
 				icon={CheckIcon}
-				aria-disabled={form.sending ? 'true' : undefined}
+				aria-disabled={busy ? 'true' : undefined}
 				onclick={() => void send(true)}
 			>
 				{busyLabel(YES)}
 			</SimpleButton>
 			<SimpleButton
 				icon={ArrowRightIcon}
-				aria-disabled={form.sending ? 'true' : undefined}
+				aria-disabled={busy ? 'true' : undefined}
 				onclick={sameMatch}
 			>
 				{NO}
