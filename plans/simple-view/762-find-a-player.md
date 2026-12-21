@@ -48,7 +48,7 @@ Changed:
 - `plans/simple-view/plan.md`: tick #762, and add Decisions lines (button search, no rankings, a code lookup's hit has no rating, your own code is the preview, the Simple code message).
 - `app/AGENTS.md`: one or two short sentences in the Simple view bullet: `/players` and `/players/[code]` have Simple versions (`/players` branches on `simpleView.active` live, `/players/[code]` reads it once when it mounts, with the general rule that a page rendering `UseStandardView` reads the view once); the search runs on Search, keeps `?q=`, and shows the Doubles rating only where sent.
 
-Fold-in (review round 1, finding G): `app/src/lib/features/find-players/lookup.ts` now reports a 403 `agreements_required` as `held`, as `search.ts` does, so a whole-code search during the agreements hold asks the player to accept the updated terms instead of saying the search failed. This also fixes the standard Players page and the record form's code lookup.
+Fold-in (review round 1, finding G): `app/src/lib/features/find-players/lookup.ts` now reports a 403 `agreements_required` as `held`, as `search.ts` does, so a whole-code search during the agreements hold asks the player to accept the updated terms instead of saying the search failed. This also fixes the standard Players page. The record form's code lookup (`CodeNames`) reads only whether the lookup found a player, so it does not change.
 
 Not changed: `site/public/privacy/`, `site/public/terms/`, `SIMPLE_VIEW_RELEASED`, `PlayerSearch`'s behavior and the standard Players and player pages' behavior and words.
 
@@ -67,7 +67,7 @@ TDD: a failing test first for each step, then the code. Commit each step on its 
 
 ## Risks
 
-- **The standard page writing the address in Simple view.** The `keep` effect replaces the address on every change of `query`. Guard both effects on `simpleView.active`, and test that a Simple search's `?q=` keeps no `format` or `area` and that nothing else is written.
+- **The standard page writing the address in Simple view.** The `keep` effect replaces the address on every change of `query`. Guard the `keep` effect on `simpleView.active` (the effect that copies `?q=` into the box keeps running, see Files that change), and test that a Simple search's `?q=` keeps no `format` or `area` and that nothing else is written.
 - **Focus.** `SimplePage` focuses its h1 on mount when nothing has focus. A press must then move focus to the results heading or the field, never leave it on a button that is gone. Test both, and test that opening `/players?q=kit` lands on the h1.
 - **The 429 wait.** `PlayerSearch` searches again by itself once the wait is over. The Simple page must then show the new results with no press. Use fake timers in its test with a wait longer than any test can take, as "Tests on a busy machine" says.
 - **Load order.** `find-players` imports `players`, which imports `record-match`, which imports `find-players`. Export `SimpleFindPlayer` last and keep `load-order.test.ts` green. `SimplePlayerView` lives in `simple-view` (see Files that change), which imports `players` and no `find-players`.
