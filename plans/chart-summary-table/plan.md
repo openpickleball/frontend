@@ -1,6 +1,6 @@
 # Plan: Add the summary, number table, and unlock states every chart uses (issue #787)
 
-**Status:** active
+**Status:** done
 
 Risk tier: High. Low, raised one tier each for interactive UI a unit test cannot fully exercise (a disclosure, keyboard, screen reader, 320px), altering the existing rating history chart, and more than a few files. No forced-High area.
 
@@ -34,7 +34,7 @@ Approval: a backlog run (no human pause). The wording follows the approved Insig
 3. The reliability strip's data (#791) is covered: every row's Reliability cell is the level the backend sent with that change, the same value the strip and the point names use. No reliability number anywhere.
 4. The rating history chart shows a `ChartSummary` above the plot, from the plotted changes in the shown range, as sent, with no arithmetic: one point, "The Doubles rating was 3.40 on 14 Nov 2026."; more, "The Doubles rating was 3.40 on 3 Aug 2026 and 3.62 on 18 Dec 2026." (first and last plotted change; dates as `formatRecordedAt` writes them, so September is "Sept"). The sr-only figure caption stays as it is.
 5. The rating history chart ends with a `ChartHowLink` to `https://openpb.org/#how` (the site's "How it works" section), a new constant `HOW_RATINGS_WORK_URL` next to the other openpb.org addresses in `#lib/ui/legal.ts`. It opens in a new tab.
-6. The rating history's empty states (no change at all, nothing in the picked format) render through `ChartUnlock`, with their existing text unchanged. Its sparse state is the chart with what exists (one point), as today.
+6. The rating history's empty states (no change at all, nothing in the picked format, only breakdown changes) render through `ChartUnlock`, with their existing text unchanged, and each that ends in "yet." adds the unlock line "The chart starts with the first match that counts." (no "you", so it fits any player's page). The "in the latest 500." state adds nothing, since older changes may exist. Its sparse state is the chart with what exists (one point), as today.
 7. Community progress is shown only as the API sends it: `progressText` and `ChartUnlock` never round, add, or compare the number; `null` says "We're just getting started.". Covered by unit tests with numbers such as 30, 31 and 1234 printed unchanged.
 8. The section keeps its one Demonstration label. Nothing new is labeled an OPEN rating.
 9. Works in both themes, at 320, 375 and 1280 pixels, with the root font at 200% at 320px (`e2e/large-text.spec.ts` style: no sideways page scroll; a wide table scrolls inside its own box), by keyboard (the disclosure opens with Enter and Space; the link is reachable), and with a screen reader (the table has a caption, column headers and row headers; axe passes with the disclosure open).
