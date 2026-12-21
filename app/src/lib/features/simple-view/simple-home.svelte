@@ -61,6 +61,16 @@
 	);
 
 	// Until Get help has its own page (frontend#763), it writes to the player help address.
+	// The gate's other states show its standard content, and the Simple layout has no nav or
+	// account menu, so the way back follows it. Not while the code loads, and not where the page
+	// has its own: the error, and wherever the gate shows the page (ready, or details to confirm
+	// with none kept and the code known, which the gate treats as ready).
+	const ownWayOut = $derived(
+		myCode.status === 'ready' ||
+			(myCode.status === 'confirm-details' && !myCode.signupDetails && myCode.code !== null)
+	);
+	const wayOut = $derived(!['idle', 'loading', 'error'].includes(myCode.status) && !ownWayOut);
+
 	const helpHref = HELP_LINKS.find((link) => link.subject === 'Player help')?.href ?? '';
 </script>
 
@@ -145,3 +155,6 @@
 		</SimplePage>
 	{/snippet}
 </OwnCodeGate>
+{#if wayOut}
+	<div class="mt-12"><UseStandardView /></div>
+{/if}
