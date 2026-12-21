@@ -94,7 +94,9 @@ describe('fetchMyPlayer', () => {
 			division: 'doubles_women',
 			city: 'Zorvale',
 			region: 'Quenmarch',
-			picture: null
+			picture: null,
+			birthYear: 1988,
+			birthMonth: 4
 		});
 		expect(calls.map((c) => c.call)).toEqual(['GET /api/v1/me/player']);
 	});
@@ -533,7 +535,9 @@ describe('createMyPlayer', () => {
 				division: 'doubles_women',
 				city: '',
 				region: '',
-				picture: null
+				picture: null,
+				birthYear: 1990,
+				birthMonth: 6
 			}
 		});
 		expect(calls).toEqual([{ call: 'POST /api/v1/me/player', body: {} }]);

@@ -116,6 +116,9 @@ export class MyCode {
 	region = $state('');
 	/** The player's own picture, from the same read as the code. Null when there is none. */
 	picture = $state<Picture | null>(null);
+	/** The player's birth year and month, from the same read. Null when the backend sent none. */
+	birthYear = $state<number | null>(null);
+	birthMonth = $state<number | null>(null);
 	/**
 	 * With `confirm-details`, and with `needs-details` after `changeDetails()`: the details kept
 	 * from sign-up. Null otherwise.
@@ -341,6 +344,8 @@ export class MyCode {
 		this.city = '';
 		this.region = '';
 		this.picture = null;
+		this.birthYear = null;
+		this.birthMonth = null;
 		this.status = 'idle';
 	}
 
@@ -452,6 +457,8 @@ export class MyCode {
 		this.city = player.city;
 		this.region = player.region;
 		this.picture = player.picture;
+		this.birthYear = player.birthYear ?? null;
+		this.birthMonth = player.birthMonth ?? null;
 		this.status = 'ready';
 	}
 
@@ -464,6 +471,8 @@ export class MyCode {
 		this.city = '';
 		this.region = '';
 		this.picture = null;
+		this.birthYear = null;
+		this.birthMonth = null;
 		this.status = status;
 	}
 }

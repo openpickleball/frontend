@@ -17,6 +17,7 @@
 		title = 'Ratings',
 		name,
 		aside,
+		action,
 		engineVersion = readEngineVersion
 	}: {
 		/** What the backend sent, or `null` when it had none to show (a 404). */
@@ -33,6 +34,11 @@
 		name?: string;
 		/** A link next to the title, such as the Insights link. */
 		aside?: Snippet;
+		/**
+		 * A control at the top right of each tile that has a rating, such as Share (frontend#797).
+		 * It is given the rating, and may draw nothing.
+		 */
+		action?: Snippet<[Rating]>;
 		/**
 		 * The engine version, for the link to how reliability is calculated. The app's cached read
 		 * of `status_ratings` unless a test gives its own.
@@ -81,8 +87,12 @@
 {#snippet tile(rating: Rating)}
 	<li>
 		<CardContent class="h-full content-start gap-2 rounded-lg border border-line p-4">
-			<span class="font-medium text-secondary">
-				{FORMAT_LABELS[rating.format]}
+			<span class="flex items-start justify-between gap-2">
+				<span class="font-medium text-secondary">
+					{FORMAT_LABELS[rating.format]}
+				</span>
+				<!-- Its 44px target reaches into the tile's padding, so the tile stays the same size. -->
+				{#if action}<span class="-mt-2.5 -mr-2.5 -mb-2.5">{@render action(rating)}</span>{/if}
 			</span>
 			<!-- The mark wraps under the rating where the tile has no room for both. -->
 			<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
