@@ -19,7 +19,6 @@ function change(more: Partial<RatingChange>): RatingChange {
 		kind: 'live_update',
 		value: 3.05,
 		reliability: 72,
-		importedReliability: null,
 		established: true,
 		reliabilityLevel: 'reliable',
 		demonstration: true,
@@ -33,7 +32,7 @@ function change(more: Partial<RatingChange>): RatingChange {
 // Newest first: a live update with no match the viewer can open, a recount, a removal, more.
 const CHANGES: RatingChange[] = [
 	change({ value: 3.42, reliability: 65.4 }),
-	change({ kind: 'replay', value: 3.31, importedReliability: 30 }),
+	change({ kind: 'replay', value: 3.31 }),
 	change({ kind: 'removed', value: 2.95, reliability: 12, recordedAt: '2026-11-14T12:00:00Z' }),
 	change({ value: 3.38 }),
 	change({ value: 3.4 }),
@@ -80,9 +79,7 @@ describe('RatingHistory', () => {
 		expect(first).toMatch(/^After a match 15 Nov 2026/);
 		expect(first).not.toMatch(/Rating after|Reliability: 65 out of 100/);
 		expect(list.getByText('Demonstration', { exact: true }).elements()).toHaveLength(0);
-		await expect
-			.element(screen.getByText('Reliability from an external rating: 30 out of 100'))
-			.toBeVisible();
+		expect(screen.container.textContent).not.toMatch(/external rating/);
 		expect(screen.container.textContent).not.toMatch(/OPEN rating|replay|engine/i);
 	});
 

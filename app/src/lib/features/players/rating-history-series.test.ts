@@ -13,7 +13,6 @@ function change(index: number): RatingChange {
 		kind: 'live_update',
 		value: 3 + index / 1000,
 		reliability: 50,
-		importedReliability: null,
 		established: true,
 		reliabilityLevel: 'reliable',
 		demonstration: true,

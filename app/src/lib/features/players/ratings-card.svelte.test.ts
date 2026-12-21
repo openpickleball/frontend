@@ -14,7 +14,6 @@ function rating(more: Partial<Rating>): Rating {
 		value: 3.05,
 		reliability: 72,
 		reliabilityLevel: 'reliable',
-		importedReliability: null,
 		established: true,
 		demonstration: true,
 		updatedAt: '2026-11-15T09:00:00Z',
@@ -38,8 +37,7 @@ const RATINGS: PlayerRatings = {
 			value: 3.31,
 			reliability: 65,
 			reliabilityLevel: 'new',
-			established: false,
-			importedReliability: 30
+			established: false
 		})
 	]
 };
@@ -126,7 +124,7 @@ describe('RatingsCard', () => {
 		await expect.element(screen.getByText(/rovisional/)).not.toBeInTheDocument();
 	});
 
-	it('explains reliability, its own and an external one, in one popover for the section', async () => {
+	it('explains reliability in one popover for the section', async () => {
 		// No engine version, so each text is its term's alone, with no link after it.
 		const screen = await render(RatingsCard, { ratings: RATINGS, engineVersion: async () => null });
 		const buttons = screen.getByRole('button', { name: 'About these ratings' });
@@ -135,19 +133,6 @@ describe('RatingsCard', () => {
 		const popover = page.getByRole('dialog', { name: 'About these ratings' });
 		for (const item of Object.values(RATING_TERMS)) {
 			await expect.element(popover.getByText(item.text)).toBeVisible();
-		}
-	});
-
-	it('explains an external reliability only when the backend sent one', async () => {
-		const screen = await render(RatingsCard, {
-			engineVersion: noVersion,
-			ratings: { demonstration: true, ratings: [rating({})] }
-		});
-		await screen.getByRole('button', { name: 'About these ratings' }).click();
-		const popover = page.getByRole('dialog', { name: 'About these ratings' });
-		await expect.element(popover.getByText(RATING_TERMS.reliability.text)).toBeVisible();
-		for (const item of [RATING_TERMS.imported]) {
-			await expect.element(popover.getByText(item.text)).not.toBeInTheDocument();
 		}
 	});
 

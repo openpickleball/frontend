@@ -26,7 +26,6 @@
 		rank,
 		place,
 		ratings = [],
-		note,
 		you = false,
 		id
 	}: {
@@ -40,8 +39,6 @@
 		/** City and region, to tell players with the same name apart. */
 		place?: string;
 		ratings?: PlayerRowRating[];
-		/** A line under the ratings, such as where a figure comes from. */
-		note?: string;
 		/** This is the signed-in player's own row. */
 		you?: boolean;
 		id?: string;
@@ -96,9 +93,6 @@
 				<span class="whitespace-nowrap"><span class="text-muted">Won</span> {record.wins}</span>
 				<span class="whitespace-nowrap"><span class="text-muted">Lost</span> {record.losses}</span>
 			</span>
-		{/if}
-		{#if note}
-			<span class="text-sm text-muted">{note}</span>
 		{/if}
 	</ItemContent>
 	{#if code}<ItemActions><ChevronRightIcon aria-hidden="true" /></ItemActions>{/if}

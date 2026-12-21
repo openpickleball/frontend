@@ -19,7 +19,6 @@ const CHANGE: RatingChange = {
 	kind: 'live_update',
 	value: 3.05,
 	reliability: 72,
-	importedReliability: null,
 	established: true,
 	reliabilityLevel: 'reliable',
 	demonstration: true,

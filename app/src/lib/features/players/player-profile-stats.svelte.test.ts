@@ -25,7 +25,6 @@ function rating(format: Rating['format'], value: number): Rating {
 		format,
 		value,
 		reliability: 64,
-		importedReliability: null,
 		established: true,
 		reliabilityLevel: 'reliable',
 		demonstration: true,

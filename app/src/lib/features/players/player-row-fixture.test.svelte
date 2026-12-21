@@ -8,7 +8,6 @@
 		record?: { matchesPlayed: number; wins: number; losses: number };
 		rank?: number;
 		place?: string;
-		note?: string;
 		you?: boolean;
 		ratings?: PlayerRowRating[];
 	} = $props();
