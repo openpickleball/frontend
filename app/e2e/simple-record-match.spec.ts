@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 import { MOCK_PASSWORD, VERIFIED_EMAIL } from '../src/lib/mocks/fixtures';
@@ -121,3 +122,71 @@ test('keeps an unfinished match after leaving, and Home says to finish it', asyn
 	await expect(slot(page, 'Your partner').getByText('Oren Quill', { exact: true })).toBeVisible();
 	await expect(game(page, 1).getByRole('textbox', { name: 'Your team' })).toHaveValue('8');
 });
+
+/**
+ * No sideways scroll, WCAG 2.1 AA, and 7:1 text contrast (axe's `color-contrast-enhanced`), the
+ * checks frontend#764 asked of the record page in the Simple layout.
+ */
+async function expectReadable(page: Page) {
+	await expectNoSidewaysScroll(page);
+	await expectNoAxeViolations(page);
+	const { violations } = await new AxeBuilder({ page })
+		.withRules(['color-contrast-enhanced'])
+		.analyze();
+	expect(violations.flatMap((one) => one.nodes.map((node) => node.target.join(' ')))).toEqual([]);
+}
+
+for (const scheme of ['light', 'dark'] as const) {
+	for (const width of [320, 390, 1280]) {
+		test(`every step reads at ${width}px with 200% text (${scheme})`, async ({ page }) => {
+			await page.emulateMedia({ colorScheme: scheme });
+			await page.setViewportSize({ width, height: 800 });
+			await openRecord(page);
+			await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+			await expectReadable(page);
+
+			await button(page, 'Other rules').click();
+			await expect(h1(page, 'Other rules')).toBeVisible();
+			await expectReadable(page);
+			await button(page, 'Done').click();
+
+			await slot(page, 'Your partner').getByRole('button', { name: 'Someone else' }).click();
+			await expect(h1(page, 'Choose your partner')).toBeVisible();
+			await page.getByRole('textbox', { name: 'Name or OPEN code' }).fill('ore');
+			const oren = page.getByRole('button', { name: /^Oren Quill/ });
+			await expect(oren).toBeVisible();
+			await expectReadable(page);
+			await oren.click();
+			await expect(h1(page, 'Record a match')).toBeVisible();
+
+			const sendTheSameMatch = async () => {
+				await pickRecent(page, 'Other team, first player', 'Kit Ashdown');
+				await pickRecent(page, 'Other team, second player', 'Bea Marlowe');
+				await game(page, 1).getByRole('textbox', { name: 'Your team' }).fill('11');
+				await game(page, 1).getByRole('textbox', { name: 'Other team' }).fill('5');
+				await button(page, 'Check the match').click();
+				await expect(h1(page, 'Send this match?')).toBeVisible();
+			};
+			await sendTheSameMatch();
+			await expectReadable(page);
+			await button(page, 'Yes, send the match').click();
+			await expect(h1(page, 'Match sent')).toBeVisible();
+			await expectReadable(page);
+
+			// Back from the ending is a new, blank form. The same teams again get the question.
+			await page.goBack();
+			await expect(h1(page, 'Record a match')).toBeVisible();
+			await pickRecent(page, 'Your partner', 'Oren Quill');
+			await sendTheSameMatch();
+			await button(page, 'Yes, send the match').click();
+			await expect(h1(page, 'Did you play these teams again?')).toBeVisible();
+			await expectReadable(page);
+
+			await page.context().setOffline(true);
+			await button(page, 'Yes, we played again').click();
+			await expect(h1(page, 'Match saved on this device')).toBeVisible();
+			await expectReadable(page);
+			await page.context().setOffline(false);
+		});
+	}
+}
