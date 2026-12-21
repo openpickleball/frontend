@@ -68,6 +68,7 @@
 	{stats}
 	{partners}
 	detail
+	standing={owner.yours}
 	pageName="Insights"
 	loadingDelay={250}
 	{owner}

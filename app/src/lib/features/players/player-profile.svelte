@@ -23,6 +23,7 @@
 		type PlayerProfileDeps
 	} from './player-profile.svelte.js';
 	import { divisionAndAgeText } from './profile-copy.js';
+	import PlayerStanding from './player-standing.svelte';
 	import ProfileHeader from './profile-header.svelte';
 	import RatingsCard from './ratings-card.svelte';
 	import ReportPictureDialog from './report-picture-dialog.svelte';
@@ -50,6 +51,7 @@
 		trail,
 		lead,
 		fixedPick = false,
+		standing = false,
 		ratingAction,
 		children
 	}: {
@@ -150,6 +152,12 @@
 		lead?: Snippet;
 		/** A page with one format (Partners): the switcher shows the other one turned off. */
 		fixedPick?: boolean;
+		/**
+		 * On the Insights page (`detail`), "Where you stand" right after the picker, for the picked
+		 * format (frontend#366). Only your own page as you see it asks for it: never another
+		 * player's, the preview, the profile or Home.
+		 */
+		standing?: boolean;
 		/** A control in each rating tile, given the rating: Share, on Home only (frontend#797). */
 		ratingAction?: Snippet<[Rating]>;
 		/**
@@ -284,6 +292,12 @@
 		<FormatPicker {pick} fixed={fixedPick} />
 	{/if}
 	{#if detail}
+		{#if standing && pick}
+			<PlayerStanding
+				rating={view.ratings?.ratings.find((one) => one.format === pick.format)}
+				format={pick.format}
+			/>
+		{/if}
 		{@render history?.(profile)}
 		{#if stats}
 			<!-- Singles and Doubles only, and reliability shows once, on the tile on the profile
