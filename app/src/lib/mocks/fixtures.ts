@@ -1602,7 +1602,6 @@ function demo(
 	const base = {
 		rating,
 		reliability,
-		imported_reliability: null,
 		provisional: false,
 		established: true,
 		spec_version: '1.0.0rc1',
@@ -1662,7 +1661,6 @@ function change(
 		kind,
 		rating,
 		reliability,
-		imported_reliability: null,
 		provisional: false,
 		established: true,
 		spec_version: '1.0.0rc1',

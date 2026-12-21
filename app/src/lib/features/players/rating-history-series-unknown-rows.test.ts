@@ -11,7 +11,6 @@ const row = (format: string, index: number) => ({
 	kind: 'live_update',
 	rating: 3 + index / 1000,
 	reliability: 50,
-	imported_reliability: null,
 	reliabilityLevel: 'reliable',
 	established: true,
 	spec_version: '1.0.0rc1',

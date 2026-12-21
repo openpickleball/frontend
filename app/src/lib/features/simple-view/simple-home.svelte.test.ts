@@ -22,7 +22,6 @@ function rating(format: 'doubles' | 'singles', value: number, level: Level) {
 		value,
 		reliability: 50,
 		reliabilityLevel: level,
-		importedReliability: null,
 		established: false,
 		demonstration: true,
 		updatedAt: '2026-11-15T09:00:00Z',

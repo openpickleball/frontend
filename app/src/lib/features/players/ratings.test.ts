@@ -34,7 +34,6 @@ describe('toPlayerRatings', () => {
 		const base = {
 			rating: 3.4,
 			reliability: 60,
-			imported_reliability: null,
 			established: true,
 			provisional: false,
 			demonstration: true,
@@ -62,7 +61,6 @@ describe('reliability level', () => {
 	it('is the backend level for each rating, never worked out from the number', () => {
 		const base = {
 			rating: 3.4,
-			imported_reliability: null,
 			provisional: false,
 			demonstration: true,
 			spec_version: '1.0.0rc1',
