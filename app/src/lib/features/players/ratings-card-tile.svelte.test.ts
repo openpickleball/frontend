@@ -15,7 +15,6 @@ function rating(more: Partial<Rating>): Rating {
 		value: 3.51,
 		reliability: 80,
 		reliabilityLevel: 'reliable',
-		importedReliability: null,
 		established: true,
 		demonstration: true,
 		updatedAt: '2026-11-15T09:00:00Z',
@@ -28,7 +27,7 @@ function rating(more: Partial<Rating>): Rating {
 const sent = (...ratings: Rating[]): PlayerRatings => ({ demonstration: true, ratings });
 
 const BOTH = sent(
-	rating({ importedReliability: 30 }),
+	rating({}),
 	rating({
 		format: 'singles',
 		value: 3.05,
@@ -98,15 +97,11 @@ describe('a rating tile', () => {
 });
 
 describe('the info popover of the ratings', () => {
-	it('says when each format was last played, and the reliability from an external rating', async () => {
+	it('says when each format was last played', async () => {
 		await render(RatingsCard, { engineVersion: noVersion, ratings: BOTH });
 		expect(await info()).toEqual([
 			...RELIABILITY,
-			['Reliability from an external rating', RATING_TERMS.imported.text],
-			[
-				'Doubles',
-				'31 matches. Last played 3 Nov 2026. Reliability from an external rating: 30 out of 100.'
-			],
+			['Doubles', '31 matches. Last played 3 Nov 2026.'],
 			['Singles', '31 matches. Last played 2 Nov 2026.']
 		]);
 	});
@@ -116,14 +111,10 @@ describe('the info popover of the ratings', () => {
 			engineVersion: noVersion,
 			ratings: sent(
 				rating({ matchesPlayed: null, lastPlayed: null }),
-				rating({ format: 'singles', lastPlayed: null, importedReliability: 45 })
+				rating({ format: 'singles', lastPlayed: null })
 			)
 		});
-		expect(await info()).toEqual([
-			...RELIABILITY,
-			['Reliability from an external rating', RATING_TERMS.imported.text],
-			['Singles', '31 matches. Reliability from an external rating: 45 out of 100.']
-		]);
+		expect(await info()).toEqual([...RELIABILITY, ['Singles', '31 matches.']]);
 	});
 
 	it('only explains reliability when the backend sent neither for any format', async () => {
@@ -137,7 +128,7 @@ describe('the info popover of the ratings', () => {
 	it('says nothing about a format that has no tile', async () => {
 		await render(RatingsCard, {
 			engineVersion: noVersion,
-			ratings: sent(rating({}), rating({ format: 'mixed_doubles', importedReliability: 30 }))
+			ratings: sent(rating({}), rating({ format: 'mixed_doubles' }))
 		});
 		expect(await info()).toEqual([
 			...RELIABILITY,

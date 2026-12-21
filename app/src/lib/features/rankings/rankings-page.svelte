@@ -9,7 +9,6 @@
 		PLAYERS_DEMO,
 		PlayerRow,
 		StatsAlert,
-		formatReliability,
 		myCode,
 		ownPlace,
 		type OwnPlace
@@ -250,9 +249,6 @@
 							you={myCode.status === 'ready' && myCode.code === entry.code}
 							name={entry.displayName}
 							rank={entry.rank}
-							note={entry.importedReliability !== null
-								? `Reliability from an external rating ${formatReliability(entry.importedReliability)}`
-								: undefined}
 							ratings={[
 								{
 									value: entry.rating,

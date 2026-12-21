@@ -28,6 +28,7 @@
 		EmptyTitle
 	} from '#lib/ui/empty/index.js';
 	import { actionProblem } from '../action-problem.js';
+	import { countsNow } from '../action-answer.js';
 	import { matchesAddress } from '../list-address.js';
 	import { findMatchToSettle } from '../find-to-settle.js';
 	import { matchCache, type HoldState, type MatchAction } from '../cache.svelte.js';
@@ -469,20 +470,6 @@
 			toast(ofVoid ? VOID_NO_LONGER_DISPUTED : NO_LONGER_DISPUTED);
 			statusTarget()?.focus();
 		}
-	}
-
-	/**
-	 * Whether a toast may say that the match the API answered with counts. A held match doesn't: the
-	 * holds list leaves out some held matches (an Event match, for its players), and the answer's
-	 * own state has those. Neither does a report that a team still has to confirm.
-	 */
-	function countsNow(updated: Match): boolean {
-		return (
-			updated.status === 'confirmed' &&
-			updated.viewerState === 'confirmed' &&
-			!awaitsTeams(updated) &&
-			matchCache.holdOf(updated.code) === undefined
-		);
 	}
 
 	/**

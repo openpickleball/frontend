@@ -9,7 +9,6 @@
 		CHANGE_KINDS,
 		HISTORY_PAGE_SIZE,
 		formatRecordedAt,
-		formatReliability,
 		historyRangeLabel
 	} from './ratings.js';
 	import { deltaClass, formatDelta } from './rating-history-chart.js';
@@ -107,11 +106,6 @@
 						>
 							{formatDelta(change.delta)}
 						</span>
-					</span>
-				{/if}
-				{#if change.importedReliability !== null}
-					<span>
-						Reliability from an external rating: {formatReliability(change.importedReliability)}
 					</span>
 				{/if}
 			</span>

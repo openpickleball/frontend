@@ -17,7 +17,6 @@ const change = (delta: number, match: string): RatingChange => ({
 	kind: 'live_update',
 	value: 3.05,
 	reliability: 50,
-	importedReliability: null,
 	established: true,
 	reliabilityLevel: 'reliable',
 	demonstration: true,

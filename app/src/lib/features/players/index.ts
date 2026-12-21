@@ -81,8 +81,8 @@
  *   and Stats and the chart show the picked format, opening on Doubles (frontend#408). A profile
  *   has no picker: "Current ratings" always shows a Doubles tile (empty message when unrated), and
  *   a Singles tile only with a singles rating. A tile holds the format, the rating and the
- *   reliability mark, and nothing else. Each format's match count, when it was last played and its
- *   reliability from an external rating are in the section's info popover (`ratingTerms`), and the record is on
+ *   reliability mark, and nothing else. Each format's match count and when it was
+ *   last played are in the section's info popover (`ratingTerms`), and the record is on
  *   Insights (frontend#562). The profile shows only Singles and Doubles (maintainer rule,
  *   2026-11-29): the tiles, the stats and the chart show only those. It shows
  *   reliability once, on the tiles, not in the stats' mean ratings or the chart. Your
@@ -284,8 +284,7 @@ export {
 	LEVEL_MEANINGS,
 	MAIN_FORMATS,
 	formatRating,
-	formatRecordedAt,
-	formatReliability
+	formatRecordedAt
 } from './ratings.js';
 export { deltaClass, formatDelta } from './rating-history-chart.js';
 export { RANGE_PARAM, parseRange, withRange, type ChartRange } from './chart-range.js';

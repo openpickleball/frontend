@@ -1597,7 +1597,7 @@ function demo(
 	updatedAt: string,
 	matchesPlayed: number,
 	lastPlayed: string,
-	more: Partial<Pick<RatingOut, 'established' | 'provisional' | 'imported_reliability'>> = {}
+	more: Partial<Pick<RatingOut, 'established' | 'provisional'>> = {}
 ): RatingOut {
 	const base = {
 		rating,
@@ -1630,8 +1630,7 @@ export const RATINGS: Partial<Record<PlayerKey, RatingsByFormat>> = {
 			provisional: true
 		}),
 		doubles_women: demo('doubles_women', 3.31, 40, '2026-11-16T09:00:00Z', 1, '2026-11-16', {
-			established: false,
-			imported_reliability: 30
+			established: false
 		})
 	},
 	// Overall doubles too, so his profile, which shows only Singles and Doubles, has a tile.
@@ -1656,12 +1655,7 @@ function change(
 	rating: number,
 	reliability: number,
 	recorded_at: string,
-	more: Partial<
-		Pick<
-			RatingHistoryItemOut,
-			'established' | 'provisional' | 'imported_reliability' | 'match' | 'delta'
-		>
-	> = {}
+	more: Partial<Pick<RatingHistoryItemOut, 'established' | 'provisional' | 'match' | 'delta'>> = {}
 ): RatingHistoryItemOut {
 	const base = {
 		rating_format,
@@ -1706,8 +1700,7 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 			delta: 0.04
 		}),
 		change('doubles_women', 'replay', 3.31, 40, '2026-11-16T09:00:00Z', {
-			established: false,
-			imported_reliability: 30
+			established: false
 		}),
 		change('doubles', 'replay', 3.37, 62, '2026-11-16T09:00:00Z'),
 		change('singles', 'removed', 2.95, 12, '2026-11-16T09:00:00Z', { established: false }),
@@ -1723,8 +1716,7 @@ export const RATING_HISTORY: Partial<Record<PlayerKey, readonly RatingHistoryIte
 			delta: 0.02
 		}),
 		change('doubles_women', 'replay', 3.28, 35, '2026-11-12T09:00:00Z', {
-			established: false,
-			imported_reliability: 30
+			established: false
 		}),
 		change('doubles', 'live_update', 3.33, 56, '2026-11-11T09:00:00Z', {
 			provisional: true,
@@ -1815,7 +1807,6 @@ export const STATS: Partial<Record<PlayerKey, StatsByFormat>> = {
 export type FixtureRankingRating = {
 	rating: number;
 	reliability: number;
-	importedReliability: number | null;
 	provisional: boolean;
 };
 
@@ -1914,7 +1905,6 @@ export const RANKING_PLAYERS: readonly FixtureRankingPlayer[] = Array.from(
 		const doubles: FixtureRankingRating = {
 			rating,
 			reliability: 15 + ((n * 13) % 80),
-			importedReliability: n % 11 === 5 ? 20 + (n % 40) : null,
 			provisional: n % 7 === 3
 		};
 		const displayName =
@@ -1936,7 +1926,6 @@ export const RANKING_PLAYERS: readonly FixtureRankingPlayer[] = Array.from(
 						singles: {
 							rating: to2(4.1 - n * 0.15),
 							reliability: 50 + n * 7,
-							importedReliability: null,
 							provisional: n === 2
 						}
 					}
@@ -1961,7 +1950,6 @@ function rankingRating(
 		12 + (n % 40),
 		'2026-11-28',
 		{
-			imported_reliability: rating.importedReliability,
 			provisional: rating.provisional
 		}
 	);
@@ -1969,7 +1957,7 @@ function rankingRating(
 
 /**
  * A ranking player's current ratings, as `get_player_ratings` sends them: the same rating,
- * reliability, imported reliability and provisional flag the rankings show, established.
+ * reliability and provisional flag the rankings show, established.
  */
 export function rankingRatings(player: FixtureRankingPlayer): RatingsByFormat {
 	const n = RANKING_PLAYERS.indexOf(player);

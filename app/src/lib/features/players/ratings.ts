@@ -48,7 +48,6 @@ function toRating(format: RatingFormat, dto: RatingOut): Rating {
 		value: dto.rating,
 		reliability: dto.reliability,
 		reliabilityLevel: dto.reliability_level,
-		importedReliability: dto.imported_reliability,
 		established: dto.established,
 		demonstration: dto.demonstration,
 		updatedAt: dto.updated_at,
@@ -70,7 +69,7 @@ export function toPlayerRatings(dto: PlayerRatingsOut): PlayerRatings {
 /**
  * What reliability means, for the ratings info popover (frontend#285, frontend#576). The tiles show
  * only the level, so the longer meaning is here: what it measures, what raises and lowers it, and
- * what it is not. No number or threshold of ours, except the external one's 0 to 100.
+ * what it is not. No number or threshold of ours.
  */
 export const RATING_TERMS = {
 	reliability: {
@@ -88,10 +87,6 @@ export const RATING_TERMS = {
 	isNot: {
 		term: 'What reliability is not',
 		text: 'It is not a measure of skill and does not change the rating.'
-	},
-	imported: {
-		term: 'Reliability from an external rating',
-		text: 'How sure the external rating it started from is, from 0 to 100.'
 	}
 } as const;
 
@@ -130,11 +125,6 @@ export function formatRating(value: number): string {
 	return value.toFixed(2);
 }
 
-/** A reliability, 0 to 100, as a whole number. */
-export function formatReliability(value: number): string {
-	return `${Math.round(value)} out of 100`;
-}
-
 /** "212 matches", or "1 match". */
 export function formatMatchesPlayed(count: number): string {
 	return `${count} ${count === 1 ? 'match' : 'matches'}`;
@@ -160,9 +150,8 @@ export function formatLastPlayed(lastPlayed: string | null): string | null {
 /**
  * What the ratings info popover says about the ratings on the tiles (frontend#562): what
  * reliability means, with a link to how it is calculated at `engineVersion` when that is a plain
- * version (frontend#576), then a term per format with how many matches it rests on, when it was last
- * played and its reliability from an external rating. Only what the backend sent, and a format with
- * none of them has no term: it holds the count and the date back on a doubles category for another
+ * version (frontend#576), then a term per format with how many matches it rests on and when it was
+ * last played. Only what the backend sent, and a format with neither has no term: it holds the count and the date back on a doubles category for another
  * player. The Privacy Policy says a player sees the count and the date with each rating.
  */
 export function ratingTerms(ratings: readonly Rating[], engineVersion?: string | null): InfoTerm[] {
@@ -175,16 +164,10 @@ export function ratingTerms(ratings: readonly Rating[], engineVersion?: string |
 			? { ...RATING_TERMS.isNot, link: { href, text: ENGINE_DOCS_LINK_TEXT } }
 			: RATING_TERMS.isNot
 	];
-	if (ratings.some((rating) => rating.importedReliability !== null)) {
-		terms.push(RATING_TERMS.imported);
-	}
-	for (const { format, matchesPlayed, lastPlayed, importedReliability } of ratings) {
+	for (const { format, matchesPlayed, lastPlayed } of ratings) {
 		const facts = [
 			matchesPlayed === null ? null : formatMatchesPlayed(matchesPlayed),
-			formatLastPlayed(lastPlayed),
-			importedReliability === null
-				? null
-				: `${RATING_TERMS.imported.term}: ${formatReliability(importedReliability)}`
+			formatLastPlayed(lastPlayed)
 		].filter((fact) => fact !== null);
 		if (facts.length > 0) {
 			terms.push({
@@ -210,7 +193,6 @@ function toRatingChange(dto: RatingHistoryItemOut): RatingChange {
 		value: dto.rating,
 		reliability: dto.reliability,
 		reliabilityLevel: dto.reliability_level,
-		importedReliability: dto.imported_reliability,
 		established: dto.established,
 		demonstration: dto.demonstration,
 		recordedAt: dto.recorded_at,

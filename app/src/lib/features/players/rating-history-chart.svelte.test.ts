@@ -19,7 +19,6 @@ function change(more: Partial<RatingChange>): RatingChange {
 		kind: 'live_update',
 		value: 3.4,
 		reliability: 58,
-		importedReliability: null,
 		established: true,
 		reliabilityLevel: 'building',
 		demonstration: true,
@@ -44,7 +43,6 @@ const DOUBLES_AND_SINGLES: RatingChange[] = [
 		value: 2.95,
 		reliability: 12,
 		reliabilityLevel: 'new',
-		importedReliability: 30,
 		recordedAt: '2026-11-16T09:00:00Z'
 	}),
 	change({ kind: 'replay', value: 3.38, reliability: 60, recordedAt: '2026-11-16T09:00:00Z' }),
@@ -60,7 +58,6 @@ const DOUBLES_AND_SINGLES: RatingChange[] = [
 		value: 2.95,
 		reliability: 12,
 		reliabilityLevel: 'new',
-		importedReliability: 30,
 		recordedAt: '2026-11-09T09:00:00Z',
 		delta: 0.1
 	})

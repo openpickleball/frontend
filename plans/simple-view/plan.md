@@ -20,7 +20,7 @@ Option A: Home shows the player's rating, then every task as one labeled button.
 
 - [x] #758: the prototype in `design/`, this plan, the release flag, the stored choice, the Display section in Settings, the "Simple view is on" page, the Simple layout and the shared large parts.
 - [x] #759: Simple Home.
-- [ ] #760: Check a score.
+- [x] #760: Check a score.
 - [ ] #761: Record a match.
 - [ ] #762: Find a player.
 - [ ] #763: Get help.
@@ -39,7 +39,7 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
   ```
 
   A page with no Simple version needs nothing: it opens as the standard page, inside the Simple layout, under the large "Back to Home" button.
-- **The Simple layout** (`AppShell` with `simple`, in `app/src/lib/ui/app-shell/`) is turned on by the root layout. Only the chrome changes, so the page is never mounted again by the switch. It has the OPEN mark at the top, one column, no tab bar, side nav or bell, and a "Back to Home" button at the top of every page except Home. The site footer stays, for the source code link the license asks for. The account pages, the link pages and the invite pages keep their bare standard layout.
+- **The Simple layout** (`AppShell` with `simple`, in `app/src/lib/ui/app-shell/`) is turned on by the root layout. The layout changes only the chrome, so it never mounts the page again on the switch. The Simple layout has the OPEN mark at the top, one column, no tab bar, side nav or bell, and a "Back to Home" button at the top of every page except Home. The site footer stays, for the source code link the license asks for. The account pages, the link pages and the invite pages keep their bare standard layout. A page with a Simple version of its own (the match page, #760) swaps its content on the switch, so that page is mounted again.
 - **The large parts** are in `app/src/lib/ui/simple/`: the page wrapper with its 1.375rem body text, the large button, the choice, the text field, the error, the notice and the "done" page. Build Simple pages from them.
 - **Turning it off** from a Simple page is the shared `UseStandardView` part in `app/src/lib/features/simple-view/` (a large "Use the standard view" button, on the "Simple view is on" page now and on Home in #759). It calls `simpleView.turnOff()`, which goes to Settings with "Simple view is off. You can turn it on again here."
 - **Tests** turn Simple view on in two ways. Component and unit tests mock the flag module: `vi.mock('#lib/features/simple-view/flag.js', () => ({ SIMPLE_VIEW_RELEASED: false, simpleViewOffered: true }))`, then set the choice with `simpleView.turnOn()` or by writing the storage name before the module loads. End-to-end tests run a mock build, where it is offered already: turn it on with the switch in Settings, or put `simple-view` = `on` in `localStorage` with `page.addInitScript` before the page loads.
@@ -53,4 +53,6 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
 - **Simple view records every kind of match** the standard form does, behind "Other rules" (2026-12-19, #761).
 - **Policy wording is batched** (2026-12-20, the maintainer): feature pull requests don't edit the Privacy Policy or the Terms. A new storage name is posted as a comment on frontend#778, and the weekly policy pull request adds it.
 - **Mock builds offer Simple view before the release** (#758). See the flag above. A build players get never does until the flag is on.
+- **A held match opens the standard match page** in the Simple layout (2026-12-20, #760), not a Simple vouch page: the standard page already explains the hold and that a vouch can't be undone. So does every match the Simple page does not check.
+- **The Simple match page names no submitter** (2026-12-20, #760): `MatchOut` has none. Its source line names the event, the club or the app that sent the match, and the status sentence says who confirmed it.
 - **Standard pages keep their own sizes** in the Simple layout (#758). Only Simple pages, through the large parts' page wrapper, set the 1.375rem body text, so a standard page opened from a link looks as it always does, under the large "Back to Home".

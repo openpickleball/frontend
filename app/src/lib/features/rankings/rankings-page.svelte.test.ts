@@ -77,7 +77,7 @@ describe('RankingsPage', () => {
 			rankingPage([
 				rankingEntry(1, { code: 'P-AAAA-AAA1', displayName: 'Wren Hollis', rating: 4.1 }),
 				rankingEntry(2, { code: 'P-BBBB-BBB2', rating: 3.9, reliabilityLevel: 'reliable' }),
-				rankingEntry(2, { code: 'P-CCCC-CCC3', rating: 3.9, importedReliability: 30 }),
+				rankingEntry(2, { code: 'P-CCCC-CCC3', rating: 3.9 }),
 				rankingEntry(4, { code: 'P-DDDD-DDD4', rating: 3.7, reliabilityLevel: 'building' }),
 				rankingEntry(5, { code: 'P-EEEE-EEE5', rating: 3.6, reliabilityLevel: 'new' })
 			])
@@ -97,10 +97,7 @@ describe('RankingsPage', () => {
 			.element(rows().nth(1).getByRole('img', { name: 'Reliability: Reliable' }))
 			.toBeVisible();
 		expect(rows().nth(1).element().textContent).not.toMatch(/\d+ out of 100/);
-		await expect
-			.element(rows().nth(2))
-			.toMatchTextContent('Reliability from an external rating 30 out of 100');
-		expect(rows().nth(1).element().textContent).not.toContain('external');
+		for (const row of rows().elements()) expect(row.textContent).not.toContain('external');
 		await expect
 			.element(rows().nth(3).getByRole('img', { name: 'Reliability: Building' }))
 			.toBeVisible();
@@ -332,8 +329,7 @@ describe('RankingsPage', () => {
 			const { screen } = await show(async () =>
 				rankingPage([
 					rankingEntry(1, {
-						displayName: 'Maximiliana Featherstonehaugh-Abernathy-Wyndham',
-						importedReliability: 30
+						displayName: 'Maximiliana Featherstonehaugh-Abernathy-Wyndham'
 					}),
 					rankingEntry(100, { displayName: 'W'.repeat(80) })
 				])

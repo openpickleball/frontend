@@ -71,7 +71,6 @@ describe('toRankingPage', () => {
 						display_name: 'Juniper Ashgrove',
 						rating: 3.21,
 						reliability: 55,
-						imported_reliability: 30,
 						established: true,
 						provisional: true,
 						reliability_level: 'building'
@@ -86,7 +85,6 @@ describe('toRankingPage', () => {
 			rating: 3.21,
 			reliability: 55,
 			reliabilityLevel: 'building',
-			importedReliability: 30,
 			demonstration: true
 		});
 	});
