@@ -76,6 +76,7 @@ export {
 	blankOrganizerDraft,
 	clearAllDrafts,
 	correctionDraft,
+	hasKeptDraft,
 	organizerDraft,
 	type Draft,
 	type OrganizerDraft

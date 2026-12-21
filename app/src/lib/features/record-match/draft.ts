@@ -5,6 +5,7 @@ import {
 	SCORING_TYPES,
 	WIN_BY_VALUES,
 	parsePlayerCode,
+	todayLocal,
 	type GameTarget,
 	type Match,
 	type MatchFormat,
@@ -180,6 +181,23 @@ export function isBlank(draft: Draft, today: string): boolean {
 		draft.games[0].a === '' &&
 		draft.games[0].b === ''
 	);
+}
+
+/**
+ * True when the record form keeps a draft for `own` with something in it, so Simple Home can say
+ * "Finish the match you started" (frontend#759). Never throws.
+ */
+export function hasKeptDraft(
+	own: string,
+	store: DraftStore = createDraftStore(),
+	today: string = todayLocal()
+): boolean {
+	try {
+		const draft = store.read(own);
+		return draft !== null && !isBlank(draft, today);
+	} catch {
+		return false;
+	}
 }
 
 /** A draft store that keeps nothing. A correction starts from its match each time. */

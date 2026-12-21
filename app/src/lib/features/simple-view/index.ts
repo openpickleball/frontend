@@ -8,6 +8,9 @@
  *   this. `turnOn()` and `turnOff()` change it, from the Display section in Settings or any page.
  * - `UseStandardView` is the large "Use the standard view" button, the way back from any Simple
  *   page.
+ * - `SimpleHome` is Home in Simple view (frontend#759): the greeting, a waiting match, the
+ *   ratings, Record a match, Find a player, Get help, and the way back. The Home route renders it
+ *   while `simpleView.active` is true.
  * - The choice is `localStorage` `simple-view` = `on`, removed when off.
  */
 export { SIMPLE_VIEW_RELEASED, simpleViewOffered } from './flag.js';
@@ -18,4 +21,5 @@ export {
 	type SimpleViewDevice
 } from './simple-view.svelte.js';
 export { default as SimpleViewSetting } from './simple-view-setting.svelte';
+export { default as SimpleHome } from './simple-home.svelte';
 export { default as UseStandardView } from './use-standard-view.svelte';
