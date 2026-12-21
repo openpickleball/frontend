@@ -6,7 +6,7 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
-import { render } from 'vitest-browser-svelte';
+import { cleanup, render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';
 import { snapshot } from '$app/navigation';
 import type { PlayerCode } from '#lib/domain/index.js';
@@ -50,7 +50,9 @@ beforeEach(() => {
 	needsYou.status = 'ready';
 });
 
-afterEach(() => {
+afterEach(async () => {
+	// Unmount first: a mounted gate reads the code again when the store resets.
+	await cleanup();
 	simpleView.chosen = false;
 	myCode.reset();
 	needsYou.reset();
