@@ -8,6 +8,7 @@
 	import { rememberMatch } from '#lib/features/matches/index.js';
 	import { offlineQueue, oldCopyNotDeletedText } from '#lib/features/offline/index.js';
 	import { OwnCodeGate } from '#lib/features/players/index.js';
+	import { SimpleRecord, simpleView } from '#lib/features/simple-view/index.js';
 
 	// A refused queued match the player chose to fix, from "Fix and record again".
 	const fixing = $derived.by(() => {
@@ -36,6 +37,15 @@
 		await goto(resolve('/matches/[code]', { code }));
 	}
 
+	/**
+	 * Simple view's form shows its own ending (frontend#761): the page only forgets a fixed copy,
+	 * and hands a recorded match to its page so "See the match" opens it from the cache.
+	 */
+	function simpleRecorded(result: SubmitResult) {
+		doneFixing();
+		rememberMatch(result.match);
+	}
+
 	async function queued() {
 		doneFixing();
 		toast("No connection. Match saved on this device, and we'll send it when you're back online.");
@@ -47,25 +57,45 @@
 	<title>Record a match · OPEN Pickleball</title>
 </svelte:head>
 
-<div class="pt-4">
-	<h1 class="page-title">Record a match</h1>
-</div>
-
-<!-- The form starts with a section, which brings its own space above. -->
-<div class="max-w-2xl">
+{#if simpleView.active}
+	<!-- Simple view's form brings its own title. It keys its form on the fixed match itself, so its
+		ending outlives the fixed copy, which goes once the match is sent. -->
 	<OwnCodeGate reloadOnOpen fallbackClass="mt-8" signedOut="Sign in to record a match.">
 		{#snippet children(own)}
-			{#key `${own}|${fixing?.id ?? ''}`}
-				<RecordMatchForm
+			{#key own}
+				<SimpleRecord
 					{own}
-					onrecorded={recorded}
-					onqueued={queued}
-					onsame={same}
 					fixing={fixing?.problem
-						? { form: fixing.form, fields: fixing.problem.fields }
-						: undefined}
+						? { id: fixing.id, form: fixing.form, fields: fixing.problem.fields }
+						: null}
+					onrecorded={simpleRecorded}
+					onqueued={doneFixing}
+					onsame={same}
 				/>
 			{/key}
 		{/snippet}
 	</OwnCodeGate>
-</div>
+{:else}
+	<div class="pt-4">
+		<h1 class="page-title">Record a match</h1>
+	</div>
+
+	<!-- The form starts with a section, which brings its own space above. -->
+	<div class="max-w-2xl">
+		<OwnCodeGate reloadOnOpen fallbackClass="mt-8" signedOut="Sign in to record a match.">
+			{#snippet children(own)}
+				{#key `${own}|${fixing?.id ?? ''}`}
+					<RecordMatchForm
+						{own}
+						onrecorded={recorded}
+						onqueued={queued}
+						onsame={same}
+						fixing={fixing?.problem
+							? { form: fixing.form, fields: fixing.problem.fields }
+							: undefined}
+					/>
+				{/key}
+			{/snippet}
+		</OwnCodeGate>
+	</div>
+{/if}
