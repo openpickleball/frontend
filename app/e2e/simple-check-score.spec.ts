@@ -61,6 +61,19 @@ test('corrects a score with the point buttons and by typing', async ({ page }) =
 	await expect(page.getByText('The other player will be asked to check it.')).toBeVisible();
 });
 
+test('the score fields fit a 320px phone at 200% text', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 800 });
+	await page.goto(`/matches/${SINGLES}`);
+	await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
+	await button(page, 'No, something is wrong').click();
+	await button(page, 'The score is wrong').click();
+	await expect(h1(page, 'What was the right score?')).toBeVisible();
+	const sideways = await page.evaluate(
+		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+	);
+	expect(sideways).toBe(0);
+});
+
 test('says a match is wrong, with the back button and a reload on the way', async ({ page }) => {
 	await page.goto(`/matches/${DOUBLES}`);
 	await button(page, 'No, something is wrong').click();
