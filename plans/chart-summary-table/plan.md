@@ -87,7 +87,7 @@ Not chosen: links in the table (the points and All changes already link each mat
 
 - [x] Shared parts and helpers
 - [x] Rating history wired
-- [ ] e2e
+- [x] e2e
 - [ ] Docs
 
 ## Decisions

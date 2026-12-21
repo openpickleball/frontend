@@ -6,7 +6,7 @@
 	/**
 	 * "How this works" under a chart (frontend#787), styled like `SectionLink`. An outside
 	 * `https://` address opens in a new tab and says so to a screen reader; an app path does not.
-	 * The caller resolves an app path.
+	 * The caller resolves an app path. It wraps, so large text never widens the chart's column.
 	 */
 	let { href }: { href: string } = $props();
 
@@ -15,12 +15,12 @@
 
 <div>
 	{#if outside}
-		<Button variant="link" {href} target="_blank" rel="noopener">
+		<Button variant="link" {href} target="_blank" rel="noopener" class="whitespace-normal">
 			How this works<span class="sr-only">{NEW_TAB}</span>
 			<ArrowRightIcon aria-hidden="true" />
 		</Button>
 	{:else}
-		<Button variant="link" {href}>
+		<Button variant="link" {href} class="whitespace-normal">
 			How this works
 			<ArrowRightIcon aria-hidden="true" />
 		</Button>

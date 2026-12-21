@@ -31,7 +31,9 @@
 		column?.align === 'end' ? 'text-right' : 'text-left';
 </script>
 
-<details class="group/numbers" data-testid="chart-numbers">
+<!-- min-w-0: as a grid item it would otherwise keep the table's full width as its smallest size,
+     so the page would scroll sideways instead of the table's own box. -->
+<details class="group/numbers min-w-0" data-testid="chart-numbers">
 	<summary
 		class="flex min-h-11 w-fit cursor-pointer list-none items-center gap-2 font-semibold text-secondary [&::-webkit-details-marker]:hidden"
 	>
@@ -42,7 +44,7 @@
 		See the numbers
 	</summary>
 	<div class="mt-2">
-		<Table class="caption-top">
+		<Table class="caption-top" region={caption}>
 			<TableCaption class="mt-0 mb-2 text-left">{caption}</TableCaption>
 			<TableHeader>
 				<TableRow>
