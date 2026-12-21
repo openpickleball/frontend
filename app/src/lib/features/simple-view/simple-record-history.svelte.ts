@@ -6,6 +6,7 @@
  */
 /* eslint-disable svelte/prefer-svelte-reactivity -- the made-up page replaces its URL, never changes one */
 // No app module here: the router mocks import this one, and the app's modules import the router.
+import { tick } from 'svelte';
 
 type Entry = { url: URL; state: App.PageState };
 
@@ -16,6 +17,12 @@ export const fakePage = $state<{ url: URL; state: App.PageState }>({
 
 /** SvelteKit's `navigating`: where a navigation under way is going, or null. */
 export const fakeNavigating = $state<{ to: { url: URL } | null }>({ to: null });
+
+/**
+ * Shallow gotos as SvelteKit 3.5 does them, for the tests that turn it on (`startAt` turns it off):
+ * the page renders once before `page.state` changes, and `page.url` never changes.
+ */
+export const kit = { strict: false };
 
 let entries: Entry[] = [];
 let at = 0;
@@ -28,6 +35,7 @@ export function startAt(path = '/record'): void {
 	fakePage.url = url;
 	fakePage.state = {};
 	fakeNavigating.to = null;
+	kit.strict = false;
 }
 
 /** Every `goto` the page made, for the tests to read. */
@@ -38,13 +46,18 @@ export async function fakeGoto(
 	opts: { shallow?: boolean; replace?: boolean; state?: App.PageState } = {}
 ): Promise<void> {
 	gotos.push({ url: String(url), opts });
-	const next: Entry = { url: new URL(String(url), fakePage.url), state: opts.state ?? {} };
+	const strict = kit.strict && opts.shallow === true;
+	const next: Entry = {
+		url: strict ? fakePage.url : new URL(String(url), fakePage.url),
+		state: opts.state ?? {}
+	};
 	if (opts.replace) entries[at] = next;
 	else {
 		entries = entries.slice(0, at + 1);
 		entries.push(next);
 		at++;
 	}
+	if (strict) await tick();
 	fakePage.url = next.url;
 	fakePage.state = next.state;
 }
