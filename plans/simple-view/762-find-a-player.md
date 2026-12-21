@@ -1,0 +1,86 @@
+# Plan: Find a player in Simple view (issue #762)
+
+Risk tier: High. Stateful UI that a unit test can't fully exercise (a search with a button, the address as its state, a 429 wait, focus after each answer, Back from a player page), two existing routes (`/players` and `/players/[code]`) that change for every player who turns Simple view on, and well over a few files.
+
+Approval: the maintainer asked for this run to go ahead without a pause, which stands in for the plan approval.
+
+Domain skills:
+- `superpowers:test-driven-development`: invoke. Every step below starts with a failing test.
+- `chrome-devtools-mcp:a11y-debugging`: invoke in the live drive (focus on the h1 and on the results heading, the error's wiring to the field, button names, tap targets at 200% text and 320px).
+- `context7-plugin:docs`: invoke only for a Svelte, SvelteKit, Vitest or Playwright API this repo does not use yet. Expect none.
+- `frontend-design:frontend-design`, `impeccable:impeccable`: not applicable, the design is fixed by the chosen prototype (Option A) and the large parts from #758.
+- `humanizer`: not applicable as a skill run. Player text follows `app/AGENTS.md`, the issue's words and the existing wording.
+- React, Expo, Django, allauth, Celery, ninja, FastAPI, Brevo, Sentry, DigitalOcean, Claude API: not applicable. SvelteKit only, no backend, email or hosting change.
+
+Read before you start: `AGENTS.md`, `app/AGENTS.md` (all of it, and above all "Tests on a busy machine", "Reuse before you build", the Demonstration, reliability, Home and Simple view bullets under "Layout"), `CONTRIBUTING.md`, `CLAUDE.md` (Attribution, Git exception), `plans/simple-view/plan.md` ("How the pieces fit", Decisions), `plans/simple-view/760-check-a-score.md` (the pattern of a route that branches live), `design/simple-view.html` (Option A only: the `find` and `player` screens), and issue #762. The backend's `CLAUDE.md` does not govern this repository.
+
+## Acceptance criteria
+
+1. With Simple view on (`simpleView.active`), `/players` shows the Simple page "Find a player" (built from `SimplePage`): a short hint, one `SimpleTextField` labelled "Name or OPEN code", and a filled "Search" `SimpleButton` (search icon) that submits the form. It shows no rankings, no format or area picks, and searches only when the player presses Search (or Enter), not as they type.
+2. The search is the existing one in `features/find-players`: `PlayerSearch` with `searchPlayers`, the code lookup (`looksLikeCode`, `lookupPlayer`), `MIN_SEARCH_LENGTH`, `SEARCH_LIMIT` and `PLAYERS_SEARCH_MESSAGES`, so part of a name works and a whole OPEN code finds that player. Part of a code gives the existing partial hint. Nothing in it is reimplemented.
+3. The text searched is kept in the address as `?q=` (the same key the standard page uses), so Back from a player page, a reload and a shared link show the same search again. Pressing Search with new text replaces the address, as the standard page does. With Simple view on, the standard page's code never writes the address.
+4. Text shorter than `MIN_SEARCH_LENGTH` sends nothing and shows an error at the field: "Type at least 3 letters of a name, or the whole OPEN code." (the number from `MIN_SEARCH_LENGTH`). Every failure (none found, a code no player has, too many searches with its wait, signed out, offline, the agreements hold, invalid, anything else) shows as a `SimpleError` at the field with the existing message, and focus moves to the field. No result says what to try next: the name message is the existing "No players found. Check the spelling, or search by OPEN code."; the code message is "No player has that OPEN code. Check the code, or search by name." (the existing sentence, with the next step added for Simple view).
+5. While a search runs, a polite status line says "Searching…". With results, a heading "N players found" (or "1 player found") takes focus, then at most one `SimpleNotice` titled "Demonstration" with `DEMONSTRATION_TEXT`, shown only when a Doubles rating shown in the results is a demonstration, then one large link button per player, in the backend's order, to `/players/{code}`.
+6. Each result button shows the name, the place ("City, Region", only the parts the backend sent), and the Doubles rating with its `ReliabilityMeter`, only when the backend sent a Doubles rating for that hit. Nothing stands in for a hidden place or a missing rating. The signed-in player's own hit is marked "You", as `PlayerRow` does. A hit from a code lookup has no ratings, so it shows the name and place only.
+7. With Simple view on, `/players/{code}` shows the Simple player page (`SimplePlayerView`): the name as the h1, the place when sent, then the current ratings as Simple Home shows them (Doubles first, Singles only when there is one, each with its value, `ReliabilityMeter` and `LEVEL_MEANINGS` sentence), with at most one Demonstration notice on the same terms as Simple Home. Then "To compare your record with {name}, use the standard view." and `UseStandardView`, then a filled "Find another player" link to `/players`.
+8. The player page reads well without what the backend did not send: no place line when the place is hidden; ratings the backend does not show (a 404 on the ratings) say "Ratings for {name} are not shown."; a player with no rating says the existing "{name} doesn't have a rating yet. Ratings come from matches that count."; a Doubles slot with only Singles says "{name} has no doubles rating yet."; a failed ratings read says the existing "We can't load these ratings right now. Check your connection and try again." with a "Try again" button.
+9. The player page loads with `PlayerProfileView` and the route's `pageOwner`, passing its `viewAs`, so your own code shows what other players see, under a `SimpleNotice` "This is your profile as other players see it." and with no compare sentence. A profile 404 shows `NotFound` with `homeLink={false}`. Any other failure shows a `SimpleError` ("This player didn't load. Wait a moment, then try again.", or `AGREEMENTS_REQUIRED_MESSAGE` on the hold) with a filled "Try again".
+10. Simple Home's "Find a player" (`/players`) lands on the Simple page.
+11. With Simple view off, `/players` and `/players/{code}` are the standard pages, unchanged. Nothing reads `SIMPLE_VIEW_RELEASED` directly, and it stays `false`.
+12. No new cookie or storage name. `site/public/privacy` and `site/public/terms` are not edited.
+13. Tests cover all of the above: unit tests for the words, component tests for the search page (button-only search, the short-text error, each failure, results with and without ratings and place, one Demonstration notice, focus) and the player page (hidden ratings, no rating, Singles only, hidden place, failure, 404, your own), a layout check at 320px with 200% text, and an end-to-end test on the mocks that finds a player by name and by OPEN code from Simple Home and reads their ratings, including one whose ratings are hidden and one with none.
+
+## Files that change
+
+New:
+- `app/src/lib/features/find-players/simple-find-player.ts` and `simple-find-player.test.ts`: the Simple words: `SHORT_SEARCH` (built from `MIN_SEARCH_LENGTH`), `SIMPLE_CODE_NOT_FOUND`, `foundText(count)`, and `placeText(hit)`. Plain functions, no runes.
+- `app/src/lib/features/find-players/simple-find-player.svelte`: the Simple search page. Props: `query` (the address's text), `onsearch(text)` (the route changes the address), and `search` and `lookup` stand-ins for tests, as `PlayersSearch` takes. It builds its own `PlayerSearch` with `delay: 0` and the code search, calls `finder.query(query)` whenever `query` changes (including on mount with a `?q=`), and keeps the typed text in local state. Pressing Search with text equal to `query` searches again (`finder.query`), so a second press after an error works.
+- `app/src/lib/features/players/simple-player-view.svelte`: the Simple player page. Props: `code`, `owner` (the route's `pageOwner`), and an optional `deps` (`PlayerProfileDeps`) for tests.
+- Component tests, split by area so each file stays short, for example `simple-find-player.svelte.test.ts`, `simple-find-player-errors.svelte.test.ts`, `simple-find-player-results.svelte.test.ts`, `simple-player-view.svelte.test.ts`, `simple-player-view-hidden.svelte.test.ts`, and a narrow check (320px, 200% text) like `ui/simple/simple-narrow.svelte.test.ts`.
+- A route test for the branch, like `app/src/routes/matches/[code]/page-simple-view.svelte.test.ts`, for both routes (Simple on and off).
+- `app/e2e/simple-find-player.spec.ts`.
+
+Changed:
+- `app/src/routes/players/+page.svelte`: `{#if simpleView.active}<SimpleFindPlayer query={data.q} onsearch={...} />{:else}` the standard content `{/if}`, branching live. The Simple `onsearch` replaces the address with `?q=` (resolved path, `replace: true`, `keepFocus: true`), dropping `format` and `area`. The standard page's two effects do nothing while `simpleView.active` is true, so the standard code never writes the address in Simple view. The `<svelte:head>` title follows the view ("Find a player" in Simple view, "Players" otherwise).
+- `app/src/routes/players/[code]/+page.svelte`: `{#if simpleView.active}{#key params.code}<SimplePlayerView code={params.code} {owner} />{/key}{:else}` the standard `PlayerProfile` `{/if}`, branching live.
+- `app/src/lib/features/find-players/index.ts`: export `SimpleFindPlayer` last (the load order note stands; `load-order.test.ts` must still pass), with a line in the module comment.
+- `app/src/lib/features/players/index.ts`: export `SimplePlayerView`, with a line in the module comment.
+- `plans/simple-view/plan.md`: tick #762, and add Decisions lines (button search, no rankings, a code lookup's hit has no rating, your own code is the preview, the Simple code message).
+- `app/AGENTS.md`: one or two short sentences in the Simple view bullet: `/players` and `/players/[code]` have Simple versions and branch on `simpleView.active` live; the search runs on Search, keeps `?q=`, and shows the Doubles rating only where sent.
+
+Not changed: `site/public/privacy/`, `site/public/terms/`, `SIMPLE_VIEW_RELEASED`, `PlayerSearch`'s behavior and the standard Players and player pages' behavior and words.
+
+## Order of work
+
+TDD: a failing test first for each step, then the code. Commit each step on its own, signed off.
+
+1. **Words** (`simple-find-player.ts`). `SHORT_SEARCH`, `SIMPLE_CODE_NOT_FOUND`, `foundText`, `placeText` (joins `city` and `region` that were sent, else `''`).
+2. **The search page** (`simple-find-player.svelte`). `<form role="search">` with `novalidate` and `onsubmit` that prevents the default. On submit: trim; shorter than `MIN_SEARCH_LENGTH` sets the local short-text error and focuses the field (no request, no address change); otherwise clear the local error and call `onsearch(text)`, or, when the text equals `query`, `finder.query(text)` again. The field's `error` is the local error, or `finder.message` when `finder.status` is `empty`, `throttled`, `error` or `hint` and nothing is pending. Move focus to the field when such a message appears after a press, and to the results heading (`tabindex="-1"`) when results arrive after a press. Do not move focus on the first load of a page opened with `?q=` when something else already has focus (as `SimplePage` does for its h1), so Back from a player page lands the reader on the page title, not in the middle. A `role="status"` line, always in the page, says "Searching…" while `finder.pending` or `status === 'loading'`, else nothing. Result buttons: `SimpleButton` with `href={resolve(ROUTES.player, { code })}`, the user icon, a chevron, and inside it the name (with a quiet "You" when `myCode` says it is the player's own code, a visually hidden comma before it as `PlayerRow` has), the place line, and "Doubles" with `formatRating(value)` and `ReliabilityMeter` when the hit has a `doubles` rating. `onDestroy(() => finder.clear())`. The search icon is Lucide's.
+3. **The route branch for `/players`**. As in Files that change. Test: Simple on renders the Simple page and pressing Search with "kit" goes to `/players?q=kit` with replace; Simple off renders the standard page (its search box and rankings) as before.
+4. **The player page** (`simple-player-view.svelte`). Build its `PlayerProfileView` like `PlayerProfile` does (`deps ?? { fetchProfile: (code) => fetchPlayerProfile(code, { viewAs: owner.viewAs }), fetchRatings: ... }`, no sections), wait while `owner.held` is not `ready` (show `LoadingState variant="page"`), load on `code`, cancel on destroy. Then the states in criteria 7 to 9, reusing `formatRating`, `FORMAT_LABELS`, `LEVEL_MEANINGS`, `MAIN_FORMATS`, `DEMONSTRATION_TEXT`, `NotFound`, `AGREEMENTS_REQUIRED_MESSAGE` and `failedOnHold` the way `PlayerProfile` and Simple Home do. Give the ratings a snippet shaped like Simple Home's `rating` snippet, with "Doubles rating" and "Singles rating" as the labels. If sharing the snippet with Simple Home as a small component is cleaner, do it without changing Simple Home's output, and update its tests only if they still pass unchanged. `<svelte:head>` title: the name, else "Player".
+5. **The route branch for `/players/[code]`**, with a route test for on and off.
+6. **End to end** (`e2e/simple-find-player.spec.ts`), on the mocks. Sign in, turn Simple view on with `addInitScript`, open `/`, press "Find a player", search part of a made-up mock player's name, open a result, read the Doubles rating and its level, Back to the results (same `?q=`), search by a whole OPEN code, then open a player whose ratings the mock hides (change the mock state with `window.__openMock.edit(...)` and reload, as `app/AGENTS.md` says) and one with no rating. Check an empty search's message too.
+7. **Docs**: `plans/simple-view/plan.md` and `app/AGENTS.md` as listed.
+8. Full gate.
+
+## Risks
+
+- **The standard page writing the address in Simple view.** The `keep` effect replaces the address on every change of `query`. Guard both effects on `simpleView.active`, and test that a Simple search's `?q=` keeps no `format` or `area` and that nothing else is written.
+- **Focus.** `SimplePage` focuses its h1 on mount when nothing has focus. A press must then move focus to the results heading or the field, never leave it on a button that is gone. Test both, and test that opening `/players?q=kit` lands on the h1.
+- **The 429 wait.** `PlayerSearch` searches again by itself once the wait is over. The Simple page must then show the new results with no press. Use fake timers in its test with a wait longer than any test can take, as "Tests on a busy machine" says.
+- **Load order.** `find-players` imports `players`, which imports `record-match`, which imports `find-players`. Export `SimpleFindPlayer` last and keep `load-order.test.ts` green. `SimplePlayerView` lives in `players`, so it must not import `find-players`.
+- **Your own code.** Reusing `pageOwner` keeps the preview rule in one place. Never fall back to your own view while the owner is loading or failed.
+- **A frozen test.** No existing test should need to change. If one does, stop and report it.
+- **Copy.** New sentences: the hint ("Type part of a name, or an OPEN code."), `SHORT_SEARCH`, `SIMPLE_CODE_NOT_FOUND`, `foundText`, "Ratings for {name} are not shown.", "{name} has no doubles rating yet.", "Doubles rating" and "Singles rating", the compare sentence, "Find another player" and the own-profile notice (the `PreviewNote` title as it is). No "accurate", "trust" or "confidence" in any of them (`reliability-copy.test.ts`).
+
+What I chose not to do: rankings in Simple view (fewer choices, and the design has none); a search as you type (the issue asks for a Search button); the player's matches, stats, Insights and Compare on the Simple player page (the standard view has them); a rating on a code lookup's hit (it would need another request per search, and the player page shows it one tap later).
+
+## Proof
+
+- Criteria 1, 2, 4, 5, 6: `simple-find-player*.svelte.test.ts` with stand-in `search` and `lookup`; criterion 4's words in `simple-find-player.test.ts`.
+- Criterion 3: the `/players` route test (address replaced with `?q=` only, standard effects silent) and the e2e Back step.
+- Criteria 7, 8, 9: `simple-player-view*.svelte.test.ts` with stand-in `deps` and an owner stand-in.
+- Criteria 10, 11: the route tests (on and off) and the e2e start from Simple Home. The existing `/players` and player profile tests stay green unchanged. `flag.test.ts` still pins the flag.
+- Criterion 12: `git diff --stat origin/main` lists nothing under `site/` and no new storage name.
+- Live drive (High tier): `PUBLIC_API_MOCK=all pnpm dev` on a free port, Simple view on, at 390px and 320px with 200% text: search by part of a name, by a whole code, by part of a code, an empty search, text of 2 letters, a 429 (through `__openMock` if the mocks can throttle, else note it is covered by the component test), open a result, Back, a player with hidden ratings, one with none, your own code, and Simple view off showing the standard pages. Record what each showed and where focus went.
+- Measured on `origin/main`: no planned test asserts that two inputs behave alike or that a phrase is absent from existing output, so nothing needed measuring.
