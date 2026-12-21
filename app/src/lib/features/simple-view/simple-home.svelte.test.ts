@@ -8,7 +8,6 @@ import { page } from 'vitest/browser';
 import type { PlayerCode } from '#lib/domain/index.js';
 import type { NeedsYouView } from '#lib/features/matches/index.js';
 import { MyRatings, myCode } from '#lib/features/players/index.js';
-import { HELP_LINKS } from '#lib/ui/help.js';
 import SimpleHome from './simple-home.svelte';
 
 vi.mock('./flag.js', () => ({ SIMPLE_VIEW_RELEASED: false, simpleViewOffered: true }));
@@ -183,12 +182,11 @@ describe('Simple Home with ratings', () => {
 });
 
 describe('Simple Home buttons', () => {
-	it('opens record, players and the player help email, with Record a match filled', async () => {
+	it('opens record, players and Get help, with Record a match filled', async () => {
 		await open();
 		await expect.element(button('Record a match')).toHaveAttribute('href', '/record');
 		await expect.element(button('Find a player')).toHaveAttribute('href', '/players');
-		const help = HELP_LINKS.find((link) => link.subject === 'Player help')!.href;
-		await expect.element(button('Get help')).toHaveAttribute('href', help);
+		await expect.element(button('Get help')).toHaveAttribute('href', '/help');
 		expect(filled()).toEqual(['Record a match']);
 	});
 
