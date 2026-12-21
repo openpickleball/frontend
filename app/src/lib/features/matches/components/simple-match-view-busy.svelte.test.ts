@@ -115,7 +115,8 @@ describe('the other buttons while an action is out', () => {
 		await button('Yes, the score is right').click();
 		const no = button('No, something is wrong');
 		await expect.element(no).toHaveAttribute('aria-disabled', 'true');
-		await no.click();
+		// The browser test's click waits for an enabled button; a real tap reaches this one.
+		(no.element() as HTMLElement).click();
 		expect(fakePage.state.simpleCheck).toBeUndefined();
 		answer.reject(offline());
 		await expect.element(page.getByRole('alert')).toBeVisible();
@@ -129,7 +130,8 @@ describe('the other buttons while an action is out', () => {
 		await button('Yes, say the match is wrong').click();
 		const keep = button('No, keep the match');
 		await expect.element(keep).toHaveAttribute('aria-disabled', 'true');
-		await keep.click();
+		// The browser test's click waits for an enabled button; a real tap reaches this one.
+		(keep.element() as HTMLElement).click();
 		expect(fakePage.state.simpleCheck).toBe('dispute');
 		answer.reject(offline());
 		await expect.element(page.getByRole('alert')).toBeVisible();
@@ -143,7 +145,8 @@ describe('the other buttons while an action is out', () => {
 		await button('Yes, send the right score').click();
 		const again = button('No, change it again');
 		await expect.element(again).toHaveAttribute('aria-disabled', 'true');
-		await again.click();
+		// The browser test's click waits for an enabled button; a real tap reaches this one.
+		(again.element() as HTMLElement).click();
 		expect(fakePage.state.simpleCheck).toBe('fix-ask');
 		answer.reject(validation({ 'games.1': ['Game 2: a score is wrong.'] }));
 		await expect.element(h1('What was the right score?')).toBeVisible();
