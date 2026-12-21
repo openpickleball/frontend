@@ -8,7 +8,11 @@ import { myCode } from '#lib/features/players/index.js';
 
 vi.hoisted(() => localStorage.setItem('simple-view', 'on'));
 
-// No mock of the flag: the tests run with the API mocks off, as a build players get does.
+// Not offered, as in a build before frontend#764 released Simple view.
+vi.mock('#lib/features/simple-view/flag.js', () => ({
+	SIMPLE_VIEW_RELEASED: false,
+	simpleViewOffered: false
+}));
 vi.mock('$app/navigation', () => ({ invalidateAll: vi.fn(), goto: vi.fn() }));
 vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/') } }));
 vi.mock('#lib/features/notifications/services.js', async (importOriginal) => ({

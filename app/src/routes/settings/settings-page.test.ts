@@ -50,7 +50,15 @@ describe('the settings page', () => {
 	it('has the settings groups in order, then Sign out', () => {
 		const body = renderSignedIn();
 		const titles = [...body.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => textOf(m[1]));
-		expect(titles).toEqual(['Account', 'Emails', 'Privacy', 'Your data', 'Help and about']);
+		// Display first, with the Simple view switch, for every player (frontend#764).
+		expect(titles).toEqual([
+			'Display',
+			'Account',
+			'Emails',
+			'Privacy',
+			'Your data',
+			'Help and about'
+		]);
 		expect(body.lastIndexOf('Sign out')).toBeGreaterThan(body.indexOf('App version'));
 	});
 
@@ -59,6 +67,7 @@ describe('the settings page', () => {
 		const body = renderSignedIn();
 		const titles = [...body.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => textOf(m[1]));
 		expect(titles).toEqual([
+			'Display',
 			'Account',
 			'Notifications',
 			'Emails',

@@ -2,8 +2,8 @@
  * Simple view (frontend#757, `plans/simple-view/plan.md`): bigger text, bigger buttons and fewer
  * choices, chosen on this device.
  *
- * - `SIMPLE_VIEW_RELEASED` (in `flag.ts`) keeps it from players until frontend#764. Code reads
- *   `simpleViewOffered`, which is also true in a build with the API mocks on.
+ * - `SIMPLE_VIEW_RELEASED` (in `flag.ts`) is true since frontend#764, so every build offers it.
+ *   Code reads `simpleViewOffered`; a test that needs it hidden mocks the flag module.
  * - `simpleView.active` says whether it is showing: offered and turned on. Simple pages read only
  *   this. `turnOn()` and `turnOff()` change it, from the Display section in Settings or any page.
  * - `UseStandardView` is the large "Use the standard view" button, the way back from any Simple
