@@ -22,7 +22,7 @@ Option A: Home shows the player's rating, then every task as one labeled button.
 - [x] #759: Simple Home.
 - [x] #760: Check a score.
 - [ ] #761: Record a match.
-- [ ] #762: Find a player.
+- [x] #762: Find a player.
 - [ ] #763: Get help.
 - [ ] #764: accessibility check, end-to-end tests of every task, then set `SIMPLE_VIEW_RELEASED` to `true`, add the Account menu item and the note on Home.
 
@@ -38,12 +38,12 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
   {#if simpleView.active}<SimpleX />{:else}<StandardX />{/if}
   ```
 
-  Home (#759) is the exception: it reads `simpleView.active` once, when it mounts, and never swaps. `turnOff()` clears the choice before the app leaves the page, so a branch that follows it live would mount the standard page for the length of the navigation. Home can do this because its view can't change while it is open: turning Simple view off from Home goes to Settings, and turning it on opens another page. Other Simple pages, such as the match page, branch on `simpleView.active` live. `plans/simple-view/759-home.md` (Departures) has the detail, including how Home keeps a scroll position for each view.
+  Home (#759) was the first exception: it reads `simpleView.active` once, when it mounts, and never swaps. `turnOff()` clears the choice before the app leaves the page, so a branch that follows it live would mount the standard page for the length of the navigation. Home can do this because its view can't change while it is open: turning Simple view off from Home goes to Settings, and turning it on opens another page. The rule is general: a route with a Simple and a standard version whose Simple page renders `UseStandardView` reads the view once when it mounts, as Home and the Simple player page (`/players/[code]`, #762) do; only a page without it may branch live, such as the match page and Find a player (`/players`). `plans/simple-view/759-home.md` (Departures) has the detail, including how Home keeps a scroll position for each view.
 
   A page with no Simple version needs nothing: it opens as the standard page, inside the Simple layout, under the large "Back to Home" button.
 - **The Simple layout** (`AppShell` with `simple`, in `app/src/lib/ui/app-shell/`) is turned on by the root layout. The layout changes only the chrome, so it never mounts the page again on the switch. The Simple layout has the OPEN mark at the top, one column, no tab bar, side nav or bell, and a "Back to Home" button at the top of every page except Home. The site footer stays, for the source code link the license asks for. The account pages, the link pages and the invite pages keep their bare standard layout. A page with a Simple version of its own (the match page, #760) swaps its content on the switch, so that page is mounted again.
 - **The large parts** are in `app/src/lib/ui/simple/`: the page wrapper with its 1.375rem body text, the large button, the choice, the text field, the error, the notice and the "done" page. Build Simple pages from them.
-- **Turning it off** from a Simple page is the shared `UseStandardView` part in `app/src/lib/features/simple-view/` (a large "Use the standard view" button, on the "Simple view is on" page now and on Home in #759). It calls `simpleView.turnOff()`, which goes to Settings with "Simple view is off. You can turn it on again here."
+- **Turning it off** from a Simple page is the shared `UseStandardView` part in `app/src/lib/features/simple-view/` (a large "Use the standard view" button, on the "Simple view is on" page, on Home (#759) and on the Simple player page (#762)). It calls `simpleView.turnOff()`, which goes to Settings with "Simple view is off. You can turn it on again here."
 - **Tests** turn Simple view on in two ways. Component and unit tests mock the flag module: `vi.mock('#lib/features/simple-view/flag.js', () => ({ SIMPLE_VIEW_RELEASED: false, simpleViewOffered: true }))`, then set the choice with `simpleView.turnOn()` or by writing the storage name before the module loads. End-to-end tests run a mock build, where it is offered already: turn it on with the switch in Settings, or put `simple-view` = `on` in `localStorage` with `page.addInitScript` before the page loads.
 
 ## Decisions
@@ -58,3 +58,7 @@ All of this lands in #758. Read `plans/simple-view/758-switch-and-layout.md` for
 - **A held match opens the standard match page** in the Simple layout (2026-12-20, #760), not a Simple vouch page: the standard page already explains the hold and that a vouch can't be undone. So does every match the Simple page does not check.
 - **The Simple match page names no submitter** (2026-12-20, #760): `MatchOut` has none. Its source line names the event, the club or the app that sent the match, and the status sentence says who confirmed it.
 - **Standard pages keep their own sizes** in the Simple layout (#758). Only Simple pages, through the large parts' page wrapper, set the 1.375rem body text, so a standard page opened from a link looks as it always does, under the large "Back to Home".
+- **Find a player searches on a button** (#762): Search (or Enter) sends the text, never typing, and shows no rankings, format or area picks. The text is kept in the address as `?q=`, so Back from a player's page shows the same search. A short text, nobody found and every failure show at the field, with focus there.
+- **A Simple result shows only the Doubles rating** (#762), where the backend sent one. A player found by whole OPEN code has no rating in the result, because the lookup reads the profile only; their page shows it one tap later, rather than a second request per search.
+- **Your own code in Find a player is the preview** (#762), as on the standard player page: the route's `pageOwner` decides, and the Simple page says "This is your profile as other players see it." with no compare sentence.
+- **The Simple code message says what to try next** (#762): "No player has that OPEN code. Check the code, or search by name." The standard page keeps its shorter sentence.

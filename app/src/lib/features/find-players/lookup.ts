@@ -9,7 +9,7 @@
  * It is kept apart from `search.ts` because it imports players, which imports record-match,
  * which imports this feature. See the note in `index.ts`.
  */
-import { isAppError } from '#lib/api/index.js';
+import { AGREEMENTS_REQUIRED, isAppError } from '#lib/api/index.js';
 import { parsePlayerCode, type PlayerCode } from '#lib/domain/index.js';
 import { fetchPlayerProfile } from '#lib/features/players/index.js';
 import type { PlayerHit, SearchOptions, SearchResult } from './search.js';
@@ -28,6 +28,10 @@ export async function lookupPlayer(
 		if (!isAppError(cause)) return { ok: false, kind: 'other', retryAfter: null };
 		if (cause.status === 429) {
 			return { ok: false, kind: 'throttled', retryAfter: cause.retryAfter ?? null };
+		}
+		// The agreements hold (backend ADR 0082), as a name search reports it.
+		if (cause.status === 403 && cause.code === AGREEMENTS_REQUIRED) {
+			return { ok: false, kind: 'held', retryAfter: null };
 		}
 		const kind =
 			cause.status === 401 ? 'signed-out' : cause.kind === 'network' ? 'offline' : 'other';

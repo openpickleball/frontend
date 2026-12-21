@@ -300,6 +300,7 @@ export {
 	fetchPlayerProfile,
 	fetchPlayerStats,
 	fetchRatingHistory,
+	fetchRatings,
 	removeMyPicture,
 	reportPicture,
 	uploadMyPicture,

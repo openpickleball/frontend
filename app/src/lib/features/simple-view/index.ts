@@ -11,6 +11,10 @@
  * - `SimpleHome` is Home in Simple view (frontend#759): the greeting, a waiting match, the
  *   ratings, Record a match, Find a player, Get help, and the way back. The Home route renders it
  *   while `simpleView.active` is true.
+ * - `SimplePlayerView` is a player's page in Simple view (frontend#762): the name, the place, the
+ *   current ratings as Simple Home shows them, then the way to compare and Find another player.
+ *   Pass the `code` and the route's `pageOwner`, so your own code is the preview. It lives here,
+ *   not in players, because it uses `UseStandardView` and this feature already uses players.
  * - The choice is `localStorage` `simple-view` = `on`, removed when off.
  */
 export { SIMPLE_VIEW_RELEASED, simpleViewOffered } from './flag.js';
@@ -22,4 +26,5 @@ export {
 } from './simple-view.svelte.js';
 export { default as SimpleViewSetting } from './simple-view-setting.svelte';
 export { default as SimpleHome } from './simple-home.svelte';
+export { default as SimplePlayerView } from './simple-player-view.svelte';
 export { default as UseStandardView } from './use-standard-view.svelte';
