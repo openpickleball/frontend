@@ -26,9 +26,6 @@ import {
 export type SimpleCheckStep =
 	'wrong' | 'fix' | 'fix-ask' | 'dispute' | 'confirmed' | 'fix-sent' | 'disputed' | 'changed';
 
-/** The steps that end the check. Each replaces the history entry it was pressed on. */
-export const SIMPLE_ENDINGS: readonly SimpleCheckStep[] = ['confirmed', 'fix-sent', 'disputed'];
-
 export const CHECK_TITLE = 'Is this score right?';
 export const WRONG_TITLE = 'What is wrong?';
 export const FIX_TITLE = 'What was the right score?';
