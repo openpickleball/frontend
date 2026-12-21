@@ -68,10 +68,13 @@
 	let heading = $state<HTMLHeadingElement | null>(null);
 
 	// The address is the search: opening the page, Back and a press all come through here.
+	// A new address ends the last press's error, and its wait unless it is this press's text.
 	$effect(() => {
 		const current = query;
 		untrack(() => {
 			text = current;
+			shortError = '';
+			if (pressed !== current.trim()) pressed = null;
 			finder.query(current);
 		});
 	});
@@ -102,6 +105,10 @@
 		event.preventDefault();
 		const typed = text.trim();
 		if (typed.length < MIN_SEARCH_LENGTH) {
+			// The last search goes with its results and any answer on the way, so the field and the
+			// list agree. A wait after too many searches stays.
+			pressed = null;
+			finder.clear();
 			shortError = SHORT_SEARCH;
 			await tick();
 			field?.focus();
