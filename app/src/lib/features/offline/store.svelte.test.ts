@@ -1,6 +1,6 @@
 // Runs in the browser project (the `.svelte.test.ts` name), for a real IndexedDB.
 import { afterEach, describe, expect, it } from 'vitest';
-import { buildCode } from '#lib/domain/index.js';
+import { buildCode, type MatchCode } from '#lib/domain/index.js';
 import { DB_NAME, indexedDbStore, parseQueued } from './store.js';
 import type { QueuedMatch } from './types.js';
 
@@ -81,6 +81,17 @@ describe('indexedDbStore', () => {
 		expect((await store.list('v1:one')).map((i) => i.own)).toEqual(['P-EEEE-FFFF']);
 		await store.update('a', () => 'remove');
 		expect(await store.list('v1:one')).toEqual([]);
+	});
+
+	it('keeps that the earlier matches of a question are gone', async () => {
+		const store = indexedDbStore();
+		const code = buildCode('match', 'MAT1111AAAA') as MatchCode;
+		const problem = { kind: 'again' as const, message: 'Asks.', fields: {}, earlier: [code] };
+		await store.put({
+			...item('a', 'v1:one', '2026-11-14T10:00:01Z'),
+			problem: { ...problem, gone: true }
+		});
+		expect((await store.list('v1:one'))[0].problem).toEqual({ ...problem, gone: true });
 	});
 
 	it('keeps that a match was refused as too old, across connections', async () => {

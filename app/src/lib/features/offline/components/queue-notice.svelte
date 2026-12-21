@@ -77,10 +77,20 @@
 		if (done) await moveFocus();
 	}
 
-	/** "No, it's the same match": delete the waiting one, then open the one already there. */
-	async function sameMatch(id: string, shown: MatchCode[]) {
+	/**
+	 * "No, it's the same match": read the earlier matches again, then delete the waiting one and open
+	 * the one already there. When one of them no longer stands, nothing is deleted: the question
+	 * follows what OPEN has now. When the read fails, the player's answer stands.
+	 */
+	async function sameMatch(id: string, shown: MatchCode[], read: () => Promise<MatchCode[]>) {
 		let deleted = false;
 		answering[id] = true;
+		const there = await read().catch(() => null);
+		if (there && !shown.every((code) => there.includes(code))) {
+			await stillThere(id, shown, there, true);
+			delete answering[id];
+			return;
+		}
 		const done = await stored(
 			id,
 			async () => {
@@ -98,12 +108,28 @@
 	/** True while focus is in the notice, so a part that leaves by itself can pass focus on. */
 	let focusInside = false;
 
+	/** "Record this match", once the earlier matches no longer stand: send it as it is. */
+	async function recordGone(id: string, shown: MatchCode[]) {
+		answering[id] = true;
+		const done = await stored(id, () => queue.recordGone(id, shown), answerNotSavedText);
+		delete answering[id];
+		if (done) await moveFocus();
+	}
+
+	/** "Delete", once the earlier matches no longer stand. */
+	async function deleteGone(id: string, shown: MatchCode[]) {
+		answering[id] = true;
+		const done = await stored(id, () => queue.deleteGone(id, shown), deleteFailedText);
+		delete answering[id];
+		if (done) await moveFocus();
+	}
+
 	/**
 	 * Follow what OPEN still has. When the device can't store that, the question stays as it was.
 	 * A match that left the question can take focus with it: focus moves on then, as after a delete.
 	 */
-	async function stillThere(id: string, shown: MatchCode[], there: MatchCode[]) {
-		await queue.stillThere(id, shown, there).catch(() => {});
+	async function stillThere(id: string, shown: MatchCode[], there: MatchCode[], checked = false) {
+		await queue.stillThere(id, shown, there, checked).catch(() => {});
 		await tick();
 		if (focusInside && !notice?.contains(document.activeElement)) await moveFocus();
 	}
@@ -208,7 +234,9 @@
 				busy={answering[item.id] ?? false}
 				failed={failed[item.id]}
 				onyes={(shown) => void playedAgain(item.id, shown)}
-				onno={(shown) => void sameMatch(item.id, shown)}
+				onno={(shown, read) => void sameMatch(item.id, shown, read)}
+				onrecord={(shown) => void recordGone(item.id, shown)}
+				ondelete={(shown) => void deleteGone(item.id, shown)}
 				onread={(shown, there) => void stillThere(item.id, shown, there)}
 				{readEarlier}
 			/>

@@ -61,7 +61,8 @@ function problemOf(value: unknown): Problem | null | undefined {
 	if (kind === 'again') {
 		const earlier = codesOf(value.earlier);
 		// A question about no match can't be asked. The match waits, and the next send looks again.
-		return earlier.length > 0 ? { ...problem, earlier } : null;
+		if (earlier.length === 0) return null;
+		return value.gone === true ? { ...problem, earlier, gone: true } : { ...problem, earlier };
 	}
 	const code = kind === 'duplicate' ? codeOf(value.code) : null;
 	return code ? { ...problem, code } : problem;

@@ -108,8 +108,8 @@ export class OfflineQueue {
 	/** Set when the last try found another tab holding the send lock. */
 	#lockBusy = false;
 	#retryTimer: ReturnType<typeof setTimeout> | null = null;
-	/** The questions whose matches were all gone, so each is sent again for that only once. */
-	#lookedAgain: string[] = [];
+	/** The questions a read found all gone, so a read that is behind can't mark one twice. */
+	#foundGone: string[] = [];
 	#listeners: ((sent: SentMatch[]) => void)[] = [];
 
 	constructor(deps: QueueDeps) {
@@ -317,7 +317,7 @@ export class OfflineQueue {
 	 * answer in another tab. Rejects when the device can't store the answer: the match still asks then.
 	 */
 	async playedAgain(id: string, shown: readonly MatchCode[]): Promise<boolean> {
-		const answered = await this.#answer(id, shown, (stored) => {
+		const answered = await this.#answer(id, shown, false, (stored) => {
 			const named = (stored.body.separate_from ?? []) as MatchCode[];
 			const body = { ...stored.body, separate_from: withNamed(named, shown) };
 			return { ...stored, body, problem: null };
@@ -331,39 +331,63 @@ export class OfflineQueue {
 	 * Resolves to false, and rejects, as `playedAgain` does.
 	 */
 	sameMatch(id: string, shown: readonly MatchCode[]): Promise<boolean> {
-		return this.#answer(id, shown, () => 'remove');
+		return this.#answer(id, shown, false, () => 'remove');
 	}
 
 	/**
 	 * A question was about the matches `shown`, and of those only `there` still stand: a voided one is
-	 * nothing to ask about. Ask about the ones that are left. With none left the match waits again,
-	 * and the next send decides, once for each question: when that send asks the same again, the read
-	 * was behind, and the question stays.
+	 * nothing to ask about. Ask about the ones that are left. With none left the match is marked
+	 * `gone` and stays until the player records or deletes it: it is never sent by itself. A read
+	 * that finds none is believed once for each question. When "Record this match" then asks the same
+	 * again, that read was behind, and the question stays. `checked` is a read the player asked for
+	 * by pressing No, which is always believed. Resolves to true when the match changed.
 	 */
 	async stillThere(
 		id: string,
 		shown: readonly MatchCode[],
-		there: readonly MatchCode[]
-	): Promise<void> {
+		there: readonly MatchCode[],
+		checked = false
+	): Promise<boolean> {
 		const left = shown.filter((code) => there.includes(code));
-		if (left.length === shown.length) return;
+		if (left.length === shown.length) return false;
 		if (left.length > 0) {
-			await this.#answer(id, shown, (stored) => ({
+			return this.#answer(id, shown, false, (stored) => ({
 				...stored,
 				problem: stored.problem && { ...stored.problem, earlier: left }
 			}));
-			return;
 		}
 		const question = [id, ...shown].join(' ');
-		if (this.#lookedAgain.includes(question)) return;
-		this.#lookedAgain.push(question);
-		if (await this.#answer(id, shown, (stored) => ({ ...stored, problem: null }))) this.#sendSoon();
+		if (!checked && this.#foundGone.includes(question)) return false;
+		this.#foundGone.push(question);
+		return this.#answer(id, shown, false, (stored) => ({
+			...stored,
+			problem: stored.problem && { ...stored.problem, gone: true }
+		}));
 	}
 
-	/** Change a match only while it still asks about exactly the matches that were shown. */
+	/**
+	 * "Record this match", on a match whose earlier matches are `gone`: send it, naming nothing new.
+	 * Resolves to false, and rejects, as `playedAgain` does.
+	 */
+	async recordGone(id: string, shown: readonly MatchCode[]): Promise<boolean> {
+		const changed = await this.#answer(id, shown, true, (stored) => ({ ...stored, problem: null }));
+		if (changed) this.#sendSoon();
+		return changed;
+	}
+
+	/** "Delete", on a match whose earlier matches are `gone`. Resolves and rejects as `sameMatch`. */
+	deleteGone(id: string, shown: readonly MatchCode[]): Promise<boolean> {
+		return this.#answer(id, shown, true, () => 'remove');
+	}
+
+	/**
+	 * Change a match only while it still asks about exactly the matches that were shown, in the
+	 * state they were shown in (`gone` or not).
+	 */
 	async #answer(
 		id: string,
 		shown: readonly MatchCode[],
+		gone: boolean,
 		change: (stored: QueuedMatch) => QueuedMatch | 'remove'
 	): Promise<boolean> {
 		const run = this.#run;
@@ -372,6 +396,7 @@ export class OfflineQueue {
 		await this.#deps.store.update(id, (stored) => {
 			if (!stored || stored.account !== account || stored.problem?.kind !== 'again') return null;
 			if (!sameCodes(stored.problem.earlier, shown)) return null;
+			if ((stored.problem.gone === true) !== gone) return null;
 			changed = true;
 			return change(stored);
 		});

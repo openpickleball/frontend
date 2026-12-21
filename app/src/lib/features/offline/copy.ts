@@ -35,6 +35,18 @@ export function waitingText(
 /** What a match that needs an answer asks. The notice shows the whole question. */
 export const AGAIN_MESSAGE = 'Did you play these teams again?';
 
+/** The title on a match whose earlier matches no longer stand. */
+export const GONE_TITLE = "This match wasn't sent";
+
+/** What the player can do about a match whose earlier matches were voided. */
+export function goneText(count: number): string {
+	const had =
+		count === 1
+			? 'OPEN had a match between these teams on this day, but it was voided.'
+			: 'OPEN had matches between these teams on this day, but they were voided.';
+	return `${had} Record this match if you played it, or delete it.`;
+}
+
 /** Shown on a match that needs an answer when the answer could not be stored. */
 export const answerNotSavedText =
 	"Couldn't save your answer on this device. Reload the page, then try again.";

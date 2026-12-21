@@ -1,12 +1,16 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
+	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
+	import { Button } from '#lib/ui/button/index.js';
+	import { Spinner } from '#lib/ui/spinner/index.js';
 	import type { Match, MatchCode } from '#lib/domain/index.js';
 	import {
 		SameTeamsQuestion,
 		findEarlierReports,
 		reportOfBody
 	} from '#lib/features/same-teams/index.js';
-	import { matchSummary } from '../copy.js';
+	import { GONE_TITLE, goneText, matchSummary } from '../copy.js';
 	import type { QueuedMatch } from '../types.js';
 
 	/** Asks about one queued match whose teams already have a match that day (frontend#783). */
@@ -18,6 +22,8 @@
 		onyes,
 		onno,
 		onread,
+		onrecord,
+		ondelete,
 		readEarlier = findEarlierReports
 	}: {
 		item: QueuedMatch;
@@ -28,7 +34,11 @@
 		failed?: string;
 		/** Both answers carry the matches the question showed, so a newer question is never answered. */
 		onyes: (shown: MatchCode[]) => void;
-		onno: (shown: MatchCode[]) => void;
+		/** No reads the earlier matches again first, with `read`: one that no longer stands is no answer. */
+		onno: (shown: MatchCode[], read: () => Promise<MatchCode[]>) => void;
+		/** "Record this match" and "Delete", once none of the earlier matches stands (`gone`). */
+		onrecord: (shown: MatchCode[]) => void;
+		ondelete: (shown: MatchCode[]) => void;
 		/** The earlier matches were read: of those `shown`, `there` are the ones that still stand. */
 		onread: (shown: MatchCode[], there: MatchCode[]) => void;
 		/** Reads the earlier matches, for their scores. Tests pass their own. */
@@ -36,6 +46,11 @@
 	} = $props();
 
 	const codes = $derived(item.problem?.earlier ?? []);
+	const gone = $derived(item.problem?.gone === true);
+	const id = $props.id();
+	const lineup = () => ({ ...reportOfBody(item.body), format: item.body.format });
+	/** A fresh read of the codes that still stand, for No. */
+	const readNow = async () => (await readEarlier(lineup())).map((match) => match.code);
 	let found = $state.raw<Match[]>([]);
 	/** The matches with their scores once they are read, and links alone until then. */
 	const earlier = $derived(codes.map((code) => found.find((match) => match.code === code) ?? code));
@@ -45,7 +60,8 @@
 	const asked = $derived(JSON.stringify([item.body, codes]));
 	$effect(() => {
 		void asked;
-		if (!online) return;
+		// A question that is moot reads nothing more: the player decides.
+		if (!online || gone) return;
 		let current = true;
 		const { body } = untrack(() => item);
 		const shown = untrack(() => codes);
@@ -68,14 +84,51 @@
 	});
 </script>
 
-<SameTeamsQuestion
-	{earlier}
-	own={item.own}
-	{busy}
-	onyes={() => onyes(codes)}
-	onno={() => onno(codes)}
->
-	<p class="text-secondary">{matchSummary(item)}</p>
+{#if gone}
+	<Alert variant="destructive" data-testid="queue-gone">
+		<CircleAlertIcon aria-hidden="true" />
+		<AlertTitle id="{id}-title">{GONE_TITLE}</AlertTitle>
+		<AlertDescription class="grid gap-2">
+			<p id="{id}-about" class="text-secondary">{matchSummary(item)}</p>
+			<p>{goneText(codes.length)}</p>
+			{@render failure()}
+			<div class="flex flex-wrap gap-3">
+				<Button
+					size="sm"
+					class="min-h-11"
+					aria-disabled={busy || undefined}
+					aria-describedby="{id}-title {id}-about"
+					onclick={() => !busy && onrecord(codes)}
+				>
+					{#if busy}<Spinner /> Sending…{:else}Record this match{/if}
+				</Button>
+				<Button
+					variant="outline"
+					size="sm"
+					class="min-h-11"
+					aria-disabled={busy || undefined}
+					aria-describedby="{id}-title {id}-about"
+					onclick={() => !busy && ondelete(codes)}
+				>
+					Delete
+				</Button>
+			</div>
+		</AlertDescription>
+	</Alert>
+{:else}
+	<SameTeamsQuestion
+		{earlier}
+		own={item.own}
+		{busy}
+		onyes={() => onyes(codes)}
+		onno={() => onno(codes, readNow)}
+	>
+		<p class="text-secondary">{matchSummary(item)}</p>
+		{@render failure()}
+	</SameTeamsQuestion>
+{/if}
+
+{#snippet failure()}
 	{#if failed}
 		<!-- Focused by script after a failed answer. It is not a control, so no focus ring. -->
 		<p
@@ -86,4 +139,4 @@
 			{failed}
 		</p>
 	{/if}
-</SameTeamsQuestion>
+{/snippet}

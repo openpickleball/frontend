@@ -14,7 +14,8 @@ export type MatchBody = Omit<NewReport, 'separate_from'> &
  * - `duplicate`: the match is already recorded and can't be another one. `code` is that match, when
  *   the backend named it.
  * - `again`: the same teams already have a match that day, so ask whether they played again
- *   (frontend#783). `earlier` holds those matches, the one No opens first.
+ *   (frontend#783). `earlier` holds those matches, the one No opens first. With `gone`, none of
+ *   them stands any more, and the player decides whether to record it.
  * - `refused`: any other answer that sending again would not change, such as a 403 or 404.
  */
 export type Problem = {
@@ -27,6 +28,11 @@ export type Problem = {
 	code?: MatchCode;
 	/** The matches to ask about, on an `again`. Codes only. */
 	earlier?: MatchCode[];
+	/**
+	 * On an `again`: none of `earlier` stands any more, so the question is moot. The match is never
+	 * sent by itself then: the player records it or deletes it (Brad's decision A, frontend#783).
+	 */
+	gone?: true;
 };
 
 /** One match kept on the device until the backend has it. */
