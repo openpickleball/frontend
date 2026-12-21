@@ -7,6 +7,11 @@
  * page, an optional `ChartStrip` under the plot, then a `ChartTooltip` and a `ChartKey`.
  * `ChartPointer` follows the pointer and `RovingFocus` the keyboard. Colors come only from
  * `CHART_TONES` and `CHART_CLASSES`, which use the existing tokens.
+ *
+ * Every chart (frontend#787) has a one-sentence `ChartSummary` above it, the table behind "See the
+ * numbers" (`ChartNumbers`, a disclosure under the chart, not a switch) built from the same
+ * values, a `ChartUnlock` for its empty and sparse states and, where there is one, a
+ * `ChartHowLink`. `ChartSection` puts them in order in a `Section`.
  */
 export { default as ChartFrame, type ChartPad, type ChartPlot } from './chart-frame.svelte';
 export { default as ChartValueAxis } from './chart-value-axis.svelte';
@@ -20,6 +25,12 @@ export { default as ChartTooltip } from './chart-tooltip.svelte';
 export { default as ChartKey, type ChartKeyEntry } from './chart-key.svelte';
 export { default as ChartStrip, STRIP_HEIGHT, type ChartStripRun } from './chart-strip.svelte';
 export { placeWords, stripRuns, type StripMark, type StripRun, type StripWord } from './strip.js';
+export { default as ChartSummary } from './chart-summary.svelte';
+export { default as ChartNumbers, type ChartColumn, type ChartRow } from './chart-numbers.svelte';
+export { default as ChartHowLink } from './chart-how-link.svelte';
+export { default as ChartUnlock, type ChartUnlockProps } from './chart-unlock.svelte';
+export { default as ChartSection, type ChartState } from './chart-section.svelte';
+export { COMMUNITY_START, GROUP_WITHHELD, progressText } from './unlock.js';
 export { ChartPointer } from './pointer.svelte.js';
 export { RovingFocus, roveKey } from './roving.svelte.js';
 export {
