@@ -283,6 +283,7 @@ export {
 	FORMAT_ORDER,
 	LEVEL_MEANINGS,
 	MAIN_FORMATS,
+	RATING_TERMS,
 	formatRating,
 	formatRecordedAt
 } from './ratings.js';
