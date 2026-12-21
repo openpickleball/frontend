@@ -27,7 +27,7 @@
 	import RatingsCard from './ratings-card.svelte';
 	import ReportPictureDialog from './report-picture-dialog.svelte';
 	import type { PlayerStatsView } from './stats.svelte.js';
-	import type { PlayerProfile, ProfileSection } from './types.js';
+	import type { PlayerProfile, ProfileSection, Rating } from './types.js';
 
 	let {
 		code,
@@ -49,6 +49,7 @@
 		statsAside,
 		trail,
 		fixedPick = false,
+		ratingAction,
 		children
 	}: {
 		/** The code in the address, as typed. The backend decides what it accepts. */
@@ -143,6 +144,8 @@
 		trail?: Snippet<[PlayerProfile | null]>;
 		/** A page with one format (Partners): the switcher shows the other one turned off. */
 		fixedPick?: boolean;
+		/** A control in each rating tile, given the rating: Share, on Home only (frontend#797). */
+		ratingAction?: Snippet<[Rating]>;
 		/**
 		 * What shows last once the player is found, given the profile: below the ratings and
 		 * the Insights link, or on the Insights page below Your record.
@@ -297,6 +300,7 @@
 				loading={view.ratingsLoading}
 				failed={view.ratingsFailed}
 				engineVersion={deps?.engineVersion}
+				action={ratingAction}
 				aside={stats?.status === 'ready' && ratingsHref && hasInsights ? insightsLink : undefined}
 			/>
 		{/if}

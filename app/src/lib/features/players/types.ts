@@ -47,6 +47,9 @@ export type MyPlayer = {
 	region: string;
 	/** The player's own picture, or null when they have none or pictures are off. */
 	picture: Picture | null;
+	/** The player's birth year and month, as the backend holds them. Only the share card reads them. */
+	birthYear?: number;
+	birthMonth?: number;
 };
 
 /** A gender as the rating format it rates. */

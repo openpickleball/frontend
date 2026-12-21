@@ -13,6 +13,8 @@
 		OwnCodeGate,
 		PlayerProfile,
 		PlayerStatsView,
+		ShareRatingDialog,
+		canShareCard,
 		combineSections,
 		myCode
 	} from '#lib/features/players/index.js';
@@ -77,6 +79,12 @@
 				ratingsHref={resolve(ROUTES.playerInsights, { code: mine })}
 				loadingDelay={250}
 			>
+				{#snippet ratingAction(rating)}
+					<!-- Your own Home only, at 18 and over. Never on another player's page or the preview. -->
+					{#if canShareCard(myCode.birthYear, myCode.birthMonth)}
+						<ShareRatingDialog {rating} name={myCode.displayName} />
+					{/if}
+				{/snippet}
 				{#snippet codeRow()}
 					<CodeStrip code={mine} />
 				{/snippet}
