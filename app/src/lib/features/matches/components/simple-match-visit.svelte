@@ -109,12 +109,17 @@
 
 	let destroyed = false;
 	onDestroy(() => (destroyed = true));
+	// True once the player opened a step or pressed an action in this visit, or it opened on the
+	// "Right score sent" ending its send made.
+	let started = false;
 
 	/** The step the history asks for, while its conditions hold. Otherwise the first, or the standard page. */
 	const live = $derived.by((): View => {
-		if (!code || failed) return 'standard';
+		if (!code) return 'standard';
+		// What this visit already answered wins over a failed background read.
 		if (ended && step === ended.step) return ended.step;
 		if (changed && step === 'changed') return 'changed';
+		if (failed) return 'standard';
 		if (!match) return 'loading';
 		if (!simpleCheckable(match, hold)) return 'standard';
 		if (step === 'wrong' && simpleNoStep(match) === 'wrong') return 'wrong';
@@ -136,6 +141,7 @@
 		code && page.state.simpleCheck === 'fix-sent' ? matchCache.takeCorrected(code) : false
 	);
 	if (justCorrected) {
+		started = true;
 		ended = { step: 'fix-sent', match: null };
 		void loadNext();
 	}
@@ -175,8 +181,6 @@
 	// The newest read or action owns the match: an action bumps `run`, so a read sent before it is
 	// never adopted after its answer.
 	let run = 0;
-	// True once the player opened a step or pressed an action in this visit.
-	let started = false;
 	async function load(current: MatchCode) {
 		const token = ++run;
 		try {
@@ -541,14 +545,18 @@
 					<SimpleMatchSummary match={shown} {own} />
 					{@render problem()}
 					<div class="grid gap-12">
-						<SimpleButton
-							variant="filled"
-							icon={XIcon}
-							aria-disabled={busy ? 'true' : undefined}
-							onclick={dispute}
-						>
-							{busy === 'dispute' ? 'Sending…' : 'Yes, say the match is wrong'}
-						</SimpleButton>
+						<!-- Gone once the answer says the player can't dispute (a repeat dispute): the
+							reason above says why. -->
+						{#if shown.canDispute}
+							<SimpleButton
+								variant="filled"
+								icon={XIcon}
+								aria-disabled={busy ? 'true' : undefined}
+								onclick={dispute}
+							>
+								{busy === 'dispute' ? 'Sending…' : 'Yes, say the match is wrong'}
+							</SimpleButton>
+						{/if}
 						<SimpleButton
 							icon={ArrowLeftIcon}
 							aria-disabled={busy ? 'true' : undefined}
