@@ -63,10 +63,14 @@ describe('/players/[code]', () => {
 		expect(page.getByText(/Standard page/).elements()).toHaveLength(0);
 	});
 
-	it('swaps live when Simple view turns on', async () => {
-		await render(Page, { params } as never);
+	it('keeps the view it opened with, and a fresh mount picks the view', async () => {
+		const screen = await render(Page, { params } as never);
 		await expect.element(page.getByText(`Standard page for ${params.code}`)).toBeVisible();
 		simpleView.chosen = true;
+		await new Promise((resolve) => requestAnimationFrame(resolve));
+		await expect.element(page.getByText(`Standard page for ${params.code}`)).toBeVisible();
+		screen.unmount();
+		await render(Page, { params } as never);
 		await expect.element(page.getByText(`Simple page for ${params.code}`)).toBeVisible();
 	});
 });
