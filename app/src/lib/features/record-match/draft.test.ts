@@ -100,6 +100,16 @@ describe('isBlank', () => {
 		form.games[0].a = '1';
 		expect(isBlank(form.draft, today)).toBe(false);
 	});
+
+	it('is true for any number of empty games, as Simple view starts with three', () => {
+		const form = new RecordForm(code('tamsin'));
+		const today = form.playedOn;
+		form.addGame();
+		form.addGame();
+		expect(isBlank(form.draft, today)).toBe(true);
+		form.games[2].b = '4';
+		expect(isBlank(form.draft, today)).toBe(false);
+	});
 });
 
 describe('RecordForm draft', () => {
