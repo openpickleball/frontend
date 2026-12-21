@@ -287,9 +287,12 @@
 		void focusSlot(key);
 	}
 
-	function change(key: SlotKey) {
+	async function change(key: SlotKey) {
+		// On a Someone else entry left from before (browser Forward), an empty slot would open the
+		// search at once: leave that entry first, so the player stays on the form.
+		if (page.state.simpleRecord?.step === 'pick') await replace(null);
 		form.remove(slotOf(key));
-		void focusSlot(key);
+		await focusSlot(key);
 	}
 
 	/** A pick on the search page. Returns what is wrong, or null once the slot is filled. */
@@ -785,7 +788,7 @@
 								type="button"
 								icon={PencilIcon}
 								aria-describedby={errorId}
-								onclick={() => change(key)}
+								onclick={() => void change(key)}
 							>
 								Change this player
 							</SimpleButton>
