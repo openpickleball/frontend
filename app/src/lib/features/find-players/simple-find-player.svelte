@@ -141,15 +141,19 @@
 	</form>
 
 	{#if hits.length > 0}
-		<section class="grid min-w-0 gap-8" aria-labelledby="simple-found">
-			<h2
-				id="simple-found"
-				bind:this={heading}
-				tabindex="-1"
-				class="text-2xl font-semibold outline-none"
-			>
-				{foundText(hits.length)}
-			</h2>
+		<!-- While a search runs, the old results that still fit the text may stay, but they are not
+			an answer, so there is no count until it comes. -->
+		<section class="grid min-w-0 gap-8" aria-labelledby={busy ? undefined : 'simple-found'}>
+			{#if !busy}
+				<h2
+					id="simple-found"
+					bind:this={heading}
+					tabindex="-1"
+					class="text-2xl font-semibold outline-none"
+				>
+					{foundText(hits.length)}
+				</h2>
+			{/if}
 			{#if demonstration}
 				<SimpleNotice title="Demonstration"><p>{DEMONSTRATION_TEXT}</p></SimpleNotice>
 			{/if}
