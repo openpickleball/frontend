@@ -12,6 +12,7 @@ export const ROUTES = {
 	profile: '/profile',
 	settings: '/settings',
 	simpleViewOn: '/simple-view',
+	help: '/help',
 	security: '/profile/security',
 	twoFactor: '/profile/two-factor',
 	passkeys: '/profile/passkeys',

@@ -26,5 +26,6 @@ export {
 } from './simple-view.svelte.js';
 export { default as SimpleViewSetting } from './simple-view-setting.svelte';
 export { default as SimpleHome } from './simple-home.svelte';
+export { default as SimpleHelp } from './simple-help.svelte';
 export { default as SimplePlayerView } from './simple-player-view.svelte';
 export { default as UseStandardView } from './use-standard-view.svelte';
