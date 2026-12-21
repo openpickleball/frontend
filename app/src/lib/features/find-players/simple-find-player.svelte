@@ -113,7 +113,7 @@
 </script>
 
 <SimplePage title="Find a player">
-	<form role="search" novalidate class="grid gap-4" onsubmit={submit}>
+	<form role="search" novalidate class="grid min-w-0 gap-4" onsubmit={submit}>
 		<SimpleTextField
 			label="Name or OPEN code"
 			hint="Type part of a name, or an OPEN code."
@@ -132,7 +132,7 @@
 	</form>
 
 	{#if hits.length > 0}
-		<section class="grid gap-8" aria-labelledby="simple-found">
+		<section class="grid min-w-0 gap-8" aria-labelledby="simple-found">
 			<h2
 				id="simple-found"
 				bind:this={heading}
@@ -150,8 +150,11 @@
 					{@const place = placeText(hit)}
 					<li>
 						<SimpleButton icon={UserIcon} href={resolve(ROUTES.player, { code: hit.code })}>
-							<span class="flex items-center gap-3">
-								<span class="grid min-w-0 grow gap-1">
+							<!-- A name or place can be one long word: it may break anywhere, so it never widens
+								the page. Like the button's label, the text is at least its widest line (the
+								rating and its level), and the chevron moves under it before that breaks. -->
+							<span class="flex flex-wrap items-center gap-3 wrap-anywhere">
+								<span class="grid grow basis-0 gap-1">
 									<!-- The "You" mark is read as "Name, You", as in the standard rows. -->
 									<span class="font-semibold">
 										{hit.name}{#if myCode.status === 'ready' && myCode.code === hit.code}<span
