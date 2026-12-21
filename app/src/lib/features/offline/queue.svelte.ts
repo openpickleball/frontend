@@ -1,4 +1,4 @@
-import { MAX_SEPARATE_FROM, withNamed, type Match, type MatchCode } from '#lib/domain/index.js';
+import { askCap, askNow, withNamed, type Match, type MatchCode } from '#lib/domain/index.js';
 import { accountKey } from './account.js';
 import { AGAIN_MESSAGE } from './copy.js';
 import { sendQueued, type SendOutcome } from './send.js';
@@ -277,7 +277,9 @@ export class OfflineQueue {
 								kind: 'again',
 								message: AGAIN_MESSAGE,
 								fields: {},
-								earlier: outcome.earlier.map((match) => match.code).slice(0, MAX_SEPARATE_FROM)
+								earlier: outcome.earlier
+									.map((match) => match.code)
+									.slice(0, askCap((item.body.separate_from ?? []) as MatchCode[]))
 							};
 				// The answer is about the match as it was sent. Another tab may have deleted it, or
 				// answered for it, since.
@@ -336,14 +338,14 @@ export class OfflineQueue {
 
 	/**
 	 * A question was about the matches `shown`, and a read found `there`: every report of these teams
-	 * that day that the match doesn't name yet, in `orderEarlier` order. The question follows what
-	 * OPEN has now. With some of `shown` gone and nothing new, it asks about the ones left. With a
-	 * report it didn't show, such as the new match a correction made, it asks about what was found:
-	 * the player hasn't seen that one. With nothing found the match is marked `gone` and stays until
-	 * the player records or deletes it: it is never sent by itself. A read that finds nothing is
-	 * believed once for each question. When "Record this match" then asks the same again, that read
-	 * was behind, and the question stays. `checked` is a read the player asked for by pressing No,
-	 * which is always believed. Resolves to true when the match changed.
+	 * that day that the match doesn't name yet, in the API's order (newest first) after a stable sort
+	 * that puts the same scores first. The question follows what OPEN has now (`askNow`): the ones
+	 * left, or what was found when it holds a report the question didn't show, such as the new match a
+	 * correction made, which the player hasn't seen. With nothing found the match is marked `gone`
+	 * and stays until the player records or deletes it: it is never sent by itself. A read that finds
+	 * nothing is believed once for each question. When "Record this match" then asks the same again,
+	 * that read was behind, and the question stays. `checked` is a read the player asked for by
+	 * pressing No, which is always believed. Resolves to true when the match changed.
 	 */
 	async stillThere(
 		id: string,
@@ -352,14 +354,12 @@ export class OfflineQueue {
 		checked = false
 	): Promise<boolean> {
 		if (there.length > 0) {
-			const asks = there.every((code) => shown.includes(code))
-				? shown.filter((code) => there.includes(code))
-				: there.slice(0, MAX_SEPARATE_FROM);
-			if (sameCodes(asks, shown)) return false;
-			return this.#answer(id, shown, false, (stored) => ({
-				...stored,
-				problem: stored.problem && { ...stored.problem, earlier: [...asks] }
-			}));
+			return this.#answer(id, shown, false, (stored) => {
+				const named = (stored.body.separate_from ?? []) as MatchCode[];
+				const asks = askNow(shown, there, named);
+				if (sameCodes(asks, shown)) return null;
+				return { ...stored, problem: stored.problem && { ...stored.problem, earlier: asks } };
+			});
 		}
 		const question = [id, ...shown].join(' ');
 		if (!checked && this.#foundGone.includes(question)) return false;
@@ -387,13 +387,13 @@ export class OfflineQueue {
 
 	/**
 	 * Change a match only while it still asks about exactly the matches that were shown, in the
-	 * state they were shown in (`gone` or not).
+	 * state they were shown in (`gone` or not). `change` gives null to leave it as it is.
 	 */
 	async #answer(
 		id: string,
 		shown: readonly MatchCode[],
 		gone: boolean,
-		change: (stored: QueuedMatch) => QueuedMatch | 'remove'
+		change: (stored: QueuedMatch) => QueuedMatch | 'remove' | null
 	): Promise<boolean> {
 		const run = this.#run;
 		const account = this.#account;
@@ -402,8 +402,9 @@ export class OfflineQueue {
 			if (!stored || stored.account !== account || stored.problem?.kind !== 'again') return null;
 			if (!sameCodes(stored.problem.earlier, shown)) return null;
 			if ((stored.problem.gone === true) !== gone) return null;
-			changed = true;
-			return change(stored);
+			const next = change(stored);
+			changed = next !== null;
+			return next;
 		});
 		await this.#reload(run);
 		return changed;

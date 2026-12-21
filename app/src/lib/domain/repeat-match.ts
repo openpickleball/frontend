@@ -84,6 +84,36 @@ export function orderEarlier(earlier: readonly Match[], own: Report): Match[] {
 }
 
 /**
+ * How many earlier reports to ask about for a match that already names `named`: the room left for
+ * more. With none left a send doesn't ask any more, so a question that is already there keeps the
+ * full limit.
+ */
+export function askCap(named: readonly MatchCode[]): number {
+	const room = MAX_SEPARATE_FROM - named.length;
+	return room > 0 ? room : MAX_SEPARATE_FROM;
+}
+
+/**
+ * What a question that showed `shown` asks about after a read found `there`: the reports of these
+ * teams that day that the match doesn't name yet (`named`), same scores first. Empty when the read
+ * found none. With some of `shown` gone and nothing new, the ones left. Otherwise the first of
+ * `there`, up to `askCap`. When that is `shown` in another order, `shown` itself, so a question
+ * changes only when what it asks about does.
+ */
+export function askNow(
+	shown: readonly MatchCode[],
+	there: readonly MatchCode[],
+	named: readonly MatchCode[]
+): MatchCode[] {
+	if (there.length === 0) return [];
+	const asks = there.every((code) => shown.includes(code))
+		? shown.filter((code) => there.includes(code))
+		: there.slice(0, askCap(named));
+	const same = asks.length === shown.length && asks.every((code) => shown.includes(code));
+	return same ? [...shown] : asks;
+}
+
+/**
  * The codes to name once the player says they played again: those already named, then those they
  * were shown, up to the limit. Give the shown ones in the order of `orderEarlier`: the backend
  * refuses the new match until each one with the same scores is named.

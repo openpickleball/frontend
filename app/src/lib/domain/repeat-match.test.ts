@@ -3,6 +3,8 @@ import { buildCode, type MatchCode, type PlayerCode } from './codes';
 import type { Match } from './models';
 import {
 	MAX_SEPARATE_FROM,
+	askCap,
+	askNow,
 	isEarlierReport,
 	orderEarlier,
 	reportOf,
@@ -129,6 +131,49 @@ const exact = (n: number, createdAt = '2026-12-18T12:00:00Z') =>
 	match({ code: matchCode(n), createdAt });
 const near = (n: number, createdAt = '2026-12-18T12:00:00Z') =>
 	match({ code: matchCode(n), createdAt, games: [{ number: 1, teamA: 11, teamB: 2 }] });
+
+describe('askCap', () => {
+	it('leaves room for what the match can still name', () => {
+		expect(askCap([])).toBe(MAX_SEPARATE_FROM);
+		const named = [1, 2, 3, 4, 5, 6, 7].map(matchCode);
+		expect(askCap(named)).toBe(MAX_SEPARATE_FROM - 7);
+	});
+
+	it('keeps the whole limit once nothing more can be named', () => {
+		const full = Array.from({ length: MAX_SEPARATE_FROM }, (_, i) => matchCode(i + 1));
+		expect(askCap(full)).toBe(MAX_SEPARATE_FROM);
+	});
+});
+
+describe('askNow', () => {
+	const [m1, m2, m3] = [1, 2, 3].map(matchCode);
+
+	it('asks about nothing when the read found nothing', () => {
+		expect(askNow([m1], [], [])).toEqual([]);
+	});
+
+	it('keeps the ones left when some are gone and nothing is new', () => {
+		expect(askNow([m1, m2], [m2], [])).toEqual([m2]);
+	});
+
+	it('asks about what was found when it holds one the question did not show', () => {
+		expect(askNow([m1], [m3], [])).toEqual([m3]);
+		expect(askNow([m1], [m3, m1], [])).toEqual([m3, m1]);
+	});
+
+	it('gives the question itself when the read changes nothing it asks about', () => {
+		const shown = Array.from({ length: MAX_SEPARATE_FROM }, (_, i) => matchCode(i + 1));
+		const there = [...shown, matchCode(MAX_SEPARATE_FROM + 1)];
+		expect(askNow(shown, there, [])).toEqual(shown);
+		expect(askNow([m1, m2], [m2, m1], [])).toEqual([m1, m2]);
+	});
+
+	it('caps what it asks about by what the match can still name', () => {
+		const named = [4, 5, 6, 7, 8, 9, 10].map(matchCode);
+		const there = [11, 12, 13, 14].map(matchCode);
+		expect(askNow([m1], there, named)).toEqual(there.slice(0, 3));
+	});
+});
 
 describe('withNamed', () => {
 	it('adds the codes to the ones already named, which stay first', () => {

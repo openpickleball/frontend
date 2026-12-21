@@ -3,7 +3,7 @@
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import CloudUploadIcon from '@lucide/svelte/icons/cloud-upload';
 	import { resolve } from '$app/paths';
-	import type { MatchCode } from '#lib/domain/index.js';
+	import { askNow, type MatchCode } from '#lib/domain/index.js';
 	import type { findEarlierReports } from '#lib/features/same-teams/index.js';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -83,15 +83,23 @@
 	 * corrected into a new one), nothing is deleted: the question follows what OPEN has now, which the
 	 * player hasn't seen. When the read fails, the player's answer stands.
 	 */
-	async function sameMatch(id: string, shown: MatchCode[], read: () => Promise<MatchCode[]>) {
+	async function sameMatch(
+		id: string,
+		shown: MatchCode[],
+		read: () => Promise<MatchCode[]>
+	): Promise<boolean> {
 		let deleted = false;
 		answering[id] = true;
 		const there = await read().catch(() => null);
-		const same = there && there.length === shown.length && shown.every((c) => there.includes(c));
-		if (there && !same) {
+		const named = (queue.items.find((item) => item.id === id)?.body.separate_from ??
+			[]) as MatchCode[];
+		// `askNow` gives `shown` itself when the read changes nothing it asks about.
+		const asks = there && askNow(shown, there, named);
+		if (asks && !(asks.length === shown.length && asks.every((code, i) => code === shown[i]))) {
 			await stillThere(id, shown, there, true);
 			delete answering[id];
-			return;
+			// Still a question, about what OPEN has now: the player has to see it before answering.
+			return queue.asking.some((item) => item.id === id && item.problem?.gone !== true);
 		}
 		const done = await stored(
 			id,
@@ -101,10 +109,11 @@
 			deleteFailedText
 		);
 		delete answering[id];
-		if (!done) return;
+		if (!done) return false;
 		await moveFocus();
 		// Nothing was deleted when another tab changed the match: the notice shows where it stands now.
 		if (deleted) onopen?.(shown[0]);
+		return false;
 	}
 
 	/** True while focus is in the notice, so a part that leaves by itself can pass focus on. */
@@ -236,7 +245,7 @@
 				busy={answering[item.id] ?? false}
 				failed={failed[item.id]}
 				onyes={(shown) => void playedAgain(item.id, shown)}
-				onno={(shown, read) => void sameMatch(item.id, shown, read)}
+				onno={(shown, read) => sameMatch(item.id, shown, read)}
 				onrecord={(shown) => void recordGone(item.id, shown)}
 				ondelete={(shown) => void deleteGone(item.id, shown)}
 				onread={(shown, there) => void stillThere(item.id, shown, there)}

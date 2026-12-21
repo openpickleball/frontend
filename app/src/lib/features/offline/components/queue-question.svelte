@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import CircleAlertIcon from '@lucide/svelte/icons/circle-alert';
 	import { Alert, AlertDescription, AlertTitle } from '#lib/ui/alert/index.js';
 	import { Button } from '#lib/ui/button/index.js';
@@ -35,7 +35,11 @@
 		/** Both answers carry the matches the question showed, so a newer question is never answered. */
 		onyes: (shown: MatchCode[]) => void;
 		/** No reads the earlier matches again first, with `read`: one that no longer stands is no answer. */
-		onno: (shown: MatchCode[], read: () => Promise<MatchCode[]>) => void;
+		/**
+		 * Resolves to true when No's read changed the question in place: focus goes to it then, so the
+		 * player hears what it asks about now before answering again.
+		 */
+		onno: (shown: MatchCode[], read: () => Promise<MatchCode[]>) => Promise<boolean>;
 		/** "Record this match" and "Delete", once none of the earlier matches stands (`gone`). */
 		onrecord: (shown: MatchCode[]) => void;
 		ondelete: (shown: MatchCode[]) => void;
@@ -63,6 +67,15 @@
 			.sort((a, b) => rank(a) - rank(b))
 			.map((match) => match.code);
 	};
+	/** The question's box, which takes focus when No changes what it asks about. */
+	let box = $state<HTMLDivElement | null>(null);
+
+	async function answerNo() {
+		if (!(await onno(codes, readNow))) return;
+		await tick();
+		box?.focus();
+	}
+
 	/** A fresh read of what OPEN has now, for No. */
 	const readNow = async () => unnamed(await readEarlier(lineup()));
 	let found = $state.raw<Match[]>([]);
@@ -132,7 +145,8 @@
 		own={item.own}
 		{busy}
 		onyes={() => onyes(codes)}
-		onno={() => onno(codes, readNow)}
+		bind:ref={box}
+		onno={() => void answerNo()}
 	>
 		<p class="text-secondary">{matchSummary(item)}</p>
 		{@render failure()}

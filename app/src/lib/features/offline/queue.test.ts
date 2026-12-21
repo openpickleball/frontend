@@ -62,6 +62,24 @@ function setup(deps: Partial<QueueDeps> & { store?: QueueStore } = {}) {
 
 const form = { format: 'singles' };
 
+describe('OfflineQueue: what a question asks about', () => {
+	it('asks about no more matches than the match can still name', async () => {
+		const named = Array.from({ length: 7 }, (_, i) =>
+			buildCode('match', `MAT${String(i).padStart(4, '0')}NAME`)
+		) as MatchCode[];
+		const asked = Array.from(
+			{ length: 10 },
+			(_, i) => ({ code: buildCode('match', `MAT${String(i).padStart(4, '0')}ASKD`) }) as Match
+		);
+		const { queue, store, send } = setup();
+		send.mockResolvedValueOnce({ kind: 'ask', earlier: asked });
+		await queue.setAccount(AVERY);
+		await queue.add({ own: OWN, body: { ...body(), separate_from: named }, form });
+		await queue.flush();
+		expect(store.all()[0].problem?.earlier).toEqual(asked.slice(0, 3).map((m) => m.code));
+	});
+});
+
 describe('accountKey', () => {
 	it('is the same for the same email in any case, and never contains the email', async () => {
 		const key = await accountKey(AVERY);
