@@ -49,9 +49,13 @@ export const failure = (code = 'server_error', status = 500) =>
 	new AppError({ kind: 'server', status, code, message: '', fields: {} });
 
 type Held = 'loading' | 'ready' | 'failed';
+/** The signed-in player's own code: a made-up one, not the page's unless it is the preview. */
+export const VIEWER = 'P-9HJD-3XKB';
+
 export const owner = (held: Held = 'ready', preview = false, more: object = {}) => ({
 	held,
 	preview,
+	viewer: (preview ? CODE : VIEWER) as string | null,
 	viewAs: preview ? ('signed_in' as const) : undefined,
 	errorCode: null,
 	retry: vi.fn(async () => {}),
