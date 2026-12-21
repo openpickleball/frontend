@@ -382,7 +382,10 @@
 			case 'pick':
 				return slots.includes(step.slot) && !slotOf(step.slot).code ? 'pick' : 'form';
 			case 'ask':
-				return checked === JSON.stringify(form.input) && form.summary.length === 0 ? 'ask' : 'form';
+				// The match as checked, with no problem the form's rules or Simple's own date found since.
+				return checked === JSON.stringify(form.input) && form.summary.length === 0 && !whenError
+					? 'ask'
+					: 'form';
 			case 'same':
 				return form.question ? 'same' : 'form';
 			default:
