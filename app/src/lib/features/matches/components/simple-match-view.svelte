@@ -592,6 +592,11 @@
 				{@const noStep = simpleNoStep(shown)}
 				<SimplePage title={CHECK_TITLE}>
 					<p>{matchStatusCopy(shown, hold).text}</p>
+					<!-- With no No, say why. The status sentence already does for a withdrawn dispute. -->
+					{#if !noStep && shown.viewerDecision !== 'withdraw'}
+						{@const why = cannotCorrectReason(shown)}
+						{#if why}<p>{why}</p>{/if}
+					{/if}
 					<SimpleMatchSummary match={shown} {own} />
 					{@render problem()}
 					<div class="grid gap-12">

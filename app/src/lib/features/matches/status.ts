@@ -226,6 +226,15 @@ export function correctableAfterDispute(match: Match): boolean {
 	return canDisputeConfirmed(match) && playersMayCorrect(match);
 }
 
+/**
+ * Why a confirmed match can't be corrected, in the correction page's words, with how a dispute may
+ * open a correction when it can.
+ */
+export function correctConfirmedNote(match: Match): string {
+	const confirmed = "This match is confirmed, so it can't be corrected.";
+	return correctableAfterDispute(match) ? `${confirmed} ${CORRECT_AFTER_DISPUTE}` : confirmed;
+}
+
 /** Dispute's label. Next to Correct the score, it says what a correction can't fix. */
 export function disputeLabel(match: Match): string {
 	return match.status === 'pending' && canCorrect(match)

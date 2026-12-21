@@ -15,6 +15,7 @@ import {
 	DISPUTE_ENDS,
 	DISPUTE_ENDS_EVENT,
 	canCorrect,
+	correctConfirmedNote,
 	matchStatusCopy
 } from './status.js';
 
@@ -155,10 +156,12 @@ function sourceLine(match: Match): string | null {
 
 /**
  * Why the player can't correct this match, in the correction page's words, or null when they can.
- * Checked in the correction page's order: the event, the app, the club, then a hidden player.
+ * Checked in the correction page's order: confirmed, the event, the app, the club, then a hidden
+ * player.
  */
 export function cannotCorrectReason(match: Match): string | null {
 	if (canCorrect(match)) return null;
+	if (match.status === 'confirmed') return correctConfirmedNote(match);
 	if (match.event) return CORRECT_EVENT_NOTE;
 	if (match.sentByApp) return CORRECT_APP_NOTE;
 	if (match.club) return CORRECT_CLUB_NOTE;
