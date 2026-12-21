@@ -206,8 +206,17 @@ test.describe('signed in', () => {
 		await page.goto(`/players/${oren.code}/insights`);
 		await expect(page.getByRole('region', { name: 'Stats' })).toBeVisible();
 		await expect(page.getByTestId('rating-chart')).toBeVisible();
-		expect(await outside('[data-testid="rating-chart"]')).toEqual([]);
+		expect(await outside('[data-testid="rating-chart"], [data-testid="chart-numbers"]')).toEqual(
+			[]
+		);
 		await expect(page.getByTestId('chart-strip')).not.toContainText(/\d/);
+		// The table behind See the numbers (frontend#787) has a Reliability column of levels only.
+		const levels = await page
+			.getByTestId('chart-numbers')
+			.locator('tbody tr > :nth-child(4)')
+			.evaluateAll((cells) => cells.map((cell) => cell.textContent?.trim() ?? ''));
+		expect(levels.length).toBeGreaterThan(0);
+		for (const level of levels) expect(level).toMatch(/^(New|Building|Reliable|)$/);
 	});
 
 	test('a match opened from Insights links back to Matches', async ({ page }) => {

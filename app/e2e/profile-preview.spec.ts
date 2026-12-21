@@ -346,7 +346,9 @@ test.describe('links in the preview', () => {
 			const partner = (href: string) =>
 				/^\/players\/P-[^/?]+$/.test(href) && path.includes('/partners');
 			const out = hrefs.filter((href) => !stays(href) && !partner(href));
-			expect(out.sort(), path).toEqual(['/', '/players', '/profile/privacy']);
+			// The rating history chart ends with How this works, to openpb.org (frontend#787).
+			const how = path === `${INSIGHTS[0]}?preview=1` ? ['https://openpb.org/#how'] : [];
+			expect(out.sort(), path).toEqual(['/', '/players', '/profile/privacy', ...how]);
 		}
 	});
 
