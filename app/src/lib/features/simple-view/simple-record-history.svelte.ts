@@ -14,6 +14,9 @@ export const fakePage = $state<{ url: URL; state: App.PageState }>({
 	state: {}
 });
 
+/** SvelteKit's `navigating`: where a navigation under way is going, or null. */
+export const fakeNavigating = $state<{ to: { url: URL } | null }>({ to: null });
+
 let entries: Entry[] = [];
 let at = 0;
 
@@ -24,6 +27,7 @@ export function startAt(path = '/record'): void {
 	at = 0;
 	fakePage.url = url;
 	fakePage.state = {};
+	fakeNavigating.to = null;
 }
 
 /** Every `goto` the page made, for the tests to read. */
