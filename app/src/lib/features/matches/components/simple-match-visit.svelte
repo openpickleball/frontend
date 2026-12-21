@@ -200,7 +200,19 @@
 	function push(to: SimpleCheckStep) {
 		if (!code) return;
 		started = true;
-		void goto(resolve('/matches/[code]', { code }), { shallow: true, state: { simpleCheck: to } });
+		void goto(resolve('/matches/[code]', { code }), {
+			shallow: true,
+			state: { simpleCheck: to }
+		}).then(toTop);
+	}
+
+	/**
+	 * A shallow goto keeps the scroll position, and `SimplePage` focuses its title without
+	 * scrolling, so a new step starts at the top. At once, with no motion.
+	 */
+	async function toTop() {
+		await tick();
+		window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
 	}
 
 	/** Replace this entry: an ending, or the page a refusal shows, so back never sends it again. */
@@ -211,6 +223,7 @@
 			replace: true,
 			state: to ? { simpleCheck: to } : {}
 		});
+		await toTop();
 	}
 
 	/** The page's own "go back": one step back for a pushed step, otherwise the first step. */
