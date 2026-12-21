@@ -28,11 +28,21 @@
 	const section = combineSections(feed);
 	const stats = new PlayerStatsView();
 
+	// The view is read once, when Home mounts (frontend#759). Turning Simple view off from Home
+	// goes to Settings, so the standard Home never mounts here while the app leaves, and turning it
+	// on happens in Settings. A remount, such as the agreements notice's, reads it again.
+	const simple = simpleView.active;
+
 	// Back on Home, the page returns to where the player left it once the whole profile has
-	// rendered and has its full height. The recent matches are its last part. Simple Home never
-	// sets it, so nothing scrolls there: it is short, and a position kept is replaced by the next.
+	// rendered and has its full height. The recent matches are its last part. Only the standard
+	// Home keeps a position: Simple Home keeps none, and an entry from the other view opens at the
+	// top (Simple Home is ready at once, the standard Home once its matches render).
 	let rendered = $state(false);
-	keepScroll('home', () => rendered);
+	keepScroll(
+		'home',
+		() => simple || rendered,
+		() => !simple
+	);
 </script>
 
 <svelte:head>
@@ -41,7 +51,7 @@
 </svelte:head>
 
 <!-- In Simple view, Home is Simple Home (frontend#759), at the same address. -->
-{#if simpleView.active}
+{#if simple}
 	<SimpleHome />
 {:else}
 	<OwnCodeGate
