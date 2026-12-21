@@ -100,6 +100,9 @@
 	let checkedGames = $state<string | null>(null);
 	// While an action is out, the page keeps showing the step and the match it was pressed on.
 	let frozen = $state<{ view: View; match: Match } | null>(null);
+	// The step a refusal was given on, kept while the history stays on it, so the reason shows
+	// there even when the match as answered would not offer that step (a repeat dispute).
+	let held = $state<View | null>(null);
 	let busy = $state<'confirm' | 'dispute' | 'correct' | null>(null);
 	let error = $state<string | null>(null);
 	let next = $state<{ match: Match; others: number } | null>(null);
@@ -123,7 +126,7 @@
 		if (step === 'dispute' && match.canDispute) return 'dispute';
 		return 'check';
 	});
-	const view = $derived(frozen?.view ?? live);
+	const view = $derived(frozen?.view ?? held ?? live);
 	const shown = $derived(frozen?.match ?? match);
 
 	// The correction page's correction says once that the player just saved it. Here that is the
@@ -140,8 +143,18 @@
 	// A reason belongs to the step it was given on.
 	$effect(() => {
 		void step;
-		untrack(() => (error = null));
+		untrack(() => {
+			error = null;
+			held = null;
+		});
 	});
+
+	/** A button's own press, which does nothing while an action is out. */
+	function whenIdle(press: () => void): () => void {
+		return () => {
+			if (!busy) press();
+		};
+	}
 
 	/** Keep a match the API returned, in the cache and on the page. */
 	function adopt(found: Match) {
@@ -240,11 +253,15 @@
 		run++;
 		busy = kind;
 		error = null;
+		const pressedOn = page.state.simpleCheck;
+		const pressedView = view;
 		frozen = { view, match };
-		const focusError = await act().finally(() => {
-			busy = null;
-			frozen = null;
-		});
+		const focusError = await act().catch(() => false);
+		// A reason stays on the step it was pressed on. When the phone's back button moved the step
+		// meanwhile, it shows on the step the player is on: every step shows a reason.
+		if (focusError && !destroyed && page.state.simpleCheck === pressedOn) held = pressedView;
+		busy = null;
+		frozen = null;
 		if (!focusError || destroyed) return;
 		await tick();
 		document.getElementById('simple-error')?.focus();
@@ -393,9 +410,10 @@
 			}
 			const failure = sending.failure;
 			if (failure) return refused(acted, failure.message, failure.kind === 'conflict', sentBy);
-			// Field errors: back to the fix, where they show at their games.
+			// Field errors: back to the fix, once, where they show at their games.
 			focusFix = true;
-			goBack();
+			if (page.state.simpleCheck === 'fix-ask') goBack();
+			else if (page.state.simpleCheck !== 'fix') push('fix');
 			return false;
 		});
 	}
@@ -485,6 +503,7 @@
 				</SimplePage>
 			{:else if view === 'wrong'}
 				<SimplePage title={WRONG_TITLE}>
+					{@render problem()}
 					<div class="grid gap-4">
 						<SimpleButton icon={PencilIcon} onclick={() => openFix(own)}>
 							The score is wrong
@@ -517,13 +536,20 @@
 						>
 							{busy === 'dispute' ? 'Sending…' : 'Yes, say the match is wrong'}
 						</SimpleButton>
-						<SimpleButton icon={ArrowLeftIcon} onclick={goBack}>No, keep the match</SimpleButton>
+						<SimpleButton
+							icon={ArrowLeftIcon}
+							aria-disabled={busy ? 'true' : undefined}
+							onclick={whenIdle(goBack)}
+						>
+							No, keep the match
+						</SimpleButton>
 					</div>
 				</SimplePage>
 			{:else if view === 'fix' && form}
 				{@const fixing = form}
 				<SimplePage title={FIX_TITLE}>
 					<p>Change the numbers that are wrong. Tap + 1 point or − 1 point, or type the number.</p>
+					{@render problem()}
 					{#if wholeError}
 						<SimpleError id="fix-error" tabindex={-1} text={wholeError.text} />
 						{#if wholeError.standard && code}
@@ -594,7 +620,13 @@
 						>
 							{busy === 'correct' ? 'Sending…' : 'Yes, send the right score'}
 						</SimpleButton>
-						<SimpleButton icon={PencilIcon} onclick={goBack}>No, change it again</SimpleButton>
+						<SimpleButton
+							icon={PencilIcon}
+							aria-disabled={busy ? 'true' : undefined}
+							onclick={whenIdle(goBack)}
+						>
+							No, change it again
+						</SimpleButton>
 					</div>
 				</SimplePage>
 			{:else}
@@ -618,7 +650,11 @@
 							{busy === 'confirm' ? 'Confirming…' : 'Yes, the score is right'}
 						</SimpleButton>
 						{#if noStep}
-							<SimpleButton icon={XIcon} onclick={() => openNo(own)}>
+							<SimpleButton
+								icon={XIcon}
+								aria-disabled={busy ? 'true' : undefined}
+								onclick={whenIdle(() => openNo(own))}
+							>
 								No, something is wrong
 							</SimpleButton>
 						{/if}
