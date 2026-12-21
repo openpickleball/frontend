@@ -1119,6 +1119,49 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	'/api/v1/me/match-prediction': {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * Get Match Prediction
+		 * @description Your team's chance to win a match, from the players' current ratings.
+		 *
+		 *     Send your team in team (your own OPEN Code included) and the other
+		 *     team in opponents: one code each for singles, two each for doubles.
+		 *     Doubles uses each player's overall doubles rating; mixed, men's, and
+		 *     women's doubles have no prediction. Side-out scoring only: no rally
+		 *     parameters are published yet. Games to 11, 15, or 21, won by 1 or 2,
+		 *     best of 1, 3, or 5.
+		 *
+		 *     The answer is an estimate from demonstration ratings, not a promise:
+		 *     win_percent is a whole percent from 1 to 99. Each player comes with
+		 *     their rating and its reliability, the same as the rating lookup shows.
+		 *     Ratings are provisional between replays, and provisional is true when
+		 *     any rating used is. Singles odds have not been checked on singles
+		 *     matches yet.
+		 *
+		 *     A malformed or unknown code, and a player whose Account is inactive or
+		 *     deleted, get the same 404, which names no code. A wrong team size, a
+		 *     repeated player, or a team without your own player gets 422. A player
+		 *     with no rating in the format gives no percent and is listed in
+		 *     unrated. While ratings are being recalculated after an engine change,
+		 *     the answer is 503: try again later. Nothing about the request is
+		 *     stored. Not stored by clients: the answer is sent with Cache-Control:
+		 *     no-store.
+		 */
+		get: operations['get_match_prediction'];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	'/api/v1/me/matches': {
 		parameters: {
 			query?: never;
@@ -5983,6 +6026,95 @@ export interface components {
 			win_by: components['schemas']['WinBy'];
 		};
 		/**
+		 * MatchPredictionOut
+		 * @description The chance that your team wins the match, from the current ratings.
+		 */
+		MatchPredictionOut: {
+			/** Best Of */
+			best_of: number;
+			/**
+			 * Demonstration
+			 * @description Always true: every rating is a demonstration rating while the rating engine is a demonstration package.
+			 * @constant
+			 */
+			demonstration: true;
+			format: components['schemas']['OfficialRatingFormat'];
+			/** Game Target */
+			game_target: number;
+			/**
+			 * Note
+			 * @description Plain words to show with the estimate.
+			 */
+			note: string;
+			/**
+			 * Players
+			 * @description Your team, then the opponents, in the order you sent them.
+			 */
+			players: components['schemas']['PredictionPlayerOut'][];
+			/**
+			 * Provisional
+			 * @description True when any rating used is provisional.
+			 */
+			provisional: boolean;
+			/**
+			 * Scoring Type
+			 * @constant
+			 */
+			scoring_type: 'side_out';
+			/**
+			 * Unrated
+			 * @description The OPEN Codes of the players with no rating in the format.
+			 */
+			unrated: string[];
+			/** Win By */
+			win_by: number;
+			/**
+			 * Win Percent
+			 * @description Your team's chance to win the match, as a whole percent from 1 to 99. Null when a player has no rating in the format.
+			 */
+			win_percent: number | null;
+		};
+		/**
+		 * MatchPredictionQuery
+		 * @description The match to predict: the two teams, the format, and the game format.
+		 */
+		MatchPredictionQuery: {
+			/**
+			 * @description How many games a match is.
+			 * @default 1
+			 */
+			best_of: 1 | 3 | 5;
+			/** @description singles or doubles. Doubles uses each player's overall doubles rating. Mixed, men's, and women's doubles are category stats and have no prediction. */
+			format: components['schemas']['OfficialRatingFormat'];
+			/**
+			 * @description The points a game is played to.
+			 * @default 11
+			 */
+			game_target: 11 | 15 | 21;
+			/**
+			 * Opponents
+			 * @description The other team's OPEN Codes. Repeat it for doubles. One code for singles, two for doubles.
+			 */
+			opponents: string[];
+			/**
+			 * Scoring Type
+			 * @description Side-out scoring only. Rally scoring has no published parameters yet.
+			 * @default side_out
+			 * @constant
+			 */
+			scoring_type: 'side_out';
+			/**
+			 * Team
+			 * @description Your team's OPEN Codes, yours included. Repeat it for your doubles partner. One code for singles, two for doubles.
+			 */
+			team: string[];
+			/**
+			 * @description The margin a game is won by.
+			 * @default 2
+			 */
+			win_by: 1 | 2;
+		};
+		/**
 		 * MatchRatingChangeOut
 		 * @description The change one match made to the viewer's own rating (issue #465).
 		 *
@@ -7936,6 +8068,25 @@ export interface components {
 			recorded_match_emails?: boolean | null;
 			/** Region */
 			region?: string | null;
+		};
+		/**
+		 * PredictionPlayerOut
+		 * @description One player in a prediction, with the rating it used.
+		 */
+		PredictionPlayerOut: {
+			/**
+			 * Code
+			 * @description The player's OPEN Code.
+			 */
+			code: string;
+			/** @description The player's current rating in the format, with its reliability. Null when the player has no rating in it. */
+			rating: components['schemas']['RatingOut'] | null;
+			/**
+			 * Side
+			 * @description team is your side; opponents is the other.
+			 * @enum {string}
+			 */
+			side: 'team' | 'opponents';
 		};
 		/**
 		 * PrivacyIn
@@ -11901,6 +12052,101 @@ export interface operations {
 				headers: {
 					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
 					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+		};
+	};
+	get_match_prediction: {
+		parameters: {
+			query: {
+				/**
+				 * @description The two official OPEN ratings: singles and overall doubles.
+				 *
+				 *     Mixed, men's, and women's doubles are category stats.
+				 */
+				format: 'singles' | 'doubles';
+				/** @description Your team's OPEN Codes, yours included. Repeat it for your doubles partner. One code for singles, two for doubles. */
+				team: string[];
+				/** @description The other team's OPEN Codes. Repeat it for doubles. One code for singles, two for doubles. */
+				opponents: string[];
+				/** @description Side-out scoring only. Rally scoring has no published parameters yet. */
+				scoring_type?: 'side_out';
+				/** @description The points a game is played to. */
+				game_target?: 11 | 15 | 21;
+				/** @description The margin a game is won by. */
+				win_by?: 1 | 2;
+				/** @description How many games a match is. */
+				best_of?: 1 | 3 | 5;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description OK */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['MatchPredictionOut'];
+				};
+			};
+			/** @description The request is not authenticated. */
+			401: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Code `mfa_required`: an Account that must have two-factor authentication (staff, superusers, moderators, and owners of a production application) and has none, or an Account with it whose session did not pass it, such as a password-only session. It can still use allauth's endpoints to set it up or sign in with it. Code `reauthentication_required`: the operation needs a recent reauthentication, or for an admin change to an Organizer or Club and a results upload a recent two-factor step (any sign-in step for an Account without two-factor authentication); confirm through allauth's `auth/2fa/reauthenticate`, `auth/webauthn/reauthenticate`, or `auth/reauthenticate`, then retry. Only operations whose description says so return it. Code `agreements_required`: the Account has not accepted the current version of the Terms of Service or the Privacy Policy. Read `get_agreements`, show the pending ones, accept them with `accept_agreements`, then retry. */
+			403: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Not Found */
+			404: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description The request is not valid. */
+			422: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Too many requests. Retry after the seconds in Retry-After. */
+			429: {
+				headers: {
+					/** @description Seconds until the request can be allowed again: when the refusing limit resets, or when a later limit that is already used up resets. */
+					'Retry-After'?: number;
+					[name: string]: unknown;
+				};
+				content: {
+					'application/json': components['schemas']['ErrorResponse'];
+				};
+			};
+			/** @description Service Unavailable */
+			503: {
+				headers: {
 					[name: string]: unknown;
 				};
 				content: {
