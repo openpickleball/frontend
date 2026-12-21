@@ -16,7 +16,7 @@ Read before you start: `AGENTS.md`, `app/AGENTS.md` (all of it, and above all "T
 
 ## Acceptance criteria
 
-1. With Simple view on (`simpleView.active`), `/players` shows the Simple page "Find a player" (built from `SimplePage`): a short hint, one `SimpleTextField` labelled "Name or OPEN code", and a filled "Search" `SimpleButton` (search icon) that submits the form. It shows no rankings, no format or area picks, and searches only when the player presses Search (or Enter), not as they type.
+1. With Simple view on (`simpleView.active`), `/players` shows the Simple page "Find a player" (built from `SimplePage`): a short hint, one `SimpleTextField` labelled "Name or OPEN code", and a filled "Search" `SimpleButton` (search icon) that submits the form. It shows no rankings, no format or area picks, and searches when the player presses Search (or Enter) and when the address carries `?q=` (opening, Back, Forward, a reload), never as they type.
 2. The search is the existing one in `features/find-players`: `PlayerSearch` with `searchPlayers`, the code lookup (`looksLikeCode`, `lookupPlayer`), `MIN_SEARCH_LENGTH`, `SEARCH_LIMIT` and `PLAYERS_SEARCH_MESSAGES`, so part of a name works and a whole OPEN code finds that player. Part of a code gives the existing partial hint. Nothing in it is reimplemented.
 3. The text searched is kept in the address as `?q=` (the same key the standard page uses), so Back from a player page, a reload and a shared link show the same search again. Pressing Search with new text replaces the address, as the standard page does. With Simple view on, the standard page's code never writes the address.
 4. Text shorter than `MIN_SEARCH_LENGTH` sends nothing and shows an error at the field: "Type at least 3 letters of a name, or the whole OPEN code." (the number from `MIN_SEARCH_LENGTH`). Every failure (none found, a code no player has, too many searches with its wait, signed out, offline, the agreements hold, invalid, anything else) shows as a `SimpleError` at the field with the existing message, and focus moves to the field. No result says what to try next: the name message is the existing "No players found. Check the spelling, or search by OPEN code."; the code message is "No player has that OPEN code. Check the code, or search by name." (the existing sentence, with the next step added for Simple view).
@@ -46,9 +46,9 @@ Changed:
 - `app/src/lib/features/find-players/index.ts`: export `SimpleFindPlayer` last (the load order note stands; `load-order.test.ts` must still pass), with a line in the module comment.
 - `app/src/lib/features/simple-view/index.ts`: export `SimplePlayerView`, with a line in the module comment (departure, see above).
 - `plans/simple-view/plan.md`: tick #762, and add Decisions lines (button search, no rankings, a code lookup's hit has no rating, your own code is the preview, the Simple code message).
-- `app/AGENTS.md`: one or two short sentences in the Simple view bullet: `/players` and `/players/[code]` have Simple versions (`/players` branches on `simpleView.active` live, `/players/[code]` reads it once when it mounts, with the general rule that a page rendering `UseStandardView` reads the view once); the search runs on Search, keeps `?q=`, and shows the Doubles rating only where sent.
+- `app/AGENTS.md`: one or two short sentences in the Simple view bullet: `/players` and `/players/[code]` have Simple versions (`/players` branches on `simpleView.active` live, `/players/[code]` reads it once when it mounts, with the general rule that a route with a Simple and a standard version whose Simple page renders `UseStandardView` reads the view once); the search runs on Search, keeps `?q=`, and shows the Doubles rating only where sent.
 
-Fold-in (review round 1, finding G): `app/src/lib/features/find-players/lookup.ts` now reports a 403 `agreements_required` as `held`, as `search.ts` does, so a whole-code search during the agreements hold asks the player to accept the updated terms instead of saying the search failed. This also fixes the standard Players page. The record form's code lookup (`CodeNames`) reads only whether the lookup found a player, so it does not change.
+Fold-in (review round 1, finding G): `app/src/lib/features/find-players/lookup.ts` now reports a 403 `agreements_required` as `held`, as `search.ts` does, so a whole-code search during the agreements hold asks the player to accept the updated terms instead of saying the search failed. This also fixes the standard Players page. The record form's code lookup (`CodeNames`) reads only whether the lookup answered and the name it found, never the kind of failure, so it does not change.
 
 Not changed: `site/public/privacy/`, `site/public/terms/`, `SIMPLE_VIEW_RELEASED`, `PlayerSearch`'s behavior and the standard Players and player pages' behavior and words.
 
@@ -80,7 +80,7 @@ What I chose not to do: rankings in Simple view (fewer choices, and the design h
 ## Proof
 
 - Criteria 1, 2, 4, 5, 6: `simple-find-player*.svelte.test.ts` with stand-in `search` and `lookup`; criterion 4's words in `simple-find-player.test.ts`.
-- Criterion 3: the `/players` route test (address replaced with `?q=` only, standard effects silent) and the e2e Back step.
+- Criterion 3: the `/players` route test (address replaced with `?q=` only, the standard page writes no address) and the e2e Back step.
 - Criteria 7, 8, 9: `simple-player-view*.svelte.test.ts` with stand-in `deps` and an owner stand-in.
 - Criteria 10, 11: the route tests (on and off) and the e2e start from Simple Home. The existing `/players` and player profile tests stay green unchanged. `flag.test.ts` still pins the flag.
 - Criterion 12: `git diff --stat origin/main` lists nothing under `site/` and no new storage name.
