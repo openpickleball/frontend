@@ -53,6 +53,11 @@
  * - `matchBody(draft)`: the body a match is sent with, checked against the score rules, with no
  *   player check. For the organizer's changes of an Event's matches.
  * - `duplicateMatchCode(error)`: the earlier match a 409 points at, if the backend named it.
+ *
+ * For a page with its own markup, such as Simple view's record form (frontend#761), which drives
+ * `RecordForm` the way `RecordMatchForm` does: the draft store (`createDraftStore`, `isBlank`,
+ * `parseDraft`), the slot search's words and wait (`RECORD_SEARCH_MESSAGES`, `SEARCH_DELAY`),
+ * `TOO_OLD_MESSAGE`, `DUPLICATE_MESSAGE`, and the `QueueFn` and `Slot` types.
  */
 export { default as RecordMatchForm } from './components/record-form.svelte';
 export {
@@ -66,6 +71,7 @@ export {
 } from './service.js';
 export type { SubmitAnswer, SubmitFn, SubmitOptions, SubmitResult } from './service.js';
 export {
+	DUPLICATE_MESSAGE,
 	REASON_MISSING_MESSAGE,
 	RecordForm,
 	SETTLE_CONFLICT_MESSAGE,
@@ -75,15 +81,23 @@ export {
 	SETTLE_REASON_MAX_LENGTH,
 	SETTLE_REASON_NOTE,
 	SETTLE_SUBMIT_NOTE,
-	type ChangeRefusal
+	TOO_OLD_MESSAGE,
+	type ChangeRefusal,
+	type QueueFn,
+	type Slot
 } from './form.svelte.js';
+export { RECORD_SEARCH_MESSAGES, SEARCH_DELAY } from './player-search.svelte.js';
 export type { OrganizerForm } from './organizer-form.js';
 export {
 	blankOrganizerDraft,
 	clearAllDrafts,
 	correctionDraft,
+	createDraftStore,
 	hasKeptDraft,
+	isBlank,
 	organizerDraft,
+	parseDraft,
 	type Draft,
+	type DraftStore,
 	type OrganizerDraft
 } from './draft.js';

@@ -1,9 +1,16 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	let { title, children }: { title: string; children?: Snippet } = $props();
-
-	let heading = $state<HTMLHeadingElement | null>(null);
+	let {
+		title,
+		children,
+		heading = $bindable(null)
+	}: {
+		title: string;
+		children?: Snippet;
+		/** The h1, so a page can move focus back to its title. */
+		heading?: HTMLHeadingElement | null;
+	} = $props();
 
 	// The h1 takes focus when the page opens, so a screen reader starts at the title. Not when
 	// something already has focus, such as a form's first error or the agreements notice. A

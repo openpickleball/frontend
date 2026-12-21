@@ -102,3 +102,11 @@ Measured on the default branch: the new `isBlank` test asserts a change, not tha
 ## Departures
 
 Recorded while building it.
+
+- **The games editor is shared** (step 2). `SimpleGames` in `app/src/lib/ui/simple/` is #760's fix step markup, and the fix step uses it with no change to any `simple-match-view*` test. It adds `id="add-game"` to "Add a game", so the record form can keep focus there after a removal.
+- **Steps 3 to 9 are one commit**, as in #760: their component tests were written together and watched fail before the page existed.
+- **The endings live in the wrapper** (`simple-record.svelte`), not in the form. The form under them is mounted again blank after each send (a counter in its `{#key}`), so the ending has to outlive it. The ending's entry is written at `/record` with no `?fix=`, and the counter moves only once the ending shows, so the blank form never flashes.
+- **Who checks the score.** The backend records the player's team confirmation with the match, so the send step names only the other team ("Bea Marlowe and Kit Ashdown, on the other team, will be asked to check the score.", singles "Bea Marlowe will be asked..."), and "Match sent" says "The other team will be asked to check the score." (singles "The other player"). The prototype named the partner too, which is not true.
+- **"Change this player" empties the slot** and puts focus on its first button, as the prototype's `unset` did, rather than opening "Someone else" at once: a recent player may be the one the player wants.
+- **Test seams.** `step-back.ts` is this feature's own copy of the one `history.back()` call (the matches feature does not export its own), `simple-record-history.svelte.ts` is the made-up history for the component tests, and `simple-record-testing.ts` their setup, with made-up players of its own because a feature file may not import the mocks.
+- **`SimplePage` takes a bindable `heading`**, so the same-teams step can move focus back to its title when the backend asks again with a new list.
