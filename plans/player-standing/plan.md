@@ -1,6 +1,6 @@
 # Plan: Show a player's standing on their own Insights page (issue #366)
 
-**Status:** in progress
+**Status:** done
 
 Risk tier: Medium. Low, raised one tier for a new chart that a unit test cannot fully exercise (SVG layout, screen reader names, 320px, both themes, large text), and one more for touching several files across the mocks, the ratings mapping, `PlayerProfile` and the Insights route. Capped below High: no auth, data or outward messages, and the backend decides every number.
 
@@ -64,6 +64,7 @@ Approval: a backlog run. The design is the maintainer's: the decision comment on
 - `app/src/routes/players/[code]/insights/+page.svelte`: pass `standing={owner.yours}`.
 - `app/src/lib/mocks/fixtures.ts` and `app/src/lib/mocks/players.ts`: a fixed made-up percentile for the signed-in mock player's established doubles rating; others stay null.
 - `app/e2e/insights.spec.ts` (and `app/e2e/large-text.spec.ts` if needed): the section shows on your own Insights with the mock, not in the preview.
+- Done differently: the mock sends the fixed percentile (`PERCENTILES` in `fixtures.ts`) only on the backend's terms (an established, not provisional rating of a player in rankings), so Tamsin's Doubles fixture is no longer provisional, and `integration.test.ts` and `services.test.ts` say so. The section has its own `chart-summary` and `chart-numbers`, so the rating history locators in `e2e/insights.spec.ts` and `e2e/large-text.spec.ts` now look inside `player-rating-history`. The Rankings link is built with `resolve(ROUTES.players)` and the query from `rankingsQuery`.
 - Existing tests that count sections or headings on Insights, if any break because the mock player now has a standing: update them only where the new section is the reason, and say so.
 - `app/AGENTS.md`: the Insights and Demonstration bullets.
 - `plans/player-standing/plan.md`: this plan, status done at the end.
