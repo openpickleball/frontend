@@ -10,6 +10,7 @@ import { needsYou } from '../needs-you.svelte.js';
 import * as services from '../services.js';
 import { startAt } from '../simple-check-history.svelte.js';
 import { signInTamsin, toCheck } from '../simple-check-testing.js';
+import { CORRECT_EVENT_NOTE } from '../status.js';
 import SimpleMatchView from './simple-match-view.svelte';
 
 const notFound = () =>
@@ -114,6 +115,12 @@ describe('the check page', () => {
 			.element(page.getByText("You withdrew your dispute, so you can't dispute this match again."))
 			.toBeVisible();
 		await expect.element(button('No, something is wrong')).not.toBeInTheDocument();
+	});
+
+	it('says why there is no No when the status sentence does not', async () => {
+		await open(toCheck({ event: EVENT, canDispute: false }));
+		await expect.element(button('No, something is wrong')).not.toBeInTheDocument();
+		await expect.element(page.getByText(CORRECT_EVENT_NOTE)).toBeVisible();
 	});
 });
 

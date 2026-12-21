@@ -19,7 +19,12 @@ const notFound = () =>
 		message: 'Not found.',
 		fields: {}
 	});
-import { CORRECT_EVENT_NOTE, DISPUTE_ENDS, DISPUTE_USED } from '../status.js';
+import {
+	CORRECT_AFTER_DISPUTE,
+	CORRECT_EVENT_NOTE,
+	DISPUTE_ENDS,
+	DISPUTE_USED
+} from '../status.js';
 
 // The services, the router and the page state are stand-ins. `simple-check-testing` keeps a
 // made-up history, so the steps and the back button can be checked.
@@ -108,6 +113,29 @@ describe('No, something is wrong', () => {
 		await button('No, something is wrong').click();
 		await expect.element(h1('Say this match is wrong?')).toBeVisible();
 		await expect.element(page.getByText(CORRECT_EVENT_NOTE)).toBeVisible();
+	});
+
+	it('says a confirmed report can not be corrected, and that a dispute is for a wrong score too', async () => {
+		await open(toCheck({ status: 'confirmed', viewerState: 'needs-you' }));
+		await button('No, something is wrong').click();
+		await expect.element(h1('Say this match is wrong?')).toBeVisible();
+		await expect
+			.element(
+				page.getByText(
+					`This match is confirmed, so it can't be corrected. ${CORRECT_AFTER_DISPUTE}`
+				)
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				page.getByText('If the score or the players are wrong, you can say the match is wrong.')
+			)
+			.toBeVisible();
+		await expect
+			.element(
+				page.getByText('Do this when the match did not happen, or the wrong players are named.')
+			)
+			.not.toBeInTheDocument();
 	});
 });
 

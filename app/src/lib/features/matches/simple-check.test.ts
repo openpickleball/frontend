@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+	CORRECT_AFTER_DISPUTE,
 	CORRECT_APP_NOTE,
 	CORRECT_CLUB_NOTE,
 	CORRECT_EVENT_NOTE,
@@ -204,6 +205,13 @@ describe('cannotCorrectReason', () => {
 		expect(cannotCorrectReason({ ...base, teamA: team('a', tamsin, deletedPlayer) })).toBe(
 			CORRECT_HIDDEN_NOTE
 		);
+	});
+
+	it("gives the correction page's words for a confirmed report the player has to check", () => {
+		const confirmed = viewerMatch({ b: true }, { status: 'confirmed', viewerState: 'needs-you' });
+		const note = "This match is confirmed, so it can't be corrected.";
+		expect(cannotCorrectReason(confirmed)).toBe(`${note} ${CORRECT_AFTER_DISPUTE}`);
+		expect(cannotCorrectReason({ ...confirmed, canDispute: false })).toBe(note);
 	});
 });
 
