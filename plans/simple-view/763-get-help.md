@@ -82,8 +82,8 @@ What I chose not to do: the prototype's "What do you need help with?" picker (th
 ## Proof
 
 - Criteria 1 and 3: `simple-help.svelte.test.ts`.
-- Criterion 2: `simple-help-copy.svelte.test.ts`, and the e2e copy with the real clipboard.
-- Criteria 4 and 6: `help-page.test.ts`, `routes.test.ts`, and the e2e "Back to Home". `flag.test.ts` still pins the flag.
+- Criterion 2: `simple-help-copy.svelte.test.ts`, `simple-help-copy-press.svelte.test.ts` (each press gets its own result, frozen in review round 1), and the e2e copy with the real clipboard.
+- Criteria 4 and 6: `help-page.test.ts`, `guard-help.test.ts` (signed out goes to sign in, added in review round 1), `routes.test.ts`, and the e2e "Back to Home". `flag.test.ts` still pins the flag.
 - Criterion 5: `simple-home.svelte.test.ts` and both e2e specs.
 - Criterion 7: `reliability-copy.test.ts` (it scans app files that mention reliability), and `git diff --stat origin/main` lists nothing under `site/`.
 - Live drive (Medium tier, the changed path): `PUBLIC_API_MOCK=all pnpm dev` on a free port, Simple view on, at 390px and at 320px with 200% text: Simple Home's Get help opens `/help` with the h1 focused; Write an email has the player help `mailto:`; Copy shows "Email address copied" (permission granted) and the error text when the clipboard refuses (deny the permission, or override `navigator.clipboard.writeText` to reject in the page); Use the standard view goes to Settings; opening `/help` with Simple view off lands on Settings. Record what each showed and where focus went.
