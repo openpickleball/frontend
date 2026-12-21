@@ -1,0 +1,107 @@
+# Plan: Check Simple view for accessibility (issue #764, part one)
+
+Risk tier: High. Stateful UI and focus behavior a unit test can only partly cover, existing behavior changed in shared parts (the app shell's Simple header and footer, `ReliabilityMeter`, Settings rows, match tags), new end-to-end tests, and well over a few files. No auth, API, storage or policy change.
+
+Approval: the maintainer asked for this run to go ahead without a pause, which stands in for the plan approval.
+
+Domain skills:
+- `superpowers:test-driven-development`: invoke. Each fix starts with a failing test.
+- `chrome-devtools-mcp:a11y-debugging`: invoke in the live drive (focus, live regions, contrast, 200% text at 320px).
+- `context7-plugin:docs`: invoke only for a Playwright or axe API this repo does not use yet (for example running the single axe rule `color-contrast-enhanced`).
+- `frontend-design:frontend-design`, `impeccable:impeccable`: not applicable. The design is fixed by Option A and the large parts.
+- `humanizer`: not applicable as a skill run. Player text follows `app/AGENTS.md`.
+- React, Expo, Django, allauth, Celery, ninja, FastAPI, Brevo, Sentry, DigitalOcean, Claude API: not applicable. SvelteKit only.
+
+Read before you start: `AGENTS.md`, `app/AGENTS.md` (all of it, above all "Tests on a busy machine", "Reuse before you build", "Layout" and its Simple view bullet), `CONTRIBUTING.md`, `CLAUDE.md` (Attribution, Git exception), `plans/simple-view/plan.md`, and issue #764 with every comment. The backend's `CLAUDE.md` does not govern this repository.
+
+## What this pull request does, and what waits
+
+Simple view stays off for players. #761 (Record a match) has not merged, and the maintainer's rule is to turn Simple view on only once #758 to #763 have all merged. So this pull request does the accessibility check of every merged Simple page, fixes what it found, and adds the end-to-end tests of the merged tasks. It says "Part of #764", so the issue stays open.
+
+Deferred to the turn-on pull request (after #761 merges): setting `SIMPLE_VIEW_RELEASED` to `true` and changing `flag.test.ts`; showing the Settings switch to everyone; the "Simple view" item in the Account menu (phone sheet and side nav); the note on the standard Home ("Want bigger text and buttons?") and its storage name, whose Privacy Policy wording goes to frontend#778; the record a match end-to-end test (#761's); and the accessibility check of the Simple record form.
+
+## The measurement (origin/main at 8c396c21)
+
+A mock dev server, signed in as player@example.com, Simple view on, axe-core 4.14 in headless Chromium, both themes, 320, 390 and 1280 wide, at 100% and 200% root text. Scripts: the scratch `audit/` folder of this run (not committed).
+
+- axe WCAG 2.0 and 2.1 A and AA: no violations on any Simple page or standard page measured, in either theme.
+- 7:1 text (`color-contrast-enhanced`): on Simple pages only the site footer's paragraph fails (`text-faint`: 5.14 light, 6.08 dark). Every Simple page's own text passes, the level sentence in `text-muted` included (8.09 light, 11.18 dark).
+- 3:1 for parts that carry meaning: every border, the switch, the focus ring and the filled ring parts pass. The empty parts of `ReliabilityMeter`'s ring (`stroke-line`) fail: 1.37 light, 1.93 dark.
+- Sideways scroll: every Simple page is 0 at every width and size. Standard pages in the Simple layout at 320px with 200% text: Settings 16 (the `#device-push` row, and the Simple view row runs 6px past its own row), the held match page 15 (the "Needs your vouch" tag), Insights 81 (the format picker), Notifications 102, Profile details 17, Record 204.
+- Focus on arrival: the h1 on every Simple page, except a Simple player page for an unknown code (`NotFound` in `simple-player-view.svelte`), where focus stays on the body.
+- Fast on-then-off on Settings (comment 1 on #764): confirmed, focus ends on the body.
+- Simple Home's waiting notice has no live role and can appear after the h1 took focus (seen 3s later with a slow Needs you read): a screen reader is not told.
+- Two home links on a player's own not-found page (comment 2): not reproduced. #762 already passes `homeLink={false}`.
+- Tap targets under 44px in the Simple layout's chrome: the header's OPEN link (24px high) and the footer's Terms, Privacy and Cookies links (20px high). Everything in `main` on Simple pages is 44px or more.
+- `/help` is not in the a11y loop, and nothing runs axe on its failed copy state (comment 4).
+
+## Acceptance criteria
+
+1. The site footer in the Simple layout has text of at least 7:1 in both themes (its paragraph in `text-muted`, not `text-faint`), and its links are at least 44px high. The standard layout's footer does not change.
+2. The Simple layout's header link (the OPEN mark) is at least 44px high. The standard top bar does not change.
+3. `ReliabilityMeter` on Simple pages draws its empty ring parts at 3:1 or more against the page in both themes (a `stroke-faint` empty part, through a prop that only Simple pages set: Simple Home, `SimplePlayerView`, `SimpleHelp`, and Find a player's results if they draw the meter). The standard pages' ring does not change.
+4. Simple Home's waiting notice is read out when it appears: a `role="status"` region is in the page from the first render of Simple Home's content (empty until the Needs you list has a match) and holds the notice's sentence once it shows. The visible notice and its "Check the score" button stay as they are. Focus stays on the h1.
+5. A Simple player page for an unknown code focuses its h1 "We couldn't find this page" on arrival (`NotFound`'s `headingId`, focused when it shows).
+6. On Settings, turning the Simple view switch on and then off again before `/simple-view` has loaded leaves focus on the switch, with the off note showing, Simple view off and the address `/settings`.
+7. At 320px with 200% root text, Settings and a held match's page (where Simple Home's "Check the score" can lead) scroll 0px sideways in the Simple layout, and no row there runs past its own box: the Simple view and device push rows wrap the switch under the label when they don't fit, and the match tags wrap or break inside the column. Nothing changes at 100% text at 320px.
+8. `e2e/a11y.test.ts` checks every merged Simple page in both themes with the WCAG 2.1 A and AA tags, and separately with `color-contrast-enhanced` (7:1): Simple Home, the check a score page and its done ending, Find a player with results, another player's Simple page, `/help` with the failed copy shown (`navigator.clipboard.writeText` rejects), `/simple-view`, and Settings in the Simple layout (AA only, as a standard page). One test per page and theme, so each stays short.
+9. An end-to-end test of the merged tasks in one Simple session: turn Simple view on with the Settings switch, Simple Home, check a score (confirm it), back to Home, find a player by name and open them, back to Home, Get help, then "Use the standard view", which lands on Settings with the switch off and focused. Record a match is left to #761, and the test says so.
+10. An end-to-end check that every merged Simple page scrolls 0px sideways at 320, 390 and 1280 wide with 200% root text.
+11. `app/AGENTS.md`'s Simple view bullet has the rule that a change to one of these tasks in the standard view (seeing your rating, checking a score, recording a match, finding a player, getting help) is checked in Simple view too. `plans/simple-view/plan.md` records the deferral and this pull request's decisions.
+12. `SIMPLE_VIEW_RELEASED` stays `false`, `flag.test.ts` is not changed, no new cookie or storage name, and nothing under `site/` changes.
+
+## Files that change
+
+- `app/src/lib/ui/app-shell/site-footer.svelte`: a `simple` prop. With it, the first paragraph is `text-muted` and each link is `inline-flex min-h-11 items-center` (the source code link included). Without it, nothing changes.
+- `app/src/lib/ui/app-shell/app-shell.svelte`: pass `simple` to the footer; make the Simple header's `Wordmark` link at least 44px high (a prop on `Wordmark`, or a class it takes, whichever is less code).
+- `app/src/lib/ui/app-shell/wordmark.svelte`: only if it needs the prop above.
+- `app/src/lib/ui/reliability-meter/reliability-meter.svelte`: a prop (for example `strong`) that draws the empty parts with `stroke-faint` instead of `stroke-line`. Its doc comment says why.
+- `app/src/lib/features/simple-view/simple-home.svelte`, `simple-player-view.svelte`, `simple-help.svelte`, and Find a player's result row if it draws the meter: pass the prop.
+- `app/src/lib/features/simple-view/simple-home.svelte`: the always-present `role="status"` region for the waiting notice (a `sr-only` copy of the sentence inside a region that is in the page from the start, or the region wrapping the place where the notice appears; prefer the one that keeps the visible notice out of a live region so the button is not read as part of the announcement).
+- `app/src/lib/features/simple-view/simple-player-view.svelte`: `NotFound` with a `headingId`, focused when the not-found state shows.
+- `app/src/lib/features/simple-view/simple-view-setting.svelte`: an `afterNavigate` that moves focus to the switch while `simpleView.offNote` is set and the page is Settings (comment 1's first option). Keep the existing `onMount` and `turnOff` focus.
+- `app/src/lib/features/simple-view/simple-view-setting.svelte` and `app/src/lib/features/notifications/components/device-push-setting.svelte`: the label and switch row may wrap (`flex-wrap`, with the label column `min-w-0`), so at 200% text on 320px the switch goes under the label. Check the switch's hit area (`after:-inset-x-1` in `src/lib/ui/switch/`) stays inside the row.
+- `app/src/lib/features/matches/components/match-tags.svelte` (or the badge it uses): a tag wraps its text or breaks inside the column at 200% text on 320px.
+- Tests, one per fix, next to their code (component tests named `*.svelte.test.ts`, narrow checks like `simple-player-narrow.svelte.test.ts` with a fixture at 320px and 200% text).
+- `app/e2e/a11y.test.ts`: the Simple pages loop (criterion 8).
+- New `app/e2e/simple-view-tasks.spec.ts` (criterion 9) and `app/e2e/simple-view-reflow.spec.ts` (criterion 10). Every spec imports `test` and `expect` from `./fixtures`.
+- `app/AGENTS.md`, `plans/simple-view/plan.md`: criterion 11.
+
+Not changed: `flag.ts`, `flag.test.ts`, the Account menu, the standard Home, `site/`.
+
+## Order of work
+
+TDD. Each fix: a failing test first, committed alone (frozen through `.claude/fix-lock` as the brief says), then the fix. Commit each step signed off, imperative subject, no type prefix.
+
+1. Footer and header in the Simple layout (criteria 1, 2).
+2. The ring's empty parts on Simple pages (criterion 3).
+3. The waiting notice's live region (criterion 4).
+4. Focus on the Simple not-found page (criterion 5).
+5. Focus after a fast on-then-off (criterion 6).
+6. Settings rows and match tags at 200% text (criterion 7).
+7. The a11y loop, the tasks spec, the reflow spec (criteria 8 to 10).
+8. Docs (criterion 11).
+9. Full gate, then the live drive.
+
+## Risks
+
+- **Live region noise.** A region that wraps the visible notice reads the button too, and one that is re-rendered may be read twice. Keep the region in the page from the start and change only its text.
+- **The Settings `afterNavigate`.** It must not steal focus on an ordinary visit to Settings, or after leaving it: only while `offNote` is set, and only on Settings. The off note is cleared on `beforeNavigate`, so check the order of `beforeNavigate`, the redirect and `afterNavigate` in a test (a navigation that ends on Settings again).
+- **Shared parts.** The footer, the wordmark and the meter are on every page. Each change is behind a prop only the Simple layout or Simple pages set; a test checks the standard version is unchanged.
+- **Slow e2e.** The tasks spec walks five tasks. Follow "Tests on a busy machine": no raised timeouts, no retries, change mock state only through `window.__openMock.edit`.
+- **A frozen test.** There is no `.claude/fix-lock` on `main`. If an existing test needs a change, prefer a fix that keeps it; otherwise stop and report it with the exact lines.
+
+What I chose not to do: the standard pages that scroll sideways at 200% text but are not on a Simple task's path (Insights' format picker, Notifications, Profile details) and the Insights chart point's missing focus ring go to a follow-up issue; Record is #761's. `text-faint` on standard pages (Settings descriptions, Notifications times) passes AA and is a standard page matter. The light theme's `confirmed`, `danger` and `warning` text tokens are under 7:1 but no Simple page shows text in them today; the a11y loop's 7:1 check will catch one that does.
+
+## Proof
+
+- Criteria 1 and 2: a component test of `AppShell` with and without `simple` (`app-shell-simple.svelte.test.ts` or a new file): the footer paragraph's color class and the links' and header link's height of at least 44px with `simple`, and the standard classes without it; plus the a11y loop's 7:1 check.
+- Criterion 3: a component test of `ReliabilityMeter` with and without the prop, and a contrast check from the tokens in both themes in the style of `colors.test.ts`.
+- Criterion 4: a component test of Simple Home: the status region is there and empty while Needs you is loading, and holds the sentence once it has a match; the h1 keeps focus.
+- Criterion 5: a component test of `SimplePlayerView` for a not-found profile: the h1 is focused.
+- Criterion 6: a component test of the setting with a navigation that ends on Settings again while the off note is set (the mocked `afterNavigate`), and the live drive with the route held back.
+- Criterion 7: narrow component tests at 320px and 200% text for both Settings rows and the match tags.
+- Criteria 8 to 10: the e2e specs, in `pnpm e2e`.
+- Criteria 11 and 12: the diff; `git diff --stat origin/main` lists nothing under `site/` and no change to `flag.ts` or `flag.test.ts`.
+- Live drive (High tier): the mock dev server on a free port, Simple view on, both themes, at 320px with 200% text and at 390px: Home with Needs you slowed (the status region is filled, focus stays on the h1), an unknown player code (focus on the h1), Settings fast on-then-off with the `/simple-view` route held back (focus on the switch), a held match and Settings with no sideways scroll, the footer and header links' heights, the ring on `/help`. Also the failure path: `/help` with a refused clipboard, and a Needs you read that fails.
+- Measured on `origin/main`: see "The measurement" above. No planned test asserts that two inputs behave alike or that a phrase is absent from existing output, beyond "the standard version is unchanged", which each component test checks against the current classes.
