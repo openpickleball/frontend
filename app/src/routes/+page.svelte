@@ -16,6 +16,7 @@
 		combineSections,
 		myCode
 	} from '#lib/features/players/index.js';
+	import { SimpleHome, simpleView } from '#lib/features/simple-view/index.js';
 
 	// Home is the player's own profile: the same page as /players/[code], with
 	// the code and its Copy button, links to the public view and the details form, and the recent
@@ -28,7 +29,8 @@
 	const stats = new PlayerStatsView();
 
 	// Back on Home, the page returns to where the player left it once the whole profile has
-	// rendered and has its full height. The recent matches are its last part.
+	// rendered and has its full height. The recent matches are its last part. Simple Home never
+	// sets it, so nothing scrolls there: it is short, and a position kept is replaced by the next.
 	let rendered = $state(false);
 	keepScroll('home', () => rendered);
 </script>
@@ -38,40 +40,45 @@
 	<meta name="description" content="Record and confirm your pickleball matches, always free." />
 </svelte:head>
 
-<OwnCodeGate
-	fallbackClass="mt-8"
-	loading="Loading your profile…"
-	signedOut="Sign in to see your profile."
-	errorText="We can't reach the server, so we can't load your profile. Check your connection and try again."
->
-	{#snippet children(mine)}
-		<PlayerProfile
-			code={mine}
-			{section}
-			{stats}
-			ratingsHref={resolve(ROUTES.playerInsights, { code: mine })}
-			loadingDelay={250}
-		>
-			{#snippet codeRow()}
-				<CodeStrip code={mine} />
-			{/snippet}
-			{#snippet children(profile)}
-				<div
-					{@attach () => {
-						rendered = true;
-						return () => (rendered = false);
-					}}
-				>
-					<PlayerMatches
-						{feed}
-						player={profile.code}
-						name={profile.displayName}
-						cap={RECENT}
-						allHref={matchesAddress(myCode.code)}
-						linkRows
-					/>
-				</div>
-			{/snippet}
-		</PlayerProfile>
-	{/snippet}
-</OwnCodeGate>
+<!-- In Simple view, Home is Simple Home (frontend#759), at the same address. -->
+{#if simpleView.active}
+	<SimpleHome />
+{:else}
+	<OwnCodeGate
+		fallbackClass="mt-8"
+		loading="Loading your profile…"
+		signedOut="Sign in to see your profile."
+		errorText="We can't reach the server, so we can't load your profile. Check your connection and try again."
+	>
+		{#snippet children(mine)}
+			<PlayerProfile
+				code={mine}
+				{section}
+				{stats}
+				ratingsHref={resolve(ROUTES.playerInsights, { code: mine })}
+				loadingDelay={250}
+			>
+				{#snippet codeRow()}
+					<CodeStrip code={mine} />
+				{/snippet}
+				{#snippet children(profile)}
+					<div
+						{@attach () => {
+							rendered = true;
+							return () => (rendered = false);
+						}}
+					>
+						<PlayerMatches
+							{feed}
+							player={profile.code}
+							name={profile.displayName}
+							cap={RECENT}
+							allHref={matchesAddress(myCode.code)}
+							linkRows
+						/>
+					</div>
+				{/snippet}
+			</PlayerProfile>
+		{/snippet}
+	</OwnCodeGate>
+{/if}

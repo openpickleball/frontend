@@ -1,0 +1,147 @@
+<script lang="ts">
+	import CheckIcon from '@lucide/svelte/icons/check';
+	import CircleHelpIcon from '@lucide/svelte/icons/circle-help';
+	import PlusIcon from '@lucide/svelte/icons/plus';
+	import SearchIcon from '@lucide/svelte/icons/search';
+	import { resolve } from '$app/paths';
+	import { ROUTES } from '#lib/domain/index.js';
+	import { needsYou, type NeedsYouView } from '#lib/features/matches/index.js';
+	import {
+		FORMAT_LABELS,
+		LEVEL_MEANINGS,
+		MAIN_FORMATS,
+		MyRatings,
+		OwnCodeGate,
+		formatRating,
+		myCode
+	} from '#lib/features/players/index.js';
+	import { hasKeptDraft } from '#lib/features/record-match/index.js';
+	import { DEMONSTRATION_TEXT } from '#lib/ui/demonstration-badge/index.js';
+	import { HELP_LINKS } from '#lib/ui/help.js';
+	import { LoadingState } from '#lib/ui/loading-state/index.js';
+	import { ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
+	import { SimpleButton, SimpleError, SimpleNotice, SimplePage } from '#lib/ui/simple/index.js';
+	import { greeting, waitingText } from './simple-home.js';
+	import UseStandardView from './use-standard-view.svelte';
+
+	let {
+		ratings = new MyRatings(),
+		waiting = needsYou,
+		keptDraft = hasKeptDraft
+	}: {
+		/** The player's current ratings. The app's own read unless a test gives its own. */
+		ratings?: MyRatings;
+		/** The Needs you list the bell reads, so the count agrees with it. */
+		waiting?: Pick<NeedsYouView, 'status' | 'count' | 'matches'>;
+		/** Whether the record form keeps a draft for the player's code. */
+		keptDraft?: (own: string) => boolean;
+	} = $props();
+
+	// The ratings follow the player's code once it is known, and are dropped with it.
+	$effect(() => {
+		const code = myCode.status === 'ready' ? myCode.code : null;
+		void ratings.load(code);
+		return () => ratings.cancel();
+	});
+
+	const sent = $derived(ratings.ratings?.ratings ?? []);
+	const doubles = $derived(sent.find((one) => one.format === 'doubles') ?? null);
+	const singles = $derived(sent.find((one) => one.format === 'singles') ?? null);
+	// One Demonstration notice, as the ratings card has one badge, and only over a rating.
+	const demonstration = $derived(
+		ratings.ratings !== null &&
+			(ratings.ratings.demonstration ||
+				sent.some((one) => MAIN_FORMATS.includes(one.format) && one.demonstration)) &&
+			(doubles !== null || singles !== null)
+	);
+
+	// The notice shows only once the list is read and holds a match, oldest first.
+	const oldest = $derived(
+		waiting.status === 'ready' && waiting.count > 0 ? (waiting.matches[0] ?? null) : null
+	);
+
+	// Until Get help has its own page (frontend#763), it writes to the player help address.
+	const helpHref = HELP_LINKS.find((link) => link.subject === 'Player help')?.href ?? '';
+</script>
+
+{#snippet rating(format: 'doubles' | 'singles')}
+	{@const one = format === 'doubles' ? doubles : singles}
+	{#if one}
+		<div class="grid gap-2">
+			<p class="font-semibold">Your {FORMAT_LABELS[format].toLowerCase()} rating</p>
+			<p class="text-5xl font-semibold tracking-tight text-secondary tabular-nums">
+				{formatRating(one.value)}
+			</p>
+			<ReliabilityMeter level={one.reliabilityLevel} class="text-simple text-secondary" />
+			<p class="text-muted">{LEVEL_MEANINGS[one.reliabilityLevel]}</p>
+		</div>
+	{:else}
+		<p>You have no {FORMAT_LABELS[format].toLowerCase()} rating yet.</p>
+	{/if}
+{/snippet}
+
+<!-- Simple Home (frontend#759): the greeting, a waiting match, the ratings, then the tasks. -->
+<OwnCodeGate
+	fallbackClass="mt-8"
+	loading="Loading your Home…"
+	signedOut="Sign in to see your Home."
+>
+	{#snippet error(retry)}
+		<SimplePage title="Hello">
+			<SimpleError
+				role="alert"
+				text="We can't reach the server, so we can't load your Home. Check your connection and try again."
+			/>
+			<SimpleButton variant="filled" onclick={retry}>Try again</SimpleButton>
+			<UseStandardView />
+		</SimplePage>
+	{/snippet}
+	{#snippet children(mine)}
+		<SimplePage title={greeting(myCode.firstName, myCode.displayName)}>
+			{#if oldest}
+				<SimpleNotice title={waitingText(waiting.count)}>
+					<SimpleButton
+						variant="filled"
+						icon={CheckIcon}
+						href={resolve('/matches/[code]', { code: oldest.code })}
+					>
+						Check the score
+					</SimpleButton>
+				</SimpleNotice>
+			{/if}
+
+			<div class="grid gap-8">
+				{#if ratings.loading}
+					<LoadingState label="Loading your ratings…" />
+				{:else if ratings.failed}
+					<p>We can't load your ratings right now. Check your connection and try again.</p>
+				{:else if sent.length === 0}
+					<p>You don't have a rating yet. Ratings come from your matches that count.</p>
+				{:else}
+					{#if demonstration}
+						<SimpleNotice title="Demonstration"><p>{DEMONSTRATION_TEXT}</p></SimpleNotice>
+					{/if}
+					{@render rating('doubles')}
+					{#if singles}{@render rating('singles')}{/if}
+				{/if}
+			</div>
+
+			<div class="grid gap-4">
+				<SimpleButton
+					variant={oldest ? 'outline' : 'filled'}
+					icon={PlusIcon}
+					href={resolve(ROUTES.record)}
+				>
+					{keptDraft(mine) ? 'Finish the match you started' : 'Record a match'}
+				</SimpleButton>
+				<SimpleButton icon={SearchIcon} href={resolve(ROUTES.players)}>Find a player</SimpleButton>
+				<SimpleButton icon={CircleHelpIcon} href={helpHref}>Get help</SimpleButton>
+			</div>
+
+			<div class="grid gap-4 border-t border-line pt-8">
+				<p>Insights, charts and organizer tools are in the standard view.</p>
+				<UseStandardView />
+			</div>
+		</SimplePage>
+	{/snippet}
+</OwnCodeGate>
