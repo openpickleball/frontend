@@ -456,22 +456,24 @@
 		const pressed = view;
 		const keep: QueueFn = queue;
 		const result = again ? await form.answerAgain(submit, keep) : await form.send(submit, keep);
-		if (destroyed) return;
+		// The match is kept or recorded even when the player left meanwhile: the draft is done, and
+		// the page forgets a fixed copy, as the standard form's `finish` does. Only the page work waits.
 		if (result === 'queued') {
-			// The queue has the match now, so the draft is done. A late name would write it again.
+			// The queue has the match now. A late name would write the draft again.
 			form.stopLookups();
 			drafts.clear(owner);
 			onqueued();
-			onended({ step: 'queued' }, form.doubles);
+			if (!destroyed) onended({ step: 'queued' }, form.doubles);
 			return;
 		}
 		if (result) {
 			form.stopLookups();
 			drafts.clear(owner);
 			onrecorded(result);
-			onended({ step: 'sent', code: result.match.code }, form.doubles);
+			if (!destroyed) onended({ step: 'sent', code: result.match.code }, form.doubles);
 			return;
 		}
+		if (destroyed) return;
 		if (form.question) {
 			if (page.state.simpleRecord?.step !== 'same') await replace({ step: 'same' });
 			await tick();
