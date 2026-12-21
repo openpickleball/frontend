@@ -13,7 +13,7 @@
 		own: PlayerCode;
 		/**
 		 * Corrected games from the player's side, in place of the match's own. The source line is left
-		 * out then: who confirmed was about the old score.
+		 * out then: only a match its players reported can be corrected, and it has none.
 		 */
 		games?: OwnGame[];
 	} = $props();

@@ -4,14 +4,7 @@
  * view's own rules and words in `status.ts`, so there is no second rule about who may do what. The
  * backend decides every action (hard rule 6).
  */
-import {
-	awaitsTeams,
-	isSelfReported,
-	otherSide,
-	type Match,
-	type PlayerCode,
-	type Team
-} from '#lib/domain/index.js';
+import { awaitsTeams, type Match, type PlayerCode, type Team } from '#lib/domain/index.js';
 import type { HoldState } from './cache.svelte.js';
 import { formatLongDate, formatName, sentBy, viewpoint } from './format.js';
 import {
@@ -108,7 +101,7 @@ const gameCount = (n: number) => `${n} ${n === 1 ? 'game' : 'games'}`;
 /**
  * The match in words, from the player's side. `games` replaces the match's own, for a corrected
  * score. `MatchOut` names no submitter, so the source line names the event, the club or the app,
- * or, for a match its players reported, whether the other team confirmed it already.
+ * and is null for a match its players reported. The status sentence says who confirmed.
  */
 export function matchWords(match: Match, own: PlayerCode, games = ownGames(match)): MatchWords {
 	const doubles = match.format === 'doubles';
@@ -148,18 +141,16 @@ export function matchWords(match: Match, own: PlayerCode, games = ownGames(match
 	};
 }
 
+/**
+ * Where the match came from: the event, the club or the app. Who confirmed it is the status
+ * sentence's to say, from the match's status (`confirmedBySide` can read false on both sides of a
+ * match an organizer or an app confirmed).
+ */
 function sourceLine(match: Match): string | null {
 	if (match.event) return `Played at ${match.event.name}.`;
 	if (match.club) return `Recorded for ${match.club.name}.`;
 	const app = sentBy(match);
-	if (app) return `${app.line}.`;
-	if (!isSelfReported(match) || !match.viewerSide || !match.confirmedBySide) return null;
-	if (match.confirmedBySide[otherSide(match.viewerSide)]) {
-		return match.format === 'doubles'
-			? 'The other team confirmed this score already.'
-			: 'The other player confirmed this score already.';
-	}
-	return match.confirmedBySide[match.viewerSide] ? null : 'No one has confirmed this score yet.';
+	return app ? `${app.line}.` : null;
 }
 
 /**
