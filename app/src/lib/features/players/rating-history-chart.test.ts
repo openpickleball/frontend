@@ -7,6 +7,8 @@ import {
 	defaultChartFormat,
 	deltaClass,
 	formatDelta,
+	historySummary,
+	historyTable,
 	levelSummary,
 	mainFormatChanges,
 	pointClass,
@@ -271,5 +273,79 @@ describe('levelSummary', () => {
 
 	it('says nothing with no change', () => {
 		expect(levelSummary([])).toBe('');
+	});
+});
+
+describe('historySummary', () => {
+	it('names the one plotted value and its date, as sent', () => {
+		expect(
+			historySummary(
+				[change({ format: 'doubles', value: 3.4, recordedAt: '2026-11-14T09:00:00Z' })],
+				'doubles'
+			)
+		).toBe('The Doubles rating was 3.40 on 14 Nov 2026.');
+	});
+
+	it('names the first and last plotted values with their dates, and nothing in between', () => {
+		expect(
+			historySummary(
+				[
+					change({ value: 3.4, recordedAt: '2026-08-03T09:00:00Z' }),
+					change({ value: 2.11, recordedAt: '2026-10-03T09:00:00Z' }),
+					change({ value: 3.62, recordedAt: '2026-12-18T09:00:00Z' })
+				],
+				'singles'
+			)
+		).toBe('The Singles rating was 3.40 on 3 Aug 2026 and 3.62 on 18 Dec 2026.');
+	});
+
+	it('says nothing when nothing is plotted', () => {
+		expect(historySummary([], 'doubles')).toBe('');
+	});
+});
+
+describe('historyTable', () => {
+	it('lists the rows newest first, with the values, changes and levels as sent', () => {
+		const rows = [
+			change({
+				value: 3.4,
+				delta: 0.04,
+				reliabilityLevel: 'new',
+				recordedAt: '2026-08-03T09:00:00Z'
+			}),
+			change({
+				kind: 'replay',
+				value: 3.35,
+				reliabilityLevel: 'building',
+				recordedAt: '2026-10-03T09:00:00Z'
+			}),
+			change({ kind: 'removed', value: 3.35, recordedAt: '2026-11-03T09:00:00Z' }),
+			change({
+				value: 3.31,
+				delta: -0.05,
+				reliabilityLevel: 'reliable',
+				recordedAt: '2026-12-18T09:00:00Z'
+			})
+		];
+		const table = historyTable(rows);
+		expect(table.columns.map((column) => column.label)).toEqual([
+			'Date',
+			'Rating',
+			'Change',
+			'Reliability'
+		]);
+		expect(table.columns.map((column) => column.align ?? 'start')).toEqual([
+			'start',
+			'end',
+			'end',
+			'start'
+		]);
+		expect(table.rows.map((row) => row.cells)).toEqual([
+			['18 Dec 2026', '3.31', '−0.05', 'Reliable'],
+			['3 Nov 2026', '', changeText(rows[2]), ''],
+			['3 Oct 2026', '3.35', changeText(rows[1]), 'Building'],
+			['3 Aug 2026', '3.40', '+0.04', 'New']
+		]);
+		expect(new Set(table.rows.map((row) => row.key)).size).toBe(4);
 	});
 });

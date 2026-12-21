@@ -7,13 +7,17 @@
 	import {
 		ChartFrame,
 		ChartGuide,
+		ChartHowLink,
 		ChartKey,
 		ChartLine,
 		ChartLink,
+		ChartNumbers,
 		ChartPoint,
 		ChartPointer,
 		ChartStrip,
+		ChartSummary,
 		ChartTooltip,
+		ChartUnlock,
 		ChartValueAxis,
 		ChartXLabels,
 		RovingFocus,
@@ -23,6 +27,7 @@
 		valueAxis,
 		type ChartStripRun
 	} from '#lib/ui/chart/index.js';
+	import { HOW_RATINGS_WORK_URL } from '#lib/ui/legal.js';
 	import { LEVEL_LABELS, LEVEL_STEPS, ReliabilityMeter } from '#lib/ui/reliability-meter/index.js';
 	import {
 		CHART_RANGES,
@@ -40,6 +45,8 @@
 		chartFormats,
 		chartSeries,
 		defaultChartFormat,
+		historySummary,
+		historyTable,
 		levelSummary,
 		mainFormatChanges,
 		pointTone
@@ -52,7 +59,9 @@
 	 * A player's rating history as a line, one format at a time. Only Singles and Doubles are
 	 * charted. Our own SVG: see Decisions in plans/rating-history-chart/plan.md. It plots each change's
 	 * value and shows its change as the backend sent them, and works no rating out. A strip under the
-	 * plot (frontend#791) shows the reliability level the backend sent with each change.
+	 * plot (frontend#791) shows the reliability level the backend sent with each change. A summary
+	 * sentence sits above the plot, and the table behind "See the numbers" under it is a disclosure,
+	 * not a Chart or Table switch, built from the same changes (frontend#787).
 	 */
 	let {
 		series,
@@ -127,6 +136,8 @@
 	const PAD = { top: 16, right: 16, bottom: 28 + STRIP_HEIGHT, left: 44 };
 
 	const plotted = $derived(shown.segments.flat());
+	// The table holds the same changes the chart is drawn from, removals included.
+	const numbers = $derived(historyTable(shown.rows));
 	const axis = $derived(plotted.length > 0 ? valueAxis(plotted.map((row) => row.value)) : null);
 	const times = $derived(plotted.map((row) => Date.parse(row.recordedAt)));
 	const xOf = $derived(
@@ -258,6 +269,7 @@
 					{shown.rows.length > 0 ? rangeNothingText(span) : rangeEmptyText(format, span)}
 				</p>
 			{:else}
+				<ChartSummary text={historySummary(plotted, format)} />
 				<ChartFrame
 					caption="{FORMAT_LABELS[format]} rating over time, {plotted.length} {plotted.length === 1
 						? 'change'
@@ -387,6 +399,13 @@
 				{#if width > 0 && axis}
 					<ChartKey entries={CHART_KEY} />
 				{/if}
+
+				<ChartNumbers
+					caption="{FORMAT_LABELS[format]} rating changes, newest first"
+					columns={numbers.columns}
+					rows={numbers.rows}
+				/>
+				<ChartHowLink href={HOW_RATINGS_WORK_URL} />
 			{/if}
 
 			{#if series.truncated}
@@ -395,18 +414,18 @@
 		</div>
 	{:else if series.status === 'ready' && picked && formats.length > 0}
 		<!-- A picked format with no rating change in the chart. -->
-		<p class="max-w-md text-muted">No {FORMAT_LABELS[picked]} rating changes yet.</p>
+		<ChartUnlock text="No {FORMAT_LABELS[picked]} rating changes yet." />
 	{:else if series.status === 'ready'}
 		<!-- With the breakdown left out, a history with nothing to plot in Singles or Doubles but
 		     points in the breakdown is not an empty one.
 		     When the read stopped at the latest 500, older Singles or Doubles changes may exist,
 		     so it never says "yet" then. -->
-		<p class="max-w-md text-muted">
-			{formats.length === 0 && chartFormats(series.items).length > 0
+		<ChartUnlock
+			text={formats.length === 0 && chartFormats(series.items).length > 0
 				? series.truncated
 					? 'No Singles or Doubles rating changes in the latest 500.'
 					: 'No Singles or Doubles rating changes yet.'
 				: 'No rating changes yet.'}
-		</p>
+		/>
 	{/if}
 </div>

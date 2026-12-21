@@ -57,7 +57,13 @@ describe('PlayerRatingHistory', () => {
 		const series = await loaded([CHANGE]);
 		await render(PlayerRatingHistory, { series, player: OREN, mine: TAMSIN });
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		expect(page.getByRole('link').elements()).toHaveLength(0);
+		// No match link: the only link is How this works (frontend#787), to openpb.org.
+		expect(
+			page
+				.getByRole('link')
+				.elements()
+				.map((link) => link.getAttribute('href'))
+		).toEqual(['https://openpb.org/#how']);
 	});
 
 	it('links the matches on your own profile, whatever the case of the code', async () => {
@@ -72,7 +78,13 @@ describe('PlayerRatingHistory', () => {
 		const series = await loaded([CHANGE]);
 		await render(PlayerRatingHistory, { series, player: OREN, mine: null });
 		await expect.element(page.getByTestId('rating-chart')).toBeVisible();
-		expect(page.getByRole('link').elements()).toHaveLength(0);
+		// No match link: the only link is How this works (frontend#787), to openpb.org.
+		expect(
+			page
+				.getByRole('link')
+				.elements()
+				.map((link) => link.getAttribute('href'))
+		).toEqual(['https://openpb.org/#how']);
 	});
 
 	it('leaves the section out for a hidden history, and never says why', async () => {

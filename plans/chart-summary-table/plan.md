@@ -32,7 +32,7 @@ Approval: a backlog run (no human pause). The wording follows the approved Insig
    - Pure helpers in `app/src/lib/ui/chart/unlock.ts`: `COMMUNITY_START = "We're just getting started."`, `GROUP_WITHHELD = 'Not enough players yet to show this without pointing at someone.'`, and `progressText(atLeast: number | null): string` that returns `COMMUNITY_START` for `null` and `"${atLeast} or more so far."` for a number, with the number written exactly as sent (no rounding, no arithmetic; `String(atLeast)`; whole numbers only come from the API).
 2. The table and the chart come from the same values. In the rating history chart, the table's rows are the changes in the shown format and range (`shown.rows`), the same array the points, line, strip and caption are drawn from, newest first. Columns: Date (row header, `formatRecordedAt`), Rating (`formatRating(value)`; empty for a removal), Change (`changeText(row)`), Reliability (`LEVEL_LABELS[reliabilityLevel]`; empty for a removal, like the All changes rows). A change in the range picker changes the table too. The caption is "{Format} rating changes, newest first".
 3. The reliability strip's data (#791) is covered: every row's Reliability cell is the level the backend sent with that change, the same value the strip and the point names use. No reliability number anywhere.
-4. The rating history chart shows a `ChartSummary` above the plot, from the plotted changes in the shown range, as sent, with no arithmetic: one point, "The Doubles rating was 3.40 on 14 Nov 2026."; more, "The Doubles rating was 3.40 on 3 Sep 2026 and 3.62 on 18 Dec 2026." (first and last plotted change). The sr-only figure caption stays as it is.
+4. The rating history chart shows a `ChartSummary` above the plot, from the plotted changes in the shown range, as sent, with no arithmetic: one point, "The Doubles rating was 3.40 on 14 Nov 2026."; more, "The Doubles rating was 3.40 on 3 Aug 2026 and 3.62 on 18 Dec 2026." (first and last plotted change; dates as `formatRecordedAt` writes them, so September is "Sept"). The sr-only figure caption stays as it is.
 5. The rating history chart ends with a `ChartHowLink` to `https://openpb.org/#how` (the site's "How it works" section), a new constant `HOW_RATINGS_WORK_URL` next to the other openpb.org addresses in `#lib/ui/legal.ts`. It opens in a new tab.
 6. The rating history's empty states (no change at all, nothing in the picked format) render through `ChartUnlock`, with their existing text unchanged. Its sparse state is the chart with what exists (one point), as today.
 7. Community progress is shown only as the API sends it: `progressText` and `ChartUnlock` never round, add, or compare the number; `null` says "We're just getting started.". Covered by unit tests with numbers such as 30, 31 and 1234 printed unchanged.
@@ -86,7 +86,7 @@ Not chosen: links in the table (the points and All changes already link each mat
 ## Steps
 
 - [x] Shared parts and helpers
-- [ ] Rating history wired
+- [x] Rating history wired
 - [ ] e2e
 - [ ] Docs
 
