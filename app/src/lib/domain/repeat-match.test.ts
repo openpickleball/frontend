@@ -168,6 +168,21 @@ describe('askNow', () => {
 		expect(askNow([m1, m2], [m2, m1], [])).toEqual([m1, m2]);
 	});
 
+	it('keeps the whole limit for a question when the match already names 10 or more', () => {
+		const named = Array.from({ length: MAX_SEPARATE_FROM }, (_, i) => matchCode(i + 20));
+		const there = Array.from({ length: 12 }, (_, i) => matchCode(i + 40));
+		expect(askNow([m1], there, named)).toEqual(there.slice(0, MAX_SEPARATE_FROM));
+		expect(askNow([m1], [m1], named)).toEqual([m1]);
+		expect(askNow([m1], [], named)).toEqual([]);
+	});
+
+	it('leaves out the reports the match already names', () => {
+		const named = [m2];
+		expect(askNow([m1], [m2, m1], named)).toEqual([m1]);
+		expect(askNow([m1], [m2], named)).toEqual([]);
+		expect(askNow([m1], [m2, m3], named)).toEqual([m3]);
+	});
+
 	it('caps what it asks about by what the match can still name', () => {
 		const named = [4, 5, 6, 7, 8, 9, 10].map(matchCode);
 		const there = [11, 12, 13, 14].map(matchCode);

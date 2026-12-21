@@ -95,8 +95,8 @@ export function askCap(named: readonly MatchCode[]): number {
 
 /**
  * What a question that showed `shown` asks about after a read found `there`: the reports of these
- * teams that day that the match doesn't name yet (`named`), same scores first. Empty when the read
- * found none. With some of `shown` gone and nothing new, the ones left. Otherwise the first of
+ * teams that day, same scores first. Those the match names (`named`) don't count. Empty when the
+ * read found none. With some of `shown` gone and nothing new, the ones left. Otherwise the first of
  * `there`, up to `askCap`. When that is `shown` in another order, `shown` itself, so a question
  * changes only when what it asks about does.
  */
@@ -105,10 +105,12 @@ export function askNow(
 	there: readonly MatchCode[],
 	named: readonly MatchCode[]
 ): MatchCode[] {
-	if (there.length === 0) return [];
-	const asks = there.every((code) => shown.includes(code))
-		? shown.filter((code) => there.includes(code))
-		: there.slice(0, askCap(named));
+	// A report the match names is an answer already given, never a question.
+	const fresh = there.filter((code) => !named.includes(code));
+	if (fresh.length === 0) return [];
+	const asks = fresh.every((code) => shown.includes(code))
+		? shown.filter((code) => fresh.includes(code))
+		: fresh.slice(0, askCap(named));
 	const same = asks.length === shown.length && asks.every((code) => shown.includes(code));
 	return same ? [...shown] : asks;
 }

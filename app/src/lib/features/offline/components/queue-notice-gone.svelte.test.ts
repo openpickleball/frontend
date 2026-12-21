@@ -124,6 +124,21 @@ it('No asks again about the ones left when only some were voided', async () => {
 	expect(onopen).not.toHaveBeenCalled();
 });
 
+it('says so when the device cannot store what No found, and keeps the question', async () => {
+	const { store, onopen, screen } = await asking([FIRST], [[earlier(FIRST)], []]);
+	await expect.element(screen.getByRole('link', { name: '11-6' })).toBeVisible();
+	vi.spyOn(store, 'update').mockRejectedValueOnce(new Error('Quota exceeded.'));
+	await screen.getByRole('button', { name: "No, it's the same match" }).click();
+	const note = screen.getByText(
+		"Couldn't save your answer on this device. Reload the page, then try again."
+	);
+	await expect.element(note).toHaveFocus();
+	expect(store.all()[0].problem).toMatchObject({ earlier: [FIRST] });
+	expect(store.all()[0].problem?.gone).toBeUndefined();
+	expect(screen.getByTestId('queue-gone').query()).toBeNull();
+	expect(onopen).not.toHaveBeenCalled();
+});
+
 it('No deletes and opens the match when the check gets no answer', async () => {
 	const { store, onopen, screen } = await asking(
 		[FIRST],

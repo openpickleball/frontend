@@ -96,8 +96,16 @@
 		// `askNow` gives `shown` itself when the read changes nothing it asks about.
 		const asks = there && askNow(shown, there, named);
 		if (asks && !(asks.length === shown.length && asks.every((code, i) => code === shown[i]))) {
-			await stillThere(id, shown, there, true);
+			// When the device can't store what OPEN has now, the No is not taken: say so.
+			const kept = await stored(
+				id,
+				() => queue.stillThere(id, shown, there, true),
+				answerNotSavedText
+			);
 			delete answering[id];
+			if (!kept) return false;
+			await tick();
+			if (!notice?.contains(document.activeElement)) await moveFocus();
 			// Still a question, about what OPEN has now: the player has to see it before answering.
 			return queue.asking.some((item) => item.id === id && item.problem?.gone !== true);
 		}
