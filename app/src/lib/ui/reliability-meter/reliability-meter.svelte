@@ -3,7 +3,7 @@
 	const CENTER = SIZE / 2;
 	const STROKE = 4;
 	/** A strong ring's empty parts: thinner, so they differ from the filled ones in shape too. */
-	const THIN_STROKE = 1.5;
+	const THIN_STROKE = 2;
 	const RADIUS = (SIZE - STROKE) / 2;
 	/** Degrees left open between two parts, so they read as separate without color. */
 	const GAP = 30;
