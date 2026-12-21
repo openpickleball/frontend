@@ -87,7 +87,6 @@ describe('the check page', () => {
 		for (const line of [
 			'The other team confirmed this score, and the match counts once your team does too.',
 			'Doubles. Saturday 14 November 2026.',
-			'The other team confirmed this score already.',
 			'You and Oren Quill',
 			'Bea Marlowe and Kit Ashdown',
 			'Game 1: your team 11, other team 7',
@@ -98,6 +97,10 @@ describe('the check page', () => {
 		}
 		await expect.element(button('Yes, the score is right')).toBeVisible();
 		await expect.element(button('No, something is wrong')).toBeVisible();
+		// The status sentence says who confirmed. The summary does not say it again.
+		await expect
+			.element(page.getByText('The other team confirmed this score already.'))
+			.not.toBeInTheDocument();
 	});
 
 	it('names the event an event match was played at', async () => {

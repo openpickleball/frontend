@@ -122,7 +122,8 @@ describe('matchWords', () => {
 		]);
 		expect(words.games[0]).toBe('Game 1: your team 7, other team 11');
 		expect(words.result).toBe('The other team won, 2 games to 1.');
-		expect(words.source).toBe('The other team confirmed this score already.');
+		// Who confirmed is the status sentence's to say.
+		expect(words.source).toBe(null);
 	});
 
 	it('says a singles match with You and The other player', () => {
@@ -134,7 +135,7 @@ describe('matchWords', () => {
 		]);
 		expect(words.games[0]).toBe('Game 1: you 11, the other player 6');
 		expect(words.result).toBe('The other player won, 2 games to 1.');
-		expect(words.source).toBe('The other player confirmed this score already.');
+		expect(words.source).toBe(null);
 	});
 
 	it('says You won in singles', () => {
@@ -170,11 +171,12 @@ describe('matchWords', () => {
 		);
 	});
 
-	it('says which team confirmed a match its players reported', () => {
-		expect(matchWords(viewerMatch({ b: true }), TAMSIN).source).toBe(
-			'The other team confirmed this score already.'
-		);
-		expect(matchWords(viewerMatch(), TAMSIN).source).toBe('No one has confirmed this score yet.');
+	it('leaves who confirmed a match its players reported to the status sentence', () => {
+		expect(matchWords(viewerMatch({ b: true }), TAMSIN).source).toBe(null);
+		expect(matchWords(viewerMatch(), TAMSIN).source).toBe(null);
+		// An organizer or an app can confirm a match with neither side's confirmation.
+		const confirmed = viewerMatch({}, { status: 'confirmed', viewerState: 'needs-you' });
+		expect(matchWords(confirmed, TAMSIN).source).toBe(null);
 	});
 
 	it('names a hidden player as the API does', () => {
